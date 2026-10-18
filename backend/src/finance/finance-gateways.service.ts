@@ -1,9 +1,8 @@
-import {
-  Injectable,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import { resolveGatewayProvider } from './canonical-gateway-settings.helper';
+import { resolveFinanceTenant } from './finance-tenant-context.helper';
 
 type Result = { success: boolean };
 
@@ -15,29 +14,22 @@ type Result = { success: boolean };
  */
 @Injectable()
 export class FinanceGatewaysService {
-  constructor(private readonly prisma: PrismaService) {}
-
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: FinanceGatewaySettingsService,
+  ) {}
 
   /** Enable/disable a payment gateway for the caller's tenant. */
   async toggle(
     userId: string,
     gatewayId: string,
     enabled: boolean,
+    trustedTenantId?: string,
   ): Promise<Result> {
-    const t = await this.tenant(userId);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const { count } = await this.prisma.payment_gateways.updateMany({
-      where: { id: gatewayId, tenant_id: t },
-      data: { is_active: enabled, updated_at: new Date() },
-    });
-    if (count === 0) throw new NotFoundException('Gateway not found');
+    const provider = await resolveGatewayProvider(this.prisma, t, gatewayId);
+    await this.settings.upsertForTenant(t, provider, { is_enabled: enabled });
     return { success: true };
   }
 }

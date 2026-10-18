@@ -12,6 +12,7 @@ import Box from "@mui/material/Box";
 import Plus from "@mui/icons-material/Add";
 import Trash2 from "@mui/icons-material/Delete";
 import { formatWallClockTime } from "@/lib/format-wall-clock-time";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 // Route Stops Dialog Component
 export function RouteStopsDialog({
@@ -21,7 +22,7 @@ export function RouteStopsDialog({
   routeId: string;
   onClose: () => void;
 }) {
-  const { data: route } = useTransportRoute(routeId);
+  const { data: route, error, refetch } = useTransportRoute(routeId);
   const stops = route?.stops || [];
   const createStop = useCreateRouteStop();
   const deleteStop = useDeleteRouteStop();
@@ -30,6 +31,10 @@ export function RouteStopsDialog({
     pickup_time: "",
     dropoff_time: "",
   });
+
+  // INV-TRUTH-001: a failed route/stops read must not become "No stops" or an
+  // add-stop form based on an unknown route.
+  if (error) return <ErrorState error={error} retry={() => void refetch()} />;
 
   const handleAddStop = () => {
     if (!newStop.name) return;

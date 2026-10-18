@@ -1,54 +1,44 @@
 ﻿import React, { useMemo, useState } from 'react';
 import AddIcon from "@mui/icons-material/Add";
-import BalanceIcon from "@mui/icons-material/Balance";
-import BuildIcon from "@mui/icons-material/Build";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
 import ExploreIcon from "@mui/icons-material/Explore";
-import FavoriteIcon from "@mui/icons-material/Favorite";
-import MedicalServicesIcon from "@mui/icons-material/MedicalServices";
 import PeopleIcon from "@mui/icons-material/People";
-import WorkIcon from "@mui/icons-material/Work";
-
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateActivityDialog, type ActivityFormData } from './CreateActivityDialog';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
+import { dbDateLabel, formatDbDate } from '@/lib/db-calendar-date';
+import { tenantToday } from '@/lib/date/tenant-day';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { fetchCareerExplorationActivities, createCareerExplorationActivity, type CareerExplorationActivity } from '@/lib/api/institution';
-
 import Box from "@mui/material/Box";
+import { CareerClusterSelector } from './CareerClusterSelector';
+import { careerClusters } from './career-exploration-options';
 
 const CareerExploration: React.FC = () => {
   const { profile } = useAuth();
+  const { locale, isLoading: localeLoading } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
   const tenantId = profile?.tenant_id;
   const queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [selectedCluster, setSelectedCluster] = useState<string | null>(null);
   
-  // Form state
   const [newActivity, setNewActivity] = useState<ActivityFormData>({
     activity_type: '' as CareerExplorationActivity['activity_type'],
     title: '',
     description: '',
     career_cluster: '',
-    date: new Date().toISOString().split('T')[0],
+    date: '',
     facilitator: '',
     max_participants: 30
   });
-
-  // Career clusters aligned with CBC
-  const careerClusters = [
-    { id: 'health', name: 'Health Sciences', icon: MedicalServicesIcon, color: 'bg-red-500' },
-    { id: 'engineering', name: 'Engineering & Technology', icon: BuildIcon, color: 'bg-blue-500' },
-    { id: 'business', name: 'Business & Finance', icon: WorkIcon, color: 'bg-green-500' },
-    { id: 'arts', name: 'Arts & Creative', icon: FavoriteIcon, color: 'bg-purple-500' },
-    { id: 'law', name: 'Law & Government', icon: BalanceIcon, color: 'bg-yellow-500' },
-    { id: 'it', name: 'Information Technology', icon: DesktopWindowsIcon, color: 'bg-cyan-500' }
-  ];
+  React.useEffect(() => { if (!localeLoading && !newActivity.date) setNewActivity(value => ({ ...value, date: today })); }, [localeLoading, newActivity.date, today]);
 
   const activityTypes = [
     { value: 'interest_survey', label: 'Interest Survey' },
@@ -59,8 +49,7 @@ const CareerExploration: React.FC = () => {
     { value: 'mentorship', label: 'Mentorship' }
   ];
 
-  // Fetch activities using service layer
-  const { data: activities, isLoading } = useQuery({
+  const { data: activities, isLoading, error, refetch } = useQuery({
     queryKey: ['career-activities', tenantId],
     queryFn: () => fetchCareerExplorationActivities(tenantId!),
     enabled: !!tenantId
@@ -68,15 +57,25 @@ const CareerExploration: React.FC = () => {
 
   // Derive upcoming activities client-side. The backend ignores the `upcoming`
   // flag, so a second request returned the full list (past events shown as
-  // upcoming). Filter to activities dated today or later (start-of-day normalized).
+  // upcoming). INV-TIME-001: compare @db.Date labels against the tenant's day;
+  // parsing them as instants made the viewer's zone decide which list they enter.
   const upcomingActivities = useMemo(() => {
     if (!activities) return undefined;
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    return activities.filter(a => new Date(a.date) >= startOfToday);
-  }, [activities]);
+    return activities.filter(a => (dbDateLabel(a.date) ?? '') >= today);
+  }, [activities, today]);
+  const visibleActivities = useMemo(
+    () => selectedCluster
+      ? activities?.filter((activity) => activity.career_cluster === selectedCluster)
+      : activities,
+    [activities, selectedCluster],
+  );
+  const visibleUpcomingActivities = useMemo(
+    () => selectedCluster
+      ? upcomingActivities?.filter((activity) => activity.career_cluster === selectedCluster)
+      : upcomingActivities,
+    [selectedCluster, upcomingActivities],
+  );
 
-  // Create activity mutation
   const createMutation = useMutation({
     mutationFn: () => createCareerExplorationActivity(tenantId!, {
       activity_type: newActivity.activity_type,
@@ -98,7 +97,7 @@ const CareerExploration: React.FC = () => {
         title: '',
         description: '',
         career_cluster: '',
-        date: new Date().toISOString().split('T')[0],
+        date: today,
         facilitator: '',
         max_participants: 30
       });
@@ -107,8 +106,10 @@ const CareerExploration: React.FC = () => {
       toast.error('Failed to create activity');
     }
   });
-
   const handleCreate = () => createMutation.mutate();
+
+  // INV-TRUTH-001: a failed activity read is unavailable, not zero upcoming/completed events.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -167,25 +168,10 @@ const CareerExploration: React.FC = () => {
         </Card>
       </Box>
 
-      {/* Career Clusters */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Career Clusters</CardTitle>
-          <CardDescription>Explore different career pathways</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(6, 1fr)' }, gap: 2 }}>
-            {careerClusters.map((cluster) => (
-              <Box key={cluster.id} sx={{ transition: 'color 150ms, background-color 150ms', textAlign: 'center', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer', '&:hover': { borderColor: 'primary.main' } }}>
-                <div className={`w-12 h-12 mx-auto rounded-full ${cluster.color} flex items-center justify-center mb-2`}>
-                  <cluster.icon sx={{ height: 24, width: 24, color: 'common.white' }} />
-                </div>
-                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{cluster.name}</Box>
-              </Box>
-            ))}
-          </Box>
-        </CardContent>
-      </Card>
+      <CareerClusterSelector
+        selectedCluster={selectedCluster}
+        onSelect={(cluster) => setSelectedCluster((current) => current === cluster ? null : cluster)}
+      />
 
       <Tabs defaultValue="activities">
         <TabsList>
@@ -202,15 +188,15 @@ const CareerExploration: React.FC = () => {
         <TabsContent value="activities" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {isLoading ? (
             <Box sx={{ textAlign: 'center', py: 4 }}>Loading activities...</Box>
-          ) : activities?.length === 0 ? (
+          ) : visibleActivities?.length === 0 ? (
             <Card>
               <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
-                No activities scheduled yet. Create one to get started.
+                {selectedCluster ? `No activities scheduled for ${selectedCluster}.` : 'No activities scheduled yet. Create one to get started.'}
               </CardContent>
             </Card>
           ) : (
             <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
-              {activities?.map((activity) => (
+              {visibleActivities?.map((activity) => (
                 <Card key={activity.id}>
                   <CardHeader sx={{ pb: 1 }}>
                     <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
@@ -225,7 +211,7 @@ const CareerExploration: React.FC = () => {
                       </Badge>
                     </Box>
                     <CardDescription>
-                      {format(new Date(activity.date), 'EEEE, MMMM d, yyyy')}
+                      {formatDbDate(activity.date, 'EEEE, MMMM d, yyyy')}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -251,7 +237,7 @@ const CareerExploration: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="upcoming" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {upcomingActivities?.length === 0 ? (
+          {visibleUpcomingActivities?.length === 0 ? (
             <Card>
               <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
                 No upcoming activities scheduled.
@@ -259,13 +245,13 @@ const CareerExploration: React.FC = () => {
             </Card>
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {upcomingActivities?.map((activity) => (
+              {visibleUpcomingActivities?.map((activity) => (
                 <Card key={activity.id}>
                   <CardContent sx={{ py: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                       <Box sx={{ textAlign: 'center' }}>
-                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{format(new Date(activity.date), 'd')}</Box>
-                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{format(new Date(activity.date), 'MMM')}</Box>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatDbDate(activity.date, 'd')}</Box>
+                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{formatDbDate(activity.date, 'MMM')}</Box>
                       </Box>
                       <div>
                         <Box component="h4" sx={{ fontWeight: 500 }}>{activity.title}</Box>

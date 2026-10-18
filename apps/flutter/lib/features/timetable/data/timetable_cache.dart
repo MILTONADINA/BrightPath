@@ -5,6 +5,8 @@ import 'package:drift/drift.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/daos/timetable_dao.dart';
 
+const _feedSyncMarkerId = '__brightpath_feed_sync__';
+
 /// Offline cache helpers for the timetable feed. The [CachedTimetableSlots]
 /// table stores each API row as a JSON `data` blob keyed by its `id`, so the
 /// screen can render the last-synced schedule when the device is offline
@@ -37,6 +39,17 @@ Future<void> cacheTimetableRows(
 }) async {
   final companions = <CachedTimetableSlotsCompanion>[];
   final syncedAt = DateTime.now().toUtc();
+  // A successful empty response still needs a durable commit marker. Without
+  // it, an offline reader cannot distinguish "synced and empty" from "never
+  // synced", and stale rows can reappear after an authoritative empty result.
+  companions.add(
+    CachedTimetableSlotsCompanion(
+      id: Value(_cacheId(_feedSyncMarkerId, feedScope)),
+      data: const Value('{"_brightpath_feed_sync":true}'),
+      tenantId: Value(tenantId),
+      syncedAt: Value(syncedAt),
+    ),
+  );
   for (final row in rows) {
     final id = row['id']?.toString();
     if (id == null || id.isEmpty) continue;
@@ -56,7 +69,11 @@ Future<void> cacheTimetableRows(
   // returns (deleted/rescheduled) so the offline schedule never shows ghost
   // slots. Called after a successful fetch, so an empty feed correctly clears
   // the cache (the tenant genuinely has no slots).
-  await dao.replaceForTenant(tenantId, companions);
+  if (feedScope == null) {
+    await dao.replaceForTenant(tenantId, companions);
+  } else {
+    await dao.replaceForFeedScope(tenantId, feedScope, companions);
+  }
 }
 
 /// Read the last-synced timetable and its cache age for [tenantId].
@@ -79,6 +96,10 @@ Future<TimetableFeed> readCachedTimetable(
     final syncedAt = row.syncedAt;
     if (syncedAt != null && (cachedAt == null || syncedAt.isAfter(cachedAt))) {
       cachedAt = syncedAt;
+    }
+    if (row.id == _feedSyncMarkerId ||
+        row.id.endsWith('::$_feedSyncMarkerId')) {
+      continue;
     }
     try {
       out.add(jsonDecode(row.data) as Map<String, dynamic>);

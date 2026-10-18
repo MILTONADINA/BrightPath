@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { PaymentProviderQueryService } from './payment-provider-query.service';
 import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
@@ -8,6 +9,7 @@ import {
   StaleFeePayment,
 } from './payment-cleanup-fee-batch.helper';
 import { reconcileStaleSubscriptionPayments } from './payment-cleanup-subscriptions.helper';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 
 /**
  * Resolves stale PENDING payments that never received a callback.
@@ -36,6 +38,7 @@ export class PaymentCleanupCoreService {
     private readonly providerQuery: PaymentProviderQueryService,
     private readonly resolver: PaymentCleanupResolverService,
     private readonly gateways: FinanceGatewaySettingsService,
+    private readonly subscriptionCache?: SubscriptionCacheService,
   ) {}
 
   // Triggered by Vercel Cron via GET /api/v1/internal/cron/payment-cleanup
@@ -51,14 +54,28 @@ export class PaymentCleanupCoreService {
       const budget = PaymentCleanupCoreService.MAX_PER_RUN - seenIds.length;
       const take = Math.min(PaymentCleanupCoreService.BATCH_SIZE, budget);
 
+      const seenFilter = seenIds.length
+        ? Prisma.sql`AND payment.id::text NOT IN (${Prisma.join(seenIds)})`
+        : Prisma.empty;
+      const staleIds = await this.prisma.$queryRaw<Array<{ id: string }>>(
+        Prisma.sql`
+          SELECT payment.id
+          FROM payments AS payment
+          WHERE payment.status = 'pending'
+            AND payment.created_at < ${tenMinutesAgo}
+            AND COALESCE(payment.metadata->>'needs_review', 'false') <> 'true'
+            ${seenFilter}
+          ORDER BY payment.created_at ASC, payment.id ASC
+          LIMIT ${take}
+        `,
+      );
+      if (staleIds.length === 0) break;
+      const ids = staleIds.map((row) => row.id);
       const stalePayments = (await this.prisma.payments.findMany({
         where: {
-          status: 'pending',
-          created_at: { lt: tenMinutesAgo },
-          // R64: skip needs_review payments (permanently 'pending' via metadata)
-          // — else they fill seenIds every run and starve fresh stale payments.
-          NOT: { metadata: { path: ['needs_review'], equals: true } },
-          ...(seenIds.length > 0 ? { id: { notIn: seenIds } } : {}),
+          // prisma-scan-allow-unbounded: ids comes from the ordered SQL query
+          // immediately above and is capped to this batch's `take` (<=50).
+          id: { in: ids },
         },
         select: {
           id: true,
@@ -69,11 +86,16 @@ export class PaymentCleanupCoreService {
           metadata: true,
           invoice_id: true,
           amount: true,
+          currency: true,
+          student_id: true,
+          guardian_id: true,
+          processed_by: true,
         },
-        take,
       })) as StaleFeePayment[];
 
-      if (stalePayments.length === 0) break;
+      if (stalePayments.length !== ids.length) {
+        throw new Error('Stale payment batch changed while it was loading');
+      }
 
       for (const payment of stalePayments) seenIds.push(payment.id);
 
@@ -88,6 +110,7 @@ export class PaymentCleanupCoreService {
       this.providerQuery,
       this.logger,
       tenMinutesAgo,
+      this.subscriptionCache,
     );
   }
 

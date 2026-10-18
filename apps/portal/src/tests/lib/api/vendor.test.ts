@@ -35,9 +35,9 @@ describe('Vendor API', () => {
         active_tenants: 110,
         total_students: 4000,
         total_staff: 500,
-        total_revenue: 5000000,
-        mrr: 450000,
-        arr: 5400000,
+        total_revenue: '5000000.00',
+        mrr: '450000.00',
+        arr: '5400000.00',
         churn_rate: 0.02,
         growth_rate: 0.08,
       };
@@ -48,25 +48,18 @@ describe('Vendor API', () => {
       expect(result).toEqual({
         totalTenants: 120,
         activeTenants: 110,
-        totalRevenue: 5000000,
-        monthlyRecurringRevenue: 450000,
+        totalRevenue: '5000000.00',
+        monthlyRecurringRevenue: '450000.00',
         churnRate: 0.02,
         growthRate: 0.08,
       });
     });
 
-    it('defaults every metric to 0 when the backend omits fields', async () => {
+    it('rejects an incomplete metrics response instead of fabricating zero money', async () => {
       mockGet.mockResolvedValue({ data: {} });
-
-      const result = await vendorService.fetchVendorMetrics();
-      expect(result).toEqual({
-        totalTenants: 0,
-        activeTenants: 0,
-        totalRevenue: 0,
-        monthlyRecurringRevenue: 0,
-        churnRate: 0,
-        growthRate: 0,
-      });
+      await expect(vendorService.fetchVendorMetrics()).rejects.toThrow(
+        'total_tenants is not a finite metric',
+      );
     });
 
     it('preserves an explicit zero growth rate', async () => {
@@ -74,8 +67,8 @@ describe('Vendor API', () => {
         data: {
           total_tenants: 50,
           active_tenants: 45,
-          total_revenue: 200000,
-          mrr: 20000,
+          total_revenue: '200000.00',
+          mrr: '20000.00',
           churn_rate: 0.1,
           growth_rate: 0,
         },
@@ -84,6 +77,22 @@ describe('Vendor API', () => {
       const result = await vendorService.fetchVendorMetrics();
       expect(result.growthRate).toBe(0);
       expect(result.churnRate).toBe(0.1);
+    });
+
+    it('rejects numeric money at the platform contract boundary', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          total_tenants: 1,
+          active_tenants: 1,
+          total_revenue: 0,
+          mrr: '10.00',
+          churn_rate: null,
+          growth_rate: null,
+        },
+      });
+      await expect(vendorService.fetchVendorMetrics()).rejects.toThrow(
+        'total_revenue is not an exact decimal string',
+      );
     });
 
     it('propagates API errors', async () => {

@@ -1,17 +1,20 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const h = vi.hoisted(() => ({ slots: [] as any[] }));
+const h = vi.hoisted(() => ({
+  slots: [] as any[],
+  getStudentWithEnrollments: vi.fn(),
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -20,7 +23,13 @@ vi.mock('@/hooks/useTimetable', () => ({
 }));
 
 vi.mock('@/lib/api/student-portal', () => ({
-  studentPortalService: { getStudentWithEnrollments: vi.fn().mockResolvedValue({ id: 's1', student_enrollments: [] }) }
+  studentPortalService: { getStudentWithEnrollments: h.getStudentWithEnrollments }
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => (
+    <button data-testid="error-state" data-retryable={typeof retry === 'function'}>error-state</button>
+  ),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -70,6 +79,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentTimetable', () => {
+  beforeEach(() => {
+    qc.clear();
+    h.slots = [];
+    h.getStudentWithEnrollments.mockReset().mockResolvedValue({ id: 's1', student_enrollments: [] });
+  });
+
   it('renders without crashing', () => {
     h.slots = [];
     const { container } = wrap(<StudentTimetable />);
@@ -90,5 +105,12 @@ describe('StudentTimetable', () => {
     const row = await findByTestId('SlotRow');
     expect(row.textContent).toBe('08:00-08:40');
     expect(row.textContent).not.toContain('1970');
+  });
+
+  it('renders a retryable error instead of a missing profile when profile loading fails', async () => {
+    h.getStudentWithEnrollments.mockRejectedValue(new Error('profile unavailable'));
+    const { findByTestId, queryByTestId } = wrap(<StudentTimetable />);
+    expect(await findByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
+    expect(queryByTestId('alert')).toBeNull();
   });
 });

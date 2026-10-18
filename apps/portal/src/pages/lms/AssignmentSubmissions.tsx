@@ -13,6 +13,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -34,7 +35,7 @@ export default function AssignmentSubmissions() {
   const [gradeDialog, setGradeDialog] = useState<{ show: boolean; submission?: Submission }>({ show: false });
   const [gradeInput, setGradeInput] = useState({ score: 0, feedback: "" });
 
-  const { data: submissions, isLoading, } = useAssignmentSubmissions(assignmentId);
+  const { data: submissions, isLoading, error: submissionsError, refetch: refetchSubmissions } = useAssignmentSubmissions(assignmentId);
   const gradeSubmission = useGradeSubmission();
 
   const typedSubmissions = (submissions || []) as unknown as Submission[];
@@ -56,6 +57,13 @@ export default function AssignmentSubmissions() {
   };
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { submitted: "secondary", graded: "success", late: "warning", missing: "destructive" };
+
+  // INV-TRUTH-001: a failed submissions read is not zero total/graded/pending,
+  // a 0% average, or proof that no student submitted work.
+  if (assignmentId && submissionsError) {
+    return <ErrorState error={submissionsError} title="Failed to load submissions"
+      retry={() => void refetchSubmissions()} />;
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

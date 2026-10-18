@@ -15,6 +15,7 @@ export interface DunningTenantDeps {
   logger: Logger;
   sendDunningNotification: (
     tenantId: string,
+    episodeAt: Date,
     daysPastDue: number,
     level: DunningLevel,
     cfg: { emailEnabled: boolean; smsEnabled: boolean; inAppEnabled: boolean },
@@ -34,7 +35,8 @@ export async function processDunningForTenant(
   now: Date,
 ): Promise<void> {
   if (!sub.current_period_end) return;
-  // Per-tenant config (platform defaults if unconfigured; never throws).
+  // Missing settings use platform defaults. Read failures propagate to the
+  // per-tenant catch so an outage cannot silently enable automation.
   const cfg = await deps.dunningSettings.getSettingsForCron(sub.tenant_id);
   if (!cfg.enabled) return;
   const daysPastDue = Math.floor(
@@ -44,10 +46,17 @@ export async function processDunningForTenant(
   const step = resolveDunningStep(daysPastDue, cfg);
   if (!step) return;
   if (step.kind === 'suspend') {
-    await deps.prisma.tenant_subscription.update({
-      where: { tenant_id: sub.tenant_id },
+    const suspended = await deps.prisma.tenant_subscription.updateMany({
+      where: {
+        tenant_id: sub.tenant_id,
+        status: SubscriptionStatus.PAST_DUE,
+        current_period_end: sub.current_period_end,
+      },
       data: { status: SubscriptionStatus.SUSPENDED, updated_at: now },
     });
+    // A platform action may have reactivated or extended the subscription
+    // since the sweep snapshot. Its newer state wins.
+    if (suspended.count !== 1) return;
     deps.logger.warn(
       `SUSPENDED tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
     );
@@ -58,6 +67,7 @@ export async function processDunningForTenant(
   );
   await deps.sendDunningNotification(
     sub.tenant_id,
+    sub.current_period_end,
     daysPastDue,
     step.level,
     cfg,

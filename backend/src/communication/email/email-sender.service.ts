@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { Resend } from 'resend';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailOptions, EmailResult } from './email.service';
@@ -41,7 +42,7 @@ export class EmailSenderService {
         // Dev-only simulation, explicitly gated behind NODE_ENV !== production.
         const mockId = `mock-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
         this.logger.log(
-          `[SIMULATED] (dev) Email to ${recipients.join(', ')}: ${options.subject}`,
+          `[SIMULATED] (dev) Email accepted for ${recipients.length} recipient(s)`,
         );
         return { success: true, messageId: mockId };
       } else {
@@ -53,12 +54,10 @@ export class EmailSenderService {
         );
         return { success: false, error: 'EMAIL_NOT_CONFIGURED' };
       }
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error';
-      this.logger.error(`Email send failed: ${errorMessage}`);
+    } catch {
+      this.logger.error('Email send failed');
       // envelope: intentional 200 — see note above (per-message outcome).
-      return { success: false, error: errorMessage };
+      return { success: false, error: 'EMAIL_DELIVERY_FAILED' };
     }
   }
 
@@ -75,8 +74,9 @@ export class EmailSenderService {
     recipients: string[],
   ): Promise<EmailResult> {
     const payload = this.buildResendPayload(options, recipients);
+    const idempotencyKey = `brightpath-email-${randomUUID()}`;
     return runEmailSendWithRetry(
-      () => this.resend!.emails.send(payload),
+      () => this.resend!.emails.send(payload, { idempotencyKey }),
       this.logger,
     );
   }
@@ -127,16 +127,14 @@ export class EmailSenderService {
         );
 
         if (error) {
-          this.logger.error(`Resend batch error: ${error.message}`);
+          this.logger.error('Resend batch send failed');
           failed = recipients.length;
         } else {
           sent = data?.data?.length || recipients.length;
           failed = recipients.length - sent;
         }
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : 'Unknown error';
-        this.logger.error(`Bulk email failed: ${errorMessage}`);
+      } catch {
+        this.logger.error('Bulk email send failed');
         failed = recipients.length;
       }
     } else {
@@ -187,8 +185,8 @@ export class EmailSenderService {
           channels: ['email'],
         },
       });
-    } catch (error) {
-      this.logger.warn('Failed to log email to database:', error);
+    } catch {
+      this.logger.warn('Failed to log email to database');
     }
   }
 

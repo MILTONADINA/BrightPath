@@ -3,8 +3,25 @@
  */
 
 export interface AdvancedAnalyticsData {
+  /** Trusted server-derived scope represented by every overview figure. */
+  scope: {
+    level: "organization" | "tenant";
+    organizationId: string | null;
+  };
   overview: {
     totalStudents: number;
+    /** Students enrolled this tenant-local month. */
+    newEnrollments: number;
+    /** Students withdrawn this tenant-local month. */
+    withdrawals: number;
+    /**
+     * Completions over the trailing 12 months, graduated / (graduated +
+     * withdrawn). `null` when nobody has left in that window — "no cohort has
+     * completed yet" is not "a 0% graduation rate".
+     */
+    graduationRate: number | null;
+    /** Denominator of graduationRate, so the UI can say what it is OF. */
+    completedCohort: number;
     attendanceRate: number;
     averageGPA: number;
     collectionRate: number;
@@ -61,47 +78,69 @@ export interface ClassPerformance {
   assessmentCount: number;
 }
 
+/**
+ * One row of GET /analytics/class-comparisons, named as the server names it
+ * (backend/src/analytics/stats-class.service.ts).
+ *
+ * The previous declaration invented five fields the endpoint has never
+ * emitted — `class`, `attendance`, `behavior`, `trend`, `change`, `rank` — and
+ * the card read them straight off the wire object. `className` therefore
+ * rendered blank, the rank chip rendered "#", and the Attendance and Behavior
+ * bars sat at 0% for every class (Progress defaults an undefined value to 0),
+ * so a school with 95% attendance was shown an empty bar.
+ *
+ * The list arrives sorted by averageScore descending, so rank is the index.
+ */
 export interface ClassComparison {
-  class: string;
+  classId: string;
+  className: string;
+  studentCount: number;
   averageScore: number;
-  attendance: number;
-  behavior: number;
-  trend: "up" | "down" | "stable";
-  change: number;
-  rank: number;
+  passRate: number;
+  totalGrades: number;
 }
 
 export interface FeeCollectionAnalytics {
-  totalInvoiced: number;
-  totalPaid: number;
-  totalOutstanding: number;
+  totalInvoiced: string;
+  totalPaid: string;
+  totalOutstanding: string;
+  /**
+   * The denomination the SERVER narrowed these aggregates to
+   * (`/finance/analytics/collection-rate` returns it). `null` when scope
+   * resolution failed — which is "cannot say", not "KES".
+   */
+  currency: string | null;
   collectionRate: number;
   statusBreakdown: {
-    paid: number;
-    pending: number;
-    overdue: number;
+    paid: string;
+    pending: string;
+    /**
+     * `null` when no comparable overdue aggregate could be read. It used to be
+     * the literal 0 while all unpaid money sat in `pending`, so a school whose
+     * debt was entirely past due saw a zero Overdue bar.
+     */
+    overdue: string | null;
   };
   invoiceCount: number;
 }
 
 export interface StudentEngagement {
   attendance: {
-    score: number;
-    change: number;
-    trend: "up" | "down" | "stable";
+    score: number | null;
+    change: number | null;
+    trend: "up" | "down" | "stable" | null;
     description: string;
   };
   submissions: {
-    score: number;
-    change: number;
-    trend: "up" | "down" | "stable";
+    score: number | null;
+    change: number | null;
+    trend: "up" | "down" | "stable" | null;
     description: string;
   };
   participation: {
-    score: number;
-    change: number;
-    trend: "up" | "down" | "stable";
+    score: number | null;
+    change: number | null;
+    trend: "up" | "down" | "stable" | null;
     description: string;
   };
 }
-

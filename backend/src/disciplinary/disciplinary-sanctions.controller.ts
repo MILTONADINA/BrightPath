@@ -22,9 +22,14 @@ import { Request } from 'express';
 import { DisciplinaryService } from './disciplinary.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import {
+  DISCIPLINE_MANAGE_ROLES,
+  DISCIPLINE_READ_ROLES,
+} from './disciplinary-access';
 import {
   CreateSanctionDto,
+  DisciplinarySanctionsQueryDto,
   UpdateSanctionDto,
   CompleteSanctionDto,
 } from './dto/disciplinary.dto';
@@ -40,7 +45,7 @@ export class DisciplinarySanctionsController {
   constructor(private readonly disciplinaryService: DisciplinaryService) {}
 
   @Post('sanctions')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Create a sanction' })
   @ApiResponse({ status: 201, description: 'Sanction created' })
   createSanction(@Body() data: CreateSanctionDto, @Req() req: Request) {
@@ -55,29 +60,27 @@ export class DisciplinarySanctionsController {
   }
 
   @Get('sanctions')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'List sanctions' })
   @ApiResponse({ status: 200, description: 'List of sanctions' })
   findSanctions(
     @Req() req: Request,
-    @Query('studentId') studentId?: string,
-    @Query('incidentId') incidentId?: string,
-    @Query('type') type?: string,
-    @Query('status') status?: string,
-    @Query('active') active?: string,
+    @Query() query: DisciplinarySanctionsQueryDto = {},
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.disciplinaryService.findSanctions(tenantId, {
-      studentId,
-      incidentId,
-      type,
-      status,
-      active: active === 'true',
+      studentId: query.studentId,
+      incidentId: query.incidentId,
+      type: query.type,
+      status: query.status,
+      active: query.active ?? false,
+      ...(query.page !== undefined ? { page: query.page } : {}),
+      ...(query.limit !== undefined ? { limit: query.limit } : {}),
     });
   }
 
   @Patch('sanctions/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Update a sanction' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Sanction updated' })
@@ -91,7 +94,7 @@ export class DisciplinarySanctionsController {
   }
 
   @Post('sanctions/:id/complete')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Complete a sanction' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Sanction completed' })

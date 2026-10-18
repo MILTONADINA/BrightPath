@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 
@@ -20,6 +20,9 @@ vi.mock('@/components/ui/card', () => ({
   CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
 }));
 vi.mock('@/components/shared/LoadingSpinner', () => ({ LoadingSpinner: () => <div data-testid="loading-spinner" /> }));
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title }: { title: string }) => <div data-testid="stats-error">{title}</div>,
+}));
 
 import { DisciplinaryStats } from '@/pages/admin/disciplinary/DisciplinaryStats';
 
@@ -46,6 +49,20 @@ describe('DisciplinaryStats', () => {
     expect(getByText('Pending Review')).toBeTruthy();
     expect(getByText('Active Sanctions')).toBeTruthy();
     expect(getByText('Upcoming Hearings')).toBeTruthy();
+  });
+
+  // INV-TRUTH-001: the error branch precedes all plausible zero cards.
+  it('renders a distinct error state instead of totals when the read fails', () => {
+    const { getByTestId, queryByText } = wrap(
+      <DisciplinaryStats
+        stats={undefined}
+        pendingReviewCount={0}
+        isLoading={false}
+        error={new Error('stats outage')}
+      />
+    );
+    expect(getByTestId('stats-error')).toHaveTextContent('Failed to load disciplinary totals');
+    expect(queryByText('Total Incidents')).toBeNull();
   });
 
   it('shows correct total incidents count', () => {

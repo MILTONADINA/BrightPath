@@ -185,7 +185,7 @@ export async function softDeleteFileRecord(
   }
 
   await prisma.file_records.update({
-    where: { id: fileId },
+    where: { id: fileId, tenant_id: tenantId },
     data: { deleted_at: new Date() },
   });
   logger.log(

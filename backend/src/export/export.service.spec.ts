@@ -1,13 +1,39 @@
 import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { jsPDF } from 'jspdf';
-
-import { applyPlugin } from 'jspdf-autotable';
+import * as AutoTable from 'jspdf-autotable';
 import { DataExportService } from './export.service';
 import { ExportFormatsService } from './export-formats.service';
 
-// jspdf-autotable needs explicit plugin application in test (side-effect import doesn't work)
-applyPlugin(jsPDF);
+jest.mock('jspdf-autotable', () => {
+  const actual =
+    jest.requireActual<typeof import('jspdf-autotable')>('jspdf-autotable');
+  return { ...actual, autoTable: jest.fn(actual.autoTable) };
+});
+
+function parseSingleColumnCsv(csv: string): string[] {
+  const cells: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < csv.length; i += 1) {
+    const char = csv[i];
+    if (char === '"') {
+      if (quoted && csv[i + 1] === '"') {
+        cell += '"';
+        i += 1;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (!quoted && (char === '\n' || char === '\r')) {
+      cells.push(cell);
+      cell = '';
+      if (char === '\r' && csv[i + 1] === '\n') i += 1;
+    } else {
+      cell += char;
+    }
+  }
+  cells.push(cell);
+  return cells;
+}
 
 describe('DataExportService', () => {
   let service: DataExportService;
@@ -106,6 +132,20 @@ describe('DataExportService', () => {
 
       expect(dataLine).toBe("'+1,'-2,'@cmd");
     });
+
+    it('quotes CR/LF cells so a formula cannot escape into a new CSV record', () => {
+      const csv = service.exportToCSV(
+        [{ remarks: "\r=cmd|'/C calc'!A0" }, { remarks: '\n=1+1' }],
+        ['remarks'],
+      );
+
+      expect(csv).toContain(`"'\r=cmd|'/C calc'!A0"`);
+      expect(csv).toContain(`"'\n=1+1"`);
+      const cells = parseSingleColumnCsv(csv);
+      expect(cells).toHaveLength(3);
+      expect(cells.slice(1)).toEqual(["'\r=cmd|'/C calc'!A0", "'\n=1+1"]);
+      expect(cells.slice(1).every((cell) => !/^[=+@-]/.test(cell))).toBe(true);
+    });
   });
 
   // =========================================================================
@@ -187,6 +227,39 @@ describe('DataExportService', () => {
 
       expect(buffer).toBeInstanceOf(Buffer);
       expect(buffer.length).toBeGreaterThan(0);
+    });
+
+    it('uses the production autoTable API without test-only plugin setup', () => {
+      const fresh = new ExportFormatsService();
+      const buffer = fresh.exportToPDF(
+        [{ label: 'tagged-production-import', value: 0 }],
+        [
+          { header: 'Label', dataKey: 'label' },
+          { header: 'Value', dataKey: 'value' },
+        ],
+        'Production Import',
+      );
+
+      expect(buffer.length).toBeGreaterThan(100);
+    });
+
+    it('preserves legitimate numeric zero values in PDF table cells', () => {
+      const table = AutoTable.autoTable as jest.MockedFunction<
+        typeof AutoTable.autoTable
+      >;
+      service.exportToPDF(
+        [{ label: 'tagged-zero-row', value: 0 }],
+        [
+          { header: 'Label', dataKey: 'label' },
+          { header: 'Value', dataKey: 'value' },
+        ],
+        'Zero Preservation',
+      );
+
+      expect(table).toHaveBeenCalled();
+      expect(table.mock.calls.at(-1)?.[1].body).toEqual([
+        ['tagged-zero-row', 0],
+      ]);
     });
 
     it('should support landscape orientation', () => {

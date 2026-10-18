@@ -54,8 +54,15 @@ describe('ActivitiesController', () => {
     updateSportsEvent: jest.fn(),
   };
 
-  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
-  const mockReqNoTenant = { user: { sub: 'user-1', tenant_id: '' } } as any;
+  const tenantWideScope = { tenantWide: true, organizationIds: [] };
+  const mockReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope: tenantWideScope,
+  } as any;
+  const mockReqNoTenant = {
+    user: { sub: 'user-1', tenant_id: '' },
+    organizationScope: tenantWideScope,
+  } as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -176,6 +183,7 @@ describe('ActivitiesController', () => {
         expect.objectContaining({
           activity_name: 'Chess Club',
           tenant_id: 'tenant-1',
+          actor_user_id: 'user-1',
         }),
       );
       return expect(result).resolves.toEqual({ id: 'act-1' });
@@ -201,6 +209,7 @@ describe('ActivitiesController', () => {
         query,
         2,
         10,
+        'user-1',
       );
       return expect(result).resolves.toEqual([]);
     });
@@ -277,6 +286,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.unenrollStudent).toHaveBeenCalledWith(
         'part-1',
         'tenant-1',
+        'user-1',
       );
       return expect(result).resolves.toEqual({ removed: true });
     });
@@ -293,6 +303,7 @@ describe('ActivitiesController', () => {
         'part-1',
         'tenant-1',
         expect.objectContaining({ role: 'captain' }),
+        'user-1',
       );
       return expect(result).resolves.toEqual({ updated: true });
     });
@@ -306,6 +317,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.findParticipation).toHaveBeenCalledWith(
         'tenant-1',
         query,
+        'user-1',
       );
       return expect(result).resolves.toEqual([]);
     });
@@ -401,7 +413,11 @@ describe('ActivitiesController', () => {
     it('should call service.findHouses with tenant', () => {
       mockActivitiesService.findHouses.mockResolvedValue([]);
       const result = controller.findHouses(mockReq);
-      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith('tenant-1');
+      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+        'user-1',
+      );
       return expect(result).resolves.toEqual([]);
     });
   });
@@ -412,7 +428,11 @@ describe('ActivitiesController', () => {
       mockActivitiesService.createHouse.mockResolvedValue({ id: 'house-1' });
       const result = controller.createHouse(dto, mockReq);
       expect(mockActivitiesService.createHouse).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'Eagles', tenant_id: 'tenant-1' }),
+        expect.objectContaining({
+          name: 'Eagles',
+          tenant_id: 'tenant-1',
+          actor_user_id: 'user-1',
+        }),
       );
       return expect(result).resolves.toEqual({ id: 'house-1' });
     });
@@ -427,6 +447,7 @@ describe('ActivitiesController', () => {
         'house-1',
         'tenant-1',
         expect.objectContaining({ color: 'red' }),
+        'user-1',
       );
       return expect(result).resolves.toEqual({ updated: true });
     });
@@ -510,7 +531,7 @@ describe('ActivitiesController', () => {
       const result = controller.getLeaderboard(mockReq, 'ay-1');
       expect(
         mockActivitiesService.getHousePointsLeaderboard,
-      ).toHaveBeenCalledWith('tenant-1', 'ay-1');
+      ).toHaveBeenCalledWith('tenant-1', 'user-1', 'ay-1');
       return expect(result).resolves.toEqual([]);
     });
   });
@@ -522,6 +543,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.getHousePointsHistory).toHaveBeenCalledWith(
         'house-1',
         'tenant-1',
+        'user-1',
       );
       return expect(result).resolves.toEqual([]);
     });
@@ -536,6 +558,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.getStudentActivities).toHaveBeenCalledWith(
         's-1',
         'tenant-1',
+        'user-1',
       );
       return expect(result).resolves.toEqual([]);
     });
@@ -561,6 +584,7 @@ describe('ActivitiesController', () => {
       const result = controller.getStats(mockReq);
       expect(mockActivitiesService.getActivitiesStats).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
       );
       return expect(result).resolves.toEqual({ total: 10 });
     });
@@ -662,7 +686,10 @@ describe('ActivitiesController', () => {
   describe('createSportsEvent', () => {
     it('should delegate to service', async () => {
       mockActivitiesService.createSportsEvent.mockResolvedValue({ id: 'ev1' });
-      const reqLocal = { user: { tenant_id: 'tenant-1' } };
+      const reqLocal = {
+        user: { tenant_id: 'tenant-1' },
+        organizationScope: tenantWideScope,
+      };
       const dto = { name: 'Track Meet' };
       await controller.createSportsEvent(dto, reqLocal);
       expect(mockActivitiesService.createSportsEvent).toHaveBeenCalledWith(
@@ -673,30 +700,27 @@ describe('ActivitiesController', () => {
   });
 
   describe('session attendance', () => {
-    it('should handle', async () => {
-      if (typeof controller.recordSessionAttendance === 'function') {
-        mockActivitiesService.recordSessionAttendance = jest
-          .fn()
-          .mockResolvedValue({});
-        await controller.recordSessionAttendance(
-          'a1',
-          's1',
-          { attendees: [] } as any,
-          { user: { sub: 'u1', tenant_id: 't1' } } as any,
-        );
-      }
+    it('delegates the exact session attendance payload', async () => {
+      mockActivitiesService.recordSessionAttendance.mockResolvedValue({
+        recorded: true,
+      });
+      const dto = { attendees: [] } as any;
+
+      await expect(
+        controller.recordSessionAttendance('a1', dto, {
+          user: { sub: 'u1', tenant_id: 't1' },
+        } as any),
+      ).resolves.toEqual({ recorded: true });
+      expect(
+        mockActivitiesService.recordSessionAttendance,
+      ).toHaveBeenCalledWith('a1', 't1', dto.attendees);
     });
   });
   describe('activity budget', () => {
-    it('should handle', async () => {
-      if (typeof controller.getActivityBudget === 'function') {
-        mockActivitiesService.getActivityBudget = jest
-          .fn()
-          .mockResolvedValue({});
-        await controller.getActivityBudget('a1', {
-          user: { sub: 'u1', tenant_id: 't1' },
-        } as any);
-      }
+    it('does not advertise a controller method that no routed surface owns', () => {
+      expect(
+        (controller as unknown as Record<string, unknown>).getActivityBudget,
+      ).toBeUndefined();
     });
   });
 
@@ -723,9 +747,18 @@ describe('ActivitiesController', () => {
 
   // ========== Branch coverage: ?? falsy paths and ternary coverage ==========
   describe('branch coverage — missing tenant_id / sub triggers ?? falsy path', () => {
-    const reqNoTenant = { user: { sub: 'u1' } } as any;
-    const reqNoSub = { user: { tenant_id: 't1' } } as any;
-    const _reqEmpty = { user: {} } as any;
+    const reqNoTenant = {
+      user: { sub: 'u1' },
+      organizationScope: tenantWideScope,
+    } as any;
+    const reqNoSub = {
+      user: { tenant_id: 't1' },
+      organizationScope: tenantWideScope,
+    } as any;
+    const _reqEmpty = {
+      user: {},
+      organizationScope: tenantWideScope,
+    } as any;
 
     // findAllActivities — tenant_id ?? '' + query.page ?? 1, query.limit ?? 25
     it('findAllActivities with missing tenant_id and no pagination defaults', () => {
@@ -736,6 +769,7 @@ describe('ActivitiesController', () => {
         {},
         1,
         25,
+        'u1',
       );
     });
 
@@ -748,6 +782,7 @@ describe('ActivitiesController', () => {
         query,
         3,
         50,
+        'u1',
       );
     });
 
@@ -793,6 +828,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.unenrollStudent).toHaveBeenCalledWith(
         'id1',
         '',
+        'u1',
       );
     });
 
@@ -803,6 +839,7 @@ describe('ActivitiesController', () => {
         'id1',
         '',
         expect.anything(),
+        'u1',
       );
     });
 
@@ -812,6 +849,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.findParticipation).toHaveBeenCalledWith(
         '',
         {},
+        'u1',
       );
     });
 
@@ -886,7 +924,11 @@ describe('ActivitiesController', () => {
     // findHouses — tenant_id ?? ''
     it('findHouses with missing tenant_id', () => {
       controller.findHouses(reqNoTenant);
-      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith('');
+      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith(
+        '',
+        undefined,
+        'u1',
+      );
     });
 
     // updateHouse — tenant_id ?? ''
@@ -896,6 +938,7 @@ describe('ActivitiesController', () => {
         'id1',
         '',
         expect.anything(),
+        'u1',
       );
     });
 
@@ -939,14 +982,14 @@ describe('ActivitiesController', () => {
       controller.getLeaderboard(reqNoTenant);
       expect(
         mockActivitiesService.getHousePointsLeaderboard,
-      ).toHaveBeenCalledWith('', undefined);
+      ).toHaveBeenCalledWith('', 'u1', undefined);
     });
 
     it('getLeaderboard with academicYearId', () => {
       controller.getLeaderboard(mockReq, 'ay1');
       expect(
         mockActivitiesService.getHousePointsLeaderboard,
-      ).toHaveBeenCalledWith('tenant-1', 'ay1');
+      ).toHaveBeenCalledWith('tenant-1', 'user-1', 'ay1');
     });
 
     // getPointsHistory — tenant_id ?? ''
@@ -955,6 +998,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.getHousePointsHistory).toHaveBeenCalledWith(
         'h1',
         '',
+        'u1',
       );
     });
 
@@ -964,13 +1008,17 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.getStudentActivities).toHaveBeenCalledWith(
         's1',
         '',
+        'u1',
       );
     });
 
     // getStats — tenant_id ?? ''
     it('getStats with missing tenant_id', () => {
       controller.getStats(reqNoTenant);
-      expect(mockActivitiesService.getActivitiesStats).toHaveBeenCalledWith('');
+      expect(mockActivitiesService.getActivitiesStats).toHaveBeenCalledWith(
+        '',
+        'u1',
+      );
     });
 
     // getSportsStats — tenant_id ?? ''
@@ -1150,6 +1198,7 @@ describe('ActivitiesController', () => {
         query,
         2,
         10,
+        'user-1',
       );
     });
 
@@ -1160,6 +1209,7 @@ describe('ActivitiesController', () => {
         {},
         1,
         25,
+        'user-1',
       );
     });
 
@@ -1208,14 +1258,14 @@ describe('ActivitiesController', () => {
       controller.getLeaderboard(mockReq, 'ay1');
       expect(
         mockActivitiesService.getHousePointsLeaderboard,
-      ).toHaveBeenCalledWith('tenant-1', 'ay1');
+      ).toHaveBeenCalledWith('tenant-1', 'user-1', 'ay1');
     });
 
     it('getLeaderboard without academicYearId', () => {
       controller.getLeaderboard(mockReq);
       expect(
         mockActivitiesService.getHousePointsLeaderboard,
-      ).toHaveBeenCalledWith('tenant-1', undefined);
+      ).toHaveBeenCalledWith('tenant-1', 'user-1', undefined);
     });
 
     // ── tenant_id present paths for all CRUD endpoints ──
@@ -1263,6 +1313,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.unenrollStudent).toHaveBeenCalledWith(
         'p1',
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -1272,6 +1323,7 @@ describe('ActivitiesController', () => {
         'p1',
         'tenant-1',
         expect.anything(),
+        'user-1',
       );
     });
 
@@ -1280,6 +1332,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.findParticipation).toHaveBeenCalledWith(
         'tenant-1',
         {},
+        'user-1',
       );
     });
 
@@ -1321,7 +1374,11 @@ describe('ActivitiesController', () => {
 
     it('findHouses with tenant present', () => {
       controller.findHouses(mockReq);
-      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith('tenant-1');
+      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+        'user-1',
+      );
     });
 
     it('createHouse with tenant present', () => {
@@ -1337,6 +1394,7 @@ describe('ActivitiesController', () => {
         'h1',
         'tenant-1',
         expect.anything(),
+        'user-1',
       );
     });
 
@@ -1355,6 +1413,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.getHousePointsHistory).toHaveBeenCalledWith(
         'h1',
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -1363,6 +1422,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.getStudentActivities).toHaveBeenCalledWith(
         's1',
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -1370,6 +1430,7 @@ describe('ActivitiesController', () => {
       controller.getStats(mockReq);
       expect(mockActivitiesService.getActivitiesStats).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
       );
     });
 

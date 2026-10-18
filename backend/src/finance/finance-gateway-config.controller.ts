@@ -14,14 +14,17 @@ import {
   ApiBearerAuth,
   ApiParam,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { GatewayConfigDto } from './dto/gateway-config.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 const ADMIN_FIN = [UserRole.ADMIN, UserRole.FINANCE];
+const tenantArg = (req: RoleScopedRequest): string[] =>
+  req.tenantId === undefined ? [] : [req.tenantId];
 
 // Provider slug whitelist for the generic Integrations route — keys come from
 // the country payment-gateway presets the portal renders. Guards against an
@@ -46,11 +49,15 @@ const GATEWAY_PROVIDERS = [
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @Controller('finance/settings/gateways')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, MobileMoneyEntitlementGuard)
 export class FinanceGatewayConfigController {
   constructor(private readonly gateways: FinanceGatewaySettingsService) {}
 
-  private sub(req: Request): string {
+  private sub(req: RoleScopedRequest): string {
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'A tenant-wide finance role is required to administer payment gateways',
+    );
     return req.user?.sub ?? '';
   }
 
@@ -66,8 +73,15 @@ export class FinanceGatewayConfigController {
   @Roles(...ADMIN_FIN)
   @ApiOperation({ summary: 'Get a payment gateway config (secrets redacted)' })
   @ApiParam({ name: 'provider', enum: GATEWAY_PROVIDERS })
-  getGateway(@Req() req: Request, @Param('provider') provider: string) {
-    return this.gateways.get(this.sub(req), this.provider(provider));
+  getGateway(
+    @Req() req: RoleScopedRequest,
+    @Param('provider') provider: string,
+  ) {
+    return this.gateways.get(
+      this.sub(req),
+      this.provider(provider),
+      ...tenantArg(req),
+    );
   }
 
   @Post(':provider')
@@ -75,14 +89,16 @@ export class FinanceGatewayConfigController {
   @ApiOperation({ summary: 'Upsert a payment gateway config' })
   @ApiParam({ name: 'provider', enum: GATEWAY_PROVIDERS })
   setGateway(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('provider') provider: string,
     @Body() dto: GatewayConfigDto,
   ) {
     const { config, ...flags } = dto;
-    return this.gateways.upsert(this.sub(req), this.provider(provider), {
-      ...(config ?? {}),
-      ...flags,
-    });
+    return this.gateways.upsert(
+      this.sub(req),
+      this.provider(provider),
+      { ...(config ?? {}), ...flags },
+      ...tenantArg(req),
+    );
   }
 }

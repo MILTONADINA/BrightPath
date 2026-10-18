@@ -44,7 +44,7 @@ export function useUpdateInvoice() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
   return useMutation({
-    mutationFn: async ({ invoiceId, data }: { invoiceId: string; data: { due_date?: string; notes?: string; discount_amount?: number } }) => {
+    mutationFn: async ({ invoiceId, data }: { invoiceId: string; data: { due_date?: string; notes?: string } }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "invoices", invoiceId);
       const result = await updateInvoice(invoiceId, profile.tenant_id, data);

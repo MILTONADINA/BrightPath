@@ -3,15 +3,19 @@ import { FinanceReconciliationController } from './finance-reconciliation.contro
 import { ReconciliationService } from './reconciliation.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { ReconciliationCreditService } from './reconciliation-credit.service';
 
-interface AuthenticatedRequest {
-  user: { sub: string; tenant_id?: string };
-}
-
+const organizationScope = {
+  tenantWide: false,
+  organizationIds: ['school-a'],
+};
 const reqWithTenant = {
   user: { sub: 'u-1', tenant_id: 'tenant-1' },
-} as AuthenticatedRequest;
-const reqNoTenant = { user: { sub: 'u-1' } } as AuthenticatedRequest;
+  organizationScope,
+} as RoleScopedRequest;
+const reqNoTenant = { user: { sub: 'u-1' } } as RoleScopedRequest;
 
 describe('FinanceReconciliationController', () => {
   let controller: FinanceReconciliationController;
@@ -26,7 +30,13 @@ describe('FinanceReconciliationController', () => {
     } as unknown as jest.Mocked<ReconciliationService>;
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinanceReconciliationController],
-      providers: [{ provide: ReconciliationService, useValue: svc }],
+      providers: [
+        { provide: ReconciliationService, useValue: svc },
+        {
+          provide: ReconciliationCreditService,
+          useValue: { getCreditNotes: jest.fn(), applyCreditNote: jest.fn() },
+        },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -41,17 +51,25 @@ describe('FinanceReconciliationController', () => {
   describe('getReconciliationHistory', () => {
     it('delegates with the caller tenant and the parsed limit', () => {
       controller.getReconciliationHistory(reqWithTenant, 25);
-      expect(svc.getHistory).toHaveBeenCalledWith('tenant-1', 25);
+      expect(svc.getHistory).toHaveBeenCalledWith(
+        'tenant-1',
+        25,
+        organizationScope,
+      );
     });
 
     it('defaults to limit 50 when no/zero limit is supplied', () => {
       controller.getReconciliationHistory(reqWithTenant);
-      expect(svc.getHistory).toHaveBeenCalledWith('tenant-1', 50);
+      expect(svc.getHistory).toHaveBeenCalledWith(
+        'tenant-1',
+        50,
+        organizationScope,
+      );
     });
 
     it('falls back to an empty tenant when the JWT carries none', () => {
       controller.getReconciliationHistory(reqNoTenant, 10);
-      expect(svc.getHistory).toHaveBeenCalledWith('', 10);
+      expect(svc.getHistory).toHaveBeenCalledWith('', 10, undefined);
     });
   });
 
@@ -65,6 +83,7 @@ describe('FinanceReconciliationController', () => {
         'inv-1',
         500,
         'tenant-1',
+        organizationScope,
       );
     });
 
@@ -75,6 +94,7 @@ describe('FinanceReconciliationController', () => {
         'inv-1',
         500,
         '',
+        undefined,
       );
     });
   });
@@ -82,12 +102,15 @@ describe('FinanceReconciliationController', () => {
   describe('autoMatchPayments', () => {
     it('delegates with the caller tenant', () => {
       controller.autoMatchPayments(reqWithTenant);
-      expect(svc.autoMatchAll).toHaveBeenCalledWith('tenant-1');
+      expect(svc.autoMatchAll).toHaveBeenCalledWith(
+        'tenant-1',
+        organizationScope,
+      );
     });
 
     it('falls back to an empty tenant when the JWT carries none', () => {
       controller.autoMatchPayments(reqNoTenant);
-      expect(svc.autoMatchAll).toHaveBeenCalledWith('');
+      expect(svc.autoMatchAll).toHaveBeenCalledWith('', undefined);
     });
   });
 
@@ -101,7 +124,22 @@ describe('FinanceReconciliationController', () => {
         'u-1',
         'p-9',
         'inv-9',
+        organizationScope,
       );
     });
+  });
+
+  it.each([
+    'getReconciliationHistory',
+    'reconcilePaymentManual',
+    'autoMatchPayments',
+    'matchPayment',
+  ] as const)('preserves BURSAR reachability on %s', (handler) => {
+    expect(
+      Reflect.getMetadata(
+        ROLES_KEY,
+        FinanceReconciliationController.prototype[handler],
+      ),
+    ).toEqual(expect.arrayContaining([UserRole.BURSAR]));
   });
 });

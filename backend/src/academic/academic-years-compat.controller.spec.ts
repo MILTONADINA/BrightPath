@@ -3,7 +3,6 @@ import { AcademicYearsCompatController } from './academic-years-compat.controlle
 import { AcademicYearsService } from './academic-years.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Request } from 'express';
 
 describe('AcademicYearsCompatController', () => {
   let controller: AcademicYearsCompatController;
@@ -34,7 +33,10 @@ describe('AcademicYearsCompatController', () => {
 
   it('creates a year using the JWT tenant and defaulting status, ignoring body tenant/school', () => {
     mockYearsService.create.mockResolvedValue({ id: 'ay-1' });
-    const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
+    const req = {
+      user: { tenant_id: 'tenant-1' },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    } as any;
 
     controller.create(
       {
@@ -60,7 +62,10 @@ describe('AcademicYearsCompatController', () => {
 
   it('defaults is_current to false and status to active when omitted', () => {
     mockYearsService.create.mockResolvedValue({ id: 'ay-2' });
-    const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
+    const req = {
+      user: { tenant_id: 'tenant-1' },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    } as any;
 
     controller.create(
       { name: 'Y', start_date: '2026-01-01', end_date: '2026-12-31' },
@@ -70,5 +75,20 @@ describe('AcademicYearsCompatController', () => {
     expect(mockYearsService.create).toHaveBeenCalledWith(
       expect.objectContaining({ is_current: false, status: 'active' }),
     );
+  });
+
+  it('rejects a principal whose route-authorizing row is school-scoped', () => {
+    const req = {
+      user: { tenant_id: 'tenant-1' },
+      organizationScope: { tenantWide: false, organizationIds: ['school-a'] },
+    } as any;
+
+    expect(() =>
+      controller.create(
+        { name: 'Y', start_date: '2026-01-01', end_date: '2026-12-31' },
+        req,
+      ),
+    ).toThrow('Tenant-wide authority is required');
+    expect(mockYearsService.create).not.toHaveBeenCalled();
   });
 });

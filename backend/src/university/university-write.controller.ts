@@ -9,19 +9,18 @@ import { UniversityWriteService } from './university-write.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
   CreateCourseOfferingDto,
   CreateProgramEnrollmentDto,
 } from './dto/university-write.dto';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 const TERTIARY_WRITE_ROLES = [
   UserRole.ADMIN,
   UserRole.VICE_CHANCELLOR,
   UserRole.DEPUTY_VICE_CHANCELLOR,
   UserRole.REGISTRAR,
-  UserRole.DEAN,
-  UserRole.DEPARTMENT_CHAIR,
 ] as const;
 
 /**
@@ -43,9 +42,12 @@ export class UniversityWriteController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   createCourseOffering(
     @Body() dto: CreateCourseOfferingDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.createCourseOffering(req.user.sub, dto);
+    return this.service.createCourseOffering(
+      universityAuthorizationContext(req),
+      dto,
+    );
   }
 
   @Post('enrollments')
@@ -55,8 +57,11 @@ export class UniversityWriteController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   createEnrollment(
     @Body() dto: CreateProgramEnrollmentDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.createEnrollment(req.user.sub, dto);
+    return this.service.createEnrollment(
+      universityAuthorizationContext(req),
+      dto,
+    );
   }
 }

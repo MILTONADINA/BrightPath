@@ -19,11 +19,11 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/api/principal-portal', () => ({
   principalPortalService,
@@ -76,6 +76,12 @@ vi.mock('@/components/shared/PageHeader', () => ({
 
 vi.mock('@/components/shared/LoadingSpinner', () => ({
   LoadingSpinner: ({ children, ...props }: any) => <div data-testid="loadingspinner" {...props}>{children}</div>
+}));
+
+vi.mock('@/pages/principal/LeaveDenialAction', () => ({
+  LeaveDenialAction: ({ onDeny }: { onDeny: (reason: string) => void }) => (
+    <button onClick={() => onDeny('Coverage cannot be maintained')}>Deny with reason</button>
+  ),
 }));
 
 import Approvals from '@/pages/principal/Approvals';
@@ -144,6 +150,31 @@ describe('Approvals', () => {
     await waitFor(() => {
       expect(principalPortalService.getPendingAssessments).toHaveBeenCalledTimes(2);
       expect(principalPortalService.getPendingLeaveRequests).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('forwards the approver-authored denial reason to the service', async () => {
+    principalPortalService.getPendingLeaveRequests.mockResolvedValue([{
+      id: 'leave-1',
+      start_date: '2026-09-01',
+      end_date: '2026-09-03',
+      leave_type: 'annual',
+      reason: 'Family commitment',
+      status: 'pending',
+      created_at: '2026-08-20T00:00:00.000Z',
+      staff: { profiles: { full_name: 'Jane Lecturer' } },
+    }]);
+
+    const { findByText } = wrap(<Approvals />);
+    fireEvent.click(await findByText('Deny with reason'));
+
+    await waitFor(() => {
+      expect(principalPortalService.denyLeaveRequest).toHaveBeenCalledWith(
+        't1',
+        'leave-1',
+        'u1',
+        'Coverage cannot be maintained',
+      );
     });
   });
 });

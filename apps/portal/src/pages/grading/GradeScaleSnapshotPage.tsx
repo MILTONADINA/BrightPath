@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useGradeScaleSnapshot } from "@/hooks/useGradeScaleSnapshot";
 import { useQuery } from "@tanstack/react-query";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 import Box from "@mui/material/Box";
 
@@ -20,7 +21,7 @@ interface GradeScaleItem { grade: string; min_score: number; max_score: number; 
 export default function GradeScaleSnapshotPage() {
   const { fetchSnapshot } = useGradeScaleSnapshot();
 
-  const { data: gradeScale, isLoading, } = useQuery({
+  const { data: gradeScale, isLoading, error, refetch } = useQuery({
     queryKey: ["grade-scale-current"],
     queryFn: () => fetchSnapshot("current"),
   });
@@ -28,6 +29,10 @@ export default function GradeScaleSnapshotPage() {
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
+
+  // INV-TRUTH-001: a rejected scale read is not a zero-grade configuration.
+  if (error) return <ErrorState error={error} title="Failed to load grade scale"
+    retry={() => void refetch()} />;
 
   const typedGrades = (gradeScale || []) as GradeScaleItem[];
 
@@ -55,7 +60,11 @@ export default function GradeScaleSnapshotPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pass Mark</CardTitle>
             <GradeIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedGrades.length > 0 ? `${typedGrades[typedGrades.length - 1]?.min_score}%` : "-"}</Box></CardContent>
+          <CardContent>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'text.secondary' }}>
+              Unavailable
+            </Box>
+          </CardContent>
         </Card>
       </Box>
 

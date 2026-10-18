@@ -14,7 +14,8 @@ part 'assign_asset_dto.g.dart';
 /// * [assignedTo] - User ID to assign asset to
 /// * [notes] - Assignment notes
 @BuiltValue()
-abstract class AssignAssetDto implements Built<AssignAssetDto, AssignAssetDtoBuilder> {
+abstract class AssignAssetDto
+    implements Built<AssignAssetDto, AssignAssetDtoBuilder> {
   /// User ID to assign asset to
   @BuiltValueField(wireName: r'assigned_to')
   String get assignedTo;
@@ -25,16 +26,19 @@ abstract class AssignAssetDto implements Built<AssignAssetDto, AssignAssetDtoBui
 
   AssignAssetDto._();
 
-  factory AssignAssetDto([void updates(AssignAssetDtoBuilder b)]) = _$AssignAssetDto;
+  factory AssignAssetDto([void updates(AssignAssetDtoBuilder b)]) =
+      _$AssignAssetDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssignAssetDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AssignAssetDto> get serializer => _$AssignAssetDtoSerializer();
+  static Serializer<AssignAssetDto> get serializer =>
+      _$AssignAssetDtoSerializer();
 }
 
-class _$AssignAssetDtoSerializer implements PrimitiveSerializer<AssignAssetDto> {
+class _$AssignAssetDtoSerializer
+    implements PrimitiveSerializer<AssignAssetDto> {
   @override
   final Iterable<Type> types = const [AssignAssetDto, _$AssignAssetDto];
 
@@ -66,7 +70,11 @@ class _$AssignAssetDtoSerializer implements PrimitiveSerializer<AssignAssetDto> 
     AssignAssetDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -123,4 +131,3 @@ class _$AssignAssetDtoSerializer implements PrimitiveSerializer<AssignAssetDto> 
     return result.build();
   }
 }
-

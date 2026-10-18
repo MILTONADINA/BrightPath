@@ -13,9 +13,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useHODAssignments } from "@/hooks/useHODAssignment";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 // Flat HodAssignmentView shape returned by GET /staff/hod-assignments.
 interface HODAssignment { id: string; department_name?: string; staff_name?: string; start_date?: string; is_active?: boolean }
@@ -76,9 +76,9 @@ export default function HODAssignmentsPage() {
             <Table>
               <TableHeader><TableRow><TableHead>Start Date</TableHead><TableHead>Department</TableHead><TableHead>HOD</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedAssignments.slice(0, 20).map((a) => (
+                {typedAssignments.map((a) => (
                   <TableRow key={a.id}>
-                    <TableCell>{a.start_date ? format(new Date(a.start_date), "MMM d, yyyy") : "-"}</TableCell>
+                    <TableCell>{a.start_date ? formatDbDate(a.start_date, "MMM d, yyyy") : "-"}</TableCell>
                     <TableCell><Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>{a.department_name || "-"}</Badge></TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{a.staff_name || "-"}</TableCell>
                     <TableCell><Badge sx={{ bgcolor: a.is_active ? 'success.light' : 'action.hover', color: a.is_active ? 'success.main' : 'text.secondary' }}>{a.is_active ? "Active" : "Ended"}</Badge></TableCell>

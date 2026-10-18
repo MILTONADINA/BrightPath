@@ -4,11 +4,12 @@
  */
 
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { format } from 'date-fns';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatDbDate } from '@/lib/db-calendar-date';
 import Box from "@mui/material/Box";
 import { sanitizeUrl } from '@/lib/security';
+import { formatStoredFeeMoney } from '@/lib/fee-currency';
 
 // Derived/real columns only. `is_willing_to_mentor` and `bio` were removed:
 // neither is a column on the alumni table, so both were always undefined —
@@ -32,8 +33,8 @@ export interface DonationRecord {
   is_anonymous?: boolean;
   donation_type?: string;
   purpose?: string;
-  currency?: string;
-  amount?: number;
+  currency?: string | null;
+  amount?: string;
   donation_date?: string;
   alumni?: { students?: { first_name?: string; last_name?: string } };
 }
@@ -42,13 +43,12 @@ export interface EventRecord {
   id: string;
   title?: string;
   description?: string;
-  event_type?: string;
   event_date?: string;
   location?: string;
 }
 
 /** Name from the alumni row, falling back to the joined student identity. */
-export function alumnusName(alumnus: AlumnusRecord): string {
+function alumnusName(alumnus: AlumnusRecord): string {
   const joined = [alumnus.students?.first_name, alumnus.students?.last_name]
     .filter((p): p is string => !!p && p.trim().length > 0)
     .join(' ');
@@ -127,10 +127,10 @@ export function DonationsTable({ donations }: { donations: DonationRecord[] }) {
               </Box>
               <Box sx={{ textAlign: 'right' }}>
                 <Box sx={{ fontWeight: 700, fontSize: '1.125rem' }}>
-                  {donation.currency} {donation.amount?.toLocaleString()}
+                  {donation.amount && formatStoredFeeMoney(donation.amount, donation.currency)}
                 </Box>
                 <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                  {donation.donation_date && format(new Date(donation.donation_date), 'MMM dd, yyyy')}
+                  {donation.donation_date && formatDbDate(donation.donation_date, 'MMM dd, yyyy')}
                 </Box>
               </Box>
             </Box>
@@ -147,17 +147,14 @@ export function AlumniEvents({ events }: { events: EventRecord[] }) {
       {events.map((event) => (
         <Card key={event.id}>
           <CardHeader>
-            <CardTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span>{event.title}</span>
-              <Badge>{event.event_type}</Badge>
-            </CardTitle>
+            <CardTitle>{event.title}</CardTitle>
           </CardHeader>
           <CardContent>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>{event.description}</Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.875rem' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
-                {event.event_date && format(new Date(event.event_date), 'MMM dd, yyyy')}
+                {event.event_date && formatDbDate(event.event_date, 'MMM dd, yyyy')}
               </Box>
               {event.location && (
                 <span>{event.location}</span>

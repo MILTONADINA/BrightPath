@@ -12,119 +12,700 @@ class AppLocalizationsHa extends AppLocalizations {
   String get appTitle => 'BrightPath';
 
   @override
-  String get attendance => 'Attendance';
+  String get clinic => 'Asibiti';
 
   @override
-  String get grades => 'Grades';
+  String get schoolClinic => 'Asibitin makaranta';
 
   @override
-  String get messages => 'Messages';
+  String get worksOfflineSync =>
+      'Yana aiki ba tare da haɗi ba — yana daidaitawa idan an haɗa';
 
   @override
-  String get timetable => 'Timetable';
+  String get todaysVisits => 'Ziyarar yau';
 
   @override
-  String get settings => 'Settings';
+  String get viewAll => 'Duba duka';
 
   @override
-  String get offline => 'Offline';
+  String get noVisitsToday => 'Ba a rubuta wata ziyara yau ba tukuna.';
 
   @override
-  String get syncPending => 'Syncing...';
+  String visitsToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ziyara $count yau',
+      one: 'Ziyara 1 yau',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get savedOffline => 'Saved offline';
+  String get goodMorning => 'Ina kwana';
 
   @override
-  String get retry => 'Retry';
+  String get goodAfternoon => 'Ina wuni';
 
   @override
-  String get cancel => 'Cancel';
+  String get goodEvening => 'Ina yini';
 
   @override
-  String get save => 'Save';
+  String get attendance => 'Halarta';
 
   @override
-  String get search => 'Search';
+  String get grades => 'Maki';
 
   @override
-  String get noData => 'No data available';
+  String get failedLoadGrades => 'Ba a iya loda maki ba';
 
   @override
-  String get dashboard => 'Dashboard';
+  String get noGradesAvailable => 'Babu maki tukuna';
 
   @override
-  String get students => 'Students';
+  String get subjectFallback => 'Darasi';
 
   @override
-  String get teachers => 'Teachers';
+  String get messages => 'Saƙonni';
 
   @override
-  String get parents => 'Parents';
+  String get timetable => 'Jadawalin lokaci';
 
   @override
-  String get classes => 'Classes';
+  String get settings => 'Saituna';
 
   @override
-  String get subjects => 'Subjects';
+  String get offline => 'Babu intanet';
 
   @override
-  String get fees => 'Fees';
+  String get syncPending => 'Ana daidaitawa...';
 
   @override
-  String get reports => 'Reports';
+  String get savedOffline => 'An adana ba tare da intanet ba';
 
   @override
-  String get notifications => 'Notifications';
+  String changesNeedReview(int count) {
+    return 'Canje-canje $count na buƙatar dubawa — akwai sabon sigar uwar garke';
+  }
 
   @override
-  String get profile => 'Profile';
+  String get offlineChangesSync =>
+      'Babu haɗi — canje-canje za su daidaita idan an haɗa';
 
   @override
-  String get logout => 'Log out';
+  String changesSyncing(int count) {
+    return 'Ana daidaita canje-canje $count...';
+  }
 
   @override
-  String get login => 'Log in';
+  String syncFailures(int count) {
+    return 'Gazawar daidaitawa $count';
+  }
 
   @override
-  String get email => 'Email';
+  String get allSynced => 'An daidaita komai';
 
   @override
-  String get password => 'Password';
+  String get retry => 'Sake gwadawa';
 
   @override
-  String get forgotPassword => 'Forgot password?';
+  String get cancel => 'Soke';
 
   @override
-  String get welcome => 'Welcome';
+  String get save => 'Ajiye';
 
   @override
-  String get loading => 'Loading...';
+  String get search => 'Bincika';
 
   @override
-  String get error => 'Error';
+  String get noData => 'Babu bayanai';
 
   @override
-  String get tryAgain => 'Try again';
+  String get dashboard => 'Allon gudanarwa';
 
   @override
-  String get delete => 'Delete';
+  String get students => 'Ɗalibai';
 
   @override
-  String get edit => 'Edit';
+  String get teachers => 'Malamai';
 
   @override
-  String get add => 'Add';
+  String get parents => 'Iyaye';
 
   @override
-  String get confirm => 'Confirm';
+  String get classes => 'Azuzuwa';
 
   @override
-  String get close => 'Close';
+  String get subjects => 'Darussa';
 
   @override
-  String get yes => 'Yes';
+  String get fees => 'Kuɗin makaranta';
 
   @override
-  String get no => 'No';
+  String studentFees(String name) {
+    return '$name — Kuɗin makaranta';
+  }
+
+  @override
+  String get failedLoadFees => 'Ba a iya loda kuɗin makaranta ba';
+
+  @override
+  String get noOutstandingFees => 'Babu bashin kuɗin makaranta';
+
+  @override
+  String get totalOutstanding => 'Jimillar bashi';
+
+  @override
+  String get balanceDue => 'Ragowar bashi';
+
+  @override
+  String get invoicePending => 'ANA JIRA';
+
+  @override
+  String get invoicePartial => 'AN BIYA WANI SASHE';
+
+  @override
+  String get invoiceOverdue => 'YA WUCE LOKACI';
+
+  @override
+  String get invoicePaid => 'AN BIYA';
+
+  @override
+  String get reports => 'Rahotanni';
+
+  @override
+  String get notifications => 'Sanarwa';
+
+  @override
+  String get profile => 'Bayanan martaba';
+
+  @override
+  String get logout => 'Fita';
+
+  @override
+  String get login => 'Shiga';
+
+  @override
+  String get email => 'Imel';
+
+  @override
+  String get password => 'Kalmar sirri';
+
+  @override
+  String get forgotPassword => 'Ka manta kalmar sirri?';
+
+  @override
+  String get welcome => 'Barka da zuwa';
+
+  @override
+  String get loading => 'Ana lodawa...';
+
+  @override
+  String get error => 'Kuskure';
+
+  @override
+  String get tryAgain => 'Sake gwadawa';
+
+  @override
+  String get delete => 'Share';
+
+  @override
+  String get edit => 'Gyara';
+
+  @override
+  String get add => 'Ƙara';
+
+  @override
+  String get confirm => 'Tabbatar';
+
+  @override
+  String get close => 'Rufe';
+
+  @override
+  String get yes => 'Eh';
+
+  @override
+  String get no => 'A\'a';
+
+  @override
+  String get savedOfflineWillSync =>
+      'An adana ba tare da intanet ba — za a daidaita idan an haɗu';
+
+  @override
+  String get saving => 'Ana ajiyewa...';
+
+  @override
+  String get failedLoadClasses => 'An kasa loda azuzuwa';
+
+  @override
+  String get failedLoadStudents => 'An kasa loda ɗalibai';
+
+  @override
+  String get checkConnectionTryAgain =>
+      'Duba haɗin intanet ɗinka sannan ka sake gwadawa.';
+
+  @override
+  String todayDate(String date) {
+    return 'Yau — $date';
+  }
+
+  @override
+  String capacityCount(int count) {
+    return 'iyaka $count';
+  }
+
+  @override
+  String get done => 'An gama';
+
+  @override
+  String get allPresent => 'Duka sun halarta';
+
+  @override
+  String get present => 'Ya halarta';
+
+  @override
+  String get absent => 'Bai halarta ba';
+
+  @override
+  String get late => 'Ya makara';
+
+  @override
+  String get excused => 'An ba da uzuri';
+
+  @override
+  String attendanceCountSummary(int presentCount, int absentCount) {
+    return '$presentCount sun halarta · $absentCount ba su halarta ba';
+  }
+
+  @override
+  String get saveAttendance => 'Ajiye halarta';
+
+  @override
+  String get searchStudents => 'Bincika ɗalibai...';
+
+  @override
+  String attendanceSavedSummary(int presentCount, int absentCount) {
+    return 'An ajiye halarta — $presentCount sun halarta, $absentCount ba su halarta ba';
+  }
+
+  @override
+  String get undo => 'Mayar';
+
+  @override
+  String get failedSaveAttendance =>
+      'An kasa ajiye halarta. Duba haɗinka sannan ka sake gwadawa.';
+
+  @override
+  String get enterGrades => 'Shigar da maki';
+
+  @override
+  String enterGradesForClass(String className) {
+    return 'Shigar da maki — $className';
+  }
+
+  @override
+  String get gradesSavedOffline =>
+      'An ajiye maki ba tare da intanet ba — za a daidaita idan an haɗu';
+
+  @override
+  String gradesSavedCount(int count) {
+    return 'An ajiye maki na ɗalibai $count';
+  }
+
+  @override
+  String get failedSaveGrades => 'An kasa ajiye maki';
+
+  @override
+  String get selectClassAssessment => 'Zaɓi aji da jarabawa don farawa';
+
+  @override
+  String get selectAssessment => 'Zaɓi jarabawa';
+
+  @override
+  String get selectAssessmentLabel => 'Zaɓi jarabawa';
+
+  @override
+  String get noStudentsEnrolled => 'Babu ɗalibai da aka yi wa rajista';
+
+  @override
+  String get selectClass => 'Zaɓi aji';
+
+  @override
+  String get noAssessmentsForClass => 'Babu jarabawa ga wannan aji';
+
+  @override
+  String assessmentOption(String name, String subject, int maxMarks) {
+    return '$name (${subject}mafi yawa: $maxMarks)';
+  }
+
+  @override
+  String studentsGraded(int filledCount, int totalCount) {
+    return 'An ba ɗalibai $filledCount cikin $totalCount maki';
+  }
+
+  @override
+  String get saveGrades => 'Ajiye maki';
+
+  @override
+  String get addRemarks => 'Ƙara bayani';
+
+  @override
+  String get optionalRemarks => 'Bayani na zaɓi...';
+
+  @override
+  String get mondayShort => 'Lit';
+
+  @override
+  String get tuesdayShort => 'Tal';
+
+  @override
+  String get wednesdayShort => 'Lar';
+
+  @override
+  String get thursdayShort => 'Alh';
+
+  @override
+  String get fridayShort => 'Jum';
+
+  @override
+  String get saturdayShort => 'Asa';
+
+  @override
+  String get sundayShort => 'Lah';
+
+  @override
+  String get failedLoadTimetable => 'An kasa loda jadawalin lokaci';
+
+  @override
+  String get noClassesScheduled => 'Babu darussan da aka tsara';
+
+  @override
+  String get classFallback => 'Darasi';
+
+  @override
+  String get logClinicVisit => 'Rubuta ziyarar asibiti';
+
+  @override
+  String get studentRequired => 'Ɗalibi *';
+
+  @override
+  String get searchStudentHint => 'Bincika da suna ko lambar shiga';
+
+  @override
+  String get selectStudentFromList => 'Bincika ka zaɓi ɗalibi daga jerin';
+
+  @override
+  String get complaintRequiredLabel => 'Korafi *';
+
+  @override
+  String get complaintRequired => 'Ana buƙatar korafi';
+
+  @override
+  String get diagnosis => 'Gano cuta';
+
+  @override
+  String get treatment => 'Magani';
+
+  @override
+  String get temperatureCelsius => 'Zafin jiki (°C)';
+
+  @override
+  String get enterNumberCelsius => 'Shigar da lamba (°C)';
+
+  @override
+  String get temperatureRange =>
+      'Zafin jiki dole ya kasance tsakanin 25 da 45 °C';
+
+  @override
+  String get status => 'Matsayi';
+
+  @override
+  String get returnToClass => 'Komawa aji';
+
+  @override
+  String get saveVisit => 'Ajiye ziyara';
+
+  @override
+  String get underObservation => 'Ana sa ido';
+
+  @override
+  String get discharged => 'An sallama';
+
+  @override
+  String get admitted => 'An kwantar';
+
+  @override
+  String get referred => 'An tura';
+
+  @override
+  String get clinicVisitSaved => 'An ajiye ziyarar asibiti';
+
+  @override
+  String get clinicVisits => 'Ziyarar asibiti';
+
+  @override
+  String get logVisit => 'Rubuta ziyara';
+
+  @override
+  String get clinicVisit => 'Ziyarar asibiti';
+
+  @override
+  String get noClinicVisits => 'Babu ziyarar asibiti tukuna';
+
+  @override
+  String get logVisitHint =>
+      'Taɓa \"Rubuta ziyara\" don rubuta ziyarar ɗalibi.';
+
+  @override
+  String get syncFailed => 'Daidaitawa ta gaza';
+
+  @override
+  String get needsReview => 'Yana buƙatar dubawa';
+
+  @override
+  String get pendingSync => 'Ana jiran daidaitawa';
+
+  @override
+  String get couldNotSaveClinicVisit =>
+      'An kasa ajiye ziyarar asibiti. Duba bayanan sannan ka sake gwadawa.';
+
+  @override
+  String get closeAttachment => 'Rufe';
+
+  @override
+  String get attachImage => 'Haɗa hoto';
+
+  @override
+  String get typeMessage => 'Rubuta saƙo...';
+
+  @override
+  String get sendPhoto => 'Aika hoto';
+
+  @override
+  String get choosePhoto =>
+      'Taɓa akwatin don zaɓar hoto daga kamara ko kundin hotuna.';
+
+  @override
+  String get noConversations => 'Babu tattaunawa tukuna';
+
+  @override
+  String get startConversationHint =>
+      'Fara sabuwar tattaunawa da maɓallin rubutu';
+
+  @override
+  String get failedLoadConversations => 'An kasa loda tattaunawa';
+
+  @override
+  String get couldNotLoadMessages => 'An kasa loda saƙonni. Duba haɗinka.';
+
+  @override
+  String get noMessages => 'Babu saƙonni tukuna.\nAika saƙon farko!';
+
+  @override
+  String get couldNotSendMessage =>
+      'An kasa aika saƙon. Riƙe daftarin sannan ka sake gwadawa.';
+
+  @override
+  String get conversation => 'Tattaunawa';
+
+  @override
+  String get newConversation => 'Sabuwar tattaunawa';
+
+  @override
+  String get selectConversation => 'Zaɓi tattaunawa';
+
+  @override
+  String get conversationSavedOffline =>
+      'An adana tattaunawar ba tare da haɗi ba — za ta fara idan haɗi ya dawo';
+
+  @override
+  String get couldNotStartConversation => 'Ba a iya fara tattaunawa ba';
+
+  @override
+  String get searchPeople => 'Nemo mutane';
+
+  @override
+  String get failedLoadPeople => 'Ba a iya loda mutane ba';
+
+  @override
+  String get noOneAvailable => 'Babu wanda yake samuwa don aika saƙo';
+
+  @override
+  String get noMatches => 'Babu sakamako';
+
+  @override
+  String get payViaMpesa => 'Biya ta M-Pesa';
+
+  @override
+  String get amountToPay => 'Adadin da za a biya';
+
+  @override
+  String outstandingAmount(String amount) {
+    return 'Bashin da ya rage: $amount';
+  }
+
+  @override
+  String get wholeKesAmount => 'Cikakken adadin KES';
+
+  @override
+  String get partialPaymentHint => 'Za ka iya biyan wani ɓangare';
+
+  @override
+  String invoiceLabel(String number) {
+    return 'Daftar kuɗi: $number';
+  }
+
+  @override
+  String get mpesaPhoneNumber => 'Lambar wayar M-Pesa';
+
+  @override
+  String get kenyaPhoneFormat => 'Tsari: 254XXXXXXXXX (Kenya)';
+
+  @override
+  String get invalidKenyaPhone =>
+      'Shigar da ingantacciyar lambar Kenya (254XXXXXXXXX)';
+
+  @override
+  String get sendingToPhone => 'Ana aikawa zuwa wayarka...';
+
+  @override
+  String payAmountViaMpesa(String amount) {
+    return 'Biya $amount ta M-Pesa';
+  }
+
+  @override
+  String get mpesaPromptInstruction =>
+      'Za ka karɓi buƙatar M-Pesa a wayarka. Shigar da PIN don kammala biyan kuɗi.';
+
+  @override
+  String get processingPayment => 'Ana sarrafa biyan kuɗi';
+
+  @override
+  String get paymentPending => 'Biyan kuɗi na jiran tabbatarwa';
+
+  @override
+  String get paymentPendingHeadline => 'Biyan kuɗi na jiran tabbatarwa';
+
+  @override
+  String get checkYourPhone => 'Duba wayarka';
+
+  @override
+  String get mpesaUnknownPending =>
+      'Ba mu iya tabbatar da sakamakon M-Pesa na ƙarshe ba. Biyan kuɗinka yana nan a jira kuma za a iya sake dubawa.';
+
+  @override
+  String get mpesaPromptPendingInstruction =>
+      'An aika buƙatar M-Pesa zuwa wayarka.\nShigar da PIN na M-Pesa don kammala biyan kuɗi.';
+
+  @override
+  String get pendingNotFailure =>
+      'Tabbatarwa na nan a jira — wannan ba gazawa ba ce.';
+
+  @override
+  String get waitingForConfirmation => 'Ana jiran tabbatarwa...';
+
+  @override
+  String get checkStatus => 'Duba matsayi';
+
+  @override
+  String get paymentSuccessful => 'Biyan kuɗi ya yi nasara';
+
+  @override
+  String get paymentFailed => 'Biyan kuɗi ya gaza';
+
+  @override
+  String get paymentReceived => 'An karɓi biyan kuɗi!';
+
+  @override
+  String get confirmationPending => 'Ana jiran tabbatarwa';
+
+  @override
+  String receivedAmount(String amount) {
+    return 'An karɓa: $amount';
+  }
+
+  @override
+  String balanceRemaining(String amount) {
+    return 'Ragowar bashi: $amount';
+  }
+
+  @override
+  String get paidInFull => 'An biya gaba ɗaya';
+
+  @override
+  String receiptLabel(String number) {
+    return 'Rasit: $number';
+  }
+
+  @override
+  String get mpesaReceiptPending =>
+      'M-Pesa bai bayar da bayanan rasit na ƙarshe ba tukuna. Sake dubawa idan kana da haɗi.';
+
+  @override
+  String get paymentCouldNotComplete =>
+      'Ba a iya kammala biyan kuɗin ba. Sake gwadawa.';
+
+  @override
+  String get paymentTryAgain => 'Sake gwadawa';
+
+  @override
+  String get backToHome => 'Koma gida';
+
+  @override
+  String maximumCharacters(int count) {
+    return 'Haruffa $count kacal';
+  }
+
+  @override
+  String get invoiceUnavailable => 'Ba a samun wannan daftarin don biyan kuɗi.';
+
+  @override
+  String get mpesaKesOnly => 'M-Pesa yana aiki ne da daftarin KES kawai.';
+
+  @override
+  String get belowWholeShilling =>
+      'Ragowar kuɗin ya yi ƙasa da mafi ƙarancin shilling ɗaya.';
+
+  @override
+  String get wholeKesOnly => 'M-Pesa yana karɓar cikakken adadin KES kawai.';
+
+  @override
+  String get positiveAmount => 'Shigar da adadi mai kyau.';
+
+  @override
+  String get amountExceedsBalance => 'Adadin ba zai wuce ragowar bashi ba.';
+
+  @override
+  String offlineLastSynced(String age) {
+    return 'Babu haɗi — daidaitawa ta ƙarshe $age';
+  }
+
+  @override
+  String get justNow => 'yanzu-yanzu';
+
+  @override
+  String minutesAgo(int count) {
+    return 'minti $count da suka wuce';
+  }
+
+  @override
+  String hoursAgo(int count) {
+    return 'awa $count da suka wuce';
+  }
+
+  @override
+  String get selectClassToMarkAttendance => 'Zaɓi aji don rubuta halarta';
+
+  @override
+  String get attendanceAlreadyMarked => 'An riga an rubuta halarta';
+
+  @override
+  String daysAgo(int count) {
+    return 'kwana $count da suka wuce';
+  }
+
+  @override
+  String partialResultsNotice(int count) {
+    return 'Ana nuna sakamako $count na farko. Wataƙila akwai ƙari.';
+  }
 }

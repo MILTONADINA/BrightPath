@@ -5,47 +5,25 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseService } from '../supabase/supabase.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { Entitlement } from './entitlements.service';
-import {
-  lastKnownGoodEntitlements,
-  resolveEntitlementsFallback,
-} from './entitlements-failclosed.helper';
+import { resolveAppliedEntitlements } from './entitlements-failclosed.helper';
 import { buildSelfServiceSubscriptionData } from './self-service-subscription.helper';
-
+import { cancelTenantSubscription } from './subscription-cancel.helper';
 @Injectable()
 export class EntitlementsPlansService {
   private readonly logger = new Logger(EntitlementsPlansService.name);
 
   constructor(
-    private readonly supabase: SupabaseService,
     private readonly prisma: PrismaService,
     private readonly subscriptionCache: SubscriptionCacheService,
   ) {}
 
   async getTenantEntitlements(tenantId: string): Promise<Entitlement[]> {
-    const response = await this.supabase
-      .getClient()
-      .rpc('get_tenant_entitlements_v2', { p_tenant_id: tenantId });
-
-    const { error } = response;
-    const data = response.data as Entitlement[] | null;
-
-    // R79: this used to substitute a hardcoded all-enabled/unlimited set, so a
-    // single RPC blip turned the paywall off product-wide and dropped every
-    // quota cap. Never invent an entitlement — see
-    // entitlements-failclosed.helper.ts for the resolve-or-deny policy.
-    if (error) {
-      this.logger.error(
-        `Entitlement RPC get_tenant_entitlements_v2 FAILED for tenant ${tenantId}: ${error.message}`,
-      );
-      return resolveEntitlementsFallback(this.prisma, tenantId, this.logger);
-    }
-
-    const resolved = data || [];
-    lastKnownGoodEntitlements.set(tenantId, resolved);
-    return resolved;
+    // INV-CONTRACT-008: get_tenant_entitlements_v2 is absent from both the
+    // applied schema and migrations. Resolve from the applied subscription and
+    // plan catalogue directly; never manufacture a grant when they disagree.
+    return resolveAppliedEntitlements(this.prisma, tenantId, this.logger);
   }
 
   async getActivePlans() {
@@ -152,22 +130,14 @@ export class EntitlementsPlansService {
     return subscription;
   }
 
+  /**
+   * Cancel at period end. The status predicate (which states a tenant may
+   * cancel FROM) lives in subscription-cancel.helper.ts: 'cancelled' grants
+   * access until period_end, so an unpredicated write let a platform-suspended
+   * tenant restore its own access.
+   */
   async cancelSubscription(tenantId: string): Promise<void> {
-    const { count } = await this.prisma.tenant_subscription.updateMany({
-      where: { tenant_id: tenantId },
-      data: {
-        // status='cancelled' so the lifecycle cron gracefully expires this at
-        // period_end instead of the dunning ladder suspending it; the guard
-        // keeps access until period_end.
-        status: 'cancelled',
-        cancel_at_period_end: true,
-        cancelled_at: new Date(),
-        updated_at: new Date(),
-      },
-    });
-    if (count === 0) {
-      throw new NotFoundException('No active subscription to cancel');
-    }
+    await cancelTenantSubscription(this.prisma, tenantId);
     // Guard caches status for 60s — clear it so the cancel takes effect now.
     await this.subscriptionCache.invalidateTenantCache(tenantId);
     this.logger.log(`Subscription cancelled for tenant ${tenantId}`);

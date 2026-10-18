@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_replay_scope.dart';
 import 'package:brightpath/core/services/file_upload_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
@@ -118,6 +120,7 @@ class _CheckpointProtocol implements FileUploadProtocol {
   final bool rejectFirstRetryAsExpired;
   final String missingErrorCode;
   void Function()? beforeUpload;
+  void Function(String step)? onStep;
   int reserveCalls = 0;
   int uploadCalls = 0;
   int confirmCalls = 0;
@@ -130,6 +133,7 @@ class _CheckpointProtocol implements FileUploadProtocol {
     String? context,
     bool preserveDioException = false,
   }) async {
+    onStep?.call('reserve');
     reserveCalls++;
     return FileUploadCheckpoint(
       path: reserveCalls == 1
@@ -155,6 +159,7 @@ class _CheckpointProtocol implements FileUploadProtocol {
     void Function(UploadProgress)? onProgress,
     bool preserveDioException = false,
   }) async {
+    onStep?.call('put');
     beforeUpload?.call();
     uploadCalls++;
     putPaths.add(checkpoint.path);
@@ -182,6 +187,7 @@ class _CheckpointProtocol implements FileUploadProtocol {
     FileUploadCheckpoint checkpoint, {
     bool preserveDioException = false,
   }) async {
+    onStep?.call('confirm');
     confirmCalls++;
     if (missingOnFirstConfirm && confirmCalls == 1) {
       throw DioException.badResponse(
@@ -211,6 +217,7 @@ class _CheckpointProtocol implements FileUploadProtocol {
     String fileId, {
     bool preserveDioException = false,
   }) async {
+    onStep?.call('fetch');
     fetchCalls++;
     if (failFetchOnce && fetchCalls == 1) {
       throw DioException(
@@ -255,6 +262,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
     );
 
     await expectLater(
@@ -266,6 +275,90 @@ void main() {
     final staged = File(operation.data['filePath'] as String);
     expect(staged.path, isNot(source.path));
     expect(staged.readAsBytesSync(), const [9, 8, 7, 6]);
+  });
+
+  test('foreground protocol and reconciliation run in the captured owner scope',
+      () async {
+    final source = File('${sandbox.path}/scope.jpg')
+      ..writeAsBytesSync(const [1, 2, 3]);
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    final seenSteps = <String>[];
+    final protocol = _CheckpointProtocol()
+      ..onStep = (step) {
+        final scope = currentSyncReplayScope;
+        expect(scope, isNotNull);
+        expect(scope!.tenantId, 'tenant-a');
+        expect(scope.userId, 'user-a');
+        seenSteps.add(step);
+      };
+    final service = FileUploadService(
+      apiClient: _PresignFailureApiClient(),
+      isOnline: () => true,
+      syncQueue: queue,
+      currentTenantId: () => 'tenant-a',
+      currentUserId: () => 'user-a',
+      protocol: protocol,
+      reconcile: (_, __) async {
+        final scope = currentSyncReplayScope;
+        expect(scope, isNotNull);
+        expect(scope!.tenantId, 'tenant-a');
+        expect(scope.userId, 'user-a');
+        seenSteps.add('reconcile');
+      },
+    );
+
+    await service.upload(
+      source,
+      reconcileContext: const {'conversationId': 'conversation-a'},
+    );
+
+    expect(seenSteps, isNotEmpty);
+    expect(seenSteps, ['reserve', 'put', 'confirm', 'fetch', 'reconcile']);
+  });
+
+  test('account switch during staging pauses A upload before transfer',
+      () async {
+    final source = File('${sandbox.path}/switch.jpg')
+      ..writeAsBytesSync(const [4, 5, 6]);
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    final directoryRequested = Completer<void>();
+    final releaseDirectory = Completer<Directory>();
+    final protocol = _CheckpointProtocol();
+    var tenantId = 'tenant-a';
+    var userId = 'user-a';
+    final service = FileUploadService(
+      apiClient: _PresignFailureApiClient(),
+      isOnline: () => true,
+      syncQueue: queue,
+      currentTenantId: () => tenantId,
+      currentUserId: () => userId,
+      protocol: protocol,
+      outbox: FileUploadOutbox(directory: () {
+        if (!directoryRequested.isCompleted) directoryRequested.complete();
+        return releaseDirectory.future;
+      },),
+    );
+
+    final upload = service.upload(source);
+    await directoryRequested.future;
+    tenantId = 'tenant-b';
+    userId = 'user-b';
+    releaseDirectory.complete(sandbox);
+
+    await expectLater(upload, throwsA(isA<FileUploadOfflineException>()));
+    expect(protocol.reserveCalls, 0);
+    expect(queue.all, hasLength(1));
+    expect(queue.all.single.tenantId, 'tenant-a');
+    expect(queue.all.single.userId, 'user-a');
+    expect(queue.all.single.status, SyncStatus.pending);
   });
 
   test('confirm drop resumes from uploaded checkpoint without another PUT',
@@ -287,6 +380,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async => reconcileCalls++,
     );
@@ -343,6 +438,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async => reconcileCalls++,
     );
@@ -383,6 +480,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -422,6 +521,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -465,6 +566,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -498,6 +601,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -527,6 +632,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -567,6 +674,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -615,6 +724,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async => reconcileCalls++,
     );
@@ -652,6 +763,8 @@ void main() {
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: _CheckpointProtocol(),
       reconcile: (_, __) async => reconcileCalls++,
     );
@@ -701,6 +814,8 @@ void main() {
       apiClient: api,
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       reconcile: (_, __) async => reconcileCalls++,
     );
 

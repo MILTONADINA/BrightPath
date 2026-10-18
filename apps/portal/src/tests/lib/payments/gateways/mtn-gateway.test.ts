@@ -79,7 +79,8 @@ describe('MtnMomoGateway', () => {
         expect.objectContaining({
           reference: 'INV-003',
           phoneNumber: '256771234567',
-          amount: 5000,
+          // INV-MONEY-002: MobileMoneyInitiateDto.amount is @IsExactMoney.
+          amount: '5000.00',
           currency: 'UGX',
           invoiceId: 'i3',
         }),

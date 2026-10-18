@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { getRoleLevel, APP_ROLES } from '../auth/app-roles';
+import { APP_ROLES } from '../auth/app-roles';
 
 /**
  * Shape returned to the portal's useRoleHierarchy hook.
@@ -23,8 +23,7 @@ const HOD_ROLES: readonly string[] = [APP_ROLES.HOD, APP_ROLES.HOD_TVET];
  * Self-lookup role helpers for the portal role-hierarchy hook.
  *
  * These read public.user_roles (canonical role rows) and public.hod_assignments
- * (active when end_date IS NULL) to derive the portal's UserRole view and the
- * inverted "max level" the portal's hasMinLevel() expects.
+ * (active when end_date IS NULL) to derive the portal's UserRole view.
  */
 @Injectable()
 export class UsersRolesService {
@@ -80,9 +79,11 @@ export class UsersRolesService {
     };
     const [roles, activeHod] = await Promise.all([
       this.prisma.user_roles.findMany({
+        // prisma-scan-allow-unbounded: INV-TRUTH-004 requires the complete
+        // self-role response; DISTINCT bounds it by role catalogue x tenant scope.
         where: roleWhere,
         select: { role: true, tenant_id: true },
-        take: 100,
+        distinct: ['role', 'tenant_id'],
       }),
       this.prisma.hod_assignments.findFirst({
         where: hodWhere,
@@ -101,38 +102,5 @@ export class UsersRolesService {
         is_hod: isHod,
       };
     });
-  }
-
-  /**
-   * Compute the portal's "max role level".
-   *
-   * The backend ROLE_HIERARCHY uses LOWER number = HIGHER privilege, but the
-   * portal's hasMinLevel() does `userMaxLevel >= minLevel` (HIGHER = more
-   * privileged). So we invert: maxLevel = 100 - min(getRoleLevel over roles),
-   * floored at 0. No roles => 0. (e.g. platform_admin level 5 => 95.)
-   */
-  async getMaxRoleLevel(
-    userId: string,
-    callerSub: string,
-    callerTenant?: string,
-  ): Promise<{ maxLevel: number }> {
-    const roles = await this.prisma.user_roles.findMany({
-      where: this.scopedWhere(userId, callerSub, callerTenant),
-      select: { role: true },
-      take: 100,
-    });
-
-    if (roles.length === 0) {
-      return { maxLevel: 0 };
-    }
-
-    const minLevel = Math.min(...roles.map((r) => getRoleLevel(r.role)));
-
-    // Invalid roles map to Infinity -> 100 - Infinity = -Infinity -> clamp to 0.
-    const maxLevel = Number.isFinite(minLevel)
-      ? Math.max(0, 100 - minLevel)
-      : 0;
-
-    return { maxLevel };
   }
 }

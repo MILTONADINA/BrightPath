@@ -31,6 +31,7 @@ import {
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
   isPlatformAdmin,
+  PlatformRoleLookupUnavailableError,
   serviceClient,
   verifyUser,
 } from "../_shared/test-connection-auth.ts";
@@ -79,7 +80,11 @@ function installFetchStub(s: Scenario) {
       // isPlatformAdmin uses a head+exact count query; supabase-js reads the
       // count from the `content-range` response header (`*/N`). A count of 0
       // (no matching platform_admin row) makes isPlatformAdmin fail closed.
-      const count = s.profile?.role === "platform_admin" ? 1 : 0;
+      const count = ["platform_admin", "super_admin"].includes(
+          s.profile?.role ?? "",
+        )
+        ? 1
+        : 0;
       return Promise.resolve(
         new Response(null, {
           status: 200,
@@ -176,6 +181,16 @@ Deno.test("R44-01: isPlatformAdmin true only for the platform_admin role", async
   }
 });
 
+Deno.test("canonical super_admin alias has platform-admin access", async () => {
+  setEnv();
+  installFetchStub({ user: { id: "super" }, profile: { role: "super_admin" } });
+  try {
+    assert(await isPlatformAdmin(serviceClient(), "super"));
+  } finally {
+    restoreFetch();
+  }
+});
+
 Deno.test("R44-01: a non-platform-admin user is NOT a platform admin (403 for test-stripe)", async () => {
   setEnv();
   // An ordinary tenant admin (or any other role) must not disclose the platform
@@ -201,6 +216,28 @@ Deno.test("R44-01: a missing profile fails closed (not a platform admin)", async
   } finally {
     restoreFetch();
   }
+});
+
+Deno.test("an unavailable platform-role lookup has a typed outage identity", async () => {
+  let thrown: unknown;
+  try {
+    await isPlatformAdmin(
+      {
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              in: () =>
+                Promise.resolve({ count: null, error: { message: "down" } }),
+            }),
+          }),
+        }),
+      } as never,
+      "platform-user",
+    );
+  } catch (error) {
+    thrown = error;
+  }
+  assert(thrown instanceof PlatformRoleLookupUnavailableError);
 });
 
 // ---- static source assertions: the 5 functions wire the gate ---------------

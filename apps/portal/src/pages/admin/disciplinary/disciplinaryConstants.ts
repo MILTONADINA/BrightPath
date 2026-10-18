@@ -48,10 +48,12 @@ export interface Incident {
   students?: { first_name?: string; last_name?: string };
 }
 
-export function getDefaultFormData(): IncidentFormData {
+export function getDefaultFormData(incidentDate = ''): IncidentFormData {
+  // INV-TIME-001: behavior_incidents.incident_date is DATE. The tenant-aware
+  // UI boundary must inject its calendar day; a shared module cannot infer it.
   return {
     student_id: '',
-    incident_date: new Date().toISOString().split('T')[0],
+    incident_date: incidentDate,
     category: '',
     severity: 'minor',
     description: '',

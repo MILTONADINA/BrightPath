@@ -134,10 +134,9 @@ describe('planService', () => {
       expect(mockGet).toHaveBeenCalledWith('/entitlements/subscription');
     });
 
-    it('returns null on backend error', async () => {
+    it('propagates backend errors instead of presenting an outage as no subscription', async () => {
       mockGet.mockRejectedValue(new Error('unauthorized'));
-      const result = await getTenantSubscription('tenant-1');
-      expect(result).toBeNull();
+      await expect(getTenantSubscription('tenant-1')).rejects.toThrow('unauthorized');
     });
 
     it('returns subscription with trial status', async () => {

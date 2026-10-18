@@ -5,16 +5,18 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateHouseholdDto, UpdateHouseholdDto } from './dto/household.dto';
-
-type Row = {
-  id: string;
-  tenant_id: string;
-  name: string | null;
-  primary_address: string | null;
-  primary_phone: string | null;
-  billing_email: string | null;
-  created_at: Date | null;
-};
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import {
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  assertCanCreateHousehold,
+  assertHouseholdCovered,
+  listHouseholdsForScope,
+  type HouseholdRow,
+} from './finance-household-scope.helper';
 
 /**
  * Fee households CRUD. The portal's Household shape differs from the DB columns
@@ -33,7 +35,7 @@ export class FinanceHouseholdsService {
     return u?.tenant_id ?? null;
   }
 
-  private toDto(h: Row) {
+  private toDto(h: HouseholdRow) {
     return {
       id: h.id,
       tenant_id: h.tenant_id,
@@ -57,37 +59,60 @@ export class FinanceHouseholdsService {
     return row;
   }
 
-  async list(userId: string) {
-    const t = await this.tenant(userId);
-    if (!t) return [];
-    const rows = await this.prisma.households.findMany({
-      where: { tenant_id: t },
-      take: 1000,
-      orderBy: { created_at: 'desc' },
-    });
-    return rows.map((r) => this.toDto(r as Row));
-  }
-
-  async create(userId: string, dto: CreateHouseholdDto) {
+  async list(
+    userId: string,
+    query: PaginationQueryDto = {},
+    organizationScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
+    const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
+    const { rows, total } = await listHouseholdsForScope(
+      this.prisma,
+      t,
+      organizationScope,
+      limit,
+      decodeCreatedAtCursor(query.after),
+    );
+    return toCursorPage(
+      rows.map((r) => this.toDto(r)),
+      limit,
+      total,
+    );
+  }
+
+  async create(
+    userId: string,
+    dto: CreateHouseholdDto,
+    organizationScope?: ActorOrganizationScope,
+  ) {
+    const t = await this.tenant(userId);
+    if (!t) throw new ForbiddenException('No tenant context');
+    assertCanCreateHousehold(organizationScope);
     const row = await this.prisma.households.create({
       data: { tenant_id: t, ...this.toRow(dto) },
     });
     return this.toDto(row);
   }
 
-  async update(userId: string, id: string, dto: UpdateHouseholdDto) {
+  async update(
+    userId: string,
+    id: string,
+    dto: UpdateHouseholdDto,
+    organizationScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const { count } = await this.prisma.households.updateMany({
-      where: { id, tenant_id: t },
-      data: { ...this.toRow(dto), updated_at: new Date() },
+    const row = await this.prisma.$transaction(async (tx) => {
+      await assertHouseholdCovered(tx, t, id, organizationScope);
+      const { count } = await tx.households.updateMany({
+        where: { id, tenant_id: t },
+        data: { ...this.toRow(dto), updated_at: new Date() },
+      });
+      if (count === 0) throw new NotFoundException('Household not found');
+      return tx.households.findFirst({ where: { id, tenant_id: t } });
     });
-    if (count === 0) throw new NotFoundException('Household not found');
-    const row = await this.prisma.households.findFirst({
-      where: { id, tenant_id: t },
-    });
-    return this.toDto(row as Row);
+    if (!row) throw new NotFoundException('Household not found');
+    return this.toDto(row);
   }
 }

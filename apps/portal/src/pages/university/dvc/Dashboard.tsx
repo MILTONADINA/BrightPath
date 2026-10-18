@@ -1,6 +1,5 @@
 ﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import BusinessIcon from "@mui/icons-material/Business";
 
@@ -8,6 +7,7 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import CircularProgress from "@mui/material/CircularProgress";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { useDVCStats, useDVCFaculties, useResearchProjects, useThesisSubmissions } from "@/hooks/useUniversity";
@@ -16,22 +16,33 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { format } from "date-fns";
-
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { DVCPendingAlert, DVCPendingQueue } from './DVCPendingApprovals';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
 
 export default function DVCDashboard() {
+  const { formatCurrency } = useTenantConfig();
 
   const navigate = useNavigate();
-  const { tenantId, } = useAuth();
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   const [activeTab, setActiveTab] = useState("overview");
 
   // Use hooks instead of inline queries
-  const { data: stats, isLoading, } = useDVCStats(tenantId);
-  const { data: faculties, isLoading: facultiesLoading, } = useDVCFaculties(tenantId);
-  const { data: researchProjects, } = useResearchProjects(tenantId);
-  const { data: thesisSubmissions, } = useThesisSubmissions(tenantId);
+  const statsQuery = useDVCStats(tenantId);
+  const facultiesQuery = useDVCFaculties(tenantId);
+  const researchQuery = useResearchProjects(tenantId);
+  const thesisQuery = useThesisSubmissions(tenantId);
+  const { data: stats } = statsQuery;
+  const { data: faculties } = facultiesQuery;
+  const { data: researchProjects } = researchQuery;
+  const { data: thesisSubmissions } = thesisQuery;
 
   const getStatusColor = (status: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
     switch (status) {
@@ -58,12 +69,19 @@ export default function DVCDashboard() {
     { label: "Thesis Submissions", value: stats?.thesisSubmissions || 0, icon: DescriptionIcon, color: "#ea580c" },
   ];
 
-  // getDVCStats returns no pendingApprovals field; derive it from the research
-  // and thesis lists already loaded, using the same "awaiting review" statuses.
-  const PENDING_STATUSES = ["pending", "submitted", "under_review"];
-  const pendingApprovals =
-    (researchProjects?.filter((p: ResearchProject) => PENDING_STATUSES.includes(p.status ?? "")).length ?? 0) +
-    (thesisSubmissions?.filter((t: ThesisSubmission) => PENDING_STATUSES.includes(t.status ?? "")).length ?? 0);
+  // Authoritative database aggregates: preview arrays are intentionally capped
+  // and therefore cannot supply the approval count.
+  const pendingResearch = stats?.pendingResearch ?? 0;
+  const pendingTheses = stats?.pendingTheses ?? 0;
+  const dashboardError = statsQuery.error || facultiesQuery.error || researchQuery.error || thesisQuery.error;
+  if (statsQuery.isLoading || facultiesQuery.isLoading || researchQuery.isLoading || thesisQuery.isLoading) {
+    return <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress /></Box>;
+  }
+  if (dashboardError) {
+    return <ErrorState error={dashboardError} title="Failed to load DVC dashboard" retry={() => {
+      void Promise.all([statsQuery.refetch(), facultiesQuery.refetch(), researchQuery.refetch(), thesisQuery.refetch()]);
+    }} />;
+  }
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -87,22 +105,7 @@ export default function DVCDashboard() {
         </Box>
       </Box>
 
-      {/* Pending Approvals Alert */}
-      {pendingApprovals > 0 && (
-        <Card sx={{ bgcolor: 'warning.light', borderColor: 'warning.light' }}>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.main' }}>
-              <AssignmentTurnedInIcon sx={{ height: 20, width: 20 }} />
-              {pendingApprovals} Items Pending Approval
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }} onClick={() => setActiveTab("thesis")}>
-              Review Now
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+      <DVCPendingAlert research={pendingResearch} theses={pendingTheses} onSelect={setActiveTab} />
 
       {/* Stats Grid */}
       <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
@@ -114,7 +117,7 @@ export default function DVCDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {isLoading ? "..." : stat.value.toLocaleString()}
+                {stat.value.toLocaleString()}
               </Box>
             </CardContent>
           </Card>
@@ -126,7 +129,7 @@ export default function DVCDashboard() {
         <TabsList>
           <TabsTrigger value="overview">Academic Overview</TabsTrigger>
           <TabsTrigger value="research">Research</TabsTrigger>
-          <TabsTrigger value="thesis">Thesis & Dissertations</TabsTrigger>
+          <TabsTrigger value="thesis">Thesis &amp; Dissertations</TabsTrigger>
           <TabsTrigger value="quality">Quality Assurance</TabsTrigger>
         </TabsList>
 
@@ -140,9 +143,7 @@ export default function DVCDashboard() {
               <CardDescription>Academic structure and department distribution</CardDescription>
             </CardHeader>
             <CardContent>
-              {facultiesLoading ? (
-                <p>Loading faculties...</p>
-              ) : faculties && faculties.length > 0 ? (
+              {faculties && faculties.length > 0 ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {faculties.map((faculty: Faculty & { university_departments?: Department[] }) => (
                     <Box key={faculty.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
@@ -178,6 +179,7 @@ export default function DVCDashboard() {
         </TabsContent>
 
         <TabsContent value="research">
+          <DVCPendingQueue tenantId={tenantId} kind="research" count={pendingResearch} />
           <Card>
             <CardHeader>
               <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -195,13 +197,13 @@ export default function DVCDashboard() {
                       <div>
                         <Box component="p" sx={{ fontWeight: 500 }}>{project.title}</Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {project.start_date && format(new Date(project.start_date), "MMM yyyy")} - {project.end_date ? format(new Date(project.end_date), "MMM yyyy") : "Ongoing"}
+                          {project.start_date && formatDbDate(project.start_date, "MMM yyyy")} - {project.end_date ? formatDbDate(project.end_date, "MMM yyyy") : "Ongoing"}
                         </Box>
                       </div>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {project.funding_amount && (
                           <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>
-                            ${project.funding_amount.toLocaleString()}
+                            {formatCurrency(project.funding_amount)}
                           </Box>
                         )}
                         <Badge variant={getStatusColor(project.status)}>
@@ -222,6 +224,7 @@ export default function DVCDashboard() {
         </TabsContent>
 
         <TabsContent value="thesis">
+          <DVCPendingQueue tenantId={tenantId} kind="thesis" count={pendingTheses} />
           <Card>
             <CardHeader>
               <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -239,7 +242,7 @@ export default function DVCDashboard() {
                       <div>
                         <Box component="p" sx={{ fontWeight: 500 }}>{thesis.title}</Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {thesis.students?.first_name} {thesis.students?.last_name} • Submitted: {thesis.submission_date && format(new Date(thesis.submission_date), "PP")}
+                          {thesis.students?.first_name} {thesis.students?.last_name} • Submitted: {formatDbDate(thesis.submission_date, "PP")}
                         </Box>
                       </div>
                       <Badge variant={getStatusColor(thesis.status)}>
@@ -268,27 +271,8 @@ export default function DVCDashboard() {
               <CardDescription>Academic performance and quality metrics</CardDescription>
             </CardHeader>
             <CardContent>
-              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
-                  <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Graduation Rate</Box>
-                  <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'green.600', mb: 1 }}>87%</Box>
-                  <Progress value={87} sx={{ height: 8 }} />
-                </Box>
-                <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
-                  <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Course Completion</Box>
-                  <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'blue.600', mb: 1 }}>92%</Box>
-                  <Progress value={92} sx={{ height: 8 }} />
-                </Box>
-                <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
-                  <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Research Output</Box>
-                  <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'purple.600', mb: 1 }}>156</Box>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Publications this year</Box>
-                </Box>
-                <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
-                  <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Student Satisfaction</Box>
-                  <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'orange.600', mb: 1 }}>4.2/5</Box>
-                  <Progress value={84} sx={{ height: 8 }} />
-                </Box>
+              <Box role="status" sx={{ p: 3, textAlign: "center", color: "text.secondary", border: 1, borderStyle: "dashed", borderColor: "divider", borderRadius: 2 }}>
+                Quality metrics are unavailable until an authoritative tenant analytics source is connected.
               </Box>
             </CardContent>
           </Card>

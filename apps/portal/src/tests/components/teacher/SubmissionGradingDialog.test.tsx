@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -22,7 +22,7 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.f
 vi.mock('@/hooks/useAssignments', () => ({ useAssignments: vi.fn() }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  Dialog: ({ children, open }: any) => (open ? <div data-testid="dialog">{children}</div> : null),
   DialogContent: ({ children }: any) => <div data-testid="dialog-content">{children}</div>,
   DialogHeader: ({ children }: any) => <div>{children}</div>,
   DialogTitle: ({ children }: any) => <h2>{children}</h2>,
@@ -32,7 +32,9 @@ vi.mock('@/components/ui/dialog', () => ({
 
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, onClick, disabled, ...props }: any) => (
-    <button onClick={onClick} disabled={disabled} {...props}>{children}</button>
+    <button onClick={onClick} disabled={disabled} {...props}>
+      {children}
+    </button>
   ),
 }));
 
@@ -60,14 +62,18 @@ import { GradeDialog, ReturnDialog } from '@/components/teacher/SubmissionGradin
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
-  render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
 
 const baseGradeProps = {
   open: true,
   onOpenChange: vi.fn(),
   selectedSubmission: null,
   totalPoints: 100,
-  gradeScore: 0,
+  gradeScore: '0',
   onGradeScoreChange: vi.fn(),
   gradeGrade: '',
   onGradeGradeChange: vi.fn(),
@@ -122,6 +128,26 @@ describe('GradeDialog', () => {
     const sub = { student: { profile: { full_name: 'Jane Doe' } } } as any;
     wrap(<GradeDialog {...baseGradeProps} selectedSubmission={sub} />);
     expect(screen.getByText('Jane Doe')).toBeTruthy();
+  });
+
+  it('preserves decimal score text and blocks more than two decimal places', () => {
+    const onGradeScoreChange = vi.fn();
+    const { rerender } = wrap(
+      <GradeDialog {...baseGradeProps} gradeScore="42.5" onGradeScoreChange={onGradeScoreChange} />
+    );
+    const score = screen.getByLabelText(/Score \(out of 100\)/i) as HTMLInputElement;
+    expect(score.value).toBe('42.5');
+    fireEvent.change(score, { target: { value: '42.50' } });
+    expect(onGradeScoreChange).toHaveBeenCalledWith('42.50');
+    rerender(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <GradeDialog {...baseGradeProps} gradeScore="42.501" />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    expect(screen.getByText(/at most two decimal places/i)).toBeTruthy();
+    expect(screen.getByText('Save Grade')).toBeDisabled();
   });
 });
 

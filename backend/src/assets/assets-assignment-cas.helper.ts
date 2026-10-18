@@ -2,6 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 interface AssignmentState {
+  organization_id?: string;
   assigned_to: string | null;
   status: string | null;
   updated_at: Date;
@@ -31,6 +32,9 @@ export async function assignAssetCas<T extends AssignmentState>(
       tenant_id: tenantId,
       assigned_to: null,
       status: current.status,
+      ...(current.organization_id
+        ? { organization_id: current.organization_id }
+        : {}),
     },
     data: {
       assigned_to: assignedTo,
@@ -69,6 +73,9 @@ export async function unassignAssetCas<T extends AssignmentState>(
       tenant_id: tenantId,
       assigned_to: priorAssignee,
       status: current.status,
+      ...(current.organization_id
+        ? { organization_id: current.organization_id }
+        : {}),
     },
     data: {
       assigned_to: null,

@@ -9,8 +9,11 @@ import {
   IsUUID,
   MaxLength,
 } from 'class-validator';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 // ============ EMAIL WHITELIST ============
+
+export class EmailWhitelistQueryDto extends PaginationQueryDto {}
 
 export class CreateEmailWhitelistDto {
   @ApiProperty({ description: 'Email address to pre-approve' })
@@ -36,7 +39,11 @@ export class CreateEmailWhitelistDto {
   @MaxLength(100)
   last_name?: string;
 
-  @ApiPropertyOptional({ description: 'Optional expiry timestamp' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Optional expiry timestamp',
+  })
   @IsOptional()
   @IsDateString()
   expires_at?: string | null;
@@ -70,6 +77,7 @@ export class CreateContractOverrideDto {
   override_value?: number | null;
 
   @ApiPropertyOptional({
+    type: String,
     description: 'Reason for the override',
     nullable: true,
   })
@@ -78,7 +86,11 @@ export class CreateContractOverrideDto {
   @MaxLength(1000)
   reason?: string | null;
 
-  @ApiPropertyOptional({ description: 'Expiry date', nullable: true })
+  @ApiPropertyOptional({
+    type: String,
+    description: 'Expiry date',
+    nullable: true,
+  })
   @IsOptional()
   @IsDateString()
   expires_at?: string | null;
@@ -96,18 +108,18 @@ export class UpdateContractOverrideDto {
   @IsBoolean()
   is_enabled?: boolean;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsNumber()
   override_value?: number | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsString()
   @MaxLength(1000)
   reason?: string | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsDateString()
   expires_at?: string | null;

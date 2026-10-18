@@ -4,7 +4,6 @@
  * Shows MRR, ARR, revenue by plan/country, top tenants, trends
  */
 
-import { useState } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -16,7 +15,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { RevenueTrendChart, RevenueByPlanChart, RevenueByCountryChart } from "./RevenueChartsSection";
 import {
@@ -28,19 +26,26 @@ import {
   useOutstandingInvoices,
 } from "@/hooks/usePlatformRevenue";
 import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
+import {
+  exactMoneyRatioPercent,
+  subtractExactMoney,
+  sumExactMoney,
+} from "@/lib/exact-money";
+import {
+  formatMoneyWithCurrencyCode,
+  formatMoneyWithCurrencySymbol,
+} from "@/lib/currency-code-display";
 
 import Box from "@mui/material/Box";
 
 export default function PlatformRevenueDashboard() {
-  const [timeRange, setTimeRange] = useState<"6m" | "12m" | "all">("6m");
-
   // Use hooks instead of inline queries
-  const { data: mrrData, isLoading: mrrLoading } = useMrrData();
-  const { data: monthlyRevenue, isLoading: revenueLoading } = useMonthlyRevenue();
-  const { data: revenueByPlan, isLoading: planLoading } = useRevenueByPlan();
-  const { data: revenueByCountry, isLoading: countryLoading } = useRevenueByCountry();
-  const { data: topTenants, isLoading: tenantsLoading } = useTopPayingTenants();
-  const { data: outstandingData, error, isLoading: outstandingLoading } = useOutstandingInvoices();
+  const { data: mrrData, error: mrrError, isLoading: mrrLoading, refetch: refetchMrr } = useMrrData();
+  const { data: monthlyRevenue, error: revenueError, isLoading: revenueLoading, refetch: refetchRevenue } = useMonthlyRevenue();
+  const { data: revenueByPlan, error: planError, isLoading: planLoading, refetch: refetchPlan } = useRevenueByPlan();
+  const { data: revenueByCountry, error: countryError, isLoading: countryLoading, refetch: refetchCountry } = useRevenueByCountry();
+  const { data: topTenants, error: tenantsError, isLoading: tenantsLoading, refetch: refetchTenants } = useTopPayingTenants();
+  const { data: outstandingData, error: outstandingError, isLoading: outstandingLoading, refetch: refetchOutstanding } = useOutstandingInvoices();
 
   const isLoading = mrrLoading || revenueLoading || planLoading || countryLoading || tenantsLoading || outstandingLoading;
 
@@ -55,32 +60,62 @@ export default function PlatformRevenueDashboard() {
   }
 
 
-  // Error state
-  if (error) {
+  const queryError = mrrError ?? revenueError ?? planError ?? countryError ?? tenantsError ?? outstandingError;
+  const retryAll = () => {
+    void Promise.all([
+      refetchMrr(),
+      refetchRevenue(),
+      refetchPlan(),
+      refetchCountry(),
+      refetchTenants(),
+      refetchOutstanding(),
+    ]);
+  };
+
+  // These datasets describe one financial dashboard. Any missing query makes
+  // zero-valued cards and empty charts indistinguishable from real zeroes.
+  if (queryError) {
     return (
       <ErrorState
-        error={error}
+        error={queryError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={retryAll}
       />
     );
   }
   const previousMonth = monthlyRevenue?.[monthlyRevenue.length - 2];
   const currentMonth = monthlyRevenue?.[monthlyRevenue.length - 1];
-  const previousMonthRevenue = previousMonth?.revenue || 0;
-  const currentMonthRevenue = currentMonth?.revenue || 0;
+  const previousMonthRevenue = previousMonth?.revenue ?? "0.00";
+  const currentMonthRevenue = currentMonth?.revenue ?? "0.00";
   const growthMissingFx = [...new Set([
     ...(previousMonth?.unconvertedCurrencies ?? []),
     ...(currentMonth?.unconvertedCurrencies ?? []),
   ])].sort();
+  const revenueDelta = subtractExactMoney(currentMonthRevenue, previousMonthRevenue);
   const revenueGrowth = growthMissingFx.length > 0
     ? null
-    : previousMonthRevenue > 0
-    ? ((currentMonthRevenue - previousMonthRevenue) / previousMonthRevenue * 100).toFixed(1)
-    : "0";
+    : exactMoneyRatioPercent(revenueDelta, previousMonthRevenue) ?? 0;
 
-  // Outstanding is an array of per-tenant rollups — aggregate before rendering.
-  const outstandingTotal = outstandingData?.reduce((sum, r) => sum + (r.amount || 0), 0) || 0;
+  // The API returns per-tenant rollups. Only aggregate values that explicitly
+  // share a denomination; adding different currencies would invent a total.
+  const outstandingTotals = Array.from(
+    (outstandingData ?? []).reduce((totals, row) => {
+      const currency = row.currency?.trim().toUpperCase() || "UNSPECIFIED";
+      totals.set(
+        currency,
+        sumExactMoney(
+          [totals.get(currency) ?? "0.00", row.amount || "0.00"],
+          `${currency} outstanding invoice total`,
+        ),
+      );
+      return totals;
+    }, new Map<string, string>()),
+    ([currency, amount]) => ({ currency, amount }),
+  ).sort((left, right) => left.currency.localeCompare(right.currency));
+  const outstandingMissingFx = [...new Set(
+    (outstandingData ?? []).flatMap((row) => row.unconvertedCurrencies ?? []),
+  )].sort();
   const overdueCount = outstandingData?.filter((r) => r.days_overdue > 0).length || 0;
   const pendingCount = outstandingData?.filter((r) => r.days_overdue <= 0).length || 0;
 
@@ -94,16 +129,6 @@ export default function PlatformRevenueDashboard() {
               Financial analytics and revenue tracking
             </Box>
           </div>
-          <Select value={timeRange} onValueChange={(v) => setTimeRange(v as typeof timeRange)}>
-            <SelectTrigger sx={{ width: 128 }}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="6m">Last 6 months</SelectItem>
-              <SelectItem value="12m">Last 12 months</SelectItem>
-              <SelectItem value="all">All time</SelectItem>
-            </SelectContent>
-          </Select>
         </Box>
 
         {/* Key Metrics */}
@@ -115,7 +140,7 @@ export default function PlatformRevenueDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {PLAN_CATALOG_CURRENCY} {(mrrData?.current_mrr || 0).toLocaleString()}
+                {formatMoneyWithCurrencyCode(mrrData?.current_mrr ?? "0.00", PLAN_CATALOG_CURRENCY)}
               </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Monthly Recurring Revenue
@@ -130,7 +155,7 @@ export default function PlatformRevenueDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {PLAN_CATALOG_CURRENCY} {(mrrData?.projected_arr || 0).toLocaleString()}
+                {formatMoneyWithCurrencyCode(mrrData?.projected_arr ?? "0.00", PLAN_CATALOG_CURRENCY)}
               </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Annual Recurring Revenue
@@ -141,16 +166,27 @@ export default function PlatformRevenueDashboard() {
           <Card>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Growth</CardTitle>
-              {revenueGrowth === null || Number(revenueGrowth) >= 0 ? (
+              {revenueGrowth === null || revenueGrowth >= 0 ? (
                 <TrendingUpIcon sx={{ height: 16, width: 16, color: revenueGrowth === null ? 'text.secondary' : 'success.main' }} />
               ) : (
                 <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
               )}
             </CardHeader>
             <CardContent>
-              <div className={`text-2xl font-bold ${revenueGrowth === null ? "text-gray-600" : Number(revenueGrowth) >= 0 ? "text-green-600" : "text-red-600"}`}>
-                {revenueGrowth === null ? "Unavailable" : `${revenueGrowth}%`}
-              </div>
+              <Box
+                sx={{
+                  fontSize: '1.5rem',
+                  fontWeight: 700,
+                  color:
+                    revenueGrowth === null
+                      ? 'text.secondary'
+                      : revenueGrowth >= 0
+                        ? 'success.main'
+                        : 'error.main',
+                }}
+              >
+                {revenueGrowth === null ? "Unavailable" : `${revenueGrowth.toFixed(1)}%`}
+              </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 {growthMissingFx.length > 0
                   ? `Missing FX rates: ${growthMissingFx.join(', ')}`
@@ -165,9 +201,20 @@ export default function PlatformRevenueDashboard() {
               <ReceiptIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
-                KES {outstandingTotal.toLocaleString()}
-              </Box>
+              {outstandingTotals.length === 0 ? (
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                  No outstanding subscription receivables.
+                </Box>
+              ) : outstandingTotals.map(({ currency, amount }) => (
+                <Box key={currency} sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
+                  {formatMoneyWithCurrencySymbol(amount, currency)}
+                </Box>
+              ))}
+              {outstandingMissingFx.length > 0 && (
+                <Box role="alert" sx={{ mt: 0.5, fontSize: '0.75rem', color: 'warning.dark' }}>
+                  Excludes currencies without FX rates: {outstandingMissingFx.join(', ')}
+                </Box>
+              )}
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 {overdueCount} overdue, {pendingCount} pending
               </Box>
@@ -231,7 +278,7 @@ export default function PlatformRevenueDashboard() {
                       {/* Was hardcoded "KES": the ranking is now computed on
                           CONVERTED revenue and the row says which currency that
                           is, plus any currency with no rate that is excluded. */}
-                      {tenant.currency ?? "KES"} {(tenant.monthlyRevenue ?? 0).toLocaleString()}
+                      {formatMoneyWithCurrencyCode(tenant.monthlyRevenue, tenant.currency ?? "KES")}
                       {tenant.unconvertedCurrencies && tenant.unconvertedCurrencies.length > 0 && (
                         <Box component="span" sx={{ display: 'block', fontSize: '0.75rem', color: 'warning.main', fontWeight: 400 }}>
                           + {tenant.unconvertedCurrencies.join(', ')} not converted (no rate)

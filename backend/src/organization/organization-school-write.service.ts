@@ -1,6 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { mergeJsonbColumn } from '../common/jsonb-merge.util';
+import {
+  type ActorOrganizationScope,
+  assertScopeCoversOrganization,
+} from '../common/organization-scope.helper';
 import {
   OrganizationMetricsService,
   SchoolBasic,
@@ -25,8 +29,9 @@ const ALLOWED_COLUMNS = [
  * Writes for a single "school" (an `organizations` row). Split out of
  * OrganizationMetricsService to keep that file under the 200-line god-file
  * limit. Tenant scope is always enforced before the write — a school owned by
- * another tenant is treated as not found (null). Branding (logo_url, motto)
- * lives in the org `settings` JSON, not as columns.
+ * another tenant is treated as not found (null) — then the literal target id
+ * is checked against the SAME route-authorizing role rows. Branding (logo_url,
+ * motto) lives in the org `settings` JSON, not as columns.
  */
 @Injectable()
 export class OrganizationSchoolWriteService {
@@ -39,7 +44,11 @@ export class OrganizationSchoolWriteService {
     tenantId: string,
     schoolId: string,
     patch: Record<string, unknown>,
+    actorScope: ActorOrganizationScope | undefined,
   ): Promise<SchoolBasic | null> {
+    if (!actorScope) {
+      throw new ForbiddenException('School authorization scope is required');
+    }
     const org = await this.prisma.organizations.findFirst({
       where: { id: schoolId, tenant_id: tenantId },
       select: { id: true },
@@ -47,6 +56,7 @@ export class OrganizationSchoolWriteService {
     if (!org) {
       return null;
     }
+    assertScopeCoversOrganization(actorScope, schoolId, 'that school');
 
     const { logo_url, motto, preferences, ...columns } = patch;
     const data: Record<string, unknown> = {};
@@ -76,7 +86,7 @@ export class OrganizationSchoolWriteService {
     if (Object.keys(data).length > 0) {
       data.updated_at = new Date();
       await this.prisma.organizations.update({
-        where: { id: schoolId },
+        where: { id: schoolId, tenant_id: tenantId },
         data,
       });
     }
@@ -94,7 +104,11 @@ export class OrganizationSchoolWriteService {
     schoolId: string,
     active: boolean | undefined,
     metadata: Record<string, unknown> | undefined,
+    actorScope: ActorOrganizationScope | undefined,
   ): Promise<SchoolBasic | null> {
+    if (!actorScope) {
+      throw new ForbiddenException('School authorization scope is required');
+    }
     const org = await this.prisma.organizations.findFirst({
       where: { id: schoolId, tenant_id: tenantId },
       select: { id: true },
@@ -102,11 +116,12 @@ export class OrganizationSchoolWriteService {
     if (!org) {
       return null;
     }
+    assertScopeCoversOrganization(actorScope, schoolId, 'that school');
 
     const data: Record<string, unknown> = { updated_at: new Date() };
     if (active !== undefined) data.is_active = active;
     await this.prisma.organizations.update({
-      where: { id: schoolId },
+      where: { id: schoolId, tenant_id: tenantId },
       data,
     });
 

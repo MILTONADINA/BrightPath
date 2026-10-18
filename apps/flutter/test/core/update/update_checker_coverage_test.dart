@@ -96,12 +96,14 @@ void main() {
 
   group('updateCheckerProvider (production constructor wiring)', () {
     test('builds an UpdateChecker over the overridden ApiClient', () {
-      final api = _RecordingApiClient(data: {
-        'currentVersion': '1.0.0',
-        'minimumVersion': '1.0.0',
-        'updateUrl': 'https://example.com',
-        'isForceUpdate': false,
-      },);
+      final api = _RecordingApiClient(
+        data: {
+          'currentVersion': '1.0.0',
+          'minimumVersion': '1.0.0',
+          'updateUrl': 'https://example.com',
+          'isForceUpdate': false,
+        },
+      );
       final container = _container(api);
 
       final checker = container.read(updateCheckerProvider);
@@ -109,12 +111,14 @@ void main() {
     });
 
     test('provider returns the same instance on repeated reads (cached)', () {
-      final api = _RecordingApiClient(data: const {
-        'currentVersion': '1.0.0',
-        'minimumVersion': '1.0.0',
-        'updateUrl': '',
-        'isForceUpdate': false,
-      },);
+      final api = _RecordingApiClient(
+        data: const {
+          'currentVersion': '1.0.0',
+          'minimumVersion': '1.0.0',
+          'updateUrl': '',
+          'isForceUpdate': false,
+        },
+      );
       final container = _container(api);
 
       final first = container.read(updateCheckerProvider);
@@ -126,12 +130,14 @@ void main() {
   group('production _fetch closure (api.get → response.data)', () {
     test('hits /app/version-check with platform + currentVersion query',
         () async {
-      final api = _RecordingApiClient(data: {
-        'currentVersion': '1.0.0',
-        'minimumVersion': '1.0.0',
-        'updateUrl': 'https://example.com',
-        'isForceUpdate': false,
-      },);
+      final api = _RecordingApiClient(
+        data: {
+          'currentVersion': '1.0.0',
+          'minimumVersion': '1.0.0',
+          'updateUrl': 'https://example.com',
+          'isForceUpdate': false,
+        },
+      );
       final container = _container(api);
 
       final state = await container.read(updateCheckerProvider).check();
@@ -151,12 +157,14 @@ void main() {
 
     test('optionalUpdate when backend reports a newer current version',
         () async {
-      final api = _RecordingApiClient(data: {
-        'currentVersion': '2.5.0',
-        'minimumVersion': '1.0.0',
-        'updateUrl': 'https://example.com/dl',
-        'isForceUpdate': false,
-      },);
+      final api = _RecordingApiClient(
+        data: {
+          'currentVersion': '2.5.0',
+          'minimumVersion': '1.0.0',
+          'updateUrl': 'https://example.com/dl',
+          'isForceUpdate': false,
+        },
+      );
       final container = _container(api);
 
       final state = await container.read(updateCheckerProvider).check();
@@ -173,12 +181,14 @@ void main() {
         buildNumber: '1',
         buildSignature: '',
       );
-      final api = _RecordingApiClient(data: {
-        'currentVersion': '2.0.0',
-        'minimumVersion': '1.0.0',
-        'updateUrl': 'https://example.com/dl',
-        'isForceUpdate': true,
-      },);
+      final api = _RecordingApiClient(
+        data: {
+          'currentVersion': '2.0.0',
+          'minimumVersion': '1.0.0',
+          'updateUrl': 'https://example.com/dl',
+          'isForceUpdate': true,
+        },
+      );
       final container = _container(api);
 
       final state = await container.read(updateCheckerProvider).check();
@@ -186,23 +196,27 @@ void main() {
       expect(state.appVersion, '0.9.0');
     });
 
-    test('null response.data → upToDate (closure returns null)', () async {
+    test('null response.data is reported as unavailable', () async {
       final api = _RecordingApiClient(data: null);
       final container = _container(api);
 
-      final state = await container.read(updateCheckerProvider).check();
+      await expectLater(
+        container.read(updateCheckerProvider).check(),
+        throwsA(isA<VersionCheckUnavailable>()),
+      );
       expect(api.getCalls, 1);
-      expect(state.status, UpdateStatus.upToDate);
     });
 
-    test('network exception is swallowed → upToDate (non-blocking)', () async {
+    test('network exception with no evidence is reported as unavailable',
+        () async {
       final api = _RecordingApiClient(shouldThrow: true);
       final container = _container(api);
 
-      final state = await container.read(updateCheckerProvider).check();
+      await expectLater(
+        container.read(updateCheckerProvider).check(),
+        throwsA(isA<VersionCheckUnavailable>()),
+      );
       expect(api.getCalls, 1);
-      expect(state.status, UpdateStatus.upToDate);
-      expect(state.appVersion, '1.0.0');
     });
 
     test('strips +build suffix from package_info version before querying',
@@ -214,12 +228,14 @@ void main() {
         buildNumber: '99',
         buildSignature: '',
       );
-      final api = _RecordingApiClient(data: {
-        'currentVersion': '1.2.3',
-        'minimumVersion': '1.0.0',
-        'updateUrl': '',
-        'isForceUpdate': false,
-      },);
+      final api = _RecordingApiClient(
+        data: {
+          'currentVersion': '1.2.3',
+          'minimumVersion': '1.0.0',
+          'updateUrl': '',
+          'isForceUpdate': false,
+        },
+      );
       final container = _container(api);
 
       final state = await container.read(updateCheckerProvider).check();
@@ -231,12 +247,14 @@ void main() {
   group('production cache round-trip (SharedPreferences-backed)', () {
     test('persists the result and serves it on the next call without refetch',
         () async {
-      final api = _RecordingApiClient(data: {
-        'currentVersion': '3.0.0',
-        'minimumVersion': '1.0.0',
-        'updateUrl': 'https://example.com',
-        'isForceUpdate': false,
-      },);
+      final api = _RecordingApiClient(
+        data: {
+          'currentVersion': '3.0.0',
+          'minimumVersion': '1.0.0',
+          'updateUrl': 'https://example.com',
+          'isForceUpdate': false,
+        },
+      );
       final container = _container(api);
       final checker = container.read(updateCheckerProvider);
 
@@ -254,12 +272,14 @@ void main() {
 
   group('updateCheckStateProvider', () {
     test('resolves the production check() result via FutureProvider', () async {
-      final api = _RecordingApiClient(data: {
-        'currentVersion': '1.0.0',
-        'minimumVersion': '1.0.0',
-        'updateUrl': '',
-        'isForceUpdate': false,
-      },);
+      final api = _RecordingApiClient(
+        data: {
+          'currentVersion': '1.0.0',
+          'minimumVersion': '1.0.0',
+          'updateUrl': '',
+          'isForceUpdate': false,
+        },
+      );
       final container = _container(api);
 
       final state = await container.read(updateCheckStateProvider.future);
@@ -268,12 +288,15 @@ void main() {
       expect(state.appVersion, '1.0.0');
     });
 
-    test('still resolves (upToDate) when the network throws', () async {
+    test('emits unavailable without Riverpod retrying the request', () async {
       final api = _RecordingApiClient(shouldThrow: true);
       final container = _container(api);
 
-      final state = await container.read(updateCheckStateProvider.future);
-      expect(state.status, UpdateStatus.upToDate);
+      await expectLater(
+        container.read(updateCheckStateProvider.future),
+        throwsA(isA<VersionCheckUnavailable>()),
+      );
+      expect(api.getCalls, 1);
     });
   });
 }

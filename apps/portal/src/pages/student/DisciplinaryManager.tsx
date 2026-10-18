@@ -16,12 +16,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIncidents, useHearings, useSanctions, useDisciplinaryStats } from "@/hooks/useDisciplinary";
-import { format } from "date-fns";
+import { formatWallClockTime } from "@/lib/format-wall-clock-time";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface Incident { id: string; incident_date: string; category?: string; severity?: string; status?: string; description?: string; students?: { first_name: string; last_name: string } | null; }
-interface Hearing { id: string; hearing_date: string; status?: string; outcome?: string; }
+interface Hearing { id: string; hearing_date: string; hearing_time?: string; status?: string; outcome?: string; }
 interface Sanction { id: string; sanction_type?: string; status?: string; start_date?: string; end_date?: string; }
 
 export default function DisciplinaryManager() {
@@ -102,7 +103,7 @@ export default function DisciplinaryManager() {
                   <TableBody>
                     {typedIncidents.slice(0, 20).map((inc) => (
                       <TableRow key={inc.id}>
-                        <TableCell>{format(new Date(inc.incident_date), "MMM d, yyyy")}</TableCell>
+                        <TableCell>{formatDbDate(inc.incident_date, "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{inc.students ? `${inc.students.first_name} ${inc.students.last_name}` : "-"}</TableCell>
                         <TableCell>{inc.category || "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={severityColors[inc.severity || ""] || "outline"}>{inc.severity || "N/A"}</Badge></TableCell>
@@ -132,7 +133,7 @@ export default function DisciplinaryManager() {
                   <TableBody>
                     {typedHearings.slice(0, 20).map((hearing) => (
                       <TableRow key={hearing.id}>
-                        <TableCell>{format(new Date(hearing.hearing_date), "MMM d, yyyy HH:mm")}</TableCell>
+                        <TableCell>{formatDbDate(hearing.hearing_date, "MMM d, yyyy")} {formatWallClockTime(hearing.hearing_time)}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[hearing.status || ""] || "outline"}>{hearing.status || "pending"}</Badge></TableCell>
                         <TableCell>{hearing.outcome || "-"}</TableCell>
                       </TableRow>
@@ -161,8 +162,8 @@ export default function DisciplinaryManager() {
                     {typedSanctions.slice(0, 20).map((sanc) => (
                       <TableRow key={sanc.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{sanc.sanction_type || "-"}</TableCell>
-                        <TableCell>{sanc.start_date ? format(new Date(sanc.start_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell>{sanc.end_date ? format(new Date(sanc.end_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{sanc.start_date ? formatDbDate(sanc.start_date, "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{sanc.end_date ? formatDbDate(sanc.end_date, "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[sanc.status || ""] || "outline"}>{sanc.status || "active"}</Badge></TableCell>
                       </TableRow>
                     ))}

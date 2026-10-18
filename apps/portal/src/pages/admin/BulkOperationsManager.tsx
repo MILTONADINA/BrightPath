@@ -21,6 +21,7 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import FormGroup from "@mui/material/FormGroup";
 import Typography from "@mui/material/Typography";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ import { useAcademicYears } from "@/hooks/useAcademicData/academic-years";
 import { useTerms } from "@/hooks/useAcademicData/terms";
 import { useFeeStructures } from "@/hooks/useFees/fee-structures";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
+import { BulkPartialResultAlert } from "@/components/shared/BulkPartialResultAlert";
 
 function toggle(list: string[], id: string): string[] {
   return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
@@ -59,13 +61,13 @@ export default function BulkOperationsManager() {
   const bulkInvoice = useBulkGenerateInvoices();
   const bulkPromote = useBulkPromoteStudents();
 
-  const { data: students = [] } = useStudents();
-  const { data: classes = [] } = useClasses();
-  const { data: gradeLevels = [] } = useGradeLevels();
-  const { data: academicYears = [] } = useAcademicYears();
-  const { data: terms = [] } = useTerms();
-  const { data: feeProfiles = [] } = useFeeStructures();
-  const { data: sourceEnrollments = [] } = useClassEnrollments(sourceClass);
+  const { data: students = [], error: studentsError, refetch: refetchStudents } = useStudents();
+  const { data: classes = [], error: classesError, refetch: refetchClasses } = useClasses();
+  const { data: gradeLevels = [], error: gradesError, refetch: refetchGrades } = useGradeLevels();
+  const { data: academicYears = [], error: yearsError, refetch: refetchYears } = useAcademicYears();
+  const { data: terms = [], error: termsError, refetch: refetchTerms } = useTerms();
+  const { data: feeProfiles = [], error: feesError, refetch: refetchFees } = useFeeStructures();
+  const { data: sourceEnrollments = [], error: enrollmentsError, refetch: refetchEnrollments } = useClassEnrollments(sourceClass);
 
   const isPending = bulkEnroll.isPending || bulkInvoice.isPending || bulkPromote.isPending;
 
@@ -84,6 +86,10 @@ export default function BulkOperationsManager() {
     promoteEnrollmentIds.length === 0 || !newClass || !newGrade || !newYear || bulkPromote.isPending;
 
   const yearOptions = useMemo(() => academicYears.map((y) => ({ id: y.id, name: y.name })), [academicYears]);
+
+  const readError = studentsError ?? classesError ?? gradesError ?? yearsError ?? termsError ?? feesError ?? enrollmentsError;
+  // INV-TRUTH-001: selector/enrollment outages must not become empty pickers or "No ... found" workflow facts.
+  if (readError) return <ErrorState error={readError} title="Bulk-operation data unavailable" retry={() => void Promise.all([refetchStudents(), refetchClasses(), refetchGrades(), refetchYears(), refetchTerms(), refetchFees(), ...(sourceClass ? [refetchEnrollments()] : [])])} />;
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -123,11 +129,15 @@ export default function BulkOperationsManager() {
               <Button
                 disabled={enrollDisabled}
                 aria-label="Perform bulk enrollment"
-                onClick={() => bulkEnroll.mutate({ studentIds: enrollStudentIds, classSectionId: enrollClass, gradeLevelId: enrollGrade, academicYearId: enrollYear })}
+                onClick={() => bulkEnroll.mutate(
+                  { studentIds: enrollStudentIds, classSectionId: enrollClass, gradeLevelId: enrollGrade, academicYearId: enrollYear },
+                  { onSuccess: (result) => setEnrollStudentIds(result.outcomes.filter((row) => row.status === "failed").map((row) => row.requestedId)) },
+                )}
               >
                 {bulkEnroll.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <SchoolIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Bulk Enroll
               </Button>
+              <BulkPartialResultAlert outcomes={bulkEnroll.data?.outcomes} />
             </CardContent>
           </Card>
         </TabsContent>
@@ -163,11 +173,15 @@ export default function BulkOperationsManager() {
               <Button
                 disabled={invoiceDisabled}
                 aria-label="Generate bulk invoices"
-                onClick={() => bulkInvoice.mutate({ studentIds: invoiceStudentIds, academicYearId: invoiceAcademicYearId, termId: invoiceTerm, feeStructureIds: invoiceFeeIds, dueDate: invoiceDueDate })}
+                onClick={() => bulkInvoice.mutate(
+                  { studentIds: invoiceStudentIds, academicYearId: invoiceAcademicYearId, termId: invoiceTerm, feeStructureIds: invoiceFeeIds, dueDate: invoiceDueDate },
+                  { onSuccess: (result) => setInvoiceStudentIds(result.outcomes.filter((row) => row.status === "failed").map((row) => row.requestedId)) },
+                )}
               >
                 {bulkInvoice.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <ReceiptIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Generate Invoices
               </Button>
+              <BulkPartialResultAlert outcomes={bulkInvoice.data?.outcomes} />
             </CardContent>
           </Card>
         </TabsContent>
@@ -205,11 +219,15 @@ export default function BulkOperationsManager() {
               <Button
                 disabled={promoteDisabled}
                 aria-label="Promote students in bulk"
-                onClick={() => bulkPromote.mutate({ enrollmentIds: promoteEnrollmentIds, newClassSectionId: newClass, newGradeLevelId: newGrade, newAcademicYearId: newYear })}
+                onClick={() => bulkPromote.mutate(
+                  { enrollmentIds: promoteEnrollmentIds, newClassSectionId: newClass, newGradeLevelId: newGrade, newAcademicYearId: newYear },
+                  { onSuccess: (result) => setPromoteEnrollmentIds(result.outcomes.filter((row) => row.status === "failed").map((row) => row.requestedId)) },
+                )}
               >
                 {bulkPromote.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <TrendingUpIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Promote Students
               </Button>
+              <BulkPartialResultAlert outcomes={bulkPromote.data?.outcomes} />
             </CardContent>
           </Card>
         </TabsContent>

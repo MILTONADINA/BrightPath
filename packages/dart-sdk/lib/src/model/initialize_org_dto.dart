@@ -26,13 +26,15 @@ part 'initialize_org_dto.g.dart';
 /// * [email] - Contact email address
 /// * [website] - Organization website URL
 /// * [curriculum] - Curriculum type (e.g. CBC, O-Level)
+/// * [schoolType] - Institution level / school type (pre_primary/primary/secondary/tertiary/k12)
 /// * [boardingType] - Boarding type
 /// * [gender] - Gender policy
 /// * [capacity] - Student capacity
 /// * [principalName] - Name of the principal
 /// * [establishedYear] - Year the school was established
 @BuiltValue()
-abstract class InitializeOrgDto implements Built<InitializeOrgDto, InitializeOrgDtoBuilder> {
+abstract class InitializeOrgDto
+    implements Built<InitializeOrgDto, InitializeOrgDtoBuilder> {
   /// Type of organization setup
   @BuiltValueField(wireName: r'setupType')
   InitializeOrgDtoSetupTypeEnum get setupType;
@@ -90,6 +92,10 @@ abstract class InitializeOrgDto implements Built<InitializeOrgDto, InitializeOrg
   @BuiltValueField(wireName: r'curriculum')
   String? get curriculum;
 
+  /// Institution level / school type (pre_primary/primary/secondary/tertiary/k12)
+  @BuiltValueField(wireName: r'schoolType')
+  String? get schoolType;
+
   /// Boarding type
   @BuiltValueField(wireName: r'boardingType')
   InitializeOrgDtoBoardingTypeEnum? get boardingType;
@@ -114,16 +120,19 @@ abstract class InitializeOrgDto implements Built<InitializeOrgDto, InitializeOrg
 
   InitializeOrgDto._();
 
-  factory InitializeOrgDto([void updates(InitializeOrgDtoBuilder b)]) = _$InitializeOrgDto;
+  factory InitializeOrgDto([void updates(InitializeOrgDtoBuilder b)]) =
+      _$InitializeOrgDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InitializeOrgDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<InitializeOrgDto> get serializer => _$InitializeOrgDtoSerializer();
+  static Serializer<InitializeOrgDto> get serializer =>
+      _$InitializeOrgDtoSerializer();
 }
 
-class _$InitializeOrgDtoSerializer implements PrimitiveSerializer<InitializeOrgDto> {
+class _$InitializeOrgDtoSerializer
+    implements PrimitiveSerializer<InitializeOrgDto> {
   @override
   final Iterable<Type> types = const [InitializeOrgDto, _$InitializeOrgDto];
 
@@ -219,6 +228,13 @@ class _$InitializeOrgDtoSerializer implements PrimitiveSerializer<InitializeOrgD
         specifiedType: const FullType(String),
       );
     }
+    if (object.schoolType != null) {
+      yield r'schoolType';
+      yield serializers.serialize(
+        object.schoolType,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.boardingType != null) {
       yield r'boardingType';
       yield serializers.serialize(
@@ -262,7 +278,11 @@ class _$InitializeOrgDtoSerializer implements PrimitiveSerializer<InitializeOrgD
     InitializeOrgDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -375,6 +395,13 @@ class _$InitializeOrgDtoSerializer implements PrimitiveSerializer<InitializeOrgD
           ) as String;
           result.curriculum = valueDes;
           break;
+        case r'schoolType':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.schoolType = valueDes;
+          break;
         case r'boardingType':
           final valueDes = serializers.deserialize(
             value,
@@ -440,59 +467,77 @@ class _$InitializeOrgDtoSerializer implements PrimitiveSerializer<InitializeOrgD
 }
 
 class InitializeOrgDtoSetupTypeEnum extends EnumClass {
-
   /// Type of organization setup
   @BuiltValueEnumConst(wireName: r'standalone')
-  static const InitializeOrgDtoSetupTypeEnum standalone = _$initializeOrgDtoSetupTypeEnum_standalone;
+  static const InitializeOrgDtoSetupTypeEnum standalone =
+      _$initializeOrgDtoSetupTypeEnum_standalone;
+
   /// Type of organization setup
   @BuiltValueEnumConst(wireName: r'group')
-  static const InitializeOrgDtoSetupTypeEnum group = _$initializeOrgDtoSetupTypeEnum_group;
+  static const InitializeOrgDtoSetupTypeEnum group =
+      _$initializeOrgDtoSetupTypeEnum_group;
 
-  static Serializer<InitializeOrgDtoSetupTypeEnum> get serializer => _$initializeOrgDtoSetupTypeEnumSerializer;
+  static Serializer<InitializeOrgDtoSetupTypeEnum> get serializer =>
+      _$initializeOrgDtoSetupTypeEnumSerializer;
 
-  const InitializeOrgDtoSetupTypeEnum._(String name): super(name);
+  const InitializeOrgDtoSetupTypeEnum._(String name) : super(name);
 
-  static BuiltSet<InitializeOrgDtoSetupTypeEnum> get values => _$initializeOrgDtoSetupTypeEnumValues;
-  static InitializeOrgDtoSetupTypeEnum valueOf(String name) => _$initializeOrgDtoSetupTypeEnumValueOf(name);
+  static BuiltSet<InitializeOrgDtoSetupTypeEnum> get values =>
+      _$initializeOrgDtoSetupTypeEnumValues;
+  static InitializeOrgDtoSetupTypeEnum valueOf(String name) =>
+      _$initializeOrgDtoSetupTypeEnumValueOf(name);
 }
 
 class InitializeOrgDtoBoardingTypeEnum extends EnumClass {
-
   /// Boarding type
   @BuiltValueEnumConst(wireName: r'day')
-  static const InitializeOrgDtoBoardingTypeEnum day = _$initializeOrgDtoBoardingTypeEnum_day;
+  static const InitializeOrgDtoBoardingTypeEnum day =
+      _$initializeOrgDtoBoardingTypeEnum_day;
+
   /// Boarding type
   @BuiltValueEnumConst(wireName: r'boarding')
-  static const InitializeOrgDtoBoardingTypeEnum boarding = _$initializeOrgDtoBoardingTypeEnum_boarding;
+  static const InitializeOrgDtoBoardingTypeEnum boarding =
+      _$initializeOrgDtoBoardingTypeEnum_boarding;
+
   /// Boarding type
   @BuiltValueEnumConst(wireName: r'mixed')
-  static const InitializeOrgDtoBoardingTypeEnum mixed = _$initializeOrgDtoBoardingTypeEnum_mixed;
+  static const InitializeOrgDtoBoardingTypeEnum mixed =
+      _$initializeOrgDtoBoardingTypeEnum_mixed;
 
-  static Serializer<InitializeOrgDtoBoardingTypeEnum> get serializer => _$initializeOrgDtoBoardingTypeEnumSerializer;
+  static Serializer<InitializeOrgDtoBoardingTypeEnum> get serializer =>
+      _$initializeOrgDtoBoardingTypeEnumSerializer;
 
-  const InitializeOrgDtoBoardingTypeEnum._(String name): super(name);
+  const InitializeOrgDtoBoardingTypeEnum._(String name) : super(name);
 
-  static BuiltSet<InitializeOrgDtoBoardingTypeEnum> get values => _$initializeOrgDtoBoardingTypeEnumValues;
-  static InitializeOrgDtoBoardingTypeEnum valueOf(String name) => _$initializeOrgDtoBoardingTypeEnumValueOf(name);
+  static BuiltSet<InitializeOrgDtoBoardingTypeEnum> get values =>
+      _$initializeOrgDtoBoardingTypeEnumValues;
+  static InitializeOrgDtoBoardingTypeEnum valueOf(String name) =>
+      _$initializeOrgDtoBoardingTypeEnumValueOf(name);
 }
 
 class InitializeOrgDtoGenderEnum extends EnumClass {
-
   /// Gender policy
   @BuiltValueEnumConst(wireName: r'co-ed')
-  static const InitializeOrgDtoGenderEnum coEd = _$initializeOrgDtoGenderEnum_coEd;
+  static const InitializeOrgDtoGenderEnum coEd =
+      _$initializeOrgDtoGenderEnum_coEd;
+
   /// Gender policy
   @BuiltValueEnumConst(wireName: r'boys')
-  static const InitializeOrgDtoGenderEnum boys = _$initializeOrgDtoGenderEnum_boys;
+  static const InitializeOrgDtoGenderEnum boys =
+      _$initializeOrgDtoGenderEnum_boys;
+
   /// Gender policy
   @BuiltValueEnumConst(wireName: r'girls')
-  static const InitializeOrgDtoGenderEnum girls = _$initializeOrgDtoGenderEnum_girls;
+  static const InitializeOrgDtoGenderEnum girls =
+      _$initializeOrgDtoGenderEnum_girls;
 
-  static Serializer<InitializeOrgDtoGenderEnum> get serializer => _$initializeOrgDtoGenderEnumSerializer;
+  static Serializer<InitializeOrgDtoGenderEnum> get serializer =>
+      _$initializeOrgDtoGenderEnumSerializer;
 
-  const InitializeOrgDtoGenderEnum._(String name): super(name);
+  const InitializeOrgDtoGenderEnum._(String name) : super(name);
 
-  static BuiltSet<InitializeOrgDtoGenderEnum> get values => _$initializeOrgDtoGenderEnumValues;
-  static InitializeOrgDtoGenderEnum valueOf(String name) => _$initializeOrgDtoGenderEnumValueOf(name);
+  static BuiltSet<InitializeOrgDtoGenderEnum> get values =>
+      _$initializeOrgDtoGenderEnumValues;
+  static InitializeOrgDtoGenderEnum valueOf(String name) =>
+      _$initializeOrgDtoGenderEnumValueOf(name);
 }
-

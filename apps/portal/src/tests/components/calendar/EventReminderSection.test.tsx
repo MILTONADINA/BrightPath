@@ -6,13 +6,36 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return {
+    ...actual,
+    useNavigate: () => vi.fn(),
+    useParams: () => ({}),
+    useLocation: () => ({
+      pathname: '/',
+      search: '',
+      hash: '',
+      state: null,
+      key: 'default',
+    }),
+  };
 });
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: {
+    log: vi.fn(),
+    error: vi.fn(),
+    warn: vi.fn(),
+    debug: vi.fn(),
+    info: vi.fn(),
+  },
+}));
 
 vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, htmlFor, ...props }: any) => <label htmlFor={htmlFor} {...props}>{children}</label>,
+  Label: ({ children, htmlFor, ...props }: any) => (
+    <label htmlFor={htmlFor} {...props}>
+      {children}
+    </label>
+  ),
 }));
 
 vi.mock('@/components/ui/input', () => ({
@@ -36,9 +59,12 @@ import { EventReminderSection } from '@/components/calendar/EventReminderSection
 import type { EventFormData } from '@/components/calendar/calendarEventTypes';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) =>
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
 
 const baseFormData: EventFormData = {
   title: 'Test Event',
@@ -58,35 +84,50 @@ const baseFormData: EventFormData = {
 describe('EventReminderSection', () => {
   it('renders without crashing', () => {
     const { container } = wrap(
-      <EventReminderSection formData={baseFormData} onFormDataChange={vi.fn()} />
+      <EventReminderSection
+        formData={baseFormData}
+        onFormDataChange={vi.fn()}
+      />,
     );
     expect(container).toBeTruthy();
   });
 
   it('renders Reminder Settings heading', () => {
     const { getByText } = wrap(
-      <EventReminderSection formData={baseFormData} onFormDataChange={vi.fn()} />
+      <EventReminderSection
+        formData={baseFormData}
+        onFormDataChange={vi.fn()}
+      />,
     );
     expect(getByText('Reminder Settings')).toBeTruthy();
   });
 
   it('renders Enable Reminders label', () => {
     const { getByText } = wrap(
-      <EventReminderSection formData={baseFormData} onFormDataChange={vi.fn()} />
+      <EventReminderSection
+        formData={baseFormData}
+        onFormDataChange={vi.fn()}
+      />,
     );
     expect(getByText('Enable Reminders')).toBeTruthy();
   });
 
   it('renders reminder_enabled switch', () => {
     const { getByTestId } = wrap(
-      <EventReminderSection formData={baseFormData} onFormDataChange={vi.fn()} />
+      <EventReminderSection
+        formData={baseFormData}
+        onFormDataChange={vi.fn()}
+      />,
     );
-    expect(getByTestId('switch-reminder_enabled')).toBeTruthy();
+    expect(getByTestId('switch-reminder_enabled')).toBeDisabled();
   });
 
   it('reminder switch is unchecked when reminder_enabled is false', () => {
     const { getByTestId } = wrap(
-      <EventReminderSection formData={baseFormData} onFormDataChange={vi.fn()} />
+      <EventReminderSection
+        formData={baseFormData}
+        onFormDataChange={vi.fn()}
+      />,
     );
     const sw = getByTestId('switch-reminder_enabled') as HTMLInputElement;
     expect(sw.checked).toBe(false);
@@ -97,7 +138,7 @@ describe('EventReminderSection', () => {
       <EventReminderSection
         formData={{ ...baseFormData, reminder_enabled: true }}
         onFormDataChange={vi.fn()}
-      />
+      />,
     );
     const sw = getByTestId('switch-reminder_enabled') as HTMLInputElement;
     expect(sw.checked).toBe(true);
@@ -105,7 +146,10 @@ describe('EventReminderSection', () => {
 
   it('does not render Hours Before Event input when reminder_enabled is false', () => {
     const { queryByText } = wrap(
-      <EventReminderSection formData={baseFormData} onFormDataChange={vi.fn()} />
+      <EventReminderSection
+        formData={baseFormData}
+        onFormDataChange={vi.fn()}
+      />,
     );
     expect(queryByText('Hours Before Event')).toBeNull();
   });
@@ -115,7 +159,7 @@ describe('EventReminderSection', () => {
       <EventReminderSection
         formData={{ ...baseFormData, reminder_enabled: true }}
         onFormDataChange={vi.fn()}
-      />
+      />,
     );
     expect(getByText('Hours Before Event')).toBeTruthy();
   });
@@ -125,7 +169,7 @@ describe('EventReminderSection', () => {
       <EventReminderSection
         formData={{ ...baseFormData, reminder_enabled: true }}
         onFormDataChange={vi.fn()}
-      />
+      />,
     );
     expect(getByTestId('input')).toBeTruthy();
   });
@@ -133,9 +177,13 @@ describe('EventReminderSection', () => {
   it('displays reminder_hours_before value in the input', () => {
     const { getByTestId } = wrap(
       <EventReminderSection
-        formData={{ ...baseFormData, reminder_enabled: true, reminder_hours_before: 48 }}
+        formData={{
+          ...baseFormData,
+          reminder_enabled: true,
+          reminder_hours_before: 48,
+        }}
         onFormDataChange={vi.fn()}
-      />
+      />,
     );
     const input = getByTestId('input') as HTMLInputElement;
     expect(input.value).toBe('48');
@@ -143,21 +191,40 @@ describe('EventReminderSection', () => {
 
   it('renders Sync to Google Calendar label', () => {
     const { getByText } = wrap(
-      <EventReminderSection formData={baseFormData} onFormDataChange={vi.fn()} />
+      <EventReminderSection
+        formData={baseFormData}
+        onFormDataChange={vi.fn()}
+      />,
     );
     expect(getByText('Sync to Google Calendar')).toBeTruthy();
   });
 
   it('renders sync_calendar switch', () => {
     const { getByTestId } = wrap(
-      <EventReminderSection formData={baseFormData} onFormDataChange={vi.fn()} />
+      <EventReminderSection
+        formData={baseFormData}
+        onFormDataChange={vi.fn()}
+      />,
     );
-    expect(getByTestId('switch-sync_calendar')).toBeTruthy();
+    expect(getByTestId('switch-sync_calendar')).toBeDisabled();
+  });
+
+  it('states why the unavailable controls are disabled', () => {
+    const { getByText } = wrap(
+      <EventReminderSection
+        formData={baseFormData}
+        onFormDataChange={vi.fn()}
+      />,
+    );
+    expect(getByText(/unavailable until a delivery scheduler/)).toBeTruthy();
   });
 
   it('sync switch is unchecked when sync_to_calendar is false', () => {
     const { getByTestId } = wrap(
-      <EventReminderSection formData={baseFormData} onFormDataChange={vi.fn()} />
+      <EventReminderSection
+        formData={baseFormData}
+        onFormDataChange={vi.fn()}
+      />,
     );
     const sw = getByTestId('switch-sync_calendar') as HTMLInputElement;
     expect(sw.checked).toBe(false);
@@ -168,7 +235,7 @@ describe('EventReminderSection', () => {
       <EventReminderSection
         formData={{ ...baseFormData, sync_to_calendar: true }}
         onFormDataChange={vi.fn()}
-      />
+      />,
     );
     const sw = getByTestId('switch-sync_calendar') as HTMLInputElement;
     expect(sw.checked).toBe(true);

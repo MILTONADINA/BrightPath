@@ -6,6 +6,7 @@
 import { useState } from "react";
 
 import { EmptyState } from "@/components/shared/EmptyState";
+import { ErrorState } from "@/components/shared/ErrorState";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PendingIcon from "@mui/icons-material/Pending";
@@ -29,7 +30,12 @@ export default function CompetencySummaryPage() {
 
   const [programId, setProgramId] = useState("");
 
-  const { data: competencies, isLoading, } = useCompetencyUnits(programId);
+  const { data: competencies, isLoading, error, refetch } = useCompetencyUnits(programId);
+
+  // INV-TRUTH-001: a failed competency read is not a zero-unit, zero-hour
+  // catalogue or a genuine "No competencies" result.
+  if (programId && !isLoading && error) return <ErrorState error={error}
+    title="Failed to load competencies" retry={() => void refetch()} />;
 
   const typedCompetencies = (competencies || []) as unknown as CompetencyUnit[];
   const coreUnits = typedCompetencies.filter(c => c.is_core);

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { countTeacherDiscussionForums } from './teacher-lms-forum-count.helper';
 
 export interface LmsDashboardStats {
   assignments: number;
@@ -57,28 +58,29 @@ export class TeacherLmsDashboardService {
     };
     const tenantId = await this.tenant(userId);
     if (!tenantId) return empty;
-    const [assignments, pendingSubmissions, materials] = await Promise.all([
-      this.prisma.lms_assignments.count({
-        where: { created_by: userId, tenant_id: tenantId },
-      }),
-      this.prisma.assignment_submissions.count({
-        where: {
-          tenant_id: tenantId,
-          lms_assignments: { created_by: userId, tenant_id: tenantId },
-          // No 'pending' status exists (draft|submitted|late|graded|returned);
-          // the grading backlog is the turned-in-but-ungraded rows.
-          status: { in: ['submitted', 'late'] },
-        },
-      }),
-      this.prisma.course_materials.count({
-        where: { uploaded_by: userId, tenant_id: tenantId },
-      }),
-    ]);
-    // forum_posts: no discussion/forum table backs this yet — honest 0.
+    const [assignments, pendingSubmissions, materials, forumPosts] =
+      await Promise.all([
+        this.prisma.lms_assignments.count({
+          where: { created_by: userId, tenant_id: tenantId },
+        }),
+        this.prisma.assignment_submissions.count({
+          where: {
+            tenant_id: tenantId,
+            lms_assignments: { created_by: userId, tenant_id: tenantId },
+            // No 'pending' status exists (draft|submitted|late|graded|returned);
+            // the grading backlog is the turned-in-but-ungraded rows.
+            status: { in: ['submitted', 'late'] },
+          },
+        }),
+        this.prisma.course_materials.count({
+          where: { uploaded_by: userId, tenant_id: tenantId },
+        }),
+        countTeacherDiscussionForums(this.prisma, userId, tenantId),
+      ]);
     return {
       assignments,
       pending_submissions: pendingSubmissions,
-      forum_posts: 0,
+      forum_posts: forumPosts,
       materials,
     };
   }

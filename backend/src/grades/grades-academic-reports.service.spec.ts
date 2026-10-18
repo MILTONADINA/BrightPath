@@ -13,6 +13,8 @@ describe('GradesAcademicReportsService', () => {
     subjects: { findMany: jest.Mock };
     grades: { groupBy: jest.Mock; findMany: jest.Mock };
     programs: { findFirst: jest.Mock; findMany: jest.Mock };
+    program_courses: { findMany: jest.Mock };
+    user_roles: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -27,6 +29,12 @@ describe('GradesAcademicReportsService', () => {
       programs: {
         findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([]),
+      },
+      program_courses: { findMany: jest.fn().mockResolvedValue([]) },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -48,6 +56,25 @@ describe('GradesAcademicReportsService', () => {
 
   it('assessmentCoverage returns [] when no assessments exist', async () => {
     expect(await service.assessmentCoverage(U)).toEqual([]);
+  });
+
+  it('scopes assessment coverage to the caller schools', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: 'school-a' },
+    ]);
+    await service.assessmentCoverage(U);
+    expect(prisma.assessments.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          class_sections: {
+            is: {
+              tenant_id: T,
+              organization_id: { in: ['school-a'] },
+            },
+          },
+        }),
+      }),
+    );
   });
 
   it('assessmentCoverage aggregates per subject, computes coverage, filters by class', async () => {
@@ -148,6 +175,20 @@ describe('GradesAcademicReportsService', () => {
         program_courses: [],
       },
     ]);
+    prisma.program_courses.findMany.mockResolvedValueOnce([
+      {
+        id: 'pc1',
+        program_id: 'p1',
+        is_core: true,
+        courses: { course_code: 'CS101' },
+      },
+      {
+        id: 'pc2',
+        program_id: 'p1',
+        is_core: false,
+        courses: { course_code: 'CS200' },
+      },
+    ]);
     const res = await service.programRequirements(U);
     expect(prisma.programs.findFirst).not.toHaveBeenCalled();
     expect(res[0]).toEqual({
@@ -176,6 +217,92 @@ describe('GradesAcademicReportsService', () => {
     expect(prisma.programs.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { tenant_id: T } }),
     );
+  });
+
+  it('programRequirements exhausts every program page', async () => {
+    const programs = Array.from({ length: 501 }, (_, index) => ({
+      id: `program-${index}`,
+      program_name: `Program ${index}`,
+      program_type: 'certificate',
+      credit_hours_required: 20,
+      program_courses: [],
+    }));
+    prisma.programs.findMany.mockImplementation(
+      ({
+        cursor,
+        skip = 0,
+        take,
+      }: {
+        cursor?: { id: string };
+        skip?: number;
+        take: number;
+      }) => {
+        const cursorIndex = cursor
+          ? programs.findIndex((program) => program.id === cursor.id)
+          : 0;
+        const start = cursor ? cursorIndex + skip : 0;
+        return Promise.resolve(programs.slice(start, start + take));
+      },
+    );
+
+    const result = await service.programRequirements(U);
+
+    // INV-TRUTH-004 regression: the outer program cap cannot masquerade as all.
+    expect(result).toHaveLength(501);
+    expect(result[500].program_id).toBe('program-500');
+    expect(prisma.programs.findMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('programRequirements exhausts nested courses before core/elective filtering', async () => {
+    const courseRows = Array.from({ length: 501 }, (_, index) => ({
+      id: `program-course-${index}`,
+      program_id: 'p1',
+      is_core: index < 500,
+      courses: { course_code: `COURSE-${index}` },
+    }));
+    prisma.programs.findMany.mockImplementation(
+      ({ select }: { select: { program_courses?: { take?: number } } }) =>
+        Promise.resolve([
+          {
+            id: 'p1',
+            program_name: 'Complete curriculum',
+            program_type: 'degree',
+            credit_hours_required: 120,
+            ...(select.program_courses
+              ? {
+                  program_courses: courseRows.slice(
+                    0,
+                    select.program_courses.take,
+                  ),
+                }
+              : {}),
+          },
+        ]),
+    );
+    prisma.program_courses.findMany.mockImplementation(
+      ({
+        cursor,
+        skip = 0,
+        take,
+      }: {
+        cursor?: { id: string };
+        skip?: number;
+        take: number;
+      }) => {
+        const cursorIndex = cursor
+          ? courseRows.findIndex((row) => row.id === cursor.id)
+          : 0;
+        const start = cursor ? cursorIndex + skip : 0;
+        return Promise.resolve(courseRows.slice(start, start + take));
+      },
+    );
+
+    const [result] = await service.programRequirements(U);
+
+    // INV-TRUTH-004 regression: the 501st elective must survive classification.
+    expect(result.required_courses).toHaveLength(500);
+    expect(result.elective_courses).toEqual(['COURSE-500']);
+    expect(prisma.program_courses.findMany).toHaveBeenCalledTimes(2);
   });
 
   // ---- recentGradesWithAssessments -------------------------------------

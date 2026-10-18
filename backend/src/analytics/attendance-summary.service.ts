@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsDashboardService } from './stats-dashboard.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
@@ -10,6 +11,11 @@ import {
   emptyAttendanceSummary,
   shiftDate,
 } from './attendance-summary.util';
+import {
+  AnalyticsAccessContext,
+  analyticsOrganizationSql,
+  analyticsOrganizationWhere,
+} from './analytics-access-scope.helper';
 
 export type { AttendanceSummary } from './attendance-summary.util';
 
@@ -23,66 +29,70 @@ export type { AttendanceSummary } from './attendance-summary.util';
  */
 @Injectable()
 export class AttendanceSummaryService {
-  private readonly logger = new Logger(AttendanceSummaryService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly dashboard: StatsDashboardService,
   ) {}
 
-  async getAttendanceSummary(userId: string): Promise<AttendanceSummary> {
-    const tenantId = await this.dashboard.getTenantId(userId);
+  async getAttendanceSummary(
+    userId: string,
+    context?: AnalyticsAccessContext,
+  ): Promise<AttendanceSummary> {
+    const tenantId =
+      context?.tenantId ?? (await this.dashboard.getTenantId(userId));
     if (!tenantId) return emptyAttendanceSummary();
 
-    try {
-      const today = await resolveTenantLocalDate(this.prisma, tenantId);
-      const yesterday = shiftDate(today, 1);
-      const weekStart = shiftDate(today, 6); // trailing 7 days incl. today
-      const windowStart = shiftDate(today, 13); // two 7-day windows
+    const today = await resolveTenantLocalDate(this.prisma, tenantId);
+    const yesterday = shiftDate(today, 1);
+    const weekStart = shiftDate(today, 6); // trailing 7 days incl. today
+    const windowStart = shiftDate(today, 13); // two 7-day windows
+    const organizationFilter = context
+      ? analyticsOrganizationSql(context.organizationScope, 's.organization_id')
+      : Prisma.empty;
 
-      const [totalStudents, daily, studentRates] = await Promise.all([
-        this.prisma.students.count({
-          where: {
-            tenant_id: tenantId,
-            deleted_at: null,
-            current_status: 'active',
-          },
-        }),
-        this.prisma.$queryRaw<AttendanceDailyRow[]>`
+    const [totalStudents, daily, studentRates] = await Promise.all([
+      this.prisma.students.count({
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          current_status: 'active',
+          ...(context
+            ? analyticsOrganizationWhere(context.organizationScope)
+            : {}),
+        },
+      }),
+      this.prisma.$queryRaw<AttendanceDailyRow[]>(Prisma.sql`
           SELECT to_char(ar.date, 'YYYY-MM-DD') as day,
             lower(ae.status) as status, COUNT(*)::int as count
           FROM attendance_entries ae
           JOIN attendance_records ar ON ar.id = ae.attendance_record_id
+          JOIN students s ON s.id = ae.student_id AND s.tenant_id = ae.tenant_id
           WHERE ae.tenant_id = ${tenantId}::uuid
             AND ar.date >= ${windowStart}::date
+            ${organizationFilter}
           GROUP BY ar.date, lower(ae.status)
           ORDER BY ar.date
-        `,
-        this.prisma.$queryRaw<AttendanceStudentRateRow[]>`
+        `),
+      this.prisma.$queryRaw<AttendanceStudentRateRow[]>(Prisma.sql`
           SELECT COUNT(*)::int as total,
             COUNT(*) FILTER (WHERE lower(ae.status) = 'present')::int as present
           FROM attendance_entries ae
           JOIN attendance_records ar ON ar.id = ae.attendance_record_id
+          JOIN students s ON s.id = ae.student_id AND s.tenant_id = ae.tenant_id
           WHERE ae.tenant_id = ${tenantId}::uuid
             AND ar.date >= ${weekStart}::date
+            ${organizationFilter}
           GROUP BY ae.student_id
-        `,
-      ]);
+        `),
+    ]);
 
-      return assembleAttendanceSummary({
-        totalStudents,
-        daily,
-        studentRates,
-        today,
-        yesterday,
-        weekStart,
-      });
-    } catch (error) {
-      this.logger.error(
-        'getAttendanceSummary failed',
-        error instanceof Error ? error.message : error,
-      );
-      return emptyAttendanceSummary();
-    }
+    return assembleAttendanceSummary({
+      totalStudents,
+      daily,
+      studentRates,
+      today,
+      yesterday,
+      weekStart,
+    });
   }
 }

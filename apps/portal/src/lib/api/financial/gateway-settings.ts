@@ -4,6 +4,11 @@
 
 import { backendApi } from '../backend-api-client';
 import type { CreateBankAccountInput } from './types';
+import {
+  fetchAllPaymentTransactionRows,
+  type PaymentTransactionFilters,
+} from './gateway-transaction-pages';
+export type { PaymentTransaction } from './gateway-transaction-pages';
 
 // ============================================================================
 // PAYMENT GATEWAY SETTINGS
@@ -35,21 +40,17 @@ export interface StripeSettings {
 }
 
 export async function fetchMpesaSettings(): Promise<MpesaSettings | null> {
-  try {
-    const { data } = await backendApi.get<MpesaSettings>('/finance/settings/mpesa');
-    return data;
-  } catch {
-    return null;
-  }
+  const { data } = await backendApi.get<MpesaSettings | null>(
+    '/finance/settings/mpesa',
+  );
+  return data;
 }
 
 export async function fetchStripeSettings(): Promise<StripeSettings | null> {
-  try {
-    const { data } = await backendApi.get<StripeSettings>('/finance/settings/stripe');
-    return data;
-  } catch {
-    return null;
-  }
+  const { data } = await backendApi.get<StripeSettings | null>(
+    '/finance/settings/stripe',
+  );
+  return data;
 }
 
 export async function upsertMpesaSettings(settings: MpesaSettings): Promise<void> {
@@ -123,43 +124,16 @@ export interface BankAccount {
   bank_name: string;
   bank_code?: string;
   is_primary: boolean;
-  balance?: number;
-  last_synced_at?: string;
-  created_at: string;
-}
-
-export interface BankTransaction {
-  id: string;
-  account_id: string;
-  type: 'credit' | 'debit';
-  amount: number;
-  description: string;
-  reference?: string;
-  balance_after: number;
-  transaction_date: string;
+  currency?: string;
+  balance?: null;
+  balance_available?: false;
+  balance_source?: 'unavailable';
+  last_synced_at?: null;
   created_at: string;
 }
 
 export async function fetchBankAccounts(): Promise<BankAccount[]> {
   const { data } = await backendApi.get<BankAccount[]>('/finance/bank-accounts');
-  return data;
-}
-
-export async function fetchBankTransactions(
-  accountId: string,
-  limit = 100
-): Promise<BankTransaction[]> {
-  const { data } = await backendApi.get<BankTransaction[]>(
-    `/finance/bank-accounts/${accountId}/transactions`,
-    { params: { limit } }
-  );
-  return data;
-}
-
-export async function syncBankAccount(accountId: string): Promise<{ success: boolean }> {
-  const { data } = await backendApi.post<{ success: boolean }>(
-    `/finance/bank-accounts/${accountId}/sync`
-  );
   return data;
 }
 
@@ -188,17 +162,6 @@ export interface PaymentGateway {
   settings?: Record<string, unknown>;
 }
 
-export interface PaymentTransaction {
-  id: string;
-  gateway_id: string;
-  tenant_id: string;
-  amount: number;
-  currency: string;
-  status: 'pending' | 'completed' | 'failed' | 'refunded';
-  external_id?: string;
-  created_at: string;
-}
-
 export async function fetchPaymentGateways(): Promise<PaymentGateway[]> {
   const { data } = await backendApi.get<PaymentGateway[]>('/finance/payment-gateways');
   return data;
@@ -223,13 +186,9 @@ export async function togglePaymentGateway(
 }
 
 export async function fetchPaymentTransactions(
-  gatewayId?: string,
-  limit = 100
-): Promise<PaymentTransaction[]> {
-  const { data } = await backendApi.get<PaymentTransaction[]>('/finance/payment-transactions', {
-    params: { gatewayId, limit },
-  });
-  return data;
+  filters?: PaymentTransactionFilters,
+) {
+  return fetchAllPaymentTransactionRows(filters);
 }
 
 // ============================================================================
@@ -248,8 +207,10 @@ export interface Household {
 }
 
 export async function fetchHouseholds(): Promise<Household[]> {
-  const { data } = await backendApi.get<Household[]>('/finance/households');
-  return data;
+  const { fetchAllRows } = await import('../pagination');
+  return fetchAllRows<Household>((after) => backendApi.get('/finance/households', {
+    params: { limit: 100, after },
+  }), { resource: 'Household register' });
 }
 
 export async function createHousehold(

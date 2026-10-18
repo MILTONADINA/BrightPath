@@ -45,8 +45,10 @@ function declarationShape(
 describe('OpenAPI DTO component names', () => {
   it('does not reuse one exported class name for distinct request shapes', () => {
     const declarations = new Map<string, DtoDeclaration[]>();
+    const files = sourceFiles(__dirname);
+    expect(files.length).toBeGreaterThan(1000);
 
-    for (const file of sourceFiles(__dirname)) {
+    for (const file of files) {
       const source = ts.createSourceFile(
         file,
         fs.readFileSync(file, 'utf8'),
@@ -75,6 +77,9 @@ describe('OpenAPI DTO component names', () => {
           `${name}: ${entries.map(({ file }) => file).join(', ')}`,
       )
       .sort();
+
+    expect(declarations.size).toBeGreaterThan(100);
+    expect(declarations.has('CreateStaffDto')).toBe(true);
 
     // Swagger keys components.schemas by class.name. A collision made unrelated
     // routes advertise whichever request body won traversal, corrupting clients

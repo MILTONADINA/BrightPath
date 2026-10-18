@@ -19,6 +19,7 @@ describe('GradesEnrollmentsService', () => {
     students: { findFirst: jest.Mock };
     courses: { findFirst: jest.Mock };
     semesters: { findFirst: jest.Mock };
+    user_roles: { findMany: jest.Mock };
   };
 
   const courseRel = {
@@ -36,9 +37,14 @@ describe('GradesEnrollmentsService', () => {
         create: jest.fn(),
         update: jest.fn(),
       },
-      students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }) },
+      students: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'stu-1', organization_id: 'school-a' }),
+      },
       courses: { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }) },
       semesters: { findFirst: jest.fn().mockResolvedValue(null) },
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -109,6 +115,34 @@ describe('GradesEnrollmentsService', () => {
       course_name: undefined,
     });
     expect(typeof res[1].enrolled_at).toBe('string');
+  });
+
+  it('denies a school-A leader reading a school-B student enrollment list', async () => {
+    prisma.students.findFirst.mockResolvedValue({
+      id: 'student-b',
+      organization_id: 'school-b',
+    });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'director_of_studies', organization_id: 'school-a' },
+    ]);
+
+    await expect(
+      service.listEnrollments(U, 'student-b', undefined, [
+        'director_of_studies',
+      ]),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.student_course_enrollments.findMany).not.toHaveBeenCalled();
+  });
+
+  it('preserves tenant-wide Director of Studies enrollment reads', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'director_of_studies', organization_id: null },
+    ]);
+
+    await expect(
+      service.listEnrollments(U, 'stu-1', undefined, ['director_of_studies']),
+    ).resolves.toEqual([]);
+    expect(prisma.student_course_enrollments.findMany).toHaveBeenCalled();
   });
 
   // ---- createEnrollment ------------------------------------------------

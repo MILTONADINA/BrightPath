@@ -8,7 +8,7 @@
 1. Every new/modified backend endpoint MUST have a DTO with `@ApiProperty()` decorators
 2. Every new/modified backend endpoint MUST have `@ApiTags`, `@ApiOperation`, `@ApiResponse`
 3. No new Tailwind classes in any file — use MUI `sx` prop or `styled()` only
-4. No new `supabase.from()` calls in frontend — use `backendApi` from `src/lib/api/backend-api-client.ts`
+4. No client Supabase database/RPC/Edge Function/Realtime/general Storage calls — use the generated NestJS API clients; raw HTTP is allowed only for the exact backend-issued one-purpose byte-transfer capability
 5. No Prisma types in controller `@Body()` parameters — use class-based DTOs with `class-validator`
 6. All DTOs must have `class-validator` decorators (`@IsString`, `@IsUUID`, etc.) — not just TypeScript types
 
@@ -20,8 +20,8 @@
 
 ## Architecture Rules
 
-10. NestJS backend is the canonical API boundary — all client data access goes through it
-11. `supabase.auth.*` calls are allowed in frontend — `supabase.from()` is not
+10. NestJS is the canonical control and business-record API boundary; it owns authorization, tenant scope, validation, effects, file reservation/confirmation, and audit
+11. Direct Supabase Auth is allowed only in Flutter/explicitly authorized non-browser clients. Portal/PWA production auth uses the ADR-005 same-origin BFF with an opaque HttpOnly cookie and no browser provider token; the current direct browser Auth/session path is transitional and blocks release
 12. Do not edit auto-generated files: `supabase/types.ts`, `supabase/client.ts`, `supabase/config.toml`
 13. All database changes go through `supabase/migrations/` only
 14. MUI v7 is the sole web UI framework — no shadcn, no Radix

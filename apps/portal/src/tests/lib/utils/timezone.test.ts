@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 
-// Mock AuthContext and React hooks used by useTenantTimezone / useTimezone
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: vi.fn(() => ({ profile: null })),
+// Tenant localization is a separate payload from /users/me/profile.
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: vi.fn(() => ({ locale: { timezone: 'Africa/Accra' } })),
 }));
 
 vi.mock('react', async (importOriginal) => {
@@ -14,10 +14,17 @@ vi.mock('react', async (importOriginal) => {
 });
 
 import {
+  useTenantTimezone,
   normalizeToTenantTimezone,
   formatInTenantTimezone,
   isDSTActive,
 } from '@/lib/utils/timezone';
+
+describe('useTenantTimezone()', () => {
+  it('reads the canonical tenant-config timezone', () => {
+    expect(useTenantTimezone()).toBe('Africa/Accra');
+  });
+});
 
 describe('normalizeToTenantTimezone()', () => {
   it('returns a Date object', () => {

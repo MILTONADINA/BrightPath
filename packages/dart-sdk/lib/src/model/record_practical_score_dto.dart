@@ -16,7 +16,8 @@ part 'record_practical_score_dto.g.dart';
 /// * [score] - Score achieved
 /// * [feedback] - Feedback for the student
 @BuiltValue()
-abstract class RecordPracticalScoreDto implements Built<RecordPracticalScoreDto, RecordPracticalScoreDtoBuilder> {
+abstract class RecordPracticalScoreDto
+    implements Built<RecordPracticalScoreDto, RecordPracticalScoreDtoBuilder> {
   /// Assessment identifier
   @BuiltValueField(wireName: r'assessment_id')
   String get assessmentId;
@@ -35,18 +36,25 @@ abstract class RecordPracticalScoreDto implements Built<RecordPracticalScoreDto,
 
   RecordPracticalScoreDto._();
 
-  factory RecordPracticalScoreDto([void updates(RecordPracticalScoreDtoBuilder b)]) = _$RecordPracticalScoreDto;
+  factory RecordPracticalScoreDto([
+    void updates(RecordPracticalScoreDtoBuilder b),
+  ]) = _$RecordPracticalScoreDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordPracticalScoreDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RecordPracticalScoreDto> get serializer => _$RecordPracticalScoreDtoSerializer();
+  static Serializer<RecordPracticalScoreDto> get serializer =>
+      _$RecordPracticalScoreDtoSerializer();
 }
 
-class _$RecordPracticalScoreDtoSerializer implements PrimitiveSerializer<RecordPracticalScoreDto> {
+class _$RecordPracticalScoreDtoSerializer
+    implements PrimitiveSerializer<RecordPracticalScoreDto> {
   @override
-  final Iterable<Type> types = const [RecordPracticalScoreDto, _$RecordPracticalScoreDto];
+  final Iterable<Type> types = const [
+    RecordPracticalScoreDto,
+    _$RecordPracticalScoreDto,
+  ];
 
   @override
   final String wireName = r'RecordPracticalScoreDto';
@@ -86,7 +94,11 @@ class _$RecordPracticalScoreDtoSerializer implements PrimitiveSerializer<RecordP
     RecordPracticalScoreDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -157,4 +169,3 @@ class _$RecordPracticalScoreDtoSerializer implements PrimitiveSerializer<RecordP
     return result.build();
   }
 }
-

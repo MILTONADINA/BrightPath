@@ -16,6 +16,8 @@ import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import type { Payment } from "@/hooks/useFees";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 
 interface PaymentDetailsDialogProps {
   payment: Payment | null;
@@ -48,7 +50,7 @@ export function PaymentDetailsDialog({
                 Payment Amount
               </Box>
               <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'primary.main' }}>
-                ${payment.amount.toLocaleString()}
+                {formatStoredFeeMoney(payment.amount, payment.currency)}
               </Box>
             </div>
             <div>
@@ -66,8 +68,10 @@ export function PaymentDetailsDialog({
                 Payment Date
               </Box>
               <Box component="p" sx={{ fontSize: '1rem' }}>
-                {payment.payment_date || payment.created_at
-                  ? format(new Date(payment.payment_date || payment.created_at), "PPp")
+                {payment.payment_date
+                  ? formatDbDate(payment.payment_date, "PP")
+                  : payment.created_at
+                  ? format(new Date(payment.created_at), "PPp")
                   : "-"}
               </Box>
             </div>

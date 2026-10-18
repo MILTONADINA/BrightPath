@@ -40,6 +40,10 @@ vi.mock('@/lib/api/transport', () => ({
   fetchFuelLogs: vi.fn().mockResolvedValue([]),
   createFuelLog: vi.fn().mockResolvedValue({ id: 'fl1' }),
   fetchTransportOfficerStats: vi.fn().mockResolvedValue({ routes: 5, trips: 10 }),
+  fetchTransportDrivers: vi.fn().mockResolvedValue({
+    items: [{ id: 'd1', first_name: 'John', last_name: 'Driver', phone: '+254700000000', license_number: 'DL1', license_expiry: '2027-01-01', status: 'active', organization_id: 'org1' }],
+    meta: { page: 1, limit: 50, total: 101, hasMore: true },
+  }),
   fetchRouteAssignments: vi.fn().mockResolvedValue([]),
 }));
 
@@ -304,7 +308,7 @@ describe('useTransport Extended Hooks', () => {
           vehicle_id: 'v1', route_id: 'r1', driver_id: 'd1',
           departure_time: '07:00', arrival_time: '08:00',
           status: 'scheduled' as const, purpose: 'morning_pickup',
-          date: '2026-04-10',
+          trip_date: '2026-04-10',
         });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -335,7 +339,7 @@ describe('useTransport Extended Hooks', () => {
       const { result } = renderHook(() => useCreateFuelLog(), { wrapper });
       await act(async () => {
         result.current.mutate({
-          vehicle_id: 'v1', date: '2026-04-10', liters: 50, cost: 7500,
+          vehicle_id: 'v1', date: '2026-04-10', liters: 50, cost: '7500.00',
           odometer_reading: 45000, fuel_type: 'diesel',
         });
       });
@@ -377,11 +381,17 @@ describe('useTransport Extended Hooks', () => {
   });
 
   describe('useTransportDrivers', () => {
-    it('should fetch drivers from staff API', async () => {
+    it('fetches the typed paginated transport-driver register', async () => {
       const { result } = renderHook(() => useTransportDrivers(), { wrapper });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(result.current.data).toHaveLength(1);
-      expect(result.current.data![0].name).toBe('John Driver');
+      expect(result.current.data?.items).toHaveLength(1);
+      expect(result.current.data?.items[0]).toEqual(expect.objectContaining({
+        first_name: 'John',
+        phone: '+254700000000',
+        license_number: 'DL1',
+      }));
+      expect(result.current.data?.meta).toEqual(expect.objectContaining({ total: 101, hasMore: true }));
+      expect(transportApi.fetchTransportDrivers).toHaveBeenCalledWith(1, 50, undefined);
     });
   });
 });

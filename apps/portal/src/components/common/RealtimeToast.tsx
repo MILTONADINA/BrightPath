@@ -12,7 +12,7 @@ interface ToastMessage {
 let nextId = 0;
 
 /**
- * Maps SSE event types to user-friendly toast messages.
+ * Maps durable event-feed types to user-friendly toast messages.
  */
 function eventToToast(event: SsePayload): { severity: AlertColor; text: string } {
   const p = event.payload || {};
@@ -50,7 +50,7 @@ function eventToToast(event: SsePayload): { severity: AlertColor; text: string }
  * Renders real-time toast notifications via MUI Snackbar.
  *
  * Mount this component once inside the authenticated app shell.
- * It connects to the SSE stream (via useRealtimeEvents) and shows
+ * It shares the backend cursor poller (via useRealtimeEvents) and shows
  * a Snackbar for each incoming event. Toasts auto-dismiss after 5 seconds.
  */
 export function RealtimeToast() {

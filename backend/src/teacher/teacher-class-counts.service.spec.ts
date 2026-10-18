@@ -14,13 +14,38 @@ describe('TeacherClassCountsService.getStudentCountForClasses', () => {
   beforeEach(async () => {
     prisma = {
       staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
-      timetable_entries: {
+      user_roles: {
+        findMany: jest.fn().mockImplementation(({ where }: any) => [
+          {
+            role: where.user_id === 'admin-1' ? 'admin' : 'teacher',
+            organization_id: null,
+          },
+        ]),
+      },
+      class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
+      class_sections: {
         findMany: jest
           .fn()
-          .mockResolvedValue([
-            { class_section_id: OWNED },
-            { class_section_id: OWNED_EMPTY },
-          ]),
+          .mockImplementation(({ where }: any) =>
+            where.OR ? [] : (where.id?.in ?? []).map((id: string) => ({ id })),
+          ),
+      },
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+      timetable_entries: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            class_section_id: OWNED,
+            subject_id: 'subject-owned',
+            class_sections: { id: OWNED, class_id: null },
+            subjects: { id: 'subject-owned' },
+          },
+          {
+            class_section_id: OWNED_EMPTY,
+            subject_id: 'subject-empty',
+            class_sections: { id: OWNED_EMPTY, class_id: null },
+            subjects: { id: 'subject-empty' },
+          },
+        ]),
       },
       student_enrollments: {
         groupBy: jest
@@ -71,11 +96,13 @@ describe('TeacherClassCountsService.getStudentCountForClasses', () => {
       tenant_id: T,
       deleted_at: null,
     });
-    expect(prisma.timetable_entries.findMany.mock.calls[0][0].where).toEqual({
-      teacher_id: 'staff-1',
-      tenant_id: T,
-      class_section_id: { in: [OWNED] },
-    });
+    expect(prisma.timetable_entries.findMany.mock.calls[0][0].where).toEqual(
+      expect.objectContaining({
+        teacher_id: 'staff-1',
+        tenant_id: T,
+        timetables: expect.objectContaining({ is_active: true }),
+      }),
+    );
   });
 
   it('returns {} without counting when the teacher owns none of the classes', async () => {

@@ -5,7 +5,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { format } from "date-fns";
 import {
   fetchEcdChildren,
   fetchFeedingLogs,
@@ -20,6 +19,8 @@ import {
 } from "@/lib/api/preprimary";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantWallClockTime } from '@/lib/date/tenant-day';
 
 export type { ChildInfo, FeedingLog, NapLog, MealFormData, NapFormData };
 
@@ -51,7 +52,12 @@ export function napDurationMinutes(
  * Hook to fetch ECD children
  */
 export function useEcdChildren() {
-  const { tenantId } = useAuth();
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   return useQuery({
     queryKey: ["ecd-children", tenantId],
     queryFn: () => fetchEcdChildren(tenantId!),
@@ -87,17 +93,29 @@ export function useNapLogs(studentId?: string, date?: string) {
 /**
  * Hook to log meal
  */
-export function useLogMeal(studentId: string, resetForm: () => void) {
-  const { user, tenantId } = useAuth();
+export function useLogMeal(
+  studentId: string,
+  displayedDay: string,
+  resetForm: () => void,
+) {
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { user, getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   const queryClient = useQueryClient();
-  const today = format(new Date(), "yyyy-MM-dd");
-  const mealTime = format(new Date(), "HH:mm:ss");
-
+  const { locale, isLoading: configLoading } = useTenantConfig();
+  // INV-TIME-003: feeding_logs.log_date is the same @db.Date day the caller is
+  // displaying. Accept that pinned day instead of re-resolving it at save time.
   return useMutation({
     mutationFn: async (data: MealFormData) => {
       if (!user?.id || !tenantId) throw new Error("Not authenticated");
+      if (configLoading) throw new Error("School timezone is still loading");
+      if (!displayedDay) throw new Error("Displayed school day is unavailable");
+      const mealTime = tenantWallClockTime(locale.timezone, new Date());
       await requirePermission(user.id, "create", "feeding_log");
-      const result = await logMeal(tenantId, studentId, today, mealTime, data, user.id);
+      const result = await logMeal(tenantId, studentId, displayedDay, mealTime, data, user.id);
       await logAuditEvent({
         userId: user.id,
         tenantId,
@@ -122,16 +140,25 @@ export function useLogMeal(studentId: string, resetForm: () => void) {
 /**
  * Hook to log nap
  */
-export function useLogNap(studentId: string, resetForm: () => void) {
-  const { user, tenantId } = useAuth();
+export function useLogNap(
+  studentId: string,
+  displayedDay: string,
+  resetForm: () => void,
+) {
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { user, getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   const queryClient = useQueryClient();
-  const today = format(new Date(), "yyyy-MM-dd");
-
+  // INV-TIME-003: save into the exact tenant day whose nap log is displayed.
   return useMutation({
     mutationFn: async (data: NapFormData) => {
       if (!user?.id || !tenantId) throw new Error("Not authenticated");
+      if (!displayedDay) throw new Error("Displayed school day is unavailable");
       await requirePermission(user.id, "create", "nap_log");
-      const result = await logNap(tenantId, studentId, today, data, user.id);
+      const result = await logNap(tenantId, studentId, displayedDay, data, user.id);
       await logAuditEvent({
         userId: user.id,
         tenantId,

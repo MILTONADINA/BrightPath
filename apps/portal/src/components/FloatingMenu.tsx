@@ -128,7 +128,7 @@ export function FloatingMenu() {
                 <SchoolIcon sx={{ height: { lg: 24 }, width: { lg: 24 }, color: 'background.paper' }} />
               </Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                <SheetTitle sx={{ fontSize: { lg: '1rem' }, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>SchoolHub</SheetTitle>
+                <SheetTitle sx={{ fontSize: { lg: '1rem' }, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>BrightPath</SheetTitle>
                 <Box component="span" sx={{ fontSize: { lg: '0.75rem' }, color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   Management Portal
                 </Box>

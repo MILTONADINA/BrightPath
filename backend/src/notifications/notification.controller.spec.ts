@@ -22,6 +22,7 @@ describe('NotificationController', () => {
     getUserNotifications: jest.fn(),
     markAsRead: jest.fn(),
     markAllAsRead: jest.fn(),
+    deleteAllRead: jest.fn(),
     deleteNotification: jest.fn(),
     createBulkNotifications: jest.fn(),
     fanOutGradeRelease: jest.fn(),
@@ -109,6 +110,12 @@ describe('NotificationController', () => {
     it('should mark all as read', async () => {
       service.markAllAsRead.mockResolvedValue(undefined);
       expect(await controller.markAllAsRead(user)).toEqual({ success: true });
+    });
+
+    it("should delete only the current user's read notifications", async () => {
+      service.deleteAllRead.mockResolvedValue(undefined);
+      expect(await controller.deleteAllRead(user)).toEqual({ success: true });
+      expect(service.deleteAllRead).toHaveBeenCalledWith('u1', 't1');
     });
   });
 

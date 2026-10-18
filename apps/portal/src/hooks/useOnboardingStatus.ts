@@ -12,10 +12,15 @@ interface OnboardingStatus {
   persona: OnboardingPersona | null;
   shouldRedirect: boolean;
   redirectPath: string | null;
+  error?: unknown;
 }
 
 export function useOnboardingStatus() {
   const { user } = useAuth();
+  const userId = user?.id;
+  // Cancels the in-flight check, if any. Each check owns its own flag, so a
+  // superseded or unmounted check can never touch a newer check's result.
+  const cancelCurrentRef = React.useRef<(() => void) | null>(null);
   const location = useLocation();
   
   // CRITICAL FIX: If already on an onboarding route, don't redirect
@@ -30,18 +35,30 @@ export function useOnboardingStatus() {
   });
 
   const checkOnboardingStatus = React.useCallback(async () => {
+    if (!userId) return;
+    // A superseded check (user changed, route changed, refetch, unmount) is
+    // cancelled and must not overwrite a newer result with its own failure,
+    // which pinned "Unable to verify account setup" on healthy sessions.
+    cancelCurrentRef.current?.();
+    let cancelled = false;
+    cancelCurrentRef.current = () => {
+      cancelled = true;
+    };
+    const commit = (next: OnboardingStatus) => {
+      if (!cancelled) setStatus(next);
+    };
     try {
       // Check if user has a profile and their roles
       let profile: { tenant_id: string | null; school_id: string | null } | null = null;
       try {
-        profile = await authApi.fetchUserProfile(user!.id);
+        profile = await authApi.fetchUserProfile(userId);
       } catch (profileError: unknown) {
         const errorWithCode = profileError as { code?: string; message?: string; details?: unknown; hint?: string };
         // PGRST116 means "no rows found" - this is expected for new users, not an error
         // 42P01 means "relation does not exist" - also expected during initial setup
         if (errorWithCode.code === "PGRST116" || errorWithCode.code === "42P01") {
           // No profile exists - they need onboarding
-          setStatus({
+          commit({
             isLoading: false,
             isComplete: false,
             persona: "school_admin",
@@ -51,7 +68,8 @@ export function useOnboardingStatus() {
           return;
         }
 
-        // Real error (RLS, network, etc.) - log but don't block
+        // INV-TRUTH-001: a real profile failure is not evidence that this user
+        // needs onboarding. Preserve the error so the route can fail visibly.
         const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error("Error fetching profile in onboarding check:", {
           code: errorWithCode.code,
@@ -59,20 +77,20 @@ export function useOnboardingStatus() {
           details: errorWithCode.details,
           hint: errorWithCode.hint,
         });
-        // For 500 errors, assume user needs onboarding (safer than blocking)
-        setStatus({
+        commit({
           isLoading: false,
           isComplete: false,
-          persona: "school_admin",
-          shouldRedirect: !isOnOnboardingRoute,
-          redirectPath: "/onboarding/school-admin",
+          persona: null,
+          shouldRedirect: false,
+          redirectPath: null,
+          error: profileError,
         });
         return;
       }
 
       // If no profile, they need onboarding
       if (!profile) {
-        setStatus({
+        commit({
           isLoading: false,
           isComplete: false,
           persona: "school_admin",
@@ -84,7 +102,7 @@ export function useOnboardingStatus() {
 
       // BLUEPRINT section 4.2: Only school_owner/school_admin need onboarding
       // Teachers, parents, students are "invited" users who skip onboarding
-      const roles = await analyticsApi.fetchUserRoles(user!.id);
+      const roles = await analyticsApi.fetchUserRoles(userId);
       
       // Check if user has a role that requires onboarding
       const rolesNeedingOnboarding = ['school_owner', 'school_admin'];
@@ -93,7 +111,7 @@ export function useOnboardingStatus() {
       // If user has a role that doesn't need onboarding (teacher, parent, student)
       // they can go directly to their dashboard
       if (!needsOnboarding && roles.length > 0) {
-        setStatus({
+        commit({
           isLoading: false,
           isComplete: true,  // Mark as complete for invited users
           persona: null,
@@ -107,7 +125,7 @@ export function useOnboardingStatus() {
       // flow and should NOT be forced into the onboarding wizard.
       // The SetupChecklist on the dashboard guides remaining setup.
       if (profile?.tenant_id) {
-        setStatus({
+        commit({
           isLoading: false,
           isComplete: true,
           persona: null,
@@ -118,7 +136,7 @@ export function useOnboardingStatus() {
       }
 
       // Check for incomplete onboarding state (only for admin/owner roles without tenant_id)
-      const onboardingState = await analyticsApi.fetchIncompleteOnboardingState(user!.id);
+      const onboardingState = await analyticsApi.fetchIncompleteOnboardingState(userId);
 
       if (onboardingState) {
         // They have incomplete onboarding - redirect to appropriate flow
@@ -140,7 +158,7 @@ export function useOnboardingStatus() {
         const persona = onboardingState.persona || 'school_admin';
         const redirectPath = personaToRoute[persona] || '/onboarding/school-admin';
 
-        setStatus({
+        commit({
           isLoading: false,
           isComplete: false,
           persona: onboardingState.persona as OnboardingPersona,
@@ -151,7 +169,7 @@ export function useOnboardingStatus() {
       }
 
       // Check if they have completed onboarding
-      const completedOnboarding = await analyticsApi.fetchCompletedOnboardingState(user!.id);
+      const completedOnboarding = await analyticsApi.fetchCompletedOnboardingState(userId);
 
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.info("[useOnboardingStatus] Final status determination", {
@@ -161,7 +179,7 @@ export function useOnboardingStatus() {
         shouldRedirect: false,
       });
 
-      setStatus({
+      commit({
         isLoading: false,
         isComplete: !!completedOnboarding,
         persona: null,  // completedOnboarding is boolean, no persona property
@@ -171,37 +189,43 @@ export function useOnboardingStatus() {
     } catch (error) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error checking onboarding status:", error);
+      commit({
+        isLoading: false,
+        isComplete: false,
+        persona: null,
+        shouldRedirect: false,
+        redirectPath: null,
+        error,
+      });
+    }
+  }, [userId, isOnOnboardingRoute]);
+
+  // INV-TRUTH-001: a timeout is not proof onboarding is complete. End the
+  // spinner with an explicit retryable error, never an invented access fact.
+  useEffect(() => {
+    if (!status.isLoading) return;
+    
+    const timeoutId = setTimeout(() => {
+      const error = new Error('Onboarding status verification timed out');
+      prodConsole.warn('[useOnboardingStatus] Timeout reached (10s)', error);
       setStatus({
         isLoading: false,
         isComplete: false,
         persona: null,
         shouldRedirect: false,
         redirectPath: null,
-      });
-    }
-  }, [user, isOnOnboardingRoute]);
-
-  // CRITICAL FIX: Add timeout fallback to prevent infinite loading
-  // If checkOnboardingStatus doesn't complete in 10s, assume complete
-  useEffect(() => {
-    if (!status.isLoading) return;
-    
-    const timeoutId = setTimeout(() => {
-      prodConsole.warn('[useOnboardingStatus] Timeout reached (10s), assuming onboarding complete to prevent infinite loading');
-      setStatus({
-        isLoading: false,
-        isComplete: true,
-        persona: null,
-        shouldRedirect: false,
-        redirectPath: null,
+        error,
       });
     }, 10000); // 10 second timeout
     
     return () => clearTimeout(timeoutId);
   }, [status.isLoading]);
 
+  // A user id appearing (or changing) means a new verification is starting:
+  // report loading rather than the previous not-loading "incomplete" state.
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
+      cancelCurrentRef.current?.();
       setStatus({
         isLoading: false,
         isComplete: false,
@@ -211,9 +235,38 @@ export function useOnboardingStatus() {
       });
       return;
     }
+    setStatus((current) =>
+      current.isLoading
+        ? current
+        : { isLoading: true, isComplete: false, persona: null, shouldRedirect: false, redirectPath: null },
+    );
+  }, [userId]);
 
-    checkOnboardingStatus();
-  }, [user, checkOnboardingStatus]);
+  useEffect(() => {
+    void checkOnboardingStatus();
+    return () => {
+      cancelCurrentRef.current?.();
+    };
+  }, [checkOnboardingStatus]);
 
-  return status;
+  const refetch = React.useCallback(() => {
+    if (!userId) {
+      // Nothing to verify: end loading with an explicit error instead of
+      // leaving the spinner up until the 10s timeout.
+      cancelCurrentRef.current?.();
+      setStatus({
+        isLoading: false,
+        isComplete: false,
+        persona: null,
+        shouldRedirect: false,
+        redirectPath: null,
+        error: new Error('Cannot verify onboarding status without a signed-in user'),
+      });
+      return;
+    }
+    setStatus((current) => ({ ...current, isLoading: true, error: undefined }));
+    void checkOnboardingStatus();
+  }, [userId, checkOnboardingStatus]);
+
+  return { ...status, refetch };
 }

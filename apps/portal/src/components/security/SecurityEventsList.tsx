@@ -7,9 +7,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useSecurityEvents } from "@/hooks/useSecurityEvents";
 import { formatDistanceToNow } from "date-fns";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function SecurityEventsList() {
-  const { events, isLoading, resolveEvent } = useSecurityEvents({ resolved: false });
+  const { events, isLoading, error, resolveEvent } = useSecurityEvents({ resolved: false });
 
   const getSeverityIcon = (severity: string) => {
     switch (severity) {
@@ -45,7 +46,9 @@ export function SecurityEventsList() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
+        {error ? (
+          <ErrorState error={error} title="Security events unavailable" />
+        ) : isLoading ? (
           <div>Loading security events...</div>
         ) : events && events.length > 0 ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>

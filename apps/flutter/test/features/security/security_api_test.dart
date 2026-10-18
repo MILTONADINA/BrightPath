@@ -1,9 +1,8 @@
 // Unit tests for SecurityApi against a fake ApiClient (no network, no
 // platform channels — FakeSecureStorage backs the client):
-//   - fetchRounds() hits /security-ops/rounds; fetchRounds(today: true) hits
-//     /security-ops/rounds/today
-//   - both the `{ data: [...] }` envelope AND a bare list parse
-//   - non-list garbage and non-map entries resolve to an empty/filtered list
+//   - fetchRounds() and fetchTodayRounds() hit their dedicated endpoints
+//   - rounds and incidents exhaust canonical `{ data, meta }` pages
+//   - malformed bodies/rows fail rather than masquerading as an empty log
 //   - fetchIncidents parses incidents
 //   - createIncident POSTs the body verbatim to /security-ops/incidents
 
@@ -18,7 +17,9 @@ import '../../helpers/fake_secure_storage.dart';
 /// Fake ApiClient recording every GET/POST and returning canned data.
 class _FakeApiClient extends ApiClient {
   final List<String> getPaths = [];
+  final List<Map<String, dynamic>?> getQueries = [];
   final List<({String path, dynamic data})> posts = [];
+  final List<dynamic> getResponses = [];
 
   /// Returned as `response.data` for the next GET.
   dynamic nextGetData;
@@ -31,9 +32,11 @@ class _FakeApiClient extends ApiClient {
     Map<String, dynamic>? queryParameters,
   }) async {
     getPaths.add(path);
+    getQueries.add(queryParameters);
+    final data = getResponses.isEmpty ? nextGetData : getResponses.removeAt(0);
     return Response<T>(
       requestOptions: RequestOptions(path: path),
-      data: nextGetData as T?,
+      data: data as T?,
       statusCode: 200,
     );
   }
@@ -63,6 +66,21 @@ const _incidentJson = <String, dynamic>{
   'location': 'Parking Lot',
 };
 
+Map<String, dynamic> _page(
+  List<dynamic> rows, {
+  int page = 1,
+  int? total,
+}) =>
+    <String, dynamic>{
+      'success': true,
+      'data': rows,
+      'meta': <String, dynamic>{
+        'total': total ?? rows.length,
+        'page': page,
+        'limit': 100,
+      },
+    };
+
 void main() {
   late _FakeApiClient client;
   late SecurityApi api;
@@ -73,72 +91,148 @@ void main() {
   });
 
   group('SecurityApi.fetchRounds', () {
-    test('hits /security-ops/rounds and parses the { data: [...] } envelope',
+    test('hits /security-ops/rounds with the maximum bounded page size',
         () async {
-      client.nextGetData = <String, dynamic>{
-        'data': [_roundJson],
-      };
+      client.nextGetData = _page([_roundJson]);
 
       final rounds = await api.fetchRounds();
 
       expect(client.getPaths, ['/security-ops/rounds']);
+      expect(client.getQueries, [
+        <String, dynamic>{'page': 1, 'limit': 100},
+      ]);
       expect(rounds, hasLength(1));
       expect(rounds.single.id, 'round-1');
       expect(rounds.single.checkpoint, 'Main Gate');
       expect(rounds.single.status, 'clear');
     });
 
-    test('today: true hits /security-ops/rounds/today', () async {
-      client.nextGetData = <String, dynamic>{'data': <dynamic>[]};
-
-      final rounds = await api.fetchRounds(today: true);
-
-      expect(client.getPaths, ['/security-ops/rounds/today']);
-      expect(rounds, isEmpty);
-    });
-
-    test('parses a bare list response', () async {
-      client.nextGetData = [
-        _roundJson,
-        const <String, dynamic>{'id': 'round-2', 'checkpoint': 'Reception'},
+    test('requests and combines every authoritative rounds page', () async {
+      final firstPage = [
+        for (var i = 0; i < 100; i++)
+          <String, dynamic>{'id': 'round-$i', 'checkpoint': 'Gate $i'},
       ];
+      client.getResponses.addAll([
+        _page(firstPage, total: 101),
+        _page(
+          [
+            const <String, dynamic>{
+              'id': 'round-100',
+              'checkpoint': 'Reception',
+            },
+          ],
+          page: 2,
+          total: 101,
+        ),
+      ]);
 
       final rounds = await api.fetchRounds();
 
-      expect(rounds, hasLength(2));
+      expect(client.getPaths, [
+        '/security-ops/rounds',
+        '/security-ops/rounds',
+      ]);
+      expect(client.getQueries, [
+        <String, dynamic>{'page': 1, 'limit': 100},
+        <String, dynamic>{'page': 2, 'limit': 100},
+      ]);
+      expect(rounds, hasLength(101));
       expect(rounds.last.checkpoint, 'Reception');
     });
 
-    test('non-list garbage resolves to an empty list', () async {
-      client.nextGetData = <String, dynamic>{'data': 'not-a-list'};
-      expect(await api.fetchRounds(), isEmpty);
+    test('non-list garbage is rejected instead of becoming an empty log',
+        () async {
+      client.nextGetData = <String, dynamic>{
+        'success': true,
+        'data': 'not-a-list',
+        'meta': <String, dynamic>{'total': 0, 'page': 1, 'limit': 100},
+      };
+      await expectLater(api.fetchRounds(), throwsFormatException);
 
       client.nextGetData = 'totally wrong';
-      expect(await api.fetchRounds(), isEmpty);
+      await expectLater(api.fetchRounds(), throwsFormatException);
 
       client.nextGetData = null;
-      expect(await api.fetchRounds(), isEmpty);
+      await expectLater(api.fetchRounds(), throwsFormatException);
     });
 
-    test('filters non-map entries out of the list', () async {
-      client.nextGetData = <dynamic>[_roundJson, 'junk', 42, null];
+    test('rejects a partial list containing malformed rows', () async {
+      client.nextGetData = _page(<dynamic>[_roundJson, 'junk', 42, null]);
 
-      final rounds = await api.fetchRounds();
+      await expectLater(api.fetchRounds(), throwsFormatException);
+    });
 
-      expect(rounds, hasLength(1));
-      expect(rounds.single.id, 'round-1');
+    test('rejects metadata that would silently truncate the log', () async {
+      client.nextGetData = _page([_roundJson], total: 101);
+
+      await expectLater(api.fetchRounds(), throwsFormatException);
+    });
+
+    test('rejects a total that changes between offset pages', () async {
+      final firstPage = [
+        for (var i = 0; i < 100; i++)
+          <String, dynamic>{'id': 'round-$i', 'checkpoint': 'Gate $i'},
+      ];
+      client.getResponses.addAll([
+        _page(firstPage, total: 200),
+        _page(
+          [
+            for (var i = 101; i < 200; i++)
+              <String, dynamic>{'id': 'round-$i', 'checkpoint': 'Gate $i'},
+          ],
+          page: 2,
+          total: 199,
+        ),
+      ]);
+
+      await expectLater(api.fetchRounds(), throwsFormatException);
+    });
+  });
+
+  group('SecurityApi.fetchTodayRounds', () {
+    test('preserves the uncapped total when the preview is non-empty',
+        () async {
+      client.nextGetData = <String, dynamic>{
+        'success': true,
+        'data': [_roundJson],
+        'meta': <String, dynamic>{
+          'total': 201,
+          'limit': 200,
+          'hasMore': true,
+        },
+      };
+
+      final summary = await api.fetchTodayRounds();
+
+      expect(client.getPaths, ['/security-ops/rounds/today']);
+      expect(summary.rounds, hasLength(1));
+      expect(summary.rounds.single.id, 'round-1');
+      expect(summary.total, 201);
+      expect(summary.hasMore, isTrue);
+      expect(summary.serverTotalAvailable, isTrue);
+    });
+
+    test('rejects a bare list instead of fabricating its length as total',
+        () async {
+      client.nextGetData = [_roundJson];
+
+      await expectLater(
+        api.fetchTodayRounds(),
+        throwsA(isA<FormatException>()),
+      );
     });
   });
 
   group('SecurityApi.fetchIncidents', () {
     test('hits /security-ops/incidents and parses the envelope', () async {
-      client.nextGetData = <String, dynamic>{
-        'data': [_incidentJson],
-      };
+      client.nextGetData = _page([_incidentJson]);
 
       final incidents = await api.fetchIncidents();
 
       expect(client.getPaths, ['/security-ops/incidents']);
+      expect(client.getQueries, [
+        <String, dynamic>{'page': 1, 'limit': 100},
+      ]);
       expect(incidents, hasLength(1));
       expect(incidents.single.id, 'inc-1');
       expect(incidents.single.incidentType, 'Theft');
@@ -146,13 +240,45 @@ void main() {
       expect(incidents.single.title, 'Stolen bike');
     });
 
-    test('parses a bare list of incidents', () async {
-      client.nextGetData = [_incidentJson];
+    test('requests and combines every authoritative incidents page', () async {
+      final firstPage = [
+        for (var i = 0; i < 100; i++)
+          <String, dynamic>{
+            'id': 'incident-$i',
+            'incident_type': 'Other',
+            'severity': 'low',
+            'title': 'Incident $i',
+          },
+      ];
+      client.getResponses.addAll([
+        _page(firstPage, total: 101),
+        _page(
+          [
+            _incidentJson,
+          ],
+          page: 2,
+          total: 101,
+        ),
+      ]);
 
       final incidents = await api.fetchIncidents();
 
-      expect(incidents, hasLength(1));
-      expect(incidents.single.location, 'Parking Lot');
+      expect(client.getQueries, [
+        <String, dynamic>{'page': 1, 'limit': 100},
+        <String, dynamic>{'page': 2, 'limit': 100},
+      ]);
+      expect(incidents, hasLength(101));
+      expect(incidents.last.location, 'Parking Lot');
+    });
+
+    test('rejects a malformed incident page instead of showing empty',
+        () async {
+      client.nextGetData = <String, dynamic>{
+        'success': true,
+        'data': [_incidentJson],
+      };
+
+      await expectLater(api.fetchIncidents(), throwsFormatException);
     });
   });
 

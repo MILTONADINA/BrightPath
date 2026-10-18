@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { OnboardingInvitationAcceptanceService } from './onboarding-invitation-acceptance.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { INVITATION_ACCEPT_FAILED } from './onboarding-invitation-acceptance-failure.helper';
 
 describe('OnboardingInvitationAcceptanceService', () => {
   let service: OnboardingInvitationAcceptanceService;
@@ -14,8 +15,10 @@ describe('OnboardingInvitationAcceptanceService', () => {
       create: jest.fn(),
     },
     public_users: { findUnique: jest.fn(), create: jest.fn() },
+    staff: { create: jest.fn() },
     user_roles: { create: jest.fn() },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    tenants: { findUnique: jest.fn() },
     $transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) =>
       cb(mockPrisma),
     ),
@@ -54,7 +57,11 @@ describe('OnboardingInvitationAcceptanceService', () => {
     mockPrisma.public_users.findUnique.mockResolvedValue(null);
     mockPrisma.public_users.create.mockResolvedValue({});
     mockPrisma.user_roles.create.mockResolvedValue({});
+    mockPrisma.staff.create.mockResolvedValue({ id: 'staff-principal-tag' });
     mockPrisma.audit_logs.create.mockResolvedValue({});
+    mockPrisma.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
+    });
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -150,6 +157,10 @@ describe('OnboardingInvitationAcceptanceService', () => {
         invitationToken: 'tok',
       });
       expect(result).toEqual({ success: true });
+      expect(mockPrisma.user_invitations_v2.findFirst).toHaveBeenCalledWith({
+        where: { invitation_token: 'tok', status: 'pending' },
+        omit: { school_id: true },
+      });
       expect(mockPrisma.user_invitations_v2.updateMany).toHaveBeenCalledWith({
         where: {
           id: 'inv-1',
@@ -165,6 +176,51 @@ describe('OnboardingInvitationAcceptanceService', () => {
       });
       expect(mockPrisma.profiles.create).toHaveBeenCalled();
       expect(mockPrisma.user_roles.create).toHaveBeenCalled();
+    });
+
+    it('atomically provisions the staff row for a group-onboarding principal token', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-08-21T22:30:00Z'));
+      try {
+        mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+          ...pendingInvitation,
+          id: 'principal-invite-tag',
+          role: 'principal',
+          display_name: 'Principal Fixture Tag',
+          phone: '+254700000001',
+        });
+
+        await expect(
+          service.acceptInvitation(user, { invitationToken: 'tok' }),
+        ).resolves.toEqual({ success: true });
+
+        expect(mockPrisma.staff.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({
+            tenant_id: 't1',
+            organization_id: 's1',
+            user_id: 'u1',
+            profile_id: 'u1',
+            designation: 'Principal',
+            phone: '+254700000001',
+            employment_status: 'active',
+            hire_date: new Date('2026-08-22T00:00:00.000Z'),
+          }),
+          select: { id: true },
+        });
+        expect(mockPrisma.user_roles.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({
+            user_id: 'u1',
+            organization_id: 's1',
+            role: 'principal',
+          }),
+        });
+        expect(
+          mockPrisma.staff.create.mock.invocationCallOrder[0],
+        ).toBeLessThan(
+          mockPrisma.user_roles.create.mock.invocationCallOrder[0],
+        );
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('creates the public user mirror before FK-bearing acceptance writes', async () => {
@@ -511,16 +567,26 @@ describe('OnboardingInvitationAcceptanceService', () => {
       });
     });
 
-    it('handles transaction error gracefully', async () => {
+    // INV-SEC-005: this used to assert the RAW error text was echoed back
+    // (`toContain('TX failed')`). The route answers 200, so the global filter
+    // never sees it — `String(PrismaClientKnownRequestError)` would have handed
+    // an invitee the failing query and the tenant_id in its WHERE.
+    it('handles a transaction error without echoing the internal message', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
         pendingInvitation,
       );
-      mockPrisma.$transaction.mockRejectedValueOnce(new Error('TX failed'));
+      mockPrisma.$transaction.mockRejectedValueOnce(
+        new Error(
+          "Invalid `prisma.user_roles.create()` invocation: unique constraint failed WHERE tenant_id = 'tenant-1'",
+        ),
+      );
       const result = await service.acceptInvitation(user, {
         invitationToken: 'tok',
       });
       expect(result.success).toBe(false);
-      expect(result.error).toContain('TX failed');
+      expect(result.error).toBe(INVITATION_ACCEPT_FAILED);
+      expect(result.error).not.toContain('tenant-1');
+      expect(result.error).not.toContain('prisma.user_roles.create');
     });
 
     it('runs non-blocking audit only after the identity transaction commits', async () => {

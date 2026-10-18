@@ -1,0 +1,109 @@
+import { ForbiddenException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { APP_ROLES, normalizeRole } from './app-roles';
+
+interface ImpersonationRoleRow {
+  role: string;
+  organization_id: string | null;
+}
+
+export interface ImpersonationAuthority {
+  impersonatorRoles: ImpersonationRoleRow[];
+  targetRoles: ImpersonationRoleRow[];
+  tenantId: string;
+  targetOrganization: string;
+}
+
+const TARGET_UNAVAILABLE = 'Target user is not available for impersonation';
+
+function denyUnavailableTarget(): never {
+  throw new ForbiddenException(TARGET_UNAVAILABLE);
+}
+
+/**
+ * INV-TENANCY-002: pair an impersonation capability with the school carried by
+ * that SAME admin/owner role row. A role held in school A must never combine
+ * with an unrelated row or tenant membership to authorize a target in B.
+ */
+export async function resolveImpersonationAuthority(
+  prisma: PrismaService,
+  adminId: string,
+  targetUserId: string,
+  tenantId: string,
+  allowGlobalPlatformAdmin = false,
+): Promise<ImpersonationAuthority> {
+  if (!adminId || !targetUserId) denyUnavailableTarget();
+  if (!tenantId && !allowGlobalPlatformAdmin) denyUnavailableTarget();
+  // Include the tenant in the lookup itself so a missing id and a cross-tenant
+  // id have the same externally observable result.
+  const targetProfile = await prisma.profiles.findFirst({
+    where: {
+      id: targetUserId,
+      ...(tenantId ? { tenant_id: tenantId } : { tenant_id: { not: null } }),
+    },
+    select: {
+      tenant_id: true,
+      organization_id: true,
+      school_id: true,
+    },
+  });
+  if (!targetProfile) denyUnavailableTarget();
+  const effectiveTenantId = targetProfile.tenant_id;
+  if (!effectiveTenantId) denyUnavailableTarget();
+
+  const canonicalOrganization = targetProfile.organization_id ?? null;
+  const legacyOrganization = targetProfile.school_id ?? null;
+  if (
+    canonicalOrganization &&
+    legacyOrganization &&
+    canonicalOrganization !== legacyOrganization
+  ) {
+    denyUnavailableTarget();
+  }
+  const targetOrganization = canonicalOrganization ?? legacyOrganization;
+  if (!targetOrganization) denyUnavailableTarget();
+
+  const organization = await prisma.organizations.findFirst({
+    where: { id: targetOrganization, tenant_id: effectiveTenantId },
+    select: { id: true },
+  });
+  if (!organization) denyUnavailableTarget();
+
+  const impersonatorRoleRows = tenantId
+    ? await prisma.$queryRaw<ImpersonationRoleRow[]>`
+        SELECT role, organization_id FROM user_roles
+        WHERE user_id = ${adminId}
+          AND (tenant_id = ${effectiveTenantId}::uuid OR tenant_id IS NULL)
+      `
+    : await prisma.$queryRaw<ImpersonationRoleRow[]>`
+        SELECT role, organization_id FROM user_roles
+        WHERE user_id = ${adminId} AND tenant_id IS NULL
+      `;
+  const targetRoles = await prisma.$queryRaw<
+    ImpersonationRoleRow[]
+  >`SELECT role, organization_id FROM user_roles WHERE user_id = ${targetUserId} AND (tenant_id = ${effectiveTenantId}::uuid OR tenant_id IS NULL)`;
+
+  const impersonatorRoles = impersonatorRoleRows.filter((row) => {
+    const role = normalizeRole(row.role);
+    const qualifies = tenantId
+      ? role === APP_ROLES.ADMIN || role === APP_ROLES.OWNER
+      : role === APP_ROLES.PLATFORM_ADMIN && row.organization_id == null;
+    const coversTarget =
+      row.organization_id == null || row.organization_id === targetOrganization;
+    return qualifies && coversTarget;
+  });
+  if (impersonatorRoles.length === 0) {
+    throw new ForbiddenException(
+      tenantId
+        ? 'Your admin or owner role is not scoped to the target school'
+        : 'A tenant-global platform administrator role is required',
+    );
+  }
+
+  return {
+    impersonatorRoles,
+    targetRoles,
+    tenantId: effectiveTenantId,
+    targetOrganization,
+  };
+}

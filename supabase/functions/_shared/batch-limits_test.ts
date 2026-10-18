@@ -1,6 +1,7 @@
 import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
   batchTooLargeMessage,
+  bulkImportRowLimit,
   MAX_BULK_ACCOUNTS,
   MAX_IMPORT_ROWS,
 } from "./batch-limits.ts";
@@ -11,6 +12,21 @@ Deno.test("account creation is capped lower than plain row import", () => {
   // that fits 500 rows does not fit 500 accounts. If these ever equalise, the
   // reason for the split has been lost.
   assertEquals(MAX_BULK_ACCOUNTS < MAX_IMPORT_ROWS, true);
+});
+
+Deno.test("preflight and execution share the account-producing import cap", () => {
+  assertEquals(bulkImportRowLimit("students"), MAX_IMPORT_ROWS);
+  assertEquals(bulkImportRowLimit("staff"), MAX_BULK_ACCOUNTS);
+  assertEquals(bulkImportRowLimit("parents"), MAX_BULK_ACCOUNTS);
+});
+
+Deno.test("both import handlers consume the shared type-specific limit", async () => {
+  for (const name of ["bulk-import-validate", "bulk-import-execute"]) {
+    const source = await Deno.readTextFile(
+      new URL(`../${name}/index.ts`, import.meta.url),
+    );
+    assertEquals(source.includes("bulkImportRowLimit(type)"), true, name);
+  }
 });
 
 Deno.test("import cap matches the backend @ArrayMaxSize(500)", () => {

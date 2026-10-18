@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export interface Assessment {
   id: string;
@@ -147,7 +148,9 @@ export function AssessmentsList({
                       </Box>
                       <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
-                        {format(new Date(assessment.due_date || assessment.date || assessment.created_at), "MMM d, yyyy")}
+                        {assessment.due_date || assessment.date
+                          ? formatDbDate(assessment.due_date || assessment.date, "MMM d, yyyy")
+                          : format(new Date(assessment.created_at), "MMM d, yyyy")}
                       </Box>
                       <Box component="span">Max: {assessment.max_marks || assessment.total_marks} marks</Box>
                     </Box>

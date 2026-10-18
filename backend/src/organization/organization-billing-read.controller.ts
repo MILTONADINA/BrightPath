@@ -12,6 +12,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 import { UsagePeriodQueryDto } from './dto/usage-period-query.dto';
+import { OrganizationTenantRootGuard } from './organization-tenant-root.guard';
+import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 
 const BILLING_READ_ROLES = [
   UserRole.ADMIN,
@@ -19,6 +21,7 @@ const BILLING_READ_ROLES = [
   UserRole.PRINCIPAL,
   UserRole.FINANCE,
   UserRole.BURSAR,
+  UserRole.ORG_ADMIN,
 ] as const;
 
 /**
@@ -30,11 +33,12 @@ const BILLING_READ_ROLES = [
 @ApiTags('Organization')
 @ApiBearerAuth('supabase-jwt')
 @Controller('organization')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, OrganizationTenantRootGuard)
 export class OrganizationBillingReadController {
   constructor(private readonly service: OrganizationBillingReadService) {}
 
   @Get('billing/invoices')
+  @SkipSubscription()
   @Roles(...BILLING_READ_ROLES)
   @ApiOperation({ summary: "List the caller tenant's subscription invoices" })
   @ApiResponse({ status: 200, description: 'Invoices returned successfully' })
@@ -43,6 +47,7 @@ export class OrganizationBillingReadController {
   }
 
   @Get('billing/payment-methods')
+  @SkipSubscription()
   @Roles(...BILLING_READ_ROLES)
   @ApiOperation({ summary: "List the caller tenant's saved payment methods" })
   @ApiResponse({

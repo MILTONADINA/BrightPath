@@ -32,6 +32,11 @@ describe('student_medical_records encrypted-column widths', () => {
     'current_medications',
     'insurance_policy_number',
     'genotype',
+    'medical_conditions',
+    'disabilities',
+    'insurance_provider',
+    'emergency_medical_contact',
+    'special_dietary_requirements',
   ] as const;
 
   const schema = readFileSync(

@@ -16,6 +16,7 @@ describe('InstitutionJssPathwayService', () => {
     profiles: { findUnique: jest.fn() },
     academic_years: { findFirst: jest.fn() },
     student_pathway_selections: { findFirst: jest.fn(), create: jest.fn() },
+    $queryRaw: jest.fn(),
   };
 
   beforeEach(() => {
@@ -23,6 +24,7 @@ describe('InstitutionJssPathwayService', () => {
     service = new InstitutionJssPathwayService(prisma as never);
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: T });
     prisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' }); // in-tenant
+    prisma.$queryRaw.mockResolvedValue([{ id: 'pw-1-owned-active' }]);
     assertStudentInTenant.mockResolvedValue(undefined);
   });
 
@@ -81,10 +83,23 @@ describe('InstitutionJssPathwayService', () => {
       expect(prisma.student_pathway_selections.create).not.toHaveBeenCalled();
     });
 
+    it('rejects a pathway ID that has no active row in the caller tenant', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
+
+      await expect(service.selectPathway(U, dto)).rejects.toThrow(
+        'Active pathway not found in tenant',
+      );
+      expect(prisma.student_pathway_selections.create).not.toHaveBeenCalled();
+    });
+
     it('verifies the student in-tenant before writing a pending selection', async () => {
       prisma.student_pathway_selections.create.mockResolvedValue({ id: 'new' });
       await service.selectPathway(U, dto);
       expect(assertStudentInTenant).toHaveBeenCalledWith(prisma, T, 'stu-1');
+      const [pathwaySql, ...pathwayValues] = prisma.$queryRaw.mock.calls[0];
+      expect(Array.from(pathwaySql).join('')).toContain('subject_pathways');
+      expect(Array.from(pathwaySql).join('')).toContain('is_active = TRUE');
+      expect(pathwayValues).toEqual(expect.arrayContaining(['pw-1', T]));
       const data =
         prisma.student_pathway_selections.create.mock.calls[0][0].data;
       expect(data).toMatchObject({

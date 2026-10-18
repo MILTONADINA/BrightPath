@@ -18,7 +18,10 @@ interface QuickActionsAndStatsProps {
   classCount: number;
   studentCount: number;
   attendanceToMark: number;
-  ungradedCount: number;
+  ungradedCount: number | null;
+  assessmentStatsError?: Error | null;
+  assessmentStatsLoading?: boolean;
+  retryAssessmentStats?: () => void;
   pendingAssessmentCount: number;
   todaySlotsCount: number;
 }
@@ -28,6 +31,9 @@ export function QuickActionsAndStats({
   studentCount,
   attendanceToMark,
   ungradedCount,
+  assessmentStatsError,
+  assessmentStatsLoading,
+  retryAssessmentStats,
   pendingAssessmentCount,
   todaySlotsCount,
 }: QuickActionsAndStatsProps) {
@@ -103,9 +109,15 @@ export function QuickActionsAndStats({
             <DescriptionIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{ungradedCount}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
+              {assessmentStatsLoading ? 'Loading…' : assessmentStatsError ? 'Unavailable' : ungradedCount}
+            </Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-              {pendingAssessmentCount} pending
+              {assessmentStatsError ? (
+                <Button size="sm" onClick={(event) => { event.stopPropagation(); retryAssessmentStats?.(); }}>
+                  Retry
+                </Button>
+              ) : `${pendingAssessmentCount} pending`}
             </Box>
           </CardContent>
         </Card>

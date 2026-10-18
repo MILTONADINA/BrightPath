@@ -18,9 +18,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useInvoice, usePayments } from "@/hooks/useFees";
-import { generateInvoicePDFViaEdge } from "@/lib/api/financial/invoices";
-import { useToast } from "@/hooks/useToast";
-import { format } from "date-fns";
 import { RecordPaymentDialog } from "@/components/fees/RecordPaymentDialog";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import { VoidInvoiceDialog } from "@/components/fees/VoidInvoiceDialog";
@@ -28,59 +25,62 @@ import { SendInvoiceReminder } from "@/components/fees/SendInvoiceReminder";
 import { PaymentHistoryCard } from "@/components/fees/PaymentHistoryCard";
 import Box from "@mui/material/Box";
 import { getInvoiceStatusColor } from "./invoiceStatusUtils";
+import { InvoiceDetailLoadState } from "@/hooks/invoice-detail-state";
+import { resolveInvoiceDetailState } from "@/hooks/invoice-detail-status";
+import { useInvoicePdfDownload } from "@/hooks/useInvoicePdfDownload";
+import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
+import { resolveInvoiceDetailMoney } from "./invoice-detail-money";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { compareExactMoney } from '@/lib/exact-money';
 
 const InvoiceDetail = () => {
-  const { invoiceId } = useParams<{ invoiceId: string }>();
+  // The route is `/invoice/:id` (finance.routes.tsx) — the ONLY mount — and
+  // five call sites navigate to `/invoice/${id}`. Reading `invoiceId` yielded
+  // undefined, which disabled the query, so `isLoading` was false with no data
+  // and EVERY invoice rendered "Invoice not found". The unit test hid it by
+  // mocking useParams with the name the router never supplies.
+  const { id: invoiceId } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
   const [isMpesaDialogOpen, setIsMpesaDialogOpen] = useState(false);
   const [isVoidDialogOpen, setIsVoidDialogOpen] = useState(false);
-  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
-
-  const handleDownloadPdf = async () => {
-    if (!invoiceId) return;
-    setIsDownloadingPdf(true);
-    try {
-      const url = await generateInvoicePDFViaEdge(invoiceId);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${invoice?.invoice_number ?? "invoice"}.pdf`;
-      link.click();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not generate the PDF.";
-      toast({ title: "Download failed", description: message, variant: "destructive" });
-    } finally {
-      setIsDownloadingPdf(false);
-    }
-  };
-
-  const { data: invoice, isLoading } = useInvoice(invoiceId!);
+  const { data: invoice, isLoading, isError, error, refetch } = useInvoice(invoiceId!);
   usePayments(invoiceId);
 
-  if (isLoading) {
+  const { isDownloadingPdf, handleDownloadPdf } = useInvoicePdfDownload(
+    invoiceId,
+    invoice?.invoice_number,
+  );
+
+  const loadState = resolveInvoiceDetailState({
+    isLoading,
+    isError,
+    error,
+    hasInvoice: !!invoice,
+  });
+  if (loadState !== "ready") {
     return (
       <DashboardLayout>
-        <div>Loading...</div>
+        <InvoiceDetailLoadState
+          state={loadState}
+          error={error}
+          onRetry={() => { void refetch(); }}
+        />
       </DashboardLayout>
     );
   }
 
-  if (!invoice) {
-    return (
-      <DashboardLayout>
-        <div>Invoice not found</div>
-      </DashboardLayout>
-    );
-  }
-
-  const balance = invoice.total_amount - (invoice.amount_paid || 0);
+  // INV-MONEY-001/002 + INV-VERIFY-011/013: currency is per invoice row and
+  // Prisma Decimals arrive as strings; the number-only payment dialogs get
+  // validated conversions rather than raw strings.
+  // INV-TRUTH-002: `balance` is DERIVED here, never read from the stored
+  // column — see invoice-detail-money.ts. It is null (not 0) when unreadable.
+  const { balance, paymentInvoice } = resolveInvoiceDetailMoney(invoice);
   const isPaid = invoice.status === "paid";
 
   return (
     <DashboardLayout>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {/* Header */}
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Button
@@ -97,19 +97,20 @@ const InvoiceDetail = () => {
             </div>
           </Box>
           <Box sx={{ display: 'flex', gap: 1 }}>
-            {!isPaid && invoice.status !== "cancelled" && (
+            {!isPaid && invoice.status !== "cancelled" && balance !== null && (
               <>
                 <Button variant="outline" onClick={() => setIsPaymentDialogOpen(true)}>
                   <CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Record Payment
                 </Button>
                 <Button onClick={() => setIsMpesaDialogOpen(true)}>M-Pesa Payment</Button>
-                {balance > 0 && (
+                {compareExactMoney(balance, '0.00') === 1 && (
                   <SendInvoiceReminder
                     invoiceId={invoice.id}
                     studentId={invoice.student_id}
                     invoiceNumber={invoice.invoice_number}
                     balance={balance}
+                    currency={invoice.currency}
                   />
                 )}
               </>
@@ -132,7 +133,6 @@ const InvoiceDetail = () => {
         </Box>
 
         <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
-          {/* Invoice Details */}
           <Card sx={{ gridColumn: { md: 'span 2' } }}>
             <CardHeader>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -143,7 +143,6 @@ const InvoiceDetail = () => {
               </Box>
             </CardHeader>
             <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              {/* Student Info */}
               <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                 <div>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Student</Box>
@@ -169,7 +168,6 @@ const InvoiceDetail = () => {
 
               <Separator />
 
-              {/* Invoice Info */}
               <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                 <div>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Term</Box>
@@ -179,7 +177,7 @@ const InvoiceDetail = () => {
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Due Date</Box>
                   <Box component="p" sx={{ fontWeight: 500 }}>
                     {invoice.due_date
-                      ? format(new Date(invoice.due_date), "MMM d, yyyy")
+                      ? formatDbDate(invoice.due_date, "MMM d, yyyy")
                       : "N/A"}
                   </Box>
                 </div>
@@ -187,7 +185,6 @@ const InvoiceDetail = () => {
 
               <Separator />
 
-              {/* Invoice Items */}
               <div>
                 <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1.5 }}>Invoice Items</Box>
                 <Table>
@@ -202,14 +199,14 @@ const InvoiceDetail = () => {
                       <TableRow key={item.id}>
                         <TableCell>{item.description}</TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>
-                          KES {item.amount.toLocaleString()}
+                          {formatStoredFeeMoney(item.amount, invoice.currency)}
                         </TableCell>
                       </TableRow>
                     ))}
                     <TableRow sx={{ fontWeight: 500 }}>
                       <TableCell>Total</TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
-                        KES {invoice.total_amount.toLocaleString()}
+                        {formatStoredFeeMoney(invoice.total_amount, invoice.currency)}
                       </TableCell>
                     </TableRow>
                   </TableBody>
@@ -228,7 +225,6 @@ const InvoiceDetail = () => {
             </CardContent>
           </Card>
 
-          {/* Payment Summary */}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Card>
               <CardHeader>
@@ -241,7 +237,7 @@ const InvoiceDetail = () => {
                       Total Amount
                     </Box>
                     <Box component="span" sx={{ fontWeight: 500 }}>
-                      KES {invoice.total_amount.toLocaleString()}
+                      {formatStoredFeeMoney(invoice.total_amount, invoice.currency)}
                     </Box>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -249,7 +245,7 @@ const InvoiceDetail = () => {
                       Amount Paid
                     </Box>
                     <Box component="span" sx={{ fontWeight: 500, color: 'success.main' }}>
-                      KES {(invoice.amount_paid || 0).toLocaleString()}
+                      {formatStoredFeeMoney(invoice.amount_paid ?? 0, invoice.currency)}
                     </Box>
                   </Box>
                   <Separator />
@@ -257,34 +253,39 @@ const InvoiceDetail = () => {
                     <Box component="span" sx={{ fontWeight: 500 }}>Balance Due</Box>
                     <Box
                       component="span"
-                      sx={{ fontSize: '1.25rem', fontWeight: 700, color: balance > 0 ? 'error.main' : 'success.main' }}
+                      sx={{ fontSize: '1.25rem', fontWeight: 700, color: balance === null ? 'text.secondary' : compareExactMoney(balance, '0.00') === 1 ? 'error.main' : 'success.main' }}
                     >
-                      KES {balance.toLocaleString()}
+                      {formatStoredFeeBalance(invoice.total_amount, invoice.amount_paid, invoice.currency)}
                     </Box>
                   </Box>
                 </Box>
               </CardContent>
             </Card>
 
-            {/* Payment History */}
             <PaymentHistoryCard invoiceId={invoice.id} />
           </Box>
         </Box>
       </Box>
 
-      <RecordPaymentDialog
-        open={isPaymentDialogOpen}
-        onOpenChange={setIsPaymentDialogOpen}
-        invoice={invoice}
-        balance={balance}
-      />
+      {/* An unreadable balance must not reach a dialog as 0 — that caps every
+          entry at zero and blocks the payment instead of reporting the fault. */}
+      {balance !== null && (
+        <>
+          <RecordPaymentDialog
+            open={isPaymentDialogOpen}
+            onOpenChange={setIsPaymentDialogOpen}
+            invoice={paymentInvoice}
+            balance={balance}
+          />
 
-      <MpesaPaymentDialog
-        open={isMpesaDialogOpen}
-        onOpenChange={setIsMpesaDialogOpen}
-        invoice={invoice}
-        balance={balance}
-      />
+          <MpesaPaymentDialog
+            open={isMpesaDialogOpen}
+            onOpenChange={setIsMpesaDialogOpen}
+            invoice={paymentInvoice}
+            balance={balance}
+          />
+        </>
+      )}
 
       <VoidInvoiceDialog
         open={isVoidDialogOpen}

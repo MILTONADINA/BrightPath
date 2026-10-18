@@ -9,10 +9,7 @@
  * detail + message thread render correctly instead of silently showing blanks.
  */
 
-import type {
-  ParentTeacherConversation,
-  PTConversationMessage,
-} from './conversations';
+import type { ParentTeacherConversation, PTConversationMessage } from './conversations';
 
 /** Shape of MessageResponseDto as returned by the backend (camelCase). */
 export interface BackendMessageResponse {
@@ -47,9 +44,7 @@ export interface BackendConversationResponse {
  *  - `is_read`   → false (the generic message DTO carries no per-user receipt)
  *  - `attachments` → derived from the single `attachmentUrl`, else []
  */
-export function mapMessageResponse(
-  m: BackendMessageResponse
-): PTConversationMessage {
+export function mapMessageResponse(m: BackendMessageResponse): PTConversationMessage {
   return {
     id: m.id,
     tenant_id: '',
@@ -81,8 +76,11 @@ export function mapMessageResponse(
  *  - parent/teacher/student/subject identity → omitted (not in the DTO)
  */
 export function mapConversationResponse(
-  c: BackendConversationResponse
+  c: BackendConversationResponse,
+  currentUserId?: string
 ): ParentTeacherConversation {
+  const counterpart =
+    c.participants?.find((p) => p.userId !== currentUserId) ?? c.participants?.[0];
   return {
     id: c.id,
     tenant_id: '',
@@ -93,8 +91,9 @@ export function mapConversationResponse(
     last_message_at: c.lastMessageAt ?? c.createdAt,
     created_at: c.createdAt,
     unread_count: c.unreadCount ?? 0,
-    last_message: c.lastMessage
-      ? mapMessageResponse(c.lastMessage)
+    counterpart: counterpart
+      ? { id: counterpart.userId, display_name: counterpart.displayName ?? '' }
       : undefined,
+    last_message: c.lastMessage ? mapMessageResponse(c.lastMessage) : undefined,
   };
 }

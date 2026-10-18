@@ -1,6 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { assertPlacementCoherence } from './enrollment-target-coherence-guard';
+import { lockAndAssertBulkEnrollmentTargetsInTenant } from './enrollment-bulk-fk-guard';
 
 /**
  * R9-02 tenant guard for the single-create / transfer enrollment paths.
@@ -37,7 +39,11 @@ export async function assertEnrollmentTargetsInTenant(
     );
   const section = targets.classSectionId
     ? prisma.class_sections.findFirst({
-        where: { id: targets.classSectionId, tenant_id: tenantId },
+        where: {
+          id: targets.classSectionId,
+          tenant_id: tenantId,
+          is_active: true,
+        },
         select: {
           id: true,
           grade_level_id: true,
@@ -90,4 +96,32 @@ export async function assertEnrollmentTargetsInTenant(
       ],
     );
   }
+}
+
+/** Authoritative in-transaction target check used immediately before insert. */
+export function lockAndAssertEnrollmentTargetsInTenant(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  targets: {
+    studentId?: string;
+    classSectionId?: string;
+    gradeLevelId?: string;
+    academicYearId?: string;
+  },
+) {
+  return lockAndAssertBulkEnrollmentTargetsInTenant(tx, tenantId, {
+    studentIds: targets.studentId ? [targets.studentId] : [],
+    classSectionIds: targets.classSectionId ? [targets.classSectionId] : [],
+    gradeLevelIds: targets.gradeLevelId ? [targets.gradeLevelId] : [],
+    academicYearIds: targets.academicYearId ? [targets.academicYearId] : [],
+    placements: targets.classSectionId
+      ? [
+          {
+            classSectionId: targets.classSectionId,
+            gradeLevelId: targets.gradeLevelId,
+            academicYearId: targets.academicYearId,
+          },
+        ]
+      : [],
+  });
 }

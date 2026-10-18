@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,11 +9,14 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/hooks/useClasses', () => ({
   useClasses: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
@@ -90,7 +93,7 @@ vi.mock('@/components/shared/ErrorState', () => ({
 }));
 
 vi.mock('@/pages/primary/CreateCATDialog', () => ({
-  CreateCATDialog: (props: any) => <div data-testid="CreateCATDialog">{props.children || 'CreateCATDialog'}</div>
+  CreateCATDialog: (props: any) => <div data-testid="CreateCATDialog" data-assessment-date={props.formData.assessmentDate} />,
 }));
 
 import CATManagement from '@/pages/primary/CATManagement';
@@ -101,8 +104,18 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CATManagement', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('renders without crashing', () => {
     const { container } = wrap(<CATManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it('opens with assessments.due_date on the tenant day (INV-TIME-001)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
+    const { getByText, getByTestId } = wrap(<CATManagement />);
+    fireEvent.click(getByText('Create New CAT'));
+    expect(getByTestId('CreateCATDialog')).toHaveAttribute('data-assessment-date', '2026-08-22');
   });
 });

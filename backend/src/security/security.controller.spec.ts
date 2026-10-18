@@ -1,5 +1,4 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
 import { SecurityController } from './security.controller';
 import { SecurityEventsController } from './security-events.controller';
 import { SecurityMfaController } from './security-mfa.controller';
@@ -8,6 +7,7 @@ import { SecurityMfaBackupCodesService } from './security-mfa-backup-codes.servi
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SameTenantUserGuard } from './same-tenant-user.guard';
+import { SecuritySettingsService } from './security-settings.service';
 
 // Mock dynamic imports used in enableMfa
 jest.mock('otplib', () => ({
@@ -54,6 +54,10 @@ describe('SecurityController', () => {
     remaining: jest.fn(),
   };
 
+  const mockSettingsService = {
+    getSessionDetails: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
@@ -63,6 +67,7 @@ describe('SecurityController', () => {
       ],
       providers: [
         { provide: SecurityService, useValue: mockSecurityService },
+        { provide: SecuritySettingsService, useValue: mockSettingsService },
         {
           provide: SecurityMfaBackupCodesService,
           useValue: mockBackupCodesService,
@@ -109,16 +114,45 @@ describe('SecurityController', () => {
 
   // ========== SESSIONS ==========
 
+  describe('getMySessionDetails', () => {
+    it('derives both scopes from the authenticated caller', async () => {
+      const sessions = [{ id: 'session-1', is_current: true }];
+      mockSettingsService.getSessionDetails.mockResolvedValue(sessions);
+      const req = {
+        user: {
+          sub: 'caller-1',
+          tenant_id: 'tenant-1',
+          sessionId: 'jwt-session-1',
+        },
+      } as any;
+
+      await expect(controller.getMySessionDetails(req)).resolves.toEqual(
+        sessions,
+      );
+      expect(mockSettingsService.getSessionDetails).toHaveBeenCalledWith(
+        'caller-1',
+        'tenant-1',
+        'jwt-session-1',
+        { tenantWide: true, organizationIds: [] },
+      );
+    });
+  });
+
   describe('getUserSessions', () => {
     it('returns sessions, passing the caller tenant for the ownership check', async () => {
-      const sessions = [{ id: 's-1', device: 'Chrome' }];
+      const sessions = {
+        items: [{ id: 's-1', device: 'Chrome' }],
+        pageInfo: { hasMore: false, nextCursor: null },
+      };
       const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const query = { limit: 40 };
       mockSecurityService.executeFetchUserSessions.mockResolvedValue(sessions);
-      const result = await controller.getUserSessions(req, 'user-1');
+      const result = await controller.getUserSessions(req, 'user-1', query);
       expect(result).toEqual(sessions);
       expect(mockSecurityService.executeFetchUserSessions).toHaveBeenCalledWith(
         'user-1',
         'tenant-1',
+        query,
       );
     });
 
@@ -127,9 +161,9 @@ describe('SecurityController', () => {
       mockSecurityService.executeFetchUserSessions.mockRejectedValue(
         new Error('fail'),
       );
-      await expect(controller.getUserSessions(req, 'user-1')).rejects.toThrow(
-        'fail',
-      );
+      await expect(
+        controller.getUserSessions(req, 'user-1', {}),
+      ).rejects.toThrow('fail');
     });
   });
 
@@ -314,9 +348,14 @@ describe('SecurityController', () => {
         event_type: 'login_failure',
         severity: 'high',
         description: 'Failed login',
+        // Spoofed: the DTO no longer accepts ip_address, and the audit row must
+        // record the CONNECTION address, never a client-asserted one.
         ip_address: '1.2.3.4',
       };
-      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const req = {
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        ip: '203.0.113.9',
+      } as any;
       const result = await controller.logEvent(dto as any, req);
       expect(result).toEqual({ id: 'e-1' });
       expect(mockSecurityService.logSecurityEvent).toHaveBeenCalledWith({
@@ -325,7 +364,7 @@ describe('SecurityController', () => {
         event_type: 'login_failure',
         severity: 'high',
         description: 'Failed login',
-        ip_address: '1.2.3.4',
+        ip_address: '203.0.113.9',
       });
     });
 
@@ -378,8 +417,7 @@ describe('SecurityController', () => {
       );
     });
 
-    it('should verify a foreign user_id belongs to the tenant before logging', async () => {
-      mockSecurityService.assertUserInTenant.mockResolvedValue(undefined);
+    it('should clamp a client-supplied foreign user_id to the authenticated caller', async () => {
       mockSecurityService.logSecurityEvent.mockResolvedValue({ id: 'e-5' });
       const dto = {
         user_id: 'other-user',
@@ -390,16 +428,16 @@ describe('SecurityController', () => {
         user: { sub: 'caller-1', tenant_id: 'tenant-1' },
       } as any;
       await controller.logEvent(dto as any, req);
-      expect(mockSecurityService.assertUserInTenant).toHaveBeenCalledWith(
-        'other-user',
-        'tenant-1',
+      expect(mockSecurityService.assertUserInTenant).not.toHaveBeenCalled();
+      expect(mockSecurityService.logSecurityEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ user_id: 'caller-1' }),
       );
-      expect(mockSecurityService.logSecurityEvent).toHaveBeenCalled();
     });
 
-    it('should reject (not log) when user_id is not in the caller tenant', async () => {
-      mockSecurityService.assertUserInTenant.mockRejectedValueOnce(
-        new BadRequestException('user_id does not belong to the caller'),
+    it('surfaces a failed durable audit write to the producer', async () => {
+      const storageFailure = new Error('audit store unavailable');
+      mockSecurityService.logSecurityEvent.mockRejectedValueOnce(
+        storageFailure,
       );
       const dto = {
         user_id: 'cross-tenant-user',
@@ -409,10 +447,9 @@ describe('SecurityController', () => {
       const req = {
         user: { sub: 'caller-1', tenant_id: 'tenant-1' },
       } as any;
-      await expect(controller.logEvent(dto as any, req)).rejects.toThrow(
-        BadRequestException,
+      await expect(controller.logEvent(dto as any, req)).rejects.toBe(
+        storageFailure,
       );
-      expect(mockSecurityService.logSecurityEvent).not.toHaveBeenCalled();
     });
 
     it('should NOT call assertUserInTenant when user_id equals the caller sub', async () => {
@@ -451,7 +488,9 @@ describe('SecurityController', () => {
         description: 'Changed password',
         ip_address: '1.2.3.4',
       };
-      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const req = {
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+      } as any;
       await controller.logEvent(dto as any, req);
       expect(mockSecurityService.logSecurityEvent).toHaveBeenCalledWith(
         expect.objectContaining({ severity: 'medium' }),
@@ -597,37 +636,70 @@ describe('SecurityController', () => {
     const req = { user: { tenant_id: 'tenant-1' } } as any;
 
     it('default limit 5, scoped to the caller tenant', async () => {
-      mockSecurityService.fetchAuditLogs.mockResolvedValue([]);
+      mockSecurityService.fetchAuditLogs.mockResolvedValue({
+        data: [],
+        meta: {},
+      });
       await controller.getAuditLogs(req);
       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
-        5,
+        {},
       );
     });
 
     it('should pass custom limit when provided', async () => {
-      mockSecurityService.fetchAuditLogs.mockResolvedValue([]);
-      await controller.getAuditLogs(req, 20);
+      mockSecurityService.fetchAuditLogs.mockResolvedValue({
+        data: [],
+        meta: {},
+      });
+      await controller.getAuditLogs(req, { limit: 20 });
       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
-        20,
+        { limit: 20 },
       );
     });
 
-    it('should clamp an over-large limit down to the 100 max', async () => {
-      mockSecurityService.fetchAuditLogs.mockResolvedValue([]);
-      await controller.getAuditLogs(req, 100000 as any);
+    it('passes the stable cursor and severity predicate to the service', async () => {
+      mockSecurityService.fetchAuditLogs.mockResolvedValue({
+        data: [],
+        meta: {},
+      });
+      await controller.getAuditLogs(req, {
+        limit: 100,
+        after: 'opaque-cursor',
+        severity: 'critical',
+      });
       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
-        100,
+        {
+          limit: 100,
+          after: 'opaque-cursor',
+          severity: 'critical',
+        },
+      );
+    });
+
+    it('passes the unresolved-only queue filter to the service', async () => {
+      mockSecurityService.fetchAuditLogs.mockResolvedValue({
+        data: [],
+        meta: {},
+      });
+      await controller.getAuditLogs(req, { limit: 100, resolved: false });
+      expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
+        'tenant-1',
+        { limit: 100, resolved: false },
       );
     });
 
     it('should return audit log entries', async () => {
       const logs = [{ id: 'log-1', action: 'login' }];
-      mockSecurityService.fetchAuditLogs.mockResolvedValue(logs);
-      const result = await controller.getAuditLogs(req, 10);
-      expect(result).toEqual(logs);
+      const page = {
+        data: logs,
+        meta: { total: 1, limit: 10, hasMore: false, nextCursor: null },
+      };
+      mockSecurityService.fetchAuditLogs.mockResolvedValue(page);
+      const result = await controller.getAuditLogs(req, { limit: 10 });
+      expect(result).toEqual(page);
     });
   });
 

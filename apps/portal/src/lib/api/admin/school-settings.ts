@@ -4,6 +4,7 @@
 
 import axios from 'axios';
 import { backendApi } from '../backendApi';
+import { fetchAllRows } from '../pagination';
 
 /** Return a fallback when the backend responds 404 (endpoint not implemented). */
 function nullOn404<T>(error: unknown, fallback: T): T {
@@ -77,12 +78,11 @@ export async function updateSchoolProfile(schoolId: string, profile: Partial<Sch
 }
 
 /**
- * Fetch academic years for school settings
+ * Fetch tenant-wide academic years for school settings.
+ * Academic years have no organization/school key in the canonical schema.
  */
-export async function fetchAcademicYearsForSettings(schoolId: string) {
-    const { data } = await backendApi.get('/academic/years', {
-        params: { schoolId, limit: 1 }
-    });
+export async function fetchAcademicYearsForSettings() {
+    const { data } = await backendApi.get('/academic/years');
     return data;
 }
 
@@ -217,14 +217,15 @@ interface StaffResponse {
 }
 
 export async function fetchStaffSupervisors(_tenantId: string): Promise<StaffSupervisor[]> {
-    const { data } = await backendApi.get('/staff', {
-        params: { role: 'supervisor' }
-    });
-    // GET /staff paginates ({ data, meta }); the interceptor unwraps only the
-    // outer envelope, so unwrap the inner array before mapping or this crashes.
-    const rows: StaffResponse[] = Array.isArray(data)
-        ? data
-        : ((data as { data?: StaffResponse[] })?.data ?? []);
+    // "supervisor" is not a StaffQueryDto role and therefore made the entire
+    // request fail validation. Any staff member can be selected as a research
+    // supervisor; materialize the bounded tenant-scoped staff catalogue.
+    const rows = await fetchAllRows<StaffResponse>((after) =>
+      backendApi.get<StaffResponse[]>('/staff', {
+        params: { limit: 100, ...(after ? { after } : {}) },
+      }),
+      { resource: 'staff supervisor candidates' },
+    );
     return rows.map((s) => ({
         id: s.id,
         profiles: { full_name: `${s.first_name} ${s.last_name}` }

@@ -28,7 +28,7 @@ import {
   CountriesManager, SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage,
   SessionManagement, LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage,
   PrivacySettingsPage,
-  SessionManagementDashboard, ImpersonationAuditDashboard, MFASettingsPage,
+  SessionManagementDashboard, ImpersonationAuditDashboard, MFASettingsPage, Profile, SubscriptionRequired,
   ActivitiesDashboard, UsageTrackingPage, ActivityFeed,
   CalendarEventsManager,
   TransportDashboard, TransportFleet, TransportRouteManagement,
@@ -44,6 +44,13 @@ import {
   HouseManagement, ClinicManagement,
   MarkAttendance,
 } from "./shared.routes.imports";
+
+// Universal route: RoleBasedLayout + Suspense, deliberately NO RBACRoute.
+const universalRoute = (path: string, Page: typeof MFASettingsPage): RouteObject => ({
+  path,
+  element: <RoleBasedLayout />,
+  children: [{ index: true, element: <Suspense fallback={<LoadingSpinner />}><Page /></Suspense> }],
+});
 
 export const sharedRoutes: RouteObject[] = [
   // Monitoring & Dashboard
@@ -233,8 +240,9 @@ export const sharedRoutes: RouteObject[] = [
   // Security
   rbacRoute("/security/sessions", SessionManagementDashboard),
   rbacRoute("/security/impersonation-audit", ImpersonationAuditDashboard),
-  rbacRoute("/security/mfa", MFASettingsPage),
-
+  universalRoute("/security/mfa", MFASettingsPage),
+  universalRoute("/profile", Profile),
+  universalRoute("/subscription-required", SubscriptionRequired),
   // Activities
   rbacRoute("/activities/dashboard", ActivitiesDashboard),
 

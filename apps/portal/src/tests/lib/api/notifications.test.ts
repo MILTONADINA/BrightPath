@@ -20,6 +20,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 
 import {
   fetchNotifications,
+  fetchNotificationPreview,
   fetchUnreadCount,
   markAsRead,
   markAllAsRead,
@@ -49,16 +50,33 @@ describe('api/notifications', () => {
 
   // ---- fetchNotifications ----
 
-  it('fetchNotifications calls GET /notifications with default limit 20', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'n1' }, { id: 'n2' }] });
+  it('fetchNotifications walks the stable cursor to return the complete history', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'n1' }],
+          meta: { hasMore: true, nextCursor: 'n1' },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'n2' }],
+          meta: { hasMore: false, nextCursor: null },
+        },
+      });
     const result = await fetchNotifications();
-    expect(mockGet).toHaveBeenCalledWith('/notifications', { params: { limit: 20 } });
+    expect(mockGet).toHaveBeenNthCalledWith(1, '/notifications', {
+      params: { limit: 100, after: undefined },
+    });
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/notifications', {
+      params: { limit: 100, after: 'n1' },
+    });
     expect(result).toHaveLength(2);
   });
 
-  it('fetchNotifications respects custom limit', async () => {
-    mockGet.mockResolvedValue({ data: [] });
-    await fetchNotifications(undefined, 5);
+  it('fetchNotificationPreview keeps an explicitly bounded newest-only contract', async () => {
+    mockGet.mockResolvedValue({ data: { data: [] } });
+    await fetchNotificationPreview(5);
     expect(mockGet).toHaveBeenCalledWith('/notifications', { params: { limit: 5 } });
   });
 
@@ -173,9 +191,9 @@ describe('api/notifications', () => {
 
   // ---- deleteAllRead ----
 
-  it('deleteAllRead calls DELETE /notifications/read', async () => {
+  it('deleteAllRead calls the literal DELETE /notifications/read-all route', async () => {
     await deleteAllRead();
-    expect(mockDelete).toHaveBeenCalledWith('/notifications/read');
+    expect(mockDelete).toHaveBeenCalledWith('/notifications/read-all');
   });
 
   // ---- createNotification ----
@@ -270,19 +288,13 @@ describe('api/notifications', () => {
     expect(result[0].id).toBe('sys1');
   });
 
-  // R42-03: GET /notifications/system is unbuilt on the backend (404). Without
-  // a try/catch the rejection propagates -> React Query error -> the
-  // SystemNotificationsDashboard renders a permanent hard ErrorState. The
-  // fetcher must honest-degrade to [] so the dashboard shows its existing
-  // empty state. This is specific to the intentionally unbuilt system route.
-  it('fetchSystemNotifications returns [] when the backend rejects (unbuilt 404)', async () => {
-    mockGet.mockRejectedValue(
-      Object.assign(new Error('Request failed with status code 404'), {
-        response: { status: 404 },
-      }),
-    );
-    const result = await fetchSystemNotifications();
-    expect(result).toEqual([]);
+  // INV-TRUTH-001: NotificationsSystemController now wires this route. A
+  // rejection must reach React Query's error path, never masquerade as [].
+  it('fetchSystemNotifications propagates a backend rejection', async () => {
+    const outage = new Error('system notifications unavailable');
+    mockGet.mockRejectedValue(outage);
+
+    await expect(fetchSystemNotifications()).rejects.toBe(outage);
   });
 
   // ---- markSystemNotificationAsRead ----
@@ -291,19 +303,16 @@ describe('api/notifications', () => {
     mockPost.mockResolvedValue({ data: { id: 'sys1', is_read: true } });
     const result = await markSystemNotificationAsRead('sys1');
     expect(mockPost).toHaveBeenCalledWith('/notifications/system/sys1/read');
-    expect(result?.is_read).toBe(true);
+    expect(result.is_read).toBe(true);
   });
 
-  // R42-03: same unbuilt /notifications/system route family — a read-mark must
-  // degrade to a null no-op rather than throwing a hard error.
-  it('markSystemNotificationAsRead returns null when the backend rejects', async () => {
-    mockPost.mockRejectedValue(
-      Object.assign(new Error('Request failed with status code 404'), {
-        response: { status: 404 },
-      }),
-    );
-    const result = await markSystemNotificationAsRead('sys1');
-    expect(result).toBeNull();
+  // INV-TRUTH-003: the read control must not report a successful no-op when
+  // the now-wired write endpoint rejects.
+  it('markSystemNotificationAsRead propagates a backend rejection', async () => {
+    const outage = new Error('mark failed');
+    mockPost.mockRejectedValue(outage);
+
+    await expect(markSystemNotificationAsRead('sys1')).rejects.toBe(outage);
   });
 
   // ---- fetchSentNotifications ----
@@ -311,7 +320,9 @@ describe('api/notifications', () => {
   it('fetchSentNotifications calls GET /notifications/sent with senderId', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'sent1' }] });
     const result = await fetchSentNotifications('sender1');
-    expect(mockGet).toHaveBeenCalledWith('/notifications/sent', { params: { senderId: 'sender1' } });
+    expect(mockGet).toHaveBeenCalledWith('/notifications/sent', {
+      params: { senderId: 'sender1' },
+    });
     expect(result).toHaveLength(1);
   });
 
@@ -324,7 +335,12 @@ describe('api/notifications', () => {
   // ---- upsertNotificationTemplate ----
 
   it('upsertNotificationTemplate posts to /notifications/templates', async () => {
-    const template = { name: 'fee-reminder', channel: 'email', subject: 'Fee Due', body: 'Pay now' };
+    const template = {
+      name: 'fee-reminder',
+      channel: 'email',
+      subject: 'Fee Due',
+      body: 'Pay now',
+    };
     await upsertNotificationTemplate(template);
     expect(mockPost).toHaveBeenCalledWith('/notifications/templates', template);
   });

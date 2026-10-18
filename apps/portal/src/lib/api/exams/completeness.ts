@@ -149,15 +149,36 @@ export async function fetchCurrentTermForExams(_tenantId: string): Promise<Curre
 }
 
 /**
- * Fetch courses for exam timetable
+ * Fetch courses for the exam timetable's Course picker.
+ *
+ * This used to call `/exams/completeness/subjects`, which returns rows from
+ * `subjects`. The picked id is submitted as `course_id`, and
+ * exam_timetable_slots.course_id has a live foreign key to `courses`
+ * (`course_id uuid REFERENCES public.courses(id) ON DELETE CASCADE`), so every
+ * save was rejected — the backend 404s with "Course not found for this tenant",
+ * and before that validation existed the insert failed on the FK. The exam
+ * timetable could not be saved at all.
+ *
+ * `/academic/courses` is the tenant-scoped courses list. It did NOT originally
+ * admit EXAM_OFFICER — an earlier version of this comment claimed it "admits the
+ * same roles", which was simply wrong and would have left exam officers, the
+ * role this screen exists for, staring at an empty dropdown. EXAM_OFFICER was
+ * added to that route (read-only) rather than reverting this repoint, because
+ * the FK genuinely points at `courses`. The completeness filters that really do
+ * want subjects still call the subjects route directly.
  */
 export async function fetchCoursesForExams(_tenantId: string): Promise<CourseOption[]> {
-    const response = await backendApi.get('/exams/completeness/subjects');
-    return (response.data || []).map((s: { id: string; name: string }) => ({
-        id: s.id,
-        code: s.name.substring(0, 4).toUpperCase(),
-        name: s.name
-    }));
+    const response = await backendApi.get('/academic/courses');
+    return (response.data || []).map(
+        (c: { id: string; course_code?: string | null; course_name?: string | null; name?: string | null }) => {
+            const name = c.course_name ?? c.name ?? '';
+            return {
+                id: c.id,
+                code: c.course_code ?? name.substring(0, 4).toUpperCase(),
+                name,
+            };
+        },
+    );
 }
 
 /**

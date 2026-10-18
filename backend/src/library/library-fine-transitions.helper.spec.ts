@@ -6,6 +6,7 @@ import {
 } from './library-fine-transitions.helper';
 
 describe('library fine transitions', () => {
+  const tenantWide = { tenantWide: true, organizationIds: [] };
   it('marks the fine and linked borrowing paid in the same transaction', async () => {
     const fineFindFirst = jest
       .fn()
@@ -26,11 +27,15 @@ describe('library fine transitions', () => {
     } as unknown as PrismaService;
 
     await expect(
-      markLibraryFinePaid(prisma, 'fine-1', 'tenant-1'),
+      markLibraryFinePaid(prisma, 'fine-1', 'tenant-1', tenantWide),
     ).resolves.toEqual({ id: 'fine-1', status: 'paid' });
 
     expect(borrowingUpdateMany).toHaveBeenCalledWith({
-      where: { id: 'loan-1', tenant_id: 'tenant-1' },
+      where: {
+        id: 'loan-1',
+        tenant_id: 'tenant-1',
+        library_books: {},
+      },
       data: { fine_paid: true, updated_at: expect.any(Date) },
     });
     expect((prisma.$transaction as jest.Mock).mock.calls).toHaveLength(1);
@@ -53,7 +58,7 @@ describe('library fine transitions', () => {
     } as unknown as PrismaService;
 
     await expect(
-      markLibraryFinePaid(prisma, 'fine-1', 'tenant-1'),
+      markLibraryFinePaid(prisma, 'fine-1', 'tenant-1', tenantWide),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(borrowingUpdateMany).not.toHaveBeenCalled();
   });
@@ -76,10 +81,16 @@ describe('library fine transitions', () => {
       'tenant-1',
       'hardship',
       'librarian-1',
+      tenantWide,
     );
 
     expect(updateMany).toHaveBeenCalledWith({
-      where: { id: 'fine-1', tenant_id: 'tenant-1', status: 'pending' },
+      where: {
+        id: 'fine-1',
+        tenant_id: 'tenant-1',
+        status: 'pending',
+        library_borrowings: { library_books: {} },
+      },
       data: {
         status: 'waived',
         waived_by: 'librarian-1',

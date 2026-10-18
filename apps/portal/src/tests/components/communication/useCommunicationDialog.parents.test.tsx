@@ -19,9 +19,29 @@ const PARENT_NO_ACCOUNT: ParentRecipient = {
   email: 'grace@example.com',
   phone: '+254700000002',
 };
+const STUDENT_WITH_ACCOUNT = {
+  id: 'student-row-1',
+  recipient_id: '22222222-2222-2222-2222-222222222222',
+  full_name: 'Kofi Mensah',
+  admission_number: 'ADM-7',
+};
+const STUDENT_NO_ACCOUNT = {
+  id: 'student-row-2', recipient_id: null, full_name: 'No Profile', admission_number: 'ADM-8',
+};
+const STAFF_WITH_ACCOUNT = {
+  id: 'staff-row-1',
+  recipient_id: '33333333-3333-3333-3333-333333333333',
+  full_name: 'Amina Yusuf',
+  staff_number: 'ST-9',
+};
+const STAFF_NO_ACCOUNT = {
+  id: 'staff-row-2', recipient_id: null, full_name: 'No Staff Profile', staff_number: 'ST-10',
+};
 
 const createMutateAsync = vi.fn();
 const addMutateAsync = vi.fn().mockResolvedValue({});
+const sendMutateAsync = vi.fn().mockResolvedValue({ id: 'comm-1' });
+const toastMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1' } }),
@@ -30,9 +50,10 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/hooks/useCommunication', () => ({
   useCreateCommunication: () => ({ mutateAsync: createMutateAsync }),
   useAddCommunicationRecipients: () => ({ mutateAsync: addMutateAsync }),
-  useStudentsForCommunication: () => ({ data: [] }),
+  useSendCommunication: () => ({ mutateAsync: sendMutateAsync }),
+  useStudentsForCommunication: () => ({ data: [STUDENT_WITH_ACCOUNT, STUDENT_NO_ACCOUNT] }),
   useParentsForCommunication: () => ({ data: [PARENT_WITH_ACCOUNT, PARENT_NO_ACCOUNT] }),
-  useStaffForCommunication: () => ({ data: [] }),
+  useStaffForCommunication: () => ({ data: [STAFF_WITH_ACCOUNT, STAFF_NO_ACCOUNT] }),
 }));
 
 vi.mock('@/hooks/useAcademicData', () => ({ useClassSections: () => ({ data: [] }) }));
@@ -45,6 +66,7 @@ vi.mock('@/lib/api/communication', () => ({
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { error: vi.fn() },
 }));
+vi.mock('@/hooks/useToast', () => ({ toast: toastMock }));
 
 import { useCommunicationDialog } from '@/components/communication/hooks/useCommunicationDialog';
 
@@ -57,6 +79,9 @@ describe('useCommunicationDialog — parent recipients', () => {
   beforeEach(() => {
     createMutateAsync.mockReset().mockResolvedValue({ id: 'comm-1' });
     addMutateAsync.mockReset().mockResolvedValue({});
+    sendMutateAsync.mockReset().mockResolvedValue({ id: 'comm-1' });
+    toastMock.mockReset();
+    options.onOpenChange.mockReset();
   });
 
   it('getFilteredParents hides guardians without a linked account (null recipient_id)', () => {
@@ -87,6 +112,77 @@ describe('useCommunicationDialog — parent recipients', () => {
         { recipient_id: PARENT_WITH_ACCOUNT.recipient_id, recipient_type: 'parent' },
       ],
     });
+    expect(sendMutateAsync).toHaveBeenCalledWith('comm-1');
+    expect(addMutateAsync.mock.invocationCallOrder[0]).toBeLessThan(sendMutateAsync.mock.invocationCallOrder[0]);
+    expect(options.onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('reuses one draft idempotency key across repeated submissions of the open dialog', async () => {
+    const { result } = renderHook(() => useCommunicationDialog(options));
+    act(() => result.current.handleSelectAll('parents'));
+    await act(async () => {
+      await result.current.handleSubmit({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+      await result.current.handleSubmit({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    });
+    const firstKey = createMutateAsync.mock.calls[0][0].idempotencyKey;
+    const secondKey = createMutateAsync.mock.calls[1][0].idempotencyKey;
+    expect(firstKey).toEqual(expect.any(String));
+    expect(secondKey).toBe(firstKey);
+  });
+
+  it('does not send or close if recipient attachment fails', async () => {
+    addMutateAsync.mockRejectedValueOnce(new Error('recipient write failed'));
+    const { result } = renderHook(() => useCommunicationDialog(options));
+    act(() => result.current.handleSelectAll('parents'));
+
+    await act(async () => {
+      await result.current.handleSubmit({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    });
+
+    expect(sendMutateAsync).not.toHaveBeenCalled();
+    expect(options.onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('rejects more than 100 recipients before creating an orphan draft', async () => {
+    const { result } = renderHook(() => useCommunicationDialog(options));
+    act(() => {
+      Array.from({ length: 101 }, (_, index) => `recipient-${index}`).forEach((id) => {
+        result.current.handleRecipientChange('students', id, true);
+      });
+    });
+    expect(result.current.formData.recipients.students).toHaveLength(101);
+
+    await act(async () => {
+      await result.current.handleSubmit({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    });
+
+    expect(createMutateAsync).not.toHaveBeenCalled();
+    expect(addMutateAsync).not.toHaveBeenCalled();
+    expect(sendMutateAsync).not.toHaveBeenCalled();
+    expect(options.onOpenChange).not.toHaveBeenCalled();
+    expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
+  });
+
+  it('still accepts the backend maximum of exactly 100 recipients', async () => {
+    const { result } = renderHook(() => useCommunicationDialog(options));
+    act(() => {
+      Array.from({ length: 100 }, (_, index) => `recipient-${index}`).forEach((id) => {
+        result.current.handleRecipientChange('students', id, true);
+      });
+    });
+    expect(result.current.formData.recipients.students).toHaveLength(100);
+
+    await act(async () => {
+      await result.current.handleSubmit({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    });
+
+    expect(createMutateAsync).toHaveBeenCalledTimes(1);
+    expect(addMutateAsync).toHaveBeenCalledWith(expect.objectContaining({
+      recipients: expect.any(Array),
+    }));
+    expect(addMutateAsync.mock.calls[0][0].recipients).toHaveLength(100);
+    expect(sendMutateAsync).toHaveBeenCalledWith('comm-1');
+    expect(options.onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it('getRecipientDetails resolves the parent full_name by recipient_id', () => {
@@ -94,5 +190,34 @@ describe('useCommunicationDialog — parent recipients', () => {
     act(() => result.current.handleSelectAll('parents'));
     const details = result.current.getRecipientDetails();
     expect(details).toEqual([{ name: 'Ada Lovelace', type: 'Parent' }]);
+  });
+
+  it('uses flat student and staff DTOs and selects their profile recipient IDs', async () => {
+    const { result } = renderHook(() => useCommunicationDialog(options));
+
+    expect(result.current.getFilteredStudents()).toEqual([STUDENT_WITH_ACCOUNT]);
+    expect(result.current.getFilteredStaff()).toEqual([STAFF_WITH_ACCOUNT]);
+    act(() => {
+      result.current.handleSelectAll('students');
+      result.current.handleSelectAll('staff');
+    });
+
+    expect(result.current.formData.recipients.students).toEqual([STUDENT_WITH_ACCOUNT.recipient_id]);
+    expect(result.current.formData.recipients.staff).toEqual([STAFF_WITH_ACCOUNT.recipient_id]);
+    expect(result.current.getRecipientDetails()).toEqual([
+      { name: 'Kofi Mensah', type: 'Student' },
+      { name: 'Amina Yusuf', type: 'Staff' },
+    ]);
+
+    await act(async () => {
+      await result.current.handleSubmit({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    });
+    expect(addMutateAsync).toHaveBeenCalledWith({
+      communicationId: 'comm-1',
+      recipients: [
+        { recipient_id: STUDENT_WITH_ACCOUNT.recipient_id, recipient_type: 'student' },
+        { recipient_id: STAFF_WITH_ACCOUNT.recipient_id, recipient_type: 'staff' },
+      ],
+    });
   });
 });

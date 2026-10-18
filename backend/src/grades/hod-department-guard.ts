@@ -1,7 +1,14 @@
-import { ForbiddenException, Logger } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import {
   isPrivilegedDeptRole,
   resolveCallerStaffId,
@@ -12,26 +19,58 @@ import {
  * R76-b): the @Roles(HOD) gate is tenant-wide, so a Science HOD could act on
  * History academic data (verify/release, AND — the R76 finding — directly edit
  * grades/assessments, mark attendance) via a direct API call. The portal's
- * isHODOfDepartment check is client-side only. There is NO schema path
- * subject -> department, so department authority is derived from what EXISTS:
+ * isHODOfDepartment check is client-side only. The canonical target relation is
+ * the tenant-scoped subjects.department_id foreign key:
  *
  *   caller's headships  = active hod_assignments (tenant-local-day range)
  *                         ∪ departments.head_of_department_id == caller staff.id
  *                         ∪ trade_departments.hod_id == caller user id (TVET)
- *   subject's depts      = subject_id -> staff_subject_assignments
- *                          -> staff (not deleted) -> staff_departments (left_at NULL)
+ *   subject's dept       = subjects.department_id
  *
  * Policy (enforce what is derivable, audit what is not):
  *  - tenant-wide privileged roles (admin/principal/owner/...) bypass;
  *  - an HOD with NO active headship anywhere is refused (a JWT role with no
  *    backing assignment is the role-cache-poisoning shape);
- *  - subject maps to >=1 department and NONE is the caller's -> refused;
- *  - subject missing/unmapped -> ALLOWED, but the caller's audit hook fires so
- *    cross-department action on unmapped subjects is visible. Failing closed
- *    would brick schools that never populate staff_subject_assignments.
+ *  - the subject's canonical department is outside the caller's -> refused;
+ *  - subject missing/unmapped -> refused because an unknown relationship is
+ *    not authority to mutate or transition academic records.
  */
 
 const HOD_DEPT_ROLES = ['hod', 'hod_tvet'];
+const TEACHING_ROLES = ['teacher'];
+const AUTHZ_SCAN_PAGE_SIZE = 250;
+
+/** INV-TRUTH-004: authorization unions must exhaust every stable id page. */
+async function completeIdScan<
+  Row extends { id: string; created_at: Date | string | null },
+>(
+  load: (
+    cursorArgs: ReturnType<typeof createdAtCursorArgs>,
+    take: number,
+  ) => Promise<Row[]>,
+): Promise<Row[]> {
+  const rows: Row[] = [];
+  let cursor: CreatedAtCursor | null = null;
+  for (;;) {
+    const page = toCursorPage(
+      await load(createdAtCursorArgs(cursor), AUTHZ_SCAN_PAGE_SIZE + 1),
+      AUTHZ_SCAN_PAGE_SIZE,
+      0,
+    );
+    assertMaterializationWithinLimit(
+      rows.length,
+      page.data.length,
+      'HOD authorization scope',
+    );
+    rows.push(...page.data);
+    if (!page.meta.nextCursor) return rows;
+    cursor = decodeCreatedAtCursor(page.meta.nextCursor);
+  }
+}
+
+export function hasHodDepartmentRole(roles?: string[]): boolean {
+  return (roles ?? []).some((r) => HOD_DEPT_ROLES.includes(r));
+}
 
 /**
  * True when the caller must be DEPARTMENT-bound: carries an HOD role but none of
@@ -41,7 +80,16 @@ const HOD_DEPT_ROLES = ['hod', 'hod_tvet'];
  */
 export function isHodDeptBound(roles?: string[]): boolean {
   if (isPrivilegedDeptRole(roles)) return false;
-  return (roles ?? []).some((r) => HOD_DEPT_ROLES.includes(r));
+  // Relationship guards that branch on this predicate must evaluate the union
+  // of applicable capabilities. A teacher who is also an HOD keeps the teacher
+  // assignment path; HOD-only callers remain department-bound.
+  if ((roles ?? []).some((r) => TEACHING_ROLES.includes(r))) return false;
+  return hasHodDepartmentRole(roles);
+}
+
+/** HOD-only workflow routes still enforce headship even for multi-role users. */
+function mustEnforceHodAuthority(roles?: string[]): boolean {
+  return !isPrivilegedDeptRole(roles) && hasHodDepartmentRole(roles);
 }
 
 /** Union of every department the caller currently heads. */
@@ -51,60 +99,67 @@ async function resolveHeadshipDeptIds(
   userId: string,
 ): Promise<Set<string>> {
   const today = await startOfTenantLocalDay(prisma, tenantId);
-  const assignments = await prisma.hod_assignments.findMany({
-    where: {
-      tenant_id: tenantId,
-      user_id: userId,
-      start_date: { lte: today },
-      OR: [{ end_date: null }, { end_date: { gte: today } }],
-    },
-    select: { department_id: true },
-    take: 50,
-  });
+  const assignments = await completeIdScan((cursorArgs, take) =>
+    prisma.hod_assignments.findMany({
+      ...cursorArgs,
+      where: {
+        tenant_id: tenantId,
+        user_id: userId,
+        start_date: { lte: today },
+        OR: [{ end_date: null }, { end_date: { gte: today } }],
+      },
+      select: { id: true, department_id: true, created_at: true },
+      orderBy: { id: 'asc' },
+      take,
+    }),
+  );
   const ids = new Set(assignments.map((a) => a.department_id));
 
   const staffId = await resolveCallerStaffId(prisma, userId, tenantId);
   if (staffId) {
-    const headed = await prisma.departments.findMany({
-      where: { tenant_id: tenantId, head_of_department_id: staffId },
-      select: { id: true },
-      take: 50,
-    });
+    const headed = await completeIdScan((cursorArgs, take) =>
+      prisma.departments.findMany({
+        ...cursorArgs,
+        where: {
+          tenant_id: tenantId,
+          head_of_department_id: staffId,
+        },
+        select: { id: true, created_at: true },
+        orderBy: { id: 'asc' },
+        take,
+      }),
+    );
     for (const d of headed) ids.add(d.id);
   }
   // TVET: trade_departments.hod_id references the USER id directly.
-  const tradeHeaded = await prisma.trade_departments.findMany({
-    where: { tenant_id: tenantId, hod_id: userId, is_active: true },
-    select: { id: true },
-    take: 50,
-  });
+  const tradeHeaded = await completeIdScan((cursorArgs, take) =>
+    prisma.trade_departments.findMany({
+      ...cursorArgs,
+      where: {
+        tenant_id: tenantId,
+        hod_id: userId,
+        is_active: true,
+      },
+      select: { id: true, created_at: true },
+      orderBy: { id: 'asc' },
+      take,
+    }),
+  );
   for (const t of tradeHeaded) ids.add(t.id);
   return ids;
 }
 
-/** Departments a subject belongs to, via its assigned (non-deleted) teachers. */
+/** Resolve the subject's canonical, tenant-scoped department relationship. */
 async function resolveSubjectDeptIds(
   prisma: PrismaService,
   tenantId: string,
   subjectId: string,
 ): Promise<string[]> {
-  const teacherRows = await prisma.staff_subject_assignments.findMany({
-    where: {
-      tenant_id: tenantId,
-      subject_id: subjectId,
-      staff: { deleted_at: null },
-    },
-    select: { staff_id: true },
-    take: 500,
-  });
-  const staffIds = [...new Set(teacherRows.map((t) => t.staff_id))];
-  if (staffIds.length === 0) return [];
-  const deptRows = await prisma.staff_departments.findMany({
-    where: { tenant_id: tenantId, staff_id: { in: staffIds }, left_at: null },
+  const subject = await prisma.subjects.findFirst({
+    where: { id: subjectId, tenant_id: tenantId },
     select: { department_id: true },
-    take: 500,
   });
-  return [...new Set(deptRows.map((d) => d.department_id))];
+  return subject?.department_id ? [subject.department_id] : [];
 }
 
 /**
@@ -118,14 +173,10 @@ export async function assertHodOwnsSubject(
     tenantId: string;
     subjectId: string | null;
     roles?: string[];
-    onUnmappedAllow?: (info: {
-      subjectId: string | null;
-      headshipDeptIds: string[];
-    }) => Promise<void>;
   },
 ): Promise<void> {
   const { userId, tenantId, subjectId, roles } = params;
-  if (!isHodDeptBound(roles)) return;
+  if (!mustEnforceHodAuthority(roles)) return;
 
   const headshipIds = await resolveHeadshipDeptIds(prisma, tenantId, userId);
   if (headshipIds.size === 0) {
@@ -139,11 +190,9 @@ export async function assertHodOwnsSubject(
     : [];
 
   if (mappedDeptIds.length === 0) {
-    await params.onUnmappedAllow?.({
-      subjectId,
-      headshipDeptIds: [...headshipIds],
-    });
-    return;
+    throw new ForbiddenException(
+      'This action requires a mapped subject department',
+    );
   }
   if (!mappedDeptIds.some((d) => headshipIds.has(d))) {
     throw new ForbiddenException(
@@ -164,15 +213,10 @@ export async function assertHodDepartmentAuthority(
     tenantId: string;
     assessmentId: string;
     roles?: string[];
-    onUnmappedAllow?: (info: {
-      assessmentId: string;
-      subjectId: string | null;
-      headshipDeptIds: string[];
-    }) => Promise<void>;
   },
 ): Promise<void> {
   const { userId, tenantId, assessmentId, roles } = params;
-  if (!isHodDeptBound(roles)) return;
+  if (!mustEnforceHodAuthority(roles)) return;
   const assessment = await prisma.assessments.findFirst({
     where: { id: assessmentId, tenant_id: tenantId },
     select: { subject_id: true },
@@ -182,48 +226,13 @@ export async function assertHodDepartmentAuthority(
     tenantId,
     subjectId: assessment?.subject_id ?? null,
     roles,
-    onUnmappedAllow: params.onUnmappedAllow
-      ? (info) => params.onUnmappedAllow!({ assessmentId, ...info })
-      : undefined,
   });
 }
 
-/**
- * Swallow-and-log audit writer for the unmapped-allow surface (record throws).
- * `actionNoun` is the stable singular resource in the action string (e.g.
- * `assessment`), decoupled from `resourceType` (the table name).
- */
-function auditUnmappedAllow(
-  audit: Pick<AuditService, 'record'>,
-  tenantId: string,
-  userId: string,
-  resourceType: string,
-  resourceId: string,
-  actionNoun: string,
-  action: string,
-) {
-  return async (info: Record<string, unknown>) => {
-    try {
-      await audit.record({
-        tenantId,
-        userId,
-        action: `${actionNoun}.${action}.unmapped_department_allow`,
-        resourceType,
-        resourceId,
-        changes: info,
-      });
-    } catch (e) {
-      new Logger('HodDepartmentGuard').error(
-        `unmapped-allow audit write failed: ${(e as Error)?.message ?? e}`,
-      );
-    }
-  };
-}
-
-/** Assessment status transition with the unmapped-allow recorded to audit_logs. */
+/** Assessment status transition bound to the canonical subject department. */
 export async function assertHodAuthorityAudited(
   prisma: PrismaService,
-  audit: Pick<AuditService, 'record'>,
+  _audit: Pick<AuditService, 'record'>,
   params: {
     userId: string;
     tenantId: string;
@@ -232,32 +241,23 @@ export async function assertHodAuthorityAudited(
     action: string;
   },
 ): Promise<void> {
-  const { userId, tenantId, assessmentId, roles, action } = params;
+  const { userId, tenantId, assessmentId, roles } = params;
   return assertHodDepartmentAuthority(prisma, {
     userId,
     tenantId,
     assessmentId,
     roles,
-    onUnmappedAllow: auditUnmappedAllow(
-      audit,
-      tenantId,
-      userId,
-      'assessments',
-      assessmentId,
-      'assessment',
-      action,
-    ),
   });
 }
 
 /**
- * Subject-based binding with the unmapped-allow recorded to audit_logs — for
- * grade/assessment mutations that only have a subject id (not an assessment id).
- * `actionNoun` defaults to the singular of resourceType when omitted.
+ * Subject-based binding for grade/assessment mutations that only have a subject
+ * id (not an assessment id). The legacy audit metadata remains in the call
+ * contract while callers migrate, but an unmapped relationship is now denied.
  */
 export async function assertHodSubjectAuthorityAudited(
   prisma: PrismaService,
-  audit: Pick<AuditService, 'record'>,
+  _audit: Pick<AuditService, 'record'>,
   params: {
     userId: string;
     tenantId: string;
@@ -269,29 +269,11 @@ export async function assertHodSubjectAuthorityAudited(
     actionNoun: string;
   },
 ): Promise<void> {
-  const {
-    userId,
-    tenantId,
-    subjectId,
-    roles,
-    action,
-    resourceType,
-    resourceId,
-    actionNoun,
-  } = params;
+  const { userId, tenantId, subjectId, roles } = params;
   return assertHodOwnsSubject(prisma, {
     userId,
     tenantId,
     subjectId,
     roles,
-    onUnmappedAllow: auditUnmappedAllow(
-      audit,
-      tenantId,
-      userId,
-      resourceType,
-      resourceId,
-      actionNoun,
-      action,
-    ),
   });
 }

@@ -4,6 +4,7 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   getTenantEntitlements,
@@ -16,7 +17,7 @@ import { getTenantSubscription } from "@/lib/entitlements/planService";
 export function useEntitlements() {
   const { profile, user } = useAuth();
 
-  const { data: subscription, isLoading: subscriptionLoading } = useQuery({
+  const subscriptionQuery = useQuery({
     queryKey: ["tenant-subscription", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
@@ -25,9 +26,10 @@ export function useEntitlements() {
     enabled: !!profile?.tenant_id,
     staleTime: 300000, // 5 minutes
   });
+  const { data: subscription, isLoading: subscriptionLoading } = subscriptionQuery;
 
   // Fetch plan catalog to get tier_name
-  const { data: planCatalog } = useQuery({
+  const planCatalogQuery = useQuery({
     queryKey: ["plan-catalog", subscription?.plan_id],
     queryFn: async () => {
       if (!subscription?.plan_id) return null;
@@ -37,8 +39,9 @@ export function useEntitlements() {
     enabled: !!subscription?.plan_id,
     staleTime: 300000,
   });
+  const { data: planCatalog } = planCatalogQuery;
 
-  const { data: entitlements, isLoading: entitlementsLoading } = useQuery({
+  const entitlementsQuery = useQuery({
     queryKey: ["entitlements", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
@@ -47,18 +50,19 @@ export function useEntitlements() {
     enabled: !!profile?.tenant_id,
     staleTime: 300000,
   });
+  const { data: entitlements, isLoading: entitlementsLoading } = entitlementsQuery;
 
-  const hasFeature = async (featureKey: string): Promise<boolean> => {
+  const hasFeature = useCallback(async (featureKey: string): Promise<boolean> => {
     if (!profile?.tenant_id) return false;
     return await hasFeatureAccess(profile.tenant_id, featureKey);
-  };
+  }, [profile?.tenant_id]);
 
-  const getLimit = async (featureKey: string): Promise<number | null> => {
+  const getLimit = useCallback(async (featureKey: string): Promise<number | null> => {
     if (!profile?.tenant_id) return null;
     return await getFeatureLimit(profile.tenant_id, featureKey);
-  };
+  }, [profile?.tenant_id]);
 
-  const checkAccess = async (featureKey: string, requestedAction?: string) => {
+  const checkAccess = useCallback(async (featureKey: string, requestedAction?: string) => {
     if (!profile?.tenant_id) {
       return { allowed: false, reason: "No tenant" };
     }
@@ -68,7 +72,7 @@ export function useEntitlements() {
       featureKey,
       requestedAction
     );
-  };
+  }, [profile?.tenant_id, user?.id]);
 
   const hasPlan = (plan: "free" | "pro" | "premium"): boolean => {
     if (!subscription || !planCatalog) return false;
@@ -91,7 +95,25 @@ export function useEntitlements() {
     planCatalog,
     entitlements: entitlements || [],
     isLoading:
-      (subscriptionLoading || entitlementsLoading) && !!profile?.tenant_id,
+      (subscriptionLoading ||
+        entitlementsLoading ||
+        (!!subscription?.plan_id && planCatalogQuery.isLoading)) &&
+      !!profile?.tenant_id,
+    isError:
+      subscriptionQuery.isError || planCatalogQuery.isError || entitlementsQuery.isError,
+    isKnown:
+      subscriptionQuery.isSuccess &&
+      entitlementsQuery.isSuccess &&
+      (!subscription?.plan_id || planCatalogQuery.isSuccess),
+    error:
+      subscriptionQuery.error || planCatalogQuery.error || entitlementsQuery.error,
+    refetch: async () => {
+      await Promise.all([
+        subscriptionQuery.refetch(),
+        planCatalogQuery.refetch(),
+        entitlementsQuery.refetch(),
+      ]);
+    },
     hasFeature,
     getLimit,
     checkAccess,

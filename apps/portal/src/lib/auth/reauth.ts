@@ -3,7 +3,7 @@
  * Phase 1: Step-up re-auth for sensitive actions
  */
 
-import { supabase } from "@/integrations/supabase/client"; // auth only
+import { supabase } from "@/lib/auth/supabase-client"; // auth only
 import { backendApi } from "@/lib/api/backendApi";
 import { updateLastReauth, isReauthRequired } from "./usernameAuth";
 
@@ -27,7 +27,7 @@ export async function checkReauthRequired(
 
     // Log the check
     if (required) {
-      await logSensitiveAction(userId, actionType, entityType, null, false);
+      await logSensitiveAction(actionType, entityType, null);
     }
 
     return required;
@@ -103,21 +103,15 @@ export async function performReauth(
  * Log sensitive action (for audit trail)
  */
 export async function logSensitiveAction(
-  userId: string,
   actionType: 'view' | 'modify',
   entityType: string,
-  entityId: string | null,
-  reauthCompleted: boolean
+  entityId: string | null
 ): Promise<void> {
   try {
     await backendApi.post('/security/sensitive-action-log', {
-      user_id: userId,
       action_type: actionType,
       entity_type: entityType,
       entity_id: entityId,
-      last_reauth_at: new Date().toISOString(),
-      reauth_method: 'password',
-      reauth_completed: reauthCompleted,
     });
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");

@@ -18,8 +18,10 @@ vi.mock('@/components/tvet/PartnerList', () => ({
   PartnerList: () => <div data-testid="partner-list">Partner Management</div>
 }));
 
+const auth = vi.hoisted(() => ({ hasAnyRole: vi.fn(() => false) }));
+
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'principal' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' })
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'principal' }], hasRole: () => true, hasAnyRole: auth.hasAnyRole, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' })
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -70,11 +72,23 @@ const wrap = (ui: React.ReactElement) => render(
 describe('TVETPrincipalDashboard', () => {
   beforeEach(() => {
     mockNavigate.mockClear();
+    auth.hasAnyRole.mockClear();
   });
 
   it('renders without crashing', () => {
     const { container } = wrap(<TVETPrincipalDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('checks principal stats against every mounted canonical owner', () => {
+    wrap(<TVETPrincipalDashboard />);
+    expect(auth.hasAnyRole).toHaveBeenCalledWith([
+      'admin',
+      'principal',
+      'tvet_principal',
+      'tvet_deputy',
+      'tvet_registrar',
+    ]);
   });
 
   it('renders TVET Principal Dashboard heading', () => {
@@ -99,16 +113,16 @@ describe('TVETPrincipalDashboard', () => {
     expect(getByTestId('partner-list')).toBeTruthy();
   });
 
-  it('navigates to settings when Institution Settings is clicked', () => {
-    const { getByText } = wrap(<TVETPrincipalDashboard />);
-    fireEvent.click(getByText('Institution Settings'));
-    expect(mockNavigate).toHaveBeenCalledWith('/settings');
+  it('does not advertise tenant settings outside the role capability', () => {
+    const { queryByText } = wrap(<TVETPrincipalDashboard />);
+    expect(queryByText('Institution Settings')).toBeNull();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('navigates to the attachments management page from the attachments tab', () => {
-    const { getByText } = wrap(<TVETPrincipalDashboard />);
-    fireEvent.click(getByText('Manage Industrial Attachments'));
-    expect(mockNavigate).toHaveBeenCalledWith('/tvet/attachments');
+  it('does not advertise the unauthorized generic attachments route', () => {
+    const { queryByText } = wrap(<TVETPrincipalDashboard />);
+    expect(queryByText('Manage Industrial Attachments')).toBeNull();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('switches to the trades tab when the header Add Trade button is clicked', () => {

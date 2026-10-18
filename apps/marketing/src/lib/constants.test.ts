@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { normalizeApiBaseUrl, normalizePortalUrl } from './constants';
-import { buildContentSecurityPolicy } from './security';
+import {
+  buildContentSecurityPolicy,
+  createContentSecurityPolicyNonce,
+} from './security';
+
+const NONCE = '0123456789abcdef0123456789abcdef';
 
 describe('marketing API URL contract', () => {
   it('adds the canonical API prefix to a configured backend origin', () => {
@@ -47,11 +52,23 @@ describe('marketing portal URL contract', () => {
 });
 
 describe('marketing content security policy contract', () => {
+  it('denies every framing ancestor explicitly', () => {
+    const policy = buildContentSecurityPolicy({
+      apiOrigin: 'https://api.example.test',
+      portalOrigin: 'https://portal.example.test',
+      isDevelopment: false,
+      nonce: NONCE,
+    });
+
+    assert.match(policy, /(?:^|;)\s*frame-ancestors\s+'none'(?:;|$)/);
+  });
+
   it('uses the configured API and portal origins for their distinct purposes', () => {
     const policy = buildContentSecurityPolicy({
       apiOrigin: 'https://api.example.test',
       portalOrigin: 'https://portal.example.test',
       isDevelopment: false,
+      nonce: NONCE,
     });
 
     assert.match(
@@ -66,7 +83,10 @@ describe('marketing content security policy contract', () => {
       policy,
       /form-action[^;]*https:\/\/api\.example\.test(?:;|$)/,
     );
-    assert.doesNotMatch(policy, /nonce-|strict-dynamic|unsafe-eval/);
+    assert.match(policy, new RegExp(`'nonce-${NONCE}'`));
+    assert.match(policy, /'strict-dynamic'/);
+    assert.doesNotMatch(policy, /script-src[^;]*'unsafe-inline'/);
+    assert.doesNotMatch(policy, /unsafe-eval/);
   });
 
   it('allows the development runtime without weakening production policy', () => {
@@ -74,8 +94,37 @@ describe('marketing content security policy contract', () => {
       apiOrigin: 'http://127.0.0.1:3001',
       portalOrigin: 'http://127.0.0.1:3002',
       isDevelopment: true,
+      nonce: NONCE,
     });
 
     assert.match(policy, /script-src[^;]*'unsafe-eval'/);
+  });
+
+  it('derives a validated nonce from an unpredictable UUID source', () => {
+    assert.equal(
+      createContentSecurityPolicyNonce(
+        () => '01234567-89ab-cdef-0123-456789abcdef',
+      ),
+      NONCE,
+    );
+    assert.throws(
+      () => createContentSecurityPolicyNonce(() => "bad'value"),
+      /128-bit UUID/,
+    );
+  });
+
+  it('rejects an absent or injection-shaped nonce', () => {
+    for (const nonce of ['', "abc' 'unsafe-inline'", 'A'.repeat(32)]) {
+      assert.throws(
+        () =>
+          buildContentSecurityPolicy({
+            apiOrigin: 'https://api.example.test',
+            portalOrigin: 'https://portal.example.test',
+            isDevelopment: false,
+            nonce,
+          }),
+        /CSP nonce/,
+      );
+    }
   });
 });

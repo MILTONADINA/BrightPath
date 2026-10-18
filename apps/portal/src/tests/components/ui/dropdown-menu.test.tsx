@@ -212,4 +212,24 @@ describe('DropdownMenu', () => {
     expect(DropdownMenuRadioItem).toBeDefined();
     expect(DropdownMenuRadioGroup).toBeDefined();
   });
+
+  it('checkbox items expose and change their checked state without closing', () => {
+    const onCheckedChange = vi.fn();
+    renderWithTheme(
+      <DropdownMenu>
+        <DropdownMenuTrigger><button>Open checks</button></DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem checked onCheckedChange={onCheckedChange}>
+            Visible column
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.click(screen.getByText('Open checks'));
+    const item = screen.getByRole('menuitemcheckbox', { name: 'Visible column' });
+    expect(item).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(item);
+    expect(onCheckedChange).toHaveBeenCalledWith(false);
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Visible column' })).toBeInTheDocument();
+  });
 });

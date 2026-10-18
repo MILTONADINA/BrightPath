@@ -5,9 +5,10 @@ import { ExportController } from './export.controller';
 import { ExportStudentsController } from './export-students.controller';
 import { ExportGradesController } from './export-grades.controller';
 import { SupabaseModule } from '../supabase/supabase.module';
+import { EntitlementsModule } from '../entitlements/entitlements.module';
 
 @Module({
-  imports: [SupabaseModule],
+  imports: [SupabaseModule, EntitlementsModule],
   providers: [DataExportService, ExportFormatsService],
   controllers: [
     ExportController,

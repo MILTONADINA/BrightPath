@@ -1,17 +1,19 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ImmunizationsController } from './immunizations.controller';
 import { ImmunizationsService } from './immunizations.service';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
+const ORGANIZATION_SCOPE = { tenantWide: false, organizationIds: ['school-a'] };
 const req = (over: Record<string, unknown> = {}) =>
   ({
     user: { tenant_id: 'tenant-1', sub: 'user-1' },
+    organizationScope: ORGANIZATION_SCOPE,
     ...over,
-  }) as unknown as Request;
+  }) as unknown as RoleScopedRequest;
 
 describe('ImmunizationsController', () => {
   let controller: ImmunizationsController;
@@ -57,6 +59,7 @@ describe('ImmunizationsController', () => {
     expect(service.create).toHaveBeenCalledWith(
       'tenant-1',
       expect.objectContaining({ vaccine_name: 'MMR' }),
+      ORGANIZATION_SCOPE,
     );
   });
 
@@ -76,7 +79,13 @@ describe('ImmunizationsController', () => {
   describe('upcoming', () => {
     it('uses the provided daysAhead and audits', async () => {
       await controller.upcoming(req(), 14);
-      expect(service.upcoming).toHaveBeenCalledWith('tenant-1', 14);
+      expect(service.upcoming).toHaveBeenCalledWith(
+        'tenant-1',
+        14,
+        undefined,
+        undefined,
+        ORGANIZATION_SCOPE,
+      );
       expect(audit.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({ changes: { scope: 'upcoming' } }),
       );
@@ -84,7 +93,13 @@ describe('ImmunizationsController', () => {
 
     it('defaults daysAhead to 30 when absent', async () => {
       await controller.upcoming(req());
-      expect(service.upcoming).toHaveBeenCalledWith('tenant-1', 30);
+      expect(service.upcoming).toHaveBeenCalledWith(
+        'tenant-1',
+        30,
+        undefined,
+        undefined,
+        ORGANIZATION_SCOPE,
+      );
     });
 
     it('audits with empty userId when sub is absent', async () => {
@@ -93,23 +108,48 @@ describe('ImmunizationsController', () => {
         expect.objectContaining({ userId: '' }),
       );
     });
+
+    it('forwards pagination controls', async () => {
+      await controller.upcoming(req(), 14, 75, 'due-cursor');
+      expect(service.upcoming).toHaveBeenCalledWith(
+        'tenant-1',
+        14,
+        75,
+        'due-cursor',
+        ORGANIZATION_SCOPE,
+      );
+    });
   });
 
   describe('coverage', () => {
     it('parses a comma-separated vaccines list', async () => {
       await controller.coverage(req(), 'MMR, BCG ,');
-      expect(service.coverage).toHaveBeenCalledWith('tenant-1', ['MMR', 'BCG']);
+      expect(service.coverage).toHaveBeenCalledWith(
+        'tenant-1',
+        ['MMR', 'BCG'],
+        ORGANIZATION_SCOPE,
+      );
     });
 
     it('passes undefined when no vaccines filter', async () => {
       await controller.coverage(req());
-      expect(service.coverage).toHaveBeenCalledWith('tenant-1', undefined);
+      expect(service.coverage).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+        ORGANIZATION_SCOPE,
+      );
     });
   });
 
   it('findByStudent audits and delegates', async () => {
     await controller.findByStudent('stu-1', req());
-    expect(service.findByStudent).toHaveBeenCalledWith('tenant-1', 'stu-1');
+    expect(service.findByStudent).toHaveBeenCalledWith(
+      'tenant-1',
+      'stu-1',
+      undefined,
+      undefined,
+      ORGANIZATION_SCOPE,
+    );
     expect(audit.logAwait).toHaveBeenCalledWith(
       expect.objectContaining({
         resourceId: 'stu-1',
@@ -118,9 +158,24 @@ describe('ImmunizationsController', () => {
     );
   });
 
+  it('findByStudent forwards pagination controls', async () => {
+    await controller.findByStudent('stu-1', req(), 50, 'history-cursor');
+    expect(service.findByStudent).toHaveBeenCalledWith(
+      'tenant-1',
+      'stu-1',
+      50,
+      'history-cursor',
+      ORGANIZATION_SCOPE,
+    );
+  });
+
   it('verify delegates with tenant + id', async () => {
     const res = await controller.verify('im-1', req());
-    expect(service.verify).toHaveBeenCalledWith('tenant-1', 'im-1');
+    expect(service.verify).toHaveBeenCalledWith(
+      'tenant-1',
+      'im-1',
+      ORGANIZATION_SCOPE,
+    );
     expect(res).toEqual({ id: 'im-1', verified: true });
   });
 

@@ -10,6 +10,12 @@ import { TimetableStudentService } from './timetable-student.service';
 import { TimetableStatsService } from './timetable-stats.service';
 import { TimetableActivationService } from './timetable-activation.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { TimetableOptionsController } from './timetable-options.controller';
+import { TimetableOptionsService } from './timetable-options.service';
+import { TimetableLifecycleController } from './timetable-lifecycle.controller';
+import { TimetableEntryDeletionController } from './timetable-entry-deletion.controller';
+import { TimetableEntryReplacementController } from './timetable-entry-replacement.controller';
+import { TimetableEntryReplacementService } from './timetable-entry-replacement.service';
 
 @Module({
   imports: [PrismaModule],
@@ -18,9 +24,13 @@ import { PrismaModule } from '../prisma/prisma.module';
   // `@Get(':id')` — otherwise Express matches `/timetables/entries` against
   // `:id` and ParseUUIDPipe 400s ("uuid is expected").
   controllers: [
+    TimetableOptionsController,
+    TimetableEntryReplacementController,
+    TimetableEntryDeletionController,
     TimetableEntriesCrudController,
     TimetableEntriesController,
     TimetableStudentController,
+    TimetableLifecycleController,
     TimetableController,
   ],
   providers: [
@@ -30,6 +40,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     TimetableStudentService,
     TimetableStatsService,
     TimetableActivationService,
+    TimetableOptionsService,
+    TimetableEntryReplacementService,
   ],
   exports: [TimetableService],
 })

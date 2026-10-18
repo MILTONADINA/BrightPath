@@ -12,7 +12,7 @@ import { logAuditEvent } from '@/lib/audit/auditLogger';
 export type { Announcement, CreateAnnouncementInput } from '@/lib/api/announcements';
 
 // Queries
-export function useAnnouncements(filters?: { category?: announcementsApi.Announcement['category']; targetAudience?: announcementsApi.Announcement['target_audience']; isPublished?: boolean; limit?: number }) { return useQuery({ queryKey: ['announcements', filters], queryFn: () => announcementsApi.fetchAnnouncements(filters) }); }
+export function useAnnouncements(filters?: { type?: announcementsApi.Announcement['category']; target_audience?: announcementsApi.Announcement['target_audience']; classId?: string; page?: number; limit?: number }) { return useQuery({ queryKey: ['announcements', filters], queryFn: () => announcementsApi.fetchAnnouncements(filters) }); }
 export function useAnnouncement(id: string) { return useQuery({ queryKey: ['announcements', id], queryFn: () => announcementsApi.fetchAnnouncementById(id), enabled: !!id }); }
 export function useActiveAnnouncements() { return useQuery({ queryKey: ['announcements', 'active'], queryFn: announcementsApi.getActiveAnnouncements }); }
 

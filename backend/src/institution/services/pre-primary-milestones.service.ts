@@ -48,7 +48,7 @@ export class PrePrimaryMilestonesService {
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const staff = await this.prisma.staff.findFirst({
-      where: { user_id: userId },
+      where: { user_id: userId, tenant_id: profile.tenant_id },
     });
     // assessed_by FKs staff.id (SetNull, nullable). An unlinked recorder must
     // store null, not the auth/profile id, which would violate the staff FK.

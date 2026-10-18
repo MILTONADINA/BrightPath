@@ -33,12 +33,13 @@ const wrap = (ui: React.ReactElement) =>
   );
 
 const defaultSummary = {
-  totalInvoiced: 50000,
-  totalPaid: 30000,
-  totalBalance: 20000,
+  totalInvoiced: '50000.00',
+  totalPaid: '30000.00',
+  totalBalance: '20000.00',
   invoiceCount: 5,
   paidCount: 3,
   pendingCount: 2,
+  currencyResolution: { kind: 'single' as const, currency: 'NGN' },
 };
 
 describe('FeeSummaryCards', () => {
@@ -69,17 +70,17 @@ describe('FeeSummaryCards', () => {
 
   it('shows total invoiced amount', () => {
     wrap(<FeeSummaryCards summary={defaultSummary} />);
-    expect(screen.getByText('KES 50,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 50,000')).toBeInTheDocument();
   });
 
   it('shows total paid amount', () => {
     wrap(<FeeSummaryCards summary={defaultSummary} />);
-    expect(screen.getByText('KES 30,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 30,000')).toBeInTheDocument();
   });
 
   it('shows total balance amount', () => {
     wrap(<FeeSummaryCards summary={defaultSummary} />);
-    expect(screen.getByText('KES 20,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 20,000')).toBeInTheDocument();
   });
 
   it('shows invoice count', () => {
@@ -103,7 +104,7 @@ describe('FeeSummaryCards', () => {
   });
 
   it('shows 0% when totalInvoiced is 0', () => {
-    const zeroSummary = { ...defaultSummary, totalInvoiced: 0, totalPaid: 0 };
+    const zeroSummary = { ...defaultSummary, totalInvoiced: '0.00', totalPaid: '0.00' };
     wrap(<FeeSummaryCards summary={zeroSummary} />);
     expect(screen.getByText('0%')).toBeInTheDocument();
   });
@@ -119,8 +120,15 @@ describe('FeeSummaryCards', () => {
   });
 
   it('handles 100% payment rate', () => {
-    const fullPaidSummary = { ...defaultSummary, totalPaid: 50000 };
+    const fullPaidSummary = { ...defaultSummary, totalPaid: '50000.00' };
     wrap(<FeeSummaryCards summary={fullPaidSummary} />);
     expect(screen.getByText('100%')).toBeInTheDocument();
+  });
+
+  it('does not present a cross-currency sum or percentage', () => {
+    const mixed = { ...defaultSummary, currencyResolution: { kind: 'mixed' as const } };
+    wrap(<FeeSummaryCards summary={mixed} />);
+    expect(screen.getAllByText('Mixed currencies')).toHaveLength(3);
+    expect(screen.getByText('—')).toBeInTheDocument();
   });
 });

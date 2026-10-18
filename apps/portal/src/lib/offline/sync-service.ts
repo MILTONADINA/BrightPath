@@ -8,10 +8,10 @@
  * - Conflict resolution
  */
 
-import { getDB, OfflineCache, MetadataStore } from './indexedDB';
-import { supabase } from '@/integrations/supabase/client'; // Only for auth
+import { getDB, MetadataStore } from './indexedDB';
 import { backendApi } from '@/lib/api/backendApi';
 import { prodConsole } from "@/lib/production-logger";
+import { preloadOfflineBundle } from './offline-preload.helper';
 
 export interface SyncAction {
     id: string;
@@ -29,6 +29,7 @@ export class DataSyncService {
     private isSyncing = false;
     private initialized = false;
     private onlineHandler: (() => void) | null = null;
+    private preloadRetryTimeout: ReturnType<typeof setTimeout> | null = null;
 
     /**
      * Initialize sync service
@@ -44,7 +45,8 @@ export class DataSyncService {
         // Listen for online events
         this.onlineHandler = () => {
             // Device is online, starting sync
-            this.processSyncQueue();
+            void this.preloadOfflineData();
+            void this.processSyncQueue();
         };
         window.addEventListener('online', this.onlineHandler);
 
@@ -63,39 +65,19 @@ export class DataSyncService {
         }
 
         try {
-            // Get user's organization via auth (appropriate use)
-            const { data: user } = await supabase.auth.getUser();
-            if (!user.user) {
-                return;
-            }
-
-            // Get offline data bundle from backend
-            const { data: offlineData } = await backendApi.get<{
-                students: unknown[];
-                classes: unknown[];
-                subjects: unknown[];
-                attendance: unknown[];
-                messages: unknown[];
-            }>('/offline/preload');
-
-            if (offlineData) {
-                // Save to IndexedDB
-                if (offlineData.students?.length) {
-                    await OfflineCache.saveMany('students', offlineData.students);
-                    await MetadataStore.setLastSync('students');
-                }
-                if (offlineData.attendance?.length) {
-                    await OfflineCache.saveMany('attendance', offlineData.attendance);
-                    await MetadataStore.setLastSync('attendance');
-                }
-                if (offlineData.messages?.length) {
-                    await OfflineCache.saveMany('messages', offlineData.messages);
-                    await MetadataStore.setLastSync('messages');
-                }
-            }
+            await preloadOfflineBundle();
         } catch (error) {
             prodConsole.error('Error preloading offline data:', error);
+            this.schedulePreloadRetry();
         }
+    }
+
+    private schedulePreloadRetry(): void {
+        if (this.preloadRetryTimeout !== null) return;
+        this.preloadRetryTimeout = setTimeout(() => {
+            this.preloadRetryTimeout = null;
+            void this.preloadOfflineData();
+        }, 5_000);
     }
 
     /**
@@ -267,6 +249,10 @@ export class DataSyncService {
         if (this.onlineHandler) {
             window.removeEventListener('online', this.onlineHandler);
             this.onlineHandler = null;
+        }
+        if (this.preloadRetryTimeout !== null) {
+            clearTimeout(this.preloadRetryTimeout);
+            this.preloadRetryTimeout = null;
         }
         this.initialized = false;
     }

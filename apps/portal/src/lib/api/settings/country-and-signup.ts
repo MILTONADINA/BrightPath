@@ -34,7 +34,8 @@ export interface CountryMessaging {
 export interface CountryPreset {
   id: string;
   name: string;
-  currency: CountryCurrency;
+  currency: string | CountryCurrency;
+  timezone?: string;
   education?: EducationPreset;
   formats?: CountryFormats;
   messaging?: CountryMessaging;

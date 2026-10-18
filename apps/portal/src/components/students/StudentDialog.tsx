@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,30 +20,39 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateStudent } from "@/hooks/useStudents";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { toCreateStudentInput } from "@/lib/api/students/create-input";
+import { tenantToday } from "@/lib/date/tenant-day";
 
 interface AddStudentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
+const studentDefaults = (admissionDate = "") => ({
+  full_name: "", email: "", phone: "", date_of_birth: "",
+  gender: "male" as "male" | "female" | "other", admission_number: "",
+  admission_date: admissionDate, guardian_name: "", guardian_phone: "",
+  guardian_email: "", guardian_relationship: "Parent", medical_info: "",
+});
+
 export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) {
   const createMutation = useCreateStudent();
+  const { locale, isLoading: isTenantConfigLoading } = useTenantConfig();
 
-  const [formData, setFormData] = useState({
-    full_name: "",
-    email: "",
-    phone: "",
-    date_of_birth: "",
-    gender: "male" as "male" | "female" | "other",
-    admission_number: "",
-    admission_date: new Date().toISOString().split("T")[0],
-    guardian_name: "",
-    guardian_phone: "",
-    guardian_email: "",
-    guardian_relationship: "Parent",
-    medical_info: "",
-  });
+  const [formData, setFormData] = useState(() => studentDefaults(
+    isTenantConfigLoading ? "" : tenantToday(locale.timezone),
+  ));
+
+  useEffect(() => {
+    // `students.enrollment_date` is @db.Date: seed only after the tenant zone
+    // is known, never from UTC/device calendar state (INV-TIME-001).
+    if (!isTenantConfigLoading) {
+      setFormData((current) => current.admission_date
+        ? current
+        : { ...current, admission_date: tenantToday(locale.timezone) });
+    }
+  }, [isTenantConfigLoading, locale.timezone]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,20 +63,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
     await createMutation.mutateAsync(toCreateStudentInput(formData));
 
     // Reset form and close dialog
-    setFormData({
-      full_name: "",
-      email: "",
-      phone: "",
-      date_of_birth: "",
-      gender: "male",
-      admission_number: "",
-      admission_date: new Date().toISOString().split("T")[0],
-      guardian_name: "",
-      guardian_phone: "",
-      guardian_email: "",
-      guardian_relationship: "Parent",
-      medical_info: "",
-    });
+    setFormData(studentDefaults(
+      isTenantConfigLoading ? "" : tenantToday(locale.timezone),
+    ));
     onOpenChange(false);
   };
 
@@ -136,9 +134,11 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                   <Label htmlFor="gender">Gender *</Label>
                   <Select
                     value={formData.gender}
-                    onValueChange={(value: "male" | "female" | "other") =>
-                      setFormData({ ...formData, gender: value })
-                    }
+                    onValueChange={(value) => {
+                      if (value === "male" || value === "female" || value === "other") {
+                        setFormData({ ...formData, gender: value });
+                      }
+                    }}
                   >
                     <SelectTrigger>
                       <SelectValue />

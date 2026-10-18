@@ -3,14 +3,18 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../../features/messaging/data/message_replay.dart' show MessageReplay;
+import '../../features/messaging/data/message_replay_dispatch.dart';
 import '../../features/messaging/repositories/messages_repository.dart';
+import '../../features/security/data/security_api.dart';
 import '../api/api_client.dart';
 import '../auth/app_secure_storage.dart';
 import '../auth/sync_session_fence.dart';
+import '../database/app_database.dart';
 import '../services/file_upload_service.dart';
 import 'background_task_outcome.dart';
 import 'sync_queue.dart';
 import 'sync_queue_isolate_lock.dart';
+import 'sync_queue_lock.dart';
 import 'sync_service.dart';
 
 /// Unique name + tag for the periodic background-sync task.
@@ -61,14 +65,10 @@ Future<int> runQueueFlush({
 MessageReplay _backgroundMessageReplay(ApiClient api) {
   final repo = MessagesRepository(api);
   return (op) async {
-    final data = op.data;
-    await repo.sendMessage(
-      conversationId: data['conversationId'] as String,
-      content: data['content'] as String,
-      clientMessageId: data['clientMessageId'] as String,
-      contentType: (data['contentType'] as String?) ?? 'text',
-      attachmentUrl: data['attachmentUrl'] as String?,
-      replyToId: data['replyToId'] as String?,
+    await replayMessageChannelOperation(
+      repo,
+      op,
+      createIncident: SecurityApi(api).createIncident,
     );
   };
 }
@@ -97,8 +97,11 @@ FileUploadReplay _backgroundUploadReplay(
 /// next period.
 Future<bool> runBackgroundSyncTask({
   FlutterSecureStorage storage = appSecureStorage,
+  Future<AppDatabase> Function()? databaseFactory,
 }) async {
+  AppDatabase? database;
   try {
+    database = await (databaseFactory ?? AppDatabase.open)();
     return await reportBackgroundTaskOutcome(
       () async {
         // F-008: fence the background drain to the user whose session is current
@@ -108,7 +111,10 @@ Future<bool> runBackgroundSyncTask({
         await _rejectHiddenLegacyFence(storage, userId, tenantId);
         await runQueueFlush(
           api: ApiClient(storage: storage),
-          queue: SyncQueueManager(storage: storage),
+          queue: SyncQueueManager(
+            storage: storage,
+            lock: SyncQueueLock(database: database),
+          ),
           currentUserId: () => userId,
           currentTenantId: () => tenantId,
         );
@@ -117,6 +123,7 @@ Future<bool> runBackgroundSyncTask({
     );
   } finally {
     await SyncQueueIsolateLock.retireOwnedCoordinatorForEngineShutdown();
+    await database?.close();
   }
 }
 

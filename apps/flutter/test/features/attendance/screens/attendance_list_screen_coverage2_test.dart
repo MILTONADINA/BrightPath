@@ -35,12 +35,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/screens/attendance_list_screen.dart';
 import 'package:brightpath/features/attendance/screens/attendance_master_detail_view.dart';
@@ -56,14 +58,44 @@ class _FakeApiClient extends ApiClient {
 
   _FakeApiClient(this.responseData) : super(storage: FakeSecureStorage());
 
+  List<dynamic> get _classRows => switch (responseData) {
+        final List<dynamic> rows => rows,
+        final Map<dynamic, dynamic> envelope
+            when envelope['data'] is List<dynamic> =>
+          envelope['data'] as List<dynamic>,
+        _ => const <dynamic>[],
+      };
+
+  Map<String, dynamic> get _markableClassesEnvelope => {
+        'data': <Map<String, String>>[
+          for (final row in _classRows)
+            if (row is Map && row['id'] is String && row['id'] != '')
+              {'id': row['id'] as String},
+        ],
+        'meta': const {'hasMore': false},
+      };
+
   @override
   Future<Response<T>> get<T>(
     String path, {
     Map<String, dynamic>? queryParameters,
   }) async {
+    final data = switch (path) {
+      '/classes' => responseData,
+      '/attendance/markable-classes' => _markableClassesEnvelope,
+      '/students' => const {
+          'data': <dynamic>[],
+          'meta': {'hasMore': false},
+        },
+      '/attendance/records' => const {
+          'data': <dynamic>[],
+          'meta': {'hasMore': false},
+        },
+      _ => throw StateError('unexpected path $path'),
+    };
     return Response<T>(
       requestOptions: RequestOptions(path: path),
-      data: responseData as T,
+      data: data as T,
       statusCode: 200,
     );
   }
@@ -90,8 +122,17 @@ class _FakeAuth extends AuthNotifier {
   @override
   AuthState build() => const AuthState(
         status: AuthStatus.authenticated,
-        roles: ['teacher'],
+        user: User(
+          id: 'admin-1',
+          appMetadata: {},
+          userMetadata: {},
+          aud: 'authenticated',
+          createdAt: '2026-08-25T00:00:00Z',
+        ),
+        roles: ['admin'],
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 
@@ -101,6 +142,11 @@ List<Override> _baseOverrides(ApiClient client) {
   return [
     apiClientProvider.overrideWithValue(client),
     classesDaoProvider.overrideWithValue(db.classesDao),
+    studentsDaoProvider.overrideWithValue(db.studentsDao),
+    attendanceDaoProvider.overrideWithValue(db.attendanceDao),
+    syncQueueProvider.overrideWithValue(
+      SyncQueueManager(storage: FakeSecureStorage()),
+    ),
     authProvider.overrideWith(_FakeAuth.new),
     isOnlineProvider.overrideWithValue(true),
     syncStateProvider.overrideWithValue(
@@ -202,8 +248,12 @@ void main() {
 
     testWidgets('missing/null fields fall back to defaults (Class / 0 / "")',
         (tester) async {
-      // Empty map: id ?? '', name ?? 'Class', code ?? '', capacity ?? 0.
-      final client = _FakeApiClient(<dynamic>[<String, dynamic>{}]);
+      // Authority is fail-closed for rows without an id, so retain a valid id
+      // while omitting every display field: name ?? 'Class', code ?? '', and
+      // capacity ?? 0 still exercise the provider's defaults honestly.
+      final client = _FakeApiClient(<dynamic>[
+        <String, dynamic>{'id': 'defaults-1'},
+      ]);
       await tester.pumpWidget(
         ProviderScope(
           overrides: _baseOverrides(client),

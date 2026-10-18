@@ -1,13 +1,17 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock('sonner', () => ({
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
 
 import { useAttendanceConflicts } from '@/hooks/useAttendanceConflicts';
 
 // Pure React hook — no QueryClientProvider needed
 
-const buildOptions = (overrides?: Partial<Parameters<typeof useAttendanceConflicts>[0]>) => ({
+const buildOptions = (
+  overrides?: Partial<Parameters<typeof useAttendanceConflicts>[0]>,
+) => ({
   classId: 'cls1',
   date: '2026-04-09',
   sessionType: 'morning',
@@ -16,6 +20,7 @@ const buildOptions = (overrides?: Partial<Parameters<typeof useAttendanceConflic
     stu1: { status: 'present', remarks: '' },
     stu2: { status: 'absent', remarks: 'sick' },
   },
+  studentIds: ['stu1', 'stu2'],
   setAttendance: vi.fn(),
   existingSessions: [],
   createAttendanceSession: vi.fn().mockResolvedValue({ id: 'sess1' }),
@@ -69,6 +74,28 @@ describe('useAttendanceConflicts', () => {
     expect(queueOperation).toHaveBeenCalled();
   });
 
+  it('refuses to persist a roster containing an unauthored mark', async () => {
+    const queueOperation = vi.fn();
+    const createAttendanceSession = vi.fn();
+    const opts = buildOptions({
+      isOnline: false,
+      queueOperation,
+      createAttendanceSession,
+      attendance: {
+        stu1: { status: 'present', remarks: '' },
+        stu2: { status: 'unmarked', remarks: '' },
+      },
+    });
+    const { result } = renderHook(() => useAttendanceConflicts(opts));
+
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(queueOperation).not.toHaveBeenCalled();
+    expect(createAttendanceSession).not.toHaveBeenCalled();
+  });
+
   // R4-01 regression: the offline branch MUST persist the attendance_records op
   // through queueOperation. Previously MarkAttendance passed a no-op stub, so
   // these records were silently discarded while a success toast still showed.
@@ -82,7 +109,11 @@ describe('useAttendanceConflicts', () => {
   // reconnect — the array fails the per-table DTO/FK validation).
   it('queues a single SyncPushAttendanceDto-shaped attendance_records op when offline', async () => {
     const queueOperation = vi.fn();
-    const opts = buildOptions({ isOnline: false, sessionId: undefined, queueOperation });
+    const opts = buildOptions({
+      isOnline: false,
+      sessionId: undefined,
+      queueOperation,
+    });
     const { result } = renderHook(() => useAttendanceConflicts(opts));
     await act(async () => {
       await result.current.handleSave();
@@ -91,13 +122,13 @@ describe('useAttendanceConflicts', () => {
     // No separate attendance_sessions op — the backend derives the parent
     // record from the record `id`.
     const sessionCall = queueOperation.mock.calls.find(
-      ([op]) => op.table === 'attendance_sessions'
+      ([op]) => op.table === 'attendance_sessions',
     );
     expect(sessionCall).toBeUndefined();
 
     // Exactly one attendance_records op carrying the full roster as entries.
     const recordsCalls = queueOperation.mock.calls.filter(
-      ([op]) => op.table === 'attendance_records'
+      ([op]) => op.table === 'attendance_records',
     );
     expect(recordsCalls).toHaveLength(1);
     const [op] = recordsCalls[0];
@@ -112,11 +143,12 @@ describe('useAttendanceConflicts', () => {
     // Client-generated UUID id (no literal "pending"), tenant/marked_by derived
     // server-side.
     expect(data.id).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     );
     expect(data.class_id).toBe('cls1');
     expect(data.date).toBe('2026-04-09');
     expect(data.status).toBe('submitted');
+    expect(data).not.toHaveProperty('_base_updated_at');
     expect(data.entries).toEqual([
       { student_id: 'stu1', status: 'present' },
       { student_id: 'stu2', status: 'absent' },
@@ -130,10 +162,20 @@ describe('useAttendanceConflicts', () => {
   // not the legacy records array.
   it('queues a SyncPushAttendanceDto-shaped op on network-error fallback', async () => {
     const queueOperation = vi.fn();
-    const bulkUpsertAttendance = vi.fn().mockRejectedValue(new Error('failed to fetch'));
+    const bulkUpsertAttendance = vi
+      .fn()
+      .mockRejectedValue(new Error('failed to fetch'));
     const opts = buildOptions({
       isOnline: true,
       sessionId: 'sess-existing',
+      existingSessions: [
+        {
+          id: 'sess-existing',
+          class_id: 'cls1',
+          date: '2026-04-09',
+          updated_at: '2026-04-09T08:15:00.000Z',
+        },
+      ],
       bulkUpsertAttendance,
       queueOperation,
     });
@@ -142,19 +184,65 @@ describe('useAttendanceConflicts', () => {
       await result.current.handleSave();
     });
     const recordsCall = queueOperation.mock.calls.find(
-      ([op]) => op.table === 'attendance_records'
+      ([op]) => op.table === 'attendance_records',
     );
     expect(recordsCall).toBeTruthy();
-    const data = recordsCall![0].data as { entries: unknown[] };
+    expect(recordsCall![0]).toMatchObject({
+      type: 'update',
+      conflictResolution: 'manual',
+    });
+    const data = recordsCall![0].data as {
+      id: string;
+      _base_updated_at: string;
+      entries: unknown[];
+    };
     expect(Array.isArray(recordsCall![0].data)).toBe(false);
+    expect(data.id).toBe('sess-existing');
+    expect(data._base_updated_at).toBe('2026-04-09T08:15:00.000Z');
     expect(Array.isArray(data.entries)).toBe(true);
     expect(data.entries).toHaveLength(2);
+  });
+
+  it('queues an existing offline register with its observed server version', async () => {
+    const queueOperation = vi.fn();
+    const opts = buildOptions({
+      isOnline: false,
+      sessionId: 'sess-existing',
+      existingSessions: [
+        {
+          id: 'sess-existing',
+          class_id: 'cls1',
+          date: '2026-04-09',
+          updated_at: '2026-04-09T07:30:00.000Z',
+        },
+      ],
+      queueOperation,
+    });
+    const { result } = renderHook(() => useAttendanceConflicts(opts));
+
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(queueOperation).toHaveBeenCalledWith({
+      type: 'update',
+      table: 'attendance_records',
+      conflictResolution: 'manual',
+      data: expect.objectContaining({
+        id: 'sess-existing',
+        _base_updated_at: '2026-04-09T07:30:00.000Z',
+      }),
+    });
   });
 
   it('calls createAttendanceSession when online and no sessionId', async () => {
     const createAttendanceSession = vi.fn().mockResolvedValue({ id: 'sess99' });
     const bulkUpsertAttendance = vi.fn().mockResolvedValue(undefined);
-    const opts = buildOptions({ isOnline: true, createAttendanceSession, bulkUpsertAttendance });
+    const opts = buildOptions({
+      isOnline: true,
+      createAttendanceSession,
+      bulkUpsertAttendance,
+    });
     const { result } = renderHook(() => useAttendanceConflicts(opts));
     await act(async () => {
       await result.current.handleSave();
@@ -164,6 +252,33 @@ describe('useAttendanceConflicts', () => {
       date: '2026-04-09',
       entries: [],
     });
+  });
+
+  it('sends only whitelisted bulk-entry DTO keys and maps remarks to notes', async () => {
+    const bulkUpsertAttendance = vi.fn().mockResolvedValue(undefined);
+    const opts = buildOptions({ bulkUpsertAttendance });
+    const { result } = renderHook(() => useAttendanceConflicts(opts));
+
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(bulkUpsertAttendance).toHaveBeenCalledTimes(1);
+    const [entries] = bulkUpsertAttendance.mock.calls[0];
+    expect(entries).toHaveLength(2);
+    expect(entries).toEqual([
+      {
+        attendance_record_id: 'sess1',
+        student_id: 'stu1',
+        status: 'present',
+      },
+      {
+        attendance_record_id: 'sess1',
+        student_id: 'stu2',
+        status: 'absent',
+        notes: 'sick',
+      },
+    ]);
   });
 
   it('handleConflictResolution keep-server triggers page reload', async () => {
@@ -177,6 +292,27 @@ describe('useAttendanceConflicts', () => {
       await result.current.handleConflictResolution('keep-server');
     });
     expect(reloadSpy).toHaveBeenCalled();
+  });
+
+  it('applies every previewed merge status and remark to the editable register', async () => {
+    const setAttendance = vi.fn();
+    const { result } = renderHook(() =>
+      useAttendanceConflicts(buildOptions({ setAttendance })),
+    );
+
+    await act(async () => {
+      await result.current.handleConflictResolution('merge', [
+        { student_id: 'stu1', status: 'present', remarks: 'local note' },
+        { student_id: 'stu2', status: 'absent', remarks: '' },
+        { student_id: 'stu3', status: 'late', remarks: 'server-only note' },
+      ]);
+    });
+
+    expect(setAttendance).toHaveBeenCalledWith({
+      stu1: { status: 'present', remarks: 'local note' },
+      stu2: { status: 'absent', remarks: '' },
+      stu3: { status: 'late', remarks: 'server-only note' },
+    });
   });
 
   it('setSessionId updates sessionId', () => {

@@ -82,9 +82,10 @@ replay() {
   fi
   # An exit-0 start with an empty or partial log must not read as a replay.
   local want applied recorded
+  local MIN_MIGRATION_FILES=100  # corpus floor: a vacuous find must never read as a replay
   want=$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l | tr -d ' ')
   applied=$(grep -c '^Applying migration' "$WORK/start.log")
-  if [ "$want" -eq 0 ] || [ "$applied" -ne "$want" ]; then
+  if [ "$want" -eq 0 ] || [ "$want" -lt "$MIN_MIGRATION_FILES" ] || [ "$applied" -ne "$want" ]; then
     echo "REPLAY FAILED: $applied 'Applying migration' lines for $want migration files in supabase/migrations." >&2
     return 1
   fi

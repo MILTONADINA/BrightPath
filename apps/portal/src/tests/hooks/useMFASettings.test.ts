@@ -1,20 +1,22 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/lib/api/sessions', () => ({
-  fetchMFASettings: vi.fn().mockResolvedValue({ enabled: false, method: undefined, verified: false }),
-  setupMFASettings: vi.fn().mockResolvedValue({ secret: 'S', qrCode: 'Q', backupCodes: [] }),
-  enableMFASettings: vi.fn().mockResolvedValue(undefined),
-  disableMFASettings: vi.fn().mockResolvedValue(undefined),
+const apiMocks = vi.hoisted(() => ({
+  fetchMFASettings: vi.fn(),
+  setupMFASettings: vi.fn(),
+  enableMFASettings: vi.fn(),
+  disableMFASettings: vi.fn(),
 }));
+
+vi.mock('@/lib/api/sessions', () => apiMocks);
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),
@@ -41,6 +43,22 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useMFASettings', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    apiMocks.fetchMFASettings.mockResolvedValue({
+      enabled: false,
+      method: undefined,
+      verified: false,
+    });
+    apiMocks.setupMFASettings.mockResolvedValue({
+      secret: 'S',
+      qrCode: 'Q',
+      backupCodes: [],
+    });
+    apiMocks.enableMFASettings.mockResolvedValue(undefined);
+    apiMocks.disableMFASettings.mockResolvedValue(undefined);
+  });
+
   it('returns expected shape', () => {
     const { result } = renderHook(() => useMFASettings(), { wrapper });
     expect(result.current).toBeDefined();
@@ -96,6 +114,28 @@ describe('useMFASettings', () => {
     const { result } = renderHook(() => useMFASettings(), { wrapper });
     await act(async () => { result.current.disableMFA(); });
     await waitFor(() => expect(api.disableMFASettings).toHaveBeenCalledWith('u1'));
+  });
+
+  it('exposes a status outage instead of converting it to disabled', async () => {
+    apiMocks.fetchMFASettings.mockRejectedValueOnce(
+      new Error('mfa-status-tagged-outage'),
+    );
+    const { result } = renderHook(() => useMFASettings(), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.settings).toBeUndefined();
+    expect(result.current.error).toEqual(
+      expect.objectContaining({ message: 'mfa-status-tagged-outage' }),
+    );
+  });
+
+  it('preserves an explicit successful no-enrollment response', async () => {
+    apiMocks.fetchMFASettings.mockResolvedValueOnce(null);
+    const { result } = renderHook(() => useMFASettings(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.settings).toBeNull();
+    expect(result.current.isError).toBe(false);
   });
 
   it('lets the self-service MFA endpoint make the authorization decision', async () => {

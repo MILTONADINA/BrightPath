@@ -15,6 +15,25 @@ describe('bulk invoice idempotency', () => {
     feeStructureIds: ['fee-b', 'fee-a'],
   };
 
+  function replayPrisma(findFirst: jest.Mock, poisoned = false) {
+    const tx = {
+      invoices: { findFirst },
+      $queryRaw: jest.fn().mockImplementation((query) =>
+        query.strings.join(' ').includes('locked_invoice AS MATERIALIZED')
+          ? [{ invoices: 1n }]
+          : [
+              {
+                poisoned_invoice_relation: poisoned,
+                poisoned_payment_relation: false,
+              },
+            ],
+      ),
+    };
+    return {
+      $transaction: jest.fn((work) => work(tx)),
+    };
+  }
+
   it('derives the same UUID for the same obligation regardless of fee order', () => {
     const first = bulkInvoiceRequestId(obligation);
     const replay = bulkInvoiceRequestId({
@@ -29,11 +48,22 @@ describe('bulk invoice idempotency', () => {
     expect(
       bulkInvoiceRequestId({ ...obligation, studentId: 'student-2' }),
     ).not.toBe(first);
+    expect(
+      bulkInvoiceRequestId({
+        ...obligation,
+        feeAmountsById: { 'fee-a': 9000, 'fee-b': 2000 },
+      }),
+    ).toBe(
+      bulkInvoiceRequestId({
+        ...obligation,
+        feeAmountsById: { 'fee-a': 8000, 'fee-b': 2000 },
+      }),
+    );
   });
 
-  it('retains a live legacy request id during the amount-fingerprint rollout', async () => {
-    const legacy = bulkInvoiceRequestId(obligation);
-    const findFirst = jest.fn().mockResolvedValue({ id: legacy });
+  it('resolves without consulting mutable invoice state', async () => {
+    const stable = bulkInvoiceRequestId(obligation);
+    const findFirst = jest.fn().mockResolvedValue({ id: stable });
 
     await expect(
       resolveBulkInvoiceRequestId({ invoices: { findFirst } } as never, {
@@ -43,12 +73,8 @@ describe('bulk invoice idempotency', () => {
           { id: 'fee-b', amount: 200 },
         ],
       }),
-    ).resolves.toBe(legacy);
-    expect(findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ id: legacy, tenant_id: 'tenant-1' }),
-      }),
-    );
+    ).resolves.toBe(stable);
+    expect(findFirst).not.toHaveBeenCalled();
   });
 
   it('recovers only a live same-tenant row after a stable-PK conflict', async () => {
@@ -61,7 +87,7 @@ describe('bulk invoice idempotency', () => {
 
     await expect(
       isBulkInvoiceReplay(
-        { invoices: { findFirst } } as never,
+        replayPrisma(findFirst) as never,
         'tenant-1',
         requestId,
         conflict,
@@ -83,7 +109,7 @@ describe('bulk invoice idempotency', () => {
 
     await expect(
       isBulkInvoiceReplay(
-        { invoices: { findFirst } } as never,
+        replayPrisma(findFirst) as never,
         'tenant-1',
         bulkInvoiceRequestId(obligation),
         new Error('database unavailable'),
@@ -110,11 +136,30 @@ describe('bulk invoice idempotency', () => {
 
     await expect(
       isBulkInvoiceReplay(
-        { invoices: { findFirst } } as never,
+        replayPrisma(findFirst) as never,
         'tenant-1',
         requestId,
         conflict,
       ),
     ).resolves.toBe(false);
+  });
+
+  it('never acknowledges a same-tenant relation-poisoned conflict winner', async () => {
+    const requestId = bulkInvoiceRequestId(obligation);
+    const findFirst = jest.fn().mockResolvedValue({ id: requestId });
+    const conflict = new Prisma.PrismaClientKnownRequestError('duplicate', {
+      code: 'P2002',
+      clientVersion: 'test',
+    });
+
+    await expect(
+      isBulkInvoiceReplay(
+        replayPrisma(findFirst, true) as never,
+        'tenant-1',
+        requestId,
+        conflict,
+      ),
+    ).resolves.toBe(false);
+    expect(findFirst).not.toHaveBeenCalled();
   });
 });

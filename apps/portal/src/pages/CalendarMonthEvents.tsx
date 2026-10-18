@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { CalendarEvent } from "@/hooks/useCalendarEvents";
 import { format } from "date-fns";
 import { Box } from "@mui/material";
+import { dbDateToLocalDate, formatDbDate } from "@/lib/db-calendar-date";
 
 interface CalendarMonthEventsProps {
   events: CalendarEvent[];
@@ -43,15 +44,21 @@ export function CalendarMonthEvents({
               <Box
                 key={event.id}
                 sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: { sm: 1.5 }, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'color 150ms, background-color 150ms', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
-                onClick={() => onSelectDate(new Date(event.start_date))} role="button" tabIndex={0} onKeyDown={onActivate(() => { onSelectDate(new Date(event.start_date)) })}>
+                onClick={() => {
+                  const date = dbDateToLocalDate(event.start_date);
+                  if (date) onSelectDate(date);
+                }} role="button" tabIndex={0} onKeyDown={onActivate(() => {
+                  const date = dbDateToLocalDate(event.start_date);
+                  if (date) onSelectDate(date);
+                })}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1.5 } }}>
                   <Box sx={{ width: { xs: 16, sm: 12 }, height: { xs: 16, sm: 12 }, borderRadius: '50%', bgcolor: getEventTypeColor(event.event_type) }} />
                   <div>
                     <Box sx={{ fontWeight: 500, fontSize: { sm: '1rem' } }}>{event.title}</Box>
                     <Box sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
-                      {format(new Date(event.start_date), "MMM d")}
+                      {formatDbDate(event.start_date, "MMM d")}
                       {event.start_date !== event.end_date &&
-                        ` - ${format(new Date(event.end_date), "MMM d")}`}
+                        ` - ${formatDbDate(event.end_date, "MMM d")}`}
                     </Box>
                   </div>
                 </Box>

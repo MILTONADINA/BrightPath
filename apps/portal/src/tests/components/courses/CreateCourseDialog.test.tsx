@@ -12,7 +12,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }),
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -22,6 +22,13 @@ vi.mock('@/lib/production-logger', () => ({
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/lib/backend-api', () => ({
+  backendApi: {
+    get: mockBackendGet,
+    post: vi.fn().mockResolvedValue({ data: { id: 'new-course' } }),
+  },
+}));
+
+vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     get: mockBackendGet,
     post: vi.fn().mockResolvedValue({ data: { id: 'new-course' } }),
@@ -78,12 +85,17 @@ describe('CreateCourseDialog', () => {
   beforeEach(() => {
     qc.clear();
     mockBackendGet.mockReset();
-    mockBackendGet.mockResolvedValue({ data: [] });
+    mockBackendGet.mockResolvedValue({
+      data: { data: [], meta: { total: 0, page: 1, limit: 100, hasMore: false } },
+    });
   });
 
   it('renders the backend program_name as the selector label', async () => {
     mockBackendGet.mockResolvedValueOnce({
-      data: [{ id: 'program-1', program_name: 'Bachelor of Education' }],
+      data: {
+        data: [{ id: 'program-1', program_name: 'Bachelor of Education' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      },
     });
 
     wrap(<CreateCourseDialog open={true} onOpenChange={vi.fn()} />);

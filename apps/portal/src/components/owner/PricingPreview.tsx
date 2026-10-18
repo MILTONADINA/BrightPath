@@ -10,16 +10,16 @@ import { Box } from "@mui/material";
 
 interface LineItem {
   description: string;
-  amount: number;
+  amount: number; // justified: signed safe-integer minor units, as stated by this preview's contract.
   type: "base" | "feature" | "parameter" | "addon" | "discount";
 }
 
 interface PricingPreviewProps {
-  basePrice: number;
-  features: Array<{ name: string; price: number }>;
-  parameters: Array<{ name: string; value: number; unitPrice: number }>;
-  addons: Array<{ name: string; price: number }>;
-  discounts: Array<{ name: string; amount: number }>;
+  basePrice: number; // justified: safe-integer minor units, never a Decimal major-unit float.
+  features: Array<{ name: string; price: number }>; // justified: each price is safe-integer minor units.
+  parameters: Array<{ name: string; value: number; unitPrice: number }>; // justified: unitPrice is safe-integer minor units times an integer quantity.
+  addons: Array<{ name: string; price: number }>; // justified: each price is safe-integer minor units.
+  discounts: Array<{ name: string; amount: number }>; // justified: each amount is safe-integer minor units.
   currency?: string;
 }
 
@@ -63,7 +63,7 @@ export function PricingPreview({
   const discountTotal = discounts.reduce((sum, d) => sum + d.amount, 0);
   const total = calculateTotal();
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number) => { // justified: amount is validated by this component contract as safe-integer minor units.
     return `${currency} ${(amount / 100).toLocaleString("en-KE", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2

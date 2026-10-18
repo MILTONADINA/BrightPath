@@ -35,10 +35,11 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useSystemNotifications', () => {
-  it('returns notifications, isLoading, markAsRead, and unreadCount', () => {
+  it('returns notifications, isLoading, refetch, markAsRead, and unreadCount', () => {
     const { result } = renderHook(() => useSystemNotifications(), { wrapper });
     expect(result.current).toHaveProperty('notifications');
     expect(result.current).toHaveProperty('isLoading');
+    expect(result.current).toHaveProperty('refetch');
     expect(result.current).toHaveProperty('markAsRead');
     expect(result.current).toHaveProperty('unreadCount');
   });

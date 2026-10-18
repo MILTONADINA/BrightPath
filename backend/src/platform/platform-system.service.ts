@@ -3,6 +3,8 @@ import { PlatformAuditJobsService } from './platform-audit-jobs.service';
 import { PlatformPoliciesService } from './platform-policies.service';
 import { PlatformSettingsService } from './platform-settings.service';
 import { PlatformTransfersService } from './platform-transfers.service';
+import { TransferRequestsQueryDto } from './dto/transfer-requests-query.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 @Injectable()
 export class PlatformSystemService {
@@ -22,8 +24,8 @@ export class PlatformSystemService {
   getAuditLogs(limit?: number) {
     return this.auditJobs.getAuditLogs(limit);
   }
-  getSecurityAuditLogs(limit?: number) {
-    return this.auditJobs.getSecurityAuditLogs(limit);
+  getSecurityAuditLogs(limit?: number, after?: string) {
+    return this.auditJobs.getSecurityAuditLogs(limit, after);
   }
 
   // ===== SCHEDULED JOBS =====
@@ -43,31 +45,17 @@ export class PlatformSystemService {
   }
 
   // ===== SYSTEM SETTINGS (CACHE) =====
-  getMaintenanceConfig() {
-    return this.settings.getMaintenanceConfig();
-  }
-  saveMaintenanceConfig(config: Record<string, unknown>) {
-    return this.settings.saveMaintenanceConfig(config);
-  }
-  getRateLimitConfigs() {
-    return this.settings.getRateLimitConfigs();
-  }
-  saveRateLimitConfigs(configs: Array<Record<string, unknown>>) {
-    return this.settings.saveRateLimitConfigs(configs);
-  }
-  updateRateLimitConfig(id: string, patch: Record<string, unknown>) {
-    return this.settings.updateRateLimitConfig(id, patch);
-  }
   getApiKeys() {
     return this.settings.getApiKeys();
   }
-  saveApiKeys(keys: Array<Record<string, unknown>>) {
-    return this.settings.saveApiKeys(keys);
-  }
 
   // ===== PRINCIPAL TRANSFERS =====
-  getTransferRequests() {
-    return this.transfers.getTransferRequests();
+  getTransferRequests(query: TransferRequestsQueryDto) {
+    return this.transfers.getTransferRequests(
+      query.limit,
+      query.after,
+      query.status,
+    );
   }
   reviewTransferRequest(
     requestId: string,
@@ -84,8 +72,8 @@ export class PlatformSystemService {
   }
 
   // ===== POLICIES =====
-  getPolicies(tenantId: string) {
-    return this.policies.getPolicies(tenantId);
+  getPolicies(tenantId: string, actorScope?: ActorOrganizationScope) {
+    return this.policies.getPolicies(tenantId, actorScope);
   }
   createPolicy(
     tenantId: string,
@@ -97,8 +85,9 @@ export class PlatformSystemService {
       description: string;
       template_data: Record<string, unknown>;
     },
+    actorScope?: ActorOrganizationScope,
   ) {
-    return this.policies.createPolicy(tenantId, userId, data);
+    return this.policies.createPolicy(tenantId, userId, data, actorScope);
   }
   updatePolicy(
     id: string,
@@ -108,10 +97,15 @@ export class PlatformSystemService {
       description: string;
       template_data: Record<string, unknown>;
     }>,
+    actorScope?: ActorOrganizationScope,
   ) {
-    return this.policies.updatePolicy(id, tenantId, data);
+    return this.policies.updatePolicy(id, tenantId, data, actorScope);
   }
-  deletePolicy(id: string, tenantId: string) {
-    return this.policies.deletePolicy(id, tenantId);
+  deletePolicy(
+    id: string,
+    tenantId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return this.policies.deletePolicy(id, tenantId, actorScope);
   }
 }

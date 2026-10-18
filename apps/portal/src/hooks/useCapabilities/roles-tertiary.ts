@@ -59,11 +59,6 @@ export const TERTIARY_ROLES: Record<string, RoleCapabilities> = {
     features: ['view_all_tvet_data', 'manage_trades', 'manage_industry_partners', 'view_tvet_analytics'],
     actions: ['approve_placements', 'manage_instructors', 'view_all_reports', 'broadcast_announcements'],
   },
-  tvet_instructor: {
-    routes: ['/dashboard', '/tvet/instructor/dashboard'],
-    features: ['manage_competency_units', 'assess_students', 'review_logbooks', 'manage_workshop'],
-    actions: ['create_assessment', 'assess_competency', 'review_logbook', 'mark_attendance'],
-  },
   industrial_liaison: {
     routes: ['/dashboard', '/tvet/liaison/dashboard'],
     features: ['manage_industry_partners', 'manage_placements', 'track_mous', 'collect_feedback'],

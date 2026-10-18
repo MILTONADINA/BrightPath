@@ -16,7 +16,7 @@ import { resolveFreeStarterPlan } from "./plan-step-adapter.helper";
 const SKIP_REASON = "Using the free Starter plan";
 
 // Adapt existing plan selection to new interface
-export function PlanStepAdapter({ onNext, onSkip }: OnboardingStepProps) {
+export function PlanStepAdapter({ onNext, onBack, onSkip }: OnboardingStepProps) {
   const [isSkipping, setIsSkipping] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -52,7 +52,7 @@ export function PlanStepAdapter({ onNext, onSkip }: OnboardingStepProps) {
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: { xs: 3, sm: 2 } }}>
-      <PlanSelectionStep onNext={handlePlanSelected} onBack={() => {}} />
+      <PlanSelectionStep onNext={handlePlanSelected} onBack={onBack} />
       {onSkip && (
         <Box sx={{ textAlign: "center" }}>
           <Button

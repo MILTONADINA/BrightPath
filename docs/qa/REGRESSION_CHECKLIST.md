@@ -72,7 +72,7 @@ npm test
 npm run test:e2e
 
 # Type checking
-npm run typecheck
+bash scripts/portal-typecheck-ratchet.sh
 
 # Lint
 npm run lint

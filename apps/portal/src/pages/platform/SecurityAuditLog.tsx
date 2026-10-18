@@ -26,18 +26,6 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 import Box from "@mui/material/Box";
-interface SecurityEvent {
-  id: string;
-  event_type: "login_success" | "login_failed" | "password_change" | "role_change" | "api_key_created" | "suspicious_activity" | "blocked_ip" | "admin_action";
-  severity: "info" | "warning" | "critical";
-  user_email?: string;
-  user_role?: string;
-  ip_address: string;
-  user_agent?: string;
-  location?: string;
-  details: string;
-  created_at: string;
-}
 
 export default function SecurityAuditLog() {
   const [filterSeverity, setFilterSeverity] = useState<string>("all");
@@ -45,36 +33,11 @@ export default function SecurityAuditLog() {
   const [searchQuery, setSearchQuery] = useState("");
 
   // Use existing hook instead of inline query
-  const { data: auditLogs, isLoading, error, } = useSecurityAuditLogs(100);
+  const { data: auditLogs, isLoading, error, } = useSecurityAuditLogs();
 
-  // Helper functions
-  const mapEventType = (action: string): SecurityEvent["event_type"] => {
-    if (action.includes("login")) return "login_success";
-    if (action.includes("password")) return "password_change";
-    if (action.includes("role")) return "role_change";
-    return "admin_action";
-  };
-
-  const mapSeverity = (action: string): SecurityEvent["severity"] => {
-    if (action.includes("fail") || action.includes("error")) return "warning";
-    return "info";
-  };
-
-  // Process audit logs into security events
   const data = useMemo(() => {
     if (!auditLogs) return null;
-
-    // Map real audit logs to security events — no hardcoded/simulated data
-    const allEvents: SecurityEvent[] = (auditLogs as unknown[]).map((log: Record<string, unknown>, i) => ({
-      id: (log.id as string) || `sec-${i}`,
-      event_type: mapEventType(log.action as string),
-      severity: mapSeverity(log.action as string),
-      user_email: (log.user_email as string) || undefined,
-      ip_address: (log.ip_address as string) || "unknown",
-      location: (log.location as string) || undefined,
-      details: `${log.action} on ${(log.resource_type as string) || "resource"}`,
-      created_at: log.created_at as string,
-    }));
+    const allEvents = auditLogs;
 
     const criticalCount = allEvents.filter(e => e.severity === "critical").length;
     const warningCount = allEvents.filter(e => e.severity === "warning").length;
@@ -105,7 +68,7 @@ export default function SecurityAuditLog() {
   const filteredEvents = data?.events.filter(e => {
     if (filterSeverity !== "all" && e.severity !== filterSeverity) return false;
     if (filterType !== "all" && e.event_type !== filterType) return false;
-    if (searchQuery && !e.details.toLowerCase().includes(searchQuery.toLowerCase()) && !e.user_email?.toLowerCase().includes(searchQuery.toLowerCase()) && !e.ip_address.includes(searchQuery)) return false;
+    if (searchQuery && !e.description.toLowerCase().includes(searchQuery.toLowerCase()) && !e.user_email?.toLowerCase().includes(searchQuery.toLowerCase()) && !e.ip_address?.includes(searchQuery)) return false;
     return true;
   });
 
@@ -115,10 +78,10 @@ export default function SecurityAuditLog() {
 
   const exportLogs = () => {
     const csv = [
-      ["Timestamp", "Type", "Severity", "User", "IP", "Location", "Details"].join(","),
+      ["Timestamp", "Type", "Severity", "User", "IP", "Details"].join(","),
       ...(filteredEvents || []).map(e => [
         format(new Date(e.created_at), "yyyy-MM-dd HH:mm:ss"),
-        e.event_type, e.severity, e.user_email || "", e.ip_address, e.location || "", e.details,
+        e.event_type, e.severity, e.user_email || "", e.ip_address || "", e.description,
       ].map(csvCell).join(","))
     ].join("\n");
 
@@ -264,14 +227,13 @@ export default function SecurityAuditLog() {
                   <TableHead>Severity</TableHead>
                   <TableHead>User</TableHead>
                   <TableHead>IP Address</TableHead>
-                  <TableHead>Location</TableHead>
                   <TableHead>Details</TableHead>
                   <TableHead>Time</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredEvents?.map((event) => (
-                  <TableRow key={event.id} className={event.severity === "critical" ? "bg-red-50" : ""}>
+                  <TableRow key={event.id} sx={{ bgcolor: event.severity === "critical" ? 'error.light' : undefined }}>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {getEventIcon(event.event_type)}
@@ -280,9 +242,8 @@ export default function SecurityAuditLog() {
                     </TableCell>
                     <TableCell>{getSeverityBadge(event.severity)}</TableCell>
                     <TableCell sx={{ fontSize: '0.875rem' }}>{event.user_email || "-"}</TableCell>
-                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{event.ip_address}</TableCell>
-                    <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{event.location || "-"}</TableCell>
-                    <TableCell sx={{ fontSize: '0.875rem', maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{event.details}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{event.ip_address || "-"}</TableCell>
+                    <TableCell sx={{ fontSize: '0.875rem', maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{event.description}</TableCell>
                     <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {formatDistanceToNow(new Date(event.created_at), { addSuffix: true })}
                     </TableCell>

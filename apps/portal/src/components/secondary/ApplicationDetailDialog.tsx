@@ -16,7 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import type { UniversityApplication } from "@/lib/api/institution";
 
 interface ApplicationDetailDialogProps {
@@ -80,10 +80,7 @@ const ApplicationDetailDialog: React.FC<ApplicationDetailDialogProps> = ({
             <DetailRow label="Program" value={application.program_applied} />
             <DetailRow
               label="Application Date"
-              value={format(
-                new Date(application.application_date),
-                "MMM d, yyyy",
-              )}
+              value={formatDbDate(application.application_date, "MMM d, yyyy")}
             />
             <DetailRow
               label="Reference"
@@ -93,7 +90,7 @@ const ApplicationDetailDialog: React.FC<ApplicationDetailDialogProps> = ({
               label="Deadline"
               value={
                 application.deadline
-                  ? format(new Date(application.deadline), "MMM d, yyyy")
+                  ? formatDbDate(application.deadline, "MMM d, yyyy")
                   : undefined
               }
             />

@@ -19,9 +19,12 @@ import { useSearchParams } from "react-router-dom";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useAuth } from "@/contexts/AuthContext";
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
+
+const COMMUNICATION_WINDOW = 10;
 
 const Communication = () => {
-  const { data: communications } = useCommunications(10);
+  const { data: communications, error, refetch } = useCommunications(COMMUNICATION_WINDOW);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -46,9 +49,14 @@ const Communication = () => {
     }
   }, [searchParams, setSearchParams]);
 
+  // INV-TRUTH-004: this newest-first response is capped; every derived figure
+  // names its window and is never presented as a tenant-wide total.
   const totalSent = communications?.reduce((sum, comm) => sum + (comm._count?.sent || 0), 0) || 0;
   const totalFailed = communications?.reduce((sum, comm) => sum + (comm._count?.failed || 0), 0) || 0;
   const totalRecipients = communications?.reduce((sum, comm) => sum + (comm._count?.recipients || 0), 0) || 0;
+
+  // INV-TRUTH-001: a failed communications read cannot become zero sent/failed/recipients.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
 
   return (
     <>
@@ -75,7 +83,7 @@ const Communication = () => {
             <CardHeader sx={{ pb: { sm: 1 }, p: { md: 3 } }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
                 <SendIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'primary.main' }} />
-                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Total Sent</Box>
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Sent ({COMMUNICATION_WINDOW} most recent communications)</Box>
               </Box>
             </CardHeader>
             <CardContent sx={{ p: { md: 3 } }}>
@@ -86,7 +94,7 @@ const Communication = () => {
             <CardHeader sx={{ pb: { sm: 1 }, p: { md: 3 } }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
                 <PeopleIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'success.main' }} />
-                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Recipients</Box>
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Recipients ({COMMUNICATION_WINDOW} most recent communications)</Box>
               </Box>
             </CardHeader>
             <CardContent sx={{ p: { md: 3 } }}>
@@ -97,7 +105,7 @@ const Communication = () => {
             <CardHeader sx={{ pb: { sm: 1 }, p: { md: 3 } }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
                 <ChatIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'warning.main' }} />
-                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Failed</Box>
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Failed ({COMMUNICATION_WINDOW} most recent communications)</Box>
               </Box>
             </CardHeader>
             <CardContent sx={{ p: { md: 3 } }}>
@@ -108,7 +116,7 @@ const Communication = () => {
             <CardHeader sx={{ pb: { sm: 1 }, p: { md: 3 } }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
                 <DescriptionIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'primary.main' }} />
-                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Templates</Box>
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Communications loaded ({COMMUNICATION_WINDOW} maximum)</Box>
               </Box>
             </CardHeader>
             <CardContent sx={{ p: { md: 3 } }}>

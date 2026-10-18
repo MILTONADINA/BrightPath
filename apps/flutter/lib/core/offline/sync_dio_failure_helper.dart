@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:uuid/uuid.dart';
 
 import 'sync_queue.dart';
 import 'sync_rate_limit_bucket.dart';
@@ -13,7 +14,8 @@ Future<bool> handleSyncDioFailure(
 ) async {
   final status = error.response?.statusCode;
   if (status == 401) {
-    // AuthInterceptor exhausted refresh and cleared the durable session fence.
+    // Refresh may be unavailable or credentials may require sign-in. Neither
+    // outcome establishes that this queued business intent itself is invalid.
     // Preserve every edit's retry budget and stop before charging siblings.
     await queue.touchAttempt(op.id, 'authentication required');
     return true;
@@ -32,6 +34,17 @@ Future<bool> handleSyncDioFailure(
       error.response!.headers,
       now: observedAt,
     );
+    if (retryAt == null || retryAt <= observedAt.millisecondsSinceEpoch) {
+      // Without a usable future deadline, preserving the retry budget would
+      // select this queue head on every drain forever. Treat it as a bounded
+      // replay failure so normal backoff/dead-lettering applies, then continue
+      // with unrelated work.
+      await queue.markFailed(
+        op.id,
+        'rate limited without a future Retry-After deadline',
+      );
+      return false;
+    }
     final bucket = SyncRateLimitBuckets.failedFor(error, op);
     await queue.deferRateLimit(
       op.id,
@@ -41,25 +54,78 @@ Future<bool> handleSyncDioFailure(
     );
     return true;
   }
+  if (status == 400 && _errorCode(error) == 'SYNC.ROUND_TIME_AHEAD') {
+    final corrected = _correctedRoundTime(error);
+    if (corrected != null) {
+      await queue.patchData(op.id, {'round_time': corrected});
+      await queue.touchAttempt(op.id, 'device clock corrected by server');
+      return false;
+    }
+  }
   if (status == 409 && _isPendingIdempotencyReservation(error)) {
     await queue.touchAttempt(op.id, 'idempotency reservation still pending');
     return false;
   }
+  if (status == 409 && _isIndeterminateIdempotencyOutcome(error)) {
+    if (op.indeterminateReconciliation) {
+      // Even the one safe fresh-key domain reconciliation lost its outcome.
+      // Never reuse that poisoned key or silently loop; retain for review.
+      await queue.markFailed(
+        op.id,
+        'Outcome remains indeterminate after domain reconciliation',
+        permanent: true,
+      );
+      return false;
+    }
+    // The domain mutations carried by this queue use a stable entity UUID (or,
+    // for uploads, a stable storage path) and their handlers are idempotent on
+    // that identity. Rotate only the request key; the next attempt therefore
+    // returns the committed effect or applies the still-missing effect.
+    await queue.beginIndeterminateReconciliation(
+      op.id,
+      const Uuid().v4(),
+    );
+    return false;
+  }
   if (status == 409) {
+    final tombstoneToken = _tombstoneToken(error);
     await queue.markConflicted(
       op.id,
       'Server value newer — conflict auto-resolved',
+      dataPatch: {
+        if (tombstoneToken != null) '_tombstone_token': tombstoneToken,
+      },
     );
     return false;
   }
   if (SyncRetryPolicy.isConnectivityError(error)) {
-    // The request never reached the server, so re-anchor without consuming a
-    // permanent retry. A superseded op is dropped on the next drain.
-    await queue.touchAttempt(op.id, 'offline: ${error.type.name}');
-    return false;
+    // The request never reached the server. Pause the shared-network drain but
+    // do not consume the operation's permanent-failure budget.
+    final observedAt = DateTime.now();
+    await queue.deferConnectivity(
+      op.id,
+      observedAt
+          .add(SyncRetryPolicy.connectivityBackoff)
+          .millisecondsSinceEpoch,
+      observedAt.millisecondsSinceEpoch,
+      'offline: ${error.type.name}',
+    );
+    return true;
   }
   await queue.markFailed(op.id, error.toString());
   return false;
+}
+
+String? _tombstoneToken(DioException error) {
+  final data = error.response?.data;
+  if (data is! Map) return null;
+  final nested = data['error'];
+  final details = nested is Map ? nested['details'] : data['details'];
+  if (details is! Map) return null;
+  final token = details['tombstone_token'];
+  return token is String && RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(token)
+      ? token
+      : null;
 }
 
 bool _isSyncReplayContextMismatch(String? code) =>
@@ -76,6 +142,20 @@ String? _errorCode(DioException error) {
   return data['code'] is String ? data['code'] as String : null;
 }
 
+String? _correctedRoundTime(DioException error) {
+  final data = error.response?.data;
+  if (data is! Map) return null;
+  final nested = data['error'];
+  final value = nested is Map
+      ? (nested['corrected_round_time'] ??
+          (nested['details'] is Map
+              ? nested['details']['corrected_round_time']
+              : null))
+      : data['corrected_round_time'];
+  if (value is! String || DateTime.tryParse(value) == null) return null;
+  return DateTime.parse(value).toUtc().toIso8601String();
+}
+
 bool _isPendingIdempotencyReservation(DioException error) {
   if (_errorCode(error) != 'CONFLICT') return false;
   final data = error.response?.data;
@@ -87,4 +167,17 @@ bool _isPendingIdempotencyReservation(DioException error) {
   return message.contains('idempotency key') &&
       (message.contains('already being processed') ||
           message.contains('already in progress'));
+}
+
+bool _isIndeterminateIdempotencyOutcome(DioException error) {
+  final code = _errorCode(error);
+  if (code == 'IDEMPOTENCY_OUTCOME_INDETERMINATE') return true;
+  if (code != 'CONFLICT') return false;
+  final data = error.response?.data;
+  if (data is! Map) return false;
+  final nested = data['error'];
+  final rawMessage = nested is Map ? nested['message'] : data['message'];
+  final message = rawMessage?.toString().toLowerCase() ?? '';
+  return message.contains('idempotency') &&
+      message.contains('did not record an outcome');
 }

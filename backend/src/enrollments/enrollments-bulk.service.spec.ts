@@ -60,6 +60,28 @@ describe('EnrollmentsBulkService', () => {
   });
 
   describe('bulkEnroll — capacity ceiling', () => {
+    it('locks live students and the active target inside the insert transaction', async () => {
+      tx.$queryRaw = jest
+        .fn()
+        .mockResolvedValueOnce([{ id: 's1' }])
+        .mockResolvedValueOnce([{ id: 'sec-1' }]);
+      tx.students = { findMany: echoIds() };
+      tx.grade_levels = { findMany: echoIds() };
+      tx.academic_years = { findMany: echoIds() };
+
+      await service.bulkEnroll([row('s1')]);
+
+      const sql = tx.$queryRaw.mock.calls.map((call: any[]) =>
+        call[0].strings.join(' '),
+      );
+      expect(sql).toHaveLength(2);
+      expect(sql[0]).toContain('FROM public.students');
+      expect(sql[1]).toContain('is_active = true');
+      expect(
+        sql.every((statement: string) => statement.includes('FOR UPDATE')),
+      ).toBe(true);
+    });
+
     it('REJECTS a batch that would overfill a section (39 active + 2 > 40)', async () => {
       tx.class_sections.findMany.mockResolvedValue([
         { id: 'sec-1', capacity: 40 },
@@ -158,6 +180,37 @@ describe('EnrollmentsBulkService', () => {
       const data = tx.student_enrollments.createMany.mock.calls[0][0].data;
       expect(data).toHaveLength(1);
     });
+
+    it('INV-TRUTH-004 reads past duplicate natural-key candidates', async () => {
+      const candidates = [
+        { student_id: 's1', academic_year_id: 'ay-1' },
+        { student_id: 's1', academic_year_id: 'ay-1' },
+        { student_id: 's2', academic_year_id: 'ay-1' },
+      ];
+      tx.student_enrollments.findMany.mockImplementation(
+        ({ take }: { take?: number }) => {
+          const limited = take ? candidates.slice(0, take) : candidates;
+          return Promise.resolve(
+            limited.filter(
+              (row, index) =>
+                limited.findIndex(
+                  (candidate) =>
+                    candidate.student_id === row.student_id &&
+                    candidate.academic_year_id === row.academic_year_id,
+                ) === index,
+            ),
+          );
+        },
+      );
+
+      await expect(service.bulkEnroll([row('s1'), row('s2')])).resolves.toEqual(
+        { count: 0, skipped: 2 },
+      );
+      expect(tx.student_enrollments.createMany).not.toHaveBeenCalled();
+      expect(
+        tx.student_enrollments.findMany.mock.calls[0][0],
+      ).not.toHaveProperty('take');
+    });
   });
 
   describe('bulkEnrollStudents — capacity ceiling', () => {
@@ -224,6 +277,50 @@ describe('EnrollmentsBulkService', () => {
       ).resolves.toEqual({ enrolled: [{ id: 'en-1' }], failed: [] });
       const data = tx.student_enrollments.createMany.mock.calls[0][0].data;
       expect(data).toHaveLength(1);
+    });
+
+    it('INV-TRUTH-004 reads past duplicate already-enrolled candidates', async () => {
+      const candidates = [
+        { student_id: 's1' },
+        { student_id: 's1' },
+        { student_id: 's2' },
+      ];
+      tx.student_enrollments.findMany.mockImplementation(
+        ({ select, take }: { select: { id?: boolean }; take?: number }) => {
+          if (select.id) {
+            return Promise.resolve([
+              { id: 'en-1', student_id: 's1' },
+              { id: 'en-2', student_id: 's2' },
+            ]);
+          }
+          const limited = take ? candidates.slice(0, take) : candidates;
+          return Promise.resolve(
+            limited.filter(
+              (row, index) =>
+                limited.findIndex(
+                  (candidate) => candidate.student_id === row.student_id,
+                ) === index,
+            ),
+          );
+        },
+      );
+
+      await expect(
+        service.bulkEnrollStudents(
+          ['s1', 's2'],
+          'sec-1',
+          'gl-1',
+          'ay-1',
+          't-1',
+        ),
+      ).resolves.toEqual({
+        enrolled: [{ id: 'en-1' }, { id: 'en-2' }],
+        failed: [],
+      });
+      expect(tx.student_enrollments.createMany).not.toHaveBeenCalled();
+      expect(
+        tx.student_enrollments.findMany.mock.calls[0][0],
+      ).not.toHaveProperty('take');
     });
   });
 });

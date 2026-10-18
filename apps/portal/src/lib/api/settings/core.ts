@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { unwrapPage } from '../pagination';
 
 // ============================================================================
 // TYPES
@@ -96,8 +97,14 @@ export interface PlanInstance {
   tenant_id: string;
   status: string;
   cadence: string;
-  monthly_price: number;
-  annual_price?: number;
+  monthly_price: string;
+  annual_price?: string;
+  /**
+   * The tenant's billing currency (`tenants.currency`). `plan_definitions` has
+   * no currency column, which is why the plan card used to print a "KES"
+   * literal on every market's price.
+   */
+  currency?: string;
   start_date: string;
   end_date?: string;
   template_snapshot?: Record<string, unknown>;
@@ -155,18 +162,22 @@ export async function getNextAdmissionNumber(): Promise<string> {
 export async function fetchSecurityEvents(
   limit = 100
 ): Promise<SecurityAuditLog[]> {
-  const { data } = await backendApi.get<SecurityAuditLog[]>(
+  const response = await backendApi.get<
+    SecurityAuditLog[] | { data: SecurityAuditLog[]; meta?: { hasMore?: boolean } }
+  >(
     '/settings/security-logs',
     { params: { limit } }
   );
-  return data;
+  return unwrapPage({ data: response.data }).data;
 }
 
 export async function fetchAuditLogs(limit = 100): Promise<AuditLog[]> {
-  const { data } = await backendApi.get<AuditLog[]>('/settings/audit-logs', {
+  const response = await backendApi.get<
+    AuditLog[] | { data: AuditLog[]; meta?: { hasMore?: boolean } }
+  >('/settings/audit-logs', {
     params: { limit },
   });
-  return data;
+  return unwrapPage({ data: response.data }).data;
 }
 
 // ============================================================================
@@ -203,6 +214,24 @@ export async function revokeSession(_sessionId: string): Promise<void> {
 // ============================================================================
 // SYSTEM SETTINGS
 // ============================================================================
+
+/**
+ * Read one tenant system setting back.
+ *
+ * The write half existed alone, so every settings select that persisted here
+ * was a write-only sink: it reopened on its hardcoded default whatever the
+ * tenant had saved.
+ */
+export async function fetchSystemSetting<T = Record<string, unknown>>(
+  key: string,
+  category = 'general',
+): Promise<T | null> {
+  const { data } = await backendApi.get<{ value: T } | null>(
+    `/settings/system/${encodeURIComponent(key)}`,
+    { params: { category } },
+  );
+  return (data?.value ?? null) as T | null;
+}
 
 export async function upsertSystemSetting(
   _tenantId: string,

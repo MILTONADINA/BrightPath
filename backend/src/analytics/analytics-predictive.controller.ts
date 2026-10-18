@@ -23,11 +23,11 @@ import {
   PolicyTemplatesQueryDto,
   RecentAlertsQueryDto,
 } from './dto/predictive-query.dto';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { analyticsAccessContext } from './analytics-access-scope.helper';
 
 const STAFF_ROLES = [
   UserRole.ADMIN,
@@ -63,9 +63,13 @@ export class AnalyticsPredictiveController {
   @ApiOperation({ summary: 'Recent dashboard alerts feed' })
   recentAlerts(
     @Query() query: RecentAlertsQueryDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.lists.recentAlerts(req.user.sub, query.limit);
+    return this.lists.recentAlerts(
+      req.user.sub,
+      query.limit,
+      analyticsAccessContext(req),
+    );
   }
 
   @Get('policy-templates')
@@ -73,9 +77,13 @@ export class AnalyticsPredictiveController {
   @ApiOperation({ summary: 'Configured policy templates (category filter)' })
   policyTemplates(
     @Query() query: PolicyTemplatesQueryDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.lists.policyTemplates(req.user.sub, query.category);
+    return this.lists.policyTemplates(
+      req.user.sub,
+      query.category,
+      analyticsAccessContext(req),
+    );
   }
 
   @Get('grades/trends/:studentId')
@@ -86,9 +94,14 @@ export class AnalyticsPredictiveController {
   gradeTrends(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query() query: GradeTrendsQueryDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.predictive.gradeTrends(req.user.sub, studentId, query.periods);
+    return this.predictive.gradeTrends(
+      req.user.sub,
+      studentId,
+      query.periods,
+      analyticsAccessContext(req),
+    );
   }
 
   @Get('attendance/patterns/:studentId')
@@ -98,9 +111,13 @@ export class AnalyticsPredictiveController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   attendancePatterns(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.predictive.attendancePatterns(req.user.sub, studentId);
+    return this.predictive.attendancePatterns(
+      req.user.sub,
+      studentId,
+      analyticsAccessContext(req),
+    );
   }
 
   @Post('attendance/detect-patterns/:studentId')
@@ -110,8 +127,12 @@ export class AnalyticsPredictiveController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   detectPatterns(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.predictive.detectPatterns(req.user.sub, studentId);
+    return this.predictive.detectPatterns(
+      req.user.sub,
+      studentId,
+      analyticsAccessContext(req),
+    );
   }
 }

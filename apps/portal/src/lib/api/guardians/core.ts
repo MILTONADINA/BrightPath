@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllRows } from '../pagination';
 
 // ============================================
 // Types
@@ -44,7 +45,11 @@ export interface LinkGuardianInput {
 // API Functions
 // ============================================
 
-export async function fetchGuardians(organizationId?: string): Promise<Guardian[]> { const { data } = await backendApi.get('/guardians', { params: { organizationId } }); return data; }
+export async function fetchGuardians(organizationId?: string): Promise<Guardian[]> {
+    return fetchAllRows<Guardian>((after) => backendApi.get('/guardians', {
+        params: { organizationId, limit: 100, after },
+    }), { resource: 'Guardian register' });
+}
 export async function fetchGuardianById(id: string): Promise<Guardian> { const { data } = await backendApi.get(`/guardians/${id}`); return data; }
 export async function fetchGuardiansByStudent(studentId: string): Promise<Guardian[]> { const { data } = await backendApi.get(`/guardians/student/${studentId}`); return data; }
 export async function createGuardian(input: CreateGuardianInput): Promise<Guardian> { const { data } = await backendApi.post('/guardians', input); return data; }

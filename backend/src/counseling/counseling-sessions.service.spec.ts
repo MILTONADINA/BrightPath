@@ -1,9 +1,19 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { CounselingSessionsService } from './counseling-sessions.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { scopeFromRoleRowsForCapabilities } from '../common/organization-scope.helper';
+import { COUNSELING_ROLES } from './counseling.access';
 
 const TENANT = 't-1';
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
+const SCHOOL_A_FROM_MIXED_ROLES = scopeFromRoleRowsForCapabilities(
+  [
+    { role: 'admin', organization_id: 'school-a' },
+    { role: 'student', organization_id: 'school-b' },
+  ],
+  COUNSELING_ROLES,
+);
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: 's-1',
@@ -34,6 +44,7 @@ describe('CounselingSessionsService', () => {
       create: jest.Mock;
       findMany: jest.Mock;
       findFirst: jest.Mock;
+      count: jest.Mock;
       update: jest.Mock;
     };
     students: { findMany: jest.Mock; findFirst: jest.Mock };
@@ -46,6 +57,7 @@ describe('CounselingSessionsService', () => {
         create: jest.fn().mockResolvedValue(row()),
         findMany: jest.fn().mockResolvedValue([row()]),
         findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
+        count: jest.fn().mockResolvedValue(1),
         update: jest.fn().mockResolvedValue(row()),
       },
       students: {
@@ -79,10 +91,42 @@ describe('CounselingSessionsService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('create', () => {
+    it('fails closed when the route-authorizing school scope is absent', async () => {
+      await expect(
+        service.create(TENANT, undefined, { student_id: 'stu-1' }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.students.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('does not let an unrelated school-B role authorize a school-B student', async () => {
+      prisma.students.findFirst.mockResolvedValueOnce(null);
+
+      await expect(
+        service.create(TENANT, SCHOOL_A_FROM_MIXED_ROLES, {
+          student_id: 'student-school-b',
+        }),
+      ).rejects.toThrow('Student student-school-b not found');
+
+      expect(SCHOOL_A_FROM_MIXED_ROLES).toEqual({
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      });
+      expect(prisma.students.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'student-school-b',
+          tenant_id: TENANT,
+          deleted_at: null,
+          organization_id: { in: ['school-a'] },
+        },
+        select: { id: true },
+      });
+      expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
+    });
+
     it('rejects a student that is not in the caller tenant (404, no insert)', async () => {
       prisma.students.findFirst.mockResolvedValueOnce(null);
       await expect(
-        service.create(TENANT, { student_id: 'foreign-stu' }),
+        service.create(TENANT, TENANT_WIDE, { student_id: 'foreign-stu' }),
       ).rejects.toThrow('Student foreign-stu not found');
       expect(prisma.students.findFirst.mock.calls[0][0].where).toEqual({
         id: 'foreign-stu',
@@ -95,7 +139,7 @@ describe('CounselingSessionsService', () => {
     it('rejects a counselor that is not in the caller tenant (404, no insert)', async () => {
       prisma.staff.findFirst.mockResolvedValueOnce(null);
       await expect(
-        service.create(TENANT, {
+        service.create(TENANT, TENANT_WIDE, {
           student_id: 'stu-1',
           counselor_id: 'foreign-c',
         }),
@@ -109,7 +153,7 @@ describe('CounselingSessionsService', () => {
     });
 
     it('verifies a supplied counselor against the tenant before inserting', async () => {
-      await service.create(TENANT, {
+      await service.create(TENANT, TENANT_WIDE, {
         student_id: 'stu-1',
         counselor_id: 'c-1',
       });
@@ -122,13 +166,13 @@ describe('CounselingSessionsService', () => {
     });
 
     it('skips the staff check when no counselor is supplied', async () => {
-      await service.create(TENANT, { student_id: 'stu-1' });
+      await service.create(TENANT, TENANT_WIDE, { student_id: 'stu-1' });
       expect(prisma.staff.findFirst).not.toHaveBeenCalled();
       expect(prisma.counseling_sessions.create).toHaveBeenCalled();
     });
 
-    it('splits a full ISO date into session_date + session_time', async () => {
-      await service.create(TENANT, {
+    it('converts a full ISO instant to the tenant-local date and time', async () => {
+      await service.create(TENANT, TENANT_WIDE, {
         student_id: 'stu-1',
         counselor_id: null,
         date: '2026-06-04T14:30:00.000Z',
@@ -139,14 +183,14 @@ describe('CounselingSessionsService', () => {
       expect(data.tenant_id).toBe(TENANT);
       expect(data.counselor_id).toBeNull();
       expect(data.session_date.toISOString()).toBe('2026-06-04T00:00:00.000Z');
-      expect(data.session_time.toISOString()).toBe('1970-01-01T14:30:00.000Z');
+      expect(data.session_time.toISOString()).toBe('1970-01-01T17:30:00.000Z');
       expect(data.session_type).toBe('academic');
       expect(data.reason).toBe('Chat'); // derived from notes
       expect(data.confidential).toBe(true);
     });
 
     it('honours rich fields and explicit reason/confidential', async () => {
-      await service.create(TENANT, {
+      await service.create(TENANT, TENANT_WIDE, {
         student_id: 'stu-1',
         session_date: '2026-06-04',
         session_time: '09:15',
@@ -166,7 +210,7 @@ describe('CounselingSessionsService', () => {
     });
 
     it('defaults reason and session_date when none supplied', async () => {
-      await service.create(TENANT, { student_id: 'stu-1' });
+      await service.create(TENANT, TENANT_WIDE, { student_id: 'stu-1' });
       const data = prisma.counseling_sessions.create.mock.calls[0][0].data;
       expect(data.reason).toBe('Counseling session');
       expect(data.session_time).toBeNull();
@@ -174,7 +218,9 @@ describe('CounselingSessionsService', () => {
     });
 
     it('returns the row with the joined student', async () => {
-      const res = await service.create(TENANT, { student_id: 'stu-1' });
+      const res = await service.create(TENANT, TENANT_WIDE, {
+        student_id: 'stu-1',
+      });
       expect(res.student).toEqual({
         first_name: 'Ada',
         last_name: 'Lovelace',
@@ -184,8 +230,18 @@ describe('CounselingSessionsService', () => {
   });
 
   describe('findAll', () => {
+    it('filters confidential rows by the school of the route-authorizing role', async () => {
+      await service.findAll(TENANT, SCHOOL_A_FROM_MIXED_ROLES);
+      expect(
+        prisma.counseling_sessions.findMany.mock.calls[0][0].where.students,
+      ).toEqual({
+        tenant_id: TENANT,
+        organization_id: { in: ['school-a'] },
+      });
+    });
+
     it('applies every filter', async () => {
-      await service.findAll(TENANT, {
+      await service.findAll(TENANT, TENANT_WIDE, {
         studentId: 'stu-1',
         counselorId: 'c-1',
         sessionType: 'academic',
@@ -210,24 +266,29 @@ describe('CounselingSessionsService', () => {
     });
 
     it('works with no filters and maps students', async () => {
-      const res = await service.findAll(TENANT);
+      const res = await service.findAll(TENANT, TENANT_WIDE);
       expect(
         prisma.counseling_sessions.findMany.mock.calls[0][0].where,
       ).toEqual({
         tenant_id: TENANT,
+        students: { tenant_id: TENANT },
       });
-      expect(res[0].student?.first_name).toBe('Ada');
+      expect(res.data[0].student?.first_name).toBe('Ada');
     });
 
     it('supports a start-only date range', async () => {
-      await service.findAll(TENANT, { startDate: '2026-06-01' });
+      await service.findAll(TENANT, TENANT_WIDE, {
+        startDate: '2026-06-01',
+      });
       const where = prisma.counseling_sessions.findMany.mock.calls[0][0].where;
       expect(where.session_date.gte).toBeDefined();
       expect(where.session_date.lte).toBeUndefined();
     });
 
     it('supports an end-only date range', async () => {
-      await service.findAll(TENANT, { endDate: '2026-06-30' });
+      await service.findAll(TENANT, TENANT_WIDE, {
+        endDate: '2026-06-30',
+      });
       const where = prisma.counseling_sessions.findMany.mock.calls[0][0].where;
       expect(where.session_date.gte).toBeUndefined();
       expect(where.session_date.lte).toBeDefined();
@@ -235,24 +296,25 @@ describe('CounselingSessionsService', () => {
 
     it('returns a null student when none matches the join', async () => {
       prisma.students.findMany.mockResolvedValueOnce([]);
-      const res = await service.findAll(TENANT);
-      expect(res[0].student).toBeNull();
+      const res = await service.findAll(TENANT, TENANT_WIDE);
+      expect(res.data[0].student).toBeNull();
     });
   });
 
   describe('findByStudent / upcomingForCounselor', () => {
     it('findByStudent scopes by tenant + student', async () => {
-      await service.findByStudent(TENANT, 'stu-1');
+      await service.findByStudent(TENANT, TENANT_WIDE, 'stu-1');
       expect(
         prisma.counseling_sessions.findMany.mock.calls[0][0].where,
       ).toEqual({
         tenant_id: TENANT,
+        students: { tenant_id: TENANT },
         student_id: 'stu-1',
       });
     });
 
     it('upcomingForCounselor filters scheduled + future', async () => {
-      await service.upcomingForCounselor(TENANT, 'c-1');
+      await service.upcomingForCounselor(TENANT, TENANT_WIDE, 'c-1');
       const where = prisma.counseling_sessions.findMany.mock.calls[0][0].where;
       expect(where.counselor_id).toBe('c-1');
       expect(where.status).toBe('scheduled');
@@ -264,7 +326,7 @@ describe('CounselingSessionsService', () => {
     it('throws NotFound when the session is absent', async () => {
       prisma.counseling_sessions.findFirst.mockResolvedValueOnce(null);
       await expect(
-        service.update(TENANT, 's-x', { status: 'completed' }),
+        service.update(TENANT, 's-x', { notes: 'No resurrection W008' }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -293,7 +355,7 @@ describe('CounselingSessionsService', () => {
     });
 
     it('skips the staff check when no counselor is in the patch', async () => {
-      await service.update(TENANT, 's-1', { status: 'completed' });
+      await service.update(TENANT, 's-1', { notes: 'Preserved edit W008' });
       expect(prisma.staff.findFirst).not.toHaveBeenCalled();
       expect(prisma.counseling_sessions.update).toHaveBeenCalled();
     });
@@ -306,13 +368,12 @@ describe('CounselingSessionsService', () => {
         session_date: '2026-07-01',
         session_time: '08:00',
         follow_up_date: '2026-07-15',
-        status: 'completed',
       });
       const data = prisma.counseling_sessions.update.mock.calls[0][0].data;
       expect(data.session_type).toBe('career');
       expect(data.reason).toBe('New summary');
       expect(data.confidential).toBe(false);
-      expect(data.status).toBe('completed');
+      expect(data).not.toHaveProperty('status');
       expect(data.session_date.toISOString()).toBe('2026-07-01T00:00:00.000Z');
       expect(data.session_time.toISOString()).toBe('1970-01-01T08:00:00.000Z');
       expect(data.follow_up_date.toISOString()).toBe(
@@ -340,7 +401,7 @@ describe('CounselingSessionsService', () => {
         { session_type: 'academic', status: 'completed', session_date: past },
         { session_type: null, status: 'scheduled', session_date: past },
       ]);
-      const stats = await service.getStatistics(TENANT, 'c-1');
+      const stats = await service.getStatistics(TENANT, TENANT_WIDE, 'c-1');
       expect(
         prisma.counseling_sessions.findMany.mock.calls[0][0].where.counselor_id,
       ).toBe('c-1');
@@ -352,11 +413,12 @@ describe('CounselingSessionsService', () => {
 
     it('omits the counselor filter when not given', async () => {
       prisma.counseling_sessions.findMany.mockResolvedValueOnce([]);
-      const stats = await service.getStatistics(TENANT);
+      const stats = await service.getStatistics(TENANT, TENANT_WIDE);
       expect(
         prisma.counseling_sessions.findMany.mock.calls[0][0].where,
       ).toEqual({
         tenant_id: TENANT,
+        students: { tenant_id: TENANT },
       });
       expect(stats).toEqual({
         totalSessions: 0,

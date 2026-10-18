@@ -1,6 +1,9 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { isPrivilegedGrader } from './assignment-grade-authz';
+import {
+  assertCanGradeAssignment,
+  isPrivilegedGrader,
+} from './assignment-grade-authz';
 
 const NO_STUDENT = '00000000-0000-0000-0000-000000000000';
 
@@ -10,13 +13,18 @@ const NO_STUDENT = '00000000-0000-0000-0000-000000000000';
  * teachers. Allow-list so any future non-staff role fails closed.
  */
 export function isAssignmentStaff(roles?: string[]): boolean {
-  return isPrivilegedGrader(roles) || (roles ?? []).includes('teacher');
+  return (
+    isPrivilegedGrader(roles) ||
+    (roles ?? []).some((role) =>
+      ['teacher', 'class_teacher', 'hod', 'hod_tvet'].includes(role),
+    )
+  );
 }
 
 /**
  * Object-level auth for an assignment's embedded submissions on GET
- * /assignments/:id. Graders (privileged roles + teacher, matching the
- * /submissions gate @Roles(TEACHER,HOD,ADMIN)) see every submission; a STUDENT
+ * /assignments/:id. Privileged graders and teachers who own or teach the
+ * assignment see every submission; a STUDENT
  * is scoped to their OWN submission row (resolved via students.profile_id) so a
  * peer's submission_text / score / feedback never leaks. Returns the Prisma
  * `include.assignment_submissions` value: `true` (all) or a scoped where-filter.
@@ -24,11 +32,24 @@ export function isAssignmentStaff(roles?: string[]): boolean {
 export async function resolveSubmissionsInclude(
   prisma: PrismaService,
   tenantId: string,
+  assignmentId: string,
   userId?: string,
   roles?: string[],
 ): Promise<Prisma.assignment_submissionsFindManyArgs | true> {
-  if (isPrivilegedGrader(roles) || (roles ?? []).includes('teacher')) {
-    return true;
+  if (userId && isAssignmentStaff(roles)) {
+    const assignment = await prisma.lms_assignments.findFirst({
+      where: { id: assignmentId, tenant_id: tenantId },
+      select: { created_by: true, class_id: true, subject_id: true },
+    });
+    if (assignment) {
+      await assertCanGradeAssignment(prisma, {
+        tenantId,
+        assignment,
+        userId,
+        roles,
+      });
+      return true;
+    }
   }
   const student = userId
     ? await prisma.students.findFirst({

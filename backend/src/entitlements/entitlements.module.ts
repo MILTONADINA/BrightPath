@@ -11,9 +11,10 @@ import { SubscriptionCacheService } from '../subscriptions/subscription-cache.se
 import { SupabaseModule } from '../supabase/supabase.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { FeatureEntitlementGuard } from './feature-entitlement.guard';
+import { CacheModule } from '../cache/cache.module';
 
 @Module({
-  imports: [SupabaseModule, PrismaModule],
+  imports: [SupabaseModule, PrismaModule, CacheModule],
   controllers: [
     EntitlementsController,
     EntitlementsQuotaController,

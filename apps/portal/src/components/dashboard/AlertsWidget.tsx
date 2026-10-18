@@ -10,9 +10,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { useNavigate } from "react-router-dom";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function AlertsWidget() {
-  const { data: alerts, isLoading } = useRecentAlerts();
+  const { data: alerts, isLoading, error, refetch } = useRecentAlerts();
   const navigate = useNavigate();
 
   // Calculate dynamic height based on alert count
@@ -34,7 +35,7 @@ export function AlertsWidget() {
     return (
       <Card>
         <CardHeader sx={{ pb: { sm: 2 } }}>
-          <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts & Notifications</CardTitle>
+          <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts &amp; Notifications</CardTitle>
           <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Recent system alerts</CardDescription>
         </CardHeader>
         <CardContent>
@@ -48,12 +49,31 @@ export function AlertsWidget() {
     );
   }
 
+  if (error) {
+    return (
+      <Card sx={{ height: '100%' }}>
+        <CardHeader sx={{ pb: { sm: 2 } }}>
+          <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts &amp; Notifications</CardTitle>
+          <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Recent system alerts requiring attention</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ErrorState
+            error={error}
+            title="Alerts unavailable"
+            message="We couldn't verify recent alerts."
+            retry={() => void refetch()}
+          />
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <CardHeader sx={{ pb: { sm: 2 } }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { md: 1 } }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts & Notifications</CardTitle>
+            <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts &amp; Notifications</CardTitle>
             <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Recent system alerts requiring attention</CardDescription>
           </Box>
           {alertCount > 0 && (

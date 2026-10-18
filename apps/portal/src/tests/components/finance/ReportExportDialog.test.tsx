@@ -77,7 +77,12 @@ const baseProps = {
   dateRange: { start: '', end: '' },
   onDateRangeChange: vi.fn(),
   isLoadingInvoices: false,
+  isLoadingPayments: false,
   invoiceCount: 5,
+  invoicesError: null,
+  onRetryInvoices: vi.fn(),
+  paymentsError: null,
+  onRetryPayments: vi.fn(),
   isExporting: false,
   onExport: vi.fn(),
 };
@@ -107,6 +112,51 @@ describe('ReportExportDialog', () => {
   it('shows loading spinner when isLoadingInvoices', () => {
     wrap(<ReportExportDialog {...baseProps} isLoadingInvoices={true} invoiceCount={undefined} />);
     expect(screen.getByTestId('loading-spinner')).toBeTruthy();
+  });
+
+  it('shows a retryable payment error and blocks the incomplete export', () => {
+    const onRetryPayments = vi.fn();
+    wrap(
+      <ReportExportDialog
+        {...baseProps}
+        paymentsError={new Error('payments offline')}
+        onRetryPayments={onRetryPayments}
+      />
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Payment data is unavailable');
+    const exportButton = screen.getByRole('button', { name: /^export$/i });
+    expect(exportButton).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry payment data' }));
+    expect(onRetryPayments).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a retryable invoice error instead of a silent disabled button', () => {
+    const onRetryInvoices = vi.fn();
+    wrap(
+      <ReportExportDialog
+        {...baseProps}
+        invoiceCount={undefined}
+        invoicesError={new Error('invoices offline')}
+        onRetryInvoices={onRetryInvoices}
+      />
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Invoice data is unavailable');
+    expect(screen.queryByText(/0 invoices found/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^export$/i })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry invoice data' }));
+    expect(onRetryInvoices).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves zero invoices as a genuine empty result, not an error', () => {
+    wrap(<ReportExportDialog {...baseProps} invoiceCount={0} />);
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText((_, element) => (
+      element?.tagName === 'P' && element.textContent === '0 invoices found'
+    ))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^export$/i })).toBeDisabled();
   });
 
   it('calls onExport when export button clicked', () => {

@@ -30,7 +30,10 @@ describe('StaffHomeroomController', () => {
 
   it('delegates with the caller sub, target id, and classId', async () => {
     service.isHomeroomTeacher.mockResolvedValue({ isHomeroomTeacher: true });
-    const req = { user: { sub: 'caller-1' } } as any;
+    const authorizedRoleRows = [
+      { role: 'teacher', organization_id: 'organization-1' },
+    ];
+    const req = { user: { sub: 'caller-1' }, authorizedRoleRows } as any;
     expect(
       await controller.isHomeroomTeacher('staff-9', 'class-3', req),
     ).toEqual({ isHomeroomTeacher: true });
@@ -38,6 +41,7 @@ describe('StaffHomeroomController', () => {
       'caller-1',
       'staff-9',
       'class-3',
+      authorizedRoleRows,
     );
   });
 });

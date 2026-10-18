@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 // Mock lib imports
@@ -33,8 +33,12 @@ vi.mock('@/components/ui/select', () => ({
 
 // Mock AfricanCountrySelect
 vi.mock('@/components/auth/signup/AfricanCountrySelect', () => ({
-  AfricanCountrySelect: ({ value, onValueChange }: any) =>
-    React.createElement('div', { 'data-testid': 'african-country-select', 'data-value': value }),
+  AfricanCountrySelect: ({ value, onChange }: any) =>
+    React.createElement('button', {
+      'data-testid': 'african-country-select',
+      'data-value': value,
+      onClick: () => onChange('KE'),
+    }),
 }));
 
 import { SignupSchoolFields } from '@/components/auth/signup/SignupSchoolFields';
@@ -81,6 +85,13 @@ describe('SignupSchoolFields', () => {
   it('renders country selector', () => {
     wrap();
     expect(screen.getByTestId('african-country-select')).toBeInTheDocument();
+  });
+
+  it('forwards country selection through the supported onChange contract', () => {
+    const onCountryChange = vi.fn();
+    wrap({ onCountryChange });
+    fireEvent.click(screen.getByTestId('african-country-select'));
+    expect(onCountryChange).toHaveBeenCalledWith('KE');
   });
 
   it('renders school name error when present', () => {

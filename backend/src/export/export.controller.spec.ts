@@ -6,6 +6,7 @@ import { DataExportService } from './export.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { FeatureEntitlementGuard } from '../entitlements/feature-entitlement.guard';
 
 describe('ExportController', () => {
   let controller: ExportController;
@@ -30,6 +31,7 @@ describe('ExportController', () => {
     const chain: any = {
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
+      in: jest.fn().mockReturnThis(),
       is: jest.fn().mockReturnThis(),
       order: jest.fn().mockReturnThis(),
       // First page returns the rows; the next is empty so the loop terminates.
@@ -42,6 +44,7 @@ describe('ExportController', () => {
     };
     chain.select.mockReturnValue(chain);
     chain.eq.mockReturnValue(chain);
+    chain.in.mockReturnValue(chain);
     chain.is.mockReturnValue(chain);
     chain.order.mockReturnValue(chain);
     return chain;
@@ -89,7 +92,11 @@ describe('ExportController', () => {
 
   let mockFromFn: jest.Mock;
 
-  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  const tenantWideExportRows = [{ role: 'admin', organization_id: null }];
+  const mockReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    authorizedRoleRows: tenantWideExportRows,
+  } as any;
   const mockRes = {
     setHeader: jest.fn(),
     send: jest.fn(),
@@ -121,6 +128,8 @@ describe('ExportController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(FeatureEntitlementGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     controller = module.get<ExportController>(ExportController);
@@ -143,6 +152,27 @@ describe('ExportController', () => {
   // ── getStudentsJson ─────────────────────────────────────────────────
 
   describe('getStudentsJson', () => {
+    it('confines a school-scoped export to the route-authorizing school', async () => {
+      const chain = createChainableQuery({ data: [], error: null });
+      mockFromFn.mockReturnValue(chain);
+
+      await controller.getStudentsJson({
+        user: { sub: 'admin-a', tenant_id: 'tenant-1' },
+        authorizedRoleRows: [{ role: 'admin', organization_id: 'school-a' }],
+      } as any);
+
+      expect(chain.in).toHaveBeenCalledWith('organization_id', ['school-a']);
+    });
+
+    it('fails closed when route-authorizing role rows are absent', async () => {
+      await expect(
+        controller.getStudentsJson({
+          user: { sub: 'admin-a', tenant_id: 'tenant-1' },
+        } as any),
+      ).rejects.toThrow('Export organization scope is required');
+      expect(mockFromFn).not.toHaveBeenCalled();
+    });
+
     it('should return mapped student data', async () => {
       mockFromFn.mockReturnValue(
         createChainableQuery({ data: mockStudentsData, error: null }),
@@ -221,6 +251,58 @@ describe('ExportController', () => {
   // ── getStaffJson ────────────────────────────────────────────────────
 
   describe('getStaffJson', () => {
+    it('projects only a role effective in the exported staff school', async () => {
+      const staffChain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        in: jest.fn().mockReturnThis(),
+        is: jest.fn().mockResolvedValue({
+          data: [
+            {
+              ...mockStaffData[0],
+              organization_id: 'school-a',
+            },
+          ],
+          error: null,
+        }),
+      };
+      const roleChain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        in: jest.fn().mockResolvedValue({
+          data: [
+            {
+              user_id: 'u-jane',
+              role: 'admin',
+              organization_id: 'school-b',
+            },
+            {
+              user_id: 'u-jane',
+              role: 'librarian',
+              organization_id: 'school-a',
+            },
+          ],
+          error: null,
+        }),
+      };
+      mockFromFn.mockImplementation((table: string) =>
+        table === 'staff' ? staffChain : roleChain,
+      );
+
+      const result = await controller.getStaffJson({
+        user: { sub: 'admin-a', tenant_id: 'tenant-1' },
+        authorizedRoleRows: [{ role: 'admin', organization_id: 'school-a' }],
+      } as any);
+
+      expect(staffChain.in).toHaveBeenCalledWith('organization_id', [
+        'school-a',
+      ]);
+      expect(roleChain.select).toHaveBeenCalledWith(
+        'user_id, role, organization_id',
+      );
+      expect(result[0].role).toBe('librarian');
+    });
+
     it('should return mapped staff data', async () => {
       // R19-04: staff query now ends with .is('deleted_at', null) so terminated
       // staff PII never reaches the export — the chain resolves on .is().
@@ -568,7 +650,10 @@ describe('ExportController', () => {
       mockFromFn.mockReturnValue(
         createChainableQuery({ data: [], error: null }),
       );
-      const req = { user: { sub: 'u1' } } as any;
+      const req = {
+        user: { sub: 'u1' },
+        authorizedRoleRows: tenantWideExportRows,
+      } as any;
       await controller.getStudentsJson(req);
       expect(mockFromFn).toHaveBeenCalledWith('students');
     });
@@ -583,7 +668,10 @@ describe('ExportController', () => {
       };
       chain.select.mockReturnValue(chain);
       mockFromFn.mockReturnValue(chain);
-      const req = { user: { sub: 'u1' } } as any;
+      const req = {
+        user: { sub: 'u1' },
+        authorizedRoleRows: tenantWideExportRows,
+      } as any;
       await controller.getStaffJson(req);
       expect(mockFromFn).toHaveBeenCalledWith('staff');
     });
@@ -600,7 +688,10 @@ describe('ExportController', () => {
       };
       chain.select.mockReturnValue(chain);
       mockFromFn.mockReturnValue(chain);
-      const req = { user: { tenant_id: 't1' } } as any;
+      const req = {
+        user: { tenant_id: 't1' },
+        authorizedRoleRows: tenantWideExportRows,
+      } as any;
       await expect(controller.getStaffJson(req)).rejects.toThrow('DB Error');
     });
   });
@@ -626,10 +717,33 @@ describe('ExportController', () => {
       };
       chain.select.mockReturnValue(chain);
       mockFromFn.mockReturnValue(chain);
-      const req = { user: { tenant_id: 't1' } } as any;
+      const req = {
+        user: { tenant_id: 't1' },
+        authorizedRoleRows: tenantWideExportRows,
+      } as any;
       const result = await controller.getStaffJson(req);
       expect(result[0].role).toBe('N/A');
       expect(result[0].full_name).toBeNull();
+    });
+  });
+
+  describe('branch: getStaffJson with a role SELECT failure', () => {
+    it('fails the export rather than claiming every staff member has no role', async () => {
+      const chain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        is: jest.fn().mockResolvedValue({ data: mockStaffData, error: null }),
+        in: jest.fn().mockResolvedValue({
+          data: null,
+          error: new Error('role read failed'),
+        }),
+      };
+      chain.select.mockReturnValue(chain);
+      mockFromFn.mockReturnValue(chain);
+
+      await expect(controller.getStaffJson(mockReq)).rejects.toThrow(
+        'role read failed',
+      );
     });
   });
 

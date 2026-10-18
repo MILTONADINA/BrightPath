@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
  * later movement that happens to reuse a recurring PO number.
  */
 describe('createStoreTransactionAtomic — reference idempotency', () => {
+  const tenantWideScope = { tenantWide: true, organizationIds: [] };
   const queryRaw = jest.fn();
   const executeRaw = jest.fn();
   const prisma = {
@@ -32,6 +33,7 @@ describe('createStoreTransactionAtomic — reference idempotency', () => {
       'tenant-1',
       'user-1',
       { item_id: 'item-1', type: 'stock_in', quantity: 40, reference: 'PO-1' },
+      tenantWideScope,
     );
     expect(result).toEqual({ id: 'txn-1' });
     expect(sqlOf(1)).toContain("created_at > now() - interval '10 minutes'");
@@ -49,12 +51,18 @@ describe('createStoreTransactionAtomic — reference idempotency', () => {
       .mockResolvedValueOnce([]) // no same-quantity retry
       .mockResolvedValueOnce([{ id: 'txn-1' }]); // clash: different quantity
     await expect(
-      createStoreTransactionAtomic(prisma, 'tenant-1', 'user-1', {
-        item_id: 'item-1',
-        type: 'stock_in',
-        quantity: 60,
-        reference: 'PO-2026-01',
-      }),
+      createStoreTransactionAtomic(
+        prisma,
+        'tenant-1',
+        'user-1',
+        {
+          item_id: 'item-1',
+          type: 'stock_in',
+          quantity: 60,
+          reference: 'PO-2026-01',
+        },
+        tenantWideScope,
+      ),
     ).rejects.toThrow(ConflictException);
     // Nothing written, nothing adjusted — the caller must resubmit.
     expect(executeRaw).not.toHaveBeenCalled();
@@ -79,6 +87,7 @@ describe('createStoreTransactionAtomic — reference idempotency', () => {
         quantity: 40,
         reference: 'PO-2026-01',
       },
+      tenantWideScope,
     );
     expect(result).toEqual({ id: 'txn-2' });
     expect(executeRaw).toHaveBeenCalledTimes(1); // on-hand incremented
@@ -91,12 +100,18 @@ describe('createStoreTransactionAtomic — reference idempotency', () => {
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ id: 'txn-3' }]);
-    await createStoreTransactionAtomic(prisma, 'tenant-1', 'user-1', {
-      item_id: 'item-1',
-      type: 'stock_out',
-      quantity: 2,
-      reference: 'ISS-9',
-    });
+    await createStoreTransactionAtomic(
+      prisma,
+      'tenant-1',
+      'user-1',
+      {
+        item_id: 'item-1',
+        type: 'stock_out',
+        quantity: 2,
+        reference: 'ISS-9',
+      },
+      tenantWideScope,
+    );
     expect(valuesOf(1)).toContain('tenant-1');
     expect(valuesOf(2)).toContain('tenant-1');
   });

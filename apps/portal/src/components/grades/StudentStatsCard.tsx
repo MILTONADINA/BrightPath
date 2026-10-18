@@ -12,6 +12,7 @@ import { useStudentStats } from "@/hooks/useStudentStats";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface StudentStatsCardProps {
   studentId: string;
@@ -187,7 +188,7 @@ export function StudentStatsCard({
                     </Badge>
                   </Box>
                   <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>
-                    {new Date(assessment.date).toLocaleDateString()}
+                    {formatDbDate(assessment.date, "P")}
                   </Box>
                 </Box>
                 <Box sx={{ textAlign: 'right', ml: 2, flexShrink: 0 }}>

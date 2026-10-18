@@ -5,17 +5,8 @@ import { TimetableInitQueryDto } from './dto/academic-timetable-init.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
-
-const GEN_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.DEPUTY_PRINCIPAL,
-  UserRole.DIRECTOR_OF_STUDIES,
-  UserRole.REGISTRAR,
-  UserRole.HOD,
-] as const;
+import { Roles } from '../auth/roles.decorator';
+import { TIMETABLE_GENERATOR_ROLES } from './academic-timetable-policy.roles';
 
 /** Bootstrap aggregate for the timetable auto-generator. */
 @ApiTags('Academic Timetable')
@@ -26,7 +17,7 @@ export class AcademicTimetableInitController {
   constructor(private readonly service: AcademicTimetableInitService) {}
 
   @Get('init-data')
-  @Roles(...GEN_ROLES)
+  @Roles(...TIMETABLE_GENERATOR_ROLES)
   @ApiOperation({
     summary:
       'Class sections, courses, teachers and rooms for timetable auto-generation',

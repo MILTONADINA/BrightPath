@@ -5,6 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { existsSync, rmSync, writeFileSync } from 'node:fs';
+
+import { captureRepositoryState } from './canonical-backend-verification.mjs';
 
 import {
   createRoundNodes,
@@ -149,6 +152,45 @@ test('canonical run owns a non-live environment and writes a current receipt', a
   const check = checkProof(fx);
   assert.equal(check.status, 0, check.stderr || check.stdout);
   assert.match(check.stdout, /CANONICAL_BACKEND_RECEIPT CURRENT/);
+});
+
+test('state capture retries when an enumerated backend input disappears', async (t) => {
+  const fx = await fixture(t);
+  const transient = path.join(fx.root, 'backend', 'transient-helper.ts');
+  await writeFile(transient, 'export const transient = true;\n');
+  let removed = false;
+
+  const state = captureRepositoryState(fx.root, {
+    hooks: {
+      beforeReadUntrackedPath: ({ absolutePath }) => {
+        if (!removed && absolutePath === transient) {
+          removed = true;
+          rmSync(transient);
+        }
+      },
+    },
+  });
+
+  assert.equal(removed, true);
+  assert.match(state.trackedState, /^[a-f0-9]{64}$/);
+});
+
+test('state capture fails explicitly when backend inputs never stabilize', async (t) => {
+  const fx = await fixture(t);
+  const oscillating = path.join(fx.root, 'backend', 'oscillating-helper.ts');
+  writeFileSync(oscillating, 'export const version = 1;\n');
+
+  assert.throws(
+    () => captureRepositoryState(fx.root, {
+      hooks: {
+        beforeConfirmUntrackedPaths: () => {
+          if (existsSync(oscillating)) rmSync(oscillating);
+          else writeFileSync(oscillating, 'export const version = 2;\n');
+        },
+      },
+    }),
+    /backend source changed during 3 state-capture attempts/,
+  );
 });
 
 test('failed or structurally incomplete runs remove an older receipt', async (t) => {

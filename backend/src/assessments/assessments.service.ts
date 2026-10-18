@@ -6,14 +6,20 @@ import { Prisma } from '@prisma/client';
 import { AssessmentsGradesService } from './assessments-grades.service';
 import { type AssessmentCaller } from './assessment-ownership';
 import {
-  scopeAssessmentToCaller,
-  findDuplicateAssessment,
+  authorizeAssessmentCreate,
+  dedupeOrCreateAssessment,
 } from './assessment-tenant-guard';
-import { clampCreateAssessmentStatus } from './assessment-status-transition';
+import {
+  AssessmentReadCaller,
+  AssessmentReadFilters,
+  assertAssessmentReadable,
+  findReadableAssessments,
+} from './assessment-read.helper';
 
 const ASSESSMENT_INCLUDE = {
-  classes: { select: { name: true } },
-  subjects: { select: { name: true, code: true } },
+  classes: { select: { id: true, name: true } },
+  courses: { select: { id: true, course_name: true, course_code: true } },
+  subjects: { select: { id: true, name: true, code: true } },
   terms: { select: { name: true, is_current: true } },
 } as const;
 
@@ -24,72 +30,57 @@ export class AssessmentsService {
     private gradesService: AssessmentsGradesService,
   ) {}
 
-  async create(createDto: CreateAssessmentDto, userId: string) {
+  async create(
+    createDto: CreateAssessmentDto,
+    userId: string,
+    roles?: string[],
+  ) {
     // R8-03: never trust body tenant_id (mass-assignment). Resolve the caller's
     // tenant server-side and confirm every referenced FK is theirs before the
     // create — the DB role bypasses RLS so isolation is code-enforced here.
     // classSectionId is the submitted class_sections.id resolved to its parent
     // classes.id (the FK target) — persist THAT, not the raw section id.
-    const { tenantId, classSectionId } = await scopeAssessmentToCaller(
+    const { tenantId, classSectionId } = await authorizeAssessmentCreate(
       this.prisma,
       userId,
+      roles,
       {
         subject_id: createDto.subject_id,
         class_section_id: createDto.class_section_id,
         term_id: createDto.term_id,
+        course_id: createDto.course_id,
       },
     );
-    // Idempotency: a double-submit must not create a duplicate. Dedup on the
-    // natural key (tenant_id, name, subject_id, class_section_id, term_id) and
-    // return the prior row (re-queried with the list include) on a hit. Clients
-    // send no X-Idempotency-Key so the inert global interceptor cannot cover this.
-    // FOLLOWUP(owner migration): a partial unique index makes this atomic.
-    const dup = await findDuplicateAssessment(this.prisma, {
+    return dedupeOrCreateAssessment(
+      this.prisma,
       tenantId,
-      name: createDto.name,
-      subject_id: createDto.subject_id,
-      class_section_id: classSectionId,
-      term_id: createDto.term_id,
-    });
-    if (dup) {
-      return this.prisma.assessments.findFirst({
-        where: { id: dup.id, tenant_id: tenantId },
-        include: ASSESSMENT_INCLUDE,
-      });
-    }
-    return this.prisma.assessments.create({
-      data: {
-        tenant_id: tenantId,
+      classSectionId,
+      {
         name: createDto.name,
         description: createDto.description,
         type: createDto.type,
         subject_id: createDto.subject_id,
-        class_section_id: classSectionId,
+        course_id: createDto.course_id,
         term_id: createDto.term_id,
-        max_marks: createDto.total_marks || 100,
+        max_marks: createDto.total_marks,
+        passing_marks: createDto.passing_marks,
         weight: createDto.weight,
-        due_date: createDto.due_date ? new Date(createDto.due_date) : null,
-        // Privilege-escalation guard: a create may only start in a
-        // non-privileged initial state; verified/released are reachable only
-        // via the role-gated transition/verify chain. See clamp helper.
-        status: clampCreateAssessmentStatus(createDto.status),
-        is_published:
-          clampCreateAssessmentStatus(createDto.status) === 'published',
+        due_date: createDto.due_date,
+        date: createDto.date,
+        status: createDto.status,
       },
-      include: ASSESSMENT_INCLUDE,
-    });
+      ASSESSMENT_INCLUDE,
+    );
   }
 
   async findAll(
     tenantId: string,
-    filters?: {
-      classId?: string;
-      termId?: string;
-      subjectId?: string;
-      status?: string;
-      type?: string;
-    },
+    filters: AssessmentReadFilters = {},
+    caller?: AssessmentReadCaller,
   ) {
+    if (caller) {
+      return findReadableAssessments(this.prisma, tenantId, filters, caller);
+    }
     const where: Prisma.assessmentsWhereInput = { tenant_id: tenantId };
 
     if (filters?.classId) where.class_section_id = filters.classId;
@@ -111,7 +102,10 @@ export class AssessmentsService {
     });
   }
 
-  async findOne(id: string, tenantId: string) {
+  async findOne(id: string, tenantId: string, caller?: AssessmentReadCaller) {
+    if (caller) {
+      await assertAssessmentReadable(this.prisma, id, tenantId, caller);
+    }
     const assessment = await this.prisma.assessments.findFirst({
       where: { id, tenant_id: tenantId },
       include: {
@@ -130,12 +124,28 @@ export class AssessmentsService {
 
   // ── Delegated to AssessmentsGradesService ──
 
-  getStatistics(assessmentId: string, tenantId: string) {
-    return this.gradesService.getStatistics(assessmentId, tenantId);
+  getStatistics(
+    assessmentId: string,
+    tenantId: string,
+    caller?: AssessmentReadCaller,
+  ) {
+    return this.gradesService.getStatistics(assessmentId, tenantId, caller);
   }
 
-  findGrades(assessmentId: string, tenantId: string) {
-    return this.gradesService.findGrades(assessmentId, tenantId);
+  findGrades(
+    assessmentId: string,
+    tenantId: string,
+    caller?: AssessmentReadCaller,
+    limit?: number,
+    after?: string,
+  ) {
+    return this.gradesService.findGrades(
+      assessmentId,
+      tenantId,
+      caller,
+      limit,
+      after,
+    );
   }
 
   update(

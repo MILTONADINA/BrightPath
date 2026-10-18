@@ -4,6 +4,8 @@ import {
   fetchPlatformDashboardMetrics,
   fetchPlatformDashboardTenants,
   fetchPlatformPaymentIssues,
+  fetchQuotaBreaches,
+  fetchSystemHealth,
   type PlatformDashboardTenant,
 } from "@/lib/api/platform";
 
@@ -49,16 +51,35 @@ export function usePlatformDashboardData() {
     },
   });
 
-  const { data: paymentIssues } = useQuery({
+  const {
+    data: paymentIssues,
+    isLoading: paymentIssuesLoading,
+    error: paymentIssuesError,
+    refetch: refetchPaymentIssues,
+  } = useQuery({
     queryKey: ["platform-payment-issues"],
     queryFn: () => fetchPlatformPaymentIssues(),
   });
 
-  const { data: quotaBreaches } = useQuery({
+  const {
+    data: quotaBreaches,
+    isLoading: quotaBreachesLoading,
+    error: quotaBreachesError,
+    refetch: refetchQuotaBreaches,
+  } = useQuery({
     queryKey: ["platform-quota-breaches"],
-    queryFn: async () => {
-      return [];
-    },
+    queryFn: fetchQuotaBreaches,
+  });
+
+  const {
+    data: systemHealth,
+    isLoading: systemHealthLoading,
+    error: systemHealthError,
+    refetch: refetchSystemHealth,
+  } = useQuery({
+    queryKey: ["system-health"],
+    queryFn: fetchSystemHealth,
+    refetchInterval: 60_000,
   });
 
   const isLoading = metricsLoading || tenantsLoading;
@@ -70,7 +91,17 @@ export function usePlatformDashboardData() {
     platformMetrics,
     tenantsList,
     paymentIssues,
+    paymentIssuesLoading,
+    paymentIssuesError,
+    refetchPaymentIssues,
     quotaBreaches,
+    quotaBreachesLoading,
+    quotaBreachesError,
+    refetchQuotaBreaches,
+    systemHealth,
+    systemHealthLoading,
+    systemHealthError,
+    refetchSystemHealth,
     isLoading,
     criticalError,
   };

@@ -1,11 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FinanceHouseholdsController } from './finance-households.controller';
 import { FinanceHouseholdsService } from './finance-households.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const organizationScope = {
+  tenantWide: false,
+  organizationIds: ['school-a'],
+};
+const req = {
+  user: { sub: 'u-1' },
+  organizationScope,
+} as unknown as RoleScopedRequest;
 
 describe('FinanceHouseholdsController', () => {
   let controller: FinanceHouseholdsController;
@@ -32,16 +39,25 @@ describe('FinanceHouseholdsController', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('delegates list/create/update with the caller sub', async () => {
-    await controller.list(req);
-    expect(svc.list).toHaveBeenCalledWith('u-1');
+    await controller.list(req, {});
+    expect(svc.list).toHaveBeenCalledWith('u-1', {}, organizationScope);
     await controller.create(req, { name: 'X' });
-    expect(svc.create).toHaveBeenCalledWith('u-1', { name: 'X' });
+    expect(svc.create).toHaveBeenCalledWith(
+      'u-1',
+      { name: 'X' },
+      organizationScope,
+    );
     await controller.update(req, 'h-1', { name: 'Y' });
-    expect(svc.update).toHaveBeenCalledWith('u-1', 'h-1', { name: 'Y' });
+    expect(svc.update).toHaveBeenCalledWith(
+      'u-1',
+      'h-1',
+      { name: 'Y' },
+      organizationScope,
+    );
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.list({ user: {} } as unknown as Request);
-    expect(svc.list).toHaveBeenCalledWith('');
+    await controller.list({ user: {} } as unknown as RoleScopedRequest, {});
+    expect(svc.list).toHaveBeenCalledWith('', {}, undefined);
   });
 });

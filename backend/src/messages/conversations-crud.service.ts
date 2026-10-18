@@ -1,30 +1,33 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertOwnConversationMessage } from './conversation-message-guard';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { MessagesSendService } from './messages-send.service';
 import { filterParticipantsToTenant } from './participant-tenant-filter';
-import { existingDirectConv } from './conversation-dedup.helper';
 import { CreateMessageDto, ContentType } from './dto/create-message.dto';
 import { MessageResponseDto } from './dto/message-response.dto';
 import {
   CreateConversationDto,
-  ConversationType,
   SendConversationMessageDto,
   EditConversationMessageDto,
+  ConversationType,
 } from './dto/conversation-crud.dto';
 import { beforeMessageCursor } from './message-cursor.helper';
+import {
+  advanceConversationReadWatermark,
+  createConversationWithArbitration,
+} from './conversation-write-concurrency.helper';
+import { ConversationSendPolicyService } from './conversation-send-policy.service';
 
 /** Direct-messaging CRUD for `/conversations/*`. Tenant = caller JWT. */
 @Injectable()
 export class ConversationsCrudService {
-  private readonly logger = new Logger(ConversationsCrudService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly conversations: MessagesConversationsService,
     private readonly sendService: MessagesSendService,
+    private readonly sendPolicy: ConversationSendPolicyService,
   ) {}
 
   async createConversation(
@@ -32,40 +35,37 @@ export class ConversationsCrudService {
     userId: string,
     tenantId: string,
   ): Promise<{ id: string; type: string; title: string | null }> {
-    // IDOR guard: drop participant ids outside the caller's tenant; keep creator.
+    // Resolve the exact requested audience inside the caller tenant.
+    const requestedOthers = [
+      ...new Set(dto.participant_ids.filter((id) => id !== userId)),
+    ];
     const others = await filterParticipantsToTenant(
       this.prisma,
-      dto.participant_ids.filter((id) => id !== userId),
+      requestedOthers,
       tenantId,
     );
-    const memberIds = [...new Set([userId, ...others])];
-    if (dto.type === ConversationType.DIRECT) {
-      const dup = await existingDirectConv(this.prisma, memberIds, tenantId);
-      if (dup) return dup;
+    const type = dto.type ?? ConversationType.DIRECT;
+    if (
+      others.length !== requestedOthers.length ||
+      (type === ConversationType.DIRECT && others.length !== 1)
+    ) {
+      // Do not reveal which identifier disappeared or belongs elsewhere. The
+      // queued intent remains recoverable instead of being acknowledged as a
+      // materially narrowed self-only conversation.
+      throw new ConflictException(
+        'Conversation participants are no longer available',
+      );
     }
-    const conv = await this.prisma.$transaction(async (tx) => {
-      const created = await tx.conversations.create({
-        data: {
-          tenant_id: tenantId,
-          type: dto.type,
-          title: dto.name ?? null,
-          created_by: userId,
-          last_message_at: new Date(),
-        },
-      });
-      await tx.conversation_participants.createMany({
-        data: memberIds.map((id) => ({
-          tenant_id: tenantId,
-          conversation_id: created.id,
-          user_id: id,
-          role: id === userId ? 'admin' : 'member',
-        })),
-        skipDuplicates: true,
-      });
-      return created;
-    });
-    this.logger.log(`Conversation ${conv.id} created by ${userId}`);
-    return { id: conv.id, type: conv.type ?? 'direct', title: conv.title };
+    await this.sendPolicy.assertCanStartConversation(others, userId, tenantId);
+    const memberIds = [...new Set([userId, ...others])];
+    const conv = await createConversationWithArbitration(
+      this.prisma,
+      dto,
+      userId,
+      tenantId,
+      memberIds,
+    );
+    return conv;
   }
 
   listMessages(
@@ -90,8 +90,6 @@ export class ConversationsCrudService {
       userId,
       tenantId,
     );
-    // R69: compound (created_at desc, id desc) cursor so rows sharing the
-    // boundary timestamp aren't dropped between pages (see message-cursor.helper).
     const beforeTs = before
       ? await this.conversations.getMessageTimestamp(
           before,
@@ -110,8 +108,11 @@ export class ConversationsCrudService {
       take: Math.min(limit, 100),
       include: { users: true },
     });
-    // Oldest-first for rendering, matching the portal's chat view expectations.
-    return rows.reverse().map((m) => this.conversations.toMessageResponse(m));
+    return Promise.all(
+      rows
+        .reverse()
+        .map((m) => this.conversations.toMessageResponse(m, tenantId)),
+    );
   }
 
   sendMessage(
@@ -126,7 +127,7 @@ export class ConversationsCrudService {
         ? (dto.message_type as unknown as ContentType)
         : ContentType.TEXT,
       attachmentUrl: dto.attachment_url,
-      clientMessageId: `${senderId}:${Date.now()}`,
+      clientMessageId: dto.clientMessageId,
     };
     return this.sendService.sendMessage(payload, senderId, tenantId);
   }
@@ -142,14 +143,13 @@ export class ConversationsCrudService {
       tenantId,
     );
     const readAt = new Date();
-    await this.prisma.conversation_participants.updateMany({
-      where: {
-        conversation_id: conversationId,
-        user_id: userId,
-        tenant_id: tenantId,
-      },
-      data: { last_read_at: readAt },
-    });
+    await advanceConversationReadWatermark(
+      this.prisma,
+      conversationId,
+      userId,
+      tenantId,
+      readAt,
+    );
     return { success: true, readAt: readAt.toISOString() };
   }
 
@@ -167,7 +167,7 @@ export class ConversationsCrudService {
     );
     const attachments = (msg.attachments as Prisma.JsonObject | null) ?? {};
     const updated = await this.prisma.conversation_messages.update({
-      where: { id: messageId },
+      where: { id: messageId, tenant_id: tenantId },
       data: {
         content: dto.content,
         is_edited: true,
@@ -176,7 +176,7 @@ export class ConversationsCrudService {
       },
       include: { users: true },
     });
-    return this.conversations.toMessageResponse(updated);
+    return this.conversations.toMessageResponse(updated, tenantId);
   }
 
   async deleteMessage(
@@ -191,7 +191,7 @@ export class ConversationsCrudService {
       tenantId,
     );
     await this.prisma.conversation_messages.update({
-      where: { id: messageId },
+      where: { id: messageId, tenant_id: tenantId },
       data: { is_deleted: true, updated_at: new Date() },
     });
     return { success: true };

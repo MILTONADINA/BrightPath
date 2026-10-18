@@ -1,74 +1,93 @@
 import '../../../core/api/api_client.dart';
-import '../../../core/api/self_scope.dart';
+import '../../../core/api/snapshot_materialization_limit.dart';
 import '../../../core/database/daos/attendance_dao.dart';
 import '../../../core/database/daos/students_dao.dart';
+import '../../../core/offline/cache_refresh_contract.dart';
 import '../../../core/offline/offline_error.dart';
+import '../../../core/offline/sync_operation.dart';
 import '../../../shared/utils/uuid_validation.dart';
 import '../screens/attendance_base_version.dart';
 import '../screens/attendance_models.dart';
+import 'attendance_pending_overlay.dart';
 import 'attendance_roster_cache.dart';
+import 'attendance_roster_page.dart';
 import 'attendance_snapshot_cache.dart';
 
 class AttendanceRosterLoad {
   final List<AttendanceStudent> students;
+  final String calendarDay;
   final String? baseUpdatedAt;
   final Map<String, String> studentStatuses;
 
   const AttendanceRosterLoad({
     required this.students,
+    required this.calendarDay,
     required this.baseUpdatedAt,
     this.studentStatuses = const {},
   });
 }
 
 /// Fetch and cache a class roster, falling back only for connectivity failures.
-///
-/// This makes the save bar reachable on a cold offline classroom start; the
-/// former network-only load returned an error before the offline queue UI was
-/// mounted, so the teacher could not capture that day's attendance at all.
 Future<AttendanceRosterLoad> loadAttendanceRoster({
   required ApiClient api,
   required StudentsDao dao,
   required AttendanceDao attendanceDao,
   required String? tenantId,
   required String classId,
+  required String calendarDay,
+  String? userId,
+  Iterable<SyncOperation> Function()? pendingOperations,
+  int maxRows = defaultSnapshotMaterializationMaxRows,
 }) async {
-  final date = DateTime.now().toIso8601String().split('T')[0];
+  final date = calendarDay;
+  final cacheToken = tenantId == null
+      ? null
+      : beginScopedCacheLoad('attendance:$tenantId:$classId:$date');
   try {
     // Roster via GET /students?class_id= (like the grades roster). The old
     // GET /enrollments/class/:id expects a class_sections.id but got a
-    // classes.id — roster always EMPTY. limit=100 (25 truncated classes).
-    final response = await api.get<dynamic>(
-      '/students',
-      queryParameters: {'class_id': classId, 'limit': 100},
+    // classes.id — roster always EMPTY.
+    //
+    // `limit` is the page size. Exhaust it without allowing a hostile or
+    // implausibly large response to exhaust a low-memory classroom device.
+    final rows = await _loadRosterPages(api, classId, maxRows);
+    final snapshot = await fetchAttendanceSnapshot(
+      api,
+      classId,
+      calendarDay: date,
     );
-    final rows = unwrapList(response.data);
-    final snapshot = await fetchAttendanceSnapshot(api, classId);
-    if (tenantId != null) {
-      await cacheAttendanceRoster(dao, tenantId, classId, rows);
-      if (snapshot == null) {
-        await clearAttendanceSnapshot(
-          attendanceDao,
-          tenantId,
-          classId,
-          date,
-        );
-      } else {
-        await cacheAttendanceSnapshot(
-          attendanceDao,
-          tenantId,
-          classId,
-          date,
-          snapshot,
-        );
-      }
+    if (tenantId != null && cacheToken!.isCurrent) {
+      await cacheAttendanceRoster(
+        dao,
+        tenantId,
+        classId,
+        rows,
+        loadToken: cacheToken,
+      );
+      await applyAttendanceSnapshotResponse(
+        dao: attendanceDao,
+        tenantId: tenantId,
+        classId: classId,
+        date: date,
+        requestSucceeded: true,
+        serverSnapshot: snapshot,
+        loadToken: cacheToken,
+      );
     }
     return AttendanceRosterLoad(
       students: parseAttendanceStudents(rows),
+      calendarDay: date,
       // F-023: capture today's record's server updated_at (if any) so an
       // offline edit carries a base version for 409 stale-write detection.
-      baseUpdatedAt: snapshot?.baseUpdatedAt,
-      studentStatuses: snapshot?.studentStatuses ?? const {},
+      baseUpdatedAt: snapshot?.baseUpdatedAt ?? attendanceAbsentCreateFence,
+      studentStatuses: _visibleStudentStatuses(
+        snapshot?.studentStatuses ?? const {},
+        tenantId: tenantId,
+        userId: userId,
+        classId: classId,
+        date: date,
+        pendingOperations: pendingOperations,
+      ),
     );
   } on Object catch (error) {
     if (tenantId != null && isOfflineDioError(error)) {
@@ -88,13 +107,81 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
         }
         return AttendanceRosterLoad(
           students: parseAttendanceStudents(rows),
+          calendarDay: date,
           baseUpdatedAt: snapshot.baseUpdatedAt,
-          studentStatuses: snapshot.studentStatuses,
+          studentStatuses: _visibleStudentStatuses(
+            snapshot.studentStatuses,
+            tenantId: tenantId,
+            userId: userId,
+            classId: classId,
+            date: date,
+            pendingOperations: pendingOperations,
+          ),
         );
       }
     }
     rethrow;
+  } finally {
+    cacheToken?.invalidate();
   }
+}
+
+Map<String, String> _visibleStudentStatuses(
+  Map<String, String> snapshot, {
+  required String? tenantId,
+  required String? userId,
+  required String classId,
+  required String date,
+  required Iterable<SyncOperation> Function()? pendingOperations,
+}) {
+  if (tenantId == null || userId == null || pendingOperations == null) {
+    return snapshot;
+  }
+  return overlayPendingAttendanceStatuses(
+    studentStatuses: snapshot,
+    operations: pendingOperations(),
+    tenantId: tenantId,
+    userId: userId,
+    classId: classId,
+    date: date,
+  );
+}
+
+const _rosterPageSize = 100;
+
+/// Drains every page of the class roster.
+///
+/// Termination is the server's `meta.hasMore`, with an empty page as a second
+/// stop so a stale or malformed meta value cannot spin forever — the same
+/// belt-and-braces pair the portal's students loader uses.
+Future<List<Map<String, dynamic>>> _loadRosterPages(
+  ApiClient api,
+  String classId,
+  int maxRows,
+) async {
+  final rows = <Map<String, dynamic>>[];
+  var page = 1;
+  while (true) {
+    final response = await api.get<dynamic>(
+      '/students',
+      queryParameters: {
+        'class_id': classId,
+        'page': page,
+        'limit': _rosterPageSize,
+      },
+    );
+    final decoded = decodeAttendanceRosterPage(response.data);
+    assertSnapshotMaterializationWithinLimit(
+      snapshotName: 'Attendance roster',
+      currentRows: rows.length,
+      incomingRows: decoded.rows.length,
+      maxRows: maxRows,
+    );
+    rows.addAll(decoded.rows);
+    if (decoded.rows.isEmpty || !decoded.hasMore) break;
+    page++;
+  }
+  return rows;
 }
 
 List<AttendanceStudent> parseAttendanceStudents(

@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { createHash } from 'crypto';
 
 /**
  * GDPR right-to-be-forgotten: anonymize the `students` ROW itself.
@@ -44,35 +45,46 @@ export async function anonymizeStudentRecords(
   // No student rows for this subject (e.g. a staff profile) — nothing to write.
   if (studentIds.length === 0) return 0;
 
-  const result = await tx.students.updateMany({
-    // tenant_id is mandatory: the backend Prisma client is service_role and
-    // BYPASSES RLS, so this WHERE is the only tenant isolation on this path.
-    where: { id: { in: studentIds }, tenant_id: tenantId },
-    data: {
-      // NOT NULL columns -> overwritten (VarChar(100): `ERASED_` + 12-char hash
-      // is 19 chars, well inside the limit).
-      first_name: 'ERASED',
-      last_name: `ERASED_${anonymizedHash}`,
-      date_of_birth: ERASED_DATE_OF_BIRTH,
-      // Nullable child PII -> removed outright.
-      middle_name: null,
-      preferred_name: null,
-      national_id: null,
-      photo_url: null,
-      special_needs: null,
-      notes: null,
-      withdrawal_reason: null,
-      // Nullable guardian PII -> removed outright.
-      guardian_name: null,
-      guardian_email: null,
-      guardian_phone: null,
-      guardian_relationship: null,
-      // 'withdrawn' — see chk_students_status above. NOT 'erased'.
-      current_status: 'withdrawn',
-      deleted_at: now,
-      updated_at: now,
-    },
-  });
+  let count = 0;
+  for (const studentId of studentIds) {
+    const erasedAdmission = `ERASED_${createHash('sha256')
+      .update(`${tenantId}:${studentId}:${anonymizedHash}`)
+      .digest('hex')
+      .slice(0, 32)}`;
+    const result = await tx.students.updateMany({
+      // tenant_id is mandatory: backend Prisma uses service_role and bypasses RLS.
+      where: { id: studentId, tenant_id: tenantId },
+      data: {
+        admission_number: erasedAdmission,
+        // NOT NULL columns -> overwritten (VarChar(100): `ERASED_` + 12-char
+        // hash is 19 chars, well inside the limit).
+        first_name: 'ERASED',
+        last_name: `ERASED_${anonymizedHash}`,
+        date_of_birth: ERASED_DATE_OF_BIRTH,
+        gender: 'unspecified',
+        // Nullable child PII -> removed outright.
+        profile_id: null,
+        nationality: null,
+        middle_name: null,
+        preferred_name: null,
+        national_id: null,
+        photo_url: null,
+        special_needs: null,
+        notes: null,
+        withdrawal_reason: null,
+        // Nullable guardian PII -> removed outright.
+        guardian_name: null,
+        guardian_email: null,
+        guardian_phone: null,
+        guardian_relationship: null,
+        // 'withdrawn' — see chk_students_status above. NOT 'erased'.
+        current_status: 'withdrawn',
+        deleted_at: now,
+        updated_at: now,
+      },
+    });
+    count += result.count;
+  }
 
-  return result.count;
+  return count;
 }

@@ -31,7 +31,7 @@ const Library = () => {
             </TabsTrigger>
             <TabsTrigger value="books">
               <MenuBookIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              Books & Inventory
+              Books &amp; Inventory
             </TabsTrigger>
             <TabsTrigger value="issues">Book Issues</TabsTrigger>
             <TabsTrigger value="overdue">Overdue Books</TabsTrigger>

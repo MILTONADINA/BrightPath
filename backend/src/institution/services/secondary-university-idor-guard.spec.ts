@@ -67,8 +67,25 @@ describe('secondary-university-idor-guard', () => {
       ).toHaveBeenCalledWith({
         where: { user_id: userId, tenant_id: tenantId },
         select: { role: true },
-        take: 100,
+        distinct: ['role'],
       });
+    });
+
+    it('INV-TRUTH-004: includes a staff role beyond 100 school bindings', async () => {
+      (
+        mockPrisma as unknown as { user_roles: { findMany: jest.Mock } }
+      ).user_roles.findMany.mockImplementation((args) =>
+        Promise.resolve(
+          args.distinct
+            ? [{ role: 'student' }, { role: 'admin' }]
+            : Array.from({ length: 100 }, () => ({ role: 'student' })),
+        ),
+      );
+
+      const roles = await resolveRestrictedRoles(mockPrisma, userId, tenantId);
+
+      expect(isParentOrStudentOnly(roles)).toBe(false);
+      expect(roles).toContain('admin');
     });
   });
 

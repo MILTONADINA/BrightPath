@@ -88,13 +88,21 @@ export class AuditService {
       data: {
         tenant_id: params.tenantId,
         user_id: params.userId,
-        action: params.action,
-        resource_type: params.resourceType ?? 'unknown',
-        resource_id: params.resourceId,
-        changes: (params.changes ?? {}) as Prisma.InputJsonValue,
+        // A client may report telemetry, but it cannot attest that an
+        // authoritative domain mutation succeeded. Preserve the claim inside
+        // changes and keep it out of the successful resource audit stream.
+        action: 'client.reported',
+        resource_type: 'client_telemetry',
+        resource_id: undefined,
+        changes: {
+          claimed_action: params.action,
+          claimed_resource_type: params.resourceType ?? null,
+          claimed_resource_id: params.resourceId ?? null,
+          metadata: params.changes ?? {},
+        } as Prisma.InputJsonValue,
         ip_address: params.ipAddress,
         user_agent: params.userAgent,
-        status: 'success',
+        status: 'client_reported',
       },
     });
   }

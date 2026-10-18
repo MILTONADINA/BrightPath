@@ -6,14 +6,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchLibraryStatistics } from "@/lib/api/library";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function LibraryStatisticsTab() {
   const { profile } = useAuth();
 
-  const { data: stats, isLoading } = useQuery({
-    queryKey: ["library-stats", profile?.school_id],
+  const { data: stats, isLoading, error, refetch } = useQuery({
+    queryKey: ["library-stats", profile?.tenant_id],
     queryFn: () => fetchLibraryStatistics(),
-    enabled: !!profile?.school_id
+    enabled: !!profile?.tenant_id
   });
 
   if (isLoading) {
@@ -21,6 +22,25 @@ export function LibraryStatisticsTab() {
       <Box sx={{ textAlign: 'center', py: 6 }}>
         <Box component="p" sx={{ color: 'text.secondary' }}>Loading statistics...</Box>
       </Box>
+    );
+  }
+
+  if (!profile?.tenant_id) {
+    return (
+      <ErrorState
+        title="School context unavailable"
+        message="Select or restore a school context before reading library statistics."
+      />
+    );
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Failed to load library statistics"
+        retry={() => void refetch()}
+      />
     );
   }
 
@@ -34,12 +54,12 @@ export function LibraryStatisticsTab() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <div>
+      <Box>
         <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Library Statistics</Box>
         <Box component="p" sx={{ color: 'text.secondary' }}>
           Overview of library usage and performance metrics
         </Box>
-      </div>
+      </Box>
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>
         <Card>
@@ -52,7 +72,7 @@ export function LibraryStatisticsTab() {
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.totalBooks}</Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-              In collection
+              Physical copies in collection
             </Box>
           </CardContent>
         </Card>
@@ -142,8 +162,8 @@ export function LibraryStatisticsTab() {
               <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Utilization Rate</Box>
               <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {stats.totalBooks > 0
-                  ? `${((stats.issuedBooks / stats.totalBooks) * 100).toFixed(1)}%`
-                  : '0%'}
+                  ? `${Math.min(100, (stats.issuedBooks / stats.totalBooks) * 100).toFixed(1)}%`
+                  : '—'}
               </Box>
             </Box>
           </CardContent>

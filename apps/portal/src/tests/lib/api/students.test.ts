@@ -41,6 +41,11 @@ import {
   fetchChildrenForParent,
   fetchStudentActivities,
 } from '@/lib/api/students';
+import {
+  summaryPayment,
+  summaryStudentId,
+  validStudentFinancialSummary,
+} from '@/tests/fixtures/student-financial-summary';
 
 describe('api/students', () => {
   beforeEach(() => {
@@ -101,7 +106,7 @@ describe('api/students', () => {
       },
     });
     expect(result.students).toHaveLength(101);
-    expect(result.students.at(-1)?.id).toBe('s101');
+    expect(result.students.slice(-1)[0]?.id).toBe('s101');
     expect(result.total).toBe(101);
   });
 
@@ -123,7 +128,6 @@ describe('api/students', () => {
   it('createStudent calls POST /students', async () => {
     mockPost.mockResolvedValue({ data: { id: 's1', first_name: 'Carol' } });
     const result = await createStudent({
-      organization_id: 'org1',
       first_name: 'Carol',
       last_name: 'Smith',
       date_of_birth: '2010-01-01',
@@ -164,11 +168,24 @@ describe('api/students', () => {
 
   // ---- Export / Lists ----
 
-  it('fetchStudentsForExport calls GET /export/students/json with tenantId param', async () => {
+  // INV-TENANCY-003: the old assertion pinned a SCHOOL uuid being transmitted
+  // under the name `tenantId` to an endpoint that binds no query parameter,
+  // i.e. a tenant-wide dump behind a school label. The export is now honestly
+  // unscoped, and a school-scoped request is refused rather than answered with
+  // the other school's rows.
+  it('fetchStudentsForExport calls GET /export/students/json unscoped', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 's1', full_name: 'Alice' }] });
-    const result = await fetchStudentsForExport('sc1');
-    expect(mockGet).toHaveBeenCalledWith('/export/students/json', { params: { tenantId: 'sc1' } });
+    const result = await fetchStudentsForExport();
+    expect(mockGet).toHaveBeenCalledWith('/export/students/json');
     expect(result[0].full_name).toBe('Alice');
+  });
+
+  it('fetchStudentsForExport refuses a school-scoped export', async () => {
+    mockGet.mockClear();
+    await expect(fetchStudentsForExport('sc1')).rejects.toThrow(
+      /cannot be scoped to a single school/,
+    );
+    expect(mockGet).not.toHaveBeenCalled();
   });
 
   it('fetchStudentsBasicList derives the list from GET /students', async () => {
@@ -201,7 +218,9 @@ describe('api/students', () => {
   it('fetchStudentFees calls GET /finance/students/:id/fees', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'f1', amount: 5000 }] });
     const result = await fetchStudentFees('s1');
-    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/fees');
+    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/fees', {
+      params: { limit: 100 },
+    });
     expect(result[0].amount).toBe(5000);
   });
 
@@ -209,13 +228,28 @@ describe('api/students', () => {
     // R63: GET /finance/students/:id/payments does not exist; the list is read
     // from the student/parent-accessible summary route which returns { payments }.
     mockGet.mockResolvedValue({
-      data: { payments: [{ id: 'pay1', amount: 2000, payment_reference: 'R1' }] },
+      data: validStudentFinancialSummary(summaryStudentId, {
+        payments: [summaryPayment(summaryStudentId, { payment_reference: 'R1' })],
+      }),
     });
-    const result = await fetchStudentPayments('s1');
-    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/summary');
-    expect(result[0].amount).toBe(2000);
+    const result = await fetchStudentPayments(summaryStudentId);
+    expect(mockGet).toHaveBeenCalledWith(
+      `/finance/students/${summaryStudentId}/summary`,
+    );
+    expect(result[0].amount).toBe('50.00');
     // payment_reference is coalesced into reference_number at the boundary
     expect(result[0].reference_number).toBe('R1');
+  });
+
+  it('fetchStudentPayments rejects numeric money in a successful summary', async () => {
+    mockGet.mockResolvedValue({
+      data: validStudentFinancialSummary(summaryStudentId, {
+        payments: [summaryPayment(summaryStudentId, { amount: 50 })],
+      }),
+    });
+    await expect(fetchStudentPayments(summaryStudentId)).rejects.toThrow(
+      'Student financial summary is incomplete or inconsistent',
+    );
   });
 
   it('fetchStudentAttendance calls GET /attendance/student/:id/records with date params', async () => {
@@ -230,15 +264,17 @@ describe('api/students', () => {
   it('fetchStudentInvoices calls GET /finance/students/:id/invoices', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'inv1', invoice_number: 'INV-001', total_amount: 10000, paid_amount: 0, status: 'unpaid', due_date: '2026-02-01', created_at: '2026-01-01' }] });
     const result = await fetchStudentInvoices('s1');
-    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices');
+    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices', {
+      params: { limit: 100 },
+    });
     expect(result[0].invoice_number).toBe('INV-001');
   });
 
-  it('fetchStudentMessages calls GET /communication/messages and partitions client-side', async () => {
+  it('fetchStudentMessages requests the authoritative inbox page', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'msg1', subject: 'Hello', body: 'Test', created_at: '2026-01-01', sender: { id: 'other' } }] });
     const result = await fetchStudentMessages('p1');
     expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
-      params: { limit: 50 },
+      params: { folder: 'inbox', page: 1, limit: 50 },
     });
     expect(result[0].subject).toBe('Hello');
   });

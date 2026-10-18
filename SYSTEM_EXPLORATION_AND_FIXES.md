@@ -1,5 +1,11 @@
 # BrightPath - System Exploration & Fixes Log
 
+> **Historical evidence only — not implementation authority.** The direct
+> client RPC/Storage/Auth “exceptions” recorded in this February 2026 snapshot
+> are superseded by `INV-CONTRACT-012`, ADR-003, ADR-005, and the backend-issued
+> one-purpose file-capability contract. Do not restore or copy them. The current
+> portal direct Auth/session path is a release blocker, not an exception.
+
 **Started:** 2026-02-16
 **Status:** All blockers resolved. All quality gates pass. Session 4 (2026-02-25): +4 fixes (64 total).
 

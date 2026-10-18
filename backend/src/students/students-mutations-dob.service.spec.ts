@@ -14,8 +14,15 @@ import { CreateStudentDto } from './dto/create-student.dto';
  */
 describe('StudentsMutationsService future date_of_birth guard', () => {
   const prisma = {
-    profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
+    profiles: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ tenant_id: 't1', organization_id: 'org1' }),
+    },
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'org1' }) },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     $transaction: jest.fn(() => {
       throw new Error('$transaction must not be reached for a future DOB');
     }),
@@ -51,5 +58,26 @@ describe('StudentsMutationsService future date_of_birth guard', () => {
       code: ErrorCode.VALIDATION_FIELD_INVALID,
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('uses the tenant calendar day near UTC midnight', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-08-24T21:30:00.000Z'));
+    const dto = {
+      first_name: 'A',
+      last_name: 'B',
+      admission_number: 'ADM-1',
+      gender: 'male',
+      date_of_birth: '2026-08-26',
+      enrollment_date: '2026-08-25',
+    } as unknown as CreateStudentDto;
+
+    await expect(service.create(dto, 'user1')).rejects.toMatchObject({
+      code: ErrorCode.VALIDATION_FIELD_INVALID,
+    });
+    expect(prisma.tenants.findUnique).toHaveBeenCalledWith({
+      where: { id: 't1' },
+      select: { timezone: true },
+    });
+    jest.useRealTimers();
   });
 });

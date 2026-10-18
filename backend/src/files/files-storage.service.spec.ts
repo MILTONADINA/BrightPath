@@ -91,7 +91,7 @@ describe('FilesStorageService — delete is recoverable, not destructive', () =>
     await service.deleteFile('file-1', TENANT, 'user-1');
 
     expect(update).toHaveBeenCalledWith({
-      where: { id: 'file-1' },
+      where: { id: 'file-1', tenant_id: TENANT },
       data: { deleted_at: expect.any(Date) },
     });
     // The row itself is never destroyed.

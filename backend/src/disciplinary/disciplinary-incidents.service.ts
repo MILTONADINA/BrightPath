@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { findIncidentPage } from './disciplinary-page.helper';
 
 @Injectable()
 export class DisciplinaryIncidentsService {
@@ -51,6 +52,8 @@ export class DisciplinaryIncidentsService {
       incidentType?: string;
       fromDate?: Date;
       toDate?: Date;
+      page?: number;
+      limit?: number;
     },
   ) {
     const where: Prisma.behavior_incidentsWhereInput = {
@@ -68,22 +71,7 @@ export class DisciplinaryIncidentsService {
       if (filters?.toDate) where.incident_date.lte = filters.toDate;
     }
 
-    return this.prisma.behavior_incidents.findMany({
-      where,
-      include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-        discipline_actions: true,
-      },
-      orderBy: { incident_date: 'desc' },
-      take: 100,
-    });
+    return findIncidentPage(this.prisma, where, filters?.page, filters?.limit);
   }
 
   async findIncidentById(id: string, tenantId: string) {

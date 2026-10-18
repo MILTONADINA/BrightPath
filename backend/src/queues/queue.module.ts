@@ -7,6 +7,8 @@ import { JobReaperService } from './job-reaper.service';
 import { JobQueueController } from './job-queue.controller';
 import { QueueStatusController } from './queue-status.controller';
 import { QueueStatusService } from './queue-status.service';
+import { JobResultController } from './job-result.controller';
+import { JobResultService } from './job-result.service';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { EmailProcessor } from './processors/email.processor';
 import { ReportProcessor } from './processors/report.processor';
@@ -16,6 +18,9 @@ import { EmailModule } from '../communication/email/email.module';
 import { SmsModule } from '../communication/sms/sms.module';
 import { ReportCardsModule } from '../academic/report-cards/report-cards.module';
 import { PrismaModule } from '../prisma/prisma.module';
+import { ProvisioningCleanupService } from './provisioning-cleanup.service';
+import { ProvisioningAttemptReconciliationService } from './provisioning-attempt-reconciliation.service';
+import { ImportModule } from '../import/import.module';
 
 /**
  * Queue Module — durable Postgres-backed job queue (no Redis/BullMQ).
@@ -33,19 +38,23 @@ import { PrismaModule } from '../prisma/prisma.module';
     EmailModule,
     SmsModule,
     forwardRef(() => ReportCardsModule),
+    ImportModule,
   ],
-  controllers: [JobQueueController, QueueStatusController],
+  controllers: [JobQueueController, QueueStatusController, JobResultController],
   providers: [
     PgQueueService,
     QueueService,
     JobDrainService,
     JobReaperService,
     QueueStatusService,
+    JobResultService,
     CronSecretGuard,
     EmailProcessor,
     ReportProcessor,
     SmsProcessor,
     ImportProcessor,
+    ProvisioningCleanupService,
+    ProvisioningAttemptReconciliationService,
   ],
   exports: [QueueService, PgQueueService, JobDrainService],
 })

@@ -26,8 +26,16 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  dispatchVerifyAsHOD,
+  dispatchVerifyAsExamOfficer,
+  dispatchReleaseGrades,
+  dispatchRejectAssessment,
+  dispatchImportGrades,
+  dispatchAssessmentDetail,
+} from './grades-verification-dispatch.helper';
+import { GRADES_ASSESSMENT_READ_ROLES } from './grades-assessment-route-caller.helper';
 
-/** Grades Verification Controller (split from GradesWorkflowController). */
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
 @Controller('grades')
@@ -39,7 +47,12 @@ export class GradesVerificationController {
   ) {}
 
   @Post('assessments/:id/verify-hod')
-  @Roles(UserRole.HOD, UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.HOD,
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.DEPUTY_PRINCIPAL,
+  )
   @ApiOperation({ summary: "HOD verifies/approves an assessment's grades" })
   @ApiParam({ name: 'id', description: 'Assessment ID', format: 'uuid' })
   verifyAsHOD(
@@ -47,14 +60,7 @@ export class GradesVerificationController {
     @Body() body: ApproveGradeDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.gradesService.verifyAssessmentAsHOD(
-      id,
-      body.approved,
-      body.notes || '',
-      req.user.sub,
-      req.user.tenant_id || '',
-      req.userRoles, // R75: dept-binds a plain HOD
-    );
+    return dispatchVerifyAsHOD(this.gradesService, id, body, req);
   }
 
   @Post('assessments/:id/verify-exam-officer')
@@ -66,13 +72,7 @@ export class GradesVerificationController {
     @Body() body: ApproveGradeDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.gradesService.verifyAssessmentAsExamOfficer(
-      id,
-      body.approved,
-      body.notes || '',
-      req.user.sub,
-      req.user.tenant_id || '',
-    );
+    return dispatchVerifyAsExamOfficer(this.gradesService, id, body, req);
   }
 
   @Post('assessments/:id/release')
@@ -83,7 +83,7 @@ export class GradesVerificationController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.gradesService.releaseGrades(id, req.user.tenant_id || '');
+    return dispatchReleaseGrades(this.gradesService, id, req);
   }
 
   @Post('assessments/:id/reject')
@@ -95,13 +95,7 @@ export class GradesVerificationController {
     @Body() body: VoidAssessmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.gradesService.rejectAssessment(
-      id,
-      body.reason,
-      req.user.tenant_id || '',
-      req.user.sub,
-      req.userRoles, // R75: dept-binds a plain HOD
-    );
+    return dispatchRejectAssessment(this.gradesService, id, body, req);
   }
 
   @Post('assessments/:id/import')
@@ -114,24 +108,11 @@ export class GradesVerificationController {
     @Body() body: BulkGradeEntryDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.gradesService.importGrades(
-      id,
-      body.grades,
-      req.user.tenant_id || '',
-      req.user.sub,
-      req.userRoles,
-    );
+    return dispatchImportGrades(this.gradesService, id, body, req);
   }
 
   @Get('assessments/:id/detail')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.HOD,
-    UserRole.EXAM_OFFICER,
-  )
+  @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({
     summary: 'Get detailed assessment info with grade statistics',
   })
@@ -140,9 +121,6 @@ export class GradesVerificationController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.assessmentDetail.getAssessmentDetailWithStats(
-      id,
-      req.user.tenant_id || '',
-    );
+    return dispatchAssessmentDetail(this.assessmentDetail, id, req);
   }
 }

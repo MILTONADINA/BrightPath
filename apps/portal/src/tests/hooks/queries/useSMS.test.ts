@@ -123,9 +123,9 @@ describe('useSMS hooks', () => {
       await act(async () => {
         result.current.mutate({
           message: 'Hello',
-          recipient_type: 'individual',
-          phone_numbers: ['+254700000000'],
-        } as Parameters<typeof result.current.mutate>[0]);
+          recipient_type: 'custom',
+          phone_number: '+254700000000',
+        });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(smsApi.sendSMS).toHaveBeenCalled();
@@ -137,9 +137,9 @@ describe('useSMS hooks', () => {
       const { result } = renderHook(() => useSendBulkSMS(), { wrapper });
       await act(async () => {
         result.current.mutate([
-          { message: 'Hello', recipient_type: 'individual', phone_numbers: ['+254700000000'] },
-          { message: 'Hi', recipient_type: 'individual', phone_numbers: ['+254711111111'] },
-        ] as Parameters<typeof result.current.mutate>[0]);
+          { message: 'Hello', recipient_type: 'custom', phone_number: '+254700000000' },
+          { message: 'Hi', recipient_type: 'custom', phone_number: '+254711111111' },
+        ]);
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(smsApi.sendBulkSMS).toHaveBeenCalled();
@@ -151,12 +151,12 @@ describe('useSMS hooks', () => {
       const { result } = renderHook(() => useCreateSMSTemplate(), { wrapper });
       await act(async () => {
         result.current.mutate({
-          template_name: 'Attendance Alert',
-          message_body: 'Your child was absent today.',
+          name: 'Attendance Alert',
+          content: 'Your child was absent today.',
           category: 'attendance',
           tenant_id: 't1',
           is_active: true,
-        } as Parameters<typeof result.current.mutate>[0]);
+        });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(smsApi.createSMSTemplate).toHaveBeenCalled();
@@ -167,10 +167,10 @@ describe('useSMS hooks', () => {
     it('updates an SMS template', async () => {
       const { result } = renderHook(() => useUpdateSMSTemplate(), { wrapper });
       await act(async () => {
-        result.current.mutate({ id: 'tpl1', data: { template_name: 'Attendance Updated' } });
+        result.current.mutate({ id: 'tpl1', data: { name: 'Attendance Updated' } });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(smsApi.updateSMSTemplate).toHaveBeenCalledWith('tpl1', { template_name: 'Attendance Updated' });
+      expect(smsApi.updateSMSTemplate).toHaveBeenCalledWith('tpl1', { name: 'Attendance Updated' });
     });
   });
 

@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  importOrganizationRecordWhere,
+  requireImportOrganizationScope,
+} from './import-organization-scope.helper';
 
 export interface ExistenceResult {
   exists: boolean;
@@ -31,7 +36,9 @@ export class ImportIdempotencyService {
     userId: string,
     email?: string,
     employeeNumber?: string,
+    scopeValue?: ActorOrganizationScope,
   ): Promise<ExistenceResult> {
+    const scope = requireImportOrganizationScope(scopeValue);
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { exists: false };
 
@@ -39,6 +46,7 @@ export class ImportIdempotencyService {
       const staff = await this.prisma.staff.findFirst({
         where: {
           tenant_id: tenantId,
+          ...importOrganizationRecordWhere(scope),
           staff_number: employeeNumber,
           deleted_at: null,
         },
@@ -49,7 +57,11 @@ export class ImportIdempotencyService {
 
     if (email) {
       const profile = await this.prisma.profiles.findFirst({
-        where: { tenant_id: tenantId, email },
+        where: {
+          tenant_id: tenantId,
+          ...importOrganizationRecordWhere(scope),
+          email,
+        },
         select: { id: true },
       });
       if (profile) return { exists: true, id: profile.id };
@@ -62,13 +74,16 @@ export class ImportIdempotencyService {
   async checkStudent(
     userId: string,
     admissionNumber?: string,
+    scopeValue?: ActorOrganizationScope,
   ): Promise<ExistenceResult> {
+    const scope = requireImportOrganizationScope(scopeValue);
     const tenantId = await this.tenant(userId);
     if (!tenantId || !admissionNumber) return { exists: false };
 
     const student = await this.prisma.students.findFirst({
       where: {
         tenant_id: tenantId,
+        ...importOrganizationRecordWhere(scope),
         admission_number: admissionNumber,
         deleted_at: null,
       },

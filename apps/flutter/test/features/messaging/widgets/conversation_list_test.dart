@@ -36,45 +36,56 @@ void main() {
   }
 
   testWidgets('ConversationList renders', (tester) async {
-    await tester.pumpWidget(buildWidget(
-      conversationsAsync: const AsyncValue.data([]),
-    ),);
+    await tester.pumpWidget(
+      buildWidget(
+        conversationsAsync: const AsyncValue.data([]),
+      ),
+    );
     expect(find.byType(ConversationList), findsOneWidget);
   });
 
   testWidgets('shows loading spinner while loading', (tester) async {
-    await tester.pumpWidget(buildWidget(
-      conversationsAsync: const AsyncValue.loading(),
-    ),);
+    await tester.pumpWidget(
+      buildWidget(
+        conversationsAsync: const AsyncValue.loading(),
+      ),
+    );
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
   testWidgets('shows error state when loading fails', (tester) async {
-    await tester.pumpWidget(buildWidget(
-      conversationsAsync:
-          const AsyncValue.error('Connection timeout', StackTrace.empty),
-    ),);
+    await tester.pumpWidget(
+      buildWidget(
+        conversationsAsync:
+            const AsyncValue.error('Connection timeout', StackTrace.empty),
+      ),
+    );
     expect(find.text('Failed to load conversations'), findsOneWidget);
+    expect(find.text('Check your connection and try again.'), findsOneWidget);
+    expect(find.textContaining('Connection timeout'), findsNothing);
     expect(find.text('Retry'), findsOneWidget);
   });
 
   testWidgets('shows empty state when no conversations', (tester) async {
-    await tester.pumpWidget(buildWidget(
-      conversationsAsync: const AsyncValue.data([]),
-    ),);
+    await tester.pumpWidget(
+      buildWidget(
+        conversationsAsync: const AsyncValue.data([]),
+      ),
+    );
     expect(find.text('No conversations yet'), findsOneWidget);
   });
 
-  testWidgets('shows conversation tiles for each conversation',
-      (tester) async {
+  testWidgets('shows conversation tiles for each conversation', (tester) async {
     final convs = [
       makeConv('c1', title: 'Group A'),
       makeConv('c2', title: 'Group B'),
       makeConv('c3', title: 'Group C'),
     ];
-    await tester.pumpWidget(buildWidget(
-      conversationsAsync: AsyncValue.data(convs),
-    ),);
+    await tester.pumpWidget(
+      buildWidget(
+        conversationsAsync: AsyncValue.data(convs),
+      ),
+    );
     expect(find.text('Group A'), findsOneWidget);
     expect(find.text('Group B'), findsOneWidget);
     expect(find.text('Group C'), findsOneWidget);
@@ -84,10 +95,12 @@ void main() {
       (tester) async {
     final convs = [makeConv('conv-42', title: 'Staff Room')];
     String? tappedId;
-    await tester.pumpWidget(buildWidget(
-      conversationsAsync: AsyncValue.data(convs),
-      onTap: (id) => tappedId = id,
-    ),);
+    await tester.pumpWidget(
+      buildWidget(
+        conversationsAsync: AsyncValue.data(convs),
+        onTap: (id) => tappedId = id,
+      ),
+    );
     await tester.tap(find.text('Staff Room'));
     await tester.pump();
     expect(tappedId, 'conv-42');
@@ -95,16 +108,20 @@ void main() {
 
   testWidgets('shows RefreshIndicator wrapping list', (tester) async {
     final convs = [makeConv('c1', title: 'Chat')];
-    await tester.pumpWidget(buildWidget(
-      conversationsAsync: AsyncValue.data(convs),
-    ),);
+    await tester.pumpWidget(
+      buildWidget(
+        conversationsAsync: AsyncValue.data(convs),
+      ),
+    );
     expect(find.byType(RefreshIndicator), findsOneWidget);
   });
 
   testWidgets('compose button hint is visible in empty state', (tester) async {
-    await tester.pumpWidget(buildWidget(
-      conversationsAsync: const AsyncValue.data([]),
-    ),);
+    await tester.pumpWidget(
+      buildWidget(
+        conversationsAsync: const AsyncValue.data([]),
+      ),
+    );
     expect(
       find.textContaining('compose button'),
       findsOneWidget,

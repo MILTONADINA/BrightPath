@@ -1,18 +1,15 @@
-import { test, expect } from '@playwright/test';
+import { authRequirements, test, expect } from './auth.fixture';
+import { expectAuthenticatedView } from './authenticated-view';
 
 /**
  * Session Expiry E2E Tests
  *
- * Verifies that without valid Supabase auth, the app redirects users away
- * from protected routes. The app redirects to `/` (landing page) or `/auth`
- * depending on the route guard configuration.
- *
- * Note: Mock localStorage tokens do not authenticate with Supabase, so
- * clearing storage and navigating to a protected route always redirects.
+ * Verifies unauthenticated redirects and actual session invalidation. It never
+ * fabricates a Supabase storage key: authenticated coverage uses the production
+ * sign-in form and is explicitly NOT VERIFIED when credentials are unavailable.
  */
 test.describe('Session Expiry & Token Invalidation', () => {
   test('clearing all storage and navigating to /admin/dashboard redirects away', async ({ page }) => {
-    // Start fresh and clear everything
     await page.goto('/');
     await page.evaluate(() => {
       localStorage.clear();
@@ -20,95 +17,11 @@ test.describe('Session Expiry & Token Invalidation', () => {
     });
     await page.context().clearCookies();
 
-    // Navigate to a protected route
-    await page.goto('/admin/dashboard');
-    await page.waitForTimeout(3000);
-
-    const finalUrl = page.url();
-    // Should NOT remain on /admin/dashboard — should be at / or /auth
-    expect(
-      finalUrl,
-      `Expected redirect away from /admin/dashboard after clearing tokens, but ended up at: ${finalUrl}`,
-    ).not.toContain('/admin/dashboard');
-  });
-
-  test('invalid token in localStorage does not grant access to protected route', async ({ page }) => {
-    // Set an obviously invalid/expired token
-    await page.goto('/');
-    await page.evaluate(() => {
-      localStorage.setItem(
-        'sb-auth-token',
-        JSON.stringify({
-          access_token: 'totally-invalid-garbage-token',
-          refresh_token: 'invalid-refresh',
-          expires_at: Date.now() - 3600000, // 1 hour in the past
-          user: { id: 'expired-user', email: 'expired@example.com', role: 'admin' },
-        }),
-      );
-    });
-
-    // Navigate to a protected route
-    await page.goto('/admin/dashboard');
-    await page.waitForTimeout(3000);
-
-    const finalUrl = page.url();
-
-    // Should be redirected away — either to / or /auth
-    const isRedirectedAway = !finalUrl.includes('/admin/dashboard');
-    const isAtLandingOrAuth =
-      finalUrl.endsWith('/')
-      || finalUrl.endsWith(':8080/')
-      || finalUrl.includes('/auth');
-    const loginFormVisible = await page
-      .locator('input[type="email"], input[name="email"]')
-      .first()
-      .isVisible({ timeout: 3000 })
-      .catch(() => false);
-
-    expect(
-      isRedirectedAway || isAtLandingOrAuth || loginFormVisible,
-      `Invalid token did not trigger redirect (URL: ${finalUrl}).`,
-    ).toBe(true);
-  });
-
-  test('empty access_token does not grant access to protected route', async ({ page }) => {
-    await page.goto('/');
-    await page.evaluate(() => {
-      localStorage.setItem(
-        'sb-auth-token',
-        JSON.stringify({
-          access_token: '',
-          refresh_token: 'mock-refresh',
-          expires_at: Date.now() + 3600000,
-          user: { id: 'partial-user', email: 'partial@example.com', role: 'admin' },
-        }),
-      );
-    });
-
-    await page.goto('/finance/dashboard');
-    await page.waitForTimeout(3000);
-
-    const finalUrl = page.url();
-
-    const isRedirectedAway = !finalUrl.includes('/finance/dashboard');
-    const isAtLandingOrAuth =
-      finalUrl.endsWith('/')
-      || finalUrl.endsWith(':8080/')
-      || finalUrl.includes('/auth');
-    const loginFormVisible = await page
-      .locator('input[type="email"], input[name="email"]')
-      .first()
-      .isVisible({ timeout: 3000 })
-      .catch(() => false);
-
-    expect(
-      isRedirectedAway || isAtLandingOrAuth || loginFormVisible,
-      `Empty access_token did not trigger redirect (URL: ${finalUrl}).`,
-    ).toBe(true);
+    await page.goto('/admin/dashboard', { waitUntil: 'domcontentloaded' });
+    await expect.poll(() => new URL(page.url()).pathname).not.toBe('/admin/dashboard');
   });
 
   test('without auth, /finance/dashboard is not accessible', async ({ page }) => {
-    // Clear everything
     await page.goto('/');
     await page.evaluate(() => {
       localStorage.clear();
@@ -116,14 +29,26 @@ test.describe('Session Expiry & Token Invalidation', () => {
     });
     await page.context().clearCookies();
 
-    await page.goto('/finance/dashboard');
-    await page.waitForTimeout(3000);
+    await page.goto('/finance/dashboard', { waitUntil: 'domcontentloaded' });
+    await expect.poll(() => new URL(page.url()).pathname).not.toBe('/finance/dashboard');
+  });
 
-    const finalUrl = page.url();
-    // Should not remain on /finance/dashboard
-    expect(
-      finalUrl,
-      `Expected redirect away from /finance/dashboard, got: ${finalUrl}`,
-    ).not.toContain('/finance/dashboard');
+  test.describe('real session invalidation', () => {
+    test.skip(!authRequirements.default.available, authRequirements.default.notVerified);
+
+    test('removing persisted browser state prevents session rehydration', async ({ authedPage }) => {
+      await authedPage.goto('/profile', { waitUntil: 'domcontentloaded' });
+      await expectAuthenticatedView(authedPage, '/profile', /my profile/i);
+
+      await authedPage.evaluate(() => {
+        localStorage.clear();
+        sessionStorage.clear();
+      });
+      await authedPage.context().clearCookies();
+      await authedPage.reload({ waitUntil: 'domcontentloaded' });
+      await authedPage.goto('/profile', { waitUntil: 'domcontentloaded' });
+
+      await expect.poll(() => new URL(authedPage.url()).pathname).not.toBe('/profile');
+    });
   });
 });

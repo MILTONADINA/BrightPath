@@ -60,7 +60,7 @@ describe('Payment Providers - Additional Coverage', () => {
         mockPost.mockRejectedValue(new Error('Network error'));
 
         const result = await provider.initiate({
-          amount: 1000,
+          amount: '1000.00',
           currency: 'KES',
           reference: 'INV-001',
           description: 'Test',
@@ -139,7 +139,7 @@ describe('Payment Providers - Additional Coverage', () => {
         const result = await provider.verifyWebhook(payload, 'sig');
         expect(result).not.toBeNull();
         expect(result!.status).toBe('success');
-        expect(result!.amount).toBe(1000);
+        expect(result!.amount).toBe('1000.00');
         expect(result!.currency).toBe('KES');
       });
 
@@ -166,7 +166,7 @@ describe('Payment Providers - Additional Coverage', () => {
         };
         const result = await provider.verifyWebhook(payload, 'sig');
         expect(result).not.toBeNull();
-        expect(result!.amount).toBe(0);
+        expect(result!.amount).toBe('0.00');
       });
     });
   });
@@ -184,7 +184,7 @@ describe('Payment Providers - Additional Coverage', () => {
         mockPost.mockResolvedValue({ data: { transactionId: 'air-123' } });
 
         const result = await provider.initiate({
-          amount: 3000,
+          amount: '3000.00',
           currency: 'UGX',
           phoneNumber: '256750000000',
           reference: 'INV-003',
@@ -198,7 +198,7 @@ describe('Payment Providers - Additional Coverage', () => {
 
       it('should fail when phone number is missing', async () => {
         const result = await provider.initiate({
-          amount: 3000,
+          amount: '3000.00',
           currency: 'UGX',
           reference: 'INV-003',
           description: 'Test',
@@ -211,7 +211,7 @@ describe('Payment Providers - Additional Coverage', () => {
         mockPost.mockResolvedValue({ data: { error: 'Invalid number' } });
 
         const result = await provider.initiate({
-          amount: 3000,
+          amount: '3000.00',
           currency: 'UGX',
           phoneNumber: '256750000000',
           reference: 'INV-003',
@@ -225,7 +225,7 @@ describe('Payment Providers - Additional Coverage', () => {
         mockPost.mockRejectedValue(new Error('Network error'));
 
         const result = await provider.initiate({
-          amount: 3000,
+          amount: '3000.00',
           currency: 'UGX',
           phoneNumber: '256750000000',
           reference: 'INV-003',
@@ -278,7 +278,7 @@ describe('Payment Providers - Additional Coverage', () => {
         const result = await provider.verifyWebhook(payload, 'sig');
         expect(result).not.toBeNull();
         expect(result!.status).toBe('success');
-        expect(result!.amount).toBe(3000);
+        expect(result!.amount).toBe('3000.00');
       });
 
       it('should map COMPLETED to success', async () => {
@@ -339,7 +339,7 @@ describe('Payment Providers - Additional Coverage', () => {
         mockPost.mockResolvedValue({ data: { error: 'Service unavailable' } });
 
         const result = await provider.initiate({
-          amount: 5000,
+          amount: '5000.00',
           currency: 'UGX',
           phoneNumber: '256700000000',
           reference: 'INV-002',
@@ -352,7 +352,7 @@ describe('Payment Providers - Additional Coverage', () => {
         mockPost.mockRejectedValue(new Error('Connection refused'));
 
         const result = await provider.initiate({
-          amount: 5000,
+          amount: '5000.00',
           currency: 'UGX',
           phoneNumber: '256700000000',
           reference: 'INV-002',
@@ -426,7 +426,7 @@ describe('Payment Providers - Additional Coverage', () => {
         mockPost.mockResolvedValue({ data: { error: 'Card declined' } });
 
         const result = await provider.initiate({
-          amount: 5000,
+          amount: '5000.00',
           currency: 'USD',
           reference: 'INV-004',
           description: 'Test',
@@ -439,7 +439,7 @@ describe('Payment Providers - Additional Coverage', () => {
         mockPost.mockRejectedValue(new Error('Network error'));
 
         const result = await provider.initiate({
-          amount: 5000,
+          amount: '5000.00',
           currency: 'USD',
           reference: 'INV-004',
           description: 'Test',
@@ -520,7 +520,7 @@ describe('Payment Providers - Additional Coverage', () => {
     describe('initiate', () => {
       it('should fail when metadata is undefined', async () => {
         const result = await provider.initiate({
-          amount: 10000,
+          amount: '10000.00',
           currency: 'KES',
           reference: 'INV-005',
           description: 'Test',
@@ -530,7 +530,7 @@ describe('Payment Providers - Additional Coverage', () => {
 
       it('should fail when tenant_id is missing from metadata', async () => {
         const result = await provider.initiate({
-          amount: 10000,
+          amount: '10000.00',
           currency: 'KES',
           reference: 'INV-005',
           description: 'Test',
@@ -543,7 +543,7 @@ describe('Payment Providers - Additional Coverage', () => {
         mockPost.mockRejectedValue(new Error('Server error'));
 
         const result = await provider.initiate({
-          amount: 10000,
+          amount: '10000.00',
           currency: 'KES',
           reference: 'INV-005',
           description: 'Test',
@@ -591,7 +591,7 @@ describe('Payment Providers - Additional Coverage', () => {
           transactionId: 'bt-123',
           reference: 'INV-005',
           status: 'COMPLETED',
-          amount: 10000,
+          amount: '10000.00',
           currency: 'KES',
           timestamp: '2026-01-01T12:00:00Z',
         };
@@ -627,7 +627,7 @@ describe('Payment Providers - Additional Coverage', () => {
       it('should use defaults for missing fields', async () => {
         const payload = { transactionId: 'bt-123', status: 'COMPLETED' };
         const result = await provider.verifyWebhook(payload, 'sig');
-        expect(result!.amount).toBe(0);
+        expect(result!.amount).toBe('0.00');
         expect(result!.currency).toBe('USD');
         expect(result!.reference).toBe('bt-123');
       });
@@ -680,7 +680,7 @@ describe('Payment Providers - Additional Coverage', () => {
         const bank = new BankProvider();
         manager.registerProvider(bank);
 
-        const payload = { transactionId: 'bt-123', status: 'COMPLETED', amount: 1000 };
+        const payload = { transactionId: 'bt-123', status: 'COMPLETED', amount: '1000.00' };
         const result = await manager.verifyWebhook('bank', payload, 'sig');
         expect(result).not.toBeNull();
         expect(result!.status).toBe('success');

@@ -1,3 +1,6 @@
+export type { MobileMoneyPaymentResult } from './mobile-money-types';
+import type { Payment } from './payment-contract-types';
+export type { Payment } from './payment-contract-types';
 /**
  * Financial API — Shared Types
  */
@@ -9,18 +12,19 @@ export interface FeeStructure {
     academic_year_id: string;
     name: string;
     category: 'tuition' | 'boarding' | 'transport' | 'activity' | 'exam' | 'uniform' | 'books' | 'lunch' | 'miscellaneous';
-    amount: number;
+    amount: string;
     billing_frequency: 'one_time' | 'per_term' | 'per_semester' | 'annual' | 'monthly';
     grade_level_id?: string | null;
+    grade_levels?: { id?: string; name?: string } | null;
     is_mandatory: boolean;
     is_active: boolean;
     created_at: string;
     updated_at: string;
 }
 
-// Insert type for creating fee structures
-export type FeeStructureInsert = Omit<FeeStructure, 'id' | 'created_at' | 'updated_at' | 'is_active'> & {
-    is_active?: boolean;
+// Insert type for creating fee structures. INV-MONEY-002: `amount` remains an exact decimal STRING on both read and write paths.
+export type FeeStructureInsert = Omit<FeeStructure, 'id' | 'created_at' | 'updated_at' | 'is_active' | 'amount'> & {
+    is_active?: boolean; amount: string;
 };
 
 export interface Invoice {
@@ -32,11 +36,11 @@ export interface Invoice {
     term_id?: string | null;
     issue_date: string;
     due_date: string;
-    subtotal: number;
-    discount_amount: number;
-    total_amount: number;
-    amount_paid: number;
-    balance: number; // Auto-calculated
+    subtotal: string;
+    discount_amount: string;
+    total_amount: string;
+    amount_paid: string;
+    balance: string | null;
     currency: string | null;
     /**
      * Canonical backend vocabulary (backend/src/finance/invoice-status.ts,
@@ -68,29 +72,9 @@ export interface InvoiceItem {
     fee_structure_id?: string | null;
     description: string;
     quantity: number;
-    unit_price: number;
-    amount: number; // Auto-calculated
+    unit_price: string;
+    amount: string | null;
     created_at: string;
-}
-
-export interface Payment {
-    id: string;
-    tenant_id: string;
-    receipt_number: string;
-    student_id: string;
-    invoice_id?: string | null;
-    guardian_id?: string | null;
-    amount: number;
-    payment_method: 'mpesa' | 'bank_transfer' | 'cash' | 'cheque' | 'card' | 'airtel_money' | 'mtn_momo' | 'orange_money' | 'tigopesa';
-    payment_reference?: string | null;
-    phone_number?: string | null;
-    payment_date: string;
-    processed_by?: string | null;
-    status: 'pending' | 'completed' | 'failed' | 'reversed';
-    notes?: string | null;
-    metadata?: Record<string, unknown>;
-    created_at: string;
-    updated_at: string;
 }
 
 export interface CreateInvoiceInput {
@@ -102,15 +86,15 @@ export interface CreateInvoiceInput {
         fee_structure_id?: string;
         description: string;
         quantity: number;
-        unit_price: number;
+        unit_price: string; // exact decimal string — @IsExactMoney rejects a number
     }[];
-    discount_amount?: number;
+    discount_amount?: string;
     notes?: string;
 }
 
-// A single invoice line item, matching the backend InvoiceItemDto.
+// A single invoice line item, matching the backend InvoiceItemDto. `amount`/`unit_price` are @IsExactMoney-guarded: exact decimal strings, never numbers.
 export interface InvoiceLineItemInput {
-    description: string; amount: number; quantity?: number; unit_price?: number; fee_profile_id?: string;
+    description: string; amount: string; quantity?: number; unit_price?: string; fee_profile_id?: string;
 }
 
 // Flat invoice-create payload posted verbatim to POST /finance/invoices,
@@ -123,19 +107,21 @@ export interface InvoiceCreatePayload {
     student_id: string; invoice_number?: string; academic_year_id?: string;
     term_id?: string; issue_date?: string; due_date?: string;
     description?: string; notes?: string; status?: string; school_id?: string;
-    subtotal?: number; discount_amount?: number; total_amount?: number;
+    subtotal?: string; discount_amount?: string; total_amount?: string;
     client_request_id?: string; items?: InvoiceLineItemInput[];
 }
 
 export interface RecordPaymentInput {
+    receipt_number: string;
     student_id: string;
     invoice_id?: string;
-    guardian_id?: string;
-    amount: number;
+    /** CreatePaymentDto.amount is @IsExactMoney — an exact decimal STRING ("5000.00"), never a JSON number. */
+    amount: string;
     payment_method: Payment['payment_method'];
     payment_reference?: string;
     phone_number?: string;
     payment_date: string;
+    status?: Payment['status'];
     notes?: string;
 }
 
@@ -143,7 +129,7 @@ export interface CreateFeeStructureInput {
     academic_year_id: string;
     name: string;
     category: FeeStructure['category'];
-    amount: number;
+    amount: string; // exact decimal string ("25000.00") — @IsExactMoney 400s on a JSON number
     billing_frequency: FeeStructure['billing_frequency'];
     grade_level_id?: string;
     is_mandatory?: boolean;
@@ -152,9 +138,11 @@ export interface CreateFeeStructureInput {
 }
 
 export interface FeeStats {
-    totalInvoiced: number;
-    totalCollected: number;
-    totalOutstanding: number;
+    /** ISO-4217 unit of the money fields from /finance/stats; null = unit unknown, never guess a symbol. */
+    currency: string | null;
+    totalInvoiced: string;
+    totalCollected: string;
+    totalOutstanding: string;
     collectionRate: number;
     invoiceCount: number;
     paidInvoices: number;
@@ -181,7 +169,7 @@ export interface BulkInvoiceInput {
 export interface MpesaPaymentInput {
   invoiceId: string;
   phoneNumber: string;
-  amount: number;
+  amount: number; // justified: MpesaInitiateDto/Daraja require a validated whole-shilling JSON integer, not Decimal major-unit money.
 }
 
 export interface MpesaPaymentResult {
@@ -190,17 +178,7 @@ export interface MpesaPaymentResult {
   status: 'initiated' | 'pending' | 'completed' | 'failed';
 }
 
-export interface StripePaymentIntentResult {
-  clientSecret: string;
-  paymentIntentId: string;
-}
-
-export interface MobileMoneyPaymentResult {
-  success: boolean;
-  transaction_id?: string;
-  error_message?: string;
-  status: 'pending' | 'completed' | 'failed';
-}
+export type { StripePaymentIntentResult } from './stripe-types';
 
 export interface StudentFeeSearchResult {
   id: string;
@@ -223,7 +201,9 @@ export interface StudentBasicInfo {
 export interface DuplicatePaymentResult {
   id: string;
   invoice_id: string | null;
-  amount: number;
+  amount: string;
+  /** The payment's own currency; the warning used to print "KES" regardless. */
+  currency?: string | null;
   transaction_id: string | null;
   status: string;
   created_at: string;
@@ -238,8 +218,9 @@ export interface DuplicatePaymentResult {
 
 export interface PaymentPlanWithDetails {
   id: string;
-  total_amount: number;
-  status: string;
+  total_amount: string;
+  currency: string;
+  status: 'active' | 'completed' | 'cancelled';
   student: {
     first_name: string;
     last_name: string;
@@ -247,16 +228,18 @@ export interface PaymentPlanWithDetails {
   };
   installments: Array<{
     id: string;
-    amount: number;
+    amount: string;
+    currency: string;
     due_date: string;
-    status: string;
+    status: 'pending' | 'paid' | 'overdue';
     paid_date: string | null;
   }>;
 }
 
 export interface PaymentHistoryItem {
   id: string;
-  amount: number;
+  amount: string;
+  currency?: string | null;
   payment_method: string;
   payment_date: string;
   transaction_id: string;
@@ -266,33 +249,32 @@ export interface PaymentHistoryItem {
 export type { FinancialReportByTerm } from './report-types';
 
 export interface FinanceSummaryStats {
-  totalRevenue: number;
-  totalPending: number;
+  currency: string | null;
+  totalRevenue: string;
+  totalPending: string;
   paidCount: number;
   pendingCount: number;
   overdueCount: number;
-  totalOutstanding: number;
+  totalOutstanding: string;
 }
 
 export interface PaymentPlan {
   id: string;
   tenant_id: string;
   student_id: string;
-  total_amount: number;
+  total_amount: string;
+  currency: string;
   installments: number;
+  frequency: 'monthly' | 'weekly' | 'termly';
+  status: 'active' | 'completed' | 'cancelled';
   payment_schedule: Array<{
+    id: string;
+    installment_number: number;
     due_date: string;
-    amount: number;
+    amount: string;
     status: 'pending' | 'paid' | 'overdue';
   }>;
-  status: 'active' | 'completed' | 'cancelled';
   created_at: string;
 }
 
-export interface CreateBankAccountInput {
-  account_name: string;
-  bank_name: string;
-  account_number: string;
-  currency: string;
-  is_primary?: boolean;
-}
+export type { CreateBankAccountInput } from './bank-account-types';

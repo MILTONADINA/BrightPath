@@ -4,6 +4,7 @@ import '../../attendance/screens/attendance_list_screen.dart';
 import '../../attendance/screens/attendance_models.dart';
 import '../../timetable/screens/timetable_screen.dart';
 import '../../timetable/timetable_time.dart';
+import '../../../core/time/tenant_clock_provider.dart';
 
 /// A single lesson on the teacher's day, derived from the real timetable
 /// (`GET /timetables/entries`).
@@ -34,7 +35,7 @@ final teacherPrimaryClassProvider =
 final teacherScheduleProvider =
     FutureProvider.autoDispose<List<TeacherScheduleSlot>>((ref) async {
   final entries = await ref.watch(timetableProvider.future);
-  final today = DateTime.now().weekday; // 1=Mon … 7=Sun
+  final today = ref.watch(tenantClockProvider).weekday; // 1=Mon … 7=Sun
 
   // The backend returns raw `timetable_entries` rows. `day_of_week` is a
   // lowercase day-NAME string ('monday'..'sunday'), NOT an int — map it to a

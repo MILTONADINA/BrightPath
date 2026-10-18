@@ -33,7 +33,12 @@ export function queryGradeCardAverages(
            COALESCE(s.name, 'Subject') AS name,
            AVG(${PCT}) AS avg_pct
     FROM grades g
-    LEFT JOIN subjects s ON s.id = g.subject_id
+    -- Prisma uses service_role (which bypasses RLS), so the tenant predicate
+    -- must be repeated on every relation in this reporting query.  A subject
+    -- id is globally unique today, but that is not an isolation guarantee.
+    LEFT JOIN subjects s
+      ON s.id = g.subject_id
+     AND s.tenant_id = ${tenantId}::uuid
     WHERE g.tenant_id = ${tenantId}::uuid
       AND g.deleted_at IS NULL
       AND g.student_id = ${studentId}::uuid
@@ -71,7 +76,9 @@ export function querySubjectTermCells(
            SUM(${PCT}) AS sum_pct,
            COUNT(*) AS n
     FROM grades g
-    LEFT JOIN subjects s ON s.id = g.subject_id
+    LEFT JOIN subjects s
+      ON s.id = g.subject_id
+     AND s.tenant_id = ${tenantId}::uuid
     WHERE g.tenant_id = ${tenantId}::uuid
       AND g.deleted_at IS NULL
       AND g.student_id = ${studentId}::uuid

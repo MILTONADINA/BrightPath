@@ -1,6 +1,8 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 /** Shape returned for each invigilator assignment, enriched with names. */
 export interface ExamInvigilatorRow {
@@ -25,26 +27,16 @@ export interface ExamInvigilatorRow {
 export class UniversityExamInvigilatorsReadService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async resolveTenant(userId: string): Promise<string> {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!profile?.tenant_id) {
-      throw new BadRequestException('No tenant resolved for caller');
-    }
-    return profile.tenant_id;
-  }
-
   /**
    * List invigilator assignments for the tenant, optionally filtered by the
    * tertiary exam timetable entry. Enriches each row with staff + venue names.
    */
   async listInvigilators(
-    userId: string,
+    context: UniversityAuthorizationContext,
     timetableId?: string,
   ): Promise<ExamInvigilatorRow[]> {
-    const tenantId = await this.resolveTenant(userId);
+    assertTenantWideOrganizationScope(context.organizationScope);
+    const { tenantId } = context;
 
     const where: Prisma.university_exam_invigilatorsWhereInput = {
       tenant_id: tenantId,

@@ -145,7 +145,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
                   SMS {!smsAccess.allowed && "(Upgrade Required)"}
                 </SelectItem>
                 <SelectItem value="whatsapp" disabled={!whatsappAccess.allowed}>
-                  WhatsApp {!whatsappAccess.allowed && "(Upgrade Required)"}
+                  WhatsApp {!whatsappAccess.allowed && `(${whatsappAccess.reason || "Unavailable"})`}
                 </SelectItem>
               </SelectContent>
             </Select>

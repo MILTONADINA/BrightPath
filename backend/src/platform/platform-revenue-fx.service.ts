@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { BillingCurrencyRatesService } from '../billing/billing-currency-rates.service';
-import { NET_PAYMENT_AMOUNT_SQL } from '../finance/net-payment-amount-sql.helper';
+import { utcCalendarDay } from '../common/utc-calendar-day';
 import {
   ConvertedRevenue,
   CurrencyRevenueRow,
@@ -12,6 +12,7 @@ import {
   foldRevenueByCurrency,
   normaliseCurrency,
 } from './platform-revenue-currency.helper';
+import { exactDecimal } from './revenue-math.util';
 
 export interface PlatformPaymentRevenueWhere {
   status: 'completed';
@@ -29,23 +30,22 @@ function settledPaymentFilters(where: PlatformPaymentRevenueWhere): Prisma.Sql {
   // Settlement/deletion predicates live here, rather than trusting every
   // dashboard caller to remember them before running a platform-wide query.
   return Prisma.sql`
-    p.status = 'completed'
-    AND p.deleted_at IS NULL
+    sp.status = 'completed'
     ${
       where.payment_date?.gte
-        ? Prisma.sql`AND p.payment_date >= ${where.payment_date.gte}`
+        ? Prisma.sql`AND COALESCE(sp.processed_at, sp.created_at) >= ${where.payment_date.gte}`
         : Prisma.empty
     }
     ${
       where.payment_date?.lte
-        ? Prisma.sql`AND p.payment_date <= ${where.payment_date.lte}`
+        ? Prisma.sql`AND COALESCE(sp.processed_at, sp.created_at) <= ${where.payment_date.lte}`
         : Prisma.empty
     }
   `;
 }
 
 /**
- * Turns multi-currency `payments` rows into platform figures denominated in ONE
+ * Turns multi-currency subscription receipts into platform figures denominated in ONE
  * currency (PLATFORM_REPORTING_CURRENCY), using the `currency_rates` table via
  * the existing BillingCurrencyRatesService reader.
  *
@@ -78,7 +78,7 @@ export class PlatformRevenueFxService {
     const wanted = new Set<string>();
     for (const code of currencies) wanted.add(normaliseCurrency(code));
 
-    const table = new Map<string, number | null>();
+    const table = new Map<string, Prisma.Decimal | null>();
     for (const from of wanted) table.set(from, await this.lookupRate(from));
 
     return {
@@ -96,32 +96,36 @@ export class PlatformRevenueFxService {
    * NGN→KES); an inverted mid-rate is the same rate, whereas returning null
    * would drop real revenue out of the total for no reason.
    */
-  private async lookupRate(from: string): Promise<number | null> {
+  private async lookupRate(from: string): Promise<Prisma.Decimal | null> {
     const to = PLATFORM_REPORTING_CURRENCY;
-    if (from === to) return 1;
+    if (from === to) return new Prisma.Decimal(1);
     // effective_date is `@db.Date` (a calendar day): bound the lookup to today
     // so a future-dated rate row cannot be applied before it takes effect.
-    const date = new Date().toISOString().slice(0, 10);
+    const date = utcCalendarDay();
     const direct = await this.rates.getRate({ from, to, date });
-    if (direct.rate !== null && direct.rate > 0) return direct.rate;
+    if (direct.rate !== null && exactDecimal(direct.rate).gt(0)) {
+      return exactDecimal(direct.rate);
+    }
     const inverse = await this.rates.getRate({ from: to, to: from, date });
-    if (inverse.rate !== null && inverse.rate > 0) return 1 / inverse.rate;
+    if (inverse.rate !== null && exactDecimal(inverse.rate).gt(0)) {
+      return new Prisma.Decimal(1).div(exactDecimal(inverse.rate));
+    }
     this.logger.warn(
       `No currency_rates pair ${from}->${to}: ${from} revenue is reported separately and EXCLUDED from the ${to} total.`,
     );
     return null;
   }
 
-  /** Completed-payment revenue for `where`, grouped by the payment's currency. */
+  /** Completed SaaS receipt revenue for `where`, grouped by receipt currency. */
   async paymentRevenue(
     where: PlatformPaymentRevenueWhere,
   ): Promise<ConvertedRevenue> {
     const rows = await this.prisma.$queryRaw<PaymentRevenueRow[]>(Prisma.sql`
-      SELECT p.currency,
-             COALESCE(SUM(${NET_PAYMENT_AMOUNT_SQL}), 0) AS revenue
-      FROM payments p
+      SELECT sp.currency,
+             COALESCE(SUM(sp.amount), 0) AS revenue
+      FROM subscription_payments sp
       WHERE ${settledPaymentFilters(where)}
-      GROUP BY p.currency
+      GROUP BY sp.currency
     `);
     const currencyRows = this.toRows(rows);
     const fx = await this.rateTable(currencyRows.map((r) => r.currency));
@@ -131,10 +135,10 @@ export class PlatformRevenueFxService {
   /** Net completed payments used to build the platform's monthly buckets. */
   async paymentRevenueSeries(start: Date): Promise<SeriesPaymentRow[]> {
     return this.prisma.$queryRaw<SeriesPaymentRow[]>(Prisma.sql`
-      SELECT ${NET_PAYMENT_AMOUNT_SQL} AS amount,
-             p.payment_date,
-             p.currency
-      FROM payments p
+      SELECT sp.amount,
+             COALESCE(sp.processed_at, sp.created_at) AS payment_date,
+             sp.currency
+      FROM subscription_payments sp
       WHERE ${settledPaymentFilters({
         status: 'completed',
         deleted_at: null,
@@ -152,12 +156,12 @@ export class PlatformRevenueFxService {
     where: PlatformPaymentRevenueWhere,
   ): Promise<Map<string, ConvertedRevenue>> {
     const grouped = await this.prisma.$queryRaw<PaymentRevenueRow[]>(Prisma.sql`
-      SELECT p.tenant_id,
-             p.currency,
-             COALESCE(SUM(${NET_PAYMENT_AMOUNT_SQL}), 0) AS revenue
-      FROM payments p
+      SELECT sp.tenant_id,
+             sp.currency,
+             COALESCE(SUM(sp.amount), 0) AS revenue
+      FROM subscription_payments sp
       WHERE ${settledPaymentFilters(where)}
-      GROUP BY p.tenant_id, p.currency
+      GROUP BY sp.tenant_id, sp.currency
     `);
     const fx = await this.rateTable(grouped.map((g) => g.currency));
 
@@ -168,9 +172,7 @@ export class PlatformRevenueFxService {
       const rows = byTenant.get(tenantId) ?? [];
       rows.push({
         currency: group.currency,
-        // Raw NUMERIC values follow the same Decimal/string boundary as Prisma
-        // aggregates; Number() is confined to this read-only display projection.
-        revenue: Number(group.revenue ?? 0),
+        revenue: exactDecimal(group.revenue ?? 0),
       });
       byTenant.set(tenantId, rows);
     }
@@ -187,8 +189,7 @@ export class PlatformRevenueFxService {
   ): CurrencyRevenueRow[] {
     return grouped.map((g) => ({
       currency: g.currency ?? null,
-      // payments.amount is Decimal(15,2), so the driver value may be a string.
-      revenue: Number(g.revenue ?? 0),
+      revenue: exactDecimal(g.revenue ?? 0),
     }));
   }
 }

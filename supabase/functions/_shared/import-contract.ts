@@ -38,6 +38,17 @@ export interface NormalizedImport {
   idempotencyKey: string | null;
   /** The portal's column->field map; part of the idempotency identity. */
   mapping?: Record<string, unknown>;
+  contractError: string | null;
+}
+
+function optionalBoolean(
+  owner: Record<string, unknown>,
+  field: string,
+): { value: boolean | undefined; error: string | null } {
+  if (!(field in owner)) return { value: undefined, error: null };
+  return typeof owner[field] === "boolean"
+    ? { value: owner[field] as boolean, error: null }
+    : { value: undefined, error: `${field} must be a boolean` };
 }
 
 /**
@@ -65,12 +76,28 @@ export function normalizeImportEnvelope(
     : [];
   const data = rawData as Record<string, unknown>[];
 
-  const rawOptions = (body.options && typeof body.options === "object"
-    ? body.options
-    : {}) as ImportOptions;
+  const rawOptionsRecord = body.options && typeof body.options === "object" &&
+      !Array.isArray(body.options)
+    ? body.options as Record<string, unknown>
+    : {};
+  const legacyDryRun = optionalBoolean(rawOptionsRecord, "dry_run");
+  const portalDryRun = optionalBoolean(body, "isDryRun");
+  const skipDuplicates = optionalBoolean(rawOptionsRecord, "skip_duplicates");
+  const updateExisting = optionalBoolean(rawOptionsRecord, "update_existing");
+  const contractError = legacyDryRun.error ?? portalDryRun.error ??
+    skipDuplicates.error ?? updateExisting.error ??
+    (legacyDryRun.value !== undefined && portalDryRun.value !== undefined &&
+        legacyDryRun.value !== portalDryRun.value
+      ? "dry_run and isDryRun must agree"
+      : null);
   const options: ImportOptions = {
-    ...rawOptions,
-    dry_run: rawOptions.dry_run ?? body.isDryRun === true,
+    ...(skipDuplicates.value === undefined
+      ? {}
+      : { skip_duplicates: skipDuplicates.value }),
+    ...(updateExisting.value === undefined
+      ? {}
+      : { update_existing: updateExisting.value }),
+    dry_run: legacyDryRun.value ?? portalDryRun.value ?? false,
   };
 
   const idempotencyKey =
@@ -82,13 +109,12 @@ export function normalizeImportEnvelope(
   // above list it, but it was dropped here — so the idempotency key could not
   // include it and two imports of the same file under DIFFERENT mappings
   // collided. Surfaced now so buildIdempotencyKey can fold it in.
-  const mapping =
-    body.mapping && typeof body.mapping === "object" &&
+  const mapping = body.mapping && typeof body.mapping === "object" &&
       !Array.isArray(body.mapping)
-      ? (body.mapping as Record<string, unknown>)
-      : undefined;
+    ? (body.mapping as Record<string, unknown>)
+    : undefined;
 
-  return { type, data, options, idempotencyKey, mapping };
+  return { type, data, options, idempotencyKey, mapping, contractError };
 }
 
 /** Coerce a row value to a non-empty trimmed string, or null. */
@@ -127,7 +153,9 @@ export function resolvePersonName(row: Record<string, unknown>): PersonName {
  * `full_name`. Prefers an explicit full_name/name, else joins first/last.
  * Returns null when no name is supplied.
  */
-export function resolveDisplayName(row: Record<string, unknown>): string | null {
+export function resolveDisplayName(
+  row: Record<string, unknown>,
+): string | null {
   const full = trimmed(row.full_name) ?? trimmed(row.name);
   if (full) return full;
   const parts = [trimmed(row.first_name), trimmed(row.last_name)].filter(

@@ -49,8 +49,7 @@ export function CourseImport({
     handleFileUpload,
   } = useCourseParser(correlationId);
 
-  const { downloadTemplate, downloadPrograms, downloadDepartments } =
-    useCourseTemplates();
+  const { downloadTemplate, downloadPrograms } = useCourseTemplates();
 
   const handleImport = async () => {
     if (validationErrors.length > 0) {
@@ -108,12 +107,12 @@ export function CourseImport({
 
           // Map the parsed row to the backend CreateCourseDto contract.
           // tenant_id/school_id are derived server-side from the JWT — never
-          // sent from the client. department_id is not whitelisted by the DTO,
-          // so it is omitted (the global ValidationPipe forbidNonWhitelisted
-          // would otherwise 400 the request).
+          // sent from the client. The import template deliberately omits a
+          // department because CreateCourseDto/models have no department field.
           const coursePayload = {
             course_code: course.code,
             course_name: course.name,
+            description: course.description || undefined,
             // credit_hours is @IsInt @Min(0) — coerce to a non-negative integer.
             credit_hours: Math.max(0, Math.trunc(Number(course.credits) || 0)),
             // level is required @IsInt @Min(1); default to 1 (not captured in
@@ -195,10 +194,6 @@ export function CourseImport({
           <Button variant="outline" onClick={downloadPrograms}>
             <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Download Programs
-          </Button>
-          <Button variant="outline" onClick={downloadDepartments}>
-            <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
-            Download Departments
           </Button>
           <Button
             variant="outline"

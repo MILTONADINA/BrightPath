@@ -10,6 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { fetchAllPlans } from "@/lib/api/platform";
+import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
+import { formatMoneyWithCurrencySymbol } from "@/lib/currency-code-display";
 import Box from "@mui/material/Box";
 
 export default function PlanManagement() {
@@ -45,7 +47,7 @@ export default function PlanManagement() {
               <CardHeader>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <AttachMoneyIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
-                  <Badge variant={getTierColor(plan.tier)}>{plan.tier}</Badge>
+                  <Badge variant={getTierColor(plan.tier ?? "")}>{plan.tier}</Badge>
                 </Box>
                 <CardTitle sx={{ mt: 2 }}>{plan.name}</CardTitle>
                 <CardDescription>{plan.description}</CardDescription>
@@ -53,7 +55,12 @@ export default function PlanManagement() {
               <CardContent>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <div>
-                    <Box component="span" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>${plan.base_price || 0}</Box>
+                    <Box component="span" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
+                      {formatMoneyWithCurrencySymbol(
+                        plan.pricing.monthly,
+                        PLAN_CATALOG_CURRENCY,
+                      )}
+                    </Box>
                     <Box component="span" sx={{ color: 'text.secondary' }}>/month</Box>
                   </div>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

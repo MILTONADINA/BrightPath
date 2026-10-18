@@ -29,7 +29,7 @@ export class OwnerOrganizationService {
     if (!org) throw new NotFoundException('Organization not found');
 
     return this.prisma.organizations.update({
-      where: { id: organizationId },
+      where: { id: organizationId, tenant_id: tenantId },
       data: {
         name: dto.name,
         code: dto.code,

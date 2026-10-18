@@ -61,7 +61,13 @@ describe('GuardiansController', () => {
     expect(controller).toBeDefined();
   });
 
-  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  const ORGANIZATION_SCOPE = { tenantWide: true, organizationIds: [] };
+  const AUTHORIZED_ROWS = [{ role: 'admin', organization_id: null }];
+  const mockReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope: ORGANIZATION_SCOPE,
+    authorizedRoleRows: AUTHORIZED_ROWS,
+  } as any;
 
   describe('create', () => {
     it('should call guardiansService.create with dto and tenant_id', () => {
@@ -70,6 +76,7 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.create).toHaveBeenCalledWith(
         expect.objectContaining({ first_name: 'Mary' }),
         'tenant-1',
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual({ id: 'g-1' });
     });
@@ -78,10 +85,13 @@ describe('GuardiansController', () => {
   describe('findAll', () => {
     it('should call guardiansService.findAll with tenant_id and organizationId', () => {
       mockGuardiansService.findAll.mockResolvedValue([]);
-      const result = controller.findAll('org-1', mockReq);
+      const query = { organizationId: 'org-1' } as any;
+      const result = controller.findAll(query, mockReq);
       expect(mockGuardiansService.findAll).toHaveBeenCalledWith(
         'tenant-1',
         'org-1',
+        query,
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual([]);
     });
@@ -94,6 +104,8 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.findByStudentId).toHaveBeenCalledWith(
         'student-1',
         'tenant-1',
+        'user-1',
+        AUTHORIZED_ROWS,
       );
       return expect(result).resolves.toEqual([]);
     });
@@ -106,6 +118,7 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.findByPhone).toHaveBeenCalledWith(
         '+254712345678',
         'tenant-1',
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual({ id: 'g-1' });
     });
@@ -118,6 +131,7 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.findOne).toHaveBeenCalledWith(
         'g-1',
         'tenant-1',
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual({ id: 'g-1' });
     });
@@ -138,6 +152,7 @@ describe('GuardiansController', () => {
         'g-1',
         'tenant-1',
         expect.any(Object),
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual({
         id: 'g-1',
@@ -153,6 +168,7 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.remove).toHaveBeenCalledWith(
         'g-1',
         'tenant-1',
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual({ deleted: true });
     });
@@ -164,7 +180,10 @@ describe('GuardiansController', () => {
       const dto = { guardian_id: 'g-1', student_id: 's-1' } as any;
       const result = controller.linkToStudent(dto, mockReq);
       expect(dto.tenant_id).toBe('tenant-1');
-      expect(mockGuardiansService.linkToStudent).toHaveBeenCalledWith(dto);
+      expect(mockGuardiansService.linkToStudent).toHaveBeenCalledWith(
+        dto,
+        ORGANIZATION_SCOPE,
+      );
       return expect(result).resolves.toEqual({ id: 'link-1' });
     });
 
@@ -177,7 +196,10 @@ describe('GuardiansController', () => {
       } as any;
       const result = controller.linkToStudent(dto, mockReq);
       expect(dto.tenant_id).toBe('tenant-1');
-      expect(mockGuardiansService.linkToStudent).toHaveBeenCalledWith(dto);
+      expect(mockGuardiansService.linkToStudent).toHaveBeenCalledWith(
+        dto,
+        ORGANIZATION_SCOPE,
+      );
       return expect(result).resolves.toEqual({ id: 'link-1' });
     });
   });
@@ -192,6 +214,7 @@ describe('GuardiansController', () => {
         's-1',
         'g-1',
         'tenant-1',
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual({ deleted: true });
     });
@@ -209,7 +232,12 @@ describe('GuardiansController', () => {
       );
       expect(
         mockGuardiansService.updateStudentGuardianLink,
-      ).toHaveBeenCalledWith('link-1', 'tenant-1', expect.any(Object));
+      ).toHaveBeenCalledWith(
+        'link-1',
+        'tenant-1',
+        expect.any(Object),
+        ORGANIZATION_SCOPE,
+      );
       return expect(result).resolves.toEqual({ id: 'link-1' });
     });
   });
@@ -223,6 +251,7 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.findStudentsByGuardian).toHaveBeenCalledWith(
         'guardian-1',
         'tenant-1',
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual([{ id: 'sg-1' }]);
     });
@@ -235,6 +264,7 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.findStudentsByGuardian).toHaveBeenCalledWith(
         'guardian-1',
         '',
+        undefined,
       );
     });
   });
@@ -246,6 +276,7 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.deleteLinkById).toHaveBeenCalledWith(
         'link-1',
         'tenant-1',
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual({ count: 1 });
     });
@@ -260,15 +291,25 @@ describe('GuardiansController', () => {
     it('should fall back to empty string', async () => {
       mockGuardiansService.create.mockResolvedValue({});
       await controller.create({} as any, noTenantReq2);
-      expect(mockGuardiansService.create).toHaveBeenCalledWith({}, '');
+      expect(mockGuardiansService.create).toHaveBeenCalledWith(
+        {},
+        '',
+        undefined,
+      );
     });
   });
 
   describe('branch: findAll with no tenant_id', () => {
     it('should fall back to empty string', async () => {
       mockGuardiansService.findAll.mockResolvedValue([]);
-      await controller.findAll('org1', noTenantReq2);
-      expect(mockGuardiansService.findAll).toHaveBeenCalledWith('', 'org1');
+      const query = { organizationId: 'org1' } as any;
+      await controller.findAll(query, noTenantReq2);
+      expect(mockGuardiansService.findAll).toHaveBeenCalledWith(
+        '',
+        'org1',
+        query,
+        undefined,
+      );
     });
   });
 
@@ -279,6 +320,8 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.findByStudentId).toHaveBeenCalledWith(
         's1',
         '',
+        'u1',
+        [],
       );
     });
   });
@@ -287,7 +330,11 @@ describe('GuardiansController', () => {
     it('should fall back to empty string', async () => {
       mockGuardiansService.findByPhone.mockResolvedValue(null);
       await controller.findByPhone('+254', noTenantReq2);
-      expect(mockGuardiansService.findByPhone).toHaveBeenCalledWith('+254', '');
+      expect(mockGuardiansService.findByPhone).toHaveBeenCalledWith(
+        '+254',
+        '',
+        undefined,
+      );
     });
   });
 
@@ -295,7 +342,11 @@ describe('GuardiansController', () => {
     it('should fall back to empty string', async () => {
       mockGuardiansService.findOne.mockResolvedValue(null);
       await controller.findOne('g1', noTenantReq2);
-      expect(mockGuardiansService.findOne).toHaveBeenCalledWith('g1', '');
+      expect(mockGuardiansService.findOne).toHaveBeenCalledWith(
+        'g1',
+        '',
+        undefined,
+      );
     });
   });
 
@@ -303,7 +354,12 @@ describe('GuardiansController', () => {
     it('should fall back to empty string', async () => {
       mockGuardiansService.update.mockResolvedValue({});
       await controller.update('g1', {} as any, noTenantReq2);
-      expect(mockGuardiansService.update).toHaveBeenCalledWith('g1', '', {});
+      expect(mockGuardiansService.update).toHaveBeenCalledWith(
+        'g1',
+        '',
+        {},
+        undefined,
+      );
     });
   });
 
@@ -311,7 +367,11 @@ describe('GuardiansController', () => {
     it('should fall back to empty string', async () => {
       mockGuardiansService.remove.mockResolvedValue({});
       await controller.remove('g1', noTenantReq2);
-      expect(mockGuardiansService.remove).toHaveBeenCalledWith('g1', '');
+      expect(mockGuardiansService.remove).toHaveBeenCalledWith(
+        'g1',
+        '',
+        undefined,
+      );
     });
   });
 
@@ -357,6 +417,7 @@ describe('GuardiansController', () => {
         's1',
         'g1',
         '',
+        undefined,
       );
     });
   });
@@ -367,7 +428,7 @@ describe('GuardiansController', () => {
       await controller.updateLink('l1', {} as any, noTenantReq2);
       expect(
         mockGuardiansService.updateStudentGuardianLink,
-      ).toHaveBeenCalledWith('l1', '', {});
+      ).toHaveBeenCalledWith('l1', '', {}, undefined);
     });
   });
 

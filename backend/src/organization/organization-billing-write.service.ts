@@ -1,11 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import PDFDocument from 'pdfkit';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePaymentMethodDto } from './dto/create-payment-method.dto';
 import { PaymentMethodRecord } from './organization-billing-read.service';
 import { PLATFORM_DEFAULT_CURRENCY } from '../finance/currency-default';
+import { SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
-const money = (v: unknown): string => Number(v ?? 0).toFixed(2);
+export const formatOrganizationBillingMoney = (value: unknown): string =>
+  new Prisma.Decimal((value ?? 0) as Prisma.Decimal.Value).toFixed(2);
 const iso = (d: Date | null | undefined): string => d?.toISOString() ?? '';
 
 /**
@@ -88,6 +91,7 @@ export class OrganizationBillingWriteService {
     if (!tenantId) throw new NotFoundException('Invoice not found');
     const inv = await this.prisma.subscription_invoices.findFirst({
       where: { id: invoiceId, tenant_id: tenantId },
+      omit: SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT,
     });
     if (!inv) throw new NotFoundException('Invoice not found');
     const items = Array.isArray(inv.line_items)
@@ -112,13 +116,15 @@ export class OrganizationBillingWriteService {
         for (const it of items) {
           const label =
             typeof it.description === 'string' ? it.description : 'Item';
-          doc.text(`${label}  —  ${money(it.amount)}`);
+          doc.text(`${label}  —  ${formatOrganizationBillingMoney(it.amount)}`);
         }
         doc.moveDown();
-        doc.fontSize(13).text(`Subtotal: ${money(inv.amount)}`);
-        doc.text(`Tax: ${money(inv.tax_amount)}`);
+        doc
+          .fontSize(13)
+          .text(`Subtotal: ${formatOrganizationBillingMoney(inv.amount)}`);
+        doc.text(`Tax: ${formatOrganizationBillingMoney(inv.tax_amount)}`);
         doc.text(
-          `Total: ${inv.currency ?? PLATFORM_DEFAULT_CURRENCY} ${money(inv.total_amount)}`,
+          `Total: ${inv.currency ?? PLATFORM_DEFAULT_CURRENCY} ${formatOrganizationBillingMoney(inv.total_amount)}`,
         );
         doc.end();
       } catch (e) {

@@ -4,6 +4,7 @@ export type {
   StudentGrade,
   DetailedGrade,
   StudentInvoice,
+  StudentPayment,
   CourseMaterial,
   LibraryTransaction,
   AttendanceStatus,

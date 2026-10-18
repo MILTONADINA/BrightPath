@@ -49,6 +49,7 @@ describe('Security2faService', () => {
           id: true,
           user_id: true,
           is_enabled: true,
+          method: true,
           verified_at: true,
           created_at: true,
           updated_at: true,
@@ -63,6 +64,7 @@ describe('Security2faService', () => {
         id: 'mfa-1',
         user_id: 'u-1',
         is_enabled: true,
+        method: 'totp-tagged-from-db',
         verified_at: new Date('2026-02-03'),
         created_at: created,
         updated_at: updated,
@@ -71,6 +73,7 @@ describe('Security2faService', () => {
         id: 'mfa-1',
         user_id: 'u-1',
         enabled: true,
+        method: 'totp-tagged-from-db',
         verified: true,
         created_at: created,
         updated_at: updated,
@@ -82,6 +85,7 @@ describe('Security2faService', () => {
         id: 'mfa-2',
         user_id: 'u-1',
         is_enabled: false,
+        method: 'totp',
         verified_at: null,
         created_at: null,
         updated_at: null,
@@ -90,6 +94,7 @@ describe('Security2faService', () => {
         id: 'mfa-2',
         user_id: 'u-1',
         enabled: false,
+        method: 'totp',
         verified: false,
         created_at: null,
         updated_at: null,
@@ -150,7 +155,14 @@ describe('Security2faService', () => {
     });
 
     it('binds a valid self-service challenge to the current session', async () => {
-      (backupCodes.verifyMfa as jest.Mock).mockResolvedValue({ valid: true });
+      (backupCodes.verifyMfa as jest.Mock).mockResolvedValue({
+        valid: true,
+        factorProof: {
+          factorId: 'factor-session',
+          factorVersion: 6,
+          verifiedAt: new Date('2026-08-01T00:00:00.000Z'),
+        },
+      });
       await service.verify('u-1', '123456', {
         sub: 'u-1',
         tenant_id: 't-1',
@@ -162,6 +174,10 @@ describe('Security2faService', () => {
           user_id: 'u-1',
           tenant_id: 't-1',
           session_token: 'session-1',
+          device_info: expect.objectContaining({
+            mfa_factor_id: 'factor-session',
+            mfa_factor_version: 6,
+          }),
         }),
       });
     });

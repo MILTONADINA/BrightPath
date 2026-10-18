@@ -452,6 +452,14 @@ describe('ReportProcessor', () => {
   describe('generateBulkReports — with Supabase', () => {
     const buildProcWithUploads = async (
       uploadImpl: () => Promise<{ error: { message: string } | null }>,
+      signImpl: () => Promise<{
+        data: { signedUrl: string } | null;
+        error?: { message: string } | null;
+      }> = () =>
+        Promise.resolve({
+          data: { signedUrl: 'https://test.supabase.co/report.pdf' },
+          error: null,
+        }),
     ): Promise<ReportProcessor> => {
       const { createClient } = require('@supabase/supabase-js');
       process.env.SUPABASE_URL = 'https://test.supabase.co';
@@ -459,9 +467,7 @@ describe('ReportProcessor', () => {
       const mockStorage = {
         from: jest.fn().mockReturnValue({
           upload: jest.fn().mockImplementation(uploadImpl),
-          createSignedUrl: jest.fn().mockResolvedValue({
-            data: { signedUrl: 'https://test.supabase.co/report.pdf' },
-          }),
+          createSignedUrl: jest.fn().mockImplementation(signImpl),
         }),
       };
       createClient.mockReturnValue({ storage: mockStorage });
@@ -499,6 +505,44 @@ describe('ReportProcessor', () => {
       };
       expect(result.count).toBe(2);
       expect(result.urls).toHaveLength(2);
+      expect(result).toMatchObject({
+        files: [
+          {
+            studentId: 's1',
+            storagePath: 'ten1/t1/s1.pdf',
+            downloadUrl: 'https://test.supabase.co/report.pdf',
+          },
+          {
+            studentId: 's2',
+            storagePath: 'ten1/t1/s2.pdf',
+            downloadUrl: 'https://test.supabase.co/report.pdf',
+          },
+        ],
+      });
+    });
+
+    it('R101: rejects a tagged signing failure instead of counting an undeliverable report', async () => {
+      const proc = await buildProcWithUploads(
+        () => Promise.resolve({ error: null }),
+        () =>
+          Promise.resolve({
+            data: null,
+            error: { message: 'signer unavailable R101' },
+          }),
+      );
+      mockReportCardsService.generateBulkReportCards.mockResolvedValue([
+        { studentId: 'student-sign-fail', pdfBuffer: Buffer.from('pdf') },
+      ]);
+
+      await expect(
+        proc.process(
+          createMockJob('generate-bulk-reports', {
+            classId: 'class-r101',
+            termId: 'term-r101',
+            tenantId: 'tenant-r101',
+          }),
+        ),
+      ).rejects.toThrow('signer unavailable R101');
     });
 
     it('R11-09: THROWS when any per-student upload fails (no silent data loss / job-completed)', async () => {

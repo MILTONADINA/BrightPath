@@ -1,9 +1,16 @@
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
 import { authorizeGroupOnboarding } from "./authz.ts";
 import { dispatchPrincipalInvitation } from "./invitation-delivery.ts";
+import { provisionGroupOrganization } from "./organization-provisioning.ts";
+import {
+  deriveSchoolProvisioningId,
+  evaluateGroupProvisioning,
+  type GroupSchoolResult,
+} from "./school-provisioning.ts";
 
 interface GroupOrgRequest {
   action: "create-org" | "add-schools";
@@ -12,6 +19,7 @@ interface GroupOrgRequest {
   billing_phone?: string;
   currency?: string;
   region?: string;
+  operation_id?: string;
   organization_id?: string;
   schools?: Array<{
     name: string;
@@ -64,67 +72,49 @@ serve(async (req) => {
 
     const { data: profile, error: profileError } = await serviceClient
       .from("profiles")
-      .select("tenant_id")
+      .select("tenant_id, status")
       .eq("id", user.id)
       .maybeSingle();
     if (profileError || !profile?.tenant_id) {
       throw new Error("Profile not found");
     }
+    if (isDisabledProfileStatus(profile.status)) {
+      return new Response(JSON.stringify({ error: "Account is not active" }), {
+        status: 401,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
 
     const { data: roleRows, error: roleError } = await serviceClient
       .from("user_roles")
-      .select("role")
+      .select("role, organization_id")
       .eq("user_id", user.id)
       .eq("tenant_id", profile.tenant_id);
     if (roleError) {
       throw new Error("Unable to authorize group onboarding");
-    }
-    if (!authorizeGroupOnboarding(roleRows)) {
-      return new Response(
-        JSON.stringify({ error: "Forbidden" }),
-        {
-          status: 403,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        },
-      );
     }
     const context = { userId: user.id, tenantId: profile.tenant_id };
 
     const body: GroupOrgRequest = await req.json();
 
     if (body.action === "create-org") {
-      // Create organization
-      // NOTE: `organizations` has no currency/region/billing_*/country_code
-      // columns — those live in the `settings` JSONB. Sending them as top-level
-      // columns returned PGRST204 (400) on every call.
-      const { data: org, error: orgError } = await serviceClient
-        .from("organizations")
-        .insert({
-          tenant_id: context.tenantId,
-          name: body.name || "My Organization",
-          type: "group",
-          settings: {
-            country_code: "KE",
-            currency: body.currency || "KES",
-            region: body.region,
-            billing_email: body.billing_email,
-            billing_phone: body.billing_phone,
-          },
-        })
-        .select()
-        .single();
-
-      if (orgError) {
-        throw new Error(`Failed to create organization: ${orgError.message}`);
+      if (!authorizeGroupOnboarding(roleRows, null)) {
+        return forbidden(req);
       }
+      const org = await provisionGroupOrganization(
+        serviceClient,
+        context,
+        body,
+      );
 
       return new Response(
         JSON.stringify({
           success: true,
           organization_id: org.id,
+          replayed: org.replayed,
         }),
         {
           headers: {
@@ -134,7 +124,7 @@ serve(async (req) => {
         },
       );
     } else if (body.action === "add-schools") {
-      if (!body.organization_id || !body.schools) {
+      if (!body.organization_id || !body.schools?.length) {
         throw new Error("Missing organization_id or schools");
       }
 
@@ -159,16 +149,32 @@ serve(async (req) => {
       ) {
         throw new Error("Invalid organization_id");
       }
+      if (!authorizeGroupOnboarding(roleRows, parentOrg.id)) {
+        return forbidden(req);
+      }
 
-      // Create schools and invitations
-      const results = [];
+      // Create schools and invitations. The stable school UUID plus exact-row
+      // recovery make a retry safe after either a duplicate-key response or a
+      // committed insert whose response was lost.
+      const results: GroupSchoolResult[] = [];
       for (const school of body.schools) {
+        const schoolId = await deriveSchoolProvisioningId(
+          context.tenantId,
+          parentOrg.id,
+          {
+            name: school.name,
+            countryCode: school.country_code,
+            region: school.region,
+            institutionLevel: school.institution_level,
+          },
+        );
         // Create school (organization record with type='school')
         // Same as above: country_code/region/institution_level are not real
         // columns on `organizations` — persist them under `settings` JSONB.
         const { data: newSchool, error: schoolError } = await serviceClient
           .from("organizations")
           .insert({
+            id: schoolId,
             tenant_id: context.tenantId,
             parent_organization_id: parentOrg.id,
             name: school.name,
@@ -182,41 +188,106 @@ serve(async (req) => {
           .select()
           .single();
 
-        if (schoolError) {
-          console.error(`Failed to create school ${school.name}:`, schoolError);
-          continue;
+        let provisionedSchool = newSchool;
+        if (schoolError || !newSchool) {
+          const { data: recoveredSchool, error: recoveryError } =
+            await serviceClient
+              .from("organizations")
+              .select("id, tenant_id, parent_organization_id, type")
+              .eq("id", schoolId)
+              .eq("tenant_id", context.tenantId)
+              .eq("parent_organization_id", parentOrg.id)
+              .eq("type", "school")
+              .maybeSingle();
+          if (recoveryError || !recoveredSchool) {
+            console.error(
+              `Failed to create school ${school.name}:`,
+              schoolError,
+            );
+            results.push({
+              school_name: school.name,
+              invitation_created: false,
+              principal_invited: false,
+              error: "School could not be provisioned",
+            });
+            continue;
+          }
+          provisionedSchool = recoveredSchool;
         }
 
-        // Create the principal invitation via a DIRECT insert into `invitations`
-        // (the canonical path used by create-invitation). The old
-        // create_user_invitation RPC does not exist anywhere → every call errored
-        // and no principal was ever invited while the portal reported success.
-        const token = crypto.randomUUID() +
+        // Persist the token in the same v2 store consumed by the live NestJS
+        // preview/acceptance endpoints. The retired `user_invitations` table is
+        // intentionally no longer readable by that flow.
+        let token = crypto.randomUUID() +
           crypto.randomUUID().replace(/-/g, "");
         const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+        const normalizedPrincipalEmail = school.principal_email.trim()
+          .toLowerCase();
+        const usernameBase = normalizedPrincipalEmail.split("@", 1)[0]
+          .replace(/[^a-z0-9._-]+/g, ".")
+          .replace(/^[.]+|[.]+$/g, "")
+          .slice(0, 86) || "principal";
         const { error: inviteError } = await serviceClient
-          .from("user_invitations")
+          .from("user_invitations_v2")
           .insert({
-            email: school.principal_email.toLowerCase(),
+            email: normalizedPrincipalEmail,
             role: "principal",
             tenant_id: context.tenantId,
+            organization_id: provisionedSchool.id,
             invited_by: context.userId,
-            token,
+            invitation_token: token,
+            username: `${usernameBase}-${token.slice(0, 8)}`,
+            display_name: "Principal",
             expires_at: expiresAt.toISOString(),
             status: "pending",
-            metadata: { school_id: newSchool.id, display_name: "Principal" },
           });
 
-        const invitationCreated = !inviteError;
+        let invitationCreated = !inviteError;
+        let invitationAlreadyAccepted = false;
         if (inviteError) {
-          console.error(
-            `Failed to create invitation for ${school.principal_email}:`,
-            inviteError,
-          );
+          // A retry, concurrent request, or lost insert response reaches the
+          // unique (tenant,email) constraint. Reuse only the exact target-school
+          // invitation; never adopt an unrelated tenant invitation.
+          const { data: existingInvitation, error: existingInviteError } =
+            await serviceClient
+              .from("user_invitations_v2")
+              .select(
+                "invitation_token, organization_id, status, expires_at",
+              )
+              .eq("tenant_id", context.tenantId)
+              .eq("email", normalizedPrincipalEmail)
+              .maybeSingle();
+          const linkedSchoolId = existingInvitation?.organization_id;
+          const pendingAndUsable = existingInvitation?.status === "pending" &&
+            new Date(existingInvitation.expires_at).getTime() > Date.now();
+          invitationAlreadyAccepted = existingInvitation?.status === "accepted";
+          if (
+            !existingInviteError &&
+            linkedSchoolId === provisionedSchool.id &&
+            (pendingAndUsable || invitationAlreadyAccepted)
+          ) {
+            token = existingInvitation.invitation_token;
+            invitationCreated = true;
+          } else {
+            // INV-SEC-005: the principal's email address is PII and must never
+            // be copied into the retained edge log — neither directly nor
+            // through the raw PostgREST error, whose `details` on the
+            // (tenant_id, email) unique violation quotes the conflicting key
+            // values verbatim. The school id names the failure precisely and
+            // identifies no person; the SQLSTATE is enough to tell a duplicate
+            // from a genuine write failure.
+            console.error(
+              `Failed to create principal invitation for school ${provisionedSchool.id}`,
+              { code: databaseErrorCode(inviteError) },
+            );
+          }
         }
 
-        const delivery = invitationCreated
+        const delivery = invitationAlreadyAccepted
+          ? { delivered: true }
+          : invitationCreated
           ? await dispatchPrincipalInvitation(serviceClient, serviceKey, {
+            tenantId: context.tenantId,
             email: school.principal_email,
             token,
             schoolName: school.name,
@@ -226,40 +297,49 @@ serve(async (req) => {
           : { delivered: false, error: "Invitation was not persisted" };
         if (!delivery.delivered) {
           console.error(
-            `Failed to deliver principal invitation for school ${newSchool.id}`,
+            `Failed to deliver principal invitation for school ${provisionedSchool.id}`,
           );
         }
 
         results.push({
-          school_id: newSchool.id,
+          school_name: school.name,
+          school_id: provisionedSchool.id,
           invitation_created: invitationCreated,
           principal_invited: invitationCreated && delivery.delivered,
+          ...(
+            invitationCreated && delivery.delivered
+              ? {}
+              : { error: "Principal invitation was not completed" }
+          ),
         });
       }
 
-      // Mark onboarding complete
-      const { error: completionError } = await serviceClient
-        .from("profiles")
-        .update({ onboarding_complete: true })
-        .eq("id", context.userId)
-        .eq("tenant_id", context.tenantId);
-      if (completionError) {
-        throw new Error("Failed to complete group onboarding");
+      const batchOutcome = evaluateGroupProvisioning({
+        requestedSchoolCount: body.schools.length,
+        results,
+      });
+      if (batchOutcome.complete) {
+        const { error: completionError } = await serviceClient
+          .from("profiles")
+          .update({ onboarding_complete: true })
+          .eq("id", context.userId)
+          .eq("tenant_id", context.tenantId);
+        if (completionError) {
+          throw new Error("Failed to complete group onboarding");
+        }
       }
 
-      const allInvitationsDelivered = results.every((result) =>
-        result.principal_invited
-      );
       return new Response(
         JSON.stringify({
-          success: allInvitationsDelivered,
-          ...(allInvitationsDelivered ? {} : {
-            error: "One or more principal invitations were not delivered",
+          success: batchOutcome.success,
+          ...(batchOutcome.success ? {} : {
+            error:
+              "One or more schools or principal invitations were not completed",
           }),
           schools_created: results,
         }),
         {
-          status: allInvitationsDelivered ? 200 : 502,
+          status: batchOutcome.success ? 200 : 502,
           headers: {
             ...corsHeaders(req.headers.get("origin")),
             "Content-Type": "application/json",
@@ -283,3 +363,26 @@ serve(async (req) => {
     );
   }
 });
+
+/**
+ * The SQLSTATE / PostgREST code of a resolved supabase-js error, and nothing
+ * else. `message`, `details` and `hint` all echo row values back — on a unique
+ * violation `details` reads `Key (tenant_id, email)=(…, someone@example.com)
+ * already exists` — so an operator gets the classification without the log
+ * retaining anyone's address (INV-SEC-005).
+ */
+function databaseErrorCode(error: unknown): string {
+  if (!error || typeof error !== "object") return "unknown";
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" && code ? code : "unknown";
+}
+
+function forbidden(req: Request): Response {
+  return new Response(JSON.stringify({ error: "Forbidden" }), {
+    status: 403,
+    headers: {
+      ...corsHeaders(req.headers.get("origin")),
+      "Content-Type": "application/json",
+    },
+  });
+}

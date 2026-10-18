@@ -5,6 +5,7 @@ import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/features/grades/data/grades_cache.dart';
 import 'package:brightpath/features/grades/providers/grades_view_provider.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +30,8 @@ class _StaffAuth extends AuthNotifier {
         ),
         roles: const ['teacher'],
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 
@@ -197,5 +200,85 @@ void main() {
     api.offline = true;
     container.invalidate(gradesProvider);
     expect(await container.read(gradesProvider.future), isEmpty);
+  });
+
+  test('legacy cache that may contain fabricated 0/100 grades is rejected',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.gradesDao.replaceForScope('tenant-1', 'user-1:staff', [
+      const CachedGradesCompanion(
+        id: Value('user-1:staff:__feed_marker__'),
+        data: Value('{"_brightpath_grade_feed":true}'),
+        tenantId: Value('tenant-1'),
+        feedScope: Value('user-1:staff'),
+      ),
+      const CachedGradesCompanion(
+        id: Value('user-1:staff:grade-1'),
+        data: Value(
+          '{"id":"grade-1","score":0,"total_marks":100}',
+        ),
+        tenantId: Value('tenant-1'),
+        feedScope: Value('user-1:staff'),
+      ),
+    ]);
+
+    expect(
+      await readCachedGrades(db.gradesDao, 'tenant-1', 'user-1:staff'),
+      isNull,
+    );
+  });
+
+  test('[INV-SEC-003 preservation] preceding-build empty feed stays readable',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.gradesDao.replaceForScope('tenant-1', 'user-1:staff', [
+      const CachedGradesCompanion(
+        id: Value('user-1:staff:__feed_marker__'),
+        // Exact preceding writer marker: schema key did not exist yet.
+        data: Value('{"_brightpath_grade_feed":true}'),
+        tenantId: Value('tenant-1'),
+        feedScope: Value('user-1:staff'),
+      ),
+    ]);
+
+    final cached =
+        await readCachedGrades(db.gradesDao, 'tenant-1', 'user-1:staff');
+
+    expect(cached, isNotNull);
+    expect(cached!.rows, isEmpty);
+  });
+
+  test(
+      '[INV-SEC-003 preservation] preceding-build rows with raw numeric '
+      'authority stay readable', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.gradesDao.replaceForScope('tenant-1', 'user-1:staff', [
+      const CachedGradesCompanion(
+        id: Value('user-1:staff:__feed_marker__'),
+        data: Value('{"_brightpath_grade_feed":true}'),
+        tenantId: Value('tenant-1'),
+        feedScope: Value('user-1:staff'),
+      ),
+      const CachedGradesCompanion(
+        id: Value('user-1:staff:grade-real-zero'),
+        data: Value(
+          '{"id":"grade-real-zero","marks_obtained":"42.00",'
+          '"max_marks":80,"score":0,"total_marks":100}',
+        ),
+        tenantId: Value('tenant-1'),
+        feedScope: Value('user-1:staff'),
+      ),
+    ]);
+
+    final cached =
+        await readCachedGrades(db.gradesDao, 'tenant-1', 'user-1:staff');
+
+    expect(cached, isNotNull);
+    expect(cached!.rows.single['id'], 'grade-real-zero');
+    expect(cached.rows.single['score'], 42);
+    expect(cached.rows.single['total_marks'], 80);
   });
 }

@@ -1,6 +1,18 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import {
+  IsInt,
+  IsIn,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { Type } from 'class-transformer';
+import {
+  AUDIT_ACTION_CATEGORIES,
+  AuditActionCategory,
+} from '../audit-action-taxonomy';
 
 /**
  * Query parameters for the audit-style activity feed.
@@ -32,4 +44,22 @@ export class ActivityFeedQueryDto {
   @IsInt()
   @Min(0)
   offset?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Case-insensitive search over action, resource, id, and description',
+    maxLength: 200,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  search?: string;
+
+  @ApiPropertyOptional({
+    description: 'Canonical action category applied before pagination',
+    enum: AUDIT_ACTION_CATEGORIES,
+  })
+  @IsOptional()
+  @IsIn(AUDIT_ACTION_CATEGORIES)
+  category?: AuditActionCategory;
 }

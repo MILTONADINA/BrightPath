@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { GdprConsentsService } from './gdpr-consents.service';
 import { GdprDataService } from './gdpr-data.service';
 import { GdprErasureService } from './gdpr-erasure.service';
+import type { GdprActorContext } from './gdpr-subject-organization.guard';
 
 @Injectable()
 export class GdprService {
@@ -33,11 +34,26 @@ export class GdprService {
     return this.consentsService.updateConsent(consentId, granted, tenantId);
   }
 
-  requestDataExport(userId: string, format: string, tenantId: string) {
-    return this.dataService.requestDataExport(userId, format, tenantId);
+  requestDataExport(
+    userId: string,
+    format: string,
+    tenantId: string,
+    actor?: GdprActorContext,
+  ) {
+    return this.dataService.requestDataExport(userId, format, tenantId, actor);
   }
 
-  requestDataErasure(userId: string, reason: string | null, tenantId: string) {
-    return this.erasureService.requestDataErasure(userId, reason, tenantId);
+  requestDataErasure(
+    userId: string,
+    reason: string | null,
+    tenantId: string,
+    actor?: GdprActorContext,
+  ) {
+    return this.erasureService.requestDataErasure(
+      userId,
+      reason,
+      tenantId,
+      actor,
+    );
   }
 }

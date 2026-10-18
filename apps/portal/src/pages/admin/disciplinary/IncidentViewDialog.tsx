@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { formatDbDate } from '@/lib/db-calendar-date';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
@@ -50,7 +50,7 @@ export function IncidentViewDialog({ open, onOpenChange, incident }: IncidentVie
               <Field label="Student" value={studentName || incident.student_id} />
               <Field
                 label="Date"
-                value={incident.incident_date ? format(new Date(incident.incident_date), 'MMM dd, yyyy') : ''}
+                value={incident.incident_date ? formatDbDate(incident.incident_date, 'MMM dd, yyyy') : ''}
               />
               <Field label="Category" value={incident.category} />
               <Field label="Location" value={incident.location ?? ''} />

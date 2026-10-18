@@ -4,6 +4,7 @@ import { getChartColor } from "@/lib/chart-colors";
 import { useQuery } from "@tanstack/react-query";
 import { fetchUsageHistory } from "@/lib/api/owner";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export function UsageHistoryChart({ organizationId }: { organizationId: string }) {
   const { data: historyData, isLoading } = useQuery({
@@ -12,7 +13,7 @@ export function UsageHistoryChart({ organizationId }: { organizationId: string }
       const data = await fetchUsageHistory(organizationId);
 
       return data.map((d) => ({
-        month: new Date(d.snapshot_date).toLocaleDateString("en-US", { month: "short" }),
+        month: formatDbDate(d.snapshot_date, "MMM"),
         students: d.active_students || 0,
         staff: d.active_staff || 0,
         storage: Number(((d.storage_used_mb || 0) / 1024).toFixed(2)),

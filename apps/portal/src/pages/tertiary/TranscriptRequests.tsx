@@ -30,6 +30,7 @@ import { RequestTranscriptDialog } from "./RequestTranscriptDialog";
 import { useTranscriptRequests, useRequestTranscript } from "@/hooks/useCourseCredits";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { useTenantConfig } from '@/hooks/useTenantConfig';
 
 import Box from "@mui/material/Box";
 
@@ -42,7 +43,7 @@ interface _TranscriptRequest {
   delivery_method?: "email" | "mail" | "pickup";
   copies_requested: number;
   status: "pending" | "processing" | "ready" | "delivered" | "cancelled";
-  fee_amount: number;
+  fee_amount: string;
   fee_paid: boolean;
   created_at: string;
 }
@@ -70,6 +71,7 @@ const deliveryIcons: Record<string, React.ElementType> = {
 export default function TranscriptRequests() {
 
   const { user, } = useAuth();
+  const { formatCurrency } = useTenantConfig();
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
     transcript_type: "official" as "official" | "unofficial" | "sealed",
@@ -96,11 +98,15 @@ export default function TranscriptRequests() {
   };
 
   const handleSubmit = () => {
+    if (!user?.id) {
+      toast.error("Sign in again before requesting a transcript");
+      return;
+    }
     if (!formData.purpose) {
       toast.error("Please specify the purpose");
       return;
     }
-    createMutation.mutate(formData);
+    createMutation.mutate({ ...formData, student_id: user.id });
   };
 
   if (isLoading) {
@@ -224,7 +230,7 @@ export default function TranscriptRequests() {
                       </TableCell>
                       <TableCell sx={{ textAlign: 'center' }}>
                         <Badge variant={request.fee_paid ? "default" : "secondary"}>
-                          KES {request.fee_amount}
+                          {formatCurrency(request.fee_amount)}
                         </Badge>
                       </TableCell>
                       <TableCell sx={{ textAlign: 'center' }}>

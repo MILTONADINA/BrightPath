@@ -26,6 +26,18 @@ export class ImportStudentRecordDto {
   @MaxLength(100)
   admission_number!: string;
 
+  @ApiProperty({ description: 'Authoritative date of birth (ISO 8601)' })
+  @IsDateString()
+  date_of_birth!: string;
+
+  @ApiProperty({
+    description: 'Authoritative gender',
+    enum: ['male', 'female', 'other', 'prefer_not_to_say'],
+  })
+  @IsString()
+  @IsIn(['male', 'female', 'other', 'prefer_not_to_say'])
+  gender!: string;
+
   @ApiPropertyOptional({ description: 'Admission date (ISO 8601)' })
   @IsDateString()
   @IsOptional()
@@ -60,9 +72,12 @@ export class ImportStudentRecordDto {
   @MaxLength(100)
   guardian_relationship?: string;
 
-  @ApiPropertyOptional({ description: 'Medical info notes' })
+  @ApiPropertyOptional({
+    description: 'Medical conditions imported into the encrypted record',
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(4000)
   medical_info?: string;
 }
 

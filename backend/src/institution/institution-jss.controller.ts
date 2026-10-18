@@ -14,11 +14,12 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { requireStudentId } from './require-student-id.util';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { JssService } from './services/jss.service';
 import {
   CreatePracticalAssessmentDto,
@@ -41,14 +42,14 @@ export class InstitutionJssController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getJSSAssessments(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query('subject') subject?: string,
   ) {
     return this.jssService.findAllAssessments(req.user.sub, subject);
   }
 
   @Post('jss/practical-assessments')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a JSS practical assessment' })
   @ApiResponse({
     status: 201,
@@ -71,8 +72,16 @@ export class InstitutionJssController {
     description: 'Subject pathways returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getSubjectPathways(@Request() req: AuthenticatedRequest) {
-    return this.jssService.getSubjectPathways(req.user.sub);
+  getSubjectPathways(
+    @Request() req: RoleScopedRequest,
+    @Query() query: PaginationQueryDto = new PaginationQueryDto(),
+  ) {
+    return this.jssService.getSubjectPathways(
+      req.user.sub,
+      query.page ?? 1,
+      query.limit ?? 100,
+      req.organizationScope,
+    );
   }
 
   @Get('jss/practical-scores')

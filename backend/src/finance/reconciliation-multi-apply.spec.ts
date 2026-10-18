@@ -1,5 +1,22 @@
 import { applyPaymentAcrossInvoices } from './reconciliation-multi-apply';
 import { ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
+
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockFinanceTenantWriter: jest.fn().mockResolvedValue(undefined),
+  lockAndAssertInvoiceRelations: jest
+    .fn()
+    .mockImplementation(async (tx: unknown, args: Record<string, unknown>) =>
+      Object.freeze({
+        tx,
+        tenantId: args.tenantId,
+        invoiceId: args.invoiceId,
+        actorScope: args.actorScope,
+      }),
+    ),
+  lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
+}));
 
 /**
  * R4-09 regression: a lump-sum payment that covers several invoices must credit
@@ -32,14 +49,15 @@ describe('applyPaymentAcrossInvoices', () => {
             data,
           }: {
             where: { id: string };
-            data: { amount_paid?: { increment: number } };
+            data: { amount_paid?: { increment: Prisma.Decimal.Value } };
           }) => {
             // i-missing models an invoice not present under this tenant: the
             // increment claims 0 rows, so it is never credited or re-read.
             if (where.id === 'i-missing') return Promise.resolve({ count: 0 });
             if (data.amount_paid?.increment !== undefined) {
-              paid[where.id] =
-                (paid[where.id] ?? 0) + data.amount_paid.increment;
+              paid[where.id] = new Prisma.Decimal(paid[where.id] ?? 0)
+                .plus(data.amount_paid.increment)
+                .toNumber();
             }
             return Promise.resolve({ count: 1 });
           },
@@ -56,6 +74,10 @@ describe('applyPaymentAcrossInvoices', () => {
                 },
           ),
         ),
+      },
+      idempotency_keys: {
+        create: jest.fn().mockResolvedValue({}),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };
   };
@@ -81,20 +103,32 @@ describe('applyPaymentAcrossInvoices', () => {
       't1',
       100,
       [
-        { invoiceId: 'i1', amount: 60 },
-        { invoiceId: 'i2', amount: 40 },
+        { invoiceId: 'i1', amount: '60.00' },
+        { invoiceId: 'i2', amount: '40.00' },
       ],
     );
 
     // single batch claim, marked with the first invoice id
     expect(tx.payments.updateMany).toHaveBeenNthCalledWith(1, {
-      where: { id: 'p1', tenant_id: 't1', invoice_id: null },
+      where: {
+        id: 'p1',
+        tenant_id: 't1',
+        invoice_id: null,
+        status: 'completed',
+        deleted_at: null,
+        amount: 100,
+        currency: null,
+      },
       data: { invoice_id: 'i1' },
     });
     expect(tx.payments.updateMany).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
-        where: { id: 'p1', tenant_id: 't1', invoice_id: 'i1' },
+        where: expect.objectContaining({
+          id: 'p1',
+          tenant_id: 't1',
+          invoice_id: 'i1',
+        }),
       }),
     );
     // both invoices credited via creditInvoice: each does an atomic increment
@@ -105,24 +139,26 @@ describe('applyPaymentAcrossInvoices', () => {
       where: {
         id: 'i1',
         tenant_id: 't1',
+        deleted_at: null,
         status: { notIn: ['cancelled', 'void', 'refunded'] },
       },
-      data: { amount_paid: { increment: 60 } },
+      data: { amount_paid: { increment: new Prisma.Decimal('60.00') } },
     });
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'i1', tenant_id: 't1' },
+      where: { id: 'i1', tenant_id: 't1', deleted_at: null },
       data: expect.objectContaining({ status: 'partial' }),
     });
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
       where: {
         id: 'i2',
         tenant_id: 't1',
+        deleted_at: null,
         status: { notIn: ['cancelled', 'void', 'refunded'] },
       },
-      data: { amount_paid: { increment: 40 } },
+      data: { amount_paid: { increment: new Prisma.Decimal('40.00') } },
     });
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'i2', tenant_id: 't1' },
+      where: { id: 'i2', tenant_id: 't1', deleted_at: null },
       data: expect.objectContaining({ status: 'partial' }),
     });
     expect(credited).toEqual(['i1', 'i2']);
@@ -166,6 +202,38 @@ describe('applyPaymentAcrossInvoices', () => {
       ],
     );
     expect(credited).toEqual([]);
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('claims only the unchanged completed payment snapshot', async () => {
+    // count=0 models a concurrent refund/status/amount/currency correction
+    // winning after the engine's initial read but before this atomic claim.
+    const tx = makeTx(0);
+    const credited = await applyPaymentAcrossInvoices(
+      tx,
+      'p1',
+      't1',
+      100,
+      [
+        { invoiceId: 'i1', amount: 60 },
+        { invoiceId: 'i2', amount: 40 },
+      ],
+      'KES',
+    );
+
+    expect(credited).toEqual([]);
+    expect(tx.payments.updateMany).toHaveBeenNthCalledWith(1, {
+      where: {
+        id: 'p1',
+        tenant_id: 't1',
+        invoice_id: null,
+        status: 'completed',
+        deleted_at: null,
+        amount: 100,
+        currency: 'KES',
+      },
+      data: { invoice_id: 'i1' },
+    });
     expect(tx.invoices.updateMany).not.toHaveBeenCalled();
   });
 
@@ -220,8 +288,34 @@ describe('applyPaymentAcrossInvoices', () => {
     expect(tx.payments.updateMany).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
-        where: { id: 'p1', tenant_id: 't1', invoice_id: 'i1' },
+        where: expect.objectContaining({
+          id: 'p1',
+          tenant_id: 't1',
+          invoice_id: 'i1',
+        }),
       }),
     );
+  });
+
+  it('rejects the staged split when the final whole-payment proof fails', async () => {
+    const tx = makeTx();
+    const paymentGuard = jest.mocked(lockAndAssertPaymentRelations);
+    paymentGuard.mockClear();
+    paymentGuard
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new ConflictException('final graph poison'));
+
+    await expect(
+      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 100, [
+        { invoiceId: 'i1', amount: 60 },
+        { invoiceId: 'i2', amount: 40 },
+      ]),
+    ).rejects.toThrow('final graph poison');
+
+    // The staged scalars and metadata were reached, but no success is returned;
+    // the caller's enclosing transaction must roll all of them back.
+    expect(tx.invoices.updateMany).toHaveBeenCalled();
+    expect(tx.payments.updateMany).toHaveBeenCalledTimes(2);
+    expect(paymentGuard).toHaveBeenCalledTimes(2);
   });
 });

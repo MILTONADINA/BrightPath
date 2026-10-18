@@ -50,6 +50,13 @@ const mockPost = vi.mocked(backendApi.post);
 const mockPatch = vi.mocked(backendApi.patch);
 const mockDelete = vi.mocked(backendApi.delete);
 
+const pageResponse = <T,>(rows: T[], total = rows.length, page = 1) => ({
+  data: {
+    data: rows,
+    meta: { total, page, limit: 100, hasMore: page * 100 < total },
+  },
+});
+
 describe('Disciplinary API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -62,50 +69,74 @@ describe('Disciplinary API', () => {
   describe('fetchDisciplinaryIncidents', () => {
     it('should fetch incidents without filters', async () => {
       const incidents = [{ id: 'inc-1', status: 'pending', category: 'misconduct' }];
-      mockGet.mockResolvedValue({ data: incidents } as any);
+      mockGet.mockResolvedValue(pageResponse(incidents) as any);
 
       const result = await fetchDisciplinaryIncidents();
 
-      expect(mockGet).toHaveBeenCalledWith('/disciplinary/incidents', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/disciplinary/incidents', {
+        params: { page: 1, limit: 100 },
+      });
       expect(result).toEqual(incidents);
     });
 
     it('should fetch incidents with filters', async () => {
       const filters = { severity: 'major', status: 'pending' };
-      mockGet.mockResolvedValue({ data: [{ id: 'inc-2' }] } as any);
+      mockGet.mockResolvedValue(pageResponse([{ id: 'inc-2' }]) as any);
 
       const result = await fetchDisciplinaryIncidents(filters);
 
-      expect(mockGet).toHaveBeenCalledWith('/disciplinary/incidents', { params: filters });
+      expect(mockGet).toHaveBeenCalledWith('/disciplinary/incidents', {
+        params: { ...filters, page: 1, limit: 100 },
+      });
       expect(result).toEqual([{ id: 'inc-2', category: '' }]);
     });
 
     it('backfills `category` from the backend `incident_type` column', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'inc-b', incident_type: 'fighting' }] } as any);
+      mockGet.mockResolvedValue(pageResponse([{ id: 'inc-b', incident_type: 'fighting' }]) as any);
       const result = await fetchDisciplinaryIncidents();
       expect(result[0].category).toBe('fighting');
     });
 
     it('should return empty array when no incidents', async () => {
-      mockGet.mockResolvedValue({ data: [] } as any);
+      mockGet.mockResolvedValue(pageResponse([]) as any);
       const result = await fetchDisciplinaryIncidents();
       expect(result).toEqual([]);
+    });
+
+    it('exhausts pages so incident 101 remains searchable', async () => {
+      const first = Array.from({ length: 100 }, (_, index) => ({
+        id: `incident-${index + 1}`,
+        incident_type: 'conduct',
+      }));
+      mockGet
+        .mockResolvedValueOnce(pageResponse(first, 101, 1) as any)
+        .mockResolvedValueOnce(pageResponse([{ id: 'incident-101' }], 101, 2) as any);
+
+      const result = await fetchDisciplinaryIncidents({ severity: 'major' });
+
+      expect(result).toHaveLength(101);
+      expect(result[100].id).toBe('incident-101');
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/disciplinary/incidents', {
+        params: { severity: 'major', page: 2, limit: 100 },
+      });
     });
   });
 
   describe('fetchIncidentsWithFilters', () => {
     it('should delegate to fetchDisciplinaryIncidents and backfill category', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'inc-3', incident_type: 'tardiness' }] } as any);
+      mockGet.mockResolvedValue(pageResponse([{ id: 'inc-3', incident_type: 'tardiness' }]) as any);
       const filters = { studentId: 'stu-1' };
 
       const result = await fetchIncidentsWithFilters(filters);
 
-      expect(mockGet).toHaveBeenCalledWith('/disciplinary/incidents', { params: filters });
+      expect(mockGet).toHaveBeenCalledWith('/disciplinary/incidents', {
+        params: { ...filters, page: 1, limit: 100 },
+      });
       expect(result).toEqual([{ id: 'inc-3', incident_type: 'tardiness', category: 'tardiness' }]);
     });
 
     it('should work without filters', async () => {
-      mockGet.mockResolvedValue({ data: [] } as any);
+      mockGet.mockResolvedValue(pageResponse([]) as any);
       const result = await fetchIncidentsWithFilters();
       expect(result).toEqual([]);
     });
@@ -329,32 +360,53 @@ describe('Disciplinary API', () => {
   describe('fetchHearings', () => {
     it('should fetch hearings without filters', async () => {
       const hearings = [{ id: 'hear-1' }];
-      mockGet.mockResolvedValue({ data: hearings } as any);
+      mockGet.mockResolvedValue(pageResponse(hearings) as any);
 
       const result = await fetchHearings();
 
-      expect(mockGet).toHaveBeenCalledWith('/disciplinary/hearings', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/disciplinary/hearings', {
+        params: { page: 1, limit: 100 },
+      });
       expect(result).toEqual(hearings);
     });
 
     it('should fetch hearings with filters', async () => {
       const filters = { studentId: 'stu-1', upcoming: true };
-      mockGet.mockResolvedValue({ data: [] } as any);
+      mockGet.mockResolvedValue(pageResponse([]) as any);
 
       await fetchHearings(filters);
 
-      expect(mockGet).toHaveBeenCalledWith('/disciplinary/hearings', { params: filters });
+      expect(mockGet).toHaveBeenCalledWith('/disciplinary/hearings', {
+        params: { ...filters, page: 1, limit: 100 },
+      });
     });
 
     it('aliases `status`/`outcome` from the backend `decision`/`decision_rationale` columns', async () => {
-      mockGet.mockResolvedValue({
-        data: [{ id: 'hear-a', decision: 'suspended', decision_rationale: 'Repeat offence' }],
-      } as any);
+      mockGet.mockResolvedValue(pageResponse([
+        { id: 'hear-a', decision: 'suspended', decision_rationale: 'Repeat offence' },
+      ]) as any);
 
       const result = (await fetchHearings()) as Array<Record<string, unknown>>;
 
       expect(result[0].status).toBe('suspended');
       expect(result[0].outcome).toBe('Repeat offence');
+    });
+
+    it('exhausts pages so hearing 101 remains reachable', async () => {
+      const first = Array.from({ length: 100 }, (_, index) => ({
+        id: `hearing-${index + 1}`,
+      }));
+      mockGet
+        .mockResolvedValueOnce(pageResponse(first, 101, 1) as any)
+        .mockResolvedValueOnce(pageResponse([{ id: 'hearing-101' }], 101, 2) as any);
+
+      const result = await fetchHearings({ upcoming: true });
+
+      expect(result).toHaveLength(101);
+      expect(result[100].id).toBe('hearing-101');
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/disciplinary/hearings', {
+        params: { upcoming: true, page: 2, limit: 100 },
+      });
     });
   });
 
@@ -425,21 +477,42 @@ describe('Disciplinary API', () => {
   describe('fetchSanctions', () => {
     it('should fetch sanctions without filters', async () => {
       const sanctions = [{ id: 'san-1' }];
-      mockGet.mockResolvedValue({ data: sanctions } as any);
+      mockGet.mockResolvedValue(pageResponse(sanctions) as any);
 
       const result = await fetchSanctions();
 
-      expect(mockGet).toHaveBeenCalledWith('/disciplinary/sanctions', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/disciplinary/sanctions', {
+        params: { page: 1, limit: 100 },
+      });
       expect(result).toEqual(sanctions);
     });
 
     it('should fetch sanctions with filters', async () => {
       const filters = { studentId: 'stu-1', active: true };
-      mockGet.mockResolvedValue({ data: [] } as any);
+      mockGet.mockResolvedValue(pageResponse([]) as any);
 
       await fetchSanctions(filters);
 
-      expect(mockGet).toHaveBeenCalledWith('/disciplinary/sanctions', { params: filters });
+      expect(mockGet).toHaveBeenCalledWith('/disciplinary/sanctions', {
+        params: { ...filters, page: 1, limit: 100 },
+      });
+    });
+
+    it('exhausts pages so sanction 101 remains reachable', async () => {
+      const first = Array.from({ length: 100 }, (_, index) => ({
+        id: `sanction-${index + 1}`,
+      }));
+      mockGet
+        .mockResolvedValueOnce(pageResponse(first, 101, 1) as any)
+        .mockResolvedValueOnce(pageResponse([{ id: 'sanction-101' }], 101, 2) as any);
+
+      const result = await fetchSanctions();
+
+      expect(result).toHaveLength(101);
+      expect(result[100].id).toBe('sanction-101');
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/disciplinary/sanctions', {
+        params: { page: 2, limit: 100 },
+      });
     });
   });
 

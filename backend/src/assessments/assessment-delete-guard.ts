@@ -1,5 +1,9 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { type AuthorizedAssessmentScope } from './assessment-edit-cas';
+
+type GradeCountClient = Pick<Prisma.TransactionClient, 'grades'>;
 
 /**
  * F-003 guard: an assessment must NOT be hard-deleted while it still has any
@@ -10,7 +14,7 @@ import { PrismaService } from '../prisma/prisma.service';
  * too. Tenant-scoped. Throws BadRequestException if any grade exists.
  */
 export async function assertAssessmentHasNoGrades(
-  prisma: PrismaService,
+  prisma: GradeCountClient,
   assessmentId: string,
   tenantId: string,
 ): Promise<void> {
@@ -25,4 +29,48 @@ export async function assertAssessmentHasNoGrades(
         `Delete or reassign the grades first.`,
     );
   }
+}
+
+/** Lock, check every grade (including tombstones), and delete as one unit. */
+export async function deleteAssessmentWithoutGrades(
+  prisma: PrismaService,
+  assessmentId: string,
+  tenantId: string,
+  notFound: () => Error,
+  authorizedScope?: AuthorizedAssessmentScope,
+) {
+  return prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<
+      Array<{
+        id: string;
+        class_section_id: string | null;
+        subject_id: string | null;
+      }>
+    >(Prisma.sql`
+      SELECT id, class_section_id, subject_id FROM public.assessments
+      WHERE id = ${assessmentId}::uuid AND tenant_id = ${tenantId}::uuid
+      FOR UPDATE
+    `);
+    if (locked.length === 0) throw notFound();
+    if (
+      authorizedScope &&
+      ((locked[0].class_section_id !== undefined &&
+        locked[0].class_section_id !== authorizedScope.class_section_id) ||
+        (locked[0].subject_id !== undefined &&
+          locked[0].subject_id !== authorizedScope.subject_id))
+    ) {
+      throw new ConflictException(
+        'This assessment was reassigned while it was being deleted. Reload and try again.',
+      );
+    }
+
+    await assertAssessmentHasNoGrades(tx, assessmentId, tenantId);
+    return tx.assessments.deleteMany({
+      where: {
+        id: assessmentId,
+        tenant_id: tenantId,
+        ...(authorizedScope ?? {}),
+      },
+    });
+  });
 }

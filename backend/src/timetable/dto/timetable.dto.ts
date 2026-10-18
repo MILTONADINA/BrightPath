@@ -16,11 +16,13 @@ import {
   IsInt,
   IsDateString,
   Min,
+  Max,
   MaxLength,
   Matches,
   validateSync,
 } from 'class-validator';
 import { plainToInstance, Type } from 'class-transformer';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 // ============ TIMETABLE CRUD ============
 
@@ -189,6 +191,9 @@ export class CreateTimetableEntryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  // INV-CONTRACT-007 / INV-VERIFY-013: period_number writes an int4 column;
+  // bound the single and bulk routes before either transaction reaches SQL.
+  @Max(100)
   period_number!: number;
 
   @ApiProperty({
@@ -343,7 +348,7 @@ export class UpdateTimetableEntryDto {
   room?: string;
 }
 
-export class TimetableEntriesQueryDto {
+export class TimetableEntriesQueryDto extends PaginationQueryDto {
   // These id filters are validated as plain strings (not @IsUUID) so the list
   // endpoint never hard-400s on an empty or malformed filter — e.g. the admin
   // Timetable Viewer's free-text "Enter class ID" input. The service applies a

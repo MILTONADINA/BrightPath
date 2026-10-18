@@ -32,8 +32,8 @@ interface Dormitory { id: string; name: string; dormitory_type: string; capacity
 interface ExeatRequest { id: string; student_id: string; departure_date: string; expected_return_date: string; actual_return_date?: string; reason: string; status: string; students?: { first_name: string; last_name: string } }
 
 export default function BoardingDashboard() {
-  const { data: dormitories, isLoading: dormLoading } = useDormitories();
-  const { data: exeatRequests, error, isLoading: exeatLoading } = useExeatRequests();
+  const { data: dormitories, isLoading: dormLoading, error: dormError, refetch: refetchDorms } = useDormitories();
+  const { data: exeatRequests, error: exeatError, isLoading: exeatLoading, refetch: refetchExeats } = useExeatRequests();
 
   const isLoading = dormLoading || exeatLoading;
 
@@ -42,13 +42,15 @@ export default function BoardingDashboard() {
   }
 
 
-  // Error state
+  const error = dormError || exeatError;
+  // INV-TRUTH-001: failed dormitory/exeat reads are unavailable, not zero facilities.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchDorms(), refetchExeats()]); }}
       />
     );
   }

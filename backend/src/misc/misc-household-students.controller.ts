@@ -6,6 +6,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Request,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -15,9 +16,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CurrentUser } from '../auth/current-user.decorator';
 import { MiscHouseholdStudentsService } from './misc-household-students.service';
 import { LinkHouseholdStudentDto } from './dto/misc-misc.dto';
 
@@ -36,8 +36,13 @@ export class MiscHouseholdStudentsController {
   linkStudent(
     @Param('householdId', ParseUUIDPipe) householdId: string,
     @Body() dto: LinkHouseholdStudentDto,
-    @CurrentUser() user: { sub: string },
+    @Request() req: RoleScopedRequest,
   ) {
-    return this.service.linkStudent(user.sub, householdId, dto.studentId);
+    return this.service.linkStudent(
+      req.user?.sub ?? '',
+      householdId,
+      dto.studentId,
+      req.organizationScope,
+    );
   }
 }

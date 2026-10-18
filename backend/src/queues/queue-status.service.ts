@@ -1,6 +1,8 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES, normalizeRole } from '../auth/app-roles';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { redactFailedJob } from './queue-public-error.helper';
 
 /** A recent permanently-failed job, trimmed for the admin status view. */
 export interface FailedJobSummary {
@@ -31,6 +33,7 @@ export interface QueueStatusScope {
   roles?: readonly string[];
   /** Caller id — used only to make a denial observable in the log. */
   userId?: string;
+  organizationScope?: ActorOrganizationScope;
 }
 
 /**
@@ -81,7 +84,12 @@ export class QueueStatusService {
       }),
     ]);
 
-    return { pending, processing, failed, recentFailures: recent };
+    return {
+      pending,
+      processing,
+      failed,
+      recentFailures: recent.map(redactFailedJob),
+    };
   }
 
   /**
@@ -89,6 +97,15 @@ export class QueueStatusService {
    * throws when the caller's scope cannot be resolved to something provable.
    */
   private resolveScope(scope: QueueStatusScope): { tenant_id?: string } {
+    if (!scope.organizationScope?.tenantWide) {
+      this.logger.warn(
+        `Queue status denied: tenant-wide role-row scope is required ` +
+          `(userId=${scope.userId ?? 'unknown'})`,
+      );
+      throw new ForbiddenException(
+        'Queue status requires tenant-wide organization authority',
+      );
+    }
     if (scope.tenantId) {
       return { tenant_id: scope.tenantId };
     }

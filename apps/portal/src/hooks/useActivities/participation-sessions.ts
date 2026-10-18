@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { prodConsole } from '@/lib/production-logger';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { fetchAllNumberedRows } from '@/lib/api/pagination';
 import type { SessionData } from './types';
 
 export const useEnrollStudent = () => {
@@ -99,12 +100,17 @@ export const useActivitySessions = (activityId?: string, upcoming?: boolean) => 
             if (!profile?.tenant_id) return [];
 
             try {
-                const params = new URLSearchParams();
-                if (activityId) params.append('activityId', activityId);
-                if (upcoming) params.append('upcoming', 'true');
-
-                const response = await backendApi.get(`/activities/sessions/list?${params.toString()}`);
-                return response.data || [];
+                return fetchAllNumberedRows(
+                    (page) => backendApi.get('/activities/sessions/list', {
+                        params: {
+                            ...(activityId ? { activityId } : {}),
+                            ...(upcoming ? { upcoming: 'true' } : {}),
+                            page,
+                            limit: 100,
+                        },
+                    }),
+                    { resource: 'Activity sessions', maxRows: 10_000 },
+                );
             } catch (error) {
                 prodConsole.error('Failed to fetch activity sessions:', error);
                 throw error;

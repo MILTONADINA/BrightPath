@@ -27,7 +27,7 @@ describe('usePaymentAnalytics', () => {
     });
   });
 
-  it('fetches payment analytics without date params (uses 30-day default)', async () => {
+  it('fetches payment analytics with no window when no dates are given', async () => {
     const mockMetrics = {
       totalRevenue: 500000,
       totalTransactions: 120,
@@ -42,10 +42,11 @@ describe('usePaymentAnalytics', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     expect(result.current.data).toEqual(mockMetrics);
-    expect(mockFetchPaymentAnalytics).toHaveBeenCalledWith(
-      expect.any(Date),
-      expect.any(Date)
-    );
+    // Omitting the range means ALL TIME. The hook used to substitute a silent
+    // 30-day default, which was harmless only because the fetcher discarded
+    // both arguments; now that the window is real, inventing one would change
+    // /finance/analytics from all-time to last-30-days without anyone asking.
+    expect(mockFetchPaymentAnalytics).toHaveBeenCalledWith(undefined, undefined);
   });
 
   it('passes custom date range to the API', async () => {
@@ -54,30 +55,24 @@ describe('usePaymentAnalytics', () => {
     mockFetchPaymentAnalytics.mockResolvedValue({ totalRevenue: 0, totalTransactions: 0 });
 
     const { result } = renderHook(
-      () => usePaymentAnalytics(startDate, endDate),
+      () => usePaymentAnalytics(startDate, endDate, 'Africa/Nairobi'),
       { wrapper }
     );
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    expect(mockFetchPaymentAnalytics).toHaveBeenCalledWith(startDate, endDate);
+    expect(mockFetchPaymentAnalytics).toHaveBeenCalledWith(startDate, endDate, 'Africa/Nairobi');
   });
 
-  it('uses default 30-day range when no dates are given', async () => {
-    const beforeCall = Date.now();
+  it('REGRESSION: forwards the caller window verbatim, inventing nothing', async () => {
     mockFetchPaymentAnalytics.mockResolvedValue({});
 
-    const { result } = renderHook(() => usePaymentAnalytics(), { wrapper });
+    const from = new Date('2026-03-01T00:00:00');
+    renderHook(() => usePaymentAnalytics(from, undefined, 'Africa/Nairobi'), { wrapper });
 
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    const [start, end] = mockFetchPaymentAnalytics.mock.calls[0] as [Date, Date];
-    const afterCall = Date.now();
-
-    expect(end.getTime()).toBeGreaterThanOrEqual(beforeCall);
-    expect(end.getTime()).toBeLessThanOrEqual(afterCall);
-    // start should be ~30 days before end
-    expect(end.getTime() - start.getTime()).toBeCloseTo(30 * 24 * 60 * 60 * 1000, -3);
+    await waitFor(() =>
+      expect(mockFetchPaymentAnalytics).toHaveBeenCalledWith(from, undefined, 'Africa/Nairobi'),
+    );
   });
 
   it('handles API error gracefully', async () => {
@@ -98,10 +93,10 @@ describe('usePaymentAnalytics', () => {
     const startDate = new Date('2024-06-01');
     const endDate = new Date('2024-06-30');
 
-    const { result: r1 } = renderHook(() => usePaymentAnalytics(startDate, endDate), {
+    const { result: r1 } = renderHook(() => usePaymentAnalytics(startDate, endDate, 'Africa/Nairobi'), {
       wrapper,
     });
-    const { result: r2 } = renderHook(() => usePaymentAnalytics(startDate, endDate), {
+    const { result: r2 } = renderHook(() => usePaymentAnalytics(startDate, endDate, 'Africa/Nairobi'), {
       wrapper,
     });
 

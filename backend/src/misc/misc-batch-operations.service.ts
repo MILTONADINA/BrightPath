@@ -6,10 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  BatchOperationsQueryDto,
-  CreateBatchOperationDto,
-} from './dto/misc-enrollment.dto';
+import { BatchOperationsQueryDto } from './dto/misc-enrollment.dto';
 
 /** Bulk-enrollment job tracking (batch_operations). Tenant from caller. */
 @Injectable()
@@ -36,24 +33,6 @@ export class MiscBatchOperationsService {
       where,
       orderBy: { created_at: 'desc' },
       take: 100,
-    });
-  }
-
-  async create(userId: string, dto: CreateBatchOperationDto) {
-    const tenantId = await this.resolveTenant(userId);
-    const records = dto.records ?? [];
-    return this.prisma.batch_operations.create({
-      data: {
-        tenant_id: tenantId,
-        operation_type: dto.type,
-        entity_type: dto.type,
-        status: 'pending',
-        total_records: records.length,
-        processed_records: 0,
-        failed_records: 0,
-        error_details: records as unknown as Prisma.InputJsonValue,
-        started_by: userId,
-      },
     });
   }
 

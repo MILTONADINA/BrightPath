@@ -1,19 +1,21 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const homeworkState = vi.hoisted(() => ({ error: null as Error | null, rows: [] as any[] }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/hooks/useClasses', () => ({
   useClasses: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
@@ -23,7 +25,11 @@ vi.mock('@/hooks/useSubjectCatalog', () => ({
   useSubjects: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
-const useHomeworkAssignmentsSpy = vi.fn(() => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }));
+const useHomeworkAssignmentsSpy = vi.fn(() => ({ data: homeworkState.rows, isLoading: false, error: homeworkState.error, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
+}));
 
 vi.mock('@/hooks/useTeacher', () => ({
   useHomeworkAssignments: (...args: unknown[]) => useHomeworkAssignmentsSpy(...(args as [])),
@@ -86,6 +92,7 @@ vi.mock('@/components/ui/table', () => ({
 vi.mock('@/pages/primary/CreateHomeworkDialog', () => ({
   CreateHomeworkDialog: (props: any) => <div data-testid="CreateHomeworkDialog">{props.children || 'CreateHomeworkDialog'}</div>
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 import HomeworkTracker from '@/pages/primary/HomeworkTracker';
 
@@ -95,6 +102,20 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('HomeworkTracker', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    homeworkState.error = null;
+    homeworkState.rows = [];
+  });
+
+  it('INV-TRUTH-001: distinguishes a homework outage from zero assignments', () => {
+    homeworkState.error = new Error('offline');
+    const { getByTestId, queryByText } = wrap(<HomeworkTracker />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    expect(queryByText('No homework assignments found')).toBeNull();
+    homeworkState.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<HomeworkTracker />);
     expect(container).toBeTruthy();
@@ -109,5 +130,24 @@ describe('HomeworkTracker', () => {
     for (const call of useHomeworkAssignmentsSpy.mock.calls) {
       expect(call[1]).not.toBe('all');
     }
+  });
+
+  it('uses the tenant calendar day for due-soon and overdue totals', () => {
+    vi.useFakeTimers();
+    // Mid-morning in Nairobi on the 23rd: a UTC-midnight serialization of the
+    // 23rd is already an instant in the past, but its tenant calendar day has
+    // not passed and must not be called overdue.
+    vi.setSystemTime(new Date('2026-08-23T06:00:00.000Z'));
+    homeworkState.rows = [
+      { id: 'today', title: 'Due today', status: 'active', due_date: '2026-08-23T00:00:00.000Z' },
+      { id: 'past', title: 'Past', status: 'active', due_date: '2026-08-22T00:00:00.000Z' },
+      { id: 'soon', title: 'Soon', status: 'active', due_date: '2026-08-25T00:00:00.000Z' },
+    ];
+    wrap(<HomeworkTracker />);
+    const cards = screen.getAllByTestId('card');
+    const dueSoonCard = cards.find((card) => card.textContent?.includes('Due Soon'))!;
+    const overdueCard = cards.find((card) => card.textContent?.includes('Overdue'))!;
+    expect(within(dueSoonCard).getByText('2')).toBeTruthy();
+    expect(within(overdueCard).getByText('1')).toBeTruthy();
   });
 });

@@ -14,7 +14,8 @@ part 'grade_attachment_dto.g.dart';
 /// * [industrySupervisorScore] - Industry supervisor score (0-100)
 /// * [institutionAssessorScore] - Institution assessor score (0-100)
 @BuiltValue()
-abstract class GradeAttachmentDto implements Built<GradeAttachmentDto, GradeAttachmentDtoBuilder> {
+abstract class GradeAttachmentDto
+    implements Built<GradeAttachmentDto, GradeAttachmentDtoBuilder> {
   /// Industry supervisor score (0-100)
   @BuiltValueField(wireName: r'industry_supervisor_score')
   num get industrySupervisorScore;
@@ -25,16 +26,19 @@ abstract class GradeAttachmentDto implements Built<GradeAttachmentDto, GradeAtta
 
   GradeAttachmentDto._();
 
-  factory GradeAttachmentDto([void updates(GradeAttachmentDtoBuilder b)]) = _$GradeAttachmentDto;
+  factory GradeAttachmentDto([void updates(GradeAttachmentDtoBuilder b)]) =
+      _$GradeAttachmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GradeAttachmentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<GradeAttachmentDto> get serializer => _$GradeAttachmentDtoSerializer();
+  static Serializer<GradeAttachmentDto> get serializer =>
+      _$GradeAttachmentDtoSerializer();
 }
 
-class _$GradeAttachmentDtoSerializer implements PrimitiveSerializer<GradeAttachmentDto> {
+class _$GradeAttachmentDtoSerializer
+    implements PrimitiveSerializer<GradeAttachmentDto> {
   @override
   final Iterable<Type> types = const [GradeAttachmentDto, _$GradeAttachmentDto];
 
@@ -64,7 +68,11 @@ class _$GradeAttachmentDtoSerializer implements PrimitiveSerializer<GradeAttachm
     GradeAttachmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -121,4 +129,3 @@ class _$GradeAttachmentDtoSerializer implements PrimitiveSerializer<GradeAttachm
     return result.build();
   }
 }
-

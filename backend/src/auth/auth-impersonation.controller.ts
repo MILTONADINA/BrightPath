@@ -8,7 +8,12 @@ import {
   UseGuards,
   Request,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiPropertyOptional,
+  ApiTags,
+} from '@nestjs/swagger';
 import { IsOptional, IsString } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -23,14 +28,19 @@ import {
   ImpersonationLogsQueryDto,
   ImpersonationStatsQueryDto,
 } from './dto/auth.dto';
+import type { RoleScopedRequest } from './roles.guard';
 
 class EndImpersonationDto {
-  @IsOptional() @IsString() notes?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  notes?: string;
 }
 
-interface AuthenticatedRequest extends Request {
-  user: { sub: string; tenant_id?: string };
-}
+const actorId = (req: RoleScopedRequest) => req.user.actorSub ?? req.user.sub;
+const isGlobalPlatformAdmin = (req: RoleScopedRequest) =>
+  !req.user.tenant_id &&
+  req.authorizedRoles?.includes(UserRole.PLATFORM_ADMIN) === true;
 
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
@@ -48,10 +58,14 @@ export class AuthImpersonationController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async getImpersonationLogs(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query() query: ImpersonationLogsQueryDto,
   ) {
-    return this.impersonationAudit.fetchLogs(req.user.tenant_id || '', query);
+    return this.impersonationAudit.fetchLogs(
+      req.user.tenant_id || '',
+      query,
+      req.organizationScope,
+    );
   }
 
   @Get('impersonation/stats')
@@ -59,12 +73,13 @@ export class AuthImpersonationController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async getImpersonationStats(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query() query: ImpersonationStatsQueryDto,
   ) {
     return this.impersonationAudit.fetchStats(
       req.user.tenant_id || '',
       query.periodDays,
+      req.organizationScope,
     );
   }
 
@@ -72,31 +87,34 @@ export class AuthImpersonationController {
   @Post('impersonation/start')
   @ApiOperation({ summary: 'Start impersonation session' })
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.PLATFORM_ADMIN)
   async startImpersonation(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() data: StartImpersonationDto,
   ) {
     return this.impersonation.startImpersonation(
-      req.user.sub,
+      actorId(req),
       req.user.tenant_id || '',
       data,
+      isGlobalPlatformAdmin(req),
     );
   }
 
   @Post('impersonation/:sessionId/end')
   @ApiOperation({ summary: 'End impersonation session' })
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.PLATFORM_ADMIN)
   async endImpersonation(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('sessionId') sessionId: string,
     @Body() _data: EndImpersonationDto,
   ) {
     return this.impersonation.endImpersonation(
       sessionId,
-      req.user.sub,
+      actorId(req),
       req.user.tenant_id || '',
+      req.organizationScope,
+      isGlobalPlatformAdmin(req),
     );
   }
 
@@ -105,13 +123,13 @@ export class AuthImpersonationController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async logImpersonationAction(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('sessionId') sessionId: string,
     @Body() data: LogImpersonationActionDto,
   ) {
     return this.impersonation.logImpersonationAction(
       sessionId,
-      req.user.sub,
+      actorId(req),
       req.user.tenant_id || '',
       data,
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/responsive/responsive_builder.dart';
+import '../providers/dashboard_stats_decoder.dart';
 import 'home_stat_cards.dart';
 
 /// Dashboard stats from GET /analytics/dashboard/stats
@@ -9,13 +10,7 @@ final dashboardStatsProvider =
     FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
   final api = ref.read(apiClientProvider);
   final response = await api.get<dynamic>('/analytics/dashboard/stats');
-  // Unwrap the backend {success,data,meta} envelope; without this the stat
-  // tiles read top-level keys off the wrapper and always rendered 0.
-  final body = response.data;
-  final data = (body is Map && body['data'] is Map) ? body['data'] : body;
-  if (data is Map<String, dynamic>) return data;
-  if (data is Map) return Map<String, dynamic>.from(data);
-  return {};
+  return decodeDashboardStats(response.data);
 });
 
 class HomeScreen extends ConsumerWidget {

@@ -1,4 +1,5 @@
 import {
+  assert,
   assertEquals,
   assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
@@ -44,6 +45,37 @@ Deno.test("usage snapshot persists exact counts before reporting success", async
     active_staff: 18,
     updated_at: "2026-07-29T10:15:00.000Z",
   });
+});
+
+Deno.test("REGRESSION: snapshot_date follows the tenant billing day", async () => {
+  let persisted: Record<string, unknown> | null = null;
+  await computeAndPersistUsageSnapshot(
+    "tenant-nairobi",
+    dependencies({
+      persist: (row) => {
+        persisted = row;
+        return Promise.resolve({ id: "snapshot-2", error: null });
+      },
+    }),
+    new Date("2026-08-21T22:30:00.000Z"),
+    "Africa/Nairobi",
+  );
+  assertEquals(persisted?.snapshot_date, "2026-08-22");
+});
+
+Deno.test("REGRESSION: handler checks the tenant timezone SELECT", async () => {
+  const source = await Deno.readTextFile(
+    new URL("./index.ts", import.meta.url),
+  );
+  // The tenants read now also carries the tenant's OWN plan limits (F1152:
+  // the response used to hard-code 1000/100/50), so pin the columns rather
+  // than the exact single-column string.
+  assert(source.includes('.select("timezone, max_students, max_staff")'));
+  assert(source.includes("if (tenantError || !tenant?.timezone)"));
+  assert(
+    /new Date\(\),\s*tenant\.timezone,\s*\{/.test(source),
+    "the tenant timezone must be passed to the snapshot computation",
+  );
 });
 
 Deno.test("a failed count read cannot be persisted as a false zero", async () => {

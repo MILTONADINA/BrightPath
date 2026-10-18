@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PLATFORM_DEFAULT_CURRENCY } from '../finance/currency-default';
 import { PrismaService } from '../prisma/prisma.service';
-import { round2 } from './revenue-math.util';
+import { exactDecimal, fixedMoney } from './revenue-math.util';
 
 type HistoricalMrrRow = {
   currency: string | null;
@@ -9,9 +9,24 @@ type HistoricalMrrRow = {
 };
 
 export interface HistoricalMrr {
-  mrr: number;
+  mrr: string;
   currency: string;
   unconvertedCurrencies: string[];
+}
+
+/** Exact active-catalog MRR from integer minor-unit plan prices. */
+export function sumCatalogMrr(
+  rows: Array<{
+    plan_catalog: {
+      monthly_price_cents: number; // justified: Prisma Int minor units, exactly converted to bigint below.
+    } | null;
+  }>,
+): Prisma.Decimal {
+  const cents = rows.reduce<bigint>(
+    (sum, row) => sum + BigInt(row.plan_catalog?.monthly_price_cents ?? 0),
+    0n,
+  );
+  return new Prisma.Decimal(cents.toString()).div(100);
 }
 
 /**
@@ -53,15 +68,16 @@ export async function loadPreviousSubscriptionMrr(
     GROUP BY UPPER(COALESCE(si.currency, ${PLATFORM_DEFAULT_CURRENCY}))
   `);
 
-  let mrr = 0;
+  let mrr = new Prisma.Decimal(0);
   const unconvertedCurrencies: string[] = [];
   for (const row of rows) {
     const currency = (row.currency || PLATFORM_DEFAULT_CURRENCY).toUpperCase();
-    if (currency === PLATFORM_DEFAULT_CURRENCY) mrr += Number(row.mrr ?? 0);
-    else unconvertedCurrencies.push(currency);
+    if (currency === PLATFORM_DEFAULT_CURRENCY) {
+      mrr = mrr.plus(exactDecimal(row.mrr ?? 0));
+    } else unconvertedCurrencies.push(currency);
   }
   return {
-    mrr: round2(mrr),
+    mrr: fixedMoney(mrr),
     currency: PLATFORM_DEFAULT_CURRENCY,
     unconvertedCurrencies: [...new Set(unconvertedCurrencies)].sort(),
   };

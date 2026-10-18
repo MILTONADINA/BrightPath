@@ -26,11 +26,9 @@ import {
   useTerms,
   useCourses,
 } from "@/hooks/useAcademicData";
-import type {
-  Assessment,
-  ClassSectionWithProgram,
-  CourseWithRelations,
-} from "@/types/database";
+import type { ClassSectionWithProgram, CourseWithRelations } from "@/types/database";
+import type { Assessment } from "@/lib/api/grades";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface CreateAssessmentDialogProps {
   open: boolean;
@@ -45,9 +43,14 @@ export function CreateAssessmentDialog({
 }: CreateAssessmentDialogProps) {
   const createMutation = useCreateAssessment();
   const updateMutation = useUpdateAssessment();
-  const { data: classSections } = useClassSections();
-  const { data: terms } = useTerms();
-  const { data: courses } = useCourses();
+  const classesQuery = useClassSections();
+  const termsQuery = useTerms();
+  const coursesQuery = useCourses();
+  const { data: classSections } = classesQuery;
+  const { data: terms } = termsQuery;
+  const { data: courses } = coursesQuery;
+  const lookupsLoading = classesQuery.isLoading || termsQuery.isLoading || coursesQuery.isLoading;
+  const lookupError = classesQuery.error ?? termsQuery.error ?? coursesQuery.error;
 
   const [formData, setFormData] = useState({
     class_id: "",
@@ -63,17 +66,16 @@ export function CreateAssessmentDialog({
   useEffect(() => {
     if (assessment) {
       setFormData({
-        class_id: assessment.class_id,
+        class_id: assessment.class_section_id || assessment.class_id || "",
         course_id: assessment.course_id || "",
-        term_id: assessment.term_id,
+        term_id: assessment.term_id || "",
         name: assessment.name,
-        assessment_type: assessment.assessment_type,
+        assessment_type: assessment.type,
         date: assessment.date || "",
-        total_marks: assessment.total_marks || 100,
+        total_marks: assessment.max_marks || 100,
         passing_marks: assessment.passing_marks || 40,
       });
     } else {
-      // Reset form when opening for new assessment
       setFormData({
         class_id: "",
         course_id: "",
@@ -90,22 +92,17 @@ export function CreateAssessmentDialog({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Map the snake_case form to the whitelisted CreateAssessmentDto fields.
-    // The DTO requires `type` (from assessment_type) and only accepts
-    // name/description/type/subject_id/class_section_id/term_id/total_marks/
-    // weight/due_date/status — the global ValidationPipe (forbidNonWhitelisted)
-    // 400s on any other key, so class_id -> class_section_id, date -> due_date,
-    // and course_id/passing_marks are dropped (not DTO columns).
-    // `total_marks` is the DTO field name (the service maps it to the
-    // assessments.max_marks column); the local Assessment type calls it
-    // max_marks, so the wire payload is cast to the mutation input type.
     const submitData = {
       name: formData.name,
       type: formData.assessment_type,
       class_section_id: formData.class_id || undefined,
+      course_id: formData.course_id && formData.course_id !== "none"
+        ? formData.course_id
+        : undefined,
       term_id: formData.term_id || undefined,
       total_marks: formData.total_marks,
-      due_date: formData.date || undefined,
+      passing_marks: formData.passing_marks,
+      date: formData.date || undefined,
       // Only stamp DRAFT on create. On edit, omit status so the backend leaves
       // the current workflow state untouched — sending DRAFT would silently
       // revert an already-published assessment back to draft (state regression).
@@ -124,9 +121,7 @@ export function CreateAssessmentDialog({
     onOpenChange(false);
   };
 
-  // Get current term
   const currentTerm = terms?.find((t) => t.is_current);
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent sx={{ maxWidth: '2xl' }}>
@@ -140,7 +135,23 @@ export function CreateAssessmentDialog({
               : "Create a new exam, test, or assignment"}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
+        {lookupsLoading && (
+          <Box role="status" sx={{ py: 4, textAlign: "center" }}>
+            Loading assessment options…
+          </Box>
+        )}
+        {lookupError && (
+          <ErrorState
+            error={lookupError}
+            title="Assessment options unavailable"
+            retry={() => {
+              void classesQuery.refetch();
+              void termsQuery.refetch();
+              void coursesQuery.refetch();
+            }}
+          />
+        )}
+        <Box component="form" onSubmit={handleSubmit}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -156,6 +167,9 @@ export function CreateAssessmentDialog({
                     <SelectValue placeholder="Select class" />
                   </SelectTrigger>
                   <SelectContent>
+                    {!lookupsLoading && !lookupError && classSections?.length === 0 && (
+                      <SelectItem value="unavailable" disabled>No classes configured</SelectItem>
+                    )}
                     {classSections?.map((section: ClassSectionWithProgram) => (
                       <SelectItem key={section.id} value={section.id}>
                         {section.name}
@@ -178,6 +192,9 @@ export function CreateAssessmentDialog({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">None</SelectItem>
+                    {!lookupsLoading && !lookupError && courses?.length === 0 && (
+                      <SelectItem value="unavailable" disabled>No courses configured</SelectItem>
+                    )}
                     {courses?.map((course: CourseWithRelations) => (
                       <SelectItem key={course.id} value={course.id}>
                         {course.code} - {course.name}
@@ -204,6 +221,9 @@ export function CreateAssessmentDialog({
                     />
                   </SelectTrigger>
                   <SelectContent>
+                    {!lookupsLoading && !lookupError && terms?.length === 0 && (
+                      <SelectItem value="unavailable" disabled>No terms configured</SelectItem>
+                    )}
                     {terms?.map((term) => (
                       <SelectItem key={term.id} value={term.id}>
                         {term.name} {term.is_current && "(Current)"}
@@ -268,12 +288,12 @@ export function CreateAssessmentDialog({
             </Button>
             <Button
               type="submit"
-              disabled={createMutation.isPending || updateMutation.isPending}
+              disabled={createMutation.isPending || updateMutation.isPending || lookupsLoading || !!lookupError}
             >
               {assessment ? "Update" : "Create"} Assessment
             </Button>
           </DialogFooter>
-        </form>
+        </Box>
       </DialogContent>
     </Dialog>
   );

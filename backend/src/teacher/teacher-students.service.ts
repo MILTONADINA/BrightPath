@@ -4,6 +4,7 @@ import { TeacherClassesService } from './teacher-classes.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import type { TeacherCaller } from './teacher-caller';
 
 /**
  * TeacherStudentsService — student/course/stats methods split from TeacherClassesService.
@@ -15,19 +16,16 @@ export class TeacherStudentsService {
     private classesService: TeacherClassesService,
   ) {}
 
-  async getTeacherCourses(userId: string, tenantId: string) {
-    const staffId = await this.classesService.getStaffId(userId, tenantId);
-    const entries = await this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId, tenant_id: tenantId },
-      select: {
-        subject_id: true,
-        subjects: { select: { id: true, name: true } },
-        class_section_id: true,
-        class_sections: { select: { id: true, name: true } },
-      },
-      distinct: ['subject_id'],
-      take: 100,
-    });
+  async getTeacherCourses(
+    userId: string,
+    tenantId: string,
+    caller?: TeacherCaller,
+  ) {
+    const entries = await this.classesService.getTeacherClasses(
+      userId,
+      tenantId,
+      caller,
+    );
     const map = new Map<
       string,
       {
@@ -46,27 +44,28 @@ export class TeacherStudentsService {
         });
       }
       if (e.class_section_id && e.class_sections) {
-        map.get(e.subject_id)!.classes.push({
-          id: e.class_section_id,
-          name: e.class_sections.name,
-        });
+        const classes = map.get(e.subject_id)!.classes;
+        if (!classes.some(({ id }) => id === e.class_section_id)) {
+          classes.push({
+            id: e.class_section_id,
+            name: e.class_sections.name,
+          });
+        }
       }
     }
     return Array.from(map.values());
   }
 
-  async getClassesAndSubjects(userId: string, tenantId: string) {
-    const staffId = await this.classesService.getStaffId(userId, tenantId);
-    const entries = await this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId, tenant_id: tenantId },
-      select: {
-        class_section_id: true,
-        class_sections: { select: { id: true, name: true } },
-        subject_id: true,
-        subjects: { select: { id: true, name: true } },
-      },
-      take: 100,
-    });
+  async getClassesAndSubjects(
+    userId: string,
+    tenantId: string,
+    caller?: TeacherCaller,
+  ) {
+    const entries = await this.classesService.getTeacherClasses(
+      userId,
+      tenantId,
+      caller,
+    );
     const classesMap = new Map<string, { id: string; name: string }>();
     const subjectsMap = new Map<string, { id: string; name: string }>();
     for (const e of entries) {
@@ -89,25 +88,25 @@ export class TeacherStudentsService {
     };
   }
 
-  async getTeacherStats(userId: string, tenantId: string) {
+  async getTeacherStats(
+    userId: string,
+    tenantId: string,
+    caller?: TeacherCaller,
+  ) {
     const staffId = await this.classesService.getStaffId(userId, tenantId);
-    const classCount = await this.prisma.timetable_entries
-      .groupBy({
-        by: ['class_section_id'],
-        where: { teacher_id: staffId, tenant_id: tenantId },
-        _count: true,
-      })
-      .then((r) => r.length);
-    const classes = await this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId, tenant_id: tenantId },
-      select: { class_section_id: true },
-      distinct: ['class_section_id'],
-      take: 100,
-    });
+    // INV-TRUTH-004: the grouped rows are already the complete unique class
+    // set; reuse them for both the count and the enrollment aggregate.
+    const assignments = await this.classesService.getTeacherClasses(
+      userId,
+      tenantId,
+      caller,
+    );
+    const classIds = [...new Set(assignments.map((a) => a.class_section_id))];
+    const classCount = classIds.length;
     const studentCount = await this.prisma.student_enrollments.count({
       where: {
         deleted_at: null,
-        class_section_id: { in: classes.map((c) => c.class_section_id) },
+        class_section_id: { in: classIds },
         tenant_id: tenantId,
         status: { in: ENROLLED_STATUSES },
       },
@@ -138,16 +137,20 @@ export class TeacherStudentsService {
     return { classCount, studentCount, pendingAssignments, upcomingClasses };
   }
 
-  async getTeacherStudents(userId: string, tenantId: string) {
-    const staffId = await this.classesService.getStaffId(userId, tenantId);
-    const classes = await this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId, tenant_id: tenantId },
-      select: { class_section_id: true },
-      distinct: ['class_section_id'],
-      take: 100,
-    });
-    const classIds = classes.map((c) => c.class_section_id);
+  async getTeacherStudents(
+    userId: string,
+    tenantId: string,
+    caller?: TeacherCaller,
+  ) {
+    const assignments = await this.classesService.getTeacherClasses(
+      userId,
+      tenantId,
+      caller,
+    );
+    const classIds = [...new Set(assignments.map((a) => a.class_section_id))];
     return this.prisma.student_enrollments.findMany({
+      // prisma-scan-allow-unbounded: INV-TRUTH-004 requires the complete
+      // active roster for the already-bounded teacher class-id in-list.
       where: {
         deleted_at: null,
         class_section_id: { in: classIds },
@@ -163,7 +166,6 @@ export class TeacherStudentsService {
         students: { select: STUDENT_IDENTITY_SELECT },
         class_sections: { select: { name: true } },
       },
-      take: 100,
     });
   }
 }

@@ -4,32 +4,58 @@
 
 import { backendApi } from '../backend-api-client';
 import type {
-  Invoice, InvoiceItem, CreateInvoiceInput, InvoiceCreatePayload,
-  CreateFeeStructureInput, FeeStats, AcademicYear, BulkInvoiceInput,
-  StudentFeeSearchResult, StudentBasicInfo, FinancialReportByTerm,
-  FinanceSummaryStats, Payment,
+  Invoice,
+  InvoiceItem,
+  CreateInvoiceInput,
+  InvoiceCreatePayload,
+  CreateFeeStructureInput,
+  FeeStats,
+  AcademicYear,
+  BulkInvoiceInput,
+  StudentFeeSearchResult,
+  FinanceSummaryStats,
 } from './types';
 import { mapInvoiceRows, type RawInvoiceWireRow } from './invoice-row-mapper';
-import { mapFeeStructureRow, mapFeeStructureRows, type RawFeeStructureListWireRow, type RawFeeStructureWireRow } from './fee-structure-row-mapper';
-export { fetchStudentStatement } from './student-statement';
-
+import { mapFeeStructureRow, type RawFeeStructureWireRow } from './fee-structure-row-mapper';
+import { fetchAllStudentInvoiceRows } from './student-invoice-pages';
+import { fetchInvoiceRows, type InvoiceListParams } from './invoice-list-pages';
+import {
+  toFeeStructureWirePayload,
+  toFeeStructurePatchWirePayload,
+  toInvoiceWirePayload,
+  toNestedInvoiceWirePayload,
+} from './money-wire';
+import type { InvoiceExportRow } from '@/types/database';
+import { fetchAllFeeStructures } from './fee-structure-pages';
+import {
+  summarizeBulkOutcomes,
+  type BulkOperationResult,
+} from '../bulk-operation-outcomes';
+import { assertFinanceSummaryResponse } from './analytics-response-validation';
+import { mapFeeStatsResponse } from './fee-stats-response-validation';
+import { fetchStudentStatement } from './student-statement';
+export { fetchStudentStatement };
+export { fetchStudentsForStatements } from './statement-students';
+export { fetchStudentsListBasic } from './student-selectors';
+export { fetchFinancialReportByTerm } from './term-report-pages';
 
 /**
  * Create invoice for a student
  */
 export async function createInvoice(input: CreateInvoiceInput, _userId: string) {
-    const { data } = await backendApi.post<{ invoice: Invoice, items: InvoiceItem[] }>('/finance/invoices', input);
-    return data;
+  // INV-MONEY-002: money leaves as exact decimal strings; @IsExactMoney 400s a number.
+  const { data } = await backendApi.post<{ invoice: Invoice; items: InvoiceItem[] }>(
+    '/finance/invoices',
+    toNestedInvoiceWirePayload(input)
+  );
+  return data;
 }
 
 /**
  * Fetch invoices for a student
  */
 export async function fetchStudentInvoices(studentId: string) {
-    const { data } = await backendApi.get<Invoice[]>('/finance/invoices', {
-        params: { student_id: studentId }
-    });
-    return data;
+  return mapInvoiceRows(await fetchInvoiceRows({ student_id: studentId }));
 }
 
 /**
@@ -37,131 +63,105 @@ export async function fetchStudentInvoices(studentId: string) {
  */
 
 /**
- * Fetch students for statement generation
- */
-export async function fetchStudentsForStatements(schoolId: string) {
-    const { data } = await backendApi.get<{
-        id: string;
-        admission_number: string;
-        profiles: { full_name: string; email: string; school_id: string }
-    }[]>(`/finance/students/list-for-statements`, {
-        params: { school_id: schoolId }
-    });
-    return data;
-}
-
-/**
  * Get financial summary for a student
  */
 export async function getStudentFinancialSummary(studentId: string) {
-    const { data } = await backendApi.get<{
-        invoices: Invoice[];
-        payments: Payment[];
-        summary: { totalInvoiced: number; totalPaid: number; balance: number }
-    }>(`/finance/students/${studentId}/summary`);
+  // Use the same complete, reconciled ledger that powers account statements.
+  // A second locally typed 2xx decoder could silently trust truncated rows or
+  // numeric money and then display totals that cannot be proved from the ledger.
+  const statement = await fetchStudentStatement(studentId);
 
-    return {
-        totalInvoiced: data.summary.totalInvoiced,
-        totalPaid: data.summary.totalPaid,
-        totalBalance: data.summary.balance,
-        invoiceCount: data.invoices.length,
-        paymentCount: data.payments.length
-    };
+  return {
+    totalInvoiced: statement.summary.totalInvoiced,
+    totalPaid: statement.summary.totalPaid,
+    totalBalance: statement.summary.totalOutstanding,
+    invoiceCount: statement.invoices.length,
+    paymentCount: statement.payments.length,
+  };
 }
 
 /**
  * Fetch fee structures for an academic year
  */
 export async function fetchFeeStructures(academicYearId?: string, gradeLevelId?: string) {
-    const { data } = await backendApi.get<RawFeeStructureListWireRow[]>('/finance/fee-structures', {
-        params: { academic_year_id: academicYearId, grade_level_id: gradeLevelId }
-    });
-    return mapFeeStructureRows(data);
+  return fetchAllFeeStructures(academicYearId, gradeLevelId);
 }
 
 /**
  * Create fee structure
  */
 export async function createFeeStructure(input: CreateFeeStructureInput) {
-    const { data } = await backendApi.post<RawFeeStructureWireRow>('/finance/fee-structures', input);
-    return mapFeeStructureRow(data);
+  // INV-MONEY-002: FinanceCreateFeeStructureDto.amount is @IsExactMoney — an exact
+  // decimal string. A JSON number is rejected outright (400), so normalise here,
+  // the single choke point every create path goes through.
+  const { data } = await backendApi.post<RawFeeStructureWireRow>(
+    '/finance/fee-structures',
+    toFeeStructureWirePayload(input)
+  );
+  return mapFeeStructureRow(data);
 }
 
 /**
  * Update fee structure
  */
-export async function updateFeeStructure(
-    id: string,
-    input: Partial<CreateFeeStructureInput>
-) {
-    const { data } = await backendApi.patch<RawFeeStructureWireRow>(`/finance/fee-structures/${id}`, input);
-    return mapFeeStructureRow(data);
+export async function updateFeeStructure(id: string, input: Partial<CreateFeeStructureInput>) {
+  // FinanceUpdateFeeStructureDto.amount is @IsExactMoney (INV-MONEY-002).
+  const { data } = await backendApi.patch<RawFeeStructureWireRow>(
+    `/finance/fee-structures/${id}`,
+    toFeeStructurePatchWirePayload(input)
+  );
+  return mapFeeStructureRow(data);
 }
 
 /**
  * Soft delete fee structure (set inactive)
  */
 export async function deleteFeeStructure(id: string) {
-    await backendApi.delete(`/finance/fee-structures/${id}`);
+  await backendApi.delete(`/finance/fee-structures/${id}`);
 }
 
 /**
  * Get overall fee statistics
  */
 export async function getFeeStats(_tenantId: string): Promise<FeeStats> {
-    const { data } = await backendApi.get<{
-        totalInvoiced: number;
-        totalCollected: number;
-        totalPending: number;
-        totalInvoices: number;
-        paidCount: number;
-        pendingCount: number;
-        overdueCount: number;
-    }>('/finance/stats');
-
-    const totalInvoiced = data.totalInvoiced || 0;
-    const totalCollected = data.totalCollected || 0;
-
-    return {
-        totalInvoiced,
-        totalCollected,
-        totalOutstanding: data.totalPending || 0,
-        collectionRate: totalInvoiced > 0 ? Math.round((totalCollected / totalInvoiced) * 100) : 0,
-        invoiceCount: data.totalInvoices || 0,
-        paidInvoices: data.paidCount || 0,
-        pendingInvoices: data.pendingCount || 0,
-        overdueInvoices: data.overdueCount || 0
-    };
+  const { data } = await backendApi.get<unknown>('/finance/stats');
+  return mapFeeStatsResponse(data);
 }
 
 /**
  * Cancel invoice
  */
 export async function cancelInvoice(invoiceId: string, _tenantId?: string) {
-    // Terminal cancel goes through the dedicated endpoint (fail-closes on
-    // amount_paid). The generic PATCH deliberately rejects 'cancelled' via
-    // @IsIn(PATCHABLE_INVOICE_STATUSES), so a PATCH here would 400.
-    await backendApi.post(`/finance/invoices/${invoiceId}/cancel`);
+  // Terminal cancel goes through the dedicated endpoint (fail-closes on
+  // amount_paid). The generic PATCH deliberately rejects 'cancelled' via
+  // @IsIn(PATCHABLE_INVOICE_STATUSES), so a PATCH here would 400.
+  await backendApi.post(`/finance/invoices/${invoiceId}/cancel`);
 }
 
 /**
  * Update invoice
  */
 export async function updateInvoice(
-    invoiceId: string,
-    tenantId: string,
-    input: { due_date?: string; notes?: string; discount_amount?: number }
+  invoiceId: string,
+  // Accepted for call-site symmetry; tenant scope is derived server-side from
+  // the JWT and is never sent on the wire.
+  _tenantId: string,
+  // FinanceUpdateInvoiceDto deliberately exposes no money fields. Monetary
+  // corrections use explicit ledger adjustment flows, never a generic PATCH.
+  input: { due_date?: string; notes?: string }
 ) {
-    await backendApi.patch(`/finance/invoices/${invoiceId}`, input);
+  await backendApi.patch(`/finance/invoices/${invoiceId}`, input);
 }
 
 export async function createInvoiceFromHook(
   input: InvoiceCreatePayload,
   // The hook passes the caller userId; the backend derives the actor from the
   // JWT, so it's accepted but unused here (kept for the hook's call signature).
-  _userId?: string,
+  _userId?: string
 ): Promise<{ id?: string } & Record<string, unknown>> {
-  const { data } = await backendApi.post('/finance/invoices', input);
+  // CreateInvoiceWithItemsDto: subtotal/discount_amount/total_amount and every
+  // line item's amount/unit_price are @IsExactMoney (INV-MONEY-002).
+  const { data } = await backendApi.post('/finance/invoices', toInvoiceWirePayload(input));
   return data;
 }
 
@@ -176,32 +176,44 @@ export async function fetchInvoiceById(invoiceId: string) {
  * names declared before (studentId/fromDate/toDate) would 400. Tenant scope
  * comes from the JWT; never pass a tenant id.
  */
-export async function fetchInvoices(params?: {
-  status?: string;
-  student_id?: string;
-  start_date?: string;
-  end_date?: string;
-  term_id?: string;
-  limit?: number;
-}) {
-  // Raw rows: column is `amount_paid`, portal type says `paid_amount`.
-  const { data } = await backendApi.get<RawInvoiceWireRow[]>('/finance/invoices', { params });
-  return mapInvoiceRows(data);
+export async function fetchInvoices(params?: InvoiceListParams) {
+  return mapInvoiceRows(await fetchInvoiceRows(params));
 }
 
-export async function fetchInvoicesForExport(params?: { fromDate?: string; toDate?: string }) {
-  const { data } = await backendApi.get('/finance/invoices/export', { params });
+export async function fetchInvoicesForExport(params?: {
+  fromDate?: string;
+  toDate?: string;
+}): Promise<InvoiceExportRow[]> {
+  const { data } = await backendApi.get<InvoiceExportRow[]>('/finance/invoices/export', { params });
   return data;
 }
 
-export async function bulkGenerateInvoices(input: BulkInvoiceInput): Promise<{ created: number; failed: number }> {
-  const { data } = await backendApi.post<{ created: number; failed: number }>('/finance/invoices/bulk', input);
-  return data;
+export async function bulkGenerateInvoices(
+  input: BulkInvoiceInput
+): Promise<BulkOperationResult & { created: number }> {
+  const { data } = await backendApi.post<{
+    created: number;
+    failed: number;
+    errors: Array<{ studentId: string; error: string }>;
+  }>(
+    '/finance/invoices/bulk',
+    input
+  );
+  if (data.failed > 0 && (data.errors ?? []).length === 0) {
+    throw new Error('Bulk invoice response omitted failed student identities');
+  }
+  const result = summarizeBulkOutcomes(
+    input.studentIds,
+    new Map((data.errors ?? []).map((row) => [row.studentId, row.error])),
+  );
+  return { ...result, created: result.success };
 }
 
 export async function getInvoiceTenantId(invoiceId: string): Promise<string | null> {
   try {
-    const { data } = await backendApi.get<{ tenant_id: string }>(`/finance/invoices/${invoiceId}/tenant`);
+    const { data } = await backendApi.get<{ tenant_id: string }>(
+      `/finance/invoices/${invoiceId}/tenant`
+    );
     return data?.tenant_id || null;
   } catch {
     return null;
@@ -215,10 +227,9 @@ export async function searchStudentsForFees(
   searchTerm: string,
   limit = 10
 ): Promise<StudentFeeSearchResult[]> {
-  const { data } = await backendApi.get<StudentFeeSearchResult[]>(
-    '/finance/students/search',
-    { params: { q: searchTerm, limit } }
-  );
+  const { data } = await backendApi.get<StudentFeeSearchResult[]>('/finance/students/search', {
+    params: { q: searchTerm, limit },
+  });
   return data;
 }
 
@@ -226,8 +237,8 @@ export async function searchStudentsForFees(
  * Fetch invoices for a student (with terms relation)
  */
 export async function fetchStudentFeeInvoices(studentId: string) {
-  const { data } = await backendApi.get<RawInvoiceWireRow[]>(`/finance/students/${studentId}/invoices`);
-  return mapInvoiceRows(data);
+  const rows = await fetchAllStudentInvoiceRows<RawInvoiceWireRow>(studentId);
+  return mapInvoiceRows(rows);
 }
 
 /**
@@ -238,43 +249,14 @@ export async function fetchInvoiceStudentProfile(invoiceId: string) {
   return data;
 }
 
-/**
- * Fetch basic students list for invoice creation dropdowns
- */
-export async function fetchStudentsListBasic(): Promise<StudentBasicInfo[]> {
-  const { data } = await backendApi.get<StudentBasicInfo[]>(
-    '/finance/students/list-basic'
-  );
-  return data;
-}
-
-/**
- * Fetch financial report data by term
- */
-export async function fetchFinancialReportByTerm(
-  termId: string
-): Promise<FinancialReportByTerm> {
-  const { data } = await backendApi.get<FinancialReportByTerm>(
-    '/finance/reports/by-term',
-    { params: { termId } }
-  );
-  return data;
-}
-
-/**
- * Fetch academic years for a specific school
- */
-export async function fetchAcademicYearsBySchool(
-  schoolId: string
-): Promise<AcademicYear[]> {
-  const { data } = await backendApi.get<AcademicYear[]>('/academic/years', {
-    params: { schoolId },
-  });
-  return data;
-}
-
 export async function fetchAcademicYears(): Promise<AcademicYear[]> {
   const { data } = await backendApi.get<AcademicYear[]>('/academic/years');
+  return data;
+}
+
+/** Actual term identifiers consumed by GET /finance/reports/by-term. */
+export async function fetchFinancialReportTerms(): Promise<AcademicYear[]> {
+  const { data } = await backendApi.get<AcademicYear[]>('/academic/terms');
   return data;
 }
 
@@ -283,15 +265,6 @@ export async function fetchAcademicYears(): Promise<AcademicYear[]> {
  */
 export async function fetchFinanceSummaryStats(): Promise<FinanceSummaryStats> {
   const { data } = await backendApi.get<FinanceSummaryStats>('/finance/summary-stats');
+  assertFinanceSummaryResponse(data);
   return data;
-}
-
-export async function fetchInvoiceForPDF(invoiceId: string) {
-  const { data } = await backendApi.get(`/finance/invoices/${invoiceId}/pdf-data`);
-  return data;
-}
-
-export async function generateInvoicePDFViaEdge(invoiceId: string): Promise<string> {
-  const { data } = await backendApi.post<{ url: string }>('/finance/invoices/pdf', { invoiceId });
-  return data.url;
 }

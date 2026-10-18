@@ -96,7 +96,11 @@ describe('useOwnerDashboardData', () => {
     expect(mockFetchDashboardSchools).toHaveBeenCalledWith('nairobi');
   });
 
-  it('returns default stats on network stats failure', async () => {
+  // INV-TRUTH-001: this scenario previously asserted the hook's fabricated
+  // { totalSchools: 0, totalStudents: 0, totalStaff: 0 }. That value was the
+  // defect — an outage rendered as a network with nothing in it. The scenario
+  // is kept; the expected outcome is now the honest one.
+  it('surfaces an error instead of fabricating zero stats on network stats failure', async () => {
     const ownerCtx = { organization_id: 'org-1', user_id: 'user-1' };
     mockFetchOwnerContext.mockResolvedValue(ownerCtx);
     mockFetchNetworkStats.mockRejectedValue(new Error('stats failed'));
@@ -106,21 +110,41 @@ describe('useOwnerDashboardData', () => {
 
     const { result } = renderHook(() => useOwnerDashboardData(''), { wrapper });
 
-    await waitFor(() => expect(result.current.networkStats).toBeDefined());
+    await waitFor(() => expect(result.current.statsError).toBeTruthy());
 
-    expect(result.current.networkStats).toEqual({
+    expect(result.current.networkStats).toBeUndefined();
+    expect(result.current.networkStats).not.toEqual({
       totalSchools: 0,
       totalStudents: 0,
       totalStaff: 0,
     });
+    expect(result.current.retryStats).toBeTypeOf('function');
   });
 
-  it('returns null ownerContext on context fetch failure', async () => {
+  it('surfaces an error instead of a null context when the context read fails', async () => {
     mockFetchOwnerContext.mockRejectedValue(new Error('context failed'));
 
     const { result } = renderHook(() => useOwnerDashboardData(''), { wrapper });
 
-    await waitFor(() => expect(result.current.ownerContext).toBeNull());
+    await waitFor(() => expect(result.current.contextError).toBeTruthy());
+    // The dependent queries never ran; their absent data must be reported as
+    // a failure rather than left to render as zeros.
+    expect(result.current.statsError).toBeTruthy();
+    expect(result.current.schoolsError).toBeTruthy();
+    expect(result.current.ownerContext).toBeUndefined();
+  });
+
+  it('surfaces an error instead of an empty list when the schools read fails', async () => {
+    mockFetchOwnerContext.mockResolvedValue({ organization_id: 'org-1', user_id: 'user-1' });
+    mockFetchNetworkStats.mockResolvedValue({ totalSchools: 3, totalStudents: 9, totalStaff: 2 });
+    mockFetchNetworkSubscription.mockResolvedValue(null);
+    mockFetchDashboardSchools.mockRejectedValue(new Error('schools failed'));
+    mockFetchDashboardMetrics.mockResolvedValue(null);
+
+    const { result } = renderHook(() => useOwnerDashboardData(''), { wrapper });
+
+    await waitFor(() => expect(result.current.schoolsError).toBeTruthy());
+    expect(result.current.schoolsList).toBeUndefined();
   });
 
   it('exposes isLoading combining stats and schools loading states', async () => {

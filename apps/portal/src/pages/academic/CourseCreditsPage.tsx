@@ -16,13 +16,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStudentEnrollments, useStudentGPA, useTranscriptRequests } from "@/hooks/useCourseCredits";
+import type { TranscriptRequest } from "@/hooks/useCourseCredits";
 import { useAuth } from "@/contexts/AuthContext";
 
 import Box from "@mui/material/Box";
 
 interface CourseEnrollment { id: string; enrollment_status?: string; letter_grade?: string; course?: { code?: string; name?: string; credit_hours?: number } }
 interface GPARecord { id: string; gpa_type?: string; gpa?: number; credits_earned?: number; credits_attempted?: number; academic_standing?: string }
-interface TranscriptRequest { id: string; transcript_type?: string; status?: string; copies_requested?: number; fee_amount?: number }
 
 export default function CourseCreditsPage() {
   const { user, error: authError } = useAuth(); // Renamed error to authError to avoid conflict
@@ -48,7 +48,7 @@ export default function CourseCreditsPage() {
   }
   const typedEnrollments = (enrollments || []) as CourseEnrollment[];
   const typedGPA = (gpaRecords || []) as GPARecord[];
-  const typedTranscripts = (transcripts || []) as TranscriptRequest[];
+  const typedTranscripts: TranscriptRequest[] = transcripts || [];
   const completed = typedEnrollments.filter(e => e.enrollment_status === "completed");
   const totalCredits = completed.reduce((s, e) => s + (e.course?.credit_hours || 0), 0);
   const cumulativeGPA = typedGPA.find(g => g.gpa_type === "cumulative");
@@ -160,13 +160,14 @@ export default function CourseCreditsPage() {
             <CardContent>
               {typedTranscripts.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Copies</TableHead><TableHead sx={{ textAlign: 'center' }}>Fee</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
+                  {/* INV-MONEY-001/INV-VERIFY-013: the real TranscriptRequest
+                      contract carries neither copies nor a fee/currency. The
+                      old columns manufactured one copy and a literal $0. */}
+                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedTranscripts.map((t) => (
                       <TableRow key={t.id}>
                         <TableCell sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{t.transcript_type || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{t.copies_requested || 1}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>${t.fee_amount || 0}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={transcriptStatusColors[t.status || ""]}>{t.status || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}

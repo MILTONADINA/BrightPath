@@ -29,6 +29,10 @@ interface MaterialFormData {
   is_published: boolean;
 }
 
+const MATERIAL_CATEGORIES: ReadonlyArray<MaterialFormData["category"]> = [
+  "notes", "assignment", "past_paper", "reference", "other",
+];
+
 interface UploadMaterialDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -88,9 +92,10 @@ export function UploadMaterialDialog({
             <Label htmlFor="category">Category</Label>
             <Select
               value={formData.category}
-              onValueChange={(value: typeof formData.category) =>
-                onFormDataChange({ ...formData, category: value })
-              }
+              onValueChange={(value) => {
+                const category = MATERIAL_CATEGORIES.find((item) => item === value);
+                if (category) onFormDataChange({ ...formData, category });
+              }}
             >
               <SelectTrigger>
                 <SelectValue />

@@ -8,6 +8,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { activateLanguage } from '@/i18n/config';
 
 const languages = [
     { code: 'en', name: 'English', flag: '\u{1F1EC}\u{1F1E7}' },
@@ -19,7 +20,7 @@ const languages = [
 export function LanguageSwitcher() {
     const { i18n } = useTranslation();
     const currentLanguage = languages.find(lang => lang.code === i18n.language) || languages[0];
-    const changeLanguage = (langCode: string) => { i18n.changeLanguage(langCode); };
+    const changeLanguage = (langCode: string) => void activateLanguage(langCode);
 
     return (
         <DropdownMenu>

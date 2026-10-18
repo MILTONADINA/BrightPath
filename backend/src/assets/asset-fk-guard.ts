@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export async function assertAndResolveAssetFks(
   prisma: PrismaService,
   tenantId: string,
+  userId: string,
   fks: AssetFkInput,
 ): Promise<{ asset_category_id: string; organization_id: string }> {
   await assertAssetFksInTenant(prisma, tenantId, fks);
@@ -19,12 +20,28 @@ export async function assertAndResolveAssetFks(
     throw new BadRequestException('asset_category_id is required');
   let organization_id = fks.organization_id ?? undefined;
   if (!organization_id) {
+    const profile = await prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true, organization_id: true, status: true },
+    });
+    if (
+      profile?.tenant_id !== tenantId ||
+      profile.status !== 'active' ||
+      !profile.organization_id
+    ) {
+      throw new BadRequestException(
+        'organization_id is required when the caller has no active organization',
+      );
+    }
     const org = await prisma.organizations.findFirst({
-      where: { tenant_id: tenantId },
+      where: {
+        id: profile.organization_id,
+        tenant_id: tenantId,
+        is_active: true,
+      },
       select: { id: true },
     });
-    if (!org)
-      throw new NotFoundException('No organization exists for this tenant');
+    if (!org) throw new NotFoundException('Caller organization is not active');
     organization_id = org.id;
   }
   return { asset_category_id: fks.asset_category_id, organization_id };
@@ -61,6 +78,7 @@ export async function assertAssetFksInTenant(
   prisma: PrismaService,
   tenantId: string,
   fks: AssetFkInput,
+  expectedOrganizationId?: string,
 ): Promise<void> {
   const checks: Promise<void>[] = [];
   const requireRow = (found: Promise<{ id: string } | null>, message: string) =>
@@ -89,7 +107,14 @@ export async function assertAssetFksInTenant(
   if (fks.assigned_to)
     requireRow(
       prisma.staff.findFirst({
-        where: { id: fks.assigned_to, tenant_id: tenantId, deleted_at: null },
+        where: {
+          id: fks.assigned_to,
+          tenant_id: tenantId,
+          deleted_at: null,
+          ...(expectedOrganizationId
+            ? { organization_id: expectedOrganizationId }
+            : {}),
+        },
         select: { id: true },
       }),
       'Staff member not found',

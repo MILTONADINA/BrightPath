@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -21,7 +21,7 @@ vi.mock('@/contexts/AuthContext', () => ({
     hasRole: () => true,
     isLoading: false,
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
   }),
 }));
 
@@ -78,6 +78,7 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { MTNMoMoIntegration } from '@/components/onboarding/steps/integrations/MTNMoMoIntegration';
+import { backendApi } from '@/lib/backend-api';
 
 const createQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -147,10 +148,13 @@ describe('MTNMoMoIntegration', () => {
     expect(apiKeyLabel).toBeTruthy();
   });
 
-  it('renders Test Connection and Save Configuration buttons', () => {
+  it('keeps the unsupported credential probe disabled and makes no validation claim', () => {
     wrap(<MTNMoMoIntegration onComplete={vi.fn()} />);
-    const buttons = screen.getAllByTestId('button');
-    expect(buttons.length).toBeGreaterThanOrEqual(2);
+    const probe = screen.getByText('Test Connection (Unavailable)');
+    expect(probe).toHaveProperty('disabled', true);
+    expect(screen.getByRole('status').textContent).toMatch(/cannot verify MTN credentials yet/i);
+    fireEvent.click(probe);
+    expect(backendApi.post).not.toHaveBeenCalled();
   });
 
   it('renders available countries alert', () => {

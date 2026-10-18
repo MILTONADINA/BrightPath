@@ -14,7 +14,8 @@ part 'update_asset_category_dto.g.dart';
 /// * [categoryName] - Category name
 /// * [description] - Category description
 @BuiltValue()
-abstract class UpdateAssetCategoryDto implements Built<UpdateAssetCategoryDto, UpdateAssetCategoryDtoBuilder> {
+abstract class UpdateAssetCategoryDto
+    implements Built<UpdateAssetCategoryDto, UpdateAssetCategoryDtoBuilder> {
   /// Category name
   @BuiltValueField(wireName: r'category_name')
   String? get categoryName;
@@ -25,18 +26,25 @@ abstract class UpdateAssetCategoryDto implements Built<UpdateAssetCategoryDto, U
 
   UpdateAssetCategoryDto._();
 
-  factory UpdateAssetCategoryDto([void updates(UpdateAssetCategoryDtoBuilder b)]) = _$UpdateAssetCategoryDto;
+  factory UpdateAssetCategoryDto([
+    void updates(UpdateAssetCategoryDtoBuilder b),
+  ]) = _$UpdateAssetCategoryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateAssetCategoryDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateAssetCategoryDto> get serializer => _$UpdateAssetCategoryDtoSerializer();
+  static Serializer<UpdateAssetCategoryDto> get serializer =>
+      _$UpdateAssetCategoryDtoSerializer();
 }
 
-class _$UpdateAssetCategoryDtoSerializer implements PrimitiveSerializer<UpdateAssetCategoryDto> {
+class _$UpdateAssetCategoryDtoSerializer
+    implements PrimitiveSerializer<UpdateAssetCategoryDto> {
   @override
-  final Iterable<Type> types = const [UpdateAssetCategoryDto, _$UpdateAssetCategoryDto];
+  final Iterable<Type> types = const [
+    UpdateAssetCategoryDto,
+    _$UpdateAssetCategoryDto,
+  ];
 
   @override
   final String wireName = r'UpdateAssetCategoryDto';
@@ -68,7 +76,11 @@ class _$UpdateAssetCategoryDtoSerializer implements PrimitiveSerializer<UpdateAs
     UpdateAssetCategoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -125,4 +137,3 @@ class _$UpdateAssetCategoryDtoSerializer implements PrimitiveSerializer<UpdateAs
     return result.build();
   }
 }
-

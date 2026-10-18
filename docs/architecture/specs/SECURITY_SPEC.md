@@ -1,425 +1,472 @@
 # BrightPath: Security Specification
 
-> Production security requirements for all surfaces
-> Date: 2026-03-20
-> Status: Active — must be implemented before each phase ships
-> Related: [PREFLIGHT_CHECKLIST.md](../PREFLIGHT_CHECKLIST.md) | [SURFACE_GUARDRAILS.md](../guardrails/SURFACE_GUARDRAILS.md)
+> **Document ID:** BP-SPEC-SECURITY
+> **Version:** 2.0-draft.1
+> **Content date:** 2026-09-04
+> **Status:** CONTROLLED DRAFT. Baseline prohibitions and trust boundaries apply
+> now; optional providers, thresholds and cohort policy require an approved
+> release profile. This document is never implementation/readiness evidence by
+> itself.
+> **Approval receipt:** PENDING — approval must bind these exact bytes.
+> **Related:** [PREFLIGHT_CHECKLIST.md](../PREFLIGHT_CHECKLIST.md) ·
+> [SURFACE_GUARDRAILS.md](../guardrails/SURFACE_GUARDRAILS.md)
 
 ---
 
 ## 1. Backend Security (NestJS)
 
-### 1.1 Helmet.js Configuration
+### 1.1 HTTP Response, Browser and Transport Policy
 
-Install and configure in `backend/src/main.ts`:
+Helmet is the selected NestJS header middleware, but a copied option block is
+not the security contract. The policy is defined per response class and tested
+on the actual Vercel path, including its proxy/CDN behavior:
 
-```bash
-npm install helmet
-```
+- authenticated API responses default to `Cache-Control: no-store`; any
+  cacheable public response names its data class, cache key/vary dimensions,
+  invalidation and poisoning tests;
+- JSON and download responses declare correct content type, disposition and
+  sniffing policy; user-controlled filenames cannot inject headers;
+- browser-rendered documentation or error surfaces receive a tested CSP and
+  anti-framing policy appropriate to the resources they actually load;
+- API responses receive the minimum applicable referrer, framing and browser
+  isolation/resource policy. COOP, COEP and CORP are not enabled or weakened
+  merely because a native client exists—native HTTP clients do not depend on
+  browser cross-origin resource policy;
+- HSTS is enabled only for approved HTTPS hostnames. `includeSubDomains` and
+  preload eligibility require evidence that every affected hostname is HTTPS
+  owned and recoverable; sending a header is not proof of preload enrollment;
+  and
+- CORS is an exact browser-sharing policy, never authentication. Credentialed
+  origins are explicit, normalized and non-wildcard; disallowed origins receive
+  neither an allow-origin nor allow-credentials grant. Non-browser requests
+  still require normal authentication, authorization and abuse controls.
 
-```typescript
-import helmet from 'helmet';
+The same configuration function applies to local and Vercel NestJS entry
+points, with a deterministic comparison preventing security drift. Proxy trust
+is derived from the verified Vercel topology; untrusted forwarding headers may
+not select an IP, scheme, host, tenant or security decision.
 
-// In bootstrap():
-app.use(
-  helmet({
-    frameguard: { action: 'deny' },
-    noSniff: true,
-    hidePoweredBy: true,
-    dnsPrefetchControl: { allow: false },
-    ieNoOpen: true,
-    hsts: {
-      maxAge: 31536000,
-      includeSubDomains: true,
-      preload: true,
-    },
-    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
-    // CSP unnecessary for JSON-only API. Enable selectively for Swagger UI.
-    contentSecurityPolicy: false,
-    crossOriginEmbedderPolicy: false, // breaks mobile clients
-    crossOriginOpenerPolicy: { policy: 'same-origin' },
-    crossOriginResourcePolicy: { policy: 'cross-origin' }, // required for mobile
-  }),
-);
-```
+Acceptance criteria:
+
+- `SEC-HTTP-AC-001`: target-path tests cover cache policy, MIME/sniffing,
+  framing/CSP where rendered, CORS allowed/disallowed/no-origin cases, duplicate
+  headers and malformed host/origin/forwarding input across both entry points.
+- `SEC-HTTP-AC-002`: HSTS subdomain/preload settings cannot activate without
+  the hostname inventory, recovery owner and HTTPS evidence required by the
+  release profile.
+- `SEC-HTTP-AC-003`: mutation tests prove a removed no-store, proxy-boundary,
+  CORS or applicable browser-header control is detected by the release gate.
 
 ### 1.2 Rate Limiting
 
-Install and configure globally:
+Rate and abuse controls are layered by operation and trustworthy identity, not
+selected from the caller-controlled `X-BrightPath-Surface` header. Anonymous
+traffic is bounded by normalized trusted-proxy IP plus route/operation;
+authenticated traffic may additionally use a cryptographically verified
+principal/session, tenant and effect identifier. Login, recovery, invitation,
+OTP/MFA, contact, exports, uploads, expensive search/reporting, provider
+initiation/callbacks and offline replay each require their own abuse model.
 
-```bash
-npm install @nestjs/throttler
-```
+Application counters must be atomic and shared across disposable Vercel
+instances. Storage failure has an explicit fail-closed/degraded outcome and
+cannot reset the caller to zero. Coarse Vercel/platform controls supplement but
+do not replace application limits. Responses use stable error/retry semantics
+without exposing whether an account or resource exists. Limits account for
+shared-NAT schools, IPv4/IPv6 normalization, proxy trust, distributed bursts,
+credential stuffing, identifier rotation and intentional storage exhaustion.
 
-```typescript
-// app.module.ts
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+The numeric defaults currently configured in `backend/src/app.module.ts` are
+provisional implementation values, not approved capacity or security evidence.
+Each production release profile records measured normal/burst demand on the
+representative device/network/cohort, adversarial results, provider quotas,
+false-positive budget, alert and emergency adjustment/rollback ownership.
+Load and abuse tests must show legitimate offline catch-up succeeds while an
+attacker cannot evade or globally exhaust the bound.
 
-@Module({
-  imports: [
-    ThrottlerModule.forRoot([
-      { name: 'short', ttl: 1000, limit: 3 },   // 3 req/sec burst
-      { name: 'medium', ttl: 10000, limit: 20 }, // 20 req/10sec
-      { name: 'long', ttl: 60000, limit: 100 },  // 100 req/min
-    ]),
-  ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
-})
-```
+### 1.3 Surface-Specific Session and CSRF Boundary
 
-Per-endpoint overrides for sensitive operations:
+Flutter and authorized non-browser clients use an explicit `Authorization:
+Bearer <JWT>` header. A browser does not attach that credential implicitly, so
+CSRF controls are not the protection boundary for those requests. Bearer-token
+validation, secure native storage, revocation, authorization, and log
+redaction remain mandatory.
 
-```typescript
-// Auth endpoints: strict
-@Throttle({ short: { ttl: 60000, limit: 5 } }) // 5 attempts/minute
-@Post('login')
-async login() {}
+The web portal target is cookie-authenticated under
+[`ADR-005`](../ADR/ADR-005-WEB-SESSION-BFF.md). Therefore **CSRF protection is
+required** for every unsafe portal request. The browser sends only an opaque
+host-only session cookie, while the backend requires all of:
 
-// Public lookup: moderate
-@Throttle({ short: { ttl: 60000, limit: 10 } }) // 10/minute
-@Get('username/exists')
-async checkUsername() {}
+- a same-origin `/api` route and exact allowed `Origin`;
+- valid Fetch Metadata for the intended navigation/request class;
+- a session-bound, unpredictable CSRF value in a custom header;
+- an explicit non-wildcard credentialed-CORS policy; and
+- rejection of ambiguous cookie-plus-Bearer credentials.
 
-// Sync endpoints: generous (offline queue bursts)
-@Throttle({ short: { ttl: 1000, limit: 20 } }) // 20/sec for sync
-@Post('sync/record/:table')
-async syncRecord() {}
-```
+The portal's current `localStorage`-persisted Supabase session is a documented
+non-conformance, not evidence that the API can remain JWT-only. The BFF may not
+be enabled until its CSRF, routing, rotation, revocation, and adversarial tests
+pass. Stable acceptance criteria are `AUTH-WEB-AC-001` through
+`AUTH-WEB-AC-010` in ADR-005; the platform invariants spec must cite their
+deterministic enforcement before this migration can be closed.
 
-Surface-aware rate limiting via `X-BrightPath-Surface` header:
-
-| Surface | Default Rate | Burst | Rationale |
-|---------|-------------|-------|-----------|
-| `portal` | 100/min | 300/min | Admin workflows, data-dense |
-| `app-android`, `app-ios` | 200/min | 500/min | Sync bursts after offline |
-| `marketing` | 30/min | 60/min | Public site, prevent scraping |
-| `pwa` | 100/min | 300/min | Same as portal |
-
-### 1.3 CSRF — Not Required for JWT-Only Auth
-
-After research: **CSRF tokens are NOT needed** when the API uses Bearer token authentication exclusively (no cookies). CSRF attacks exploit browser-automatic cookie attachment. Since BrightPath uses `Authorization: Bearer <JWT>` headers (not cookies), CSRF is not a vector.
-
-**Action:** Remove the frontend CSRF token generation (`src/lib/csrf.ts`) to avoid false security. The `X-CSRF-Token` header adds overhead with zero protection when cookies are not used for auth.
-
-**Exception:** If BrightPath ever introduces cookie-based sessions (e.g., for SSR marketing site auth), CSRF protection must be added at that point.
+The additive server-side custody/transition implementation contract is
+[`BFF_SESSION_STORAGE_SPEC.md`](BFF_SESSION_STORAGE_SPEC.md). Its component
+tests do not authorize cookie-auth activation or close the joined web journey.
 
 ### 1.4 Input Sanitization
 
-Replace regex-based `sanitizeHtml()` with a production library:
+There is no safe global string-mutating sanitizer. Every endpoint binds a
+whitelisted, `forbidNonWhitelisted` DTO and validates the field's type,
+encoding, normalization semantics and bounded size before domain logic.
+Parameterized database APIs address injection; contextual output encoding
+addresses plain-text rendering. Neither is replaced by rejecting SQL keywords,
+ASCII-only "safe characters," or stripping arbitrary substrings.
 
-```bash
-npm install xss
-```
-
-```typescript
-import xss from 'xss';
-
-// Create a sanitizer with strict options
-const sanitizer = new xss.FilterXSS({
-  whiteList: {}, // No HTML tags allowed in API inputs
-  stripIgnoreTag: true,
-  stripIgnoreTagBody: ['script', 'style'],
-});
-
-// Use in a global pipe or interceptor
-export function sanitize(input: string): string {
-  return sanitizer.process(input);
-}
-```
+Fields that intentionally support rich text use one centrally configured,
+well-maintained allowlist sanitizer for that exact format and are tested
+against malformed markup, URL schemes, SVG/MathML, mutation XSS and parser
+differences. Plain text remains plain text. Signed provider payloads,
+credentials, opaque IDs, filenames, serialized contracts and evidence bytes
+must never be silently rewritten before verification; validate or reject them.
+Logs, error details and exports apply their own sink-specific encoding and
+redaction.
 
 ### 1.5 Idempotency Keys
 
-For all state-changing operations (POST, PATCH, DELETE):
+Applicable state-changing operations use a stable client-generated
+`Idempotency-Key` (with `X-Idempotency-Key` accepted only for legacy clients).
+The backend MUST reserve and complete the key in PostgreSQL so the result is
+shared across disposable Vercel instances. A record is semantically bound to
+the canonical `catalogue_operation_id`, stable `intent_id`, the catalogue
+entry's normalized trustworthy actor/ceremony/abuse partition, tenant plus
+applicable school/resource/purpose scope, and a versioned canonical digest of
+every effect-defining input. The binding uses the authenticated principal when
+that authentication class has one; pre-auth/public ceremonies, machine work and
+provider callbacks instead use their server-established ceremony, machine or
+configured provider/effect identity. It never invents a principal or trusts a
+caller-selected partition. HTTP method, route/alias and transport are recorded
+as provenance but do not create separate dedupe namespaces for the same
+canonical effect. Reusing an intent/key for different content or scope is
+rejected; submitting the same effect through an equivalent alias cannot reserve
+it twice.
 
-```typescript
-// Client sends: X-Idempotency-Key: <uuid>
-// Server stores in Redis with 24h TTL
+The implementation MUST fail closed across concurrent reservations, handler
+failure, completion-write failure, timeouts, stale pending records, and
+indeterminate outcomes. Expiry cleanup may not delete a live pending or
+indeterminate operation merely to make a retry appear safe. Domain operations
+with their own natural-key or provider idempotency must preserve those stronger
+controls.
 
-@Injectable()
-export class IdempotencyInterceptor implements NestInterceptor {
-  constructor(private redis: RedisService) {}
+Expected implementation and evidence surfaces include
+`backend/src/common/interceptors/idempotency.interceptor.ts`, its behavioral
+spec, `backend/prisma/schema.prisma` (`idempotency_keys`), and the ordered
+Supabase migrations. Their presence does not establish conformance; the
+release evidence must prove the complete behavior above. This section does not
+authorize a process-local or Redis substitute without a new accepted
+architecture decision and equivalent cross-instance evidence.
 
-  async intercept(context: ExecutionContext, next: CallHandler) {
-    const request = context.switchToHttp().getRequest();
-    const key = request.headers['x-idempotency-key'];
+### 1.6 Provider-Owned Authentication Factors
 
-    if (key && ['POST', 'PATCH', 'DELETE'].includes(request.method)) {
-      const cached = await this.redis.get(`idempotency:${key}`);
-      if (cached) return of(JSON.parse(cached)); // Return cached response
+The configured identity provider owns factor enrollment, factor secrets,
+challenges, verification, recovery factors/codes, revocation and assurance
+state. NestJS MUST NOT generate or store TOTP seeds or backup codes and MUST
+NOT implement a parallel factor verifier. A release profile names the enabled
+provider factor types, provider configuration/version, recovery ceremony,
+assurance mapping, support owner and evidence. A factor advertised by a
+provider is not enabled merely because an SDK exposes it.
 
-      const response = await lastValueFrom(next.handle());
-      await this.redis.setex(`idempotency:${key}`, 86400, JSON.stringify(response));
-      return of(response);
-    }
-    return next.handle();
-  }
-}
-```
+Portal enrollment, challenge, recovery and step-up ceremonies are mediated by
+the ADR-005 BFF; provider tokens and factor secrets never enter browser
+JavaScript. Flutter may use the approved provider Auth surface, but the result
+is bound by NestJS to the canonical principal and current authorization scope.
+NestJS consumes only verified, current provider assurance evidence and applies
+operation-specific step-up policy. Missing, stale, replayed, downgraded or
+ambiguous assurance fails closed without revealing account or factor
+existence. Local device authentication may unlock locally held material but
+cannot create provider assurance or backend authority.
 
-### 1.6 MFA Implementation
+Acceptance criteria:
 
-Replace `MOCK_SECRET` with real TOTP:
-
-```bash
-npm install otplib qrcode
-```
-
-```typescript
-import { authenticator } from 'otplib';
-import * as QRCode from 'qrcode';
-
-// Setup: generate secret + QR code
-async setupMFA(userId: string) {
-  const secret = authenticator.generateSecret();
-  const otpauth = authenticator.keyuri(user.email, 'BrightPath', secret);
-  const qrCode = await QRCode.toDataURL(otpauth);
-
-  // Store encrypted secret in user_mfa table
-  await this.prisma.user_mfa.upsert({
-    where: { user_id: userId },
-    update: { secret: encrypt(secret), is_enabled: false },
-    create: { user_id: userId, secret: encrypt(secret), method: 'totp' },
-  });
-
-  // Generate 10 backup codes
-  const backupCodes = Array.from({ length: 10 }, () => randomBytes(4).toString('hex'));
-  await this.prisma.backup_codes.createMany({ ... });
-
-  return { qrCode, backupCodes };
-}
-
-// Verify: check code
-async verifyMFA(userId: string, code: string): Promise<boolean> {
-  const mfa = await this.prisma.user_mfa.findUnique({ where: { user_id: userId } });
-  return authenticator.verify({ token: code, secret: decrypt(mfa.secret) });
-}
-```
+- `SEC-AUTH-AC-001`: a repository scan and migration/schema inspection find no
+  BrightPath-owned TOTP seed, recovery-code generation or factor-verification
+  path; provider-owned factor state is referenced only through its approved
+  adapter.
+- `SEC-AUTH-AC-002`: portal and native tests prove their distinct ceremonies,
+  including enrollment, challenge, cancellation, expiry, replay, recovery,
+  revocation and cross-principal/tenant attempts, without exposing a provider
+  token to portal JavaScript.
+- `SEC-AUTH-AC-003`: every operation requiring step-up rejects absent, stale,
+  insufficient or wrong-principal assurance and records a redacted denial;
+  local biometric success alone cannot change the outcome.
 
 ---
 
 ## 2. Flutter App Security
 
-### 2.1 Certificate Pinning
+### 2.1 Transport Trust and Optional Mobile Pinning
 
-```dart
-// In Dio configuration
-import 'dart:io';
+Every client first requires normal platform TLS validation: trusted chain,
+hostname, validity period, supported protocol/cipher policy and no user-code
+certificate override. `badCertificateCallback`, trust-all development hooks,
+placeholder fingerprints and acceptance based solely on a leaf certificate
+hash are forbidden in every build. TLS failure is never converted into an
+offline success or a cached authoritative response.
 
-Dio createPinnedClient() {
-  final dio = Dio();
-  (dio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () {
-    final client = HttpClient();
-    client.badCertificateCallback = (X509Certificate cert, String host, int port) {
-      // Pin to your API domain's certificate fingerprint
-      final validFingerprints = [
-        'SHA256:AB:CD:EF:...',  // Primary cert
-        'SHA256:12:34:56:...',  // Backup cert (for rotation)
-      ];
-      final certFingerprint = sha256Fingerprint(cert);
-      return validFingerprints.contains(certFingerprint);
-    };
-    return client;
-  };
-  return dio;
-}
-```
+Mobile pinning is disabled unless an accepted mobile transport-trust ADR names
+the pin form and scope, generation/custody process, at least one independently
+controlled rotation path, overlap rules, expiry monitoring, staged rollout,
+signed recovery/update path, abort thresholds and accountable owners. The ADR
+must prove recovery on supported old/offline clients and during CA/provider
+rotation without weakening normal TLS. Until that evidence exists, standard
+platform TLS is the complete transport policy and fails closed.
 
-**Rotation strategy:** Always pin TWO certificates (current + next). Update the backup pin before rotating the server certificate. Ship an app update with the new pin before the old cert expires.
+The present implementation validates `API_BASE_URL` as absolute HTTPS for both
+API requests and health probes, leaves Dio's platform adapter unmodified, uses
+only system trust roots in Android without a debug override, and declares no
+iOS ATS exception. The retained SPKI parsing/hash/evaluation utilities are
+inert design aids: no build define, runtime pinner, socket factory or certificate
+callback can activate them. Gate `[58]` prevents those facts from drifting.
 
-### 2.2 Secure Storage
+Acceptance criteria:
 
-```dart
-// ALWAYS use for: JWT tokens, refresh tokens, user secrets
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+- `SEC-TLS-AC-001`: static checks reject every application/platform trust
+  override, and hermetic runtime tests prove the endpoint validator and
+  unmodified platform adapter in debug/test builds. Before profile approval,
+  real-device evidence for debug, profile and release artifacts must exercise
+  invalid chain, hostname, expiry and interception-CA failures.
+- `SEC-TLS-AC-002`: when pinning is profile-enabled, tests cover current,
+  overlapping-next, expired, unknown and emergency-rotation material against
+  the exact accepted ADR and signed artifacts; absence of that ADR prevents
+  pin activation.
+- `SEC-TLS-AC-003`: network/TLS failure produces a typed unavailable or
+  indeterminate outcome and never authorizes replay, mutation, or stale data as
+  current truth.
 
-final secureStorage = FlutterSecureStorage(
-  aOptions: AndroidOptions(encryptedSharedPreferences: true),
-  iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
-);
+### 2.2 Native Secret Custody
 
-// NEVER use SharedPreferences for sensitive data
-// SharedPreferences stores in plaintext XML on Android
-```
+Exactly one native session authority owns provider session persistence and
+refresh-token access through the approved platform-backed Keychain/Keystore
+adapter. Repositories, Drift, preferences, logs, analytics, crash reports and
+generated SDK objects never persist credentials. Access tokens may be exposed
+to the authenticated transport only for the lifetime of a request. Storage
+bearer URLs/tokens are credentials too: they remain in request-lifetime memory.
+Drift may persist only a non-authorizing opaque reservation/session ID and
+reconciliation metadata, then reacquire a new current-authority byte capability
+from NestJS after restart. Any future encrypted capability persistence requires
+a separately accepted custody/threat-model ADR and profile evidence.
+Storage
+accessibility, backup/restore, device migration, screen-lock change and key
+invalidation behavior are named and tested by the release profile; selecting
+a package is not evidence that those properties hold.
 
-### 2.3 Root/Jailbreak Detection
+`SEC-STORE-AC-001`: tests and storage inspection prove one credential store,
+no duplicate provider/application persistence, no credential in backup or
+diagnostics, and fail-closed handling of locked, invalidated, restored or
+unavailable platform keys.
 
-```dart
-// Check on app startup
-import 'package:flutter_jailbreak_detection/flutter_jailbreak_detection.dart';
+`SEC-STORE-AC-002` (`INV-SEC-024`): legacy-session migration preserves a newer
+secure copy, verifies a newly written copy before removing plaintext, and
+confirms plaintext removal before Auth initialization. Any storage/cleanup
+failure blocks admission and permits an explicit retry. The startup recovery
+wireframe is a centered lock indicator, localized generic error title, and
+localized Retry button; while retrying, a progress indicator replaces the
+enabled action. It exposes no exception details, account data, or session
+values. No business app, database drain, or push initialization starts behind
+this failed critical gate.
 
-final isCompromised = await FlutterJailbreakDetection.jailbroken;
-if (isCompromised) {
-  // Show warning — do NOT block entirely (many African users root for storage)
-  // Log to analytics for awareness
-  showSecurityWarningDialog();
-}
-```
+`SEC-SESSION-AC-001` (`INV-SEC-025`): request-triggered refresh preserves
+credentials and queued intent on unavailable/indeterminate outcomes, never
+falls back to raw Auth HTTP after an SDK failure, and refuses to publish an
+SDK-discarded result. Explicit terminal provider codes are interpreted only
+with the expected error status; unknown codes and successful-response bodies
+are not revocation evidence. Request errors expose a credential-free
+`SessionRefreshUnavailable` outcome; the existing 401 sync pause retains each
+intent and its retry budget. Cross-engine serialization and SDK automatic
+refresh remain part of the unresolved single-authority custody design.
 
-### 2.4 Code Obfuscation
+### 2.3 Device-Integrity Signals
 
-```bash
-# Release builds only
-flutter build apk --release --obfuscate --split-debug-info=build/symbols/
-flutter build ios --release --obfuscate --split-debug-info=build/symbols/
+Root/jailbreak, attestation and tamper signals are fallible risk inputs, not
+identity or authorization. Each profile defines which operation consumes a
+signal, its false-positive/accessibility policy, degraded path and server-side
+decision. The app does not emit device-integrity data to analytics by default.
+Any collection requires approved purpose, minimization, retention, disclosure,
+jurisdiction/provider review and an observable disabled state.
 
-# Upload symbols to Crashlytics for readable stack traces
-firebase crashlytics:symbols:upload --app=1:123:android:abc build/symbols/
-```
+`SEC-DEVICE-AC-001`: clean, compromised, unavailable, spoofed and
+false-positive signal tests prove that no client signal grants authority and
+that profile-disabled telemetry produces no network event.
 
-### 2.5 Deep Link Validation
+### 2.4 Release Symbols and Diagnostics
 
-```dart
-// In go_router redirect
-redirect: (context, state) {
-  final uri = state.uri;
+Obfuscation may raise reverse-engineering cost but is not a security boundary.
+Release symbols are encrypted, access-controlled release artifacts with
+retention and deletion ownership. No Crashlytics, analytics or diagnostic
+provider is enabled unconditionally: an approved release profile names the
+provider, data fields, sampling, consent/lawful basis where applicable,
+redaction, region/transfers, retention and incident access. Authentication,
+message, child, health, payment and offline-intent payloads are excluded.
 
-  // Validate: only allow known schemes and hosts
-  if (uri.scheme != 'brightpath' && uri.scheme != 'https') return '/';
-  if (uri.host != '' && uri.host != 'bright-path-ten.vercel.app') return '/';
+`SEC-DIAG-AC-001`: artifact and target-device tests prove symbols are retained
+under the approved owner, prohibited fields are redacted before provider code,
+and a profile with diagnostics disabled sends no diagnostic event.
 
-  // Sanitize all path parameters
-  for (final param in state.pathParameters.values) {
-    if (!RegExp(r'^[a-zA-Z0-9\-]+$').hasMatch(param)) return '/';
-  }
+### 2.5 Deep-Link Admission
 
-  return null; // Allow navigation
-},
-```
+A syntactically valid URI is untrusted input, not permission. Only schemes,
+verified hosts and route kinds enabled by the signed release profile are
+parsed. After authentication, NestJS resolves the canonical principal and
+current tenant, school, capability and resource predicates before protected
+data is fetched or an effect is offered. Unknown, stale, cross-principal,
+cross-tenant and revoked links fail to a non-disclosing safe destination.
+Push payloads and cached role labels cannot bypass that resolution.
 
-### 2.6 Biometric Re-Authentication
+`SEC-LINK-AC-001`: route tests cover malformed/oversized encoding, alternate
+schemes/hosts, replay, signed-profile disablement, wrong principal/tenant/school,
+revoked capability and inaccessible resource without protected-data leakage.
 
-```dart
-import 'package:local_auth/local_auth.dart';
+### 2.6 Local User Presence
 
-Future<bool> requireBiometricForSensitiveAction() async {
-  final localAuth = LocalAuthentication();
-  final canCheck = await localAuth.canCheckBiometrics;
-  if (!canCheck) return true; // Skip if device doesn't support
+Platform biometric/device-credential APIs may unlock an encrypted local cache
+or provide a convenience user-presence check. They never establish canonical
+identity, current capability, provider MFA assurance or permission for a
+backend effect. Sensitive operations still require fresh server authorization
+and any provider-owned step-up named by policy. Unsupported, cancelled,
+lockout, enrollment-change and platform-error outcomes never silently skip a
+required ceremony; the profile supplies an accessible provider-backed
+alternative or the operation remains unavailable.
 
-  return localAuth.authenticate(
-    localizedReason: 'Verify your identity to submit grades',
-    options: AuthenticationOptions(biometricOnly: true),
-  );
-}
-
-// Use before: grade submission, payment initiation, role changes, data export
-```
+`SEC-PRESENCE-AC-001`: tests prove local success cannot authorize a revoked or
+wrong-scope operation and every non-success state follows the profile's named
+alternative without a fail-open branch.
 
 ---
 
-## 3. Data Privacy (African Regulations)
+## 3. Data Privacy and Jurisdiction Activation
 
-### Requirements by Jurisdiction
+`BP-LEGAL-001` in `docs/product/PRODUCT_SPEC.md` is the governing product
+requirement. BrightPath does not claim blanket GDPR, POPIA, NDPA/NDPR or
+pan-African compliance, and this engineering document is not legal approval.
+No country may enter a production release profile until a versioned matrix,
+approved by the named qualified owner, records at least:
 
-| Regulation | Country | Key Requirements |
-|-----------|---------|-----------------|
-| Data Protection Act 2019 | Kenya | Consent for processing; data minimization; right to erasure; Data Commissioner registration |
-| POPIA | South Africa | Consent; purpose limitation; information officer appointment; cross-border transfer restrictions |
-| NDPR/NDPA 2023 | Nigeria | Consent; data protection impact assessment; 72-hour breach notification; DPO appointment |
-| AU Convention on Cyber Security | Pan-African | Framework — individual country laws take precedence |
+- effective jurisdiction/law and date, controller/processor roles and all
+  relevant subprocessors;
+- each purpose/data class, minimum fields, lawful basis, child/guardian and
+  sensitive-data conditions;
+- residency, transfer mechanism, key/credential custody, recipient and
+  provider boundaries;
+- identity-verified access, export, correction, objection/restriction and
+  erasure workflows, including third-party rights and lawful denial;
+- retention trigger/period, legal hold, immutable-record correction, backups,
+  tombstones and verified purge behavior; and
+- incident threshold, clock origin, regulator/individual deadline and content,
+  escalation owner, effective contact/runbook and exercise evidence.
 
-### BrightPath Compliance Checklist
+The old US-region assertion, universal consent/guardian rule, generic cascade
+delete, 72-hour deadline and 1/2/7/10-year retention numbers were unapproved
+examples and are superseded. Runtime configuration and provider receipts must
+prove the selected region and controls; vendor marketing language is not
+evidence. A missing, expired or contradictory matrix disables only the
+dependent data collection/capability and fails closed under `BP-GATE-AC-001`.
 
-| Requirement | Implementation |
-|-------------|---------------|
-| **Consent collection** | Consent recorded in `data_processing_consents` table with timestamp, purpose, version |
-| **Data minimization** | Collect only fields needed for educational function; no tracking beyond product use |
-| **Right to erasure** | GDPR controller (`/gdpr/delete-data`) deletes or anonymizes user data; cascade to all related tables |
-| **Data export** | GDPR controller (`/gdpr/export-data`) exports user data in JSON format |
-| **Breach notification** | Incident response procedure documented; 72-hour notification to Data Commissioner |
-| **Cross-border transfer** | Data stored in Supabase (US-West-2); document adequacy decision or consent for cross-border |
-| **Minor data protection** | Parent/guardian consent required for student data processing; stored in `parental_consents` table |
-| **Data retention** | Audit logs: 2 years. Student records: 10 years post-graduation. Financial: 7 years. Communications: 1 year. |
-| **Encryption at rest** | Supabase provides; verify encryption is enabled |
-| **Encryption in transit** | TLS 1.2+ enforced for all API calls; certificate pinning on mobile |
+Automated tests must exercise cross-tenant/child disclosure, identity and
+authority failure, legal hold, immutable financial/academic/audit history,
+backup/tombstone handling, provider deletion, partial failure, retry and a
+full incident exercise. Production completion additionally requires retained
+target-environment evidence and named operational ownership.
 
 ---
 
-## 4. Error Code Taxonomy
+## 4. Canonical Typed Error Contract
 
-### Structure
-
-Follow the Stripe/Twilio pattern: `domain.category.specific_error`
+NestJS publishes one discriminated error envelope in OpenAPI, and the
+TypeScript and Dart SDKs generate the same operation-specific union from it.
+Clients do not infer behavior from free-form messages, raw provider errors or
+HTTP status alone. The HTTP status and envelope `status` MUST agree; unknown
+codes are safely represented as `UNKNOWN` without discarding the status,
+request correlation or reconciliation requirement.
 
 ```json
 {
   "success": false,
   "error": {
-    "code": "ATTENDANCE.RECORD.ALREADY_EXISTS",
-    "message": "Attendance for this class and date has already been recorded.",
+    "code": "SYNC.OPERATION.INDETERMINATE",
     "status": 409,
-    "details": {
-      "class_id": "uuid",
-      "date": "2026-03-20",
-      "existing_record_id": "uuid"
+    "message": "The result is not yet known.",
+    "safe_details": {
+      "field_errors": [],
+      "reason": "UPSTREAM_OUTCOME_UNKNOWN"
     }
+  },
+  "request": {
+    "request_id": "opaque-correlation-id"
+  },
+  "operation": {
+    "catalogue_operation_id": "attendance.mark.v1",
+    "intent_id": "client-stable-intent-id",
+    "effect_id": "opaque-server-effect-id",
+    "state": "INDETERMINATE"
+  },
+  "reconciliation": {
+    "required": true,
+    "lookup_intent_id": "client-stable-intent-id",
+    "lookup_effect_id": "opaque-server-effect-id",
+    "cursor": null
+  },
+  "retry": {
+    "policy": "RECONCILE_BEFORE_RETRY",
+    "retryable": false,
+    "after_ms": null
   }
 }
 ```
 
-### Error Code Registry
+The fields are normative:
 
-| Code | Status | When |
-|------|--------|------|
-| `AUTH.TOKEN.EXPIRED` | 401 | JWT expired, refresh required |
-| `AUTH.TOKEN.INVALID` | 401 | JWT signature invalid |
-| `AUTH.ROLE.INSUFFICIENT` | 403 | User lacks required role |
-| `AUTH.TENANT.MISMATCH` | 403 | User accessing wrong tenant |
-| `AUTH.MFA.REQUIRED` | 403 | MFA verification needed |
-| `AUTH.RATE_LIMITED` | 429 | Too many login attempts |
-| `STUDENT.NOT_FOUND` | 404 | Student ID not found in tenant |
-| `STUDENT.NOT_ENROLLED` | 400 | Student not enrolled in class |
-| `ATTENDANCE.ALREADY_EXISTS` | 409 | Duplicate attendance record |
-| `ATTENDANCE.DATE_INVALID` | 400 | Future date or too far in past |
-| `GRADE.LOCKED` | 403 | Assessment is locked/published |
-| `GRADE.OUT_OF_RANGE` | 400 | Score exceeds maximum marks |
-| `GRADE.ALREADY_PUBLISHED` | 409 | Grades already released |
-| `PAYMENT.INSUFFICIENT_FUNDS` | 402 | M-Pesa STK push failed — insufficient |
-| `PAYMENT.GATEWAY_ERROR` | 502 | Payment gateway unreachable |
-| `PAYMENT.DUPLICATE` | 409 | Idempotency key already processed |
-| `QUOTA.EXCEEDED` | 403 | Tenant plan limit reached |
-| `QUOTA.STUDENTS_LIMIT` | 403 | Student count exceeds plan |
-| `FILE.TYPE_NOT_ALLOWED` | 400 | File MIME type not in allowlist |
-| `FILE.SIZE_EXCEEDED` | 400 | File exceeds maximum size |
-| `SYNC.CONFLICT` | 409 | Server record newer than client |
-| `SYNC.DEPENDENCY_MISSING` | 400 | Referenced record not yet synced |
-| `VALIDATION.FIELD_REQUIRED` | 400 | Required field missing |
-| `VALIDATION.FIELD_INVALID` | 400 | Field fails validation constraint |
+- `code` is a stable registry value; removing or changing semantics is a
+  versioned breaking contract change.
+- `status` is the exact HTTP status. `message` is safe for display but never
+  drives program logic.
+- `safe_details` is an allowlisted, code-specific generated type. It excludes
+  credentials, provider payloads, stack traces and identifiers whose
+  disclosure would reveal another principal, tenant, school or resource.
+- `operation.catalogue_operation_id` is the immutable operation **type** from
+  the release catalogue. `intent_id` is the originating logical mutation
+  instance across retries; `effect_id` is the opaque server durable-effect
+  identity when one exists. These namespaces are never compared or substituted.
+  A classified read or denial retains its known catalogue type even when
+  `intent_id` and `effect_id` are null. `operation` is null only when routing
+  failed before an operation could be classified.
+- `reconciliation` states whether authoritative lookup is required and carries
+  only the intent/effect identity or cursor needed by the generated lookup
+  catalogue operation. A client
+  cannot turn `INDETERMINATE` into retryable by local policy.
+- `retry` is the server/generated operation policy:
+  `NEVER`, `AFTER_REFRESH`, `AFTER_DELAY`, or `RECONCILE_BEFORE_RETRY`.
+  `after_ms` is present only for a bounded server-advised delay. Transport
+  libraries may not invent a broader retry class.
 
-### Implementation
+Provider-specific causes are mapped at the backend boundary into this registry
+without making a provider or payment rail an activation default. Authentication
+and authorization errors are non-enumerating. Validation failures use bounded
+field identifiers, not reflected rejected values. Every log uses `request_id`
+and, where safe, a hashed/internal operation reference rather than copying the
+client envelope or provider response.
 
-```typescript
-// backend/src/common/errors/error-codes.ts
-export enum ErrorCode {
-  AUTH_TOKEN_EXPIRED = 'AUTH.TOKEN.EXPIRED',
-  AUTH_ROLE_INSUFFICIENT = 'AUTH.ROLE.INSUFFICIENT',
-  ATTENDANCE_ALREADY_EXISTS = 'ATTENDANCE.ALREADY_EXISTS',
-  GRADE_LOCKED = 'GRADE.LOCKED',
-  PAYMENT_INSUFFICIENT_FUNDS = 'PAYMENT.INSUFFICIENT_FUNDS',
-  QUOTA_EXCEEDED = 'QUOTA.EXCEEDED',
-  SYNC_CONFLICT = 'SYNC.CONFLICT',
-  // ...
-}
+Acceptance criteria:
 
-// Usage in service:
-throw new ConflictException({
-  code: ErrorCode.ATTENDANCE_ALREADY_EXISTS,
-  message: 'Attendance for this class and date has already been recorded.',
-  details: { class_id: classId, date },
-});
-```
-
-Publish error codes in the OpenAPI spec so both TypeScript and Dart clients can handle them:
-
-```typescript
-@ApiResponse({
-  status: 409,
-  description: 'Attendance record already exists',
-  schema: {
-    properties: {
-      code: { type: 'string', example: 'ATTENDANCE.ALREADY_EXISTS' },
-      message: { type: 'string' },
-    },
-  },
-})
-```
+- `SEC-ERR-AC-001`: OpenAPI generation and both SDK conformance tests prove one
+  exhaustive envelope, exact status agreement, stable code mapping and safe
+  unknown-code preservation.
+- `SEC-ERR-AC-002`: schema and adversarial tests prove each code exposes only
+  its allowlisted `safe_details` and that authentication, tenant, school and
+  resource denials do not disclose existence.
+- `SEC-ERR-AC-003`: mutation tests prove catalogue type, intent and durable
+  effect identities remain distinct and that the intent/effect identity plus
+  `RECONCILE_BEFORE_RETRY` survive timeout, process death, duplicate delivery
+  and unknown provider outcome; no generic client interceptor resends the
+  effect.
+- `SEC-ERR-AC-004`: generated web and Dart clients reject malformed envelopes,
+  status mismatch, invalid retry combinations and reconciliation identity that
+  does not match the authored intent/effect binding.

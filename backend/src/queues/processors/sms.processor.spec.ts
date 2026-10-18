@@ -65,6 +65,38 @@ describe('SmsProcessor', () => {
   });
 
   describe('send-sms job', () => {
+    it('forwards the classified governance context to the SMS service', async () => {
+      smsService.sendSms.mockResolvedValue([
+        { phone: '+254700000000', success: true },
+      ]);
+      const governance = {
+        reservationKey: 'route:dispatch-1',
+        channel: 'sms',
+        audience: 'send',
+        actorId: 'user-1',
+        actorKind: 'route',
+        permissionVerified: true,
+        throttleClaimed: true,
+      };
+
+      const job = createMockJob('send-sms', {
+        to: '+254700000000',
+        message: 'Governed',
+        tenantId: 'tenant-1',
+        governance,
+      });
+
+      await processor.process(job);
+
+      expect(smsService.sendSms).toHaveBeenCalledWith(
+        [{ phone: '+254700000000' }],
+        'Governed',
+        undefined,
+        'tenant-1',
+        governance,
+      );
+    });
+
     it('should send SMS to a single recipient', async () => {
       smsService.sendSms.mockResolvedValue([
         { phone: '+254700000000', success: true },
@@ -127,6 +159,37 @@ describe('SmsProcessor', () => {
   });
 
   describe('send-bulk-sms job', () => {
+    it('forwards the classified governance context for each bulk recipient', async () => {
+      smsService.sendSms.mockResolvedValue([
+        { phone: '+254700000000', success: true },
+      ]);
+      const governance = {
+        reservationKey: 'route:bulk-1',
+        channel: 'sms',
+        audience: 'broadcast',
+        actorId: 'user-1',
+        actorKind: 'route',
+        permissionVerified: true,
+        throttleClaimed: true,
+      };
+
+      const job = createMockJob('send-bulk-sms', {
+        recipients: [{ phone: '+254700000001', message: 'Governed bulk' }],
+        tenantId: 'tenant-1',
+        governance,
+      });
+
+      await processor.process(job);
+
+      expect(smsService.sendSms).toHaveBeenCalledWith(
+        [{ phone: '+254700000001' }],
+        'Governed bulk',
+        undefined,
+        'tenant-1',
+        governance,
+      );
+    });
+
     it('should send bulk SMS and return counts', async () => {
       smsService.sendSms.mockResolvedValue([
         { phone: '+254700000000', success: true },

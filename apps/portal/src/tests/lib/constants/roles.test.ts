@@ -24,9 +24,10 @@ describe('roles constants', () => {
       expect(values).toContain('platform_admin');
     });
 
-    it('contains school_owner', () => {
+    it('contains canonical owner rather than the legacy school_owner alias', () => {
       const values = USER_ROLES.map((r) => r.value);
-      expect(values).toContain('school_owner');
+      expect(values).toContain('owner');
+      expect(values).not.toContain('school_owner');
     });
 
     it('contains secondary school roles: principal, teacher, bursar', () => {
@@ -125,8 +126,9 @@ describe('roles constants', () => {
       expect(ROLE_CATEGORIES.PLATFORM).toContain('platform_admin');
     });
 
-    it('has a GOVERNANCE category containing school_owner', () => {
-      expect(ROLE_CATEGORIES.GOVERNANCE).toContain('school_owner');
+    it('has a GOVERNANCE category containing canonical owner', () => {
+      expect(ROLE_CATEGORIES.GOVERNANCE).toContain('owner');
+      expect(ROLE_CATEGORIES.GOVERNANCE).not.toContain('school_owner');
     });
 
     it('SECONDARY_LEADERSHIP includes principal and director_of_studies', () => {

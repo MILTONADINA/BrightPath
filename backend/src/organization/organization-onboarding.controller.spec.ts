@@ -40,10 +40,21 @@ describe('OrganizationOnboardingController', () => {
   });
 
   describe('getTenantOnboardingStatus', () => {
-    it('should call service', async () => {
-      mockService.getTenantOnboardingStatus.mockResolvedValue([]);
-      await controller.getTenantOnboardingStatus();
-      expect(mockService.getTenantOnboardingStatus).toHaveBeenCalled();
+    it('forwards validated keyset pagination to the service', async () => {
+      const query = {
+        cursor: '00000000-0000-4000-8000-000000000012',
+        limit: 25,
+      };
+      mockService.getTenantOnboardingStatus.mockResolvedValue({
+        items: [],
+        total: 0,
+        hasMore: false,
+        nextCursor: null,
+      });
+
+      await controller.getTenantOnboardingStatus(query);
+
+      expect(mockService.getTenantOnboardingStatus).toHaveBeenCalledWith(query);
     });
   });
 

@@ -39,7 +39,15 @@ describe('AttendanceWriteController', () => {
     jest.clearAllMocks();
   });
 
-  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+  const req: any = {
+    user: { sub: 'u1', tenant_id: 't1' },
+    tenantId: 't1',
+    authorizedRoleRows: [{ role: 'teacher', organization_id: 'school-1' }],
+    organizationScope: {
+      tenantWide: false,
+      organizationIds: ['school-1'],
+    },
+  };
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
@@ -165,13 +173,58 @@ describe('AttendanceWriteController', () => {
       };
       await controller.markBulkAttendance(req, dto);
       expect(mockAttendanceService.markBulkAttendance).toHaveBeenCalledWith(
-        'u1',
+        expect.objectContaining({
+          userId: 'u1',
+          tenantId: 't1',
+          authorizedRoleRows: [
+            { role: 'teacher', organization_id: 'school-1' },
+          ],
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['school-1'],
+          },
+        }),
         'c1',
         expect.any(Date),
         ['s1', 's2'],
         'present',
-        req.userRoles, // object-level authz: caller roles are forwarded
       );
+    });
+
+    it('fails closed without the complete RolesGuard snapshot', () => {
+      expect(() =>
+        controller.markBulkAttendance(
+          { user: { sub: 'u1', tenant_id: 't1' } } as any,
+          {
+            classId: 'c1',
+            date: '2026-04-01',
+            studentIds: ['s1'],
+            status: 'present',
+          } as any,
+        ),
+      ).toThrow('Attendance guard context is incomplete');
+      expect(mockAttendanceService.markBulkAttendance).not.toHaveBeenCalled();
+    });
+
+    it('rejects a scope not derived from the route-authorizing rows', () => {
+      expect(() =>
+        controller.markBulkAttendance(
+          {
+            ...req,
+            organizationScope: {
+              tenantWide: false,
+              organizationIds: ['school-2'],
+            },
+          },
+          {
+            classId: 'c1',
+            date: '2026-04-01',
+            studentIds: ['s1'],
+            status: 'present',
+          } as any,
+        ),
+      ).toThrow('Attendance organization scope is inconsistent');
+      expect(mockAttendanceService.markBulkAttendance).not.toHaveBeenCalled();
     });
   });
 });

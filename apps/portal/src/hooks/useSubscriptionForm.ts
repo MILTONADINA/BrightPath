@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { toast } from "sonner";
+import { normalizeExactMoney } from "@/lib/exact-money";
 import {
   useSubscriptionPlans,
   useCreateSubscriptionPlan,
@@ -7,10 +9,7 @@ import {
   useSubscriptionAddons,
   useCreateAddon,
 } from "@/hooks/useSubscriptionManagement";
-import type { Database } from "@/integrations/supabase/types";
-
-type SubscriptionPlan =
-  Database["public"]["Tables"]["subscription_plans"]["Row"];
+import type { SubscriptionPlanData } from "@/lib/api/financial/subscription-management";
 
 export interface PlanFormData {
   name: string;
@@ -19,10 +18,8 @@ export interface PlanFormData {
   base_price: string;
   currency: string;
   billing_cycle: string;
-  max_institutions: string;
   max_students: string;
   max_staff: string;
-  max_storage_gb: string;
   base_countries: string;
   pricing_tiers: string;
 }
@@ -44,13 +41,18 @@ const DEFAULT_PLAN_FORM: PlanFormData = {
   base_price: "",
   currency: "KES",
   billing_cycle: "monthly",
-  max_institutions: "",
   max_students: "",
   max_staff: "",
-  max_storage_gb: "",
   base_countries: "KE,UG,TZ,RW",
   pricing_tiers: "[]",
 };
+
+/**
+ * `monthly_price` is an @IsExactMoney string on UpsertSubscriptionPlanDto — a
+ * number (or the NaN that `parseFloat("")` used to send) is a 400. Refuse the
+ * value here with a message instead of coercing it into a different price.
+ */
+const PRICE_ERROR = "Enter a base price with at most 2 decimal places";
 
 const DEFAULT_ADDON_FORM: AddonFormData = {
   name: "",
@@ -66,7 +68,7 @@ export function useSubscriptionForm() {
   const [createPlanOpen, setCreatePlanOpen] = useState(false);
   const [editPlanOpen, setEditPlanOpen] = useState(false);
   const [createAddonOpen, setCreateAddonOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(
+  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlanData | null>(
     null
   );
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -90,10 +92,12 @@ export function useSubscriptionForm() {
     // UpsertSubscriptionPlanDto only accepts { name, tier, monthly_price,
     // yearly_price } — the other form fields (max_*, base_countries,
     // pricing_tiers, currency, billing_cycle) are not persisted and would 400.
+    const monthly_price = normalizeExactMoney(formData.base_price);
+    if (monthly_price === null) return void toast.error(PRICE_ERROR);
     const planData = {
       name: formData.name,
       tier: formData.tier,
-      monthly_price: parseFloat(formData.base_price),
+      monthly_price,
     };
 
     createPlan.mutate(planData, {
@@ -108,11 +112,13 @@ export function useSubscriptionForm() {
     if (!selectedPlan) return;
 
     // Same DTO whitelist as create; id makes /platform/subscription-plans upsert.
+    const monthly_price = normalizeExactMoney(formData.base_price);
+    if (monthly_price === null) return void toast.error(PRICE_ERROR);
     const planData = {
       id: selectedPlan.id,
       name: formData.name,
       tier: formData.tier,
-      monthly_price: parseFloat(formData.base_price),
+      monthly_price,
     };
 
     updatePlan.mutate(planData, {
@@ -136,15 +142,21 @@ export function useSubscriptionForm() {
   };
 
   const handleCreateAddon = () => {
-    // Map to the SubscriptionAddon shape the API/DTO accept (price from
-    // base_price; addon_type/description carried through). currency/billing_cycle/
-    // unit have no backing column and would 400 under forbidNonWhitelisted.
+    // Map to the CreateSubscriptionAddonDto shape (price from base_price;
+    // addon_type/description carried through). currency/billing_cycle/unit have
+    // no backing column and would 400 under forbidNonWhitelisted.
+    // INV-MONEY-002: `price` is @IsExactMoney. The form field is ALREADY a
+    // string — send that text, do not parseFloat it into the ledger.
+    const price = normalizeExactMoney(addonFormData.base_price);
+    if (price === null) {
+      toast.error('Enter an add-on price with at most 2 decimal places');
+      return;
+    }
     const addon = {
       name: addonFormData.name,
       description: addonFormData.description,
       addon_type: addonFormData.addon_type,
-      price: parseFloat(addonFormData.base_price),
-      billing_cycle: 'monthly' as const,
+      price,
     };
 
     createAddon.mutate(addon, {
@@ -155,19 +167,17 @@ export function useSubscriptionForm() {
     });
   };
 
-  const openEditDialog = (plan: SubscriptionPlan) => {
+  const openEditDialog = (plan: SubscriptionPlanData) => {
     setSelectedPlan(plan);
     setFormData({
       name: plan.name,
       description: plan.description || "",
       tier: plan.tier,
-      base_price: plan.monthly_price.toString(),
-      currency: "KES",
+      base_price: plan.price_monthly,
+      currency: plan.currency,
       billing_cycle: "monthly",
-      max_institutions: plan.max_classes?.toString() || "1",
-      max_students: plan.max_students?.toString() || "0",
-      max_staff: plan.max_teachers?.toString() || "0",
-      max_storage_gb: "10",
+      max_students: plan.max_students?.toString() ?? "",
+      max_staff: plan.max_staff?.toString() ?? "",
       base_countries: "",
       pricing_tiers: "[]",
     });

@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -19,6 +20,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { MiscEventsService } from './misc-events.service';
 import { AddEventAttendeesDto } from './dto/misc-events.dto';
+import { ListEventAttendeesQueryDto } from './dto/list-event-attendees-query.dto';
 
 @ApiTags('Calendar')
 @ApiBearerAuth('supabase-jwt')
@@ -40,8 +42,9 @@ export class MiscCalendarAttendeesController {
   listAttendees(
     @Param('eventId', ParseUUIDPipe) eventId: string,
     @CurrentUser() user: { sub: string },
+    @Query() query: ListEventAttendeesQueryDto,
   ) {
-    return this.service.listAttendees(user.sub, eventId);
+    return this.service.listAttendees(user.sub, eventId, query);
   }
 
   @Post(':eventId/attendees')

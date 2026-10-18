@@ -35,10 +35,13 @@ import {
   fetchPTConversationMessages,
   createPTConversation,
   sendPTMessage,
+  startPTConversation,
   markPTMessagesRead,
   closePTConversation,
   fetchAvailableTeachersForParent,
   fetchPTUnreadMessageCount,
+  fetchParentTeacherConversationPage,
+  fetchConversationMessagePage,
 } from '@/lib/api/conversations';
 
 describe('api/conversations', () => {
@@ -53,9 +56,14 @@ describe('api/conversations', () => {
   // ---- Fetch Conversations ----
 
   it('fetchConversations calls GET /messages/conversations', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'conv1', type: 'direct' }] });
+    mockGet.mockResolvedValue({
+      data: [{ id: 'conv1', type: 'direct' }],
+      meta: { total: 1, limit: 50, hasMore: false, nextCursor: null },
+    });
     const result = await fetchConversations();
-    expect(mockGet).toHaveBeenCalledWith('/messages/conversations');
+    expect(mockGet).toHaveBeenCalledWith('/messages/conversations', {
+      params: { limit: 50 },
+    });
     expect(result).toHaveLength(1);
   });
 
@@ -66,11 +74,25 @@ describe('api/conversations', () => {
     expect(result.name).toBe('Staff Chat');
   });
 
-  it('fetchMessages calls GET /conversations/:id/messages with params', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'msg1', content: 'Hello' }] });
+  it('fetchMessages calls the canonical paginated /messages route', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        data: [
+          {
+            id: 'msg1',
+            conversationId: 'conv1',
+            sender: { id: 'u1' },
+            content: 'Hello',
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        ],
+        hasMore: false,
+        nextCursor: null,
+      },
+    });
     const result = await fetchMessages('conv1', 25, 'msg0');
-    expect(mockGet).toHaveBeenCalledWith('/conversations/conv1/messages', {
-      params: { limit: 25, before: 'msg0' },
+    expect(mockGet).toHaveBeenCalledWith('/messages', {
+      params: { conversationId: 'conv1', limit: 25, after: 'msg0' },
     });
     expect(result).toHaveLength(1);
   });
@@ -137,10 +159,10 @@ describe('api/conversations', () => {
     expect(mockDelete).toHaveBeenCalledWith('/conversations/conv1/participants/u3');
   });
 
-  it('getUnreadCount calls GET /conversations/unread-count', async () => {
+  it('getUnreadCount aggregates canonical conversation unread counts', async () => {
     mockGet.mockResolvedValue({ data: { count: 7 } });
     const result = await getUnreadCount();
-    expect(mockGet).toHaveBeenCalledWith('/conversations/parent-teacher/unread-count');
+    expect(mockGet).toHaveBeenCalledWith('/messages/conversations/unread-count');
     expect(result).toBe(7);
   });
 
@@ -148,28 +170,78 @@ describe('api/conversations', () => {
 
   it('fetchParentTeacherConversations lists and maps persisted generic conversations', async () => {
     mockGet.mockResolvedValue({
-      data: [{
-        id: 'pt1',
-        type: 'direct',
-        title: 'Question about grades',
-        participants: [
-          { userId: 'p1', displayName: 'Parent One', role: 'member', joinedAt: '2026-04-11T09:00:00Z' },
-          { userId: 'teacher1', displayName: 'Teacher One', role: 'member', joinedAt: '2026-04-11T09:00:00Z' },
-        ],
-        lastMessage: null,
-        lastMessageAt: '2026-04-11T09:05:00Z',
-        unreadCount: 1,
-        createdAt: '2026-04-11T09:00:00Z',
-      }],
+      data: [
+        {
+          id: 'pt1',
+          type: 'direct',
+          title: 'Question about grades',
+          participants: [
+            {
+              userId: 'p1',
+              displayName: 'Parent One',
+              role: 'member',
+              joinedAt: '2026-04-11T09:00:00Z',
+            },
+            {
+              userId: 'teacher1',
+              displayName: 'Teacher One',
+              role: 'member',
+              joinedAt: '2026-04-11T09:00:00Z',
+            },
+          ],
+          lastMessage: null,
+          lastMessageAt: '2026-04-11T09:05:00Z',
+          unreadCount: 1,
+          createdAt: '2026-04-11T09:00:00Z',
+        },
+      ],
+      meta: { total: 1, limit: 50, hasMore: false, nextCursor: null },
     });
-    const result = await fetchParentTeacherConversations('t1', 'p1', true, 'open');
-    expect(mockGet).toHaveBeenCalledWith('/messages/conversations');
+    const result = await fetchParentTeacherConversations('t1', 'p1', 'open');
+    expect(mockGet).toHaveBeenCalledWith('/messages/conversations', {
+      params: { limit: 50 },
+    });
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({
       id: 'pt1',
       subject_line: 'Question about grades',
       status: 'open',
       unread_count: 1,
+      counterpart: { id: 'teacher1', display_name: 'Teacher One' },
+    });
+  });
+
+  it('keeps a conversation returned after the first cursor', async () => {
+    const conversation = (id: string) => ({
+      id,
+      type: 'direct',
+      title: id,
+      participants: [],
+      lastMessage: null,
+      lastMessageAt: null,
+      unreadCount: 0,
+      createdAt: '2026-04-11T09:00:00Z',
+    });
+    mockGet
+      .mockResolvedValueOnce({
+        data: [conversation('conv-1')],
+        meta: { total: 2, limit: 50, hasMore: true, nextCursor: 'conversation-page-2' },
+      })
+      .mockResolvedValueOnce({
+        data: [conversation('conv-101')],
+        meta: { total: 2, limit: 50, hasMore: false, nextCursor: null },
+      });
+
+    const first = await fetchParentTeacherConversationPage('u1');
+    const second = await fetchParentTeacherConversationPage(
+      'u1',
+      undefined,
+      first.meta.nextCursor ?? undefined
+    );
+
+    expect(second.data[0].id).toBe('conv-101');
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/messages/conversations', {
+      params: { limit: 50, after: 'conversation-page-2' },
     });
   });
 
@@ -183,7 +255,20 @@ describe('api/conversations', () => {
         id: 'pt1',
         type: 'direct',
         title: 'Question about grades',
-        participants: [{ userId: 'u1', role: 'admin', joinedAt: '2026-04-11T09:00:00Z' }],
+        participants: [
+          {
+            userId: 'u1',
+            displayName: 'Current User',
+            role: 'admin',
+            joinedAt: '2026-04-11T09:00:00Z',
+          },
+          {
+            userId: 'u2',
+            displayName: 'Ms Smith',
+            role: 'member',
+            joinedAt: '2026-04-11T09:00:00Z',
+          },
+        ],
         lastMessage: {
           id: 'm9',
           conversationId: 'pt1',
@@ -196,7 +281,7 @@ describe('api/conversations', () => {
         createdAt: '2026-04-11T09:00:00Z',
       },
     });
-    const result = await fetchPTConversation('pt1');
+    const result = await fetchPTConversation('pt1', 'u1');
     expect(mockGet).toHaveBeenCalledWith('/messages/conversations/pt1');
     // It must NOT hit the non-existent parent-teacher detail route.
     expect(mockGet).not.toHaveBeenCalledWith('/conversations/parent-teacher/pt1');
@@ -209,6 +294,7 @@ describe('api/conversations', () => {
     expect(result.last_message_at).toBe('2026-04-11T09:05:00Z');
     expect(result.last_message?.message).toBe('See you Monday');
     expect(result.last_message?.sender_id).toBe('u2');
+    expect(result.counterpart).toEqual({ id: 'u2', display_name: 'Ms Smith' });
   });
 
   // R-drift: fetchPTConversationMessages must hit the REAL generic messages
@@ -218,27 +304,33 @@ describe('api/conversations', () => {
   // message, created_at) — otherwise the thread renders blank/Invalid Date.
   it('fetchPTConversationMessages calls GET /conversations/:id/messages and maps each message', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        {
-          id: 'ptm1',
-          conversationId: 'pt1',
-          sender: { id: 'u2', displayName: 'Ms Smith' },
-          content: 'Hello teacher',
-          createdAt: '2026-04-11T09:00:00Z',
-        },
-        {
-          id: 'ptm2',
-          conversationId: 'pt1',
-          sender: { id: 'u1' },
-          content: 'See attached',
-          attachmentUrl: 'https://files/a.pdf',
-          contentType: 'file',
-          createdAt: '2026-04-11T09:02:00Z',
-        },
-      ],
+      data: {
+        data: [
+          {
+            id: 'ptm2',
+            conversationId: 'pt1',
+            sender: { id: 'u1' },
+            content: 'See attached',
+            attachmentUrl: 'https://files/a.pdf',
+            contentType: 'file',
+            createdAt: '2026-04-11T09:02:00Z',
+          },
+          {
+            id: 'ptm1',
+            conversationId: 'pt1',
+            sender: { id: 'u2', displayName: 'Ms Smith' },
+            content: 'Hello teacher',
+            createdAt: '2026-04-11T09:00:00Z',
+          },
+        ],
+        hasMore: false,
+        nextCursor: null,
+      },
     });
     const result = await fetchPTConversationMessages('pt1');
-    expect(mockGet).toHaveBeenCalledWith('/conversations/pt1/messages');
+    expect(mockGet).toHaveBeenCalledWith('/messages', {
+      params: { conversationId: 'pt1', limit: 50 },
+    });
     // It must NOT hit the non-existent parent-teacher messages route.
     expect(mockGet).not.toHaveBeenCalledWith('/conversations/parent-teacher/pt1/messages');
     expect(result).toHaveLength(2);
@@ -249,18 +341,63 @@ describe('api/conversations', () => {
     expect(result[0].created_at).toBe('2026-04-11T09:00:00Z');
     expect(result[0].conversation_id).toBe('pt1');
     // Single attachmentUrl is surfaced as a one-element attachments array.
-    expect(result[1].attachments).toEqual([
-      { name: '', url: 'https://files/a.pdf', type: 'file' },
-    ]);
+    expect(result[1].attachments).toEqual([{ name: '', url: 'https://files/a.pdf', type: 'file' }]);
     // Field with no source in the generic DTO degrades, never crashes.
     expect(result[0].is_read).toBe(false);
   });
 
-  it('fetchPTConversationMessages degrades to [] when the backend returns a non-array', async () => {
+  it('fetchPTConversationMessages rejects a malformed page instead of inventing an empty thread', async () => {
     mockGet.mockResolvedValue({ data: null });
-    const result = await fetchPTConversationMessages('pt1');
-    expect(mockGet).toHaveBeenCalledWith('/conversations/pt1/messages');
-    expect(result).toEqual([]);
+    await expect(fetchPTConversationMessages('pt1')).rejects.toThrow(
+      'Conversation message page has an invalid shape'
+    );
+  });
+
+  it('loads a 51st message through the server continuation cursor', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: {
+          data: [
+            {
+              id: 'msg-50',
+              conversationId: 'pt1',
+              sender: { id: 'u2' },
+              content: 'Newest',
+              createdAt: '2026-04-11T09:00:00Z',
+            },
+          ],
+          hasMore: true,
+          nextCursor: 'msg-50',
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          data: [
+            {
+              id: 'msg-51',
+              conversationId: 'pt1',
+              sender: { id: 'u2' },
+              content: 'Oldest',
+              attachmentUrl: 'https://files/old.pdf',
+              contentType: 'file',
+              createdAt: '2026-04-10T09:00:00Z',
+            },
+          ],
+          hasMore: false,
+          nextCursor: null,
+        },
+      });
+
+    const first = await fetchConversationMessagePage('pt1');
+    const second = await fetchConversationMessagePage('pt1', first.nextCursor ?? undefined);
+
+    expect(second.data[0]).toMatchObject({
+      id: 'msg-51',
+      attachments: [{ url: 'https://files/old.pdf', type: 'file' }],
+    });
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/messages', {
+      params: { conversationId: 'pt1', limit: 50, after: 'msg-50' },
+    });
   });
 
   // R9-26-sib: createPTConversation must hit the REAL generic create route
@@ -269,17 +406,21 @@ describe('api/conversations', () => {
   // persisted. Assert the repointed route + exact DTO shape.
   it('createPTConversation posts to the generic POST /conversations route', async () => {
     mockPost.mockResolvedValue({ data: { id: 'pt2', parent_id: 'p1', teacher_id: 'teacher1' } });
-    const result = await createPTConversation('t1', 'p1', 'teacher1', 's1', 'subj1', 'Question about grades');
+    const result = await createPTConversation(
+      't1',
+      'p1',
+      'teacher1',
+      's1',
+      'subj1',
+      'Question about grades'
+    );
     expect(mockPost).toHaveBeenCalledWith('/conversations', {
       type: 'direct',
       name: 'Question about grades',
       participant_ids: ['teacher1'],
     });
     // It must NOT post to the non-existent parent-teacher create route.
-    expect(mockPost).not.toHaveBeenCalledWith(
-      '/conversations/parent-teacher',
-      expect.anything()
-    );
+    expect(mockPost).not.toHaveBeenCalledWith('/conversations/parent-teacher', expect.anything());
     expect(result.id).toBe('pt2');
   });
 
@@ -292,12 +433,40 @@ describe('api/conversations', () => {
     expect(mockPost).toHaveBeenCalledWith('/conversations/pt1/messages', {
       conversation_id: 'pt1',
       content: 'Thank you',
+      clientMessageId: expect.any(String),
     });
     expect(mockPost).not.toHaveBeenCalledWith(
       '/conversations/parent-teacher/pt1/messages',
       expect.anything()
     );
     expect(result.id).toBe('ptm2');
+  });
+
+  it('reuses the caller identity when retrying a conversation initial message', async () => {
+    mockPost
+      .mockResolvedValueOnce({ data: { id: 'pt-retry' } })
+      .mockResolvedValueOnce({ data: { id: 'message-retry' } });
+
+    await startPTConversation(
+      't1',
+      'parent-1',
+      'teacher-1',
+      'Please review this',
+      'stable-initial-message-1',
+      undefined,
+      undefined,
+      'Review',
+    );
+
+    expect(mockPost).toHaveBeenNthCalledWith(
+      2,
+      '/conversations/pt-retry/messages',
+      {
+        conversation_id: 'pt-retry',
+        content: 'Please review this',
+        clientMessageId: 'stable-initial-message-1',
+      },
+    );
   });
 
   it('sendPTMessage forwards the first attachment as attachment_url (DTO shape)', async () => {
@@ -308,14 +477,15 @@ describe('api/conversations', () => {
     expect(mockPost).toHaveBeenCalledWith('/conversations/pt1/messages', {
       conversation_id: 'pt1',
       content: 'See file',
+      clientMessageId: expect.any(String),
       attachment_url: 'https://files/a.pdf',
     });
   });
 
-  it('markPTMessagesRead calls POST /conversations/parent-teacher/:id/read', async () => {
+  it('markPTMessagesRead advances the canonical conversation watermark', async () => {
     mockPost.mockResolvedValue({});
     await markPTMessagesRead('pt1');
-    expect(mockPost).toHaveBeenCalledWith('/conversations/parent-teacher/pt1/read');
+    expect(mockPost).toHaveBeenCalledWith('/conversations/pt1/read');
   });
 
   it('closePTConversation calls POST /conversations/parent-teacher/:id/close', async () => {
@@ -331,13 +501,10 @@ describe('api/conversations', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('fetchPTUnreadMessageCount calls GET with isParent param', async () => {
+  it('fetchPTUnreadMessageCount sums canonical per-thread counts', async () => {
     mockGet.mockResolvedValue({ data: { count: 3 } });
-    const result = await fetchPTUnreadMessageCount('t1', 'p1', true);
-    expect(mockGet).toHaveBeenCalledWith(
-      '/conversations/parent-teacher/unread-count',
-      { params: { isParent: true } }
-    );
+    const result = await fetchPTUnreadMessageCount('t1', 'p1');
+    expect(mockGet).toHaveBeenCalledWith('/messages/conversations/unread-count');
     expect(result).toBe(3);
   });
 });

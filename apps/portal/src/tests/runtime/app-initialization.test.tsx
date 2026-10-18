@@ -66,17 +66,53 @@ describe('App Initialization - Runtime Tests', () => {
       expect(typeof key).toBe('string');
     });
 
-    it('should handle missing environment variables gracefully', () => {
-      // App should run even without env vars (offline mode)
-      expect(true).toBe(true);
+    it('should handle missing environment variables gracefully', async () => {
+      vi.resetModules();
+      vi.stubEnv('VITE_SUPABASE_URL', '');
+      vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', '');
+      vi.stubEnv('VITE_SUPABASE_ANON_KEY', '');
+      vi.stubEnv('VITE_SUPABASE_PROJECT_ID', '');
+      try {
+        const { validateEnv } = await import('@/lib/env/validate');
+
+        // "Gracefully" = report the problem, do NOT throw and do NOT replace
+        // the UI with a config error page. Blocking the whole app on a missing
+        // env var is the hostile behaviour this test exists to prevent.
+        let result: ReturnType<typeof validateEnv> | undefined;
+        expect(() => {
+          result = validateEnv();
+        }).not.toThrow();
+
+        expect(result).toBeDefined();
+        expect(result!.valid).toBe(false);
+        expect(result!.missing.length + result!.errors.length).toBeGreaterThan(0);
+        expect(document.getElementById('root')).toBeTruthy();
+      } finally {
+        vi.unstubAllEnvs();
+        vi.resetModules();
+      }
     });
   });
 
   describe('React StrictMode', () => {
-    it('should enable StrictMode in development', () => {
-      // StrictMode causes double-rendering in dev
-      // This is expected behavior
-      expect(true).toBe(true);
+    it('should enable StrictMode in development', async () => {
+      // main.tsx cannot be imported here — it mounts the whole app as an import
+      // side effect. Assert on the entry source instead: this fails the moment
+      // someone unwraps <App /> from <React.StrictMode>.
+      const { existsSync, readFileSync } = await import('node:fs');
+      const { resolve } = await import('node:path');
+      const candidates = [
+        resolve(process.cwd(), 'src/main.tsx'),
+        resolve(process.cwd(), 'apps/portal/src/main.tsx'),
+      ];
+      const entry = candidates.find((c) => existsSync(c));
+      expect(entry).toBeDefined();
+      const source = readFileSync(entry as string, 'utf8');
+
+      expect(source).toMatch(
+        /<React\.StrictMode>[\s\S]*?<App[\s\S]*?<\/React\.StrictMode>/
+      );
+      expect(source).toContain('createRoot(root).render(');
     });
   });
 

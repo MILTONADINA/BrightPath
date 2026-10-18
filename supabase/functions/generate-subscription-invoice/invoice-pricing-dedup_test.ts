@@ -23,9 +23,14 @@ import {
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
   buildInvoiceLineItems,
+  buildSubscriptionInvoiceInsert,
   findExistingOpenInvoice,
+  planPriceColumnForBillingCycle,
   resolvePlanInstanceAmount,
+  SubscriptionInvoicePricingConflict,
+  subscriptionInvoicePricingConflictResponse,
 } from "./index.ts";
+import { DEFAULT_INVOICE_TAX_CONFIG } from "./invoice-tax.ts";
 
 // ---------------------------------------------------------------------------
 // Fakes
@@ -42,15 +47,17 @@ function priceDb(
   const db = {
     from(table: string) {
       queried.push(table);
+      let row = rowsByTable[table] ?? null;
       // deno-lint-ignore no-explicit-any
       const chain: any = {
         select: (_cols?: string) => chain,
-        eq: (_col: string, _val: unknown) => chain,
+        eq: (col: string, value: unknown) => {
+          if (row !== null && row[col] !== value) row = null;
+          return chain;
+        },
         maybeSingle: () =>
           Promise.resolve(
-            error
-              ? { data: null, error }
-              : { data: rowsByTable[table] ?? null, error: null },
+            error ? { data: null, error } : { data: row, error: null },
           ),
       };
       return chain;
@@ -115,7 +122,12 @@ const TENANT = "11111111-1111-1111-1111-111111111111";
 
 const CATALOG = {
   // The table the FK actually points at (NUMERIC arrives as strings).
-  plan_definitions: { monthly_price: "49.99", yearly_price: "499.00" },
+  plan_definitions: {
+    id: PLAN_DEF,
+    status: "active",
+    monthly_price: "49.99",
+    yearly_price: "499.00",
+  },
   // Decoy: if the code queries subscription_plans it gets a non-zero WRONG
   // price under either column spelling — the assertion below catches both the
   // old 0-amount outcome and any accidental cross-table hit.
@@ -134,23 +146,85 @@ const CATALOG = {
 Deno.test("monthly price comes from plan_definitions.monthly_price (not subscription_plans)", async () => {
   const { db, queried } = priceDb(CATALOG);
   const amount = await resolvePlanInstanceAmount(db, PLAN_DEF, "monthly");
-  assertEquals(amount, 49.99); // NOT 0 (old bug) and NOT the decoy 777/888
+  assertEquals(amount, "49.99"); // exact Decimal, not the decoy 777/888
   assertEquals(queried, ["plan_definitions"]);
 });
 
-Deno.test("annual cycles (annually/annual/yearly) price from yearly_price", async () => {
-  for (const cycle of ["annually", "annual", "yearly", "YEARLY"]) {
+Deno.test("canonical monthly and annual cycle aliases select the right price", async () => {
+  for (const cycle of ["monthly", "month", "MONTH"]) {
     const { db } = priceDb(CATALOG);
-    assertEquals(await resolvePlanInstanceAmount(db, PLAN_DEF, cycle), 499);
+    assertEquals(
+      await resolvePlanInstanceAmount(db, PLAN_DEF, cycle),
+      "49.99",
+    );
+  }
+  for (const cycle of ["annual", "yearly", "year", "YEARLY"]) {
+    const { db } = priceDb(CATALOG);
+    assertEquals(
+      await resolvePlanInstanceAmount(db, PLAN_DEF, cycle),
+      "499.00",
+    );
   }
 });
 
-Deno.test("missing plan definition / null id resolve to 0 (never a fabricated price)", async () => {
+Deno.test("missing or inactive plan definitions fail instead of minting 0.00", async () => {
   const { db } = priceDb({ plan_definitions: null });
-  assertEquals(await resolvePlanInstanceAmount(db, PLAN_DEF, "monthly"), 0);
+  await assertRejects(
+    () => resolvePlanInstanceAmount(db, PLAN_DEF, "monthly"),
+    SubscriptionInvoicePricingConflict,
+    "Active plan definition is required",
+  );
   const { db: db2, queried } = priceDb(CATALOG);
-  assertEquals(await resolvePlanInstanceAmount(db2, null, "monthly"), 0);
+  await assertRejects(
+    () => resolvePlanInstanceAmount(db2, null, "monthly"),
+    SubscriptionInvoicePricingConflict,
+    "Active plan definition is required",
+  );
   assertEquals(queried.length, 0); // no pointless query without an id
+
+  const { db: inactive } = priceDb({
+    plan_definitions: { ...CATALOG.plan_definitions, status: "archived" },
+  });
+  await assertRejects(
+    () => resolvePlanInstanceAmount(inactive, PLAN_DEF, "monthly"),
+    SubscriptionInvoicePricingConflict,
+    "Active plan definition is required",
+  );
+});
+
+Deno.test("unknown billing cycles are refused; an active stored zero remains exact", async () => {
+  for (const cycle of [null, "fortnightly", "annually"]) {
+    await assertRejects(
+      async () => planPriceColumnForBillingCycle(cycle),
+      SubscriptionInvoicePricingConflict,
+      `Unsupported billing cycle: ${cycle ?? "null"}`,
+    );
+  }
+  const { db } = priceDb({
+    plan_definitions: {
+      ...CATALOG.plan_definitions,
+      monthly_price: "0.00",
+    },
+  });
+  assertEquals(
+    await resolvePlanInstanceAmount(db, PLAN_DEF, "monthly"),
+    "0.00",
+  );
+});
+
+Deno.test("pricing configuration conflicts are returned as correctable 409s", async () => {
+  const response = subscriptionInvoicePricingConflictResponse(
+    new SubscriptionInvoicePricingConflict(
+      "Unsupported billing cycle: fortnightly",
+    ),
+    null,
+  );
+
+  assertEquals(response.status, 409);
+  assertEquals(await response.json(), {
+    error: "Unsupported billing cycle: fortnightly",
+    code: "INVOICE_PRICING_CONFLICT",
+  });
 });
 
 Deno.test("price-read { error } is thrown, not swallowed into a 0-amount invoice", async () => {
@@ -177,7 +251,7 @@ const openInvoiceForA = {
   status: "pending",
   billing_period_start: PS,
   billing_period_end: PE,
-  line_items: buildInvoiceLineItems(PLAN_A, 49.99, PS, PE),
+  line_items: buildInvoiceLineItems(PLAN_A, "49.99", PS, PE),
 };
 
 Deno.test("a SECOND plan instance in the same tenant+window does NOT match the first's invoice", async () => {
@@ -195,14 +269,27 @@ Deno.test("a retry for the SAME plan instance returns its open invoice (idempote
   assertEquals(hit?.id, "inv-A");
 });
 
-Deno.test("settled/other-period/other-tenant invoices never match", async () => {
+Deno.test("settled invoice still owns its plan period; unrelated rows do not", async () => {
   const rows = [
     { ...openInvoiceForA, id: "inv-paid", status: "paid" },
-    { ...openInvoiceForA, id: "inv-old", billing_period_start: "2026-06-01", billing_period_end: "2026-06-30" },
-    { ...openInvoiceForA, id: "inv-other", tenant_id: "22222222-2222-2222-2222-222222222222" },
+    {
+      ...openInvoiceForA,
+      id: "inv-old",
+      billing_period_start: "2026-06-01",
+      billing_period_end: "2026-06-30",
+    },
+    {
+      ...openInvoiceForA,
+      id: "inv-other",
+      tenant_id: "22222222-2222-2222-2222-222222222222",
+    },
   ];
   const db = invoiceDb(rows);
-  assertEquals(await findExistingOpenInvoice(db, TENANT, PS, PE, PLAN_A), null);
+  assertEquals(
+    (await findExistingOpenInvoice(db, TENANT, PS, PE, PLAN_A))?.id,
+    "inv-paid",
+  );
+  assertEquals(await findExistingOpenInvoice(db, TENANT, PS, PE, PLAN_B), null);
 });
 
 Deno.test("dedup-read { error } is thrown — never mint blind on a failed read", async () => {
@@ -215,8 +302,31 @@ Deno.test("dedup-read { error } is thrown — never mint blind on a failed read"
 });
 
 Deno.test("buildInvoiceLineItems embeds the plan-instance discriminator + amount", () => {
-  const items = buildInvoiceLineItems(PLAN_A, 49.99, PS, PE);
+  const items = buildInvoiceLineItems(PLAN_A, "49.99", PS, PE);
   assertEquals(items.length, 1);
   assertEquals(items[0].plan_instance_id, PLAN_A);
-  assertEquals(items[0].amount, 49.99);
+  assertEquals(items[0].amount, "49.99");
+});
+
+Deno.test("new invoice writes remain compatible with the applied schema", () => {
+  const row = buildSubscriptionInvoiceInsert({
+    tenantId: TENANT,
+    planInstanceId: PLAN_A,
+    invoiceNumber: "INV-PLAN-A",
+    amount: "49.99",
+    taxConfig: DEFAULT_INVOICE_TAX_CONFIG,
+    periodStart: PS,
+    periodEnd: PE,
+  });
+  assertEquals("plan_instance_id" in row, false);
+  assertEquals(row.tenant_id, TENANT);
+  assertEquals(row.billing_period_start, PS);
+  assertEquals(row.billing_period_end, PE);
+  assertEquals(row.amount, "49.99");
+  assertEquals(row.tax_amount, "0.00");
+  assertEquals(row.total_amount, "49.99");
+  assertEquals(
+    (row.line_items as Array<Record<string, unknown>>)[0].plan_instance_id,
+    PLAN_A,
+  );
 });

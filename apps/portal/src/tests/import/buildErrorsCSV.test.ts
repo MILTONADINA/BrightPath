@@ -94,4 +94,26 @@ describe("buildErrorsCSV formula-injection neutralization", () => {
     };
     expect(buildErrorsCSV(result, [{ full_name: "John" }])).toBeNull();
   });
+
+  it("maps backend spreadsheet coordinates to the right rows regardless of diagnostic order", () => {
+    const result: ValidationResult = {
+      ...makeResult(),
+      totalRows: 2,
+      invalidRows: 2,
+      errors: [
+        { row: 3, field: "email", message: "duplicate second" },
+        { row: 2, field: "email", message: "duplicate first" },
+      ],
+    };
+    const csv = buildErrorsCSV(result, [
+      { full_name: "First Row", email: "same@example.test" },
+      { full_name: "Second Row", email: "same@example.test" },
+    ]);
+
+    const lines = csv!.split("\n");
+    expect(lines[1]).toContain("email: duplicate first");
+    expect(lines[1]).toContain("First Row");
+    expect(lines[2]).toContain("email: duplicate second");
+    expect(lines[2]).toContain("Second Row");
+  });
 });

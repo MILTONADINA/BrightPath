@@ -4,9 +4,12 @@
 // The lookup exists to resolve free text → a real students.id UUID before a
 // visit can be saved or queued offline (the poison-op fix), so the critical
 // contracts are: only UUID-bearing rows become options, online results are
-// cached for offline point-of-care reuse, and every failure mode degrades to
-// an empty list instead of crashing the form.
+// cached for offline point-of-care reuse, and the lookup distinguishes a
+// genuine empty result from a response/cache failure it could not establish.
 
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/features/clinic/data/student_lookup_service.dart';
@@ -32,10 +35,14 @@ void main() {
 
   group('StudentOption', () {
     test('fromJson requires a UUID id', () {
-      expect(StudentOption.fromJson(_row(_uuidA, 'Ada', 'Mwangi', 'ADM-1')),
-          isNotNull,);
-      expect(StudentOption.fromJson(_row('stu-1', 'Ada', 'Mwangi', 'ADM-1')),
-          isNull,);
+      expect(
+        StudentOption.fromJson(_row(_uuidA, 'Ada', 'Mwangi', 'ADM-1')),
+        isNotNull,
+      );
+      expect(
+        StudentOption.fromJson(_row('stu-1', 'Ada', 'Mwangi', 'ADM-1')),
+        isNull,
+      );
       expect(StudentOption.fromJson({'first_name': 'NoId'}), isNull);
     });
 
@@ -76,14 +83,31 @@ void main() {
       expect(options.single.id, _uuidA);
     });
 
-    test('parses a bare list and tolerates junk bodies', () {
+    test('parses a bare list', () {
       expect(
         StudentLookupService.parseStudentList([_row(_uuidB, 'B', 'B', '')]),
         hasLength(1),
       );
-      expect(StudentLookupService.parseStudentList(null), isEmpty);
-      expect(StudentLookupService.parseStudentList('oops'), isEmpty);
-      expect(StudentLookupService.parseStudentList({'data': 'oops'}), isEmpty);
+    });
+
+    test('rejects malformed bodies instead of claiming there are no matches',
+        () {
+      for (final body in <dynamic>[
+        null,
+        'oops',
+        {'data': 'oops'},
+      ]) {
+        expect(
+          () => StudentLookupService.parseStudentList(body),
+          throwsA(
+            isA<FormatException>().having(
+              (error) => error.message,
+              'message',
+              'students response has no data list',
+            ),
+          ),
+        );
+      }
     });
   });
 
@@ -114,10 +138,14 @@ void main() {
       );
     }
 
-    test('returns [] for queries shorter than 2 chars without searching', () async {
-      final service = build(isOnline: true, apiBody: {
-        'data': [_row(_uuidA, 'Ada', 'Mwangi', 'ADM-1')],
-      },);
+    test('returns [] for queries shorter than 2 chars without searching',
+        () async {
+      final service = build(
+        isOnline: true,
+        apiBody: {
+          'data': [_row(_uuidA, 'Ada', 'Mwangi', 'ADM-1')],
+        },
+      );
       expect(await service.search('a'), isEmpty);
       expect(await service.search('  '), isEmpty);
     });
@@ -140,11 +168,69 @@ void main() {
       expect(writes.single.$2.single.id, _uuidA);
     });
 
+    test('late response is discarded instead of written into a new tenant',
+        () async {
+      final response = Completer<dynamic>();
+      final writes = <(String, List<StudentOption>)>[];
+      var tenantId = 'tenant-a';
+      final service = StudentLookupService.withDeps(
+        searchApi: (_) => response.future,
+        isOnline: () => true,
+        tenantId: () => tenantId,
+        cacheSearch: (_, __) async => const [],
+        cacheWrite: (tenant, students) async {
+          writes.add((tenant, students));
+        },
+      );
+
+      final search = service.search('Ada');
+      await Future<void>.delayed(Duration.zero);
+      tenantId = 'tenant-b';
+      response.complete({
+        'data': [_row(_uuidA, 'Ada', 'Mwangi', 'ADM-1')],
+      });
+
+      expect(await search, isEmpty);
+      expect(writes, isEmpty);
+    });
+
+    test('tenant switch during cache write never exposes the stale result',
+        () async {
+      final writeStarted = Completer<void>();
+      final finishWrite = Completer<void>();
+      final writes = <(String, List<StudentOption>)>[];
+      var tenantId = 'tenant-a';
+      final service = StudentLookupService.withDeps(
+        searchApi: (_) async => {
+          'data': [_row(_uuidA, 'Ada', 'Mwangi', 'ADM-1')],
+        },
+        isOnline: () => true,
+        tenantId: () => tenantId,
+        cacheSearch: (_, __) async => const [],
+        cacheWrite: (tenant, students) async {
+          writes.add((tenant, students));
+          writeStarted.complete();
+          await finishWrite.future;
+        },
+      );
+
+      final search = service.search('Ada');
+      await writeStarted.future;
+      expect(writes, hasLength(1));
+      expect(writes.single.$1, 'tenant-a');
+      tenantId = 'tenant-b';
+      finishWrite.complete();
+
+      expect(await search, isEmpty);
+    });
+
     test('offline: searches the cache instead of the API', () async {
       final queries = <String>[];
       final service = build(
         isOnline: false,
-        cached: [StudentOption.fromJson(_row(_uuidB, 'Bob', 'Otieno', 'ADM-9'))!],
+        cached: [
+          StudentOption.fromJson(_row(_uuidB, 'Bob', 'Otieno', 'ADM-9'))!,
+        ],
         cacheQueries: queries,
       );
 
@@ -153,14 +239,64 @@ void main() {
       expect(queries.single, 'bob');
     });
 
-    test('an API failure while online falls back to the cache', () async {
+    test('cache read failure is unavailable, never an authoritative no-match',
+        () async {
+      final service = StudentLookupService.withDeps(
+        searchApi: (_) async => const <dynamic>[],
+        isOnline: () => false,
+        tenantId: () => 'tenant-1',
+        cacheSearch: (_, __) async => throw StateError('cache unavailable'),
+        cacheWrite: (_, __) async {},
+      );
+
+      await expectLater(
+        service.search('Ada'),
+        throwsA(isA<StudentLookupUnavailable>()),
+      );
+    });
+
+    test('a connectivity failure while online falls back to the cache',
+        () async {
       final service = build(
         isOnline: true,
-        apiThrows: Exception('503'),
-        cached: [StudentOption.fromJson(_row(_uuidB, 'Bob', 'Otieno', 'ADM-9'))!],
+        apiThrows: DioException(
+          requestOptions: RequestOptions(path: '/students'),
+          type: DioExceptionType.connectionError,
+        ),
+        cached: [
+          StudentOption.fromJson(_row(_uuidB, 'Bob', 'Otieno', 'ADM-9'))!,
+        ],
       );
       final options = await service.search('Bob');
       expect(options.single.id, _uuidB);
+    });
+
+    test('an explicit authorization denial never falls back to stale students',
+        () async {
+      final request = RequestOptions(path: '/students');
+      final denial = DioException(
+        requestOptions: request,
+        type: DioExceptionType.badResponse,
+        response: Response<void>(requestOptions: request, statusCode: 403),
+      );
+      final service = build(
+        isOnline: true,
+        apiThrows: denial,
+        cached: [
+          StudentOption.fromJson(_row(_uuidB, 'Bob', 'Otieno', 'ADM-9'))!,
+        ],
+      );
+
+      await expectLater(
+        service.search('Bob'),
+        throwsA(
+          isA<DioException>().having(
+            (error) => error.response?.statusCode,
+            'statusCode',
+            403,
+          ),
+        ),
+      );
     });
 
     test('a cache-write failure never breaks the search result', () async {
@@ -176,9 +312,19 @@ void main() {
       expect((await service.search('Ada')).single.id, _uuidA);
     });
 
-    test('no tenant → offline search degrades to empty, never throws', () async {
+    test('no tenant surfaces lookup unavailability, not a false empty result',
+        () async {
       final service = build(isOnline: false, tenantId: null);
-      expect(await service.search('Ada'), isEmpty);
+      await expectLater(
+        service.search('Ada'),
+        throwsA(
+          isA<StudentLookupUnavailable>().having(
+            (error) => error.reason,
+            'reason',
+            'no tenant scope for the lookup',
+          ),
+        ),
+      );
     });
   });
 }

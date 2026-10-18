@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n_context.dart';
 import 'clinic_visit_save_service.dart' show ClinicVisitSaveResult;
 
 /// Shows the appropriate [SnackBar] after a clinic-visit save operation.
@@ -11,18 +12,23 @@ void showClinicVisitSaveSnackBar(
 
   if (result.success && !result.savedOffline) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Clinic visit saved')),
+      SnackBar(content: Text(context.l10n.clinicVisitSaved)),
     );
   } else if (result.success && result.savedOffline) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Saved offline — will sync when connected'),
+        content: Text(context.l10n.savedOfflineWillSync),
         backgroundColor: Colors.orange.shade700,
       ),
     );
   } else {
+    debugPrint('[ClinicVisit] save failed: ${result.errorMessage}');
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Failed to save visit: ${result.errorMessage}')),
+      SnackBar(
+        content: Text(
+          context.l10n.couldNotSaveClinicVisit,
+        ),
+      ),
     );
   }
 }

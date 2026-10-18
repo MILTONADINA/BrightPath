@@ -8,6 +8,7 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
@@ -18,6 +19,8 @@ class _FakeAuth extends AuthNotifier {
         status: AuthStatus.authenticated,
         roles: ['teacher'],
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 
@@ -38,6 +41,9 @@ Widget _buildBody({
   return ProviderScope(
     overrides: [
       apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
+      syncQueueProvider.overrideWithValue(
+        SyncQueueManager(storage: fakeStorage),
+      ),
       studentsDaoProvider.overrideWithValue(db.studentsDao),
       attendanceDaoProvider.overrideWithValue(db.attendanceDao),
       authProvider.overrideWith(_FakeAuth.new),

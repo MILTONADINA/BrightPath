@@ -34,9 +34,13 @@ vi.mock('@/lib/offline/indexedDB', () => ({
 
 // Mock backendApi
 const mockPost = vi.fn();
+const mockPatch = vi.fn();
+const mockBackendDelete = vi.fn();
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+    delete: (...args: unknown[]) => mockBackendDelete(...args),
   },
 }));
 
@@ -206,19 +210,53 @@ describe('SyncQueue', () => {
       );
     });
 
-    it('sends via /sync/execute endpoint', async () => {
-      const item = { id: 'i5', operation: 'delete', table: 'records', data: { id: 'r1' }, retryCount: 0, status: 'pending', timestamp: 1 };
+    it('creates through the validated per-table sync route without a legacy envelope', async () => {
+      const item = { id: 'i5', operation: 'create', table: 'attendance_records', data: { id: 'r1' }, retryCount: 0, status: 'pending', timestamp: 1 };
       mockGetAllFromIndex.mockResolvedValue([item]);
       mockPost.mockResolvedValue({ data: {} });
 
       const { processSyncQueue } = await import('@/lib/offline/syncQueue');
       await processSyncQueue();
 
-      expect(mockPost).toHaveBeenCalledWith('/sync/execute', {
-        operation: 'delete',
-        table: 'records',
-        data: { id: 'r1' },
-      });
+      expect(mockPost).toHaveBeenCalledWith('/sync/attendance_records', { id: 'r1' });
+    });
+
+    it('updates through the writable record route', async () => {
+      const item = { id: 'i6', operation: 'update', table: 'grades', data: { id: 'grade-1', marks_obtained: 70 }, retryCount: 0, status: 'pending', timestamp: 1 };
+      mockGetAllFromIndex.mockResolvedValue([item]);
+      mockPatch.mockResolvedValue({ data: {} });
+
+      const { processSyncQueue } = await import('@/lib/offline/syncQueue');
+      await processSyncQueue();
+
+      expect(mockPatch).toHaveBeenCalledWith('/sync/record/grades/grade-1', item.data);
+    });
+
+    it('deletes through the writable record route and requires a record id', async () => {
+      const item = { id: 'i7', operation: 'delete', table: 'clinic_visits', data: { id: 'visit-1' }, retryCount: 0, status: 'pending', timestamp: 1 };
+      mockGetAllFromIndex.mockResolvedValue([item]);
+      mockBackendDelete.mockResolvedValue({ data: {} });
+
+      const { processSyncQueue } = await import('@/lib/offline/syncQueue');
+      await processSyncQueue();
+
+      expect(mockBackendDelete).toHaveBeenCalledWith('/sync/record/clinic_visits/visit-1');
+    });
+
+    it('retains an update with no record id for retry instead of posting it to a fake route', async () => {
+      const item = { id: 'i8', operation: 'update', table: 'grades', data: {}, retryCount: 0, status: 'pending', timestamp: 1 };
+      mockGetAllFromIndex.mockResolvedValue([item]);
+
+      const { processSyncQueue } = await import('@/lib/offline/syncQueue');
+      const result = await processSyncQueue();
+
+      expect(result.failed).toBe(1);
+      expect(mockPut).toHaveBeenCalledWith(
+        'syncQueue',
+        expect.objectContaining({ id: 'i8', status: 'pending', retryCount: 1 }),
+      );
+      expect(mockPost).not.toHaveBeenCalled();
+      expect(mockPatch).not.toHaveBeenCalled();
     });
   });
 

@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -80,5 +80,12 @@ describe('GradeDistributionChart (analytics)', () => {
 
     await waitFor(() => expect(screen.getByText('No grade data available')).toBeTruthy());
     expect(screen.queryByTestId('barchart')).toBeNull();
+  });
+
+  it('shows a retryable failure instead of the genuine empty state', async () => {
+    fetchGradeDistributionChartData.mockRejectedValue(new Error('grade read failed'));
+    wrap(<GradeDistributionChart />);
+    await waitFor(() => expect(screen.getByText('Grade distribution unavailable')).toBeTruthy());
+    expect(screen.queryByText('No grade data available')).toBeNull();
   });
 });

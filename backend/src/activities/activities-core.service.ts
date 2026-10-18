@@ -2,11 +2,18 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
-import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
-import { assertActivityHasNoDependents } from './activities-delete-guard';
-
+import { deleteActivityLocked } from './activities-delete.helper';
+import { APPLIED_ACTIVITY_SESSION_SELECT } from './activities-applied-session-select.helper';
+import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
+import {
+  ACTIVITIES_OPERATOR_ROLES,
+  ACTIVITIES_READ_ROLES,
+} from './activities-access';
+import { computeScopedActivitiesStats } from './activities-stats-scope.helper';
+import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 export interface ActivityCreateInput {
   tenant_id: string;
+  actor_user_id: string;
   activity_name: string;
   activity_type: string;
   description?: string;
@@ -16,29 +23,25 @@ export interface ActivityCreateInput {
   max_participants?: number;
   status?: string;
 }
-
 @Injectable()
 export class ActivitiesCoreService {
   constructor(private prisma: PrismaService) {}
-
-  // R51-02: realign the wire to the real extra_curricular_activities columns and
-  // resolve/validate the FKs. organization_id is a required NOT-NULL FK derived
-  // from the tenant; coordinator_id is a client-supplied staff FK validated
-  // in-tenant (Prisma bypasses RLS). The old raw `{...dto}` spread 400'd (DTO
-  // names name/category/patron_id/venue/schedule diverged from the columns) or
-  // 500'd (missing required organization_id/activity_name/activity_type) on
-  // every create. max_participants maps to the max_members column.
+  // organization_id comes from the caller's route-authorizing school row and
+  // coordinator_id is validated in that school. Explicit mapping also prevents
+  // DTO/Prisma name drift; max_participants maps to max_members (R51-02).
   async createActivity(data: ActivityCreateInput) {
-    const org = await this.prisma.organizations.findFirst({
-      where: { tenant_id: data.tenant_id },
-      select: { id: true },
-    });
-    if (!org) throw new NotFoundException('Organization not found for tenant');
+    const organizationId = await resolveActorCapabilityOrganizationId(
+      this.prisma,
+      data.tenant_id,
+      data.actor_user_id,
+      ACTIVITIES_OPERATOR_ROLES,
+    );
     if (data.coordinator_id) {
       const staff = await this.prisma.staff.findFirst({
         where: {
           id: data.coordinator_id,
           tenant_id: data.tenant_id,
+          organization_id: organizationId,
           deleted_at: null,
         },
         select: { id: true },
@@ -48,7 +51,7 @@ export class ActivitiesCoreService {
     return this.prisma.extra_curricular_activities.create({
       data: {
         tenant_id: data.tenant_id,
-        organization_id: org.id,
+        organization_id: organizationId,
         activity_name: data.activity_name,
         activity_type: data.activity_type,
         description: data.description ?? null,
@@ -60,17 +63,25 @@ export class ActivitiesCoreService {
       },
     });
   }
-
   async findAllActivities(
     tenantId: string,
     filters?: { category?: string; status?: string; search?: string },
     page = 1,
     limit = 25,
+    actorUserId = '',
   ) {
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      ACTIVITIES_READ_ROLES,
+    );
     const where: Prisma.extra_curricular_activitiesWhereInput = {
       tenant_id: tenantId,
+      ...(scope.tenantWide
+        ? {}
+        : { organization_id: { in: scope.organizationIds } }),
     };
-
     if (filters?.category) where.activity_type = filters.category;
     if (filters?.status) where.status = filters.status;
     if (filters?.search) {
@@ -79,15 +90,16 @@ export class ActivitiesCoreService {
         { description: { contains: filters.search, mode: 'insensitive' } },
       ];
     }
-
     const [data, total] = await Promise.all([
       this.prisma.extra_curricular_activities.findMany({
         where,
         include: {
           _count: {
             select: {
-              activity_participation: { where: { status: 'active' } },
-              activity_sessions: true,
+              activity_participation: {
+                where: { tenant_id: tenantId, status: 'active' },
+              },
+              activity_sessions: { where: { tenant_id: tenantId } },
             },
           },
         },
@@ -109,18 +121,26 @@ export class ActivitiesCoreService {
       where: { id, tenant_id: tenantId },
       include: {
         activity_participation: {
-          where: { status: 'active' },
+          where: {
+            tenant_id: tenantId,
+            status: 'active',
+            students: { tenant_id: tenantId },
+          },
           // PII clamp: participant list renders name/admission only — never
           // date_of_birth/national_id/guardian_*/address (STUDENT-reachable).
           include: { students: { select: STUDENT_IDENTITY_SELECT } },
         },
-        activity_sessions: { orderBy: { session_date: 'desc' }, take: 10 },
+        activity_sessions: {
+          select: APPLIED_ACTIVITY_SESSION_SELECT,
+          where: { tenant_id: tenantId },
+          orderBy: { session_date: 'desc' },
+          take: 10,
+        },
       },
     });
     if (!activity) throw new NotFoundException('Activity not found');
     return activity;
   }
-
   async updateActivity(
     id: string,
     tenantId: string,
@@ -141,60 +161,20 @@ export class ActivitiesCoreService {
       if (!staff) throw new NotFoundException('Coordinator not found');
     }
     return this.prisma.extra_curricular_activities.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: { ...data, updated_at: new Date() },
     });
   }
 
   async deleteActivity(id: string, tenantId: string) {
     await this.findActivityById(id, tenantId);
-    await assertActivityHasNoDependents(this.prisma, id, tenantId); // R72 cascade guard
-    return this.prisma.extra_curricular_activities.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    // R72 cascade guard, now race-free: both child FKs are onDelete: Cascade, so
+    // the dependent count and the delete must run under one FOR UPDATE lock on
+    // the activity (see activities-delete.helper.ts).
+    return deleteActivityLocked(this.prisma, id, tenantId);
   }
 
-  async getActivitiesStats(tenantId: string) {
-    // session_date is @db.Date: today's sessions count as upcoming.
-    const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
-    const [
-      totalActivities,
-      activeActivities,
-      totalParticipation,
-      totalSessions,
-      upcomingSessions,
-      totalHouses,
-    ] = await Promise.all([
-      this.prisma.extra_curricular_activities.count({
-        where: { tenant_id: tenantId },
-      }),
-      this.prisma.extra_curricular_activities.count({
-        where: { tenant_id: tenantId, status: 'active' },
-      }),
-      this.prisma.activity_participation.count({
-        where: { tenant_id: tenantId, status: 'active' },
-      }),
-      this.prisma.activity_sessions.count({ where: { tenant_id: tenantId } }),
-      this.prisma.activity_sessions.count({
-        where: { tenant_id: tenantId, session_date: { gte: startOfToday } },
-      }),
-      this.prisma.houses.count({ where: { tenant_id: tenantId } }),
-    ]);
-
-    const byType = await this.prisma.extra_curricular_activities.groupBy({
-      by: ['activity_type'],
-      where: { tenant_id: tenantId },
-      _count: true,
-    });
-
-    return {
-      totalActivities,
-      activeActivities,
-      totalParticipation,
-      totalSessions,
-      upcomingSessions,
-      totalHouses,
-      activitiesByType: byType,
-    };
+  getActivitiesStats(tenantId: string, actorUserId: string) {
+    return computeScopedActivitiesStats(this.prisma, tenantId, actorUserId);
   }
 }

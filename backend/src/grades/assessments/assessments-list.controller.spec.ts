@@ -57,6 +57,7 @@ describe('AssessmentsListController', () => {
         1,
         25,
         undefined,
+        { userId: 'u1', roles: [] },
       );
       expect(result).toEqual([{ id: 'a1' }]);
     });
@@ -71,6 +72,7 @@ describe('AssessmentsListController', () => {
         1,
         25,
         undefined,
+        { userId: 'u1', roles: [] },
       );
     });
   });
@@ -79,14 +81,20 @@ describe('AssessmentsListController', () => {
     it('delegates to workflowList with tenant', async () => {
       listService.workflowList.mockResolvedValue([{ id: 'a1' }]);
       const result = await controller.workflow(req);
-      expect(listService.workflowList).toHaveBeenCalledWith('t1');
+      expect(listService.workflowList).toHaveBeenCalledWith('t1', {
+        userId: 'u1',
+        roles: [],
+      });
       expect(result).toEqual([{ id: 'a1' }]);
     });
 
     it('falls back to empty tenant when missing', async () => {
       listService.workflowList.mockResolvedValue([]);
       await controller.workflow({ user: {} } as any);
-      expect(listService.workflowList).toHaveBeenCalledWith('');
+      expect(listService.workflowList).toHaveBeenCalledWith('', {
+        userId: undefined,
+        roles: [],
+      });
     });
   });
 
@@ -99,7 +107,10 @@ describe('AssessmentsListController', () => {
         inReview: 0,
       });
       const result = await controller.workflowStats(req);
-      expect(listService.workflowStats).toHaveBeenCalledWith('t1');
+      expect(listService.workflowStats).toHaveBeenCalledWith('t1', {
+        userId: 'u1',
+        roles: [],
+      });
       expect(result.total).toBe(1);
     });
 
@@ -111,7 +122,10 @@ describe('AssessmentsListController', () => {
         inReview: 0,
       });
       await controller.workflowStats({ user: {} } as any);
-      expect(listService.workflowStats).toHaveBeenCalledWith('');
+      expect(listService.workflowStats).toHaveBeenCalledWith('', {
+        userId: undefined,
+        roles: [],
+      });
     });
   });
 
@@ -122,6 +136,7 @@ describe('AssessmentsListController', () => {
       expect(gradesService.getAssessmentGrades).toHaveBeenCalledWith(
         'a1',
         't1',
+        { userId: 'u1', roles: [] },
       );
       expect(result).toHaveLength(1);
     });
@@ -129,7 +144,10 @@ describe('AssessmentsListController', () => {
     it('falls back to empty tenant when missing', async () => {
       gradesService.getAssessmentGrades.mockResolvedValue([]);
       await controller.getGrades('a1', { user: {} } as any);
-      expect(gradesService.getAssessmentGrades).toHaveBeenCalledWith('a1', '');
+      expect(gradesService.getAssessmentGrades).toHaveBeenCalledWith('a1', '', {
+        userId: undefined,
+        roles: [],
+      });
     });
   });
 
@@ -140,6 +158,7 @@ describe('AssessmentsListController', () => {
       expect(gradesService.getAssessmentScores).toHaveBeenCalledWith(
         'a1',
         't1',
+        { userId: 'u1', roles: [] },
       );
       expect(result).toEqual([{ score: 80 }]);
     });
@@ -147,7 +166,10 @@ describe('AssessmentsListController', () => {
     it('falls back to empty tenant when missing', async () => {
       gradesService.getAssessmentScores.mockResolvedValue([]);
       await controller.getScores('a1', { user: {} } as any);
-      expect(gradesService.getAssessmentScores).toHaveBeenCalledWith('a1', '');
+      expect(gradesService.getAssessmentScores).toHaveBeenCalledWith('a1', '', {
+        userId: undefined,
+        roles: [],
+      });
     });
   });
 });

@@ -2,12 +2,10 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
   IsOptional,
-  IsNumber,
   IsDateString,
   IsIn,
-  Min,
-  Max,
   MaxLength,
+  Matches,
 } from 'class-validator';
 
 /**
@@ -194,11 +192,14 @@ export class UpdateStaffDto {
   @MaxLength(100)
   nhif_number?: string;
 
-  @ApiPropertyOptional({ description: 'Monthly salary', minimum: 0 })
+  @ApiPropertyOptional({
+    description: 'Monthly salary as an exact Decimal(15,2) string',
+    type: String,
+    pattern: '^(?:0|[1-9]\\d{0,12})\\.\\d{2}$',
+    example: '85000.00',
+  })
   @IsOptional()
-  // staff.salary is Decimal(15,2): clamp to 2dp + the column's max magnitude.
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(9999999999999.99)
-  salary?: number;
+  @IsString()
+  @Matches(/^(?:0|[1-9]\d{0,12})\.\d{2}$/)
+  salary?: string;
 }

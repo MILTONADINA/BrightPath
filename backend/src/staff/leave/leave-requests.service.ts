@@ -20,6 +20,8 @@ import {
   findOpenLeaveRequest,
 } from './leave-requests-query.helper';
 import { cancelLeaveRequestTx } from './leave-cancel.helper';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
+import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
 
 @Injectable()
 export class LeaveRequestsService {
@@ -68,16 +70,20 @@ export class LeaveRequestsService {
     });
   }
 
-  findAll(tenantId: string, status?: LeaveStatus) {
-    return findAllLeaveRequests(this.prisma, tenantId, status);
+  findAll(tenantId: string, query: LeaveRequestQueryDto = {}) {
+    return findAllLeaveRequests(this.prisma, tenantId, query);
   }
 
-  findAllRequests(tenantId: string, status?: LeaveStatus) {
-    return this.findAll(tenantId, status);
+  findAllRequests(tenantId: string, query: LeaveRequestQueryDto = {}) {
+    return this.findAll(tenantId, query);
   }
 
-  findByStaff(staffId: string, tenantId: string) {
-    return findLeaveRequestsByStaff(this.prisma, staffId, tenantId);
+  findByStaff(
+    staffId: string,
+    tenantId: string,
+    query: PaginationQueryDto = {},
+  ) {
+    return findLeaveRequestsByStaff(this.prisma, staffId, tenantId, query);
   }
 
   async approve(

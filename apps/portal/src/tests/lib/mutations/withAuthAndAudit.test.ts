@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: { getUser: vi.fn() },
   },
@@ -33,7 +33,7 @@ import {
   updateWithAuthAndAudit,
   deleteWithAuthAndAudit,
 } from '@/lib/mutations/mutationHelpers';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import { backendApi } from '@/lib/api/backendApi';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
@@ -64,6 +64,14 @@ describe('getMutationContext (mutationHelpers)', () => {
   it('throws "Not authenticated" when no user', async () => {
     mockGetUser.mockResolvedValue({ data: { user: null }, error: null } as any);
     await expect(getMutationContext()).rejects.toThrow('Not authenticated');
+  });
+
+  it('propagates a resolved auth error before fetching mutation context', async () => {
+    const authError = new Error('auth unavailable');
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: authError } as any);
+
+    await expect(getMutationContext()).rejects.toBe(authError);
+    expect(mockGet).not.toHaveBeenCalled();
   });
 });
 

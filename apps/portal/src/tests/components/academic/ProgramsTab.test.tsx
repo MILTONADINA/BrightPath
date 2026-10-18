@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -19,8 +19,10 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+const programsWire = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+
 vi.mock('@/hooks/useAcademicData', () => ({
-  usePrograms: () => ({ data: [], isLoading: false }),
+  usePrograms: () => ({ data: [], isLoading: false, error: programsWire.error, refetch: programsWire.refetch }),
   useCreateProgram: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateProgram: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDeleteProgram: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -90,6 +92,8 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('ProgramsTab', () => {
+  beforeEach(() => { programsWire.error = null; });
+
   it('renders without crashing', () => {
     const { container } = wrap(<ProgramsTab />);
     expect(container).toBeTruthy();
@@ -108,6 +112,13 @@ describe('ProgramsTab', () => {
   it('shows empty state when no programs', () => {
     wrap(<ProgramsTab />);
     expect(screen.getByText('No Programs')).toBeInTheDocument();
+  });
+
+  it('does not present a failed programs read as a genuine empty state', () => {
+    programsWire.error = new Error('programs unavailable');
+    wrap(<ProgramsTab />);
+    expect(screen.getByText('Programs unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No Programs')).toBeNull();
   });
 
   it('shows table when programs exist', () => {

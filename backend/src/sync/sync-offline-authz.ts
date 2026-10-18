@@ -1,5 +1,6 @@
 import { UserRole } from '../auth/roles.decorator';
 import { type AppRole } from '../auth/app-roles';
+import { expandSyncRoles } from './sync-role-expansion.helper';
 
 /**
  * SECURITY (rbac-gaps / sync-push-authz): the offline pack must mirror the
@@ -35,11 +36,15 @@ export function canReadOfflineTable(
   table: string,
   userRoles: readonly AppRole[],
 ): boolean {
+  // RolesGuard authorizes routes against implied roles but deliberately leaves
+  // req.userRoles unexpanded. Mirror that same decision here so an assigned
+  // class_teacher retains the teacher roster access the online route grants.
+  const effectiveRoles = expandSyncRoles([...userRoles]) as AppRole[];
   if (table === 'students') {
-    return userRoles.some((r) => STUDENT_ROSTER_ROLES.includes(r));
+    return effectiveRoles.some((r) => STUDENT_ROSTER_ROLES.includes(r));
   }
   if (table === 'staff') {
-    return userRoles.some((r) => STAFF_ROSTER_ROLES.includes(r));
+    return effectiveRoles.some((r) => STAFF_ROSTER_ROLES.includes(r));
   }
   return true;
 }

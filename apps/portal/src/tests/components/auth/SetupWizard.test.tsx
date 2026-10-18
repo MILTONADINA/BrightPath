@@ -13,7 +13,7 @@ const STABLE_AUTH = {
   hasRole: () => true,
   isLoading: false,
   user: STABLE_USER,
-  tenantId: 't1',
+  tenantId: 't1', getCurrentTenantId: () => 't1',
 };
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => STABLE_AUTH }));
 

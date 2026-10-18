@@ -3,6 +3,33 @@
 # Referenced by docs/audit/VERIFICATION.md S4. Wire into CI alongside the
 # existing code-quality gates.
 rules:
+  - id: brightpath-no-obsolete-zod-errors
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-TRUTH-009: Zod validation failures expose issues, not errors.
+      Reading the removed property crashes or hides actionable validation feedback.
+    paths:
+      include: ["apps/portal/src", "apps/marketing/src"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if ($ERR instanceof z.ZodError) { ... }
+              - pattern-inside: |
+                  if ($ERR instanceof ZodError) { ... }
+              - pattern-inside: |
+                  function $FUNC(..., $ERR: ZodError, ...) { ... }
+              - pattern-inside: |
+                  function $FUNC(..., $ERR: z.ZodError, ...) { ... }
+          - pattern: $ERR.errors
+      - patterns:
+          - pattern-inside: |
+              const $RESULT = $SCHEMA.safeParse(...);
+              ...
+          - pattern: $RESULT.error.errors
+
   - id: brightpath-no-supabase-from-in-clients
     languages: [ts]
     severity: ERROR
@@ -11,9 +38,18 @@ rules:
       data flows through the NestJS API. Use the API client instead.
     paths:
       include: ["apps/portal/src", "apps/marketing/src"]
-      exclude: ["*.test.*", "**/tests/**"]
+      exclude:
+        - "*.test.*"
+        - "**/tests/**"
+        - "apps/portal/src/integrations/supabase/types.ts"
+        - "apps/portal/src/types/database.types.ts"
     patterns:
-      - pattern: supabase.from(...)
+      # INV-VERIFY-011: the receiver's local NAME is not part of the
+      # architecture boundary. This catches imported, injected, cast and
+      # wrapped PostgREST clients (`supabase.from`, `this.client.from`, ...).
+      - pattern: $CLIENT.from(...)
+      - pattern-not: Array.from(...)
+      - pattern-not: Uint8Array.from(...)
 
   - id: brightpath-no-float-money
     languages: [ts]
@@ -22,17 +58,39 @@ rules:
       Monetary values must be Decimal, never Float — float arithmetic corrupts
       fees/invoices/payments. Use Prisma Decimal / string-decimal DTOs.
     paths:
-      include: ["backend/src", "backend/prisma"]
+      include: ["backend/src", "backend/prisma", "apps/portal/src", "supabase/functions"]
+      # Generated Supabase schema maps mirror PostgreSQL's broad `number`
+      # vocabulary and are verified from canonical migrations instead. Keep
+      # the executable/client contract surface strict without pretending a
+      # generated snapshot is hand-authored money transport code.
+      exclude:
+        - "apps/portal/src/integrations/supabase/types.ts"
+        - "apps/portal/src/types/database.types.ts"
     patterns:
-      # F-068: require an unambiguous money root (amount|price|fee|balance).
-      # `total`/`salary` were dropped from the trigger because they matched
-      # count fields (totalRecords/totalStudents) far more than money. A bare
-      # money root immediately followed by Count/Records/Students/Count-like
-      # identifiers is a counter, not currency — excluded via pattern-not-regex.
+      # F-068: require an unambiguous money root. Do not restrict that identity
+      # to ledger-column nouns: API projections also spell money as revenue,
+      # invoiced, collected, outstanding, MRR/ARR, cost, tax, fine, and payout.
+      # Bare `total` remains omitted because it matches count fields such as
+      # totalRecords/totalStudents far more often than money. Salary is an
+      # unambiguous money root and is included. Any included root followed by a
+      # Count/Records/Students-like token is still a counter, not currency, and
+      # is excluded via pattern-not-regex.
       # The trailing `[^\n]*` lets an inline `// justified:` comment fall inside
       # the matched region so the justified opt-out below actually fires.
-      - pattern-regex: '\b(amount|price|fee|balance)\w*\s*:\s*(number|Float)\b[^\n]*'
-      - pattern-not-regex: '\b\w*(Count|Records|Students|Items|Days|Months)\s*:'
+      # The money root may be a SUFFIX. `\b(amount|...)` anchored the root to the
+      # start of the identifier, so `totalAmount`, `refundAmount`,
+      # `paymentAmount`, `total_amount` and `discount_amount` — 14 live fields —
+      # were invisible to a rule whose entire job is to find money typed as a
+      # float. Allow leading characters and match either case of the root.
+      # INV-MONEY-002 + INV-VERIFY-011/013: `!` (definite assignment) and `?`
+      # (optional) sit BETWEEN the identifier
+      # and the colon. `\s*:\s*` required the colon immediately, so
+      # `amount!: number` and `amount?: number` — 51 live backend fields, and
+      # the dominant spelling in DTOs — never matched a rule whose entire job is
+      # to find money typed as a float.
+      - pattern-regex: '\b\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Cc]ost|[Ss]alary|[Rr]evenue|[Ii]nvoic|[Cc]ollect|[Oo]utstanding|[Tt]ax|[Ff]ine|[Cc]harge|[Rr]efund|[Pp]ayout|[Tt]uition|[Ww]age|[Pp]ayroll|MRR(?![A-Za-z])|ARR(?![A-Za-z])|Mrr(?![A-Za-z])|Arr(?![A-Za-z])|mrr(?![A-Za-z])|arr(?![A-Za-z]))\w*\s*[!?]?\s*:\s*(number|Float)\b[^\n]*'
+      - pattern-not-regex: '\b(?:\w*(?:Count|Records|Students|Items|Days|Months|Rate|Percent|Percentage|Writes|Reads|Calls|Attempts|Events)\w*|\w*_(?:count|records|students|items|days|months|rate|percent|percentage|writes|reads|calls|attempts|events)\w*|(?:count|records|students|items|days|months|rate|percent|percentage|writes|reads|calls|attempts|events)\w*)\s*[!?]?\s*:'
+      - pattern-not-regex: '\b(?:(?:total|paid|pending|overdue|invalid|failed|open|draft|cancelled)(?:Invoices|Transactions|Payments|Refunds|Charges)\w*|\w*(?:[Ii]nvoices|[Tt]ransactions|[Pp]ayments|[Rr]efunds|[Cc]harges)|\w*_(?:invoices|transactions|payments|refunds|charges))\s*[!?]?\s*:'
       - pattern-not-regex: 'justified:'
 
   - id: brightpath-no-parsefloat-on-money
@@ -42,9 +100,290 @@ rules:
       parseFloat on a monetary field loses precision — keep money as Decimal
       (string in transit) end to end.
     paths:
-      include: ["backend/src"]
+      include: ["backend/src", "apps/portal/src", "supabase/functions"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
     patterns:
-      - pattern-regex: 'parseFloat\(\s*\w*(amount|price|fee|balance|total)'
+      # `\w*` cannot cross a `.` or a `[`, so the DOMINANT spelling of money in
+      # this codebase — `parseFloat(invoice.amount)`, `parseFloat(row['total'])`
+      # — never matched and the rule reported clean over it. Mirror the
+      # character class the sibling no-float-money rule uses, and suppress the
+      # same counter/size words so `parseFloat(bytesTotal)` stays out.
+      - pattern-regex: '(?:\b\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Tt]otal|[Cc]ost|[Rr]ate|[Ss]alary|[Rr]evenue|[Ii]nvoic|[Cc]ollect|[Oo]utstanding|[Tt]ax|[Ff]ine|[Cc]harge|[Rr]efund|[Pp]ayout|[Tt]uition|[Ww]age|[Pp]ayroll|MRR(?![A-Za-z])|ARR(?![A-Za-z])|Mrr(?![A-Za-z])|Arr(?![A-Za-z])|mrr(?![A-Za-z])|arr(?![A-Za-z]))\w*\s*[:=]\s*parseFloat\(|parseFloat\(\s*(?:String\(\s*)?[\w$.\[\]\x27\x22]*\b(amount|price|fee|balance|total|cost|rate|salary|revenue|invoice|invoiced|collected|outstanding|tax|fine|charge|refund|payout|tuition|wage|payroll|mrr|arr))'
+      - pattern-not-regex: '\b\w*(Count|Records|Students|Items|Days|Months|Bytes|Size|Percent|Rate)\b'
+      - pattern-not-regex: 'justified:'
+
+  - id: brightpath-no-ieee-money-conversion
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-MONEY-002 / INV-VERIFY-013: converting a monetary value through
+      Number(), Math.round(), or Decimal.toNumber() loses exact decimal
+      semantics. Keep it as Decimal or a fixed-scale string/minor-unit integer;
+      a reviewed non-arithmetic boundary conversion must carry an inline
+      `justified:` explanation.
+    paths:
+      include: ["backend/src", "apps/portal/src", "supabase/functions"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    patterns:
+      # Match both sides of the conversion boundary: a money-named assignment
+      # whose source is the actual Number()/Math.round() call (not a helper
+      # whose name merely ends in `DisplayNumber`), a conversion whose argument
+      # is money-named, and a Decimal.toNumber() chain rooted in a money value.
+      # Bare `total` and `payment` are intentionally not money roots: across the
+      # portal they overwhelmingly name attendance/event/record counts and
+      # dimensionless percentages. Compound names such as total_amount,
+      # totalFees, payment.amount, and sumNetCompletedPaymentsExact still carry
+      # an unambiguous amount/fee/toNumber money root and remain covered.
+      # `[^;{}]{0,320}` deliberately crosses formatter-style line breaks but
+      # cannot wander into a later statement or block. The trailing line tail
+      # makes an inline `justified:` opt-out part of the candidate match.
+      - pattern-regex: '(?:\b(?!undefined\b)\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Cc]ost|[Ss]alary|[Mm]oney|[Mm]inor|[Rr]evenue|[Ii]nvoic|[Cc]ollect|[Oo]utstanding|[Tt]ax|[Ff]ine|[Cc]harge|[Rr]efund|[Pp]ayout|[Tt]uition|[Ww]age|[Pp]ayroll|MRR(?![A-Za-z])|ARR(?![A-Za-z])|Mrr(?![A-Za-z])|Arr(?![A-Za-z])|mrr(?![A-Za-z])|arr(?![A-Za-z]))\w*\s*[:=]\s*\b(?:Number|Math\.round)\s*\([^\n;]*|\b(?:Number|Math\.round)\s*\([^\n;]*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Cc]ost|[Ss]alary|[Mm]oney|[Mm]inor|[Rr]evenue|[Ii]nvoic|[Cc]ollect|[Oo]utstanding|[Tt]ax|[Ff]ine|[Cc]harge|[Rr]efund|[Pp]ayout|[Tt]uition|[Ww]age|[Pp]ayroll|MRR(?![A-Za-z])|ARR(?![A-Za-z])|Mrr(?![A-Za-z])|Arr(?![A-Za-z])|mrr(?![A-Za-z])|arr(?![A-Za-z]))[^\n;]*\)|\b(?!undefined\b)\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Cc]ost|[Ss]alary|[Mm]oney|[Mm]inor|[Pp]ayment|[Rr]evenue|[Ii]nvoic|[Cc]ollect|[Oo]utstanding|[Tt]ax|[Ff]ine|[Cc]harge|[Rr]efund|[Pp]ayout|[Tt]uition|[Ww]age|[Pp]ayroll|MRR(?![A-Za-z])|ARR(?![A-Za-z])|Mrr(?![A-Za-z])|Arr(?![A-Za-z])|mrr(?![A-Za-z])|arr(?![A-Za-z]))\w*[^;{}]{0,320}\.toNumber\s*\(\))[^\n]*'
+      # Suppress only a conversion-call match whose own operand is an
+      # unambiguous dimensionless metric/count. Do not suppress a money-named
+      # assignment merely because some counter also appears later on its line
+      # (`Number(totalAmount) / installmentsCount` must remain a finding).
+      - pattern-not-regex: '(?:Number|Math\.round)\s*\([^\)\n;]*\b\w*(?:Count|Records|Students|Items|Days|Months|Rate|Percent|Percentage|Writes|Reads|Calls|Attempts|Events)\w*\b[^\)\n;]*\)'
+      - pattern-not-regex: '(?:Number|Math\.round)\s*\([^\)\n;]*\b(?:\w*(?:[Ii]nvoices|[Tt]ransactions|[Pp]ayments|[Rr]efunds|[Cc]harges)|\w*_(?:invoices|transactions|payments|refunds|charges))\b[^\)\n;]*\)'
+      - pattern-not-regex: 'justified:'
+
+  - id: brightpath-no-parsefloat-in-money-context
+    languages: [ts]
+    severity: WARNING
+    message: >
+      INV-MONEY-002 / INV-VERIFY-013: a money-focused module must keep its
+      boundary value exact even when a local alias is named value, val,
+      cleaned, or input. Use an exact decimal-string helper, not parseFloat.
+    # Generic aliases carry no money root, so the sibling expression rule
+    # cannot infer their meaning. File/module identity supplies the semantic
+    # context without turning every non-money parseFloat into a false positive.
+    paths:
+      include:
+        - "backend/src/**/*money*.ts"
+        - "backend/src/**/*payment*.ts"
+        - "backend/src/**/*invoice*.ts"
+        - "backend/src/**/*fee*.ts"
+        - "backend/src/**/*billing*.ts"
+        - "backend/src/**/*cost*.ts"
+        - "backend/src/**/*revenue*.ts"
+        - "backend/src/**/*refund*.ts"
+        - "backend/src/**/*payout*.ts"
+        - "backend/src/**/*finance*.ts"
+        - "backend/src/**/*tax*.ts"
+        - "backend/src/**/*salary*.ts"
+        - "backend/src/**/*payroll*.ts"
+        - "backend/src/**/*lab*.ts"
+        - "backend/src/**/*asset*.ts"
+        - "backend/src/**/*finance*/**/*.ts"
+        - "backend/src/**/*tax*/**/*.ts"
+        - "backend/src/**/*salary*/**/*.ts"
+        - "backend/src/**/*payroll*/**/*.ts"
+        - "backend/src/**/*lab*/**/*.ts"
+        - "backend/src/**/*asset*/**/*.ts"
+        - "apps/portal/src/**/*Money*.ts*"
+        - "apps/portal/src/**/*money*.ts*"
+        - "apps/portal/src/**/*Currency*.ts*"
+        - "apps/portal/src/**/*currency*.ts*"
+        - "apps/portal/src/**/*Payment*.ts*"
+        - "apps/portal/src/**/*payment*.ts*"
+        - "apps/portal/src/**/*Invoice*.ts*"
+        - "apps/portal/src/**/*invoice*.ts*"
+        - "apps/portal/src/**/*Fee*.ts*"
+        - "apps/portal/src/**/*fee*.ts*"
+        - "apps/portal/src/**/*Billing*.ts*"
+        - "apps/portal/src/**/*billing*.ts*"
+        - "apps/portal/src/**/*Cost*.ts*"
+        - "apps/portal/src/**/*cost*.ts*"
+        - "apps/portal/src/**/*Revenue*.ts*"
+        - "apps/portal/src/**/*revenue*.ts*"
+        - "apps/portal/src/**/*Refund*.ts*"
+        - "apps/portal/src/**/*refund*.ts*"
+        - "apps/portal/src/**/*Payout*.ts*"
+        - "apps/portal/src/**/*payout*.ts*"
+        - "apps/portal/src/**/*Finance*.ts*"
+        - "apps/portal/src/**/*finance*.ts*"
+        - "apps/portal/src/**/*Tax*.ts*"
+        - "apps/portal/src/**/*tax*.ts*"
+        - "apps/portal/src/**/*Salary*.ts*"
+        - "apps/portal/src/**/*salary*.ts*"
+        - "apps/portal/src/**/*Payroll*.ts*"
+        - "apps/portal/src/**/*payroll*.ts*"
+        - "apps/portal/src/**/*Lab*.ts*"
+        - "apps/portal/src/**/*lab*.ts*"
+        - "apps/portal/src/**/*Asset*.ts*"
+        - "apps/portal/src/**/*asset*.ts*"
+        - "apps/portal/src/**/*finance*/**/*.ts*"
+        - "apps/portal/src/**/*tax*/**/*.ts*"
+        - "apps/portal/src/**/*salary*/**/*.ts*"
+        - "apps/portal/src/**/*payroll*/**/*.ts*"
+        - "apps/portal/src/**/*lab*/**/*.ts*"
+        - "apps/portal/src/**/*asset*/**/*.ts*"
+        - "supabase/functions/**/*money*.ts"
+        - "supabase/functions/**/*payment*.ts"
+        - "supabase/functions/**/*invoice*.ts"
+        - "supabase/functions/**/*fee*.ts"
+        - "supabase/functions/**/*billing*.ts"
+        - "supabase/functions/**/*cost*.ts"
+        - "supabase/functions/**/*revenue*.ts"
+        - "supabase/functions/**/*refund*.ts"
+        - "supabase/functions/**/*payout*.ts"
+        - "supabase/functions/**/*finance*.ts"
+        - "supabase/functions/**/*tax*.ts"
+        - "supabase/functions/**/*salary*.ts"
+        - "supabase/functions/**/*payroll*.ts"
+        - "supabase/functions/**/*lab*.ts"
+        - "supabase/functions/**/*asset*.ts"
+        - "supabase/functions/**/*finance*/**/*.ts"
+        - "supabase/functions/**/*tax*/**/*.ts"
+        - "supabase/functions/**/*salary*/**/*.ts"
+        - "supabase/functions/**/*payroll*/**/*.ts"
+        - "supabase/functions/**/*lab*/**/*.ts"
+        - "supabase/functions/**/*asset*/**/*.ts"
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    patterns:
+      - pattern-regex: 'parseFloat\([^\n]*\)[^\n]*'
+      - pattern-not-regex: 'justified:'
+
+  - id: brightpath-no-ieee-conversion-in-money-context
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-MONEY-002 / INV-VERIFY-013: a money-focused module must not hide an
+      IEEE conversion behind a generic local alias such as value, parsed, or
+      input. Keep the value exact; a genuinely dimensionless or pre-bounded SDK
+      boundary must carry an inline `justified:` explanation.
+    # The expression-level sibling needs a money-named identifier. File/module
+    # identity closes the generic-alias gap found in the subscription-invoice
+    # PDF formatter without flagging every Number() call in the application.
+    paths:
+      include:
+        - "backend/src/**/*money*.ts"
+        - "backend/src/**/*payment*.ts"
+        - "backend/src/**/*invoice*.ts"
+        - "backend/src/**/*fee*.ts"
+        - "backend/src/**/*billing*.ts"
+        - "backend/src/**/*cost*.ts"
+        - "backend/src/**/*revenue*.ts"
+        - "backend/src/**/*refund*.ts"
+        - "backend/src/**/*payout*.ts"
+        - "backend/src/**/*finance*.ts"
+        - "backend/src/**/*tax*.ts"
+        - "backend/src/**/*salary*.ts"
+        - "backend/src/**/*payroll*.ts"
+        - "backend/src/**/*lab*.ts"
+        - "backend/src/**/*asset*.ts"
+        - "backend/src/**/*finance*/**/*.ts"
+        - "backend/src/**/*tax*/**/*.ts"
+        - "backend/src/**/*salary*/**/*.ts"
+        - "backend/src/**/*payroll*/**/*.ts"
+        - "backend/src/**/*lab*/**/*.ts"
+        - "backend/src/**/*asset*/**/*.ts"
+        - "apps/portal/src/**/*Money*.ts*"
+        - "apps/portal/src/**/*money*.ts*"
+        - "apps/portal/src/**/*Currency*.ts*"
+        - "apps/portal/src/**/*currency*.ts*"
+        - "apps/portal/src/**/*Payment*.ts*"
+        - "apps/portal/src/**/*payment*.ts*"
+        - "apps/portal/src/**/*Invoice*.ts*"
+        - "apps/portal/src/**/*invoice*.ts*"
+        - "apps/portal/src/**/*Fee*.ts*"
+        - "apps/portal/src/**/*fee*.ts*"
+        - "apps/portal/src/**/*Billing*.ts*"
+        - "apps/portal/src/**/*billing*.ts*"
+        - "apps/portal/src/**/*Cost*.ts*"
+        - "apps/portal/src/**/*cost*.ts*"
+        - "apps/portal/src/**/*Revenue*.ts*"
+        - "apps/portal/src/**/*revenue*.ts*"
+        - "apps/portal/src/**/*Refund*.ts*"
+        - "apps/portal/src/**/*refund*.ts*"
+        - "apps/portal/src/**/*Payout*.ts*"
+        - "apps/portal/src/**/*payout*.ts*"
+        - "apps/portal/src/**/*Finance*.ts*"
+        - "apps/portal/src/**/*finance*.ts*"
+        - "apps/portal/src/**/*Tax*.ts*"
+        - "apps/portal/src/**/*tax*.ts*"
+        - "apps/portal/src/**/*Salary*.ts*"
+        - "apps/portal/src/**/*salary*.ts*"
+        - "apps/portal/src/**/*Payroll*.ts*"
+        - "apps/portal/src/**/*payroll*.ts*"
+        - "apps/portal/src/**/*Lab*.ts*"
+        - "apps/portal/src/**/*lab*.ts*"
+        - "apps/portal/src/**/*Asset*.ts*"
+        - "apps/portal/src/**/*asset*.ts*"
+        - "apps/portal/src/**/*finance*/**/*.ts*"
+        - "apps/portal/src/**/*tax*/**/*.ts*"
+        - "apps/portal/src/**/*salary*/**/*.ts*"
+        - "apps/portal/src/**/*payroll*/**/*.ts*"
+        - "apps/portal/src/**/*lab*/**/*.ts*"
+        - "apps/portal/src/**/*asset*/**/*.ts*"
+        - "supabase/functions/**/*money*.ts"
+        - "supabase/functions/**/*payment*.ts"
+        - "supabase/functions/**/*invoice*.ts"
+        - "supabase/functions/**/*fee*.ts"
+        - "supabase/functions/**/*billing*.ts"
+        - "supabase/functions/**/*cost*.ts"
+        - "supabase/functions/**/*revenue*.ts"
+        - "supabase/functions/**/*refund*.ts"
+        - "supabase/functions/**/*payout*.ts"
+        - "supabase/functions/**/*finance*.ts"
+        - "supabase/functions/**/*tax*.ts"
+        - "supabase/functions/**/*salary*.ts"
+        - "supabase/functions/**/*payroll*.ts"
+        - "supabase/functions/**/*lab*.ts"
+        - "supabase/functions/**/*asset*.ts"
+        - "supabase/functions/**/*finance*/**/*.ts"
+        - "supabase/functions/**/*tax*/**/*.ts"
+        - "supabase/functions/**/*salary*/**/*.ts"
+        - "supabase/functions/**/*payroll*/**/*.ts"
+        - "supabase/functions/**/*lab*/**/*.ts"
+        - "supabase/functions/**/*asset*/**/*.ts"
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/*_test.ts", "**/tests/**"]
+    patterns:
+      - pattern-regex: '(?:\b(?:Number|Math\.round)\s*\([^\n;]*\)|\.toNumber\s*\(\))[^\n]*'
+      - pattern-not-regex: 'justified:'
+
+  - id: brightpath-no-money-arithmetic-after-display-conversion
+    languages: [ts]
+    severity: ERROR
+    mode: taint
+    message: >
+      INV-MONEY-002 / INV-VERIFY-013: exactMoneyDisplayNumber() is a final
+      presentation boundary, not an arithmetic representation. Keep forecasts,
+      deltas, sums, and ratios in exact minor units; convert only the final
+      chart/formatter value.
+    paths:
+      include: ["apps/portal/src"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    pattern-sources:
+      - pattern-either:
+          - pattern: exactMoneyDisplayNumber(...)
+          - pattern: $HELPER.exactMoneyDisplayNumber(...)
+    pattern-sinks:
+      - pattern-either:
+          - pattern: $LEFT + $RIGHT
+          - pattern: $LEFT - $RIGHT
+          - pattern: $LEFT * $RIGHT
+          - pattern: $LEFT / $RIGHT
+          - pattern: $LEFT ** $RIGHT
+          - pattern: Math.round(...)
+          - pattern: Math.floor(...)
+          - pattern: Math.ceil(...)
+          - pattern: Math.abs(...)
+
+  - id: brightpath-no-money-storage-after-display-conversion
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-MONEY-002 / INV-VERIFY-013: do not replace an authoritative money
+      value with exactMoneyDisplayNumber(). Retain the exact string/minor units
+      and derive a separately named chart/display-only number at the final UI
+      boundary.
+    paths:
+      include: ["apps/portal/src"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    patterns:
+      - pattern-regex: '\b\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Cc]ost|[Ss]alary|[Rr]evenue|[Ii]nvoic|[Cc]ollect|[Oo]utstanding|[Tt]ax|[Ff]ine|[Cc]harge|[Rr]efund|[Pp]ayout|[Tt]uition|[Ww]age|[Pp]ayroll|MRR(?![A-Za-z])|ARR(?![A-Za-z])|Mrr(?![A-Za-z])|Arr(?![A-Za-z])|mrr(?![A-Za-z])|arr(?![A-Za-z]))\w*\s*[:=]\s*exactMoneyDisplayNumber\([^\n;]*'
+      - pattern-not-regex: '\b\w*(?:[Cc]hart|[Dd]isplay|[Tt]ooltip|[Pp]resentation)\w*\s*[:=]'
+      - pattern-not-regex: 'justified:'
 
   - id: brightpath-tenant-scope-on-skiproles-lookups
     languages: [ts]
@@ -53,6 +392,9 @@ rules:
       @SkipRoles endpoints with a per-entity :id MUST tenant-scope any non-self
       id (the audited IDOR pattern — see grades-tenant-guard.ts). Verify this
       handler derives tenant from the caller, not the request.
+    # This is a narrow IDOR canary. It does not pretend to prove the broader
+    # INV-TENANCY-001 claim over every Prisma call; the L21 mutation corpus
+    # demonstrates that a service-layer query remains outside this rule.
     paths:
       include: ["backend/src"]
     patterns:
@@ -89,6 +431,47 @@ rules:
             ...
           }
 
+  - id: brightpath-tenant-scope-on-service-id-lookups
+    languages: [ts]
+    severity: ERROR
+    message: >
+      A service method already carrying tenantId performs a tenant-table ID
+      lookup without tenant_id. Prisma runs as service_role, so the ID alone is
+      an IDOR boundary failure.
+    paths:
+      include: ["backend/src"]
+      exclude: ["**/*.spec.ts", "**/*.test.ts"]
+    patterns:
+      # Mutation canary for the structural L21 blind spot: unlike the narrow
+      # @SkipRoles controller rule, this reaches ordinary service methods.
+      - pattern-either:
+          - pattern-inside: |
+              async $METHOD(..., tenantId: string, ...) {
+                ...
+              }
+          - pattern-inside: |
+              async function $METHOD(..., tenantId: string, ...) {
+                ...
+              }
+          - pattern-inside: |
+              const $METHOD = async (..., tenantId: string, ...) => {
+                ...
+              }
+      - pattern-either:
+          - pattern: |
+              $CLIENT.$MODEL.findFirst({ where: { id: $ID }, ... })
+          - pattern: |
+              $CLIENT.$MODEL.findUnique({ where: { id: $ID }, ... })
+      # Intersect the structural match with an ID-only where object. Semgrep's
+      # object matching is subset-based, so the AST pattern alone would also
+      # flag `{ id, tenant_id }` and relation-scoped `{ id, alumni: {...} }`.
+      - pattern-regex: 'where\s*:\s*\{\s*id(?:\s*:\s*[^,}\r\n]+)?\s*\}'
+      # Platform-owned global metadata and identity/bootstrap records are
+      # deliberately looked up before a tenant can be resolved.
+      - metavariable-regex:
+          metavariable: $MODEL
+          regex: '^(?!tenants$|subscription_plans$|country_presets$|feature_flags$|profiles$|plan_catalog$|verification_codes$).+'
+
   - id: brightpath-no-unguarded-console-log
     languages: [ts]
     severity: WARNING
@@ -121,11 +504,164 @@ rules:
       # is the one reviewed/justified intentional-200 site (usage metering must
       # not throw) — excluded so the guard reads 0 on the current tree and
       # flags only NEW controller drift.
-      include: ["backend/src/**/*.controller.ts"]
+      include: ["backend/src"]
       exclude:
         - "*.spec.ts"
         - "*.test.ts"
         - "**/auth/**"
         - "**/billing.controller.ts"
     patterns:
+      - pattern-inside: |
+          @Controller(...)
+          class $CONTROLLER {
+            ...
+          }
       - pattern-regex: 'return\s*\{\s*success:\s*false'
+
+  - id: brightpath-no-unlocked-count-then-cascade-delete
+    languages: [ts]
+    severity: WARNING
+    message: >
+      A `count()` guard followed by a `deleteMany()` on the SAME client, outside a
+      transaction, is a read-modify-write race whenever the child FK is ON DELETE
+      CASCADE: a child committed between the two statements is not counted and is
+      then silently cascade-erased, while BOTH requests report success. Found
+      independently in assessments, terms, lab equipment, alumni, tvet-competency,
+      activities, asset-categories, boarding-rooms, departments, jss-clubs and
+      transport. Wrap BOTH statements in one transaction that first takes
+      `SELECT ... FOR UPDATE` on the tenant-owned parent — use
+      `deleteParentWithLockedGuard` (backend/src/common/locked-parent-delete.helper.ts).
+      PostgreSQL takes a key-share lock on the parent for an FK insert, so FOR
+      UPDATE is what forces the concurrent writer to be observed.
+      CAUTION: verify the FK against the LIVE database, not schema.prisma — 42
+      migrations are unapplied, so a declared `Restrict` may still be `Cascade` in
+      production. If the live FK really is RESTRICT, annotate with
+      `// justified: child FK is RESTRICT (verified in pg_constraint)`.
+    paths:
+      include:
+        - "backend/src/**/*.service.ts"
+      exclude:
+        - "*.spec.ts"
+        - "*.test.ts"
+    patterns:
+      # Both statements on this.prisma in one function body: the shape that is
+      # actually racy. A count on `tx` is already inside a transaction.
+      - pattern: |
+          $N = await this.prisma.$CHILD.count(...)
+          ...
+          await this.prisma.$PARENT.deleteMany(...)
+      - pattern-not-inside: |
+          this.prisma.$transaction(...)
+      - pattern-not-inside: |
+          // justified: ...
+          ...
+
+  - id: brightpath-no-instant-conversion-of-db-calendar-day
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-TIME-001 / R121-35: a Prisma @db.Date is a tenant calendar day, not
+      an instant. Render through formatDbDate and compare against a day resolved
+      by tenantToday; new Date(...) applies the viewer/device offset.
+    paths:
+      include: ["backend/src", "apps/portal/src", "supabase/functions"]
+      exclude:
+        - "**/*.test.*"
+        - "**/*.spec.*"
+        - "**/tests/**"
+        # These fields resolve to @db.Timestamptz(6), not @db.Date.
+        - "**/pages/hod/DepartmentDelegations.tsx"
+        - "**/pages/teacher/LMSDashboard.tsx"
+        - "**/pages/teacher/AssignmentCard.tsx"
+        - "**/pages/student/StudentAssignmentInfo.tsx"
+        - "**/pages/lms/AssignmentsDashboard.tsx"
+        # PlanInstance.end_date is mapped from plan_instances.expires_at,
+        # which is @db.Timestamptz(6), despite the portal alias.
+        - "**/components/settings/PlanSettings.tsx"
+        # These assignment objects are lms_assignments rows; due_date is
+        # @db.Timestamptz(6) because assignments carry a real closing time.
+        - "**/pages/parent/ChildAssignments.tsx"
+        - "**/pages/student/StudentAssignmentCard.helpers.tsx"
+        - "**/pages/student/StudentAssignments.tsx"
+        - "**/pages/student/hooks/useStudentAssignmentDetail.ts"
+        - "**/pages/teacher/hooks/useCreateAssignmentForm.ts"
+    patterns:
+      # Conversion alone is required at the Prisma write boundary and is not a
+      # defect. It becomes wrong when a DB calendar field is compared with or
+      # rendered through the device/server clock, so keep the consumer in the
+      # match and verify the field spelling separately.
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: new Date($X.$FIELD) < new Date()
+                  - pattern: new Date($X.$FIELD) <= new Date()
+                  - pattern: new Date() > new Date($X.$FIELD)
+                  - pattern: new Date() >= new Date($X.$FIELD)
+                  - pattern: new Date($X.$FIELD).toLocaleDateString(...)
+                  - pattern: format(new Date($X.$FIELD), ...)
+                  - pattern: isPast(new Date($X.$FIELD))
+              - metavariable-regex:
+                  metavariable: $FIELD
+                  regex: '^(exam_date|due_date|payment_date|visit_date|start_date|end_date|borrowed_date|returned_date|issue_date|admission_date)$'
+          - pattern: new Date().toISOString().slice(0, 10)
+
+  - id: brightpath-no-device-school-weekday
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-TIME-001: school schedules must derive weekday and wall-clock time
+      from the tenant timezone, never the browser/device clock.
+    paths:
+      include: ["apps/portal/src"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    patterns:
+      - pattern-inside: |
+          const $TODAY = new Date();
+          ...
+      - pattern-either:
+          - pattern: $TODAY.getDay()
+          - pattern: $TODAY.getHours()
+          - pattern: $TODAY.getMinutes()
+      - metavariable-regex:
+          metavariable: $TODAY
+          regex: '^(today|currentDate)$'
+
+  - id: brightpath-no-server-end-of-calendar-today
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-TIME-001: a tenant calendar-day validity check must compare against
+      resolveTenantLocalDate, not the backend host's end-of-day instant.
+    paths:
+      include: ["backend/src"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    patterns:
+      - pattern-inside: |
+          const $TODAY = new Date();
+          ...
+      - pattern: $TODAY.setHours(23, 59, 59, 999)
+      - metavariable-regex:
+          metavariable: $TODAY
+          regex: '^(today|endOfToday)$'
+
+  - id: brightpath-no-device-calendar-year-range
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-TIME-001: tenant report calendar ranges must not derive their year
+      from the browser/device clock.
+    paths:
+      include: ["apps/portal/src"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    pattern: new Date(new Date().getFullYear(), 0, 1)
+
+  - id: brightpath-no-device-calendar-day-addition
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-TIME-001: calendar-day arithmetic must start from tenantToday and
+      shiftCalendarDay, not addDays(new Date()).
+    paths:
+      include: ["apps/portal/src"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    pattern: addDays(new Date(), ...)

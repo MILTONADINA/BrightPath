@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { useClassTimetable } from "@/hooks/queries/useLibraryTransport";
 
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 // start_time/end_time are @db.Time values Prisma serializes as full ISO
 // datetimes (e.g. "1970-01-01T08:00:00.000Z"); extract the wall-clock HH:mm
@@ -45,10 +46,13 @@ export default function ClassTimetable() {
 
   const [classId, setClassId] = useState("");
   
-  const { data: timetable, isLoading, } = useClassTimetable(classId);
+  const { data: timetable, isLoading, error, refetch } = useClassTimetable(classId);
 
   const typedTimetable = (timetable || []) as unknown as TimetableEntry[];
   const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+
+  // INV-TRUTH-001: a failed timetable read is unavailable, not five empty days.
+  if (error) return <ErrorState error={error} retry={() => { if (classId) void refetch(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

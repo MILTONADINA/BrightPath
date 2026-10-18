@@ -4,6 +4,8 @@ import { FinanceGatewaySettingsService } from './finance-gateway-settings.servic
 import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
 import { PaymentProviderQueryService } from './payment-provider-query.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { markCleanupPaymentNeedsReview } from './payment-cleanup-resolution.helper';
+import type { CompletedProviderObservation } from './payment-provider-query-http.helper';
 
 export type StaleFeePayment = {
   id: string;
@@ -14,15 +16,35 @@ export type StaleFeePayment = {
   metadata: Prisma.JsonValue;
   invoice_id: string | null;
   amount: Prisma.Decimal | number | null;
+  currency: string | null;
+  student_id: string;
+  guardian_id: string | null;
+  processed_by: string | null;
 };
 
 function gatewayName(method: string | null): string | null {
   const value = (method ?? '').toLowerCase();
-  if (value.includes('mpesa') || value.includes('m-pesa')) return 'mpesa';
-  if (value.includes('mtn') || value.includes('momo')) return 'mtn';
-  if (value.includes('airtel')) return 'airtel';
-  if (value.includes('stripe') || value === 'card') return 'stripe';
+  if (value === 'mpesa') return 'mpesa';
+  if (value === 'mtn' || value === 'mtn_mobile_money') return 'mtn';
+  if (value === 'airtel' || value === 'airtel_money') return 'airtel';
+  if (value === 'stripe') return 'stripe';
   return null;
+}
+
+function paymentMetadata(value: Prisma.JsonValue): Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value
+    : {};
+}
+
+function cleanupRetryCount(metadata: Record<string, unknown>): number {
+  const value = metadata.cleanup_retries;
+  if (value === undefined) return 0;
+  return Number.isInteger(value) &&
+    (value as number) >= 0 &&
+    (value as number) <= 5
+    ? (value as number)
+    : 5;
 }
 
 /** Query and classify one batch of tenant-owned student-fee payments. */
@@ -44,8 +66,8 @@ export async function processStaleFeePaymentBatch(
   const toQuery: StaleFeePayment[] = [];
 
   for (const payment of stalePayments) {
-    const metadata = (payment.metadata as Record<string, unknown>) || {};
-    const retryCount = (metadata.cleanup_retries as number) || 0;
+    const metadata = paymentMetadata(payment.metadata);
+    const retryCount = cleanupRetryCount(metadata);
     // Already flagged — skip to stop re-flag/audit churn on every cron run.
     if (metadata.needs_review === true) continue;
     if (retryCount >= 5) needsReviewPayments.push(payment);
@@ -58,31 +80,21 @@ export async function processStaleFeePaymentBatch(
   if (needsReviewPayments.length > 0) {
     await Promise.all(
       needsReviewPayments.map(async (payment) => {
-        const metadata = (payment.metadata as Record<string, unknown>) || {};
-        const retryCount = (metadata.cleanup_retries as number) || 0;
+        const metadata = paymentMetadata(payment.metadata);
+        const retryCount = cleanupRetryCount(metadata);
         logger.warn(
           `Payment ${payment.id} → NEEDS_REVIEW after ${retryCount} retries`,
         );
         // CAS: skip if a callback already resolved it (no longer 'pending').
-        const { count } = await prisma.payments.updateMany({
-          where: {
-            id: payment.id,
-            tenant_id: payment.tenant_id,
-            status: 'pending',
-          },
-          data: {
-            metadata: {
-              ...metadata,
-              cleanup_retries: retryCount,
-              needs_review: true,
-              review_reason: `provider status unknown after ${retryCount} retries`,
-              reviewed_at: null,
-            },
-          },
-        });
+        const changed = await markCleanupPaymentNeedsReview(
+          prisma,
+          payment,
+          metadata,
+          retryCount,
+        );
         // Audit the transition (parity with completed/failed) only when it
         // actually flipped; a 0-row CAS means a callback already resolved it.
-        if (count > 0) {
+        if (changed) {
           await resolver.logResolution(payment, 'needs_review', retryCount);
         }
       }),
@@ -95,14 +107,27 @@ export async function processStaleFeePaymentBatch(
     payment: StaleFeePayment;
     metadata: Record<string, unknown>;
     retryCount: number;
+    providerObservation: CompletedProviderObservation;
   }> = [];
-  const failedPayments: typeof completedPayments = [];
-  const stillPendingPayments: typeof completedPayments = [];
+  const failedPayments: Array<{
+    payment: StaleFeePayment;
+    metadata: Record<string, unknown>;
+    retryCount: number;
+    providerObservation: Extract<
+      Awaited<ReturnType<PaymentProviderQueryService['queryProviderStatus']>>,
+      { status: 'failed' }
+    >;
+  }> = [];
+  const stillPendingPayments: Array<{
+    payment: StaleFeePayment;
+    metadata: Record<string, unknown>;
+    retryCount: number;
+  }> = [];
   const configCache = new Map<string, Record<string, unknown> | null>();
 
   for (const payment of toQuery) {
-    const metadata = (payment.metadata as Record<string, unknown>) || {};
-    const retryCount = (metadata.cleanup_retries as number) || 0;
+    const metadata = paymentMetadata(payment.metadata);
+    const retryCount = cleanupRetryCount(metadata);
     try {
       const gateway = gatewayName(payment.payment_method);
       let config: Record<string, unknown> | null = null;
@@ -116,16 +141,18 @@ export async function processStaleFeePaymentBatch(
         }
         config = configCache.get(key) ?? null;
       }
-      const providerStatus = await providerQuery.queryProviderStatus(
+      const providerObservation = await providerQuery.queryProviderStatus(
         payment.payment_method,
         payment.payment_reference,
         config,
       );
 
       const entry = { payment, metadata, retryCount };
-      if (providerStatus === 'completed') completedPayments.push(entry);
-      else if (providerStatus === 'failed') failedPayments.push(entry);
-      else stillPendingPayments.push(entry);
+      if (providerObservation.status === 'completed') {
+        completedPayments.push({ ...entry, providerObservation });
+      } else if (providerObservation.status === 'failed') {
+        failedPayments.push({ ...entry, providerObservation });
+      } else stillPendingPayments.push(entry);
     } catch (error) {
       logger.error(`Failed to resolve payment ${payment.id}: ${String(error)}`);
       stillPendingPayments.push({ payment, metadata, retryCount });

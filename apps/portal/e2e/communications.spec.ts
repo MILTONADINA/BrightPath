@@ -1,57 +1,37 @@
-import { test, expect } from '@playwright/test';
+import { authRequirements, test, expect } from './auth.fixture';
+import { expectAuthenticatedView, realPageErrors } from './authenticated-view';
 
 /**
  * Communications E2E Tests
  *
  * Covers teacher-parent messaging and school broadcasts (announcements/SMS).
- * Without real Supabase auth, protected routes redirect. These smoke tests
- * verify that messaging and broadcast routes mount without runtime errors.
+ * Authenticated cases use real role credentials and prove the target view
+ * mounted before evaluating runtime errors.
  */
 test.describe('Communications Flow', () => {
   test.describe('Authenticated communications routes', () => {
-    test.beforeEach(async ({ page }) => {
-      // Set mock auth state for teacher (teacher-parent messaging)
-      await page.goto('/');
-      await page.evaluate(() => {
-        localStorage.setItem('sb-auth-token', JSON.stringify({
-          access_token: 'mock-token-for-e2e',
-          refresh_token: 'mock-refresh',
-          expires_at: Date.now() + 3600000,
-          user: { id: 'e2e-teacher', email: 'teacher@example.com', role: 'teacher' },
-        }));
+    test.describe('teacher principal', () => {
+      test.skip(!authRequirements.teacher.available, authRequirements.teacher.notVerified);
+
+      test('teacher messages page renders without crashing', async ({ teacherPage: page }) => {
+        const errors: string[] = [];
+        page.on('pageerror', (err) => errors.push(err.message));
+        await page.goto('/teacher/messages', { waitUntil: 'domcontentloaded' });
+        await expectAuthenticatedView(page, '/teacher/messages', /send messages/i);
+        expect(realPageErrors(errors)).toHaveLength(0);
       });
     });
 
-    // E2E-COMMS-01: Teacher-parent messaging (inbox + teacher messages)
-    test('teacher messages page renders without crashing', async ({ page }) => {
-      const errors: string[] = [];
-      page.on('pageerror', (err) => errors.push(err.message));
+    test.describe('admin principal', () => {
+      test.skip(!authRequirements.admin.available, authRequirements.admin.notVerified);
 
-      await page.goto('/teacher/messages');
-      await page.waitForLoadState('networkidle');
-
-      const realErrors = errors.filter(e =>
-        !e.includes('ResizeObserver') &&
-        !e.includes('Loading chunk') &&
-        !e.includes('Failed to fetch')
-      );
-      expect(realErrors).toHaveLength(0);
-    });
-
-    // E2E-COMMS-02: School-wide broadcast (announcements/SMS broadcast)
-    test('announcements broadcast page renders without crashing', async ({ page }) => {
-      const errors: string[] = [];
-      page.on('pageerror', (err) => errors.push(err.message));
-
-      await page.goto('/communication/announcements');
-      await page.waitForLoadState('networkidle');
-
-      const realErrors = errors.filter(e =>
-        !e.includes('ResizeObserver') &&
-        !e.includes('Loading chunk') &&
-        !e.includes('Failed to fetch')
-      );
-      expect(realErrors).toHaveLength(0);
+      test('announcements broadcast page renders without crashing', async ({ adminPage: page }) => {
+        const errors: string[] = [];
+        page.on('pageerror', (err) => errors.push(err.message));
+        await page.goto('/communication/announcements', { waitUntil: 'domcontentloaded' });
+        await expectAuthenticatedView(page, '/communication/announcements', /^announcements$/i);
+        expect(realPageErrors(errors)).toHaveLength(0);
+      });
     });
   });
 

@@ -18,6 +18,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 export const TRIP_STATUSES = [
   'scheduled',
@@ -161,11 +162,9 @@ export class CreateFuelLogDto {
   @Max(99_999_999.99)
   liters!: number;
 
-  @ApiProperty({ example: 6800 })
-  @IsNumber()
-  @Min(0)
-  @Max(9_999_999_999.99)
-  cost!: number;
+  @ApiProperty({ example: '6800.00', type: String })
+  @IsExactMoney({ min: '0', max: '9999999999.99' })
+  cost!: string;
 
   @ApiPropertyOptional({ example: 84210 })
   @IsOptional()

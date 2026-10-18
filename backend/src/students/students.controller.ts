@@ -23,9 +23,15 @@ import { UpdateStudentStatusDto } from './dto/update-student-status.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
 import { ListStudentsQueryDto } from './dto/list-students-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import {
+  requiresWardenStudentIdentity,
+  STUDENT_LIST_ROLES,
+  STUDENT_STATS_ROLES,
+} from './students-read.roles';
+import { NO_STUDENT_ORGANIZATION_SCOPE } from './student-atomic-update.helper';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -47,18 +53,11 @@ export class StudentsController {
   }
 
   @Get()
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.TEACHER,
-    UserRole.FINANCE,
-    UserRole.NURSE,
-    UserRole.COUNSELOR,
-    UserRole.PRINCIPAL,
-  )
+  @Roles(...STUDENT_LIST_ROLES)
   @ApiOperation({ summary: 'List all students with optional filters' })
   @ApiResponse({ status: 200, description: 'Paginated list of students' })
   async findAll(
-    @Request() req: { user: { sub: string } },
+    @Request() req: RoleScopedRequest,
     @Query() query: ListStudentsQueryDto,
   ) {
     const { search, status, class_id } = query;
@@ -69,22 +68,19 @@ export class StudentsController {
       classId: class_id,
       page: query.page ?? 1,
       limit: query.limit ?? 25,
+      organizationScope: req.organizationScope ?? NO_STUDENT_ORGANIZATION_SCOPE,
+      identityOnly: requiresWardenStudentIdentity(req.authorizedRoles),
     });
-    // F-043: return a single envelope (data = bare array, meta lifted to
-    // envelope level) instead of { data, meta } nested INSIDE the interceptor's
-    // data — the global ResponseInterceptor passes through any object that
-    // already has `success`, so this avoids the data.data double-nesting.
     return { success: true, data: result.data, meta: result.meta };
   }
 
   @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...STUDENT_STATS_ROLES)
   @ApiOperation({ summary: 'Get student statistics' })
   getStats(@Request() req: { user: { sub: string } }) {
     return this.studentsService.getStats(req.user.sub);
   }
 
-  // Declared BEFORE :id so the static 'count' segment isn't captured as an id.
   @Get('count')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Count students (optionally by enrollment status)' })
@@ -113,19 +109,22 @@ export class StudentsController {
   }
 
   @Patch(':id')
-  // R79 RBAC: registrar/admin op — drop TEACHER (no teacher↔student binding).
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update a student record' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateStudentDto,
-    @Request() req: { user: { sub: string } },
+    @Request() req: RoleScopedRequest,
   ) {
-    return this.studentsService.update(id, data, req.user.sub);
+    return this.studentsService.update(
+      id,
+      data,
+      req.user.sub,
+      req.organizationScope ?? NO_STUDENT_ORGANIZATION_SCOPE,
+    );
   }
 
   @Patch(':id/status')
-  // R79 RBAC: status flip is a registrar op (cf. ADMIN-only enrollment lifecycle).
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update a student status' })
   updateStatus(

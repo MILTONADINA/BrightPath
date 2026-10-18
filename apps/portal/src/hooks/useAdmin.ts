@@ -120,10 +120,10 @@ export function useUsersWithRoles(tenantId: string | undefined) {
   });
 }
 
-export function useTenantUsers(tenantId: string | undefined) {
+export function useTenantUsers(tenantId: string | undefined, search = '') {
     return useQuery({
-        queryKey: ['tenant-users', tenantId],
-        queryFn: () => fetchTenantUsersWithRoles(tenantId!),
+        queryKey: ['tenant-users', tenantId, search],
+        queryFn: () => fetchTenantUsersWithRoles(tenantId!, search),
         enabled: !!tenantId,
     });
 }

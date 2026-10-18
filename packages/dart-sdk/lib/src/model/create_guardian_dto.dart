@@ -12,9 +12,7 @@ part 'create_guardian_dto.g.dart';
 /// CreateGuardianDto
 ///
 /// Properties:
-/// * [tenantId] - Tenant UUID
-/// * [organizationId] - Organization UUID
-/// * [userId] - Linked user UUID
+/// * [tenantId] - Tenant UUID. Server-derived from the authenticated JWT — the controller always overwrites this from req.user.tenant_id, so the client may (and should) omit it.
 /// * [title] - Guardian title
 /// * [firstName] - Guardian first name
 /// * [lastName] - Guardian last name
@@ -34,18 +32,11 @@ part 'create_guardian_dto.g.dart';
 /// * [smsOptIn] - Opt-in for SMS notifications
 /// * [emailOptIn] - Opt-in for email notifications
 @BuiltValue()
-abstract class CreateGuardianDto implements Built<CreateGuardianDto, CreateGuardianDtoBuilder> {
-  /// Tenant UUID
+abstract class CreateGuardianDto
+    implements Built<CreateGuardianDto, CreateGuardianDtoBuilder> {
+  /// Tenant UUID. Server-derived from the authenticated JWT — the controller always overwrites this from req.user.tenant_id, so the client may (and should) omit it.
   @BuiltValueField(wireName: r'tenant_id')
-  String get tenantId;
-
-  /// Organization UUID
-  @BuiltValueField(wireName: r'organization_id')
-  String? get organizationId;
-
-  /// Linked user UUID
-  @BuiltValueField(wireName: r'user_id')
-  String? get userId;
+  String? get tenantId;
 
   /// Guardian title
   @BuiltValueField(wireName: r'title')
@@ -123,20 +114,24 @@ abstract class CreateGuardianDto implements Built<CreateGuardianDto, CreateGuard
 
   CreateGuardianDto._();
 
-  factory CreateGuardianDto([void updates(CreateGuardianDtoBuilder b)]) = _$CreateGuardianDto;
+  factory CreateGuardianDto([void updates(CreateGuardianDtoBuilder b)]) =
+      _$CreateGuardianDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateGuardianDtoBuilder b) => b
-      ..preferredLanguage = 'en'
-      ..preferredContactMethod = CreateGuardianDtoPreferredContactMethodEnum.valueOf('sms')
-      ..smsOptIn = true
-      ..emailOptIn = true;
+    ..preferredLanguage = 'en'
+    ..preferredContactMethod =
+        CreateGuardianDtoPreferredContactMethodEnum.valueOf('sms')
+    ..smsOptIn = true
+    ..emailOptIn = true;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateGuardianDto> get serializer => _$CreateGuardianDtoSerializer();
+  static Serializer<CreateGuardianDto> get serializer =>
+      _$CreateGuardianDtoSerializer();
 }
 
-class _$CreateGuardianDtoSerializer implements PrimitiveSerializer<CreateGuardianDto> {
+class _$CreateGuardianDtoSerializer
+    implements PrimitiveSerializer<CreateGuardianDto> {
   @override
   final Iterable<Type> types = const [CreateGuardianDto, _$CreateGuardianDto];
 
@@ -148,22 +143,10 @@ class _$CreateGuardianDtoSerializer implements PrimitiveSerializer<CreateGuardia
     CreateGuardianDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'tenant_id';
-    yield serializers.serialize(
-      object.tenantId,
-      specifiedType: const FullType(String),
-    );
-    if (object.organizationId != null) {
-      yield r'organization_id';
+    if (object.tenantId != null) {
+      yield r'tenant_id';
       yield serializers.serialize(
-        object.organizationId,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.userId != null) {
-      yield r'user_id';
-      yield serializers.serialize(
-        object.userId,
+        object.tenantId,
         specifiedType: const FullType(String),
       );
     }
@@ -270,7 +253,9 @@ class _$CreateGuardianDtoSerializer implements PrimitiveSerializer<CreateGuardia
       yield r'preferred_contact_method';
       yield serializers.serialize(
         object.preferredContactMethod,
-        specifiedType: const FullType(CreateGuardianDtoPreferredContactMethodEnum),
+        specifiedType: const FullType(
+          CreateGuardianDtoPreferredContactMethodEnum,
+        ),
       );
     }
     if (object.smsOptIn != null) {
@@ -295,7 +280,11 @@ class _$CreateGuardianDtoSerializer implements PrimitiveSerializer<CreateGuardia
     CreateGuardianDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -316,20 +305,6 @@ class _$CreateGuardianDtoSerializer implements PrimitiveSerializer<CreateGuardia
             specifiedType: const FullType(String),
           ) as String;
           result.tenantId = valueDes;
-          break;
-        case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.organizationId = valueDes;
-          break;
-        case r'user_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.userId = valueDes;
           break;
         case r'title':
           final valueDes = serializers.deserialize(
@@ -439,7 +414,9 @@ class _$CreateGuardianDtoSerializer implements PrimitiveSerializer<CreateGuardia
         case r'preferred_contact_method':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(CreateGuardianDtoPreferredContactMethodEnum),
+            specifiedType: const FullType(
+              CreateGuardianDtoPreferredContactMethodEnum,
+            ),
           ) as CreateGuardianDtoPreferredContactMethodEnum;
           result.preferredContactMethod = valueDes;
           break;
@@ -487,57 +464,78 @@ class _$CreateGuardianDtoSerializer implements PrimitiveSerializer<CreateGuardia
 }
 
 class CreateGuardianDtoTitleEnum extends EnumClass {
-
   /// Guardian title
   @BuiltValueEnumConst(wireName: r'Mr')
   static const CreateGuardianDtoTitleEnum mr = _$createGuardianDtoTitleEnum_mr;
+
   /// Guardian title
   @BuiltValueEnumConst(wireName: r'Mrs')
-  static const CreateGuardianDtoTitleEnum mrs = _$createGuardianDtoTitleEnum_mrs;
+  static const CreateGuardianDtoTitleEnum mrs =
+      _$createGuardianDtoTitleEnum_mrs;
+
   /// Guardian title
   @BuiltValueEnumConst(wireName: r'Ms')
   static const CreateGuardianDtoTitleEnum ms = _$createGuardianDtoTitleEnum_ms;
+
   /// Guardian title
   @BuiltValueEnumConst(wireName: r'Dr')
   static const CreateGuardianDtoTitleEnum dr = _$createGuardianDtoTitleEnum_dr;
+
   /// Guardian title
   @BuiltValueEnumConst(wireName: r'Prof')
-  static const CreateGuardianDtoTitleEnum prof = _$createGuardianDtoTitleEnum_prof;
+  static const CreateGuardianDtoTitleEnum prof =
+      _$createGuardianDtoTitleEnum_prof;
+
   /// Guardian title
   @BuiltValueEnumConst(wireName: r'Rev')
-  static const CreateGuardianDtoTitleEnum rev = _$createGuardianDtoTitleEnum_rev;
+  static const CreateGuardianDtoTitleEnum rev =
+      _$createGuardianDtoTitleEnum_rev;
 
-  static Serializer<CreateGuardianDtoTitleEnum> get serializer => _$createGuardianDtoTitleEnumSerializer;
+  static Serializer<CreateGuardianDtoTitleEnum> get serializer =>
+      _$createGuardianDtoTitleEnumSerializer;
 
-  const CreateGuardianDtoTitleEnum._(String name): super(name);
+  const CreateGuardianDtoTitleEnum._(String name) : super(name);
 
-  static BuiltSet<CreateGuardianDtoTitleEnum> get values => _$createGuardianDtoTitleEnumValues;
-  static CreateGuardianDtoTitleEnum valueOf(String name) => _$createGuardianDtoTitleEnumValueOf(name);
+  static BuiltSet<CreateGuardianDtoTitleEnum> get values =>
+      _$createGuardianDtoTitleEnumValues;
+  static CreateGuardianDtoTitleEnum valueOf(String name) =>
+      _$createGuardianDtoTitleEnumValueOf(name);
 }
 
 class CreateGuardianDtoPreferredContactMethodEnum extends EnumClass {
-
   /// Preferred contact method
   @BuiltValueEnumConst(wireName: r'sms')
-  static const CreateGuardianDtoPreferredContactMethodEnum sms = _$createGuardianDtoPreferredContactMethodEnum_sms;
+  static const CreateGuardianDtoPreferredContactMethodEnum sms =
+      _$createGuardianDtoPreferredContactMethodEnum_sms;
+
   /// Preferred contact method
   @BuiltValueEnumConst(wireName: r'email')
-  static const CreateGuardianDtoPreferredContactMethodEnum email = _$createGuardianDtoPreferredContactMethodEnum_email;
+  static const CreateGuardianDtoPreferredContactMethodEnum email =
+      _$createGuardianDtoPreferredContactMethodEnum_email;
+
   /// Preferred contact method
   @BuiltValueEnumConst(wireName: r'phone_call')
-  static const CreateGuardianDtoPreferredContactMethodEnum phoneCall = _$createGuardianDtoPreferredContactMethodEnum_phoneCall;
+  static const CreateGuardianDtoPreferredContactMethodEnum phoneCall =
+      _$createGuardianDtoPreferredContactMethodEnum_phoneCall;
+
   /// Preferred contact method
   @BuiltValueEnumConst(wireName: r'whatsapp')
-  static const CreateGuardianDtoPreferredContactMethodEnum whatsapp = _$createGuardianDtoPreferredContactMethodEnum_whatsapp;
+  static const CreateGuardianDtoPreferredContactMethodEnum whatsapp =
+      _$createGuardianDtoPreferredContactMethodEnum_whatsapp;
+
   /// Preferred contact method
   @BuiltValueEnumConst(wireName: r'in_app')
-  static const CreateGuardianDtoPreferredContactMethodEnum inApp = _$createGuardianDtoPreferredContactMethodEnum_inApp;
+  static const CreateGuardianDtoPreferredContactMethodEnum inApp =
+      _$createGuardianDtoPreferredContactMethodEnum_inApp;
 
-  static Serializer<CreateGuardianDtoPreferredContactMethodEnum> get serializer => _$createGuardianDtoPreferredContactMethodEnumSerializer;
+  static Serializer<CreateGuardianDtoPreferredContactMethodEnum>
+  get serializer => _$createGuardianDtoPreferredContactMethodEnumSerializer;
 
-  const CreateGuardianDtoPreferredContactMethodEnum._(String name): super(name);
+  const CreateGuardianDtoPreferredContactMethodEnum._(String name)
+    : super(name);
 
-  static BuiltSet<CreateGuardianDtoPreferredContactMethodEnum> get values => _$createGuardianDtoPreferredContactMethodEnumValues;
-  static CreateGuardianDtoPreferredContactMethodEnum valueOf(String name) => _$createGuardianDtoPreferredContactMethodEnumValueOf(name);
+  static BuiltSet<CreateGuardianDtoPreferredContactMethodEnum> get values =>
+      _$createGuardianDtoPreferredContactMethodEnumValues;
+  static CreateGuardianDtoPreferredContactMethodEnum valueOf(String name) =>
+      _$createGuardianDtoPreferredContactMethodEnumValueOf(name);
 }
-

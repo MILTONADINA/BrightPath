@@ -3,7 +3,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
+import { backendApi } from "@/lib/api/backendApi";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,8 +20,7 @@ export function CleanupTestUsers() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
-  // SECURITY: Only show this dangerous button in development mode
-  // This button deletes ALL users and should NEVER be visible in production
+  // SECURITY: This destructive test-data control is development-only.
   if (import.meta.env.PROD) {
     return null;
   }
@@ -29,13 +28,13 @@ export function CleanupTestUsers() {
   const handleCleanup = async () => {
     setIsLoading(true);
     try {
-      const data = await invokeEdgeFunction<{ deletedCount: number }>("cleanup-test-users", {
-        confirm: "DELETE_ALL",
-      });
+      const { data } = await backendApi.delete<{ success: boolean; message: string }>(
+        "/admin/test-data/cleanup",
+      );
 
       toast({
         title: "Cleanup Complete",
-        description: `Successfully deleted ${data.deletedCount} test user(s)`,
+        description: data.message,
       });
 
       // Refresh the page after cleanup
@@ -47,7 +46,7 @@ export function CleanupTestUsers() {
       prodConsole.error("Cleanup error:", error);
       toast({
         title: "Cleanup Failed",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to cleanup test users",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to clean up test data",
         variant: "destructive",
       });
     } finally {
@@ -60,15 +59,15 @@ export function CleanupTestUsers() {
       <AlertDialogTrigger asChild>
         <Button variant="destructive" size="sm">
           <DeleteIcon sx={{ mr: 1, height: 16, width: 16 }} />
-          Cleanup Test Users
+          Cleanup Test Data
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
-            This will permanently delete ALL users and their associated data from the system.
-            This action cannot be undone and is intended for development cleanup only.
+            This permanently deletes this tenant's development-only test grades,
+            attendance entries, and invoices. It does not delete user accounts.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -76,10 +75,10 @@ export function CleanupTestUsers() {
           <AlertDialogAction
             onClick={handleCleanup}
             disabled={isLoading}
-            sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
+            color="error"
           >
             {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
-            Yes, Delete All Users
+            Yes, Delete Test Data
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

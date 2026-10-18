@@ -15,15 +15,41 @@ describe('OnboardingValidationService', () => {
 
   const USER = 'user-1';
 
-  it('scopes the query to the user, orders by last_updated_at, and caps at 100', async () => {
+  it('scopes the query to the user and reads a stable page', async () => {
     findMany.mockResolvedValue([]);
     await service.validate(USER);
     expect(findMany).toHaveBeenCalledWith({
       where: { user_id: USER },
-      orderBy: { last_updated_at: 'desc' },
-      select: { completed_steps: true, completed_at: true },
+      orderBy: { id: 'asc' },
+      select: { id: true, completed_steps: true, completed_at: true },
       take: 100,
     });
+  });
+
+  it('INV-TRUTH-004 exhausts persona pages before validating completion', async () => {
+    findMany
+      .mockResolvedValueOnce(
+        Array.from({ length: 100 }, (_, index) => ({
+          id: `state-${String(index).padStart(3, '0')}`,
+          completed_steps: [],
+          completed_at: null,
+        })),
+      )
+      .mockResolvedValueOnce([
+        {
+          id: 'state-100',
+          completed_steps: ['org_basics', 'academic_setup'],
+          completed_at: null,
+        },
+      ]);
+
+    const result = await service.validate(USER);
+
+    expect(result.isValid).toBe(true);
+    expect(findMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ cursor: { id: 'state-099' }, skip: 1 }),
+    );
   });
 
   it('returns the not-started empty state when there are no rows', async () => {

@@ -20,12 +20,14 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
+import { CrossTenantResourceTarget } from '../auth/cross-tenant-resource-target.decorator';
 import { MiscEmailWhitelistService } from './misc-email-whitelist.service';
 import { MiscContractOverridesService } from './misc-contract-overrides.service';
 import {
   ContractOverridesQueryDto,
   CreateContractOverrideDto,
   CreateEmailWhitelistDto,
+  EmailWhitelistQueryDto,
   UpdateContractOverrideDto,
 } from './dto/misc-admin.dto';
 
@@ -44,8 +46,11 @@ export class MiscAdminController {
   @Get('email-whitelist')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'List pre-approved institutional emails' })
-  listWhitelist(@CurrentUser() user: { sub: string }) {
-    return this.whitelist.list(user.sub);
+  listWhitelist(
+    @Query() query: EmailWhitelistQueryDto,
+    @CurrentUser() user: { sub: string },
+  ) {
+    return this.whitelist.list(user.sub, query);
   }
 
   @Post('email-whitelist')
@@ -73,6 +78,7 @@ export class MiscAdminController {
 
   @Get('contract-overrides')
   @Roles(UserRole.PLATFORM_ADMIN)
+  @CrossTenantResourceTarget({ query: ['tenantId'] })
   @ApiOperation({ summary: 'List per-tenant contract overrides' })
   listOverrides(@Query() query: ContractOverridesQueryDto) {
     return this.overrides.list(query.tenantId);
@@ -80,6 +86,7 @@ export class MiscAdminController {
 
   @Post('contract-overrides')
   @Roles(UserRole.PLATFORM_ADMIN)
+  @CrossTenantResourceTarget({ body: ['tenant_id'] })
   @ApiOperation({ summary: 'Create a per-tenant contract override' })
   createOverride(
     @Body() dto: CreateContractOverrideDto,

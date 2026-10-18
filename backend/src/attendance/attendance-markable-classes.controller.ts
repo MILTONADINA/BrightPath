@@ -1,0 +1,45 @@
+import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
+import {
+  MarkableAttendanceClassesQueryDto,
+  MarkableAttendanceClassesResponseDto,
+} from './dto/markable-attendance-classes.dto';
+import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
+
+@ApiTags('Attendance')
+@ApiBearerAuth('supabase-jwt')
+@Controller('attendance')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class AttendanceMarkableClassesController {
+  constructor(private readonly markable: AttendanceMarkableClassesService) {}
+
+  @Get('markable-classes')
+  @Roles(...ATTENDANCE_WRITE_ROLES)
+  @ApiOperation({
+    summary: 'List class IDs the authenticated caller may mark for attendance',
+  })
+  @ApiOkResponse({ type: MarkableAttendanceClassesResponseDto })
+  async findMarkableClasses(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: MarkableAttendanceClassesQueryDto,
+  ) {
+    const result = await this.markable.findPage(
+      req.user.sub,
+      req.user.tenant_id ?? req.tenantId ?? '',
+      req.authorizedRoles ?? req.userRoles ?? [],
+      query.page,
+      query.limit,
+    );
+    return { success: true as const, ...result };
+  }
+}

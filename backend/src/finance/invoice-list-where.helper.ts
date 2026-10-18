@@ -1,5 +1,8 @@
 import { Prisma } from '@prisma/client';
 import { invoiceStatusFilter } from './invoice-status-filter.util';
+import { invoiceCalendarDateRange } from './invoice-date-range.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
 
 export interface InvoiceListFilters {
   studentId?: string;
@@ -17,19 +20,17 @@ export interface InvoiceListFilters {
 export function buildInvoiceListWhere(
   tenantId: string,
   f: InvoiceListFilters,
+  actorScope?: ActorOrganizationScope,
 ): Prisma.invoicesWhereInput {
   const where: Prisma.invoicesWhereInput = {
     tenant_id: tenantId,
     deleted_at: null,
+    ...invoiceOrganizationWhere(actorScope, tenantId),
   };
   if (f.studentId) where.student_id = f.studentId;
   if (f.status) where.status = invoiceStatusFilter(f.status);
   if (f.termId) where.term_id = f.termId;
-  if (f.startDate || f.endDate) {
-    where.issue_date = {
-      ...(f.startDate ? { gte: new Date(f.startDate) } : {}),
-      ...(f.endDate ? { lte: new Date(f.endDate) } : {}),
-    };
-  }
+  const issueDate = invoiceCalendarDateRange(f.startDate, f.endDate);
+  if (issueDate) where.issue_date = issueDate;
   return where;
 }

@@ -5,7 +5,7 @@
  * All endpoints are authenticated via JWT - tenant context is derived from token.
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import { backendApi } from './backendApi';
 
 // ============================================================================
@@ -48,7 +48,9 @@ export async function getPlatformStripeSettings(): Promise<PlatformStripeSetting
 export async function getCurrentProfile(): Promise<CurrentProfile | null> {
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
+  if (error) throw error;
   if (!user) return null;
 
   const { data } = await backendApi.get<CurrentProfile>('/users/me/profile');

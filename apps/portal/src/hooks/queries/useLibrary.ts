@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
-export type { LibraryBook, LibraryBorrowing, LibraryMember } from '@/lib/api/library';
+export type { LibraryBook, LibraryBorrowing } from '@/lib/api/library';
 
 // Book Queries
 export function useLibraryBooks(filters?: { category?: string; search?: string; available?: boolean }) {
@@ -26,7 +26,13 @@ export function useLibraryCategories() {
 
 // Borrowing Queries
 export function useLibraryBorrowings(filters?: { studentId?: string; status?: 'active' | 'returned' | 'overdue' }) {
-  return useQuery({ queryKey: ['library-borrowings', filters], queryFn: () => libraryApi.fetchBorrowings(filters) });
+  const apiFilters = filters
+    ? {
+        ...filters,
+        status: filters.status === 'active' ? 'borrowed' as const : filters.status,
+      }
+    : undefined;
+  return useQuery({ queryKey: ['library-borrowings', filters], queryFn: () => libraryApi.fetchBorrowings(apiFilters) });
 }
 
 export function useOverdueBooks() {

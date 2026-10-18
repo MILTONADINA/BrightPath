@@ -26,7 +26,7 @@ export default function LocaleSettings() {
   return (
     <Box sx={{ px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 }, maxWidth: '56rem', mx: 'auto' }}>
       <Box sx={{ mb: { xs: 4, sm: 3 } }}>
-        <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Language & Regional Settings</Box>
+        <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Language &amp; Regional Settings</Box>
         <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
           Customize how dates, times, and text are displayed
         </Box>
@@ -68,7 +68,7 @@ export default function LocaleSettings() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Date & Time Formats</CardTitle>
+            <CardTitle>Date &amp; Time Formats</CardTitle>
             <CardDescription>
               Customize how dates and times are displayed
             </CardDescription>

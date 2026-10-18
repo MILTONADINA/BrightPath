@@ -6,24 +6,23 @@
 // user of any tenant/role could POST {tenant_id:<victim>, to, message} and send
 // WhatsApp on the victim's account (cross-tenant toll-fraud / sender-spoof).
 //
-// The fix routes every caller through the shared `authorizeSendCaller` gate and
-// binds the tenant to the caller's OWN identity (ignoring the body tenant_id for
-// user callers), with a per-user rate limit. Behavioral coverage of the gate
-// lives in supabase/functions/_shared/send-auth_test.ts. These static assertions
-// lock in that send-whatsapp WIRES the gate + derives the tenant from identity
-// (they fail against the pre-fix bare-getUser / body-tenant_id source).
+// The raw provider relay is service-role-only. The trusted business operation
+// must provide tenant context; ordinary user JWTs never reach this code.
 //
 // Run: deno test --allow-read supabase/functions/send-whatsapp/index_test.ts
-import { assert } from "https://deno.land/std@0.220.0/assert/mod.ts";
+import {
+  assert,
+  assertEquals,
+} from "https://deno.land/std@0.220.0/assert/mod.ts";
 
 const SRC_URL = new URL("./index.ts", import.meta.url);
 const src = await Deno.readTextFile(SRC_URL);
 
-Deno.test("R38-03: send-whatsapp imports + calls the authorizeSendCaller gate", () => {
+Deno.test("R38-03: send-whatsapp wires the service-only gate", () => {
   assert(
     src.includes('from "../_shared/send-auth.ts"') &&
-      src.includes("authorizeSendCaller(req)"),
-    "send-whatsapp must verify the caller via authorizeSendCaller",
+      src.includes("authorizeServiceSendCaller(req)"),
+    "send-whatsapp must require the internal service caller",
   );
 });
 
@@ -44,19 +43,25 @@ Deno.test("R38-03: send-whatsapp no longer authenticates via a bare getUser(toke
   );
 });
 
-Deno.test("R38-03: send-whatsapp binds the tenant to the caller, not the body", () => {
-  // For a user caller the tenant MUST be the caller's own tenant; the body
-  // tenant_id is honored only for the trusted service caller.
+Deno.test("R38-03: trusted service context scopes every provider operation", () => {
   assert(
-    /auth\.kind === "user"\s*\?\s*auth\.tenantId/.test(src),
-    "user callers must use their OWN tenant, never a body-supplied tenant_id",
+    src.includes('const tenantId = body.tenant_id ?? ""'),
+    "the trusted service must supply tenant context",
   );
   // The privileged reads/writes (config load, log row, usage increment) must
-  // use the identity-derived tenantId, never the raw body tenant_id.
+  // use the identity-derived tenantId, never the raw body tenant_id. The
+  // increment now goes through meterAcceptedWhatsAppSends, which forwards the
+  // tenant it is handed straight into p_tenant_id (usage-metering.ts).
   assert(
     src.includes('.eq("id", tenantId)') &&
-      src.includes("p_tenant_id: tenantId"),
-    "config load + increment_usage must use the identity-derived tenantId",
+      /meterAcceptedWhatsAppSends\(\s*supabase,\s*tenantId,/.test(src),
+    "config load + usage metering must use the validated tenantId",
+  );
+  assert(
+    /p_tenant_id:\s*tenantId,/.test(
+      Deno.readTextFileSync(new URL("./usage-metering.ts", import.meta.url)),
+    ),
+    "the meter must pass its validated tenant through to the RPC",
   );
   // The body-derived destructure must no longer pull tenant_id straight into
   // the privileged code path (it now comes from `body.tenant_id` only behind
@@ -67,12 +72,21 @@ Deno.test("R38-03: send-whatsapp binds the tenant to the caller, not the body", 
   );
 });
 
-Deno.test("R38-03: send-whatsapp rate-limits user callers", () => {
+Deno.test("R38-03: no ordinary-user or per-isolate authorization fallback remains", () => {
   assert(
-    src.includes("checkRateLimit(`whatsapp:${auth.userId}`)"),
-    "user-initiated sends must be rate-limited",
+    !src.includes("authorizeSendCaller(req)") &&
+      !src.includes("checkRateLimit("),
+    "tenant JWTs must not be rescued by an in-memory limiter",
   );
-  assert(src.includes("status: 429"), "rate-limited callers get a 429");
+});
+
+Deno.test("REGRESSION: consent lookup failure is 503, never a skipped opt-out", () => {
+  assert(
+    src.includes("if (!consent.ok)") &&
+      src.includes('error: "Unable to verify recipient consent"') &&
+      /if \(!consent\.ok\)[\s\S]{0,500}status: 503/.test(src),
+    "a database outage must remain retryable and must not inflate skipped opt-outs",
+  );
 });
 
 Deno.test("surfaces a `simulation` flag in the response so consumers can report sim mode", () => {
@@ -122,8 +136,9 @@ Deno.test("resolves the country code from the tenant, never a hardcoded Kenya de
 
 Deno.test("meters via the canonical increment_usage_counter RPC, not the nonexistent increment_usage", () => {
   // The nonexistent `increment_usage` RPC (with p_key/p_amount) silently
-  // no-op'd, so WhatsApp usage never metered. The fix uses the canonical
-  // atomic RPC with calendar-month period + p_increment: recipients.length.
+  // no-op'd, so WhatsApp usage never metered. The fix routes metering through
+  // usage-metering.ts, which uses the canonical atomic RPC with a
+  // calendar-month period. Behavioural coverage: usage-metering_test.ts.
   assert(
     !src.includes('rpc("increment_usage"') &&
       !src.includes("p_amount:") &&
@@ -131,20 +146,46 @@ Deno.test("meters via the canonical increment_usage_counter RPC, not the nonexis
     "the broken increment_usage(p_key/p_amount) call must be removed",
   );
   assert(
-    src.includes('rpc(\n      "increment_usage_counter"') ||
-      src.includes('rpc("increment_usage_counter"'),
-    "usage must be metered via increment_usage_counter",
-  );
-  assert(
-    src.includes('p_counter_key: "whatsapp_messages"') &&
-      src.includes("p_increment: recipients.length") &&
-      src.includes("p_period_start: periodStart.toISOString()"),
-    "the RPC must pass the counter key, per-send increment, and period bounds",
+    src.includes('from "./usage-metering.ts"') &&
+      src.includes("meterAcceptedWhatsAppSends("),
+    "usage must be metered through the accepted-sends meter",
   );
   assert(
     src.includes("const { error: usageError }") &&
       src.includes("if (usageError)"),
     "the usage RPC error must be handled, not discarded",
+  );
+});
+
+Deno.test("bills for messages Meta ACCEPTED, never for recipients attempted", () => {
+  // The meter used to increment by `recipients.length`, so a school was charged
+  // for every send Meta rejected, every network failure, and every recipient
+  // skipped before dispatch. The counter now advances only inside the
+  // acceptance branch.
+  assert(
+    !/p_increment:\s*recipients\.length/.test(src) &&
+      !/meterAcceptedWhatsAppSends\([\s\S]{0,80}recipients\.length/.test(src),
+    "the usage increment must not be the attempted-recipient count",
+  );
+
+  const acceptGate = src.indexOf("if (whatsAppSendAccepted(response, result))");
+  assert(
+    acceptGate >= 0,
+    "acceptance must be decided by the shared Meta-response predicate",
+  );
+
+  // The single `acceptedSends += 1` must sit inside the acceptance branch —
+  // i.e. after the gate and before the `} else {` that handles rejections.
+  const rejectionBranch = src.indexOf("// Mark as failed", acceptGate);
+  const increment = src.indexOf("acceptedSends += 1", acceptGate);
+  assert(
+    increment > acceptGate && rejectionBranch > increment,
+    "the billable counter must only advance on an accepted send",
+  );
+  assertEquals(
+    src.split("acceptedSends += 1").length - 1,
+    1,
+    "exactly one site may advance the billable counter",
   );
 });
 
@@ -165,8 +206,45 @@ Deno.test("R97-34: confirmed tracking writes gate provider dispatch and success"
   );
 
   assert(
-    src.includes("if (!deliveryLogWriteConfirmed(mappingWrite))") &&
+    src.includes("persistAcceptedWhatsAppMapping(supabase") &&
+      src.includes('mapping !== "mapped"') &&
       src.includes("delivery tracking failed"),
     "a missing or failed real-WAMID mapping must make the response unsuccessful",
+  );
+});
+
+Deno.test("accepted sends with unresolved WAMID mapping keep the replay open", () => {
+  const gate = src.indexOf("if (acceptedMappingInDoubt)");
+  const completion = src.indexOf("await completeDeliveryReplay(", gate);
+  assert(
+    gate >= 0 && completion > gate &&
+      src.slice(gate, completion).includes("in_doubt: true") &&
+      src.slice(gate, completion).includes("status: 503") &&
+      src.slice(gate, completion).includes("return new Response"),
+    "an accepted-but-unmapped WAMID must not complete its replay",
+  );
+});
+
+Deno.test("REGRESSION: accepted sends with failed metering remain durably in doubt", () => {
+  const usageGate = src.indexOf("if (usageError)");
+  const completion = src.indexOf("await completeDeliveryReplay(", usageGate);
+  assert(
+    usageGate >= 0 &&
+      src.slice(usageGate, completion).includes("acceptedSends > 0") &&
+      src.slice(usageGate, completion).includes("status: 503") &&
+      src.slice(usageGate, completion).includes("in_doubt: true") &&
+      src.slice(usageGate, completion).includes("return new Response"),
+    "a failed money-state write must fail before the replay marker is completed",
+  );
+});
+
+Deno.test("REGRESSION: WhatsApp responses do not echo recipient phone PII", () => {
+  assert(
+    !/errors\.push\(`[^`]*\$\{(?:recipient|r|formattedPhone)\}/.test(src),
+    "recipient phone variables must not be interpolated into returned errors",
+  );
+  assert(
+    !/errors\.push\(`[^`]*\$\{(?:apiErrorMessage|result\.error)/.test(src),
+    "raw provider errors must not be reflected to the caller",
   );
 });

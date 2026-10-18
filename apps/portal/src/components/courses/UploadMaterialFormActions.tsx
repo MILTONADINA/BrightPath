@@ -10,10 +10,10 @@ import {
 } from "@/components/ui/form";
 import { Box } from "@mui/material";
 import type { Control } from "react-hook-form";
+import type { UploadMaterialFormData } from "./UploadMaterialDialog";
 
 interface UploadMaterialFormActionsProps {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  control: Control<any>;
+  control: Control<UploadMaterialFormData>;
   selectedFile: File | null;
   onFileChange: (file: File | null) => void;
   isPending: boolean;

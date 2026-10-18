@@ -36,6 +36,10 @@ describe('AuthController', () => {
       ),
       profiles: {
         findUnique: jest.fn(),
+        findFirst: jest.fn(),
+      },
+      organizations: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }),
       },
       // session settings now persist via the real tenant_settings model upsert
       // (was raw SQL against non-existent key/value columns — always 500'd)
@@ -46,10 +50,21 @@ describe('AuthController', () => {
   };
 
   const mockReq = (
-    overrides?: Partial<{ sub: string; tenant_id: string }>,
-  ) => ({
-    user: { sub: 'user-1', tenant_id: 'tenant-1', ...overrides },
-  });
+    overrides?: Partial<{ sub: string; tenant_id: string; sessionId: string }>,
+  ) => {
+    const authenticatedAt = Math.floor(Date.now() / 1000);
+    return {
+      organizationScope: { tenantWide: true, organizationIds: [] },
+      user: {
+        sub: 'user-1',
+        tenant_id: 'tenant-1',
+        sessionId: 'session-auth-controller',
+        iat: authenticatedAt,
+        amr: [{ method: 'password', timestamp: authenticatedAt }],
+        ...overrides,
+      },
+    };
+  };
 
   beforeEach(async () => {
     mockPrisma = createMockPrisma() as any;
@@ -274,15 +289,15 @@ describe('AuthController', () => {
       expect(callerCallParams).toContain('tenant-1');
     });
 
-    it('should return allowed false on error', async () => {
-      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+    it('should propagate a permission-store failure', async () => {
+      const databaseFailure = new Error('DB error');
+      mockPrisma.$queryRaw.mockRejectedValue(databaseFailure);
 
-      const result = await controller.checkPermission(mockReq() as any, {
-        action: 'read.grades',
-      });
-
-      expect(result.allowed).toBe(false);
-      expect(result.roles).toEqual([]);
+      await expect(
+        controller.checkPermission(mockReq() as any, {
+          action: 'read.grades',
+        }),
+      ).rejects.toBe(databaseFailure);
     });
   });
 
@@ -291,21 +306,47 @@ describe('AuthController', () => {
   describe('getCurrentUserRoles', () => {
     it('should return roles for the current user', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
-        { role: 'admin' },
-        { role: 'teacher' },
+        {
+          role_rows: [
+            {
+              role: 'admin',
+              tenant_id: 'tenant-1',
+              organization_id: 'organization-a',
+              department: null,
+              title: null,
+            },
+            {
+              role: 'teacher',
+              tenant_id: 'tenant-1',
+              organization_id: 'organization-a',
+              department: 'science',
+              title: null,
+            },
+          ],
+          profile_rows: [
+            {
+              tenant_id: 'tenant-1',
+              organization_id: 'organization-a',
+              school_id: 'organization-a',
+            },
+          ],
+          family_rows: [],
+        },
       ]);
 
       const result = await controller.getCurrentUserRoles(mockReq() as any);
 
       expect(result.roles).toEqual(['admin', 'teacher']);
+      expect(result.authorityVersion).toMatch(/^v1:[0-9a-f]{64}$/);
     });
 
-    it('should return empty roles on error', async () => {
-      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+    it('should propagate a role-store failure', async () => {
+      const databaseFailure = new Error('DB error');
+      mockPrisma.$queryRaw.mockRejectedValue(databaseFailure);
 
-      const result = await controller.getCurrentUserRoles(mockReq() as any);
-
-      expect(result.roles).toEqual([]);
+      await expect(
+        controller.getCurrentUserRoles(mockReq() as any),
+      ).rejects.toBe(databaseFailure);
     });
   });
 
@@ -480,15 +521,13 @@ describe('AuthController', () => {
       expect(result).toBeNull();
     });
 
-    it('should return null on error', async () => {
-      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+    it('should propagate an identity-store error', async () => {
+      const databaseFailure = new Error('DB error');
+      mockPrisma.$queryRaw.mockRejectedValue(databaseFailure);
 
-      const result = await controller.getIdentityById(
-        mockReq() as any,
-        'user-1',
-      );
-
-      expect(result).toBeNull();
+      await expect(
+        controller.getIdentityById(mockReq() as any, 'user-1'),
+      ).rejects.toBe(databaseFailure);
     });
   });
 
@@ -531,15 +570,13 @@ describe('AuthController', () => {
       expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
     });
 
-    it('should return null on error', async () => {
-      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+    it('should propagate a username identity-store error', async () => {
+      const databaseFailure = new Error('DB error');
+      mockPrisma.$queryRaw.mockRejectedValue(databaseFailure);
 
-      const result = await controller.getIdentityByUsername(
-        mockReq() as any,
-        'alice',
-      );
-
-      expect(result).toBeNull();
+      await expect(
+        controller.getIdentityByUsername(mockReq() as any, 'alice'),
+      ).rejects.toBe(databaseFailure);
     });
   });
 
@@ -575,7 +612,7 @@ describe('AuthController', () => {
 
       expect(result.success).toBe(true);
       expect(result.message).toContain('Re-authentication');
-      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(2);
     });
 
     it('returns failure (no write) when the caller has no tenant', async () => {
@@ -774,93 +811,20 @@ describe('AuthController', () => {
   });
 
   describe('lookupEmailByUsername', () => {
-    it('returns the resolved email when the username exists', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([{ email: 'test@example.com' }]);
-
-      const result = await controller.lookupEmailByUsername({
-        username: 'alice',
-      });
-
-      expect(result.email).toBe('test@example.com');
-    });
-
-    it('returns email:null when the username does not exist', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([]);
-
-      const result = await controller.lookupEmailByUsername({
-        username: 'nonexistent',
-      });
-
-      expect(result.email).toBeNull();
-    });
-
-    it('returns email:null on DB error', async () => {
-      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
-
-      const result = await controller.lookupEmailByUsername({
-        username: 'alice',
-      });
-
-      expect(result.email).toBeNull();
-    });
-
-    it('joins the two uuid columns directly without a ::text cast', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([{ email: 'test@example.com' }]);
-      await controller.lookupEmailByUsername({ username: 'alice' });
-      const sql = (mockPrisma.$queryRaw.mock.calls[0][0] as string[]).join('');
-      expect(sql).toContain('ui.user_id = u.id');
-      expect(sql).not.toContain('u.id::text');
-    });
-
-    // R78 (HIGH): user_identity is per-tenant with UNIQUE(tenant_id,
-    // canonical_username), so one username can legitimately exist in several
-    // tenants. This endpoint is @Public (pre-login, no tenant context), so it
-    // must NEVER hand back "whichever row the planner emitted first".
-    it('R78: refuses to resolve (null) when the username exists in MULTIPLE tenants', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([
-        { email: 'jsmith@school-a.org' },
-        { email: 'jsmith@school-b.org' },
-      ]);
-
-      const result = await controller.lookupEmailByUsername({
-        username: 'jsmith',
-      });
-
-      // Fail closed — no cross-tenant PII, no wrong-account auth/password-reset.
-      expect(result.email).toBeNull();
-    });
-
-    it('R78: reads up to 2 rows and matches canonical_username (lowercased)', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([{ email: 'a@b.c' }]);
-      await controller.lookupEmailByUsername({ username: 'JSmith' });
-      const call = mockPrisma.$queryRaw.mock.calls[0];
-      const sql = (call[0] as string[]).join('');
-      expect(sql).toContain('canonical_username');
-      expect(sql).toContain('LIMIT 2'); // ambiguity must be detectable
-      expect(call.slice(1)).toContain('jsmith'); // bound lowercased
+    it('never exposes an account email from an anonymous username', async () => {
+      await expect(
+        controller.lookupEmailByUsername({ username: 'alice' }),
+      ).rejects.toMatchObject({ status: 410 });
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
     });
   });
 
   describe('resolveUsername', () => {
-    it('resolves a username to its email (GET alias)', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([{ email: 'bob@example.com' }]);
-      const result = await controller.resolveUsername('bob');
-      expect(result.email).toBe('bob@example.com');
-    });
-
-    it('returns email:null on DB error', async () => {
-      mockPrisma.$queryRaw.mockRejectedValue(new Error('boom'));
-      const result = await controller.resolveUsername('bob');
-      expect(result.email).toBeNull();
-    });
-
-    it('R78: the GET alias also refuses a multi-tenant ambiguous username', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([
-        { email: 'jsmith@school-a.org' },
-        { email: 'jsmith@school-b.org' },
-      ]);
-      const result = await controller.resolveUsername('jsmith');
-      expect(result.email).toBeNull();
+    it('keeps the GET alias non-disclosing too', async () => {
+      await expect(controller.resolveUsername('bob')).rejects.toMatchObject({
+        status: 410,
+      });
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
     });
   });
 
@@ -946,9 +910,7 @@ describe('AuthController', () => {
 
   describe('startImpersonation', () => {
     it('should throw ForbiddenException when target is from different tenant', async () => {
-      (mockPrisma as any).profiles.findUnique.mockResolvedValue({
-        tenant_id: 'other-tenant',
-      });
+      (mockPrisma as any).profiles.findFirst.mockResolvedValue(null);
 
       await expect(
         controller.startImpersonation(mockReq() as any, {
@@ -959,7 +921,7 @@ describe('AuthController', () => {
     });
 
     it('should throw ForbiddenException when target profile not found', async () => {
-      (mockPrisma as any).profiles.findUnique.mockResolvedValue(null);
+      (mockPrisma as any).profiles.findFirst.mockResolvedValue(null);
 
       await expect(
         controller.startImpersonation(mockReq() as any, {
@@ -970,8 +932,10 @@ describe('AuthController', () => {
     });
 
     it('should block role escalation (target has equal authority)', async () => {
-      (mockPrisma as any).profiles.findUnique.mockResolvedValue({
+      (mockPrisma as any).profiles.findFirst.mockResolvedValue({
         tenant_id: 'tenant-1',
+        organization_id: 'school-1',
+        school_id: 'school-1',
       });
       mockPrisma.$queryRaw
         .mockResolvedValueOnce([{ role: 'admin' }]) // impersonator roles
@@ -986,8 +950,10 @@ describe('AuthController', () => {
     });
 
     it('should block role escalation (target has higher authority)', async () => {
-      (mockPrisma as any).profiles.findUnique.mockResolvedValue({
+      (mockPrisma as any).profiles.findFirst.mockResolvedValue({
         tenant_id: 'tenant-1',
+        organization_id: 'school-1',
+        school_id: 'school-1',
       });
       mockPrisma.$queryRaw
         .mockResolvedValueOnce([{ role: 'admin' }]) // impersonator
@@ -1002,8 +968,10 @@ describe('AuthController', () => {
     });
 
     it('should succeed when impersonating lower-authority user', async () => {
-      (mockPrisma as any).profiles.findUnique.mockResolvedValue({
+      (mockPrisma as any).profiles.findFirst.mockResolvedValue({
         tenant_id: 'tenant-1',
+        organization_id: 'school-1',
+        school_id: 'school-1',
       });
       mockPrisma.$queryRaw
         .mockResolvedValueOnce([{ role: 'admin' }]) // impersonator
@@ -1022,7 +990,7 @@ describe('AuthController', () => {
     });
 
     it('throws 500 on unexpected failure (R79: no soft-error swallow)', async () => {
-      (mockPrisma as any).profiles.findUnique.mockRejectedValue(
+      (mockPrisma as any).profiles.findFirst.mockRejectedValue(
         new Error('DB error'),
       );
 
@@ -1212,7 +1180,7 @@ describe('AuthController', () => {
         userId: 'other-user',
       });
       expect(mockPrisma.$executeRaw).toHaveBeenCalled();
-      const values = mockPrisma.$executeRaw.mock.calls[0].slice(1);
+      const values = mockPrisma.$executeRaw.mock.calls[1].slice(1);
       expect(values).toContain('user-1');
       expect(values).not.toContain('other-user');
     });
@@ -1223,7 +1191,7 @@ describe('AuthController', () => {
         username: 'Alice',
         userId: '',
       });
-      const values = mockPrisma.$executeRaw.mock.calls[0].slice(1);
+      const values = mockPrisma.$executeRaw.mock.calls[1].slice(1);
       expect(values).toContain('user-1');
     });
 
@@ -1240,7 +1208,7 @@ describe('AuthController', () => {
     it('binds tenant_id when present', async () => {
       mockPrisma.$executeRaw.mockResolvedValue(1);
       await controller.setUsername(mockReq() as any, { username: 'Alice' });
-      const values = mockPrisma.$executeRaw.mock.calls[0].slice(1);
+      const values = mockPrisma.$executeRaw.mock.calls[1].slice(1);
       expect(values).toContain('tenant-1');
     });
   });
@@ -1375,20 +1343,15 @@ describe('AuthController', () => {
   // Branch coverage — startImpersonation tenant_id || ''
   // =========================================================================
   describe('branch coverage — startImpersonation tenant_id fallback', () => {
-    it('should use empty string when tenant_id is missing', async () => {
-      (mockPrisma as any).profiles.findUnique.mockResolvedValue({
-        tenant_id: '',
-      });
-      mockPrisma.$queryRaw
-        .mockResolvedValueOnce([{ role: 'admin' }])
-        .mockResolvedValueOnce([{ role: 'teacher' }])
-        .mockResolvedValueOnce([{ id: 'session-1' }]);
-
-      const result = await controller.startImpersonation(
-        mockReq({ tenant_id: undefined }) as any,
-        { targetUserId: 'target-1', reason: 'test' },
-      );
-      expect((result as any).session).toBeDefined();
+    it('fails closed when tenant_id is missing', async () => {
+      await expect(
+        controller.startImpersonation(
+          mockReq({ tenant_id: undefined }) as any,
+          { targetUserId: 'target-1', reason: 'test' },
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect((mockPrisma as any).profiles.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
     });
   });
 
@@ -1439,16 +1402,18 @@ describe('AuthController', () => {
   describe('branch coverage — error message fallback', () => {
     it('checkPermission with non-Error rejection', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('string error');
-      const result = await controller.checkPermission(mockReq() as any, {
-        action: 'read.grades',
-      });
-      expect(result.allowed).toBe(false);
+      await expect(
+        controller.checkPermission(mockReq() as any, {
+          action: 'read.grades',
+        }),
+      ).rejects.toBe('string error');
     });
 
     it('getCurrentUserRoles with non-Error rejection', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('string error');
-      const result = await controller.getCurrentUserRoles(mockReq() as any);
-      expect(result.roles).toEqual([]);
+      await expect(
+        controller.getCurrentUserRoles(mockReq() as any),
+      ).rejects.toBe('string error');
     });
 
     it('devAssignRole with non-Error rejection throws 500 (F-035)', async () => {
@@ -1463,11 +1428,9 @@ describe('AuthController', () => {
 
     it('getIdentityById with non-Error rejection', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('string error');
-      const result = await controller.getIdentityById(
-        mockReq() as any,
-        'user-1',
-      );
-      expect(result).toBeNull();
+      await expect(
+        controller.getIdentityById(mockReq() as any, 'user-1'),
+      ).rejects.toBe('string error');
     });
 
     it('setUsername with non-Error rejection throws 500 (F-035)', async () => {
@@ -1565,11 +1528,9 @@ describe('AuthController', () => {
   describe('auth controller — non-Error catch fallbacks', () => {
     it('getIdentityByUsername handles string error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('raw string');
-      const result = await controller.getIdentityByUsername(
-        mockReq() as any,
-        'testuser',
-      );
-      expect(result).toBeNull();
+      await expect(
+        controller.getIdentityByUsername(mockReq() as any, 'testuser'),
+      ).rejects.toBe('raw string');
     });
 
     it('checkUsernameExists handles string error', async () => {
@@ -1588,8 +1549,9 @@ describe('AuthController', () => {
 
     it('lookupEmailByUsername handles string error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('raw string');
-      const result = await controller.lookupEmailByUsername('testuser');
-      expect(result).toBeDefined();
+      await expect(
+        controller.lookupEmailByUsername('testuser'),
+      ).rejects.toMatchObject({ status: 410 });
     });
 
     it('updateSessionSettings handles string error in tenant check', async () => {
@@ -1658,13 +1620,17 @@ describe('AuthController', () => {
     });
 
     it('startImpersonation: string throw hits || fallback (L454 arm=1)', async () => {
-      // profiles.findUnique returns matching profile
+      // profiles.findFirst returns the tenant-scoped target profile.
       (mockPrisma as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+        findFirst: jest.fn().mockResolvedValue({
+          tenant_id: 'tenant-1',
+          organization_id: 'school-1',
+          school_id: 'school-1',
+        }),
       };
       // $queryRaw throws a string on any call after the first
       mockPrisma.$queryRaw
-        .mockResolvedValueOnce([{ role: 'admin' }]) // impersonatorRoles — but actually profiles check is via findUnique
+        .mockResolvedValueOnce([{ role: 'admin' }])
         .mockRejectedValue('raw string error'); // targetRoles or insert throws
 
       try {

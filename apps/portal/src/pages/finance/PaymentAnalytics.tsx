@@ -21,13 +21,22 @@ import {
 } from "@/components/ui/table";
 import { usePaymentAnalytics } from "@/hooks/usePaymentAnalytics";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
 
 import Box from "@mui/material/Box";
 
 export default function PaymentAnalytics() {
 
   const { data: metrics, isLoading, error } = usePaymentAnalytics();
-  const { formatCurrency } = useTenantConfig();
+  const { formatCurrency: formatTenantMoney } = useTenantConfig();
+
+  // Label what the backend actually summed. /finance/analytics/payments is
+  // narrowed to one currency server-side and returns which one; the tenant's
+  // configured symbol only agrees with it when no unit change ever happened.
+  const formatCurrency = (amount: unknown) =>
+    metrics?.currency
+      ? formatMoneyByCode(amount, metrics.currency)
+      : formatTenantMoney(amount);
 
   if (isLoading) {
     return (
@@ -63,7 +72,7 @@ export default function PaymentAnalytics() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {formatCurrency(metrics?.total_collected || 0)}
+              {formatCurrency(metrics?.total_collected ?? "0.00")}
             </Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Collected to date</Box>
           </CardContent>
@@ -76,7 +85,7 @@ export default function PaymentAnalytics() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {formatCurrency(metrics?.total_pending || 0)}
+              {formatCurrency(metrics?.total_pending ?? "0.00")}
             </Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Awaiting payment</Box>
           </CardContent>
@@ -89,7 +98,7 @@ export default function PaymentAnalytics() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
-              {formatCurrency(metrics?.total_overdue || 0)}
+              {formatCurrency(metrics?.total_overdue ?? "0.00")}
             </Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Past due invoices</Box>
           </CardContent>

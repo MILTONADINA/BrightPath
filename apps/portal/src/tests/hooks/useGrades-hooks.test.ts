@@ -121,26 +121,18 @@ describe('useGrades hooks (actual hook tests)', () => {
   });
 
   describe('useStudentGPARecords', () => {
-    it('fetches GPA records for user', async () => {
+    it('fetches GPA records for the authenticated user without a caller identity', async () => {
       const gpaData = [{ term: 'Fall 2025', gpa: 3.8 }];
       mockedFetchGPA.mockResolvedValueOnce(gpaData);
 
       const { result } = renderHook(
-        () => useStudentGPARecords('user1'),
+        () => useStudentGPARecords(),
         { wrapper: createWrapper() }
       );
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(result.current.data).toEqual(gpaData);
-      expect(mockedFetchGPA).toHaveBeenCalledWith('user1');
-    });
-
-    it('is disabled when userId is undefined', () => {
-      const { result } = renderHook(
-        () => useStudentGPARecords(undefined),
-        { wrapper: createWrapper() }
-      );
-      expect(result.current.fetchStatus).toBe('idle');
+      expect(mockedFetchGPA).toHaveBeenCalledWith();
     });
   });
 

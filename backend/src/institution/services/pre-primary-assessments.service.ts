@@ -86,10 +86,6 @@ export class PrePrimaryAssessmentsService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const totalAssessments = await this.prisma.activity_assessments.count({
-      where: { tenant_id: profile.tenant_id },
-    });
-
     // assessment_date is @db.Date (calendar date at UTC midnight). Build the
     // 30-day lower bound from the tenant-local start-of-day at DATE granularity
     // — a mid-day `new Date(...setDate(-30))` instant drops the boundary day for
@@ -101,20 +97,36 @@ export class PrePrimaryAssessmentsService {
     const thirtyDaysAgo = new Date(startOfToday);
     thirtyDaysAgo.setUTCDate(thirtyDaysAgo.getUTCDate() - 30);
 
-    const recentActivity = await this.prisma.activity_assessments.count({
-      where: {
-        tenant_id: profile.tenant_id,
-        assessment_date: {
-          gte: thirtyDaysAgo,
-        },
-      },
-    });
+    const [totalAssessments, recentActivity, todayActivities, highEngagement] =
+      await Promise.all([
+        this.prisma.activity_assessments.count({
+          where: { tenant_id: profile.tenant_id },
+        }),
+        this.prisma.activity_assessments.count({
+          where: {
+            tenant_id: profile.tenant_id,
+            assessment_date: { gte: thirtyDaysAgo },
+          },
+        }),
+        this.prisma.activity_assessments.count({
+          where: {
+            tenant_id: profile.tenant_id,
+            assessment_date: startOfToday,
+          },
+        }),
+        this.prisma.activity_assessments.count({
+          where: {
+            tenant_id: profile.tenant_id,
+            engagement_level: 'high',
+          },
+        }),
+      ]);
 
     return {
       totalAssessments,
-      averageEngagement: 'High',
-      mostassessedActivity: 'Play',
       recentActivity,
+      todayActivities,
+      highEngagement,
     };
   }
 

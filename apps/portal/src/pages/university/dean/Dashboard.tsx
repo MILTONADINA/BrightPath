@@ -4,7 +4,6 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AddIcon from "@mui/icons-material/Add";
 import BarChartIcon from "@mui/icons-material/BarChart";
 
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
@@ -16,6 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CoursesTable } from "@/components/courses/CoursesTable";
 import { DepartmentList } from "@/components/university/DepartmentList";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -31,16 +31,23 @@ export default function DeanDashboard() {
   const [courseSearch] = useState("");
 
   // Use hooks instead of inline queries
-  const { data: facultyStats, isLoading, } = useDeanStats(tenantId);
-  const { data: departments, } = useDeanDepartments(tenantId);
-  const { data: courseSections, } = useDeanCourseSections(tenantId);
-  
-  // Placeholder for pending approvals (would be a separate hook in full implementation)
-  const pendingApprovals: unknown[] = [];
+  const { data: facultyStats, isLoading, error: statsError, refetch: refetchStats } = useDeanStats(tenantId);
+  const { data: departments, error: departmentsError, refetch: refetchDepartments } = useDeanDepartments(tenantId);
+  const { data: courseSectionPage, error: sectionsError, refetch: refetchSections } = useDeanCourseSections(tenantId);
+  const courseSections = courseSectionPage?.items;
 
+  const readError = statsError || departmentsError || sectionsError;
+  // INV-TRUTH-001: failed dean reads are not zero faculty KPIs, empty
+  // departments, or a genuinely empty current-semester course list.
+  if (readError) return <ErrorState error={readError} title="Failed to load dean dashboard"
+    retry={() => void Promise.all([refetchStats(), refetchDepartments(), refetchSections()])} />;
+  
   const statCards = [
     { label: "Departments", value: facultyStats?.departments || 0, icon: MenuBookIcon, color: "#2563eb" },
-    { label: "Programs", value: 0, icon: DescriptionIcon, color: "#16a34a" },
+    // Was a literal `0`: the card claimed a measurement no query produced, next to
+    // four figures that ARE measured. /university/dean/stats now counts
+    // academic_programs under the same resolved leader scope — see deanStats().
+    { label: "Programs", value: facultyStats?.programs ?? 0, icon: DescriptionIcon, color: "#16a34a" },
     { label: "Active Courses", value: facultyStats?.courses || 0, icon: SchoolIcon, color: "#9333ea" },
     { label: "Students", value: facultyStats?.students || 0, icon: PeopleIcon, color: "#ea580c" },
     { label: "Academic Staff", value: facultyStats?.lecturers || 0, icon: PeopleIcon, color: "#0891b2" },
@@ -53,7 +60,14 @@ export default function DeanDashboard() {
         <div>
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Dean Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
-            Faculty of Science &amp; Technology overview
+            {/* Was the hard-coded literal "Faculty of Science & Technology overview".
+                The five figures below are scoped to whatever faculty/departments the
+                signed-in leader actually owns, so a fixed name mislabelled every dean
+                but one — and a mislabelled figure is a wrong figure. `scopeLabel` is
+                null only for tenant-wide readers (admin / VC / registrar). */}
+            {facultyStats?.scopeLabel
+              ? `${facultyStats.scopeLabel} overview`
+              : "Institution-wide faculty overview"}
           </Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -91,7 +105,7 @@ export default function DeanDashboard() {
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="departments">Departments</TabsTrigger>
           <TabsTrigger value="courses">Courses</TabsTrigger>
-          <TabsTrigger value="approvals">Approvals</TabsTrigger>
+          <TabsTrigger value="approvals" disabled>Approvals unavailable</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -110,7 +124,7 @@ export default function DeanDashboard() {
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {departments.map((dept) => (
                       <Box
-                        key={dept.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
+                        key={dept.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                           <Avatar sx={{ height: 40, width: 40 }}>
                             <AvatarFallback>{dept.code.slice(0, 2)}</AvatarFallback>
@@ -120,7 +134,7 @@ export default function DeanDashboard() {
                             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{dept.code}</Box>
                           </div>
                         </Box>
-                        <Badge variant="outline">View</Badge>
+                        <Button variant="outline" size="sm" onClick={() => setActiveTab("departments")}>View directory</Button>
                       </Box>
                     ))}
                   </Box>
@@ -144,17 +158,13 @@ export default function DeanDashboard() {
                 <CardDescription>Items requiring your attention</CardDescription>
               </CardHeader>
               <CardContent>
-                {pendingApprovals && pendingApprovals.length > 0 ? (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                    {/* Approval items would be rendered here */}
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <AccessTimeIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
+                  <p>Approval queue unavailable</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                    No authoritative dean approval source is connected yet, so this dashboard cannot report whether work is pending.
                   </Box>
-                ) : (
-                  <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                    <CheckCircleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5, color: 'success.main' }} />
-                    <p>All caught up!</p>
-                    <Box component="p" sx={{ fontSize: '0.875rem' }}>No pending approvals</Box>
-                  </Box>
-                )}
+                </Box>
               </CardContent>
             </Card>
           </Box>
@@ -166,7 +176,11 @@ export default function DeanDashboard() {
                 <SchoolIcon sx={{ height: 20, width: 20 }} />
                 Current Semester Courses
               </CardTitle>
-              <CardDescription>Active course sections and enrollment status</CardDescription>
+              <CardDescription>
+                {courseSectionPage?.period
+                  ? `${courseSectionPage.period.academicYearName} · ${courseSectionPage.period.semesterName} · ${courseSectionPage.total} active section${courseSectionPage.total === 1 ? '' : 's'}`
+                  : 'No current academic period is configured'}
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {courseSections && courseSections.length > 0 ? (
@@ -209,10 +223,16 @@ export default function DeanDashboard() {
                     </tbody>
                   </table>
                 </Box>
-              ) : (
+              ) : courseSectionPage?.period ? (
                 <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                   <SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No course sections for current semester</p>
+                </Box>
+              ) : (
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
+                  <p>Current semester unavailable</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem' }}>Configure a current academic year and semester before using this view.</Box>
                 </Box>
               )}
             </CardContent>
@@ -251,9 +271,9 @@ export default function DeanDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
-                <CheckCircleIcon sx={{ height: 48, width: 48, opacity: 0.5, color: 'success.main' }} />
-                <p>No items awaiting your approval.</p>
-                <Box component="p" sx={{ fontSize: '0.875rem' }}>Grade releases and department requests will appear here when submitted.</Box>
+                <AccessTimeIcon sx={{ height: 48, width: 48, opacity: 0.5 }} />
+                <p>Approval queue unavailable.</p>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>No authoritative approval source is connected for this role.</Box>
               </Box>
             </CardContent>
           </Card>

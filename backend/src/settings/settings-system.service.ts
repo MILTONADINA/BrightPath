@@ -1,7 +1,16 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { mergeTenantSettings } from '../organization/tenant-settings-merge.helper';
+import {
+  isSupportedCurrencyCode,
+  normalizeCurrencyCode,
+} from '../common/iso-currency';
+import { withFeeCatalogLock } from '../finance/fee-catalog-lock.helper';
 
 /**
  * Write-side service for tenant-scoped system settings and the caller's own
@@ -11,6 +20,29 @@ import { mergeTenantSettings } from '../organization/tenant-settings-merge.helpe
 @Injectable()
 export class SettingsSystemService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Read one system_settings row for the tenant.
+   *
+   * The write side existed alone, so the Backup card's frequency select was a
+   * write-only sink: it always reopened on the hardcoded "weekly" whatever the
+   * tenant had actually saved, and an admin who had chosen Daily was shown
+   * Weekly on every visit.
+   */
+  async getSystemSetting(
+    tenantId: string,
+    key: string,
+    category = 'general',
+  ): Promise<{ value: unknown } | null> {
+    if (!tenantId) return null;
+    const row = await this.prisma.system_settings.findUnique({
+      where: {
+        tenant_id_category_key: { tenant_id: tenantId, category, key },
+      },
+      select: { value: true },
+    });
+    return row ? { value: row.value } : null;
+  }
 
   /** Upsert a single system_settings row for the tenant. */
   upsertSystemSetting(
@@ -52,22 +84,39 @@ export class SettingsSystemService {
     // read-modify-write to lose. The settings patch is then merged ATOMICALLY
     // (jsonb ||, right operand wins per top-level key), so a concurrent sub-key
     // save (taxConfig/calendar/...) is never clobbered. Scalars are direct.
-    const tenant = await this.prisma.tenants.findUnique({
-      where: { id: tenantId },
-      select: { id: true },
-    });
-    if (!tenant) throw new NotFoundException('Tenant not found');
-
-    if (data.settings !== undefined) {
-      await mergeTenantSettings(this.prisma, tenantId, data.settings);
+    const requestedCurrency =
+      data.currency === undefined
+        ? undefined
+        : normalizeCurrencyCode(data.currency);
+    if (requestedCurrency && !isSupportedCurrencyCode(requestedCurrency)) {
+      throw new BadRequestException(
+        'currency must be a supported ISO 4217 code',
+      );
     }
-
-    const update: Prisma.tenantsUpdateInput = { updated_at: new Date() };
-    if (data.timezone !== undefined) update.timezone = data.timezone;
-    if (data.currency !== undefined) update.currency = data.currency;
-    return this.prisma.tenants.update({
-      where: { id: tenantId },
-      data: update,
+    return withFeeCatalogLock(this.prisma, tenantId, async (tx) => {
+      const tenant = await tx.tenants.findUnique({
+        where: { id: tenantId },
+        select: { id: true, currency: true },
+      });
+      if (!tenant) throw new NotFoundException('Tenant not found');
+      const currentCurrency = normalizeCurrencyCode(tenant.currency ?? '');
+      if (requestedCurrency && requestedCurrency !== currentCurrency) {
+        const templates = await tx.fee_structures.count({
+          where: { tenant_id: tenantId, deleted_at: null },
+        });
+        if (templates > 0) {
+          throw new BadRequestException(
+            'Currency cannot change while fee templates exist; archive and re-enter every template under the new denomination',
+          );
+        }
+      }
+      if (data.settings !== undefined) {
+        await mergeTenantSettings(tx, tenantId, data.settings);
+      }
+      const update: Prisma.tenantsUpdateInput = { updated_at: new Date() };
+      if (data.timezone !== undefined) update.timezone = data.timezone;
+      if (requestedCurrency !== undefined) update.currency = requestedCurrency;
+      return tx.tenants.update({ where: { id: tenantId }, data: update });
     });
   }
 }

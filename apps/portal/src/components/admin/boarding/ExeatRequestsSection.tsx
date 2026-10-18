@@ -166,21 +166,25 @@ export function ExeatRequestsSection({
           </AlertDialogHeader>
           <Box sx={{ py: 2 }}>
             <Label htmlFor="rejection-reason">Reason for Rejection *</Label>
-            <Textarea
-              id="rejection-reason"
-              placeholder="Enter the reason for rejection..."
-              value={rejectionReason}
-              onChange={(e) => setRejectionReason(e.target.value)}
-              rows={3}
-              sx={{ mt: 1 }}
-            />
+            {/* Textarea maps onto a MUI OutlinedInput with its own fixed `sx`;
+                it takes native textarea attributes only, so the spacing lives
+                on a real Box around it. */}
+            <Box sx={{ mt: 1 }}>
+              <Textarea
+                id="rejection-reason"
+                placeholder="Enter the reason for rejection..."
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                rows={3}
+              />
+            </Box>
           </Box>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={onConfirmReject}
               disabled={!rejectionReason.trim() || rejectPending}
-              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
+              color="error"
             >
               {rejectPending ? 'Rejecting...' : 'Reject Request'}
             </AlertDialogAction>

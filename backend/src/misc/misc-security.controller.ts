@@ -30,12 +30,7 @@ import {
   ErrorLogsQueryDto,
 } from './dto/misc-security.dto';
 
-const SEC_ROLES = [
-  UserRole.ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.OWNER,
-  UserRole.PLATFORM_ADMIN,
-] as const;
+const SEC_ROLES = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER] as const;
 
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')

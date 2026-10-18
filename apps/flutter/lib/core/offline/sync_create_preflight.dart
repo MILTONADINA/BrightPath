@@ -3,6 +3,15 @@ import 'package:dio/dio.dart';
 import '../api/api_client.dart';
 import 'sync_operation.dart';
 
+class CreateReplayConflict implements Exception {
+  final String message;
+
+  const CreateReplayConflict(this.message);
+
+  @override
+  String toString() => message;
+}
+
 /// Detects a stable-ID attendance create that already committed before its
 /// response was lost. Replaying that stale roster could overwrite a newer edit.
 Future<bool> createReplayAlreadyCommitted(
@@ -18,20 +27,74 @@ Future<bool> createReplayAlreadyCommitted(
   try {
     final response =
         await api.get<Object?>('/attendance/records/${operation.entityId}');
-    return _responseMatchesOperation(response.data, operation);
+    if (_unwrapRecord(response.data) == null) return false;
+    if (_responseMatchesOperation(response.data, operation)) return true;
+
+    // A create-shaped payload has no server base version. If its deterministic
+    // class/day id now resolves to different marks, another device may have
+    // created the record after this device cached "known absent". Sending the
+    // payload would make the backend's opt-in conflict check a last-write-win
+    // overwrite. Preserve it as a conflict instead. A genuine edit carries a
+    // base version and may continue to the backend's timestamp comparison.
+    if (!operation.data.containsKey('_base_updated_at') &&
+        operation.conflictStrategy != ConflictStrategy.clientWins) {
+      throw const CreateReplayConflict(
+        'Attendance for this class and date was created after the queued save.',
+      );
+    }
+    return false;
   } on DioException catch (error) {
-    if (error.response?.statusCode == 404) return false;
+    if (error.response?.statusCode == 404) {
+      return _checkAttendanceNaturalKey(api, operation);
+    }
     rethrow;
   }
 }
 
-bool _responseMatchesOperation(Object? body, SyncOperation operation) {
+Future<bool> _checkAttendanceNaturalKey(
+  ApiClient api,
+  SyncOperation operation,
+) async {
+  final classId = operation.data['class_id'];
+  final date = _datePart(operation.data['date']);
+  if (classId is! String || classId.isEmpty || date == null) return false;
+  final response = await api.get<Object?>(
+    '/attendance/records',
+    queryParameters: {'class_id': classId, 'date': date, 'limit': 1},
+  );
+  final record = _unwrapNaturalRecord(response.data);
+  if (record == null) return false;
+  if (_responseMatchesOperation(record, operation, requireId: false)) {
+    return true;
+  }
+  // Keep Mine is an explicit overwrite decision. Re-conflicting here after
+  // stripping the stale base would trap the user's attendance in a loop.
+  if (operation.conflictStrategy == ConflictStrategy.clientWins) return false;
+  // Mirrors the by-id branch above: only a create-shaped payload — one with no
+  // server base version — is parked here, because nothing on the device can
+  // tell whether replaying it would clobber a roster created meanwhile. An
+  // edit DOES carry `_base_updated_at`, and it was read from this very row
+  // (fetchAttendanceSnapshot uses the same class/date lookup), so the backend's
+  // timestamp comparison — not this preflight — is the authority on staleness.
+  // Parking it locally strands a correction the server would have accepted, and
+  // 'Use server version' then destroys it.
+  if (operation.data.containsKey('_base_updated_at')) return false;
+  throw const CreateReplayConflict(
+    'Attendance for this class and date changed after the queued save.',
+  );
+}
+
+bool _responseMatchesOperation(
+  Object? body,
+  SyncOperation operation, {
+  bool requireId = true,
+}) {
   final record = _unwrapRecord(body);
   if (record == null) return false;
   final queued = operation.data;
   final serverDate = _datePart(record['date']);
   final queuedDate = _datePart(queued['date']);
-  if (!_sameRequiredString(record['id'], queued['id']) ||
+  if ((requireId && !_sameRequiredString(record['id'], queued['id'])) ||
       !_sameRequiredString(record['class_id'], queued['class_id']) ||
       serverDate == null ||
       serverDate != queuedDate) {
@@ -39,7 +102,10 @@ bool _responseMatchesOperation(Object? body, SyncOperation operation) {
   }
   for (final field in const ['status', 'notes']) {
     if (queued.containsKey(field) &&
-        !_sameValue(record[field], queued[field])) {
+        !_sameValue(
+          _canonicalField(field, record[field]),
+          _canonicalField(field, queued[field]),
+        )) {
       return false;
     }
   }
@@ -51,6 +117,19 @@ bool _responseMatchesOperation(Object? body, SyncOperation operation) {
     }
   }
   return true;
+}
+
+Map<dynamic, dynamic>? _unwrapNaturalRecord(Object? body) {
+  Object? current = body;
+  for (var depth = 0; depth < 3; depth++) {
+    if (current is List) {
+      if (current.isEmpty) return null;
+      return current.first is Map ? current.first as Map : null;
+    }
+    if (current is! Map || !current.containsKey('data')) return null;
+    current = current['data'];
+  }
+  return null;
 }
 
 Map<dynamic, dynamic>? _unwrapRecord(Object? body) {
@@ -82,6 +161,21 @@ Map<String, String>? _entryStatuses(List<dynamic> entries) {
   }
   return statuses;
 }
+
+/// Parent-record lifecycle values that both mean "the roster for this class-day
+/// has been finalised", written by two different server paths: the ONLINE bulk
+/// mark stamps 'completed' (attendance-mark-transaction.helper.ts) while an
+/// offline submission can only ever say 'submitted' — SyncPushAttendanceDto
+/// accepts nothing outside draft/submitted/approved. Compared as raw strings
+/// the two vocabularies are permanently unequal, so every replay that resolves
+/// to an online-created row would look "changed" and be parked as a conflict.
+const _finalizedAttendanceStatuses = {'submitted', 'completed'};
+
+Object? _canonicalField(String field, Object? value) => field == 'status' &&
+        value is String &&
+        _finalizedAttendanceStatuses.contains(value)
+    ? 'finalized'
+    : value;
 
 bool _sameValue(Object? left, Object? right) => left == right;
 

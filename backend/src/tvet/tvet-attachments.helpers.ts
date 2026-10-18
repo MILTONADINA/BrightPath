@@ -9,6 +9,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import { ROLE_HIERARCHY } from '../auth/app-roles';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  attachmentOrganizationWhere,
+  programOrganizationWhere,
+} from './tvet-organization-scope.helper';
 
 /**
  * R8-21 (sibling): assert the parent industry attachment belongs to the
@@ -23,9 +28,16 @@ export async function assertAttachmentInTenant(
   prisma: PrismaService,
   tenantId: string,
   attachmentId: string,
+  organizationScope?: ActorOrganizationScope,
 ): Promise<void> {
   const found = await prisma.industry_attachments.findFirst({
-    where: { id: attachmentId, tenant_id: tenantId },
+    where: {
+      id: attachmentId,
+      tenant_id: tenantId,
+      ...(organizationScope
+        ? attachmentOrganizationWhere(organizationScope)
+        : {}),
+    },
     select: { id: true },
   });
   if (!found) throw new NotFoundException('Attachment not found');
@@ -50,6 +62,7 @@ export interface AttachmentOwnershipContext {
   userId: string;
   userRoles: string[];
   tenantId: string;
+  organizationScope?: ActorOrganizationScope;
 }
 
 /**
@@ -60,11 +73,28 @@ export interface AttachmentOwnershipContext {
 export function ownerContext(req: {
   user?: { sub?: string; tenant_id?: string };
   userRoles?: string[];
+  authorizedRoleRows?: Array<{ role: string; organization_id?: string | null }>;
 }): AttachmentOwnershipContext {
   return {
     userId: req.user?.sub ?? '',
     userRoles: req.userRoles ?? [],
     tenantId: req.user?.tenant_id ?? '',
+    ...(req.authorizedRoleRows
+      ? {
+          organizationScope: {
+            tenantWide: req.authorizedRoleRows.some(
+              (row) => row.organization_id == null,
+            ),
+            organizationIds: [
+              ...new Set(
+                req.authorizedRoleRows.flatMap((row) =>
+                  row.organization_id ? [row.organization_id] : [],
+                ),
+              ),
+            ],
+          },
+        }
+      : {}),
   };
 }
 
@@ -86,7 +116,13 @@ export async function assertAttachmentOwnedBySelf(
 ): Promise<void> {
   if (!isStudentOnlyCaller(ctx.userRoles)) return; // staff: full access
   const attachment = await prisma.industry_attachments.findFirst({
-    where: { id: attachmentId, tenant_id: ctx.tenantId },
+    where: {
+      id: attachmentId,
+      tenant_id: ctx.tenantId,
+      ...(ctx.organizationScope
+        ? attachmentOrganizationWhere(ctx.organizationScope)
+        : {}),
+    },
     select: { student_id: true },
   });
   // The tenant check (assertAttachmentInTenant) runs alongside this and owns the
@@ -148,21 +184,30 @@ export async function transitionAttachmentStatus(
   fromStatus: string,
   data: Prisma.industry_attachmentsUncheckedUpdateManyInput,
   conflictMessage: string,
+  organizationScope?: ActorOrganizationScope,
 ): Promise<unknown> {
+  const organizationWhere = organizationScope
+    ? attachmentOrganizationWhere(organizationScope)
+    : {};
   const claim = await prisma.industry_attachments.updateMany({
-    where: { id, tenant_id: tenantId, status: fromStatus },
+    where: {
+      id,
+      tenant_id: tenantId,
+      status: fromStatus,
+      ...organizationWhere,
+    },
     data,
   });
   if (claim.count === 0) {
     const exists = await prisma.industry_attachments.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, ...organizationWhere },
       select: { id: true },
     });
     if (!exists) throw new NotFoundException('Attachment not found');
     throw new ConflictException(conflictMessage);
   }
   return prisma.industry_attachments.findFirst({
-    where: { id, tenant_id: tenantId },
+    where: { id, tenant_id: tenantId, ...organizationWhere },
     include: {
       // PII clamp: TEACHER reaches the grade transition (POST
       // /tvet/attachments/:id/grade); the portal renders only first/last name.
@@ -240,19 +285,44 @@ export interface AttachmentCreateInput {
 export async function resolveAttachmentCreateData(
   prisma: PrismaService,
   input: AttachmentCreateInput,
+  organizationScope?: ActorOrganizationScope,
 ): Promise<Prisma.industry_attachmentsUncheckedCreateInput> {
-  await assertStudentInTenant(prisma, input.tenant_id, input.student_id);
+  if (organizationScope) {
+    const student = await prisma.students.findFirst({
+      where: {
+        id: input.student_id,
+        tenant_id: input.tenant_id,
+        deleted_at: null,
+        ...(organizationScope.tenantWide
+          ? {}
+          : { organization_id: { in: organizationScope.organizationIds } }),
+      },
+      select: { id: true, organization_id: true },
+    });
+    if (!student) throw new NotFoundException('Student not found');
+  } else {
+    await assertStudentInTenant(prisma, input.tenant_id, input.student_id);
+  }
   const enrollment = input.enrollment_id
     ? await prisma.student_program_enrollments.findFirst({
         where: {
           id: input.enrollment_id,
           tenant_id: input.tenant_id,
           student_id: input.student_id,
+          ...(organizationScope
+            ? { programs: programOrganizationWhere(organizationScope) }
+            : {}),
         },
         select: { id: true },
       })
     : await prisma.student_program_enrollments.findFirst({
-        where: { student_id: input.student_id, tenant_id: input.tenant_id },
+        where: {
+          student_id: input.student_id,
+          tenant_id: input.tenant_id,
+          ...(organizationScope
+            ? { programs: programOrganizationWhere(organizationScope) }
+            : {}),
+        },
         orderBy: { created_at: 'desc' },
         select: { id: true },
       });

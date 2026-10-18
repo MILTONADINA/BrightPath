@@ -101,17 +101,17 @@ describe('currency utilities', () => {
   describe('parseAmount', () => {
     it('parses a plain numeric string', async () => {
       const { parseAmount } = await import('@/lib/payments/currency');
-      expect(parseAmount('1000', 'KES')).toBe(1000);
+      expect(parseAmount('1000', 'KES')).toBe('1000.00');
     });
 
     it('strips currency symbols before parsing', async () => {
       const { parseAmount } = await import('@/lib/payments/currency');
-      expect(parseAmount('KSh 2500.50', 'KES')).toBe(2500.50);
+      expect(parseAmount('KSh 2500.50', 'KES')).toBe('2500.50');
     });
 
     it('strips comma separators', async () => {
       const { parseAmount } = await import('@/lib/payments/currency');
-      expect(parseAmount('1,250.75', 'USD')).toBe(1250.75);
+      expect(parseAmount('1,250.75', 'USD')).toBe('1250.75');
     });
 
     it('throws for non-numeric input', async () => {
@@ -119,10 +119,11 @@ describe('currency utilities', () => {
       expect(() => parseAmount('abc', 'NGN')).toThrow('Invalid amount format');
     });
 
-    it('rounds to 0 decimals for UGX', async () => {
+    it('rejects fractional major units for zero-decimal UGX', async () => {
       const { parseAmount } = await import('@/lib/payments/currency');
-      const result = parseAmount('75000.9', 'UGX');
-      expect(Number.isInteger(result)).toBe(true);
+      expect(() => parseAmount('75000.9', 'UGX')).toThrow(
+        'UGX does not accept fractional major units',
+      );
     });
   });
 
@@ -188,27 +189,43 @@ describe('currency utilities', () => {
     it('returns 1 for same currency', async () => {
       const { getExchangeRate } = await import('@/lib/payments/currency');
       const rate = await getExchangeRate('USD', 'USD');
-      expect(rate).toBe(1);
+      expect(rate).toEqual({ numerator: '1', denominator: '1' });
+    });
+
+    it('keeps a six-place API rate as an exact string', async () => {
+      mockGet.mockResolvedValueOnce({ data: { rate: '0.083600' } });
+      const { getExchangeRate } = await import('@/lib/payments/currency');
+      await expect(getExchangeRate('NGN', 'KES')).resolves.toEqual({
+        numerator: '0.083600',
+        denominator: '1',
+      });
+    });
+
+    it('rejects a numeric API rate instead of coercing it through IEEE', async () => {
+      mockGet.mockResolvedValueOnce({ data: { rate: 0.0836 } });
+      const { getExchangeRate } = await import('@/lib/payments/currency');
+      await expect(getExchangeRate('NGN', 'KES')).rejects.toThrow(
+        'currency rate is not an exact positive decimal rate',
+      );
     });
 
     it('returns approximate fallback rate for USD to KES', async () => {
       const { getExchangeRate } = await import('@/lib/payments/currency');
       const rate = await getExchangeRate('USD', 'KES');
-      expect(rate).toBeGreaterThan(0);
-      expect(rate).toBe(129.5); // from approximate table
+      expect(rate).toEqual({ numerator: '129.5', denominator: '1' });
     });
 
     it('returns inverse rate for KES to USD', async () => {
       const { getExchangeRate } = await import('@/lib/payments/currency');
       const rate = await getExchangeRate('KES', 'USD');
-      expect(rate).toBeCloseTo(1 / 129.5, 5);
+      expect(rate).toEqual({ numerator: '1', denominator: '129.5' });
     });
 
     it('calculates cross rate via USD when direct rate missing', async () => {
       const { getExchangeRate } = await import('@/lib/payments/currency');
       // KES -> NGN = USD/NGN / USD/KES
       const rate = await getExchangeRate('KES', 'NGN');
-      expect(rate).toBeGreaterThan(0);
+      expect(rate).toEqual({ numerator: '825', denominator: '129.5' });
     });
 
     it('falls back to 1:1 when no rate found', async () => {
@@ -216,7 +233,7 @@ describe('currency utilities', () => {
       const { getExchangeRate } = await import('@/lib/payments/currency');
       const rate = await getExchangeRate('ETB', 'XOF');
       // Both exist in approximateRates.USD so cross-rate is calculated
-      expect(rate).toBeGreaterThan(0);
+      expect(rate).toEqual({ numerator: '605', denominator: '55' });
     });
   });
 
@@ -224,13 +241,13 @@ describe('currency utilities', () => {
     it('converts USD to KES at the approximate rate', async () => {
       const { convertCurrency } = await import('@/lib/payments/currency');
       const result = await convertCurrency(100, 'USD', 'KES');
-      expect(result).toBeCloseTo(100 * 129.5, 0);
+      expect(result).toBe('12950.00');
     });
 
     it('returns same amount when converting to same currency', async () => {
       const { convertCurrency } = await import('@/lib/payments/currency');
       const result = await convertCurrency(500, 'NGN', 'NGN');
-      expect(result).toBe(500);
+      expect(result).toBe('500.00');
     });
   });
 });

@@ -17,7 +17,7 @@ const RECEIPT_SCHEMA = 1;
 const PROFILE_ID = 'backend-clean-no-app-env-v1';
 const COVERAGE_FLOORS = Object.freeze({
   statements: 99,
-  branches: 80,
+  branches: 81,
   functions: 99,
   lines: 99,
 });
@@ -41,11 +41,10 @@ export function resolveRepoRoot(cwd = process.cwd()) {
   ).trim();
 }
 
-export function captureRepositoryState(repoRoot) {
-  const head = String(
-    runGit(repoRoot, ['rev-parse', '--verify', 'HEAD'], { encoding: 'utf8' }),
-  ).trim();
-  const untrackedBackendPaths = runGit(repoRoot, [
+class RepositoryStateChangedDuringCapture extends Error {}
+
+function listUntrackedBackendPaths(repoRoot) {
+  return runGit(repoRoot, [
     'ls-files',
     '--others',
     '--exclude-standard',
@@ -57,20 +56,46 @@ export function captureRepositoryState(repoRoot) {
     .split('\0')
     .filter(Boolean)
     .sort();
+}
+
+function captureRepositoryStateOnce(repoRoot, hooks, attempt) {
+  const head = String(
+    runGit(repoRoot, ['rev-parse', '--verify', 'HEAD'], { encoding: 'utf8' }),
+  ).trim();
+  const untrackedBackendPaths = listUntrackedBackendPaths(repoRoot);
   const untrackedBackend = [];
   for (const relativePath of untrackedBackendPaths) {
     const absolutePath = path.resolve(repoRoot, relativePath);
-    const stat = lstatSync(absolutePath);
+    hooks.beforeReadUntrackedPath?.({ absolutePath, relativePath, attempt });
+    let stat;
+    let content;
+    try {
+      stat = lstatSync(absolutePath);
+      content = stat.isSymbolicLink()
+        ? Buffer.from(readlinkSync(absolutePath))
+        : stat.isFile()
+          ? readFileSync(absolutePath)
+          : Buffer.alloc(0);
+    } catch (error) {
+      if (error?.code === 'ENOENT') {
+        throw new RepositoryStateChangedDuringCapture(
+          `backend input disappeared during state capture: ${relativePath}`,
+        );
+      }
+      throw error;
+    }
     const kind = stat.isSymbolicLink() ? 'symlink' : stat.isFile() ? 'file' : 'other';
-    const content = stat.isSymbolicLink()
-      ? Buffer.from(readlinkSync(absolutePath))
-      : stat.isFile()
-        ? readFileSync(absolutePath)
-        : Buffer.alloc(0);
     untrackedBackend.push(
       Buffer.from(`${relativePath}\0${kind}\0${stat.mode.toString(8)}\0`),
       content,
       Buffer.from('\0'),
+    );
+  }
+  hooks.beforeConfirmUntrackedPaths?.({ attempt });
+  const confirmedPaths = listUntrackedBackendPaths(repoRoot);
+  if (JSON.stringify(confirmedPaths) !== JSON.stringify(untrackedBackendPaths)) {
+    throw new RepositoryStateChangedDuringCapture(
+      'backend untracked inputs changed during state capture',
     );
   }
   const components = [
@@ -109,6 +134,25 @@ export function captureRepositoryState(repoRoot) {
     head,
     trackedState: createHash('sha256').update(Buffer.concat(components)).digest('hex'),
   };
+}
+
+export function captureRepositoryState(
+  repoRoot,
+  { maxAttempts = 3, hooks = {} } = {},
+) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return captureRepositoryStateOnce(repoRoot, hooks, attempt);
+    } catch (error) {
+      if (!(error instanceof RepositoryStateChangedDuringCapture)) throw error;
+      if (attempt === maxAttempts) {
+        throw new Error(
+          `backend source changed during ${maxAttempts} state-capture attempts: ${error.message}`,
+        );
+      }
+    }
+  }
+  throw new Error('backend state capture exhausted without a result');
 }
 
 function defaultReceiptPath(repoRoot) {
@@ -186,7 +230,54 @@ function parseCoverage(output) {
   return coverage;
 }
 
-function dockerArguments(repoRoot, profilePath) {
+/**
+ * The dependency tree the canonical run is allowed to test against.
+ *
+ * `/app/node_modules` is an anonymous volume owned by this one `docker run`.
+ * Every canonical run starts with an empty dependency tree and executes
+ * `npm ci` from the exact tracked lockfile before loading product code. It
+ * therefore neither reads nor writes the shared `bp_nm` volume used by focused
+ * developer tests, and `--rm` disposes the anonymous volume with the container.
+ * The fingerprint remains in the receipt so a later check binds the declared
+ * dependency inputs as well as the freshly installed tree.
+ */
+const DEPENDENCY_INPUTS = Object.freeze(['package.json', 'package-lock.json']);
+
+export function computeDependencyFingerprint(repoRoot) {
+  const hash = createHash('sha256');
+  for (const name of DEPENDENCY_INPUTS) {
+    const absolutePath = path.join(repoRoot, 'backend', name);
+    let content;
+    try {
+      content = readFileSync(absolutePath);
+    } catch {
+      // An absent lockfile is a distinct, recorded state — never a silent
+      // "same as before".
+      content = Buffer.from('ABSENT');
+    }
+    hash.update(Buffer.from(`${name}\0`));
+    hash.update(content);
+    hash.update(Buffer.from('\0'));
+  }
+  return hash.digest('hex');
+}
+
+function containerCommand() {
+  // Fail-closed: `set -eu` means a failed install aborts before any test runs,
+  // and the caller deletes the receipt on a non-zero exit.
+  return [
+    'set -eu',
+    'echo "BP_DEPS install: fresh anonymous node_modules from backend/package-lock.json"',
+    'npm ci --workspaces=false --include-workspace-root=false',
+    'echo "BP_DEPS current: $BP_DEPS_FINGERPRINT"',
+    // Invoke generation in the canonical command itself. A package lifecycle
+    // hook is editable ambient configuration, not a verified precondition.
+    'npx prisma generate',
+    'npm run test:cov -- --maxWorkers=2',
+  ].join('\n');
+}
+
+function dockerArguments(repoRoot, profilePath, dependencyFingerprint) {
   return [
     'run',
     '--rm',
@@ -195,7 +286,7 @@ function dockerArguments(repoRoot, profilePath) {
     '--mount',
     `type=bind,src=${profilePath},dst=/app/.env,readonly`,
     '--mount',
-    'type=volume,src=bp_nm,dst=/app/node_modules',
+    'type=volume,dst=/app/node_modules',
     '--mount',
     'type=volume,src=bp_npmcache,dst=/root/.npm',
     '--workdir',
@@ -206,11 +297,10 @@ function dockerArguments(repoRoot, profilePath) {
     'HOME=/root',
     'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
     'NODE_OPTIONS=--max-old-space-size=8192',
-    'npm',
-    'run',
-    'test:cov',
-    '--',
-    '--maxWorkers=2',
+    `BP_DEPS_FINGERPRINT=${dependencyFingerprint}`,
+    'bash',
+    '-c',
+    containerCommand(),
   ];
 }
 
@@ -284,7 +374,11 @@ export async function runCanonicalBackendVerification({
     // empty file. Jest supplies NODE_ENV=test itself; no application config is
     // admitted into the canonical process.
     await writeFile(profilePath, '', { mode: 0o600 });
-    const docker = await spawnDocker(dockerArguments(repoRoot, profilePath), repoRoot);
+    const dependencyFingerprint = computeDependencyFingerprint(repoRoot);
+    const docker = await spawnDocker(
+      dockerArguments(repoRoot, profilePath, dependencyFingerprint),
+      repoRoot,
+    );
     await writeFile(logPath, docker.output, { mode: 0o600 });
     if (docker.status !== 0 || docker.signal) {
       throw new Error(
@@ -311,6 +405,7 @@ export async function runCanonicalBackendVerification({
       profile: PROFILE_ID,
       head: before.head,
       trackedState: before.trackedState,
+      dependencies: { fingerprint: dependencyFingerprint, inputs: [...DEPENDENCY_INPUTS] },
       startedAt,
       endedAt: new Date().toISOString(),
       testSuites,
@@ -352,6 +447,22 @@ export async function assertCanonicalBackendReceiptCurrent({
     receipt.profile !== PROFILE_ID
   ) {
     throw new Error('canonical backend receipt has an unsupported or non-passing shape');
+  }
+
+  // The dependency tree is evidence like any other input. A receipt written
+  // before this binding existed cannot say which tree produced it, so it is
+  // stale by definition rather than accepted by default.
+  const dependencyFingerprint = computeDependencyFingerprint(repoRoot);
+  if (typeof receipt.dependencies?.fingerprint !== 'string') {
+    throw new Error(
+      'canonical backend receipt records no dependency fingerprint — rerun the verification',
+    );
+  }
+  if (receipt.dependencies.fingerprint !== dependencyFingerprint) {
+    throw new Error(
+      'canonical backend receipt is stale: backend dependencies changed ' +
+        `(${receipt.dependencies.fingerprint.slice(0, 12)} -> ${dependencyFingerprint.slice(0, 12)})`,
+    );
   }
 
   const current = captureRepositoryState(repoRoot);

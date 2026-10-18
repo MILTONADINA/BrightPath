@@ -45,11 +45,17 @@ interface CborState {
   pos: number;
 }
 
+const MAX_CBOR_BYTES = 1024 * 1024;
+const MAX_CBOR_DEPTH = 32;
+const MAX_CBOR_COLLECTION_ITEMS = 4096;
+
 function readUint(s: CborState, len: number): number {
+  if (s.pos + len > s.buf.length) throw new Error("Truncated CBOR integer");
   let val = 0;
   for (let i = 0; i < len; i++) {
     val = val * 256 + s.buf[s.pos++];
   }
+  if (!Number.isSafeInteger(val)) throw new Error("CBOR integer is too large");
   return val;
 }
 
@@ -62,8 +68,16 @@ function readLength(s: CborState, info: number): number {
   throw new Error("Unsupported CBOR length encoding");
 }
 
+function requireCollectionLength(length: number): void {
+  if (length > MAX_CBOR_COLLECTION_ITEMS) {
+    throw new Error("CBOR collection is too large");
+  }
+}
+
 // deno-lint-ignore no-explicit-any
-function decodeItem(s: CborState): any {
+function decodeItem(s: CborState, depth: number): any {
+  if (depth > MAX_CBOR_DEPTH) throw new Error("CBOR nesting is too deep");
+  if (s.pos >= s.buf.length) throw new Error("Unexpected end of CBOR input");
   const first = s.buf[s.pos++];
   const major = first >> 5;
   const info = first & 0x1f;
@@ -75,30 +89,38 @@ function decodeItem(s: CborState): any {
       return -1 - readLength(s, info);
     case 2: { // byte string
       const len = readLength(s, info);
+      if (len > s.buf.length - s.pos) {
+        throw new Error("Truncated CBOR byte string");
+      }
       const bytes = s.buf.subarray(s.pos, s.pos + len);
       s.pos += len;
       return bytes;
     }
     case 3: { // text string
       const len = readLength(s, info);
+      if (len > s.buf.length - s.pos) {
+        throw new Error("Truncated CBOR text string");
+      }
       const bytes = s.buf.subarray(s.pos, s.pos + len);
       s.pos += len;
       return new TextDecoder().decode(bytes);
     }
     case 4: { // array
       const len = readLength(s, info);
+      requireCollectionLength(len);
       // deno-lint-ignore no-explicit-any
       const arr: any[] = [];
-      for (let i = 0; i < len; i++) arr.push(decodeItem(s));
+      for (let i = 0; i < len; i++) arr.push(decodeItem(s, depth + 1));
       return arr;
     }
     case 5: { // map
       const len = readLength(s, info);
+      requireCollectionLength(len);
       // deno-lint-ignore no-explicit-any
       const map = new Map<any, any>();
       for (let i = 0; i < len; i++) {
-        const k = decodeItem(s);
-        const v = decodeItem(s);
+        const k = decodeItem(s, depth + 1);
+        const v = decodeItem(s, depth + 1);
         map.set(k, v);
       }
       return map;
@@ -115,7 +137,12 @@ function decodeItem(s: CborState): any {
 }
 
 export function decodeFirstCbor(bytes: Uint8Array): unknown {
-  return decodeItem({ buf: bytes, pos: 0 });
+  if (bytes.length === 0) throw new Error("Empty CBOR input");
+  if (bytes.length > MAX_CBOR_BYTES) throw new Error("CBOR input is too large");
+  const state = { buf: bytes, pos: 0 };
+  const decoded = decodeItem(state, 0);
+  if (state.pos !== bytes.length) throw new Error("Trailing CBOR data");
+  return decoded;
 }
 
 // ---------------------------------------------------------------------------
@@ -137,8 +164,8 @@ export function parseAuthenticatorData(authData: Uint8Array): ParsedAuthData {
   if (authData.length < 37) throw new Error("authenticatorData too short");
   const rpIdHash = authData.subarray(0, 32);
   const flags = authData[32];
-  const signCount =
-    (authData[33] << 24) | (authData[34] << 16) | (authData[35] << 8) | authData[36];
+  const signCount = (authData[33] << 24) | (authData[34] << 16) |
+    (authData[35] << 8) | authData[36];
 
   const parsed: ParsedAuthData = {
     rpIdHash,
@@ -150,10 +177,16 @@ export function parseAuthenticatorData(authData: Uint8Array): ParsedAuthData {
 
   // AT (attested credential data) flag — present on registration authData.
   if ((flags & 0x40) !== 0) {
+    if (authData.length < 55) {
+      throw new Error("attested authenticatorData too short");
+    }
     let off = 37;
     off += 16; // aaguid
     const credIdLen = (authData[off] << 8) | authData[off + 1];
     off += 2;
+    if (off + credIdLen >= authData.length) {
+      throw new Error("attested credential data is truncated");
+    }
     parsed.credentialId = authData.subarray(off, off + credIdLen);
     off += credIdLen;
     // The remaining bytes are the COSE public key (CBOR map).
@@ -162,6 +195,65 @@ export function parseAuthenticatorData(authData: Uint8Array): ParsedAuthData {
 
   return parsed;
 }
+
+export interface WebAuthnClientData {
+  type?: string;
+  challenge?: string;
+  origin?: string;
+}
+
+export function parseClientDataJsonB64(encoded: string): {
+  bytes: Uint8Array;
+  value: WebAuthnClientData;
+} {
+  const bytes = b64ToBytes(encoded);
+  const value: unknown = JSON.parse(new TextDecoder().decode(bytes));
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("clientDataJSON must be an object");
+  }
+  return { bytes, value: value as WebAuthnClientData };
+}
+
+export function parseAuthenticatorDataB64(encoded: string): {
+  bytes: Uint8Array;
+  value: ParsedAuthData;
+} {
+  const bytes = b64ToBytes(encoded);
+  return { bytes, value: parseAuthenticatorData(bytes) };
+}
+
+export function parseAttestationObjectB64(encoded: string): ParsedAuthData {
+  const decoded = decodeFirstCbor(b64ToBytes(encoded));
+  if (!(decoded instanceof Map) || !decoded.has("authData")) {
+    throw new Error("attestationObject missing authData");
+  }
+  const authData = decoded.get("authData");
+  if (!(authData instanceof Uint8Array)) {
+    throw new Error("attestationObject authData must be bytes");
+  }
+  return parseAuthenticatorData(authData);
+}
+
+export type WebAuthnDecodeResult<T> =
+  | { ok: true; value: T }
+  | { ok: false };
+
+function decodeWithoutThrowing<T>(decode: () => T): WebAuthnDecodeResult<T> {
+  try {
+    return { ok: true, value: decode() };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export const decodeClientDataJsonB64 = (encoded: string) =>
+  decodeWithoutThrowing(() => parseClientDataJsonB64(encoded));
+
+export const decodeAuthenticatorDataB64 = (encoded: string) =>
+  decodeWithoutThrowing(() => parseAuthenticatorDataB64(encoded));
+
+export const decodeAttestationObjectB64 = (encoded: string) =>
+  decodeWithoutThrowing(() => parseAttestationObjectB64(encoded));
 
 // ---------------------------------------------------------------------------
 // COSE key import + signature verification
@@ -221,7 +313,13 @@ function parseCoseKey(coseBytes: Uint8Array): CoseKey {
 
 async function importCoseKey(
   key: CoseKey,
-): Promise<{ cryptoKey: CryptoKey; verifyParams: AlgorithmIdentifier | EcdsaParams; rawSig: boolean }> {
+): Promise<
+  {
+    cryptoKey: CryptoKey;
+    verifyParams: AlgorithmIdentifier | EcdsaParams;
+    rawSig: boolean;
+  }
+> {
   // EC2 / ES256 (kty 2, alg -7, crv P-256)
   if (key.kty === 2 && key.alg === -7) {
     if (!key.x || !key.y) throw new Error("EC2 key missing coordinates");
@@ -239,7 +337,11 @@ async function importCoseKey(
       false,
       ["verify"],
     );
-    return { cryptoKey, verifyParams: { name: "ECDSA", hash: "SHA-256" }, rawSig: true };
+    return {
+      cryptoKey,
+      verifyParams: { name: "ECDSA", hash: "SHA-256" },
+      rawSig: true,
+    };
   }
 
   // RSA / RS256 (kty 3, alg -257)
@@ -258,7 +360,11 @@ async function importCoseKey(
       false,
       ["verify"],
     );
-    return { cryptoKey, verifyParams: { name: "RSASSA-PKCS1-v1_5" }, rawSig: false };
+    return {
+      cryptoKey,
+      verifyParams: { name: "RSASSA-PKCS1-v1_5" },
+      rawSig: false,
+    };
   }
 
   throw new Error(`Unsupported COSE key (kty=${key.kty}, alg=${key.alg})`);
@@ -268,31 +374,56 @@ async function importCoseKey(
  * Convert an ASN.1 DER-encoded ECDSA signature (as produced by authenticators)
  * into the raw r||s form WebCrypto's ECDSA verify expects.
  */
-function derToRawEcdsa(der: Uint8Array): Uint8Array {
-  if (der[0] !== 0x30) throw new Error("Invalid DER signature");
-  let offset = 2;
-  if (der[1] & 0x80) offset = 2 + (der[1] & 0x7f);
-  // r
-  if (der[offset] !== 0x02) throw new Error("Invalid DER signature (r)");
-  let rLen = der[offset + 1];
-  let r = der.subarray(offset + 2, offset + 2 + rLen);
-  offset = offset + 2 + rLen;
-  // s
-  if (der[offset] !== 0x02) throw new Error("Invalid DER signature (s)");
-  let sLen = der[offset + 1];
-  let s = der.subarray(offset + 2, offset + 2 + sLen);
+function derToRawEcdsa(der: Uint8Array): Uint8Array | null {
+  // A P-256 signature has two INTEGERs of at most 33 encoded bytes each, so
+  // its SEQUENCE always uses DER's one-byte length form.
+  if (
+    der.length < 8 ||
+    der.length > 72 ||
+    der[0] !== 0x30 ||
+    (der[1] & 0x80) !== 0 ||
+    der[1] !== der.length - 2
+  ) {
+    return null;
+  }
 
-  // Strip leading zero, left-pad to 32 bytes each.
-  const norm = (b: Uint8Array): Uint8Array => {
-    let bb = b;
-    while (bb.length > 32 && bb[0] === 0x00) bb = bb.subarray(1);
-    const out = new Uint8Array(32);
-    out.set(bb, 32 - bb.length);
-    return out;
+  const readInteger = (
+    offset: number,
+  ): { value: Uint8Array; nextOffset: number } | null => {
+    if (offset + 2 > der.length || der[offset] !== 0x02) return null;
+    const length = der[offset + 1];
+    const end = offset + 2 + length;
+    if (length < 1 || length > 33 || end > der.length) return null;
+
+    let value = der.subarray(offset + 2, end);
+    // DER INTEGERs are signed. ECDSA coordinates must be positive and their
+    // optional leading zero must be both necessary and unique.
+    if ((value[0] & 0x80) !== 0) return null;
+    if (
+      value.length > 1 &&
+      value[0] === 0x00 &&
+      (value[1] & 0x80) === 0
+    ) {
+      return null;
+    }
+    if (value.length === 33) {
+      if (value[0] !== 0x00 || (value[1] & 0x80) === 0) return null;
+      value = value.subarray(1);
+    }
+
+    const normalized = new Uint8Array(32);
+    normalized.set(value, 32 - value.length);
+    return { value: normalized, nextOffset: end };
   };
+
+  const r = readInteger(2);
+  if (!r) return null;
+  const s = readInteger(r.nextOffset);
+  if (!s || s.nextOffset !== der.length) return null;
+
   const raw = new Uint8Array(64);
-  raw.set(norm(r), 0);
-  raw.set(norm(s), 32);
+  raw.set(r.value, 0);
+  raw.set(s.value, 32);
   return raw;
 }
 
@@ -323,9 +454,11 @@ export async function verifyAssertionSignature(params: {
   signedData.set(clientDataHash, params.authenticatorData.length);
 
   let sig = params.signature;
-  if (rawSig && sig[0] === 0x30) {
+  if (rawSig) {
     // ECDSA authenticators emit DER; WebCrypto wants raw r||s.
-    sig = derToRawEcdsa(sig);
+    const normalized = derToRawEcdsa(sig);
+    if (!normalized) return false;
+    sig = normalized;
   }
 
   return await crypto.subtle.verify(

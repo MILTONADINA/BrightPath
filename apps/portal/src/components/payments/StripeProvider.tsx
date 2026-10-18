@@ -8,14 +8,24 @@ interface StripeProviderProps {
   publishableKey: string;
 }
 
-// This will be loaded once and cached
-let stripePromise: ReturnType<typeof loadStripe> | null = null;
+const StripeElements = Elements as unknown as React.ComponentType<{
+  stripe: ReturnType<typeof loadStripe>;
+  options: StripeElementsOptions;
+  children: React.ReactNode;
+}>;
+
+const stripePromises = new Map<string, ReturnType<typeof loadStripe>>();
+
+function stripeForKey(publishableKey: string) {
+  const cached = stripePromises.get(publishableKey);
+  if (cached) return cached;
+  const stripe = loadStripe(publishableKey);
+  stripePromises.set(publishableKey, stripe);
+  return stripe;
+}
 
 export function StripeProvider({ children, clientSecret, publishableKey }: StripeProviderProps) {
-  // Initialize Stripe with the publishable key
-  if (!stripePromise || stripePromise !== loadStripe(publishableKey)) {
-    stripePromise = loadStripe(publishableKey);
-  }
+  const stripePromise = stripeForKey(publishableKey);
 
   const options: StripeElementsOptions = {
     clientSecret,
@@ -33,8 +43,8 @@ export function StripeProvider({ children, clientSecret, publishableKey }: Strip
   };
 
   return (
-    <Elements stripe={stripePromise} options={options}>
+    <StripeElements stripe={stripePromise} options={options}>
       {children}
-    </Elements>
+    </StripeElements>
   );
 }

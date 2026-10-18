@@ -24,9 +24,9 @@ interface Engagement { id: string; name: string; engagementScore: number; attend
 interface ClassPerf { id: string; name: string; averageScore: number; studentCount: number; }
 
 export default function AdvancedAnalyticsDashboard() {
-  const { data: atRisk, isLoading: riskLoading } = useStudentsAtRisk();
-  const { data: engagement, isLoading: engagementLoading, error, } = useStudentEngagement();
-  const { data: classComparison, isLoading: classLoading } = useClassComparison();
+  const { data: atRisk, isLoading: riskLoading, error: riskError, refetch: refetchRisk } = useStudentsAtRisk();
+  const { data: engagement, isLoading: engagementLoading, error: engagementError, refetch: refetchEngagement } = useStudentEngagement();
+  const { data: classComparison, isLoading: classLoading, error: classError, refetch: refetchClasses } = useClassComparison();
 
   const isLoading = riskLoading || engagementLoading || classLoading;
 
@@ -35,13 +35,15 @@ export default function AdvancedAnalyticsDashboard() {
   }
 
 
-  // Error state
+  const error = riskError || engagementError || classError;
+  // INV-TRUTH-001: no failed analytics slice may become a zero KPI or a reassuring empty panel.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchRisk(), refetchEngagement(), refetchClasses()]); }}
       />
     );
   }

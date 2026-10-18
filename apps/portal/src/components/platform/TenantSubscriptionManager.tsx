@@ -17,6 +17,9 @@ import {
   SubscriptionPlan,
   TenantSubscription,
 } from "@/lib/api/platform";
+import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
+import { formatMoneyWithCurrencySymbol } from "@/lib/currency-code-display";
+import { formatExactMoneyMinorUnits, normalizeExactMoney } from "@/lib/exact-money";
 
 interface TenantSubscriptionManagerProps {
   tenantId: string;
@@ -26,9 +29,17 @@ interface TenantSubscriptionManagerProps {
 
 // plan_catalog (the tenant-subscription embed) exposes integer `monthly_price_cents`,
 // not a dollar `price`. Prefer cents when present; fall back to a plain price otherwise.
-type PlanPricing = { price?: number; monthly_price_cents?: number | null };
-const planPriceUsd = (plan?: PlanPricing | null): number =>
-  plan?.monthly_price_cents != null ? plan.monthly_price_cents / 100 : (plan?.price ?? 0);
+type PlanPricing = {
+  price?: string;
+  // justified: canonical plan_catalog stores this as an integer minor-unit count, not Decimal major-unit money.
+  monthly_price_cents?: number | null; // justified: integer minor-unit catalog field, converted to an exact major-unit string before use.
+};
+const planPrice = (plan?: PlanPricing | null): string | null =>
+  plan?.monthly_price_cents != null && Number.isSafeInteger(plan.monthly_price_cents)
+    ? formatExactMoneyMinorUnits(BigInt(plan.monthly_price_cents))
+    : typeof plan?.price === 'string'
+      ? normalizeExactMoney(plan.price)
+      : null;
 
 export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManagerProps) {
   const { toast } = useToast();
@@ -102,7 +113,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
               <div>
                 <Box component="p" sx={{ color: 'text.secondary' }}>Price</Box>
                 <Box component="p" sx={{ fontWeight: 500 }}>
-                  ${planPriceUsd(currentPlan)}/mo
+                  {formatMoneyWithCurrencySymbol(planPrice(currentPlan), PLAN_CATALOG_CURRENCY)}/mo
                 </Box>
               </div>
               {subscription.current_period_end && (
@@ -134,7 +145,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
             <SelectContent>
               {plans?.map((plan) => (
                 <SelectItem key={plan.id} value={plan.id}>
-                  {plan.name} - ${planPriceUsd(plan)}/mo
+                  {plan.name} - {formatMoneyWithCurrencySymbol(planPrice(plan), PLAN_CATALOG_CURRENCY)}/mo
                 </SelectItem>
               ))}
             </SelectContent>
@@ -173,7 +184,9 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
                   )}
                 </div>
                 <Box sx={{ textAlign: 'right' }}>
-                  <Box component="p" sx={{ fontWeight: 500 }}>${planPriceUsd(plan)}/mo</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>
+                    {formatMoneyWithCurrencySymbol(planPrice(plan), PLAN_CATALOG_CURRENCY)}/mo
+                  </Box>
                 </Box>
               </Box>
             </Box>

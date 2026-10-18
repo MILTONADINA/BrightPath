@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { useStudentReport } from "@/hooks/useStudentReport";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SubjectPerformance } from "@/types/common";
-import { GRADE_RANGES } from "@/lib/constants/grades";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface TermReportCardProps {
   studentId: string;
@@ -15,7 +15,7 @@ interface TermReportCardProps {
 }
 
 export function TermReportCard({ studentId, termId }: TermReportCardProps) {
-  const { data: report, isLoading } = useStudentReport(studentId, termId);
+  const { data: report, isLoading, error, refetch } = useStudentReport(studentId, termId);
 
   const handleDownload = () => {
     if (!report) return;
@@ -36,13 +36,6 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
     window.print();
   };
 
-  const _getGradeDetails = (percentage: number) => {
-    const range = GRADE_RANGES.find(
-      (r) => percentage >= r.min && percentage <= r.max
-    );
-    return range || { grade: "F", color: "destructive", label: "Fail" };
-  };
-
   if (isLoading) {
     return (
       <Card>
@@ -56,6 +49,19 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
             ))}
           </Box>
         </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <ErrorState
+          error={error}
+          title="Report unavailable"
+          message="Required student, grade, or attendance data could not be verified. Printing and download are disabled."
+          retry={() => void refetch()}
+        />
       </Card>
     );
   }
@@ -75,6 +81,8 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
     );
   }
 
+  const attendanceRate = Number(report.attendance.rate);
+
   return (
 
     <Card>
@@ -84,7 +92,7 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
             {report.student.name}
           </CardTitle>
           <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary', mt: { sm: 0.5 }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {report.student.class} • {report.student.admissionNumber}
+            {report.term.name} • {report.student.class} • {report.student.admissionNumber}
           </Box>
         </Box>
 
@@ -132,16 +140,16 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
           </Box>
           <Badge
             variant={
-              parseFloat(String(report.attendance.rate)) >= 90
+              attendanceRate >= 90
                 ? "default"
-                : parseFloat(String(report.attendance.rate)) >= 75
+                : attendanceRate >= 75
                 ? "secondary"
                 : "destructive"
             }
           >
-            {parseFloat(String(report.attendance.rate)) >= 90
+            {attendanceRate >= 90
               ? "Excellent"
-              : parseFloat(String(report.attendance.rate)) >= 75
+              : attendanceRate >= 75
               ? "Good"
               : "Needs Improvement"}
           </Badge>

@@ -2,15 +2,13 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsNotEmpty,
   IsString,
-  IsNumber,
   IsUUID,
   IsOptional,
   IsIn,
-  Min,
-  Max,
   MinLength,
   MaxLength,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 export class CreateRefundDto {
   @ApiProperty({
@@ -23,14 +21,12 @@ export class CreateRefundDto {
 
   @ApiProperty({
     description: 'Refund amount (minimum 0.01, maximum 10,000,000)',
-    example: 5000,
+    example: '5000.00',
+    type: String,
   })
   @IsNotEmpty()
-  // Money is stored to 2dp — reject sub-cent precision.
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0.01, { message: 'Refund amount must be at least 0.01' })
-  @Max(10000000, { message: 'Refund amount cannot exceed 10,000,000' })
-  amount!: number;
+  @IsExactMoney({ min: '0.01', max: '10000000' })
+  amount!: string;
 
   @ApiProperty({
     description: 'Reason for the refund',

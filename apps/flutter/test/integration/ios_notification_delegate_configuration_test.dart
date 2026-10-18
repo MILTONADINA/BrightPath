@@ -18,7 +18,7 @@ void main() {
       );
 
       expect(launchStart, isNonNegative,
-          reason: 'Launch lifecycle hook missing.');
+          reason: 'Launch lifecycle hook missing.',);
       expect(
         nextLifecycleMethod,
         greaterThan(launchStart),

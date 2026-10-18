@@ -20,7 +20,8 @@ import { CourseMaterialsService } from './course-materials.service';
 import { AcademicCreateCourseMaterialDto } from './dto/course-material.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import { ACADEMIC_COURSE_MATERIAL_WRITE_ROLES } from './academic-course-material-policy.roles';
 
 /**
  * CourseMaterialsWriteController — create/delete course materials.
@@ -35,7 +36,7 @@ export class CourseMaterialsWriteController {
   constructor(private readonly service: CourseMaterialsService) {}
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
+  @Roles(...ACADEMIC_COURSE_MATERIAL_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a course material record' })
   @ApiResponse({ status: 201, description: 'Course material created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -46,7 +47,7 @@ export class CourseMaterialsWriteController {
   }
 
   @Delete(':id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
+  @Roles(...ACADEMIC_COURSE_MATERIAL_WRITE_ROLES)
   @ApiOperation({ summary: 'Delete a course material' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Course material deleted' })

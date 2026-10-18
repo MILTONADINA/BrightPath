@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -35,41 +35,52 @@ const mockApiKeys = [
   { id: '1', name: 'Production API Key', key_prefix: 'pk_', is_active: true, expires_at: null },
   { id: '2', name: 'Test API Key', key_prefix: 'tk_', is_active: true, expires_at: null },
 ];
+const diagnosticProps = {
+  enforcementNotes: ['No endpoint accepts API keys'],
+};
 
 describe('IntegrationsApiKeys — ApiKeysCard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(
-      <ApiKeysCard apiKeys={[]} isLoading={false} isRegenerating={null} onRegenerateKey={vi.fn()} />
+      <ApiKeysCard {...diagnosticProps} apiKeys={[]} isLoading={false} />
     );
     expect(container).toBeTruthy();
   });
 
   it('shows loading spinner when loading', () => {
     const { getByTestId } = wrap(
-      <ApiKeysCard apiKeys={undefined} isLoading={true} isRegenerating={null} onRegenerateKey={vi.fn()} />
+      <ApiKeysCard {...diagnosticProps} apiKeys={undefined} isLoading={true} />
     );
     expect(getByTestId('loadingspinner')).toBeTruthy();
   });
 
   it('shows API Keys heading', () => {
     const { getByText } = wrap(
-      <ApiKeysCard apiKeys={mockApiKeys} isLoading={false} isRegenerating={null} onRegenerateKey={vi.fn()} />
+      <ApiKeysCard {...diagnosticProps} apiKeys={mockApiKeys} isLoading={false} />
     );
     expect(getByText('API Keys')).toBeTruthy();
   });
 
   it('shows Production and Test key rows', () => {
     const { getByText } = wrap(
-      <ApiKeysCard apiKeys={mockApiKeys} isLoading={false} isRegenerating={null} onRegenerateKey={vi.fn()} />
+      <ApiKeysCard {...diagnosticProps} apiKeys={mockApiKeys} isLoading={false} />
     );
     expect(getByText('Production API Key')).toBeTruthy();
     expect(getByText('Test API Key')).toBeTruthy();
   });
 
-  it('shows Regenerating... when isRegenerating matches', () => {
-    const { getAllByText } = wrap(
-      <ApiKeysCard apiKeys={mockApiKeys} isLoading={false} isRegenerating="production" onRegenerateKey={vi.fn()} />
+  it('discloses non-enforcement and exposes no regeneration control', () => {
+    wrap(
+      <ApiKeysCard {...diagnosticProps} apiKeys={mockApiKeys} isLoading={false} />
     );
-    expect(getAllByText('Regenerating...').length).toBeGreaterThan(0);
+
+    expect(screen.getByText('API-key authentication is not available')).toBeInTheDocument();
+    expect(screen.getAllByText('Read only')).toHaveLength(2);
+    expect(screen.queryByText('Regenerate')).not.toBeInTheDocument();
+    expect(screen.queryByText('Regenerating...')).not.toBeInTheDocument();
+    expect(screen.queryByText('Active')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Review and revoke stored records' }),
+    ).toHaveAttribute('href', '/admin/api-keys');
   });
 });

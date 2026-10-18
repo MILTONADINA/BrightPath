@@ -14,6 +14,7 @@ import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/services/file_upload_service.dart';
 import 'package:brightpath/shared/widgets/image_picker_widget.dart';
 import 'package:brightpath/shared/widgets/image_picker_widget_content_parts.dart';
+import 'package:brightpath/shared/widgets/image_picker_widget_queued_box.dart';
 
 import '../../core/offline/sync_service_test_helpers.dart'
     show InMemorySyncQueueLock;
@@ -67,7 +68,7 @@ class _FakeImagePickerPlatform extends ImagePickerPlatform
 
 // ── Fake FileUploadService ──────────────────────────────────────────────────
 
-enum _UploadOutcome { success, offline, failure }
+enum _UploadOutcome { success, offline, failure, unexpected }
 
 /// Subclasses the real [FileUploadService] but overrides [upload] so no real
 /// HTTP / sync-queue work happens. `super(...)` is fed inert fakes that perform
@@ -97,6 +98,8 @@ class _FakeFileUploadService extends FileUploadService {
         throw const FileUploadOfflineException('offline');
       case _UploadOutcome.failure:
         throw const FileUploadException('server exploded');
+      case _UploadOutcome.unexpected:
+        throw StateError('owner unavailable');
       case _UploadOutcome.success:
         // Drive the onProgress callback so the uploadFraction copyWith branch
         // in `_uploadFile` is exercised, then resolve with a URL.
@@ -259,7 +262,7 @@ void main() {
   });
 
   group('_uploadFile — offline exception branch', () {
-    testWidgets('FileUploadOfflineException renders error + offline snackbar',
+    testWidgets('queued upload is distinct and cannot enqueue a second pick',
         (tester) async {
       await _enlargeSurface(tester);
       final picked = _tempFile('cov2_offline.png');
@@ -271,9 +274,23 @@ void main() {
       await _pickFromGallery(tester);
       await tester.pump();
 
-      expect(find.byType(ErrorBox), findsOneWidget);
+      expect(find.byType(QueuedBox), findsOneWidget);
+      expect(find.byType(ErrorBox), findsNothing);
+      expect(find.text('Queued'), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+      // Scope to the PICKER's own detector. These two paths now also raise a
+      // SnackBar, and SnackBar carries its own GestureDetector, so a bare
+      // find.byType matched two elements and threw "Too many elements" —
+      // matching the pattern the uploading-state test below already uses.
+      final detector = tester.widget<GestureDetector>(
+        find.descendant(
+          of: find.byType(ImagePickerWidget),
+          matching: find.byType(GestureDetector),
+        ),
+      );
+      expect(detector.onTap, isNull);
       expect(
-        find.text('No internet connection. Upload will retry automatically.'),
+        find.text('offline'),
         findsOneWidget,
       );
     });
@@ -293,7 +310,38 @@ void main() {
       await tester.pump();
 
       expect(find.byType(ErrorBox), findsOneWidget);
-      expect(find.text('Upload failed. Tap to retry.'), findsOneWidget);
+      expect(find.text('server exploded'), findsOneWidget);
+    });
+
+    testWidgets(
+        'unexpected staging exception exits uploading and permits retry',
+        (tester) async {
+      await _enlargeSurface(tester);
+      final picked = _tempFile('cov2_unexpected.png');
+      ImagePickerPlatform.instance = _FakeImagePickerPlatform(
+        returnFile: XFile(picked.path),
+      );
+
+      await tester.pumpWidget(_buildWidget(outcome: _UploadOutcome.unexpected));
+      await _pickFromGallery(tester);
+      await tester.pump();
+
+      expect(find.byType(ErrorBox), findsOneWidget);
+      expect(
+        find.text('Upload could not start. Tap to retry.'),
+        findsOneWidget,
+      );
+      // Scope to the PICKER's own detector. These two paths now also raise a
+      // SnackBar, and SnackBar carries its own GestureDetector, so a bare
+      // find.byType matched two elements and threw "Too many elements" —
+      // matching the pattern the uploading-state test below already uses.
+      final detector = tester.widget<GestureDetector>(
+        find.descendant(
+          of: find.byType(ImagePickerWidget),
+          matching: find.byType(GestureDetector),
+        ),
+      );
+      expect(detector.onTap, isNotNull);
     });
   });
 

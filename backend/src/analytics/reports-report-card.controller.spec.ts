@@ -13,7 +13,10 @@ describe('ReportsReportCardController', () => {
     resolveUrl: jest.fn().mockResolvedValue({ url: '/api/v1/report-cards' }),
   };
 
-  const req = { user: { sub: 'user-1' } } as AuthenticatedRequest;
+  const req = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    authorizedRoles: ['admin'],
+  } as AuthenticatedRequest;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -43,6 +46,11 @@ describe('ReportsReportCardController', () => {
     mockService.resolveUrl.mockResolvedValueOnce({ url: '/u' });
     const res = await controller.generateReportCard(dto, req);
     expect(res).toEqual({ url: '/u' });
-    expect(mockService.resolveUrl).toHaveBeenCalledWith('user-1', dto);
+    expect(mockService.resolveUrl).toHaveBeenCalledWith(
+      'user-1',
+      dto,
+      'tenant-1',
+      ['admin'],
+    );
   });
 });

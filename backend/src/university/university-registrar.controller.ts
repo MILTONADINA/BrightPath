@@ -8,8 +8,13 @@ import {
 import { UniversityService } from './university.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
-import { Request } from 'express';
+import { Roles } from '../auth/roles.decorator';
+import {
+  LECTURER_DASHBOARD_ROLES,
+  REGISTRAR_DASHBOARD_ROLES,
+} from './university-dashboard-roles';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
@@ -20,60 +25,57 @@ export class UniversityRegistrarController {
 
   // Registrar Dashboard
   @Get('registrar/stats')
-  @Roles(UserRole.ADMIN, UserRole.VICE_CHANCELLOR, UserRole.REGISTRAR)
+  @Roles(...REGISTRAR_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'Get registrar dashboard statistics' })
   @ApiResponse({
     status: 200,
     description: 'Registrar stats returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getRegistrarStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.universityService.getRegistrarStats(tenantId);
+  async getRegistrarStats(@Req() req: RoleScopedRequest) {
+    return this.universityService.getRegistrarStats(
+      universityAuthorizationContext(req),
+    );
   }
 
   @Get('registrar/students')
-  @Roles(UserRole.ADMIN, UserRole.VICE_CHANCELLOR, UserRole.REGISTRAR)
+  @Roles(...REGISTRAR_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'Get recently enrolled students' })
   @ApiResponse({
     status: 200,
     description: 'Recent students returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getRecentStudents(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.universityService.getRecentStudents(tenantId);
+  async getRecentStudents(@Req() req: RoleScopedRequest) {
+    return this.universityService.getRecentStudents(
+      universityAuthorizationContext(req),
+    );
   }
 
   @Get('registrar/transcripts')
-  @Roles(UserRole.ADMIN, UserRole.VICE_CHANCELLOR, UserRole.REGISTRAR)
+  @Roles(...REGISTRAR_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'Get transcript requests' })
   @ApiResponse({
     status: 200,
     description: 'Transcript requests returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getTranscriptRequests(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.universityService.getTranscriptRequests(tenantId);
+  async getTranscriptRequests(@Req() req: RoleScopedRequest) {
+    return this.universityService.getTranscriptRequests(
+      universityAuthorizationContext(req),
+    );
   }
 
   // Lecturer Dashboard
   @Get('lecturer/stats')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.TEACHER,
-    UserRole.SENIOR_LECTURER,
-    UserRole.LECTURER,
-    UserRole.ASSISTANT_LECTURER,
-  )
+  @Roles(...LECTURER_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'Get lecturer dashboard statistics' })
   @ApiResponse({
     status: 200,
     description: 'Lecturer stats returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getLecturerStats(@Req() req: Request) {
+  async getLecturerStats(@Req() req: RoleScopedRequest) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.universityService.getLecturerStats(
       tenantId,
@@ -82,20 +84,14 @@ export class UniversityRegistrarController {
   }
 
   @Get('lecturer/courses')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.TEACHER,
-    UserRole.SENIOR_LECTURER,
-    UserRole.LECTURER,
-    UserRole.ASSISTANT_LECTURER,
-  )
+  @Roles(...LECTURER_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'Get courses assigned to the lecturer' })
   @ApiResponse({
     status: 200,
     description: 'Lecturer courses returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getLecturerCourses(@Req() req: Request) {
+  async getLecturerCourses(@Req() req: RoleScopedRequest) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.universityService.getLecturerCourses(
       tenantId,

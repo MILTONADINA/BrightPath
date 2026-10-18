@@ -29,7 +29,11 @@ export interface Asset {
   model?: string;
   manufacturer?: string;
   purchase_date?: string;
-  purchase_price?: number;
+  // `assets.purchase_price` is `@db.Decimal(12,2)`: Prisma serialises it OUT as
+  // a string, and CreateAssetDto/UpdateAssetDto guard it with @IsExactMoney,
+  // which rejects a JSON number IN (INV-MONEY-002). String on both legs.
+  purchase_price?: string;
+  current_value?: string;
   supplier?: string;
   warranty_expiry?: string;
   status: 'available' | 'assigned' | 'maintenance' | 'retired';
@@ -50,7 +54,10 @@ export interface CreateAssetInput {
   model?: string;
   manufacturer?: string;
   purchase_date?: string;
-  purchase_price?: number;
+  // Exact decimal string — see Asset.purchase_price. CreateAssetDto's
+  // @IsExactMoney 400s a JSON number.
+  purchase_price?: string;
+  current_value?: string;
   supplier?: string;
   warranty_expiry?: string;
   condition?: Asset['condition'];
@@ -75,11 +82,12 @@ export async function createAssetCategory(
 }
 
 export async function fetchAssets(filters?: {
-  categoryId?: string;
+  category_id?: string;
   status?: Asset['status'];
+  assigned_to?: string;
   search?: string;
+  page?: number;
   limit?: number;
-  offset?: number;
 }): Promise<{ data: Asset[]; total: number }> {
   // F-043: backend now returns a single envelope { success, data: Asset[], meta }.
   // The backendApi response interceptor unwraps it to the bare `data` array, so

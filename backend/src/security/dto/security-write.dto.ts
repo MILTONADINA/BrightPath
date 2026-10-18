@@ -80,41 +80,6 @@ export class DeleteSessionsDto {
   sessionIds!: string[];
 }
 
-/** Body for recording a login attempt. */
-export class LogLoginAttemptDto {
-  @ApiProperty({ description: 'Email used in the attempt' })
-  @IsString()
-  @MaxLength(255)
-  email!: string;
-
-  @ApiProperty({ description: 'Whether the attempt succeeded' })
-  @IsBoolean()
-  success!: boolean;
-
-  @ApiPropertyOptional({ description: 'User ID, when known' })
-  @IsOptional()
-  @IsUUID('4')
-  user_id?: string;
-
-  @ApiPropertyOptional({ description: 'Source IP address' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(45)
-  ip_address?: string;
-
-  @ApiPropertyOptional({ description: 'User agent string' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(1024)
-  user_agent?: string;
-
-  @ApiPropertyOptional({ description: 'Reason for failure, when applicable' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  failure_reason?: string;
-}
-
 /** Body for logging a sensitive action (re-auth audit trail). */
 export class LogSensitiveActionDto {
   @ApiProperty({ description: 'Action type', enum: ['view', 'modify'] })
@@ -127,22 +92,13 @@ export class LogSensitiveActionDto {
   @MaxLength(100)
   entity_type!: string;
 
-  @ApiPropertyOptional({ description: 'Entity ID the action targeted' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Entity ID the action targeted',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   entity_id?: string | null;
-
-  @ApiPropertyOptional({ description: 'Re-auth method used (e.g. password)' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  reauth_method?: string;
-
-  @ApiPropertyOptional({
-    description: 'Whether re-auth completed successfully',
-  })
-  @IsOptional()
-  @IsBoolean()
-  reauth_completed?: boolean;
 }

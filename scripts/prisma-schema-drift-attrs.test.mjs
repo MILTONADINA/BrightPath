@@ -1,4 +1,4 @@
-// One case per Prisma attribute the drift diff compares (INV-DATA-001, gate [29]; class-sweep directive recorded in ADR-008).
+// One case per Prisma attribute the drift diff compares (INV-DATA-001, gate [59]; class-sweep directive recorded in ADR-008).
 // The attribute list is enumerated in docs/architecture/ADR/ADR-008-MIGRATION-REPLAY-PARITY.md
 // ("Attribute coverage"). Each case: expected carries the attribute, actual differs -> FORWARD.
 import test from 'node:test';

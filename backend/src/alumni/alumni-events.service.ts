@@ -3,69 +3,74 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import {
   assertAlumniEventOrganizerInTenant,
-  findRecentDuplicateContribution,
-  ALUMNI_DONOR_INCLUDE,
-  EVENT_DETAIL_INCLUDE,
+  addContributionIdempotently,
+  eventDetailIncludeForScope,
 } from './alumni-events-tenant-guard';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { getAlumniStats } from './alumni-events-stats.helper';
-import { registerForEventTx } from './alumni-registration.helper';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  assertAlumniInScope,
+  eventOrganizerScopeWhere,
+  eventRegistrationScopeWhere,
+} from './alumni-organization-scope.helper';
+import {
+  cancelScopedEventRegistration,
+  markScopedEventAttendance,
+  registerScopedAlumniForEvent,
+} from './alumni-event-registration-scope.helper';
+import {
+  AlumniContributionFilters,
+  findAlumniContributions,
+} from './alumni-events-read.helper';
 
 @Injectable()
 export class AlumniEventsService {
   constructor(private prisma: PrismaService) {}
 
-  async addContribution(data: Prisma.alumni_contributionsUncheckedCreateInput) {
-    // 404 a foreign alumni_id before writing the contribution (cross-tenant FK).
-    const alumni = await this.prisma.alumni.findFirst({
-      where: { id: data.alumni_id, tenant_id: data.tenant_id },
-      select: { id: true },
-    });
-    if (!alumni) throw new NotFoundException('Alumni not found');
-    const dup = await findRecentDuplicateContribution(this.prisma, data);
-    if (dup) return dup;
-    return this.prisma.alumni_contributions.create({ data });
+  async addContribution(
+    data: Prisma.alumni_contributionsUncheckedCreateInput,
+    scope: ActorOrganizationScope | undefined,
+  ) {
+    await assertAlumniInScope(
+      this.prisma,
+      String(data.tenant_id),
+      String(data.alumni_id),
+      scope,
+    );
+    return addContributionIdempotently(this.prisma, data);
   }
 
   async findContributions(
     tenantId: string,
-    filters?: {
-      alumniId?: string;
-      type?: string;
-      fromDate?: Date;
-      toDate?: Date;
-    },
+    filters: AlumniContributionFilters | undefined,
+    scope: ActorOrganizationScope | undefined,
   ) {
-    const where: Prisma.alumni_contributionsWhereInput = {
-      tenant_id: tenantId,
-    };
-    if (filters?.alumniId) where.alumni_id = filters.alumniId;
-    if (filters?.type) where.contribution_type = filters.type;
-    if (filters?.fromDate || filters?.toDate) {
-      where.contribution_date = {};
-      if (filters?.fromDate) where.contribution_date.gte = filters.fromDate;
-      if (filters?.toDate) where.contribution_date.lte = filters.toDate;
-    }
-
-    return this.prisma.alumni_contributions.findMany({
-      where,
-      include: ALUMNI_DONOR_INCLUDE,
-      orderBy: { contribution_date: 'desc' },
-      take: 100,
-    });
+    return findAlumniContributions(this.prisma, tenantId, filters, scope);
   }
 
-  async createEvent(data: Prisma.alumni_eventsUncheckedCreateInput) {
+  async createEvent(
+    data: Prisma.alumni_eventsUncheckedCreateInput,
+    scope: ActorOrganizationScope | undefined,
+  ) {
     await assertAlumniEventOrganizerInTenant(
       this.prisma,
       data.tenant_id,
       data.organizer_id,
+      scope,
     );
     return this.prisma.alumni_events.create({ data });
   }
 
-  async findAllEvents(tenantId: string, filters?: { upcoming?: boolean }) {
-    const where: Prisma.alumni_eventsWhereInput = { tenant_id: tenantId };
+  async findAllEvents(
+    tenantId: string,
+    filters: { upcoming?: boolean } | undefined,
+    scope: ActorOrganizationScope | undefined,
+  ) {
+    const where: Prisma.alumni_eventsWhereInput = {
+      tenant_id: tenantId,
+      ...eventOrganizerScopeWhere(scope),
+    };
     // event_date is @db.Date: { gte: start-of-tenant-local-day } INCLUDES today.
     if (filters?.upcoming)
       where.event_date = {
@@ -74,16 +79,28 @@ export class AlumniEventsService {
 
     return this.prisma.alumni_events.findMany({
       where,
-      include: { _count: { select: { alumni_event_registrations: true } } },
+      include: {
+        _count: {
+          select: {
+            alumni_event_registrations: {
+              where: eventRegistrationScopeWhere(tenantId, scope),
+            },
+          },
+        },
+      },
       orderBy: { event_date: 'asc' },
       take: 100,
     });
   }
 
-  async findEventById(id: string, tenantId: string) {
+  async findEventById(
+    id: string,
+    tenantId: string,
+    scope: ActorOrganizationScope | undefined,
+  ) {
     const event = await this.prisma.alumni_events.findFirst({
-      where: { id, tenant_id: tenantId },
-      include: EVENT_DETAIL_INCLUDE, // R107: registrants name-only (PII clamp)
+      where: { id, tenant_id: tenantId, ...eventOrganizerScopeWhere(scope) },
+      include: eventDetailIncludeForScope(scope),
     });
     if (!event) throw new NotFoundException('Event not found');
     return event;
@@ -93,12 +110,14 @@ export class AlumniEventsService {
     id: string,
     tenantId: string,
     data: Prisma.alumni_eventsUncheckedUpdateInput,
+    scope: ActorOrganizationScope | undefined,
   ) {
-    await this.findEventById(id, tenantId);
+    await this.findEventById(id, tenantId, scope);
     await assertAlumniEventOrganizerInTenant(
       this.prisma,
       tenantId,
       data.organizer_id,
+      scope,
     );
     return this.prisma.alumni_events.update({
       where: { id },
@@ -106,63 +125,62 @@ export class AlumniEventsService {
     });
   }
 
-  async deleteEvent(id: string, tenantId: string) {
-    await this.findEventById(id, tenantId);
+  async deleteEvent(
+    id: string,
+    tenantId: string,
+    scope: ActorOrganizationScope | undefined,
+  ) {
+    await this.findEventById(id, tenantId, scope);
     return this.prisma.alumni_events.deleteMany({
       where: { id, tenant_id: tenantId },
     });
   }
 
-  async registerForEvent(alumniId: string, eventId: string, tenantId: string) {
-    const alumni = await this.prisma.alumni.findFirst({
-      where: { id: alumniId, tenant_id: tenantId },
-    });
-    if (!alumni) throw new NotFoundException('Alumni not found');
-
-    const event = await this.prisma.alumni_events.findFirst({
-      where: { id: eventId, tenant_id: tenantId },
-    });
-    if (!event) throw new NotFoundException('Event not found');
-
-    // R65: capacity check + cancel-reactivation, atomic vs concurrent registers.
-    return this.prisma.$transaction(
-      (tx) =>
-        registerForEventTx(tx, {
-          alumniId,
-          eventId,
-          maxAttendees: event.max_attendees ?? null,
-        }),
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+  async registerForEvent(
+    alumniId: string,
+    eventId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope | undefined,
+  ) {
+    return registerScopedAlumniForEvent(
+      this.prisma,
+      alumniId,
+      eventId,
+      tenantId,
+      scope,
     );
   }
 
-  async cancelEventRegistration(registrationId: string, tenantId: string) {
-    const registration = await this.prisma.alumni_event_registrations.findFirst(
-      {
-        where: { id: registrationId, alumni: { tenant_id: tenantId } },
-      },
+  async cancelEventRegistration(
+    registrationId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope | undefined,
+  ) {
+    return cancelScopedEventRegistration(
+      this.prisma,
+      registrationId,
+      tenantId,
+      scope,
     );
-    if (!registration) throw new NotFoundException('Registration not found');
-    return this.prisma.alumni_event_registrations.update({
-      where: { id: registrationId },
-      data: { attendance_status: 'cancelled' },
-    });
   }
 
-  async markAttendance(registrationId: string, tenantId: string) {
-    const registration = await this.prisma.alumni_event_registrations.findFirst(
-      {
-        where: { id: registrationId, alumni: { tenant_id: tenantId } },
-      },
+  async markAttendance(
+    registrationId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope | undefined,
+  ) {
+    return markScopedEventAttendance(
+      this.prisma,
+      registrationId,
+      tenantId,
+      scope,
     );
-    if (!registration) throw new NotFoundException('Registration not found');
-    return this.prisma.alumni_event_registrations.update({
-      where: { id: registrationId },
-      data: { attendance_status: 'attended' },
-    });
   }
 
-  async getAlumniStats(tenantId: string) {
-    return getAlumniStats(this.prisma, tenantId);
+  async getAlumniStats(
+    tenantId: string,
+    scope: ActorOrganizationScope | undefined,
+  ) {
+    return getAlumniStats(this.prisma, tenantId, scope);
   }
 }

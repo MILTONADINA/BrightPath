@@ -1,5 +1,11 @@
 import '../../../core/api/api_client.dart';
+import '../domain/mpesa_payment_confirmation.dart';
+import '../domain/mpesa_payment_rules.dart';
 import '../domain/payment_model.dart';
+import 'payment_api_response_decoder.dart';
+
+const _invoiceServerCap = 100;
+const _paymentsByInvoiceServerCap = 500;
 
 /// Payment API client — all calls go through NestJS backend
 class PaymentApi {
@@ -21,30 +27,41 @@ class PaymentApi {
   /// backend resolves the authenticated caller's own children (parentScopeUserId)
   /// rather than passing a literal the DB can never match.
   ///
-  /// The backend `status` filter is an exact-equality match, so a comma list
-  /// would match nothing; instead we fetch all of the student's invoices and
-  /// filter the unpaid ones client-side.
+  /// The backend accepts a comma-separated status set and evaluates it in one
+  /// database query. This moves the filter ahead of pagination; otherwise 100
+  /// newer settled rows can hide older debt. The stable page contract is
+  /// accepted only when `hasMore` is false and `total` agrees with the rows.
+  /// During the one-deploy bare-array rollout window, reaching the old 100-row
+  /// cap is still rejected because completeness is unknowable (INV-TRUTH-004).
   Future<List<Invoice>> getStudentInvoices(String studentId) async {
+    final rows = await _getInvoicesForStatuses(studentId);
+    return rows.map(Invoice.fromJson).where(isOutstandingInvoice).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> _getInvoicesForStatuses(
+    String studentId,
+  ) async {
+    final statuses = payableInvoiceStatuses.join(',');
     final response = await _api.get<dynamic>(
       '/financial/invoices',
       queryParameters: {
-        if (studentId.isNotEmpty && studentId != 'current') 'studentId': studentId,
+        if (studentId.isNotEmpty && studentId != 'current')
+          'studentId': studentId,
+        'status': statuses,
+        'limit': _invoiceServerCap,
       },
     );
-    final data = response.data;
-    final List<dynamic> rows;
-    if (data is List) {
-      rows = data;
-    } else if (data is Map && data['data'] is List) {
-      rows = data['data'] as List;
-    } else {
-      rows = const [];
+    final page = parsePaymentInvoicePage(response.data);
+    if (page.hasMore ||
+        (page.total == null && page.rows.length >= _invoiceServerCap)) {
+      throw StateError(
+        'Outstanding invoices exceed the complete response limit',
+      );
     }
-    const unpaidStatuses = {'pending', 'partial', 'overdue', 'draft'};
-    return rows
-        .map((e) => Invoice.fromJson(e as Map<String, dynamic>))
-        .where((inv) => unpaidStatuses.contains(inv.status) || inv.balance > 0)
-        .toList();
+    if (page.total != null && page.total != page.rows.length) {
+      throw StateError('Outstanding invoice response is incomplete');
+    }
+    return page.rows;
   }
 
   /// Initiate an M-Pesa STK push. Backend: POST /finance/mpesa/initiate with a
@@ -53,7 +70,7 @@ class PaymentApi {
   Future<MpesaInitiateResponse> initiateMpesaPayment({
     required String invoiceId,
     required String phoneNumber,
-    required double amount,
+    required int amount,
   }) async {
     final response = await _api.post<dynamic>(
       '/finance/mpesa/initiate',
@@ -73,6 +90,45 @@ class PaymentApi {
       '/finance/mpesa/status/$checkoutRequestId',
     );
     return PaymentStatus.fromJson(_unwrap(response.data));
+  }
+
+  /// Loads receipt money only after the status endpoint reports completion.
+  /// The exact payment row proves what was accepted; the family-scoped invoice
+  /// detail supplies the post-payment ledger used to recompute the balance.
+  Future<MpesaPaymentConfirmation?> getMpesaConfirmation({
+    required String paymentId,
+    required String invoiceId,
+  }) async {
+    final responses = await Future.wait([
+      _api.get<dynamic>(
+        '/finance/payments/by-invoices',
+        queryParameters: {'invoiceIds': invoiceId},
+      ),
+      _api.get<dynamic>('/financial/invoices/$invoiceId'),
+    ]);
+    final payments = parsePaymentConfirmationRows(responses[0].data);
+    Map<String, dynamic>? exactPayment;
+    for (final row in payments) {
+      if (row['id'] == paymentId) {
+        exactPayment = row;
+        break;
+      }
+    }
+    if (exactPayment == null) {
+      // The endpoint filters by invoice before an unpaged take:500. At that
+      // exact cap, absence is not authoritative; presence remains usable
+      // (INV-TRUTH-004, INV-SEC-003 preservation).
+      if (payments.length >= _paymentsByInvoiceServerCap) {
+        throw StateError('Payment confirmation response is incomplete');
+      }
+      return null;
+    }
+    return MpesaPaymentConfirmation.tryFromApi(
+      payment: exactPayment,
+      invoice: _unwrap(responses[1].data),
+      expectedPaymentId: paymentId,
+      expectedInvoiceId: invoiceId,
+    );
   }
 
   /// Unwraps the backend's {success, data} envelope; tolerates a bare object.

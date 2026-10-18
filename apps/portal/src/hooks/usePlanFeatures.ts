@@ -1,95 +1,62 @@
 import { useQuery } from "@tanstack/react-query";
-import * as financialApi from "@/lib/api/financial";
+import { fetchTenantEntitlements, type PlanEntitlement } from "@/lib/api/tenant";
 import { useAuth } from "@/contexts/AuthContext";
 
-// Re-export types from API
-export type { PlanInstance, TenantFeatureOverride } from "@/lib/api/financial";
+export type { PlanEntitlement } from "@/lib/api/tenant";
 
 type PlanFeatures = {
   features: Record<string, boolean>;
   parameters: Record<string, number>;
 };
 
-interface TemplateSnapshot {
-  features?: Record<string, boolean>;
-  parameters?: Record<string, number>;
+function resolvePlanFeatures(entitlements: PlanEntitlement[]): PlanFeatures {
+  const features: Record<string, boolean> = {};
+  const parameters: Record<string, number> = {};
+  for (const entitlement of entitlements) {
+    features[entitlement.feature_key] = entitlement.is_enabled;
+    if (typeof entitlement.limit_value === "number" && Number.isFinite(entitlement.limit_value)) {
+      parameters[entitlement.feature_key] = entitlement.limit_value;
+    }
+  }
+  return { features, parameters };
 }
 
 export function usePlanFeatures() {
   const { profile } = useAuth();
-
-  const { data: planInstance, isLoading } = useQuery({
-    queryKey: ["tenant-plan", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return null;
-      return financialApi.fetchPlanInstance(profile.tenant_id);
-    },
-    enabled: !!profile?.tenant_id,
-  });
-
-  // Fetch overrides
-  const { data: overrides } = useQuery({
-    queryKey: ["tenant-overrides", profile?.tenant_id],
+  const { data: entitlements = [], isLoading } = useQuery({
+    queryKey: ["tenant-entitlements", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      return financialApi.fetchTenantFeatureOverrides(profile.tenant_id);
+      // INV-TRUTH-002 / INV-CONTRACT-004: quota limits come from the real,
+      // JWT-scoped endpoint. The former calls named two nonexistent API exports,
+      // so every supposedly measured limit failed before a request was issued.
+      return fetchTenantEntitlements();
     },
     enabled: !!profile?.tenant_id,
   });
 
-  // Compute effective features
-  const getEffectiveFeatures = (): PlanFeatures => {
-    const snapshot = planInstance?.template_snapshot as TemplateSnapshot | undefined;
-    const features = snapshot?.features || {};
-    const parameters = snapshot?.parameters || {};
-
-    // Apply overrides
-    overrides?.forEach((override) => {
-      if (override.feature_key) {
-        features[override.feature_key] = override.enabled;
-        if (override.parameter_value) {
-          Object.assign(parameters, override.parameter_value);
-        }
-      }
-    });
-
-    return { features, parameters };
-  };
-
-  const effectiveConfig = getEffectiveFeatures();
-
-  const hasFeature = (featureKey: string): boolean => {
-    return effectiveConfig.features[featureKey] === true;
-  };
-
-  const getParameter = (paramKey: string): number => {
-    return effectiveConfig.parameters[paramKey] || 0;
-  };
-
+  const effectiveConfig = resolvePlanFeatures(entitlements);
+  const getParameter = (paramKey: string): number => effectiveConfig.parameters[paramKey] ?? 0;
   const isWithinLimit = (paramKey: string, currentUsage: number): boolean => {
     const limit = getParameter(paramKey);
-    if (!limit) return true; // No limit means unlimited
-    return currentUsage < limit;
+    return !limit || currentUsage < limit;
   };
-
-  const canPerformAction = (paramKey: string, currentUsage: number): { allowed: boolean; reason?: string } => {
+  const canPerformAction = (
+    paramKey: string,
+    currentUsage: number,
+  ): { allowed: boolean; reason?: string } => {
     const limit = getParameter(paramKey);
-    if (!limit) return { allowed: true };
-    
-    if (currentUsage >= limit) {
-      return { 
-        allowed: false, 
-        reason: `You've reached your ${paramKey.replace(/_/g, ' ')} limit of ${limit}. Please upgrade your plan.` 
-      };
-    }
-    
-    return { allowed: true };
+    if (!limit || currentUsage < limit) return { allowed: true };
+    return {
+      allowed: false,
+      reason: `You've reached your ${paramKey.replace(/_/g, " ")} limit of ${limit}. Please upgrade your plan.`,
+    };
   };
 
   return {
-    planInstance,
+    entitlements,
     isLoading,
-    hasFeature,
+    hasFeature: (featureKey: string) => effectiveConfig.features[featureKey] === true,
     getParameter,
     isWithinLimit,
     canPerformAction,

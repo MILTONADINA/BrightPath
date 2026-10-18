@@ -13,12 +13,14 @@ describe('DisciplinaryHearingsService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
+      count: jest.fn(),
     },
     disciplinary_sanctions: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      count: jest.fn(),
     },
     behavior_incidents: {
       findFirst: jest.fn(),
@@ -42,6 +44,8 @@ describe('DisciplinaryHearingsService', () => {
     service = module.get<DisciplinaryHearingsService>(
       DisciplinaryHearingsService,
     );
+    mockPrismaService.disciplinary_hearings.count.mockResolvedValue(0);
+    mockPrismaService.disciplinary_sanctions.count.mockResolvedValue(0);
   });
 
   afterEach(() => jest.clearAllMocks());

@@ -16,7 +16,7 @@ export function useStudentTour() {
   const steps: TourStep[] = [
     {
       title: "Welcome!",
-      content: "Here's a quick tour to help you get started with SchoolHub.",
+      content: "Here's a quick tour to help you get started with BrightPath.",
     },
     {
       title: "Your Dashboard",

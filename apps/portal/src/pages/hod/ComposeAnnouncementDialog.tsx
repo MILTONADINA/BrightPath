@@ -78,9 +78,11 @@ export function ComposeAnnouncementDialog({
             <Label htmlFor="target">Recipients</Label>
             <Select
               value={formData.target}
-              onValueChange={(value: "staff" | "all") =>
-                onFormDataChange({ ...formData, target: value })
-              }
+              onValueChange={(value) => {
+                if (value === "staff" || value === "all") {
+                  onFormDataChange({ ...formData, target: value });
+                }
+              }}
             >
               <SelectTrigger>
                 <SelectValue />

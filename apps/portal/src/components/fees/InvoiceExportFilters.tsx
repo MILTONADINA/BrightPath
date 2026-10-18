@@ -24,8 +24,6 @@ interface InvoiceExportFiltersProps {
   setSelectedTerm: (value: string) => void;
   selectedStatus: string;
   setSelectedStatus: (value: string) => void;
-  includeGuardianDetails: boolean;
-  setIncludeGuardianDetails: (value: boolean) => void;
   includeItems: boolean;
   setIncludeItems: (value: boolean) => void;
   classes: Array<{ id: string; name: string }> | undefined;
@@ -39,7 +37,6 @@ export function InvoiceExportFilters({
   selectedClass, setSelectedClass,
   selectedTerm, setSelectedTerm,
   selectedStatus, setSelectedStatus,
-  includeGuardianDetails, setIncludeGuardianDetails,
   includeItems, setIncludeItems,
   classes, terms,
   validationError,
@@ -125,10 +122,6 @@ export function InvoiceExportFilters({
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, pt: 1, borderTop: 1, borderColor: 'divider' }}>
         <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>Export Options</Label>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Checkbox id="include-guardian-details" checked={includeGuardianDetails} onCheckedChange={(checked) => setIncludeGuardianDetails(checked as boolean)} />
-            <label htmlFor="include-guardian-details" style={{ fontSize: '0.875rem', fontWeight: 500, lineHeight: 1 }}>Include guardian contact details</label>
-          </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Checkbox id="include-items" checked={includeItems} onCheckedChange={(checked) => setIncludeItems(checked as boolean)} />
             <label htmlFor="include-items" style={{ fontSize: '0.875rem', fontWeight: 500, lineHeight: 1 }}>Include invoice line items breakdown</label>

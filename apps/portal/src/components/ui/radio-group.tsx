@@ -8,6 +8,8 @@ import MuiRadio from "@mui/material/Radio";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import * as React from "react";
 
+type MuiRadioGroupProps = React.ComponentProps<typeof MuiRadioGroup>;
+
 export interface RadioGroupProps {
   value?: string;
   onValueChange?: (value: string) => void;
@@ -15,6 +17,7 @@ export interface RadioGroupProps {
   children?: React.ReactNode;
   name?: string;
   defaultValue?: string;
+  sx?: MuiRadioGroupProps["sx"];
 }
 
 export interface RadioGroupItemProps {
@@ -26,13 +29,14 @@ export interface RadioGroupItemProps {
 }
 
 const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
-  ({ value, onValueChange, className, children, ...props }, ref) => {
+  ({ value, onValueChange, className, children, sx, ...props }, ref) => {
     return (
       <MuiRadioGroup
         ref={ref}
         value={value}
         onChange={(e) => onValueChange?.(e.target.value)}
         className={className}
+        sx={sx}
         {...props}
       >
         {children}

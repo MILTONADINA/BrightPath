@@ -43,8 +43,8 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) => (
-    <div data-testid="select" data-value={value}>{children}</div>
+  Select: ({ children, value, disabled }: any) => (
+    <div data-testid="select" data-value={value} data-disabled={String(!!disabled)}>{children}</div>
   ),
   SelectTrigger: ({ children, id }: any) => <div id={id} data-testid="select-trigger">{children}</div>,
   SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
@@ -77,6 +77,9 @@ const defaultProps = {
     { id: 'u1', first_name: 'Alice', last_name: 'Johnson' },
     { id: 'u2', first_name: 'Bob', last_name: 'Smith' },
   ],
+  potentialDeansError: null,
+  isFetchingPotentialDeans: false,
+  onRetryPotentialDeans: vi.fn(),
   isMutating: false,
   onSubmit: vi.fn(),
   onInputChange: vi.fn(),
@@ -156,6 +159,25 @@ describe('FacultyFormDialog', () => {
   it('renders "None" option in dean select', () => {
     wrap(<FacultyFormDialog {...defaultProps} isOpen={true} />);
     expect(screen.getByText('None')).toBeTruthy();
+  });
+
+  it('renders a retryable error and blocks saving when eligible deans fail to load', () => {
+    const onRetryPotentialDeans = vi.fn();
+    wrap(
+      <FacultyFormDialog
+        {...defaultProps}
+        isOpen={true}
+        potentialDeans={[]}
+        potentialDeansError={new Error('network down')}
+        onRetryPotentialDeans={onRetryPotentialDeans}
+      />,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Eligible deans could not be loaded');
+    expect(screen.getByTestId('select')).toHaveAttribute('data-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Create Faculty' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(onRetryPotentialDeans).toHaveBeenCalledOnce();
   });
 
   it('renders name input with formData.name', () => {

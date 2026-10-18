@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -7,13 +7,20 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const createTicketMutate = vi.fn();
+const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>IT data unavailable</button>,
+}));
 
 vi.mock('@/hooks/useITSupport', () => ({
   useITStats: () => ({
+    ...reads,
     data: { openTickets: 5, resolvedToday: 3, activeDevices: 42, criticalIssues: 0 },
     isLoading: false,
   }),
   useITTickets: () => ({
+    ...reads,
     data: [
       {
         id: 'tick-0001-0001',
@@ -27,6 +34,7 @@ vi.mock('@/hooks/useITSupport', () => ({
     isLoading: false,
   }),
   useITDevices: () => ({
+    ...reads,
     data: [
       { id: 'd1', name: 'Dell Laptop 01', type: 'laptop', status: 'active', asset_tag: 'IT-001', assigned_to: 'John', location: 'Lab 1' },
     ],
@@ -72,7 +80,22 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+afterEach(() => {
+  reads.error = null;
+  reads.refetch.mockClear();
+});
+
 describe('ITSupportDashboard', () => {
+  it('renders an outage instead of zero IT KPIs and empty device/ticket data', () => {
+    reads.error = new Error('it offline');
+    const { getByTestId, queryByText } = wrap(<ITSupportDashboard />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    getByTestId('read-error').click();
+    expect(reads.refetch).toHaveBeenCalledTimes(3);
+    expect(queryByText('Open Tickets')).toBeNull();
+    expect(queryByText('Projector not working')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<ITSupportDashboard />);
     expect(container).toBeTruthy();

@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchCompleteAssignments } from './pages';
 
 import type {
   Assignment,
@@ -10,8 +11,27 @@ import type {
   AssignmentFile,
   AssignmentStatus,
 } from '@/types/database';
-import type { AssignmentWithDetails, SubmissionWithDetails, AssignmentFormData, GradeSubmissionData, SubmissionPayload } from './core';
-import { fetchTeacherAssignments, createAssignment, fetchAssignmentSubmissions, fetchStudentSubmissions, gradeSubmission, returnSubmission, submitAssignment, uploadAssignmentFile, uploadSubmissionFile, deleteAssignmentFile, deleteSubmissionFile, normalizeAssignment } from './core';
+import type {
+  AssignmentWithDetails,
+  SubmissionWithDetails,
+  AssignmentFormData,
+  GradeSubmissionData,
+  SubmissionPayload,
+} from './core';
+import {
+  fetchTeacherAssignments,
+  createAssignment,
+  fetchAssignmentSubmissions,
+  fetchStudentSubmissions,
+  gradeSubmission,
+  returnSubmission,
+  submitAssignment,
+  uploadAssignmentFile,
+  uploadSubmissionFile,
+  deleteAssignmentFile,
+  deleteSubmissionFile,
+  normalizeAssignment,
+} from './core';
 
 // ============================================================================
 // EXTENDED FUNCTIONS FOR useAssignments HOOK
@@ -19,7 +39,7 @@ import { fetchTeacherAssignments, createAssignment, fetchAssignmentSubmissions, 
 
 export async function fetchTeacherAssignmentsWithTenant(
   _tenantId: string,
-  options?: { courseId?: string; classId?: string; termId?: string; status?: AssignmentStatus; }
+  options?: { courseId?: string; classId?: string; termId?: string; status?: AssignmentStatus }
 ): Promise<AssignmentWithDetails[]> {
   return fetchTeacherAssignments(options);
 }
@@ -36,7 +56,9 @@ interface RawAssignmentDetail extends AssignmentWithDetails {
   files?: AssignmentFile[];
 }
 
-export async function fetchAssignmentWithFiles(id: string): Promise<AssignmentWithDetails & { files: AssignmentFile[] }> {
+export async function fetchAssignmentWithFiles(
+  id: string
+): Promise<AssignmentWithDetails & { files: AssignmentFile[] }> {
   const { data } = await backendApi.get<RawAssignmentDetail>(`/assignments/${id}?include=files`);
   const normalized = normalizeAssignment(data);
   return {
@@ -45,62 +67,110 @@ export async function fetchAssignmentWithFiles(id: string): Promise<AssignmentWi
   };
 }
 
-export async function createAssignmentWithContext(_tenantId: string, data: AssignmentFormData): Promise<Assignment> {
+export async function createAssignmentWithContext(
+  _tenantId: string,
+  data: AssignmentFormData
+): Promise<Assignment> {
   return createAssignment(data);
 }
 
-export async function fetchSubmissionsWithDetails(assignmentId: string): Promise<SubmissionWithDetails[]> {
+export async function fetchSubmissionsWithDetails(
+  assignmentId: string
+): Promise<SubmissionWithDetails[]> {
   return fetchAssignmentSubmissions(assignmentId);
 }
 
-export async function fetchSubmissionWithDetails(submissionId: string): Promise<SubmissionWithDetails> {
-  const { data } = await backendApi.get<SubmissionWithDetails>(`/assignments/submissions/${submissionId}`);
+export async function fetchSubmissionWithDetails(
+  submissionId: string
+): Promise<SubmissionWithDetails> {
+  const { data } = await backendApi.get<SubmissionWithDetails>(
+    `/assignments/submissions/${submissionId}`
+  );
   return data;
 }
 
-export async function gradeSubmissionRPC(_tenantId: string, gradeData: GradeSubmissionData): Promise<AssignmentSubmission> {
+/**
+ * Both wrappers used to take a leading `_tenantId` they never read — tenant
+ * scope is derived server-side from the JWT and is not sent on the wire — and
+ * BOTH call sites omitted it. The consequences were not symmetric:
+ *
+ *   gradeSubmissionRPC(data)                    -> gradeData === undefined,
+ *       so `gradeData.submission_id` threw a TypeError before any HTTP call:
+ *       the teacher's Grade button could never work.
+ *   returnSubmissionWithFeedback(id, feedback)  -> the id landed in _tenantId
+ *       and the FEEDBACK TEXT became submissionId, so the request went to
+ *       /assignments/submissions/<the teacher's prose>/return.
+ *
+ * The parameter is gone rather than threaded, because nothing consumes it.
+ */
+export async function gradeSubmissionRPC(
+  gradeData: GradeSubmissionData
+): Promise<AssignmentSubmission> {
   return gradeSubmission(gradeData);
 }
 
-export async function returnSubmissionWithFeedback(_tenantId: string, submissionId: string, feedback?: string): Promise<AssignmentSubmission> {
+export async function returnSubmissionWithFeedback(
+  submissionId: string,
+  feedback?: string
+): Promise<AssignmentSubmission> {
   return returnSubmission(submissionId, feedback);
 }
 
-export async function fetchStudentAssignmentsWithSubmissions(_studentId: string): Promise<AssignmentWithDetails[]> {
+export async function fetchStudentAssignmentsWithSubmissions(
+  _studentId: string
+): Promise<AssignmentWithDetails[]> {
   // GET /assignments/student/:id does not exist (404). GET /assignments is
   // authorized for STUDENT, tenant-scoped, and hides drafts from non-staff
   // (AssignmentsService.findAll forwards req.userRoles). The bulk submissions
   // endpoint also enforces student self-access from the JWT, so one extra read
   // hydrates every card without an N+1 request per assignment.
-  const [{ data }, submissions] = await Promise.all([
-    backendApi.get<AssignmentWithDetails[]>('/assignments'),
+  const [assignments, submissions] = await Promise.all([
+    fetchCompleteAssignments<AssignmentWithDetails>(),
     fetchStudentSubmissions(_studentId),
   ]);
   const byAssignment = new Map(
-    submissions.map((submission) => [submission.assignment_id, submission]),
+    submissions.map((submission) => [submission.assignment_id, submission])
   );
 
-  return data.map((row) => ({
+  return assignments.map((row) => ({
     ...normalizeAssignment(row),
     my_submission: byAssignment.get(row.id) ?? null,
   }));
 }
 
-export async function fetchStudentSubmission(assignmentId: string, _studentId: string): Promise<SubmissionWithDetails | null> {
+export async function fetchStudentSubmission(
+  assignmentId: string,
+  _studentId: string
+): Promise<SubmissionWithDetails | null> {
   try {
-    const { data } = await backendApi.get<SubmissionWithDetails>(`/assignments/${assignmentId}/submissions/me`);
+    const { data } = await backendApi.get<SubmissionWithDetails>(
+      `/assignments/${assignmentId}/submissions/me`
+    );
     return data;
-  } catch {
-    return null;
+  } catch (error: unknown) {
+    // INV-TRUTH-001: 404 is the legitimate "not submitted" state; every other
+    // failed read must reject so an authored draft is never rendered as absent.
+    if ((error as { response?: { status?: number } })?.response?.status === 404) return null;
+    throw error;
   }
 }
 
-export async function submitAssignmentRPC(_tenantId: string, assignmentId: string, submissionData: SubmissionPayload): Promise<AssignmentSubmission> {
+export async function submitAssignmentRPC(
+  _tenantId: string,
+  assignmentId: string,
+  submissionData: SubmissionPayload
+): Promise<AssignmentSubmission> {
   return submitAssignment(assignmentId, submissionData);
 }
 
-export async function saveAssignmentDraft(assignmentId: string, payload: SubmissionPayload): Promise<AssignmentSubmission> {
-  const { data } = await backendApi.patch<AssignmentSubmission>(`/assignments/${assignmentId}/draft`, payload);
+export async function saveAssignmentDraft(
+  assignmentId: string,
+  payload: SubmissionPayload
+): Promise<AssignmentSubmission> {
+  const { data } = await backendApi.patch<AssignmentSubmission>(
+    `/assignments/${assignmentId}/draft`,
+    payload
+  );
   return data;
 }
 
@@ -123,11 +193,12 @@ export interface FileUploadResult {
 export async function uploadFileToStorage(
   file: File,
   entityType: 'assignment' | 'submission',
-  entityId: string,
+  entityId: string
 ): Promise<FileUploadResult> {
-  const record = entityType === 'assignment'
-    ? await uploadAssignmentFile(entityId, file)
-    : await uploadSubmissionFile(entityId, file);
+  const record =
+    entityType === 'assignment'
+      ? await uploadAssignmentFile(entityId, file)
+      : await uploadSubmissionFile(entityId, file);
   return {
     id: record.id,
     url: record.url,
@@ -136,24 +207,30 @@ export async function uploadFileToStorage(
   };
 }
 
-export async function deleteFileRecord(fileId: string, type: 'assignment' | 'submission'): Promise<void> {
-  if (type === 'assignment') { await deleteAssignmentFile(fileId); } else { await deleteSubmissionFile(fileId); }
+export async function deleteFileRecord(
+  fileId: string,
+  type: 'assignment' | 'submission'
+): Promise<void> {
+  if (type === 'assignment') {
+    await deleteAssignmentFile(fileId);
+  } else {
+    await deleteSubmissionFile(fileId);
+  }
 }
 
 /**
  * Fetch the assignments visible to a parent for one child (student) id.
  *
- * GATED (R28 api-drift): the backend exposes NO `/assignments/parent/:id/children`
- * route (assignments.controller only has `GET /assignments` and `GET /assignments/:id`)
- * and no per-student assignments route. Rather than 404 against a dead endpoint and
- * surface a hard error on the live parent route, this honestly degrades to an empty
- * list so the page renders an empty state. Re-wire to a real route when the backend
- * ships a child-assignments endpoint.
+ * The backend verifies the guardian relationship and derives tenant/class scope
+ * from the JWT; the child id is never treated as standalone authority.
  */
 export async function fetchParentChildAssignments(
-  _childStudentId: string,
+  childStudentId: string
 ): Promise<AssignmentWithDetails[]> {
-  return [];
+  const { data } = await backendApi.get<AssignmentWithDetails[]>(
+    `/assignments/parent/${childStudentId}/children`
+  );
+  return data.map((row) => normalizeAssignment(row));
 }
 
 /** Shape returned by a (future) bulk-download endpoint — base64 zip payload. */
@@ -172,71 +249,8 @@ export interface BulkDownloadResult {
  * `atob(undefined)`. Until the endpoint ships, fail honestly with a clear message
  * instead of crashing or hitting a dead route.
  */
-export async function bulkDownloadSubmissions(
-  _assignmentId: string,
-): Promise<BulkDownloadResult> {
+export async function bulkDownloadSubmissions(_assignmentId: string): Promise<BulkDownloadResult> {
   throw new Error('Bulk download is not available yet.');
 }
 
-// ============================================================================
-// ASSIGNMENT REMINDERS
-// ============================================================================
-
-/**
- * Reminder type enum — mirrors the backend `assignment_reminders.reminder_type`
- * persisted enum exactly. The backend ValidationPipe is forbidNonWhitelisted, so
- * only these values (and the persisted fields below) may be sent.
- */
-export type AssignmentReminderType =
-  | 'before_due'
-  | 'after_due'
-  | 'not_started'
-  | 'in_progress'
-  | 'custom';
-
-/**
- * One assignment reminder rule as persisted by the backend. Only these columns
- * exist on `assignment_reminders` — there is NO send_to_students/send_to_parents
- * column, so per-audience targeting is not representable here (see followup).
- */
-export interface AssignmentReminderRule {
-  id: string;
-  assignment_id: string;
-  reminder_type: AssignmentReminderType;
-  days_offset: number;
-  message_template?: string;
-  is_enabled: boolean;
-  created_at?: string;
-  last_sent_at?: string | null;
-}
-
-/** Back-compat alias — single source of truth is AssignmentReminderRule. */
-export type AssignmentReminder = AssignmentReminderRule;
-
-/** Payload for creating a reminder rule (server derives id/assignment_id/timestamps). */
-export type ReminderRuleCreate = Omit<
-  AssignmentReminderRule,
-  'id' | 'assignment_id' | 'created_at' | 'last_sent_at'
->;
-
-export async function fetchAssignmentReminders(assignmentId: string): Promise<AssignmentReminderRule[]> {
-  const { data } = await backendApi.get<AssignmentReminderRule[]>(`/assignments/${assignmentId}/reminders`);
-  return data;
-}
-
-export async function createAssignmentReminders(
-  assignmentId: string,
-  reminders: ReminderRuleCreate[]
-): Promise<AssignmentReminderRule[]> {
-  const { data } = await backendApi.post<AssignmentReminderRule[]>(`/assignments/${assignmentId}/reminders`, { reminders });
-  return data;
-}
-
-export async function updateAssignmentReminder(reminderId: string, updates: Partial<AssignmentReminderRule>): Promise<AssignmentReminderRule> {
-  const { data } = await backendApi.patch<AssignmentReminderRule>(`/assignments/reminders/${reminderId}`, updates);
-  return data;
-}
-
-export async function deleteAssignmentReminder(reminderId: string): Promise<void> {
-  await backendApi.delete(`/assignments/reminders/${reminderId}`);
-}
+export * from './reminders';

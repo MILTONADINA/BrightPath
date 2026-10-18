@@ -22,20 +22,21 @@ import Box from "@mui/material/Box";
 interface Workflow { id: string; name: string; description?: string; trigger_type?: string; is_enabled?: boolean; execution_count?: number; last_executed_at?: string | null; created_at: string }
 
 export default function AutomationWorkflowsPage() {
-  const { workflows, isLoading, toggleWorkflow, deleteWorkflow, error } = useAutomationWorkflows();
+  const { workflows, isLoading, toggleWorkflow, deleteWorkflow, error, refetch } = useAutomationWorkflows();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
-  // Error state
+  // INV-TRUTH-001: failed workflow reads remain distinct from and retryable before empty KPIs.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void refetch(); }}
       />
     );
   }
@@ -100,7 +101,7 @@ export default function AutomationWorkflowsPage() {
                     <TableCell sx={{ textAlign: 'center', display: 'flex', gap: 0.5, justifyContent: 'center' }}>
                         <IconButton
                             size="small"
-                            onClick={() => toggleWorkflow({ id: w.id, is_active: !w.is_enabled })}
+                            onClick={() => toggleWorkflow({ id: w.id, enabled: !w.is_enabled })}
                             aria-label={w.is_enabled ? "Pause workflow" : "Start workflow"}
                         >
                             {w.is_enabled ? <PauseIcon fontSize="small" /> : <PlayArrowIcon fontSize="small" />}

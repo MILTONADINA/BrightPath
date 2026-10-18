@@ -25,6 +25,9 @@ import {
   getStudentAttendanceSummary,
   getClassAttendance,
   fetchAttendanceTrends,
+  fetchClassSectionsForAttendance,
+  fetchCoursesForAttendance,
+  fetchAttendanceSession,
 } from '@/lib/api/attendance';
 
 describe('api/attendance', () => {
@@ -33,6 +36,18 @@ describe('api/attendance', () => {
     mockGet.mockResolvedValue({ data: [] });
     mockPost.mockResolvedValue({ data: { id: 'new' } });
     mockPatch.mockResolvedValue({ data: { id: 'updated' } });
+  });
+
+  it('fetchAttendanceSession reads the exact session route without a recent-list cap', async () => {
+    const session = {
+      id: 'session-older-than-recent-page',
+      date: '2025-01-10',
+      attendance_records: [{ status: 'present' }],
+    };
+    mockGet.mockResolvedValueOnce({ data: session });
+
+    await expect(fetchAttendanceSession(session.id)).resolves.toEqual(session);
+    expect(mockGet).toHaveBeenCalledWith('/attendance/sessions/session-older-than-recent-page');
   });
 
   // ---- Mark Attendance ----
@@ -72,7 +87,11 @@ describe('api/attendance', () => {
       2,
       '/attendance/entries/bulk',
       expect.arrayContaining([
-        expect.objectContaining({ student_id: 's1', status: 'present', attendance_record_id: 'rec1' }),
+        expect.objectContaining({
+          student_id: 's1',
+          status: 'present',
+          attendance_record_id: 'rec1',
+        }),
         expect.objectContaining({ student_id: 's2', status: 'absent' }),
       ])
     );
@@ -82,9 +101,7 @@ describe('api/attendance', () => {
   });
 
   it('markAttendance supports different entry statuses', async () => {
-    mockPost
-      .mockResolvedValueOnce({ data: { id: 'rec2' } })
-      .mockResolvedValueOnce({ data: [] });
+    mockPost.mockResolvedValueOnce({ data: { id: 'rec2' } }).mockResolvedValueOnce({ data: [] });
 
     await markAttendance(
       {
@@ -179,14 +196,23 @@ describe('api/attendance', () => {
   });
 
   // ---- Attendance Trends ----
+  //
+  // /attendance/trends has NO school selector (AttendanceTrendsQueryDto declares
+  // only `days`), so the endpoint answers for the caller's own school. The
+  // schoolId argument is verified against the caller's profile rather than
+  // silently dropped (INV-TENANCY-003).
 
-  it('fetchAttendanceTrends calls GET /attendance/trends', async () => {
-    mockGet.mockResolvedValue({
-      data: [
-        { date: '2026-01-01', displayDate: 'Jan 1', attendanceRate: 0.95, present: 190, absent: 10 },
-        { date: '2026-01-02', displayDate: 'Jan 2', attendanceRate: 0.92, present: 184, absent: 16 },
-      ],
-    });
+  const trendRows = [
+    { date: '2026-01-01', displayDate: 'Jan 1', attendanceRate: 0.95, present: 190, absent: 10 },
+    { date: '2026-01-02', displayDate: 'Jan 2', attendanceRate: 0.92, present: 184, absent: 16 },
+  ];
+
+  it('fetchAttendanceTrends calls GET /attendance/trends for the caller own school', async () => {
+    mockGet.mockImplementation((url: string) =>
+      url === '/users/me/profile'
+        ? Promise.resolve({ data: { school_id: 'school1', organization_id: 'school1' } })
+        : Promise.resolve({ data: trendRows })
+    );
     const result = await fetchAttendanceTrends('school1', 7);
     expect(mockGet).toHaveBeenCalledWith('/attendance/trends', { params: { days: 7 } });
     expect(result).toHaveLength(2);
@@ -194,8 +220,69 @@ describe('api/attendance', () => {
   });
 
   it('fetchAttendanceTrends uses default 7 days', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockImplementation((url: string) =>
+      url === '/users/me/profile'
+        ? Promise.resolve({ data: { school_id: 'school1' } })
+        : Promise.resolve({ data: [] })
+    );
     await fetchAttendanceTrends('school1');
     expect(mockGet).toHaveBeenCalledWith('/attendance/trends', { params: { days: 7 } });
+  });
+
+  it('fetchAttendanceTrends refuses a school the endpoint cannot scope to', async () => {
+    mockGet.mockImplementation((url: string) =>
+      url === '/users/me/profile'
+        ? Promise.resolve({ data: { school_id: 'school1' } })
+        : Promise.resolve({ data: trendRows })
+    );
+    await expect(fetchAttendanceTrends('school2', 7)).rejects.toThrow(
+      /can only report on the caller's own school/
+    );
+    expect(mockGet).not.toHaveBeenCalledWith('/attendance/trends', expect.anything());
+  });
+
+  // ---- Class sections (attendance session dialog) ----
+
+  it('fetchClassSectionsForAttendance unwraps the paginated envelope', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{ id: 'sec1', name: 'Grade 5 A' }],
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      },
+    });
+    const sections = await fetchClassSectionsForAttendance();
+    expect(Array.isArray(sections)).toBe(true);
+    expect(sections).toEqual([{ id: 'sec1', name: 'Grade 5 A' }]);
+  });
+
+  it('fetchClassSectionsForAttendance follows the cursor to exhaustion', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'sec1', name: 'A' }],
+          meta: { total: 2, limit: 1, hasMore: true, nextCursor: 'cur1' },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'sec2', name: 'B' }],
+          meta: { total: 2, limit: 1, hasMore: false, nextCursor: null },
+        },
+      });
+    const sections = await fetchClassSectionsForAttendance(1);
+    expect(sections.map((s) => s.id)).toEqual(['sec1', 'sec2']);
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/classes/sections', {
+      params: { limit: 1, after: 'cur1' },
+    });
+  });
+
+  it('maps the backend course_name into the selector label', async () => {
+    mockGet.mockResolvedValue({
+      data: [{ id: 'course-1', course_name: 'Organic Chemistry' }],
+    });
+
+    await expect(fetchCoursesForAttendance()).resolves.toEqual([
+      { id: 'course-1', name: 'Organic Chemistry' },
+    ]);
   });
 });

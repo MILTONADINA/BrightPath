@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CircularProgress from "@mui/material/CircularProgress";
 import MailIcon from "@mui/icons-material/Mail";
@@ -18,6 +18,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { getUserIdentity } from "@/lib/auth/usernameAuth";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 
 export default function Profile() {
@@ -25,6 +26,8 @@ export default function Profile() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [username, setUsername] = useState("");
+  const [usernameError, setUsernameError] = useState<unknown>(null);
+  const [isUsernameLoading, setIsUsernameLoading] = useState(false);
 
   const [formData, setFormData] = useState({
     full_name: "",
@@ -42,15 +45,27 @@ export default function Profile() {
       });
     }
 
-    // Load username
-    if (user) {
-      getUserIdentity(user.id).then((identity) => {
-        if (identity) {
-          setUsername(identity.username);
-        }
-      });
+  }, [profile]);
+
+  const loadUsername = useCallback(async () => {
+    if (!user) return;
+    setIsUsernameLoading(true);
+    setUsernameError(null);
+    try {
+      const identity = await getUserIdentity(user.id);
+      setUsername(identity?.username ?? "");
+    } catch (error) {
+      // INV-TRUTH-001: a failed identity read is not an account with no
+      // username; keep the outage visible and retryable.
+      setUsernameError(error);
+    } finally {
+      setIsUsernameLoading(false);
     }
-  }, [profile, user]);
+  }, [user]);
+
+  useEffect(() => {
+    void loadUsername();
+  }, [loadUsername]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,7 +132,18 @@ export default function Profile() {
               </CardDescription>
             </CardHeader>
             <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <div>
+              {usernameError ? (
+                <ErrorState
+                  error={usernameError}
+                  title="Username unavailable"
+                  message="Your username could not be loaded."
+                  retry={() => void loadUsername()}
+                />
+              ) : isUsernameLoading ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                  <CircularProgress size={24} />
+                </Box>
+              ) : <div>
                 <Label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Username</Label>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
                   <Input value={username} disabled sx={{ fontFamily: 'monospace' }} />
@@ -126,7 +152,7 @@ export default function Profile() {
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                   Use this to login to your account
                 </Box>
-              </div>
+              </div>}
 
               <Separator />
 

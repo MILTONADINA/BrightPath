@@ -1,11 +1,13 @@
-import {
-  Injectable,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePendingPaymentDto } from './dto/create-pending-payment.dto';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { createOrReplayPendingPayment } from './pending-payment-create.helper';
+import {
+  findDuplicatePayment,
+  readInvoiceReceipts,
+  readUnreconciledInvoices,
+} from './finance-payments-extra-read.helper';
 
 /**
  * Reconciliation / receipt / pending-payment reads + the pending-payment
@@ -29,86 +31,67 @@ export class FinancePaymentsExtraService {
     userId: string,
     transactionId: string,
     paymentMethod?: string,
+    actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
     if (!t || !transactionId) return null;
-    return this.prisma.payments.findFirst({
-      where: {
-        tenant_id: t,
-        payment_reference: transactionId,
-        ...(paymentMethod ? { payment_method: paymentMethod } : {}),
-      },
-      include: { invoices: { select: { id: true, invoice_number: true } } },
-    });
+    return findDuplicatePayment(
+      this.prisma,
+      t,
+      transactionId,
+      paymentMethod,
+      actorScope,
+    );
   }
 
   /** Completed payments (receipts) recorded against an invoice. */
-  async findReceiptsByInvoice(userId: string, invoiceId: string) {
+  async findReceiptsByInvoice(
+    userId: string,
+    invoiceId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
-    if (!t) return [];
-    return this.prisma.payments.findMany({
-      where: {
-        tenant_id: t,
-        invoice_id: invoiceId,
-        status: 'completed',
-        deleted_at: null,
-      },
-      take: 100,
-      orderBy: { payment_date: 'desc' },
-    });
+    if (!t) throw new ForbiddenException('No tenant context');
+    return readInvoiceReceipts(this.prisma, t, invoiceId, actorScope);
+  }
+
+  /** Parent/student receipt list bound to the relationship-guarded student. */
+  async findReceiptsByStudentInvoice(
+    userId: string,
+    studentId: string,
+    invoiceId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    const t = await this.tenant(userId);
+    if (!t) throw new ForbiddenException('No tenant context');
+    return readInvoiceReceipts(
+      this.prisma,
+      t,
+      invoiceId,
+      actorScope,
+      studentId,
+    );
   }
 
   /** Invoices that have at least one not-yet-completed payment. */
-  async findUnreconciledInvoices(userId: string) {
+  async findUnreconciledInvoices(
+    userId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
-    if (!t) return [];
-    return this.prisma.invoices.findMany({
-      where: {
-        tenant_id: t,
-        deleted_at: null,
-        payments: { some: { status: { not: 'completed' } } },
-      },
-      take: 100,
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-      },
-      orderBy: { due_date: 'asc' },
-    });
+    if (!t) throw new ForbiddenException('No tenant context');
+    return readUnreconciledInvoices(this.prisma, t, actorScope);
   }
 
   /** Create (idempotently) a pending payment for an online payment intent. */
-  async createPending(userId: string, dto: CreatePendingPaymentDto) {
+  async createPending(
+    userId: string,
+    dto: CreatePendingPaymentDto,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
 
-    const existing = await this.prisma.payments.findFirst({
-      where: { tenant_id: t, payment_reference: dto.paymentIntentId },
-      select: { id: true },
-    });
-    if (existing) return { paymentId: existing.id };
-
-    const invoice = await this.prisma.invoices.findFirst({
-      where: { id: dto.invoiceId, tenant_id: t, deleted_at: null },
-      select: { student_id: true },
-    });
-    if (!invoice) throw new NotFoundException('Invoice not found');
-
-    const payment = await this.prisma.payments.create({
-      data: {
-        tenant_id: t,
-        invoice_id: dto.invoiceId,
-        student_id: invoice.student_id,
-        amount: dto.amount,
-        payment_method: 'online',
-        payment_reference: dto.paymentIntentId,
-        receipt_number: dto.paymentIntentId,
-        payment_date: await resolveTenantLocalDate(this.prisma, t),
-        status: 'pending',
-      },
-      select: { id: true },
-    });
-    return { paymentId: payment.id };
+    return createOrReplayPendingPayment(this.prisma, t, dto, actorScope);
   }
 }

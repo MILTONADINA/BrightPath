@@ -23,7 +23,10 @@ import { upsertSessionSettings } from './auth-session-settings.util';
 import type { Request as ExpressRequest } from 'express';
 import { recordSuccessfulLogin } from './session-tracking.helper';
 import { AllowWithoutMfa } from './allow-without-mfa.decorator';
-
+import {
+  assertTenantWideOrganizationScope,
+  type ActorOrganizationScope,
+} from '../common/organization-scope.helper';
 interface AuthenticatedRequest extends Request {
   user: {
     sub: string;
@@ -32,6 +35,7 @@ interface AuthenticatedRequest extends Request {
     sessionId?: string | null;
     exp?: number;
   };
+  organizationScope?: ActorOrganizationScope;
 }
 
 /** First non-empty client IP from x-forwarded-for / x-real-ip, else socket. */
@@ -47,11 +51,6 @@ function clientIp(req: ExpressRequest): string {
   );
 }
 
-/**
- * Session-settings write, split from AuthController to keep that file under the
- * backend controller line limit (audit F-034). Same @Controller('auth') prefix
- * + guards, so the PATCH /auth/session-settings route is unchanged.
- */
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
 @Controller('auth')
@@ -112,6 +111,7 @@ export class AuthSessionController {
   ) {
     const userId = req.user.sub;
     const tenantId = req.user.tenant_id || '';
+    assertTenantWideOrganizationScope(req.organizationScope);
     try {
       const profile = await this.prisma.profiles.findUnique({
         where: { id: userId },

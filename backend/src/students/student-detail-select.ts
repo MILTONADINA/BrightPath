@@ -1,0 +1,37 @@
+import { Prisma } from '@prisma/client';
+import { STUDENT_GUARDIANS_DETAIL_INCLUDE } from './student-guardians-detail-include';
+
+export const STUDENT_DETAIL_SELECT = {
+  id: true,
+  tenant_id: true,
+  organization_id: true,
+  admission_number: true,
+  first_name: true,
+  middle_name: true,
+  last_name: true,
+  preferred_name: true,
+  date_of_birth: true,
+  gender: true,
+  nationality: true,
+  national_id: true,
+  photo_url: true,
+  current_status: true,
+  enrollment_date: true,
+  graduation_date: true,
+  withdrawal_date: true,
+  withdrawal_reason: true,
+  special_needs: true,
+  created_at: true,
+  updated_at: true,
+  deleted_at: true,
+  guardian_email: true,
+  guardian_name: true,
+  guardian_phone: true,
+  guardian_relationship: true,
+  profile_id: true,
+  student_guardians: STUDENT_GUARDIANS_DETAIL_INCLUDE,
+  student_enrollments: {
+    where: { deleted_at: null },
+    include: { class_sections: { include: { classes: true } } },
+  },
+} satisfies Prisma.studentsSelect;

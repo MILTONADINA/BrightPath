@@ -19,7 +19,12 @@ import Box from "@mui/material/Box";
 
 const DepartmentCourses = () => {
   const { profile } = useAuth();
-  const { data: department, isLoading: deptLoading } = useHODDepartment();
+  const {
+    data: department,
+    isLoading: deptLoading,
+    error: deptError,
+    refetch: refetchDepartment,
+  } = useHODDepartment();
   const _queryClient = useQueryClient();
 
   // Get department courses
@@ -38,7 +43,7 @@ const DepartmentCourses = () => {
   });
 
   // Get department staff (teachers assigned to department courses)
-  const { data: staff, isLoading: staffLoading } = useQuery({
+  const { data: staff, isLoading: staffLoading, error: staffError, refetch: refetchStaff } = useQuery({
     queryKey: ["department-staff", department?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!department?.id || !profile?.tenant_id) return [];
@@ -66,6 +71,26 @@ const DepartmentCourses = () => {
           </Box>
         </div>
         <ErrorState error={coursesError} retry={() => refetchCourses()} />
+      </Box>
+    );
+  }
+
+  // INV-TRUTH-001: a failed GET /hod/department is NOT "no department assigned".
+  // Without this branch the `!department` copy below absorbed every outage (5xx,
+  // 403, an expired session) and told an assigned HOD to ask an administrator for
+  // an assignment they already have. d06f76393 removed that false statement from
+  // HODDashboardNew only; INV-VERIFY-013 requires the whole class, so the same
+  // guard now sits on every routed page that reads useHODDepartment().
+  if (deptError) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <div>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Courses &amp; Staff</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
+            Manage course assignments and department resources
+          </Box>
+        </div>
+        <ErrorState error={deptError} retry={() => refetchDepartment()} />
       </Box>
     );
   }
@@ -131,7 +156,7 @@ const DepartmentCourses = () => {
             <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{staff?.length || 0}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{staffError ? "\u2014" : staff?.length || 0}</Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               In this department
             </Box>
@@ -206,6 +231,9 @@ const DepartmentCourses = () => {
               <Skeleton sx={{ height: 48, width: '100%' }} />
               <Skeleton sx={{ height: 48, width: '100%' }} />
             </Box>
+          ) : staffError ? (
+            // INV-TRUTH-001: a failed staff read is not an unstaffed department.
+            <ErrorState error={staffError} retry={() => refetchStaff()} />
           ) : !staff || staff.length === 0 ? (
             <Alert>
               <ErrorIcon sx={{ height: 16, width: 16 }} />

@@ -36,7 +36,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -54,7 +54,7 @@ const mockDeleteMutate = vi.fn();
 vi.mock('@/hooks/queries/useStaff', () => ({
   useStaff: () => ({ data: staffState.staff, isLoading: staffState.loading, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useDepartments: () => ({ data: staffState.departments, isLoading: staffState.loading, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useStaffStats: () => ({ data: staffState.loading ? null : { total: 2, active: 1, teachers: 1 }, isLoading: staffState.loading, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useStaffStats: () => ({ data: staffState.loading ? null : { total: 2, active: 1, teaching: 13 }, isLoading: staffState.loading, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useDeleteStaff: () => ({ data: null, isLoading: false, error: null, mutate: mockDeleteMutate, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
@@ -167,4 +167,10 @@ describe('StaffDashboard', () => {
     // d.head is undefined (only head_of_department_id is returned) → guarded "-".
     expect(screen.getAllByText('-').length).toBeGreaterThan(0);
   });
+});
+
+it('renders the backend teaching-staff count', () => {
+  wrap(<StaffDashboard />);
+  expect(screen.getByText('Teachers')).toBeTruthy();
+  expect(screen.getByText('13')).toBeTruthy();
 });

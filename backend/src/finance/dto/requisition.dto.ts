@@ -3,16 +3,30 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsNumber,
   IsIn,
-  Min,
-  Max,
   MaxLength,
+  IsUUID,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
 
 export class CreateRequisitionDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Stable client-generated identity for this logical request',
+  })
+  @IsUUID()
+  client_request_id!: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Required when the authorizing role spans several schools',
+  })
+  @IsOptional()
+  @IsUUID()
+  organization_id?: string;
+
   @ApiProperty()
   @IsNotEmpty()
   @IsString()
@@ -31,11 +45,9 @@ export class CreateRequisitionDto {
   @MaxLength(2000)
   description?: string;
 
-  @ApiProperty({ example: 50000 })
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10000000)
-  estimated_cost!: number;
+  @ApiProperty({ type: String, example: '50000.00' })
+  @IsExactMoney({ min: '0', max: '10000000' })
+  estimated_cost!: string;
 
   @ApiProperty({ enum: PRIORITIES })
   @IsIn(PRIORITIES)

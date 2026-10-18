@@ -22,21 +22,24 @@ interface Asset { id: string; asset_name: string; serial_number?: string; status
 interface AssetCategory { id: string; category_name: string; description?: string }
 
 export default function AssetsDashboard() {
-  const { data: assetsResp, isLoading, error, } = useAssets();
-  const { data: categories, } = useAssetCategories();
+  const { data: assetsResp, isLoading, error, refetch: refetchAssets } = useAssets();
+  const { data: categories, error: categoriesError, refetch: refetchCategories } = useAssetCategories();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
-  // Error state
-  if (error) {
+  // INV-TRUTH-001: failed asset or category reads must not become zero KPIs or
+  // genuine-looking empty tabs.
+  const readError = error ?? categoriesError;
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchAssets(), refetchCategories()]); }}
       />
     );
   }

@@ -1,21 +1,32 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const milestoneState = vi.hoisted(() => ({
+  error: null as Error | null,
+  data: null as Array<Record<string, unknown>> | null,
+}));
+const authState = vi.hoisted(() => ({ tenantId: 't1' as string | null }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, isLoading: false }) }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: authState.tenantId ? { id: 'u1', tenant_id: authState.tenantId } : { id: 'u1', tenant_id: null },
+    isLoading: false,
+  }),
+}));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/usePreprimary', () => ({
-  useECDChildren: () => ({ data: [{ id: 'c1', first_name: 'Amara', last_name: 'Kwesi' }] }),
-  useDevelopmentalMilestones: () => ({ data: null, isLoading: false }),
-  useChildMilestoneProgress: () => ({ data: [] }),
+  useECDChildren: () => ({ data: [{ id: 'c1', first_name: 'Amara', last_name: 'Kwesi' }], error: null, refetch: vi.fn() }),
+  useDevelopmentalMilestones: () => ({ data: milestoneState.data, isLoading: false, error: milestoneState.error, refetch: vi.fn() }),
+  useChildMilestoneProgress: () => ({ data: [], error: null, refetch: vi.fn() }),
   useRecordMilestoneProgress: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
@@ -36,6 +47,9 @@ vi.mock('@/pages/preprimary/MilestoneRecordDialog', () => ({
 }));
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title }: { title?: string }) => <div data-testid="read-error">{title || 'read-error'}</div>,
+}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -77,6 +91,20 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DevelopmentMilestones', () => {
+  beforeEach(() => {
+    authState.tenantId = 't1';
+    milestoneState.error = null;
+    milestoneState.data = null;
+  });
+
+  it('INV-TRUTH-001: distinguishes a milestone outage from sample/empty milestones', () => {
+    milestoneState.error = new Error('offline');
+    const { getByTestId, queryByText } = wrap(<DevelopmentMilestones />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    expect(queryByText('Walk unaided')).toBeNull();
+    milestoneState.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<DevelopmentMilestones />);
     expect(container).toBeTruthy();
@@ -97,9 +125,18 @@ describe('DevelopmentMilestones', () => {
     expect(getByText('Amara Kwesi')).toBeTruthy();
   });
 
-  it('renders milestone from sample data', () => {
-    const { getByText } = wrap(<DevelopmentMilestones />);
-    expect(getByText('Walk unaided')).toBeTruthy();
+  it('renders a genuine empty state without substituting sample milestones', () => {
+    const { getByText, queryByText } = wrap(<DevelopmentMilestones />);
+    expect(getByText('No developmental milestones configured')).toBeTruthy();
+    expect(queryByText('Walk unaided')).toBeNull();
+  });
+
+  it('does not render fabricated milestones when the query is disabled without a school context', () => {
+    authState.tenantId = null;
+    const { getByText, queryByText } = wrap(<DevelopmentMilestones />);
+    expect(getByText('School context unavailable')).toBeTruthy();
+    expect(queryByText('Walk unaided')).toBeNull();
+    expect(queryByText('No developmental milestones configured')).toBeNull();
   });
 
   it('renders search input', () => {

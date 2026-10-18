@@ -16,12 +16,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-vi.mock('@/lib/services/edgeFunctionService', () => ({
-  invokeEdgeFunction: vi.fn(),
-}));
-
 import { backendApi } from '@/lib/api/backendApi';
-import { invokeEdgeFunction } from '@/lib/services/edgeFunctionService';
 import {
   fetchAISettings,
   upsertAISettings,
@@ -82,7 +77,6 @@ const mockGet = vi.mocked(backendApi.get);
 const mockPost = vi.mocked(backendApi.post);
 const mockPut = vi.mocked(backendApi.put);
 const mockPatch = vi.mocked(backendApi.patch);
-const mockInvokeEdge = vi.mocked(invokeEdgeFunction);
 
 describe('Settings API', () => {
   beforeEach(() => {
@@ -350,10 +344,10 @@ describe('Settings API', () => {
       expect(res?.status).toBe('active');
     });
 
-    it('should return null on error', async () => {
-      mockGet.mockRejectedValue(new Error('fail'));
-      const res = await fetchActivePlanInstance();
-      expect(res).toBeNull();
+    it('propagates an outage instead of turning it into no active plan (INV-TRUTH-001)', async () => {
+      const failure = new Error('fail');
+      mockGet.mockRejectedValue(failure);
+      await expect(fetchActivePlanInstance()).rejects.toBe(failure);
     });
   });
 
@@ -440,10 +434,10 @@ describe('Settings API', () => {
       expect(res).not.toHaveProperty('access_token');
     });
 
-    it('should return null on error', async () => {
-      mockGet.mockRejectedValue(new Error('fail'));
-      const res = await fetchWhatsappDialogSettings();
-      expect(res).toBeNull();
+    it('propagates failure instead of reporting unconfigured WhatsApp (INV-TRUTH-001)', async () => {
+      const failure = new Error('fail');
+      mockGet.mockRejectedValue(failure);
+      await expect(fetchWhatsappDialogSettings()).rejects.toBe(failure);
     });
   });
 
@@ -457,10 +451,13 @@ describe('Settings API', () => {
   });
 
   describe('testWhatsappConnection', () => {
-    it('should probe the test-whatsapp-connection edge function', async () => {
-      mockInvokeEdge.mockResolvedValue({ success: true });
-      const res = await testWhatsappConnection({ token: 'abc' });
-      expect(mockInvokeEdge).toHaveBeenCalledWith('test-whatsapp-connection', { token: 'abc' });
+    it('should probe WhatsApp through the canonical backend', async () => {
+      mockPost.mockResolvedValue({ data: { success: true } });
+      const res = await testWhatsappConnection({ provider: 'meta', token: 'abc' });
+      expect(mockPost).toHaveBeenCalledWith('/integrations/test/whatsapp', {
+        provider: 'meta',
+        credentials: { provider: 'meta', token: 'abc' },
+      });
       expect(res.success).toBe(true);
     });
   });
@@ -495,10 +492,13 @@ describe('Settings API', () => {
   });
 
   describe('testSmsConnection', () => {
-    it('should probe the test-sms-connection edge function', async () => {
-      mockInvokeEdge.mockResolvedValue({ success: true });
-      const res = await testSmsConnection({ api_key: 'key' });
-      expect(mockInvokeEdge).toHaveBeenCalledWith('test-sms-connection', { api_key: 'key' });
+    it('should probe SMS through the canonical backend', async () => {
+      mockPost.mockResolvedValue({ data: { success: true } });
+      const res = await testSmsConnection({ provider: 'africastalking', api_key: 'key' });
+      expect(mockPost).toHaveBeenCalledWith('/integrations/test/sms', {
+        provider: 'africastalking',
+        credentials: { provider: 'africastalking', api_key: 'key' },
+      });
       expect(res.success).toBe(true);
     });
   });
@@ -525,10 +525,9 @@ describe('Settings API', () => {
       );
     });
 
-    it('should return null on error', async () => {
+    it('should propagate authorization/network errors instead of fabricating an unset gateway', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      const res = await fetchPaymentGateway('stripe');
-      expect(res).toBeNull();
+      await expect(fetchPaymentGateway('stripe')).rejects.toThrow('fail');
     });
   });
 
@@ -562,10 +561,9 @@ describe('Settings API', () => {
       expect(res?.summaries_enabled).toBe(true);
     });
 
-    it('should return null on error', async () => {
+    it('propagates read errors instead of treating them as an absent row', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      const res = await fetchAISettingsDetailed();
-      expect(res).toBeNull();
+      await expect(fetchAISettingsDetailed()).rejects.toThrow('fail');
     });
   });
 

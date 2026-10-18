@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,19 +9,22 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+let pendingError: Error | null = null;
+let currentError: Error | null = null;
 vi.mock('@/hooks/usePrincipalTransfer', () => ({
-  useCurrentTransferRequest: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  usePendingTransferRequests: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useCurrentTransferRequest: () => ({ data: null, isLoading: false, error: currentError, refetch: vi.fn() }),
+  usePendingTransferRequests: () => ({ data: [], isLoading: false, error: pendingError, refetch: vi.fn() }),
   useCancelTransferRequest: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ error }: any) => <div data-testid="errorstate">{error.message}</div> }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -56,8 +59,23 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PrincipalTransferPage', () => {
+  beforeEach(() => { pendingError = null; currentError = null; });
   it('renders without crashing', () => {
     const { container } = wrap(<PrincipalTransferPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('surfaces a pending-transfer outage instead of a zero count', () => {
+    pendingError = new Error('transfers offline');
+    wrap(<PrincipalTransferPage />);
+    expect(screen.getByTestId('errorstate')).toHaveTextContent('transfers offline');
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+  });
+
+  it('surfaces a current-transfer outage instead of None/Ready', () => {
+    currentError = new Error('current transfer offline');
+    wrap(<PrincipalTransferPage />);
+    expect(screen.getByTestId('errorstate')).toHaveTextContent('current transfer offline');
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
   });
 });

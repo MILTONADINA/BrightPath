@@ -24,15 +24,25 @@ export class MessageResponseDto {
   @ApiProperty({ description: 'Content type (text, image, file, system)' })
   contentType!: string;
 
-  @ApiPropertyOptional({ description: 'Attachment URL if present' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Attachment URL if present',
+  })
   attachmentUrl?: string | null;
 
   @ApiPropertyOptional({
+    type: String,
+    nullable: true,
     description: 'Client-generated message ID for idempotency',
   })
   clientMessageId?: string | null;
 
-  @ApiPropertyOptional({ description: 'ID of the message being replied to' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'ID of the message being replied to',
+  })
   replyToId?: string | null;
 
   @ApiProperty({ description: 'Whether the message has been edited' })
@@ -53,6 +63,8 @@ export class ConversationResponseDto {
   type!: string;
 
   @ApiPropertyOptional({
+    type: String,
+    nullable: true,
     description: 'Conversation title (for group conversations)',
   })
   title?: string | null;
@@ -63,7 +75,11 @@ export class ConversationResponseDto {
   @ApiPropertyOptional({ description: 'Last message in the conversation' })
   lastMessage?: MessageResponseDto | null;
 
-  @ApiPropertyOptional({ description: 'Timestamp of last message' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Timestamp of last message',
+  })
   lastMessageAt?: string | null;
 
   @ApiProperty({
@@ -94,10 +110,44 @@ export class PaginatedMessagesResponseDto {
   data!: MessageResponseDto[];
 
   @ApiPropertyOptional({
+    type: String,
+    nullable: true,
     description: 'Cursor for next page (ID of oldest message returned)',
   })
   nextCursor?: string | null;
 
   @ApiProperty({ description: 'Whether there are more messages' })
   hasMore!: boolean;
+}
+
+export class ConversationPageMetaDto {
+  @ApiProperty({ description: 'Total conversations visible to the caller' })
+  total!: number;
+
+  @ApiProperty({ description: 'Maximum rows returned in this page' })
+  limit!: number;
+
+  @ApiProperty({ description: 'Whether another page is available' })
+  hasMore!: boolean;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Opaque cursor for the next page',
+  })
+  nextCursor?: string | null;
+}
+
+export class PaginatedConversationsResponseDto {
+  @ApiProperty({
+    description: 'Conversation rows in this page',
+    type: [ConversationResponseDto],
+  })
+  data!: ConversationResponseDto[];
+
+  @ApiProperty({
+    description: 'Authoritative pagination metadata',
+    type: ConversationPageMetaDto,
+  })
+  meta!: ConversationPageMetaDto;
 }

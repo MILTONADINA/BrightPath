@@ -24,17 +24,15 @@ bool _isWholeNumberInt(Object? v) =>
 
 void main() {
   group('R14-08 fractional max_marks never reaches an @IsInt grade write', () {
-    test('AssessmentInfo.fromJson rounds a fractional max to a whole number',
-        () {
-      final info = AssessmentInfo.fromJson({
-        'id': 'assess-1',
-        'name': 'Continuous Assessment',
-        'max_marks': 7.5,
-      });
-      // Rounds 7.5 -> 8 so the in-memory model can't carry a fractional max.
-      expect(info.maxMarks, 8.0);
-      // And what it serializes back out is integer-valued.
-      expect(info.toJson()['max_marks'], 8);
+    test('AssessmentInfo.fromJson rejects a fractional backend max', () {
+      expect(
+        () => AssessmentInfo.fromJson({
+          'id': 'assess-1',
+          'name': 'Continuous Assessment',
+          'max_marks': 7.5,
+        }),
+        throwsFormatException,
+      );
     });
 
     test('AssessmentInfo.toJson emits an integer max_marks', () {
@@ -75,9 +73,12 @@ void main() {
       );
       // max_marks must be integer-valued so SyncPushGradeDto.@IsInt accepts it.
       expect(op.data['max_marks'], 8);
-      expect(_isWholeNumberInt(op.data['max_marks']), isTrue,
-          reason: 'max_marks must be an integer for @IsInt, got '
-              '${op.data['max_marks']}',);
+      expect(
+        _isWholeNumberInt(op.data['max_marks']),
+        isTrue,
+        reason: 'max_marks must be an integer for @IsInt, got '
+            '${op.data['max_marks']}',
+      );
       // marks_obtained maps to Decimal(6,2) — the fractional mark survives.
       expect(op.data['marks_obtained'], 6.5);
     });

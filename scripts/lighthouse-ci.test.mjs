@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
@@ -55,6 +56,17 @@ test('performance workflow isolates collection and runs fail-closed assertions',
   );
   assert.match(workflow, /VITE_STORAGE_ENCRYPTION_KEY:\s*\S{32,}/);
   assert.doesNotMatch(workflow, /VITE_SUPABASE_PUBLISHABLE_KEY:\s*test-key(?:\s|$)/);
+  assert.match(
+    workflow,
+    /vite preview --host 127\.0\.0\.1 --port 4173/,
+    'the preview server must bind the same IPv4 host used by browser probes'
+  );
+  assert.match(
+    workflow,
+    /curl [^\n]*--retry-connrefused http:\/\/127\.0\.0\.1:4173\//,
+    'server readiness must fail closed while retrying the explicit IPv4 endpoint'
+  );
+  assert.match(workflow, /urls:\s*\|\s*\n\s*http:\/\/127\.0\.0\.1:4173/);
 
   const collectConfig = await readJson('apps/portal/lighthouserc.collect.json');
   assert.ok(collectConfig.ci?.collect, 'collection config is missing ci.collect');
@@ -127,6 +139,20 @@ test('optional monitoring SDKs are not requested without deployment keys', async
   );
 });
 
+test('anonymous launcher excludes authenticated bootstrap dependencies', async () => {
+  const main = await readFile(resolve(repoRoot, 'apps/portal/src/main.tsx'), 'utf8');
+  const authenticated = await readFile(
+    resolve(repoRoot, 'apps/portal/src/AuthenticatedApplication.tsx'),
+    'utf8'
+  );
+
+  assert.match(main, /from ["']\.\/lib\/error-handler\/filters["']/);
+  assert.doesNotMatch(main, /from ["']\.\/lib\/error-handler["']/);
+  assert.doesNotMatch(main, /terminal-unauthorized-handler|validateEnv|\.\/lib\/env/);
+  assert.match(authenticated, /import ["']@\/lib\/auth\/terminal-unauthorized-handler["']/);
+  assert.match(authenticated, /validateAuthenticatedEnvironment\(\)/);
+});
+
 test('startup error monitoring excludes replay and tracing payloads', async () => {
   const sentry = await readFile(
     resolve(repoRoot, 'apps/portal/src/lib/monitoring/sentry.ts'),
@@ -165,6 +191,7 @@ test('assertion runner stops and fails when the budget assertion fails', async (
     () =>
       runLighthouseAssertions({
         executable: 'lhci-test-double',
+        readDirectory: () => ['lhr-1.json'],
         spawn(command, args) {
           calls.push([command, args]);
           return { status: 1 };
@@ -189,6 +216,7 @@ test('assertion runner also propagates category assertion failures', async () =>
     () =>
       runLighthouseAssertions({
         executable: 'lhci-test-double',
+        readDirectory: () => ['lhr-1.json'],
         spawn(command, args) {
           calls.push([command, args]);
           return { status: calls.length === 1 ? 0 : 2 };
@@ -198,4 +226,30 @@ test('assertion runner also propagates category assertion failures', async () =>
   );
   assert.equal(calls.length, 2);
   assert.deepEqual(calls[1], ['lhci-test-double', ['assert', '--config=.lighthouserc.json']]);
+});
+
+test('assertion runner fails before spawning LHCI when collection produced no reports', async () => {
+  const runnerUrl = pathToFileURL(resolve(repoRoot, 'scripts/run-lighthouse-assertions.mjs'));
+  const { runLighthouseAssertions } = await import(runnerUrl.href);
+  const emptyRoot = await mkdtemp(resolve(tmpdir(), 'brightpath-lhci-empty-'));
+  await mkdir(resolve(emptyRoot, '.lighthouseci'));
+  let spawnCalls = 0;
+
+  try {
+    assert.throws(
+      () =>
+        runLighthouseAssertions({
+          cwd: emptyRoot,
+          executable: 'lhci-test-double',
+          spawn() {
+            spawnCalls += 1;
+            return { status: 0 };
+          },
+        }),
+      /collection produced no lhr-<timestamp>\.json result files/,
+    );
+    assert.equal(spawnCalls, 0, 'assertions must not run without an LHR');
+  } finally {
+    await rm(emptyRoot, { recursive: true, force: true });
+  }
 });

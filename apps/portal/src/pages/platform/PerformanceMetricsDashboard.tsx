@@ -27,15 +27,9 @@ export default function PerformanceMetricsDashboard() {
   const { data, isLoading, error } = usePlatformPerformance();
 
   const getLatencyColor = (ms: number) => {
-    if (ms < 100) return "text-green-600";
-    if (ms < 300) return "text-yellow-600";
-    return "text-red-600";
-  };
-
-  const getErrorRateColor = (rate: number) => {
-    if (rate < 0.5) return "text-green-600";
-    if (rate < 1) return "text-yellow-600";
-    return "text-red-600";
+    if (ms < 100) return "success.main";
+    if (ms < 300) return "warning.main";
+    return "error.main";
   };
 
   if (isLoading) {
@@ -59,6 +53,19 @@ export default function PerformanceMetricsDashboard() {
       />
     );
   }
+  if (!data?.telemetryAvailable) {
+    return (
+      <DashboardLayout>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Performance Metrics</Box>
+          <Card>
+            <CardHeader><CardTitle>Telemetry unavailable</CardTitle></CardHeader>
+            <CardContent><Box sx={{ color: 'text.secondary' }}>{data?.unavailableReason}</Box></CardContent>
+          </Card>
+        </Box>
+      </DashboardLayout>
+    );
+  }
   return (
     <DashboardLayout>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -77,9 +84,9 @@ export default function PerformanceMetricsDashboard() {
               <TimerIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className={`text-2xl font-bold ${getLatencyColor(data?.avgLatency || 0)}`}>
-                {Math.round(data?.avgLatency || 0)}ms
-              </div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
+                {data.avgLatency == null ? "N/A" : `${Math.round(data.avgLatency)}ms`}
+              </Box>
             </CardContent>
           </Card>
           <Card>
@@ -88,7 +95,7 @@ export default function PerformanceMetricsDashboard() {
               <SpeedIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{(data?.totalRequests || 0).toLocaleString()}</Box>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data.totalRequests == null ? "N/A" : data.totalRequests.toLocaleString()}</Box>
             </CardContent>
           </Card>
           <Card>
@@ -97,9 +104,9 @@ export default function PerformanceMetricsDashboard() {
               <ErrorIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className={`text-2xl font-bold ${getErrorRateColor(data?.avgErrorRate || 0)}`}>
-                {(data?.avgErrorRate || 0).toFixed(2)}%
-              </div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
+                {data.avgErrorRate == null ? "N/A" : `${data.avgErrorRate.toFixed(2)}%`}
+              </Box>
             </CardContent>
           </Card>
           <Card>
@@ -165,18 +172,18 @@ export default function PerformanceMetricsDashboard() {
                 {data?.endpoints.map((endpoint) => (
                   <TableRow key={endpoint.endpoint}>
                     <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{endpoint.endpoint}</TableCell>
-                    <TableCell className={getLatencyColor(endpoint.avg_latency_ms)}>
+                    <TableCell sx={{ color: getLatencyColor(endpoint.avg_latency_ms) }}>
                       {endpoint.avg_latency_ms}ms
                     </TableCell>
-                    <TableCell className={getLatencyColor(endpoint.p95_latency_ms)}>
+                    <TableCell sx={{ color: getLatencyColor(endpoint.p95_latency_ms) }}>
                       {endpoint.p95_latency_ms}ms
                     </TableCell>
-                    <TableCell className={getLatencyColor(endpoint.p99_latency_ms)}>
+                    <TableCell sx={{ color: getLatencyColor(endpoint.p99_latency_ms) }}>
                       {endpoint.p99_latency_ms}ms
                     </TableCell>
                     <TableCell>{endpoint.request_count.toLocaleString()}</TableCell>
                     <TableCell>
-                      <Badge className={endpoint.error_rate < 0.5 ? "bg-green-100 text-green-800" : endpoint.error_rate < 1 ? "bg-yellow-100 text-yellow-800" : "bg-red-100 text-red-800"}>
+                      <Badge sx={{ bgcolor: endpoint.error_rate < 0.5 ? 'success.light' : endpoint.error_rate < 1 ? 'warning.light' : 'error.light' }}>
                         {endpoint.error_rate}%
                       </Badge>
                     </TableCell>
@@ -213,7 +220,7 @@ export default function PerformanceMetricsDashboard() {
                 {data?.pageLoads.map((page) => (
                   <TableRow key={page.page}>
                     <TableCell sx={{ fontWeight: 500 }}>{page.page}</TableCell>
-                    <TableCell className={getLatencyColor(page.avg_load_ms / 10)}>
+                    <TableCell sx={{ color: getLatencyColor(page.avg_load_ms / 10) }}>
                       {page.avg_load_ms}ms
                     </TableCell>
                     <TableCell>{page.first_contentful_paint}ms</TableCell>

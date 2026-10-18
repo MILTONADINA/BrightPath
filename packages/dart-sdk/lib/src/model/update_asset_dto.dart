@@ -18,13 +18,17 @@ part 'update_asset_dto.g.dart';
 /// * [manufacturer] - Manufacturer
 /// * [model] - Model
 /// * [purchaseDate] - Purchase date
-/// * [purchasePrice] - Purchase price
-/// * [currentValue] - Current value
+/// * [purchasePrice] - Exact decimal purchase price
+/// * [currentValue] - Exact decimal current value
+/// * [supplier] - Supplier
 /// * [location] - Location
 /// * [status] - Status
 /// * [condition] - Condition
+/// * [assetCategoryId] - Asset category ID
+/// * [organizationId] - Organization ID
 @BuiltValue()
-abstract class UpdateAssetDto implements Built<UpdateAssetDto, UpdateAssetDtoBuilder> {
+abstract class UpdateAssetDto
+    implements Built<UpdateAssetDto, UpdateAssetDtoBuilder> {
   /// Asset name
   @BuiltValueField(wireName: r'asset_name')
   String? get assetName;
@@ -53,13 +57,17 @@ abstract class UpdateAssetDto implements Built<UpdateAssetDto, UpdateAssetDtoBui
   @BuiltValueField(wireName: r'purchase_date')
   String? get purchaseDate;
 
-  /// Purchase price
+  /// Exact decimal purchase price
   @BuiltValueField(wireName: r'purchase_price')
-  num? get purchasePrice;
+  String? get purchasePrice;
 
-  /// Current value
+  /// Exact decimal current value
   @BuiltValueField(wireName: r'current_value')
-  num? get currentValue;
+  String? get currentValue;
+
+  /// Supplier
+  @BuiltValueField(wireName: r'supplier')
+  String? get supplier;
 
   /// Location
   @BuiltValueField(wireName: r'location')
@@ -73,18 +81,29 @@ abstract class UpdateAssetDto implements Built<UpdateAssetDto, UpdateAssetDtoBui
   @BuiltValueField(wireName: r'condition')
   String? get condition;
 
+  /// Asset category ID
+  @BuiltValueField(wireName: r'asset_category_id')
+  String? get assetCategoryId;
+
+  /// Organization ID
+  @BuiltValueField(wireName: r'organization_id')
+  String? get organizationId;
+
   UpdateAssetDto._();
 
-  factory UpdateAssetDto([void updates(UpdateAssetDtoBuilder b)]) = _$UpdateAssetDto;
+  factory UpdateAssetDto([void updates(UpdateAssetDtoBuilder b)]) =
+      _$UpdateAssetDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateAssetDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateAssetDto> get serializer => _$UpdateAssetDtoSerializer();
+  static Serializer<UpdateAssetDto> get serializer =>
+      _$UpdateAssetDtoSerializer();
 }
 
-class _$UpdateAssetDtoSerializer implements PrimitiveSerializer<UpdateAssetDto> {
+class _$UpdateAssetDtoSerializer
+    implements PrimitiveSerializer<UpdateAssetDto> {
   @override
   final Iterable<Type> types = const [UpdateAssetDto, _$UpdateAssetDto];
 
@@ -149,14 +168,21 @@ class _$UpdateAssetDtoSerializer implements PrimitiveSerializer<UpdateAssetDto> 
       yield r'purchase_price';
       yield serializers.serialize(
         object.purchasePrice,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
       );
     }
     if (object.currentValue != null) {
       yield r'current_value';
       yield serializers.serialize(
         object.currentValue,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.supplier != null) {
+      yield r'supplier';
+      yield serializers.serialize(
+        object.supplier,
+        specifiedType: const FullType(String),
       );
     }
     if (object.location != null) {
@@ -180,6 +206,20 @@ class _$UpdateAssetDtoSerializer implements PrimitiveSerializer<UpdateAssetDto> 
         specifiedType: const FullType(String),
       );
     }
+    if (object.assetCategoryId != null) {
+      yield r'asset_category_id';
+      yield serializers.serialize(
+        object.assetCategoryId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.organizationId != null) {
+      yield r'organization_id';
+      yield serializers.serialize(
+        object.organizationId,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -188,7 +228,11 @@ class _$UpdateAssetDtoSerializer implements PrimitiveSerializer<UpdateAssetDto> 
     UpdateAssetDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -255,16 +299,23 @@ class _$UpdateAssetDtoSerializer implements PrimitiveSerializer<UpdateAssetDto> 
         case r'purchase_price':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(String),
+          ) as String;
           result.purchasePrice = valueDes;
           break;
         case r'current_value':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(String),
+          ) as String;
           result.currentValue = valueDes;
+          break;
+        case r'supplier':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.supplier = valueDes;
           break;
         case r'location':
           final valueDes = serializers.deserialize(
@@ -286,6 +337,20 @@ class _$UpdateAssetDtoSerializer implements PrimitiveSerializer<UpdateAssetDto> 
             specifiedType: const FullType(String),
           ) as String;
           result.condition = valueDes;
+          break;
+        case r'asset_category_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.assetCategoryId = valueDes;
+          break;
+        case r'organization_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.organizationId = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -315,4 +380,3 @@ class _$UpdateAssetDtoSerializer implements PrimitiveSerializer<UpdateAssetDto> 
     return result.build();
   }
 }
-

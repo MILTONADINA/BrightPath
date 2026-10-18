@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
@@ -83,10 +84,21 @@ export class MustChangePasswordGuard implements CanActivate {
         where: { id: userId },
         select: { must_change_password: true },
       });
-    } catch {
-      // Transient DB failure: don't 403 legitimate users on infra hiccups. The
-      // request still passes through SupabaseGuard (fails closed on bad auth).
-      return true;
+    } catch (error) {
+      // This lookup is an authorization input. SupabaseGuard can prove who the
+      // caller is, but it cannot prove that a valid caller is permitted past a
+      // forced-password boundary when this query fails.
+      this.logger.error(
+        `Forced-password policy lookup failed for user ${userId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        error: 'Service Unavailable',
+        code: 'PASSWORD_POLICY_UNAVAILABLE',
+        message: 'Unable to verify password policy. Please try again.',
+      });
     }
 
     if (profile?.must_change_password) this.reject(userId);

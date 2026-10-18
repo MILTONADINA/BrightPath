@@ -72,7 +72,12 @@ describe('ResponseInterceptor', () => {
     });
   });
 
-  it('adds total to meta for array (list) responses', (done) => {
+  // INV-TRUTH-004. This test used to assert `meta.total === 3` for a bare
+  // array, i.e. it PINNED the defect: the envelope cannot see the handler's
+  // `take`, so publishing the page length as `total` told every consumer —
+  // including the OpenAPI-generated Dart SDK and the portal's fail-loud
+  // pagination guards — that a capped page was the whole set.
+  it('reports how many items THIS response carries, never a total', (done) => {
     const context = {
       switchToHttp: () => ({
         getRequest: () => ({ method: 'GET' }),
@@ -82,7 +87,8 @@ describe('ResponseInterceptor', () => {
     const handler = { handle: () => of([{ id: 1 }, { id: 2 }, { id: 3 }]) };
     interceptor.intercept(context, handler).subscribe((result) => {
       expect(result.data).toHaveLength(3);
-      expect(result.meta.total).toBe(3);
+      expect(result.meta.count).toBe(3);
+      expect(result.meta.total).toBeUndefined();
       done();
     });
   });

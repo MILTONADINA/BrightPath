@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { UniversityExamsService } from './university-exams.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { universityTestContext } from './university-test-context.spec-helper';
 
 describe('UniversityExamsService', () => {
   let service: UniversityExamsService;
@@ -35,6 +36,7 @@ describe('UniversityExamsService', () => {
 
   const USER = 'user-1';
   const TENANT = 'tenant-1';
+  const context = universityTestContext(TENANT, USER);
   const SEM = '00000000-0000-0000-0000-000000000001';
 
   beforeEach(async () => {
@@ -54,7 +56,7 @@ describe('UniversityExamsService', () => {
     it('lists periods scoped to the caller tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_periods.findMany.mockResolvedValue([{ id: 'p1' }]);
-      const result = await service.listPeriods(USER);
+      const result = await service.listPeriods(context);
       expect(result).toEqual([{ id: 'p1' }]);
       expect(prisma.university_exam_periods.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { tenant_id: TENANT } }),
@@ -64,7 +66,7 @@ describe('UniversityExamsService', () => {
     it('filters by semesterId when provided', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_periods.findMany.mockResolvedValue([]);
-      await service.listPeriods(USER, SEM);
+      await service.listPeriods(context, SEM);
       expect(prisma.university_exam_periods.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: TENANT, semester_id: SEM },
@@ -79,7 +81,7 @@ describe('UniversityExamsService', () => {
       prisma.university_exam_timetable.findMany.mockResolvedValue([
         { id: 'tt1' },
       ]);
-      const result = await service.listTimetable(USER, 'p1');
+      const result = await service.listTimetable(context, 'p1');
       expect(result).toEqual([{ id: 'tt1' }]);
       expect(prisma.university_exam_timetable.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -91,7 +93,7 @@ describe('UniversityExamsService', () => {
     it('omits the exam_period_id filter when none is supplied (ternary else arm)', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_timetable.findMany.mockResolvedValue([]);
-      await service.listTimetable(USER);
+      await service.listTimetable(context);
       expect(prisma.university_exam_timetable.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { tenant_id: TENANT } }),
       );
@@ -111,7 +113,7 @@ describe('UniversityExamsService', () => {
       prisma.semesters.findFirst.mockResolvedValue({ id: SEM });
       prisma.university_exam_periods.create.mockResolvedValue({ id: 'p1' });
 
-      const result = await service.createPeriod(USER, dto);
+      const result = await service.createPeriod(context, dto);
 
       expect(result).toEqual({ id: 'p1' });
       expect(prisma.university_exam_periods.create).toHaveBeenCalledWith({
@@ -124,18 +126,18 @@ describe('UniversityExamsService', () => {
       });
     });
 
-    it('throws BadRequest when caller has no tenant', async () => {
-      prisma.profiles.findUnique.mockResolvedValue(null);
-      await expect(service.createPeriod(USER, dto)).rejects.toBeInstanceOf(
-        BadRequestException,
+    it('uses the guard tenant without re-reading the mutable profile', async () => {
+      prisma.semesters.findFirst.mockResolvedValue(null);
+      await expect(service.createPeriod(context, dto)).rejects.toBeInstanceOf(
+        NotFoundException,
       );
-      expect(prisma.university_exam_periods.create).not.toHaveBeenCalled();
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
     });
 
     it('throws NotFound when the semester is in another tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.semesters.findFirst.mockResolvedValue(null);
-      await expect(service.createPeriod(USER, dto)).rejects.toBeInstanceOf(
+      await expect(service.createPeriod(context, dto)).rejects.toBeInstanceOf(
         NotFoundException,
       );
       expect(prisma.university_exam_periods.create).not.toHaveBeenCalled();
@@ -148,7 +150,7 @@ describe('UniversityExamsService', () => {
       prisma.semesters.findFirst.mockResolvedValue({ id: SEM });
 
       await expect(
-        service.createPeriod(USER, {
+        service.createPeriod(context, {
           ...dto,
           start_date: '2026-05-15',
           end_date: '2026-05-01',
@@ -163,7 +165,7 @@ describe('UniversityExamsService', () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_registrations.findMany.mockResolvedValue([]);
 
-      await service.listRegistrations(USER, { examPeriodId: 'p1' });
+      await service.listRegistrations(context, { examPeriodId: 'p1' });
 
       expect(
         prisma.university_exam_registrations.findMany,
@@ -178,7 +180,7 @@ describe('UniversityExamsService', () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_registrations.findMany.mockResolvedValue([]);
 
-      await service.listRegistrations(USER, { studentId: 'stu-1' });
+      await service.listRegistrations(context, { studentId: 'stu-1' });
 
       expect(
         prisma.university_exam_registrations.findMany,
@@ -193,7 +195,7 @@ describe('UniversityExamsService', () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_registrations.findMany.mockResolvedValue([]);
 
-      await service.listRegistrations(USER, {});
+      await service.listRegistrations(context, {});
 
       expect(
         prisma.university_exam_registrations.findMany,
@@ -214,16 +216,14 @@ describe('UniversityExamsService', () => {
     it('rejects a duplicate registration', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
-      prisma.university_exam_registrations.findFirst.mockResolvedValue({
-        id: 'dup',
-      });
+      prisma.university_exam_registrations.create.mockRejectedValue(
+        Object.assign(new Error('unique constraint'), { code: 'P2002' }),
+      );
 
       await expect(
-        service.createRegistration(USER, dto),
+        service.createRegistration(context, dto),
       ).rejects.toBeInstanceOf(ConflictException);
-      expect(
-        prisma.university_exam_registrations.create,
-      ).not.toHaveBeenCalled();
+      expect(prisma.university_exam_registrations.create).toHaveBeenCalled();
     });
 
     it('throws NotFound when the exam period is in another tenant', async () => {
@@ -231,11 +231,8 @@ describe('UniversityExamsService', () => {
       prisma.university_exam_periods.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createRegistration(USER, dto),
+        service.createRegistration(context, dto),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(
-        prisma.university_exam_registrations.findFirst,
-      ).not.toHaveBeenCalled();
       expect(
         prisma.university_exam_registrations.create,
       ).not.toHaveBeenCalled();
@@ -250,7 +247,7 @@ describe('UniversityExamsService', () => {
         id: 'r2',
       });
 
-      await service.createRegistration(USER, {
+      await service.createRegistration(context, {
         exam_period_id: 'p1',
         course_registration_id: 'cr1',
         student_id: 'stu-9',
@@ -273,7 +270,7 @@ describe('UniversityExamsService', () => {
       prisma.students.findFirst.mockResolvedValue(null); // foreign student
 
       await expect(
-        service.createRegistration(USER, {
+        service.createRegistration(context, {
           exam_period_id: 'p1',
           course_registration_id: 'cr1',
           student_id: 'foreign-stu',
@@ -281,7 +278,7 @@ describe('UniversityExamsService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.students.findFirst).toHaveBeenCalledWith({
         where: { id: 'foreign-stu', tenant_id: TENANT, deleted_at: null },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
       expect(
         prisma.university_exam_registrations.create,
@@ -296,7 +293,7 @@ describe('UniversityExamsService', () => {
         id: 'r1',
       });
 
-      const result = await service.createRegistration(USER, dto);
+      const result = await service.createRegistration(context, dto);
 
       expect(result).toEqual({ id: 'r1' });
       expect(prisma.university_exam_registrations.create).toHaveBeenCalledWith({
@@ -324,7 +321,7 @@ describe('UniversityExamsService', () => {
       prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
       prisma.university_exam_timetable.create.mockResolvedValue({ id: 'tt1' });
 
-      const result = await service.createTimetableEntry(USER, dto);
+      const result = await service.createTimetableEntry(context, dto);
 
       expect(result).toEqual({ id: 'tt1' });
       const call = prisma.university_exam_timetable.create.mock.calls[0][0];
@@ -336,7 +333,7 @@ describe('UniversityExamsService', () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_periods.findFirst.mockResolvedValue(null);
       await expect(
-        service.createTimetableEntry(USER, dto),
+        service.createTimetableEntry(context, dto),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -346,7 +343,7 @@ describe('UniversityExamsService', () => {
       prisma.university_exam_venues.findFirst.mockResolvedValue({ id: 'v1' });
       prisma.university_exam_timetable.create.mockResolvedValue({ id: 'tt2' });
 
-      const result = await service.createTimetableEntry(USER, {
+      const result = await service.createTimetableEntry(context, {
         ...dto,
         exam_venue_id: 'v1',
         start_time: '09:00:00',
@@ -367,7 +364,7 @@ describe('UniversityExamsService', () => {
       prisma.university_exam_venues.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createTimetableEntry(USER, { ...dto, exam_venue_id: 'v9' }),
+        service.createTimetableEntry(context, { ...dto, exam_venue_id: 'v9' }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
     });
@@ -378,7 +375,7 @@ describe('UniversityExamsService', () => {
       prisma.course_offerings.findFirst.mockResolvedValueOnce(null);
 
       await expect(
-        service.createTimetableEntry(USER, dto),
+        service.createTimetableEntry(context, dto),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.course_offerings.findFirst).toHaveBeenCalledWith({
         where: { id: 'co1', tenant_id: TENANT },
@@ -395,7 +392,7 @@ describe('UniversityExamsService', () => {
       prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
 
       await expect(
-        service.createTimetableEntry(USER, {
+        service.createTimetableEntry(context, {
           ...dto,
           start_time: '11:00',
           end_time: '09:00',
@@ -405,16 +402,19 @@ describe('UniversityExamsService', () => {
       expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
     });
 
-    // R86 idempotency: a retry on the same (tenant, period, course offering)
-    // returns the existing row instead of inserting a duplicate.
-    it('R86: returns the existing timetable row on the natural key (no duplicate insert)', async () => {
+    // R122 idempotency: the unique index arbitrates a retry on the same
+    // (tenant, period, course offering), and the loser returns the winner.
+    it('R122: returns the database winner after a natural-key race', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_timetable.create.mockRejectedValue(
+        Object.assign(new Error('unique constraint'), { code: 'P2002' }),
+      );
       prisma.university_exam_timetable.findFirst.mockResolvedValue({
         id: 'tt-existing',
       });
 
-      const result = await service.createTimetableEntry(USER, dto);
+      const result = await service.createTimetableEntry(context, dto);
 
       expect(result).toEqual({ id: 'tt-existing' });
       expect(prisma.university_exam_timetable.findFirst).toHaveBeenCalledWith({
@@ -424,7 +424,21 @@ describe('UniversityExamsService', () => {
           course_offering_id: 'co1',
         },
       });
-      expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
+      expect(prisma.university_exam_timetable.create).toHaveBeenCalled();
+    });
+
+    it('does not disguise a unique error when the winning row is unavailable', async () => {
+      const race = Object.assign(new Error('unique constraint'), {
+        code: 'P2002',
+      });
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_timetable.create.mockRejectedValue(race);
+      prisma.university_exam_timetable.findFirst.mockResolvedValue(null);
+
+      await expect(service.createTimetableEntry(context, dto)).rejects.toBe(
+        race,
+      );
     });
   });
 });

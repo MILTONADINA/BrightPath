@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { findBoundedClassTeacherSubjects } from './parents-class-timetable.helper';
 
 @Injectable()
 export class ParentsProfileService {
@@ -40,19 +41,11 @@ export class ParentsProfileService {
       }
     }
 
-    const timetableEntries = await this.prisma.timetable_entries.findMany({
-      where: {
-        class_section_id: enrollment.class_section_id,
-        tenant_id: tenantId,
-      },
-      select: {
-        teacher_id: true,
-        subject_id: true,
-        subjects: { select: { name: true } },
-      },
-      distinct: ['teacher_id', 'subject_id'],
-      take: 200,
-    });
+    const timetableEntries = await findBoundedClassTeacherSubjects(
+      this.prisma,
+      tenantId,
+      enrollment.class_section_id,
+    );
 
     const uniqueTeacherIds = [
       ...new Set(
@@ -71,7 +64,10 @@ export class ParentsProfileService {
               deleted_at: null,
             },
             include: { profiles: { select: { full_name: true, email: true } } },
-            take: 500,
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 — this exact lookup is
+            // bounded by unique IDs from the complete timetable read above, so
+            // one staff row per requested primary key is the final enrichment.
+            take: uniqueTeacherIds.length,
           })
         : [];
 
@@ -114,7 +110,6 @@ export class ParentsProfileService {
         phone: true,
         avatar_url: true,
         tenant_id: true,
-        school_id: true,
         organization_id: true,
       },
     });

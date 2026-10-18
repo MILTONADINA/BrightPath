@@ -24,33 +24,11 @@ import type {
  * transport_trips + fuel_logs tables — in addition to vehicles, routes,
  * route-stops, drivers and student-assignments.
  *
- * Reads still degrade honestly (mirrors maintenance.ts / security.ts): the GETs
- * swallow a 404/unreachable response (e.g. before the migration is applied) and
- * return an empty result so the dashboard renders its empty states instead of
- * throwing a toast on load. Writes are enabled via TRANSPORT_TRIPS_AVAILABLE /
- * TRANSPORT_FUEL_AVAILABLE now that the routes ship.
+ * These routes are implemented. Read failures therefore propagate to React
+ * Query so an outage cannot masquerade as a genuinely empty fleet day.
  */
 export const TRANSPORT_TRIPS_AVAILABLE = true;
 export const TRANSPORT_FUEL_AVAILABLE = true;
-
-const EMPTY_OFFICER_STATS: TransportOfficerStats = {
-  totalVehicles: 0,
-  activeRoutes: 0,
-  todayTrips: 0,
-  needsService: 0,
-};
-
-/** GET that degrades to a fallback when the backend route is not yet built (404/unreachable). */
-async function safeGet<T>(url: string, fallback: T, config?: object): Promise<T> {
-  try {
-    const { data } = config
-      ? await backendApi.get<T>(url, config)
-      : await backendApi.get<T>(url);
-    return data ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
 
 // ============================================
 // Vehicle Functions
@@ -73,9 +51,8 @@ export async function fetchVehiclesDueService(_tenantId?: string): Promise<Vehic
 // Transport Trip Functions
 // ============================================
 
-// NOTE: /transport/trips* are not yet implemented on the backend — degrade to [] (see flags above).
-export async function fetchTransportTrips(_tenantId?: string, limit: number = 20): Promise<TransportTrip[]> { return safeGet<TransportTrip[]>('/transport/trips', [], { params: { limit: String(limit) } }); }
-export async function fetchTodayTrips(_tenantId?: string): Promise<TransportTrip[]> { return safeGet<TransportTrip[]>('/transport/trips/today', []); }
+export async function fetchTransportTrips(_tenantId?: string, limit: number = 20): Promise<TransportTrip[]> { const { data } = await backendApi.get<TransportTrip[]>('/transport/trips', { params: { limit: String(limit) } }); return data; }
+export async function fetchTodayTrips(_tenantId?: string): Promise<TransportTrip[]> { const { data } = await backendApi.get<TransportTrip[]>('/transport/trips/today'); return data; }
 export async function createTransportTrip(_tenantId: string, input: Omit<TransportTrip, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'vehicle' | 'route'>): Promise<TransportTrip> { const { data } = await backendApi.post<TransportTrip>('/transport/trips', input); return data; }
 export async function updateTransportTrip(tripId: string, updates: Partial<TransportTrip>): Promise<TransportTrip> { const { data } = await backendApi.patch<TransportTrip>(`/transport/trips/${tripId}`, updates); return data; }
 export async function updateTripStatus(tripId: string, status: TransportTrip['status']): Promise<TransportTrip> { return updateTransportTrip(tripId, { status }); }
@@ -84,13 +61,38 @@ export async function updateTripStatus(tripId: string, status: TransportTrip['st
 // Fuel Log Functions
 // ============================================
 
-// NOTE: /transport/fuel-logs is not yet implemented on the backend — degrade to [] (see flags above).
-export async function fetchFuelLogs(_tenantId?: string, limit: number = 15): Promise<FuelLog[]> { return safeGet<FuelLog[]>('/transport/fuel-logs', [], { params: { limit: String(limit) } }); }
+export async function fetchFuelLogs(_tenantId?: string, limit: number = 15): Promise<FuelLog[]> { const { data } = await backendApi.get<FuelLog[]>('/transport/fuel-logs', { params: { limit: String(limit) } }); return data; }
 export async function createFuelLog(_tenantId: string, input: Omit<FuelLog, 'id' | 'tenant_id' | 'created_at' | 'vehicle'>): Promise<FuelLog> { const { data } = await backendApi.post<FuelLog>('/transport/fuel-logs', input); return data; }
 
 // ============================================
 // Transport Officer Dashboard Stats
 // ============================================
 
-// NOTE: /transport/officer-stats is not yet implemented on the backend — degrade to zeros (see flags above).
-export async function fetchTransportOfficerStats(_tenantId?: string): Promise<TransportOfficerStats> { return safeGet<TransportOfficerStats>('/transport/officer-stats', EMPTY_OFFICER_STATS); }
+export async function fetchTransportOfficerStats(_tenantId?: string): Promise<TransportOfficerStats> { const { data } = await backendApi.get<TransportOfficerStats>('/transport/officer-stats'); return data; }
+
+export interface TransportDriverRow {
+  id: string;
+  first_name: string;
+  last_name: string;
+  phone: string;
+  license_number: string;
+  license_expiry: string;
+  status: string;
+  organization_id: string;
+}
+
+export interface TransportDriverPage {
+  items: TransportDriverRow[];
+  meta: { page: number; limit: number; total: number; hasMore: boolean };
+}
+
+export async function fetchTransportDrivers(
+  page = 1,
+  limit = 50,
+  search?: string,
+): Promise<TransportDriverPage> {
+  const { data } = await backendApi.get<TransportDriverPage>('/transport/drivers', {
+    params: { page: String(page), limit: String(limit), ...(search ? { search } : {}) },
+  });
+  return data;
+}

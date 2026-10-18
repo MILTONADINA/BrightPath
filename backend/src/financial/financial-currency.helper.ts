@@ -1,5 +1,10 @@
+import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEFAULT_CURRENCY } from '../finance/currency-default';
+import {
+  isSupportedCurrencyCode,
+  normalizeCurrencyCode,
+} from '../common/iso-currency';
 
 /**
  * Resolve the school's configured currency for legacy /financial writes.
@@ -17,7 +22,13 @@ export async function resolveTenantCurrency(
     where: { id: tenantId },
     select: { currency: true },
   });
-  return tenant?.currency || DEFAULT_CURRENCY;
+  const currency = normalizeCurrencyCode(tenant?.currency || DEFAULT_CURRENCY);
+  if (!isSupportedCurrencyCode(currency)) {
+    throw new ConflictException(
+      'Tenant currency is not a supported ISO 4217 code',
+    );
+  }
+  return currency;
 }
 
 /**
@@ -30,5 +41,7 @@ export function currencyForRecordedPayment(
   invoice: { currency: string | null } | null,
   tenantCurrency: string,
 ): string {
-  return invoice ? invoice.currency || DEFAULT_CURRENCY : tenantCurrency;
+  return invoice
+    ? normalizeCurrencyCode(invoice.currency || DEFAULT_CURRENCY)
+    : normalizeCurrencyCode(tenantCurrency);
 }

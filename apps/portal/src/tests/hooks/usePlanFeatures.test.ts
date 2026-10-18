@@ -6,12 +6,12 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 
-const mockFetchPlanInstance = vi.fn();
-const mockFetchTenantFeatureOverrides = vi.fn();
+const mockFetchTenantEntitlements = vi.fn();
 
-vi.mock('@/lib/api/financial', () => ({
-  fetchPlanInstance: (...args: unknown[]) => mockFetchPlanInstance(...args),
-  fetchTenantFeatureOverrides: (...args: unknown[]) => mockFetchTenantFeatureOverrides(...args),
+// Mock a real exported API boundary; the previous test invented two exports
+// that production could never call successfully (INV-CONTRACT-004).
+vi.mock('@/lib/api/tenant', () => ({
+  fetchTenantEntitlements: (...args: unknown[]) => mockFetchTenantEntitlements(...args),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -40,142 +40,58 @@ describe('usePlanFeatures', () => {
     });
   });
 
-  const planInstanceWithFeatures = {
-    id: 'plan-instance-1',
-    tenant_id: 'tenant-1',
-    template_snapshot: {
-      features: { advanced_reports: true, sms_alerts: false, multi_campus: true },
-      parameters: { max_students: 500, max_staff: 50 },
-    },
-  };
+  const tenantEntitlements = [
+    { feature_key: 'advanced_reports', is_enabled: true, limit_value: null },
+    { feature_key: 'sms_alerts', is_enabled: false, limit_value: null },
+    { feature_key: 'multi_campus', is_enabled: true, limit_value: null },
+    { feature_key: 'max_students', is_enabled: true, limit_value: 500 },
+    { feature_key: 'max_staff', is_enabled: true, limit_value: 50 },
+  ];
 
-  it('fetches plan instance and overrides for the tenant', async () => {
-    mockFetchPlanInstance.mockResolvedValue(planInstanceWithFeatures);
-    mockFetchTenantFeatureOverrides.mockResolvedValue([]);
-
+  it('reads the caller tenant entitlements through the real API export', async () => {
+    mockFetchTenantEntitlements.mockResolvedValue(tenantEntitlements);
     const { result } = renderHook(() => usePlanFeatures(), { wrapper });
-
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    expect(mockFetchPlanInstance).toHaveBeenCalledWith('tenant-1');
-    expect(mockFetchTenantFeatureOverrides).toHaveBeenCalledWith('tenant-1');
-    expect(result.current.planInstance).toEqual(planInstanceWithFeatures);
+    expect(mockFetchTenantEntitlements).toHaveBeenCalledWith();
+    expect(result.current.entitlements).toEqual(tenantEntitlements);
   });
 
-  it('hasFeature returns true for enabled features', async () => {
-    mockFetchPlanInstance.mockResolvedValue(planInstanceWithFeatures);
-    mockFetchTenantFeatureOverrides.mockResolvedValue([]);
-
+  it('derives feature flags and numeric limits from the same entitlement rows', async () => {
+    mockFetchTenantEntitlements.mockResolvedValue(tenantEntitlements);
     const { result } = renderHook(() => usePlanFeatures(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-
     expect(result.current.hasFeature('advanced_reports')).toBe(true);
-    expect(result.current.hasFeature('multi_campus')).toBe(true);
-  });
-
-  it('hasFeature returns false for disabled features', async () => {
-    mockFetchPlanInstance.mockResolvedValue(planInstanceWithFeatures);
-    mockFetchTenantFeatureOverrides.mockResolvedValue([]);
-
-    const { result } = renderHook(() => usePlanFeatures(), { wrapper });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
     expect(result.current.hasFeature('sms_alerts')).toBe(false);
     expect(result.current.hasFeature('nonexistent_feature')).toBe(false);
-  });
-
-  it('getParameter returns the numeric value for a parameter key', async () => {
-    mockFetchPlanInstance.mockResolvedValue(planInstanceWithFeatures);
-    mockFetchTenantFeatureOverrides.mockResolvedValue([]);
-
-    const { result } = renderHook(() => usePlanFeatures(), { wrapper });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
     expect(result.current.getParameter('max_students')).toBe(500);
     expect(result.current.getParameter('max_staff')).toBe(50);
     expect(result.current.getParameter('nonexistent')).toBe(0);
   });
 
-  it('isWithinLimit returns true when usage is below the limit', async () => {
-    mockFetchPlanInstance.mockResolvedValue(planInstanceWithFeatures);
-    mockFetchTenantFeatureOverrides.mockResolvedValue([]);
-
+  it('enforces a stored limit and treats an absent limit as unlimited', async () => {
+    mockFetchTenantEntitlements.mockResolvedValue(tenantEntitlements);
     const { result } = renderHook(() => usePlanFeatures(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    expect(result.current.isWithinLimit('max_students', 450)).toBe(true);
+    expect(result.current.isWithinLimit('max_students', 499)).toBe(true);
     expect(result.current.isWithinLimit('max_students', 500)).toBe(false);
+    expect(result.current.isWithinLimit('unknown_limit', 99999)).toBe(true);
   });
 
-  it('isWithinLimit returns true when no limit is set (unlimited)', async () => {
-    mockFetchPlanInstance.mockResolvedValue({
-      ...planInstanceWithFeatures,
-      template_snapshot: { features: {}, parameters: {} },
-    });
-    mockFetchTenantFeatureOverrides.mockResolvedValue([]);
-
+  it('returns an actionable denial at the stored limit', async () => {
+    mockFetchTenantEntitlements.mockResolvedValue(tenantEntitlements);
     const { result } = renderHook(() => usePlanFeatures(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    expect(result.current.isWithinLimit('max_students', 99999)).toBe(true);
+    expect(result.current.canPerformAction('max_students', 499)).toEqual({ allowed: true });
+    const denied = result.current.canPerformAction('max_students', 500);
+    expect(denied.allowed).toBe(false);
+    expect(denied.reason).toContain('max students');
+    expect(denied.reason).toContain('500');
   });
 
-  it('canPerformAction returns allowed=true when within limit', async () => {
-    mockFetchPlanInstance.mockResolvedValue(planInstanceWithFeatures);
-    mockFetchTenantFeatureOverrides.mockResolvedValue([]);
-
+  it('returns empty effective state when the endpoint has no rows', async () => {
+    mockFetchTenantEntitlements.mockResolvedValue([]);
     const { result } = renderHook(() => usePlanFeatures(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    const check = result.current.canPerformAction('max_students', 499);
-    expect(check.allowed).toBe(true);
-    expect(check.reason).toBeUndefined();
-  });
-
-  it('canPerformAction returns allowed=false with reason when at limit', async () => {
-    mockFetchPlanInstance.mockResolvedValue(planInstanceWithFeatures);
-    mockFetchTenantFeatureOverrides.mockResolvedValue([]);
-
-    const { result } = renderHook(() => usePlanFeatures(), { wrapper });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    const check = result.current.canPerformAction('max_students', 500);
-    expect(check.allowed).toBe(false);
-    expect(check.reason).toContain('max students');
-    expect(check.reason).toContain('500');
-  });
-
-  it('applies overrides — an override can enable a disabled feature', async () => {
-    mockFetchPlanInstance.mockResolvedValue(planInstanceWithFeatures);
-    mockFetchTenantFeatureOverrides.mockResolvedValue([
-      { feature_key: 'sms_alerts', enabled: true, parameter_value: null },
-    ]);
-
-    const { result } = renderHook(() => usePlanFeatures(), { wrapper });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    expect(result.current.hasFeature('sms_alerts')).toBe(true);
-  });
-
-  it('applies overrides — an override can disable an enabled feature', async () => {
-    mockFetchPlanInstance.mockResolvedValue(planInstanceWithFeatures);
-    mockFetchTenantFeatureOverrides.mockResolvedValue([
-      { feature_key: 'advanced_reports', enabled: false, parameter_value: null },
-    ]);
-
-    const { result } = renderHook(() => usePlanFeatures(), { wrapper });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    expect(result.current.hasFeature('advanced_reports')).toBe(false);
-  });
-
-  it('returns empty effectiveFeatures and parameters when plan is null', async () => {
-    mockFetchPlanInstance.mockResolvedValue(null);
-    mockFetchTenantFeatureOverrides.mockResolvedValue([]);
-
-    const { result } = renderHook(() => usePlanFeatures(), { wrapper });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
     expect(result.current.effectiveFeatures).toEqual({});
     expect(result.current.effectiveParameters).toEqual({});
   });

@@ -29,7 +29,13 @@ export async function loadFanOutPolicy(
   const [prefs, optOuts] = await Promise.all([
     prisma.notification_preferences.findMany({
       // prisma-scan-allow-unbounded: bounded by the recipient userIds[] in-list.
-      where: { user_id: { in: userIds } },
+      where: {
+        user_id: { in: userIds },
+        // Preference rows are legacy-unique by user_id, but tenant_id is still
+        // the authoritative ownership proof for service_role reads.  Without
+        // this predicate a stale row can steer another tenant's delivery.
+        ...(tenantId ? { tenant_id: tenantId } : {}),
+      },
     }),
     prisma.message_opt_ins.findMany({
       // At most one row per user/channel by @@unique in the Prisma schema.

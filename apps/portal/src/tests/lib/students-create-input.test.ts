@@ -150,4 +150,13 @@ describe('toCreateStudentInput', () => {
     expect(out).not.toHaveProperty('special_needs');
     expect(out).not.toHaveProperty('guardian_first_name');
   });
+
+  it.each([
+    { class_section_id: 'cs-1', academic_year_id: undefined },
+    { class_section_id: undefined, academic_year_id: 'ay-1' },
+  ])('rejects a partial initial-enrollment pair: %o', (partial) => {
+    expect(() => toCreateStudentInput({ ...baseForm, ...partial })).toThrow(
+      /must be provided together/i
+    );
+  });
 });

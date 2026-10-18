@@ -6,7 +6,11 @@ import { ENROLLED_STATUSES } from '../students/enrollment-status';
 export class ParentsChildrenService {
   constructor(private prisma: PrismaService) {}
 
-  async getParentChildren(tenantId: string, parentId: string) {
+  async getParentChildren(
+    tenantId: string,
+    parentId: string,
+    organizationIds?: string[],
+  ) {
     const links = await this.prisma.student_guardians.findMany({
       // R128: filter soft-deleted children via the top-level relation where
       // (students is a to-ONE include — Prisma rejects a `where` inside it).
@@ -17,7 +21,12 @@ export class ParentsChildrenService {
         // on user_id (mirrors parents-consents.service's proven join).
         guardians: { user_id: parentId, tenant_id: tenantId },
         tenant_id: tenantId,
-        students: { deleted_at: null },
+        students: {
+          deleted_at: null,
+          ...(organizationIds
+            ? { organization_id: { in: organizationIds } }
+            : {}),
+        },
       },
       include: {
         students: {
@@ -45,21 +54,25 @@ export class ParentsChildrenService {
       },
       take: 500,
     });
-    return links
-      .filter((l) => l.students != null)
-      .map((l) => ({
-        id: l.id,
-        student_id: l.student_id,
-        full_name: l.students?.profiles?.full_name,
-        admission_number: l.students?.admission_number,
-        class_name: l.students?.student_enrollments?.[0]?.class_sections?.name,
-        grade_level:
-          l.students?.student_enrollments?.[0]?.class_sections?.grade_levels
-            ?.name,
-      }));
+    // INV-TRUTH-004: `where.students.deleted_at` already qualifies the final
+    // set, so no in-memory narrowing may run after take:500.
+    return links.map((l) => ({
+      id: l.id,
+      student_id: l.student_id,
+      full_name: l.students?.profiles?.full_name,
+      admission_number: l.students?.admission_number,
+      class_name: l.students?.student_enrollments?.[0]?.class_sections?.name,
+      grade_level:
+        l.students?.student_enrollments?.[0]?.class_sections?.grade_levels
+          ?.name,
+    }));
   }
 
-  async getParentLinkedStudents(tenantId: string, parentId: string) {
+  async getParentLinkedStudents(
+    tenantId: string,
+    parentId: string,
+    organizationIds?: string[],
+  ) {
     const links = await this.prisma.student_guardians.findMany({
       // students:{deleted_at:null} drops links to soft-deleted children so a
       // withdrawn/removed student stops appearing in the parent's list.
@@ -70,7 +83,12 @@ export class ParentsChildrenService {
         // on user_id (mirrors parents-consents.service's proven join).
         guardians: { user_id: parentId, tenant_id: tenantId },
         tenant_id: tenantId,
-        students: { deleted_at: null },
+        students: {
+          deleted_at: null,
+          ...(organizationIds
+            ? { organization_id: { in: organizationIds } }
+            : {}),
+        },
       },
       // PII clamp: the parent-reachable list only renders id + first/last name.
       // `include:{students:true}` would serialize national_id / date_of_birth /
@@ -87,7 +105,11 @@ export class ParentsChildrenService {
     }));
   }
 
-  async getParentChildrenActive(tenantId: string, parentId: string) {
+  async getParentChildrenActive(
+    tenantId: string,
+    parentId: string,
+    organizationIds?: string[],
+  ) {
     const links = await this.prisma.student_guardians.findMany({
       // R128: filter soft-deleted children via the top-level relation where
       // (students is a to-ONE include — Prisma rejects a `where` inside it).
@@ -98,7 +120,21 @@ export class ParentsChildrenService {
         // on user_id (mirrors parents-consents.service's proven join).
         guardians: { user_id: parentId, tenant_id: tenantId },
         tenant_id: tenantId,
-        students: { deleted_at: null },
+        // INV-TRUTH-004: qualify active children before take:500; filtering the
+        // capped rows later let inactive links hide later active children.
+        students: {
+          deleted_at: null,
+          ...(organizationIds
+            ? { organization_id: { in: organizationIds } }
+            : {}),
+          student_enrollments: {
+            some: {
+              status: { in: ENROLLED_STATUSES },
+              tenant_id: tenantId,
+              deleted_at: null,
+            },
+          },
+        },
       },
       include: {
         students: {
@@ -117,14 +153,12 @@ export class ParentsChildrenService {
       },
       take: 500,
     });
-    return links
-      .filter((l) => l.students?.student_enrollments?.length)
-      .map((l) => ({
-        id: l.student_id,
-        full_name:
-          l.students?.profiles?.full_name ??
-          `${l.students?.first_name ?? ''} ${l.students?.last_name ?? ''}`.trim(),
-        admission_number: l.students?.admission_number,
-      }));
+    return links.map((l) => ({
+      id: l.student_id,
+      full_name:
+        l.students?.profiles?.full_name ??
+        `${l.students?.first_name ?? ''} ${l.students?.last_name ?? ''}`.trim(),
+      admission_number: l.students?.admission_number,
+    }));
   }
 }

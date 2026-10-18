@@ -1,10 +1,11 @@
-import {
-  Injectable,
-  BadRequestException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
+import {
+  assertResourceManageable,
+  assertResourceReadable,
+  buildResourceListWhere,
+} from './library-resource-access.helper';
 import {
   CreateSharedResourceDto,
   GrantResourcePermissionDto,
@@ -34,27 +35,23 @@ export class LibraryResourcesService {
     return profile.tenant_id;
   }
 
-  /** Resolve a non-deleted shared resource owned by the tenant or throw 404. */
-  private async getOwnedResource(resourceId: string, tenantId: string) {
-    const resource = await this.prisma.shared_resources.findFirst({
-      where: { id: resourceId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (!resource) {
-      throw new NotFoundException('Shared resource not found');
-    }
-    return resource;
-  }
-
-  /** List the caller tenant's non-deleted shared resources. */
+  /**
+   * List the shared resources in the caller's tenant that the caller may
+   * actually READ. Publication state and resource_permissions grants are
+   * enforced server-side by buildResourceListWhere — previously this filtered
+   * on tenancy alone, handing every tenant draft (and its content JSON) to any
+   * teacher and leaving every issued grant inert.
+   */
   async list(userId: string, query: ListSharedResourcesQueryDto) {
     const tenantId = await this.resolveTenantId(userId);
+    const where = await buildResourceListWhere(this.prisma, {
+      tenantId,
+      userId,
+      now: new Date(),
+      resourceType: query.resource_type,
+    });
     return this.prisma.shared_resources.findMany({
-      where: {
-        tenant_id: tenantId,
-        deleted_at: null,
-        ...(query.resource_type ? { resource_type: query.resource_type } : {}),
-      },
+      where,
       orderBy: { created_at: 'desc' },
       take: query.limit ?? 100,
     });
@@ -67,6 +64,8 @@ export class LibraryResourcesService {
       this.prisma,
       tenantId,
       dto.organization_id,
+      userId,
+      ['admin', 'principal', 'owner', 'hod', 'teacher'],
     );
 
     // shared_resources has no tags/file_paths columns; fold them into content
@@ -96,7 +95,13 @@ export class LibraryResourcesService {
   /** Flip is_published=true + stamp published_at for a shared resource. */
   async publish(resourceId: string, userId: string) {
     const tenantId = await this.resolveTenantId(userId);
-    await this.getOwnedResource(resourceId, tenantId);
+    // Publishing makes a draft readable by the whole tenant, so tenancy alone
+    // is not authorization — only the creator or a library manager may do it.
+    await assertResourceManageable(this.prisma, {
+      resourceId,
+      tenantId,
+      userId,
+    });
 
     return this.prisma.shared_resources.update({
       where: { id: resourceId },
@@ -111,7 +116,14 @@ export class LibraryResourcesService {
   /** Grant a tenant/user an access level on a shared resource. */
   async grantPermission(dto: GrantResourcePermissionDto, userId: string) {
     const tenantId = await this.resolveTenantId(userId);
-    await this.getOwnedResource(dto.resource_id, tenantId);
+    // A grant IS read access. Gating this on tenancy alone let any teacher mint
+    // themselves access to a colleague's draft, and let a view-grantee re-grant
+    // at a higher level — the read predicate bypassing itself.
+    await assertResourceManageable(this.prisma, {
+      resourceId: dto.resource_id,
+      tenantId,
+      userId,
+    });
 
     const expiresAt = dto.expires_at ? new Date(dto.expires_at) : null;
 
@@ -147,10 +159,21 @@ export class LibraryResourcesService {
     });
   }
 
-  /** Append a usage/telemetry log row for a shared resource access. */
+  /**
+   * Append a usage/telemetry log row for a shared resource access.
+   * Gated by the SAME read predicate as list(): a caller who cannot read the
+   * resource (unpublished, not theirs, no grant, not a library manager) gets
+   * the same 404 as an out-of-tenant id — tenancy alone is not access, and
+   * STUDENT reaches this route.
+   */
   async logUsage(resourceId: string, dto: LogResourceUsageDto, userId: string) {
     const tenantId = await this.resolveTenantId(userId);
-    await this.getOwnedResource(resourceId, tenantId);
+    await assertResourceReadable(this.prisma, {
+      resourceId,
+      tenantId,
+      userId,
+      now: new Date(),
+    });
 
     return this.prisma.resource_usage_logs.create({
       data: {

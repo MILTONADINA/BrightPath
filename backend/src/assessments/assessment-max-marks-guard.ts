@@ -1,6 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
+type GradeReadClient = Pick<PrismaService, 'grades'>;
+
 /**
  * Guard against lowering an assessment's max_marks below an already-recorded
  * grade. That would leave those grades retroactively out-of-range
@@ -8,20 +10,11 @@ import { PrismaService } from '../prisma/prisma.service';
  * (non-tombstoned) grade exceeds the proposed new max.
  */
 export async function assertMaxMarksNotBelowGrades(
-  prisma: PrismaService,
+  prisma: GradeReadClient,
   assessmentId: string,
   tenantId: string,
-  currentMaxMarks: number | null,
-  newMaxMarks: number | null | undefined,
+  newMaxMarks: number,
 ): Promise<void> {
-  if (
-    newMaxMarks == null ||
-    currentMaxMarks == null ||
-    newMaxMarks >= currentMaxMarks
-  ) {
-    return;
-  }
-
   const overRange = await prisma.grades.count({
     where: {
       deleted_at: null,

@@ -26,6 +26,7 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 
 interface Experiment {
@@ -41,36 +42,7 @@ interface Experiment {
   winner?: string;
 }
 
-const DEFAULT_EXPERIMENTS: Experiment[] = [
-  {
-    id: "exp-1",
-    name: "New Dashboard Layout",
-    description: "Testing simplified dashboard with fewer widgets",
-    status: "running",
-    variants: [
-      { name: "Control", allocation: 50, conversion_rate: 12.5 },
-      { name: "Simplified", allocation: 50, conversion_rate: 15.8 },
-    ],
-    metric: "User engagement score",
-    tenant_count: 45,
-    started_at: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: "exp-2",
-    name: "Onboarding Flow v2",
-    description: "Guided setup wizard vs. self-serve",
-    status: "completed",
-    variants: [
-      { name: "Self-serve", allocation: 50, conversion_rate: 65 },
-      { name: "Wizard", allocation: 50, conversion_rate: 82 },
-    ],
-    metric: "Setup completion rate",
-    tenant_count: 120,
-    started_at: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
-    ended_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-    winner: "Wizard",
-  },
-];
+
 
 export default function ABTestingConsole() {
   const { toast, } = useToast();
@@ -81,7 +53,13 @@ export default function ABTestingConsole() {
   const { data: savedExperiments, isLoading, error, } = usePlatformSettingsValue<Experiment[]>("ab_experiments");
   const saveMutation = useSavePlatformSettingsValue();
 
-  const experiments = savedExperiments || DEFAULT_EXPERIMENTS;
+  // No fabricated fallback. A tenant with no stored experiments used to be
+  // shown two invented ones — 45 and 120 tenants enrolled, 12.5%/15.8% and
+  // 65%/82% conversion, and a declared winner — which the stat tiles counted
+  // as running/completed. Worse, handleSave computed the next list FROM this
+  // value, so creating one real experiment would have PERSISTED both fakes
+  // into tenant_admin_settings.
+  const experiments = savedExperiments ?? [];
 
   const handleSave = (experiment: Experiment) => {
     const isNew = !experiments.find(e => e.id === experiment.id);
@@ -168,7 +146,7 @@ export default function ABTestingConsole() {
           <div>
             <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>A/B Testing</Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
-              Track feature experiments across tenants
+              Experiment register — no traffic is split and no variant is served from here
             </Box>
           </div>
           <Button onClick={handleNew}>
@@ -176,6 +154,13 @@ export default function ABTestingConsole() {
             New Experiment
           </Button>
         </Box>
+
+        <Alert severity="warning" data-testid="ab-experiments-not-served">
+          Stored, not served. Marking an experiment "running" records its status only —
+          nothing reads this register, so no user is assigned a variant and the
+          allocations and conversion rates below are operator-entered notes, not
+          measurements.
+        </Alert>
 
         {/* Stats */}
         <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
@@ -209,15 +194,27 @@ export default function ABTestingConsole() {
         </Box>
 
         {/* Experiments */}
-        {experiments?.map((experiment) => (
-          <ExperimentCard
-            key={experiment.id}
-            experiment={experiment}
-            statusBadge={getStatusBadge(experiment.status)}
-            onStart={(id) => toggleExperiment(id, "start")}
-            onStop={(id) => toggleExperiment(id, "stop")}
-          />
-        ))}
+        {experiments.length === 0 ? (
+          <Box
+            data-testid="no-experiments"
+            sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}
+          >
+            <Box component="p">No experiments yet</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>
+              Create one to start testing a change against a control group.
+            </Box>
+          </Box>
+        ) : (
+          experiments.map((experiment) => (
+            <ExperimentCard
+              key={experiment.id}
+              experiment={experiment}
+              statusBadge={getStatusBadge(experiment.status)}
+              onStart={(id) => toggleExperiment(id, "start")}
+              onStop={(id) => toggleExperiment(id, "stop")}
+            />
+          ))
+        )}
 
         {/* New Experiment Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

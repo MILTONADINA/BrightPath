@@ -8,7 +8,6 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
-  NotFoundException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -20,19 +19,21 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import { deleteEnrollmentWithLock } from './enrollment-delete-guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { EnrollStudentCourseDto } from './dto/enroll-student-course.dto';
 import { SubjectsEnrollmentsService } from './subjects-enrollments.service';
+import {
+  STUDENT_COURSE_ENROLLMENT_READ_ROLES,
+  STUDENT_COURSE_ENROLLMENT_WRITE_ROLES,
+} from './student-course-enrollment-policy.roles';
+import { assertStudentCourseStudentScope } from './student-course-enrollment-scope.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
 }
 
-/**
- * Subjects Enrollments Controller
- * Handles student-course enrollment operations
- */
 @ApiTags('Subjects')
 @ApiBearerAuth('supabase-jwt')
 @Controller('academic/subjects')
@@ -43,18 +44,8 @@ export class SubjectsEnrollmentsController {
     private readonly enrollments: SubjectsEnrollmentsService,
   ) {}
 
-  /**
-   * Get student's course enrollments
-   */
   @Get('enrollments/student/:studentId')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.HOD,
-    UserRole.STUDENT,
-    UserRole.PARENT,
-  )
+  @Roles(...STUDENT_COURSE_ENROLLMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get student course enrollments' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiResponse({
@@ -77,6 +68,13 @@ export class SubjectsEnrollmentsController {
     // enrollments. ParentChildGuard additionally restricts a STUDENT/PARENT
     // caller to their own / linked student within that tenant.
     const tenantId = req.user?.tenant_id ?? '';
+    await assertStudentCourseStudentScope(
+      this.prisma,
+      tenantId,
+      req.user.sub,
+      studentId,
+      STUDENT_COURSE_ENROLLMENT_READ_ROLES,
+    );
     return this.prisma.student_course_enrollments.findMany({
       where: { student_id: studentId, tenant_id: tenantId },
       include: { courses: true },
@@ -84,9 +82,6 @@ export class SubjectsEnrollmentsController {
     });
   }
 
-  /**
-   * Enroll student in a course
-   */
   @Post('enrollments')
   @ApiOperation({ summary: 'Enroll a student in a course' })
   @ApiResponse({ status: 201, description: 'Student enrolled in course' })
@@ -96,7 +91,7 @@ export class SubjectsEnrollmentsController {
     status: 403,
     description: 'Forbidden — admin or teacher only',
   })
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...STUDENT_COURSE_ENROLLMENT_WRITE_ROLES)
   async enrollStudent(
     @Request() req: AuthenticatedRequest,
     @Body() data: EnrollStudentCourseDto,
@@ -104,12 +99,9 @@ export class SubjectsEnrollmentsController {
     // FK guard (soft-delete aware) + idempotent create live in the service to
     // keep this controller within its line budget. See R73-14 / R73-10.
     const tenantId = req.user.tenant_id || '';
-    return this.enrollments.enroll(tenantId, data);
+    return this.enrollments.enroll(tenantId, req.user.sub, data);
   }
 
-  /**
-   * Remove student from a course
-   */
   @Delete('enrollments/:enrollmentId')
   @ApiOperation({ summary: 'Remove a student from a course' })
   @ApiParam({ name: 'enrollmentId', format: 'uuid' })
@@ -120,7 +112,7 @@ export class SubjectsEnrollmentsController {
     description: 'Forbidden — admin or teacher only',
   })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...STUDENT_COURSE_ENROLLMENT_WRITE_ROLES)
   async withdrawStudent(
     @Request() req: AuthenticatedRequest,
     @Param('enrollmentId', ParseUUIDPipe) enrollmentId: string,
@@ -130,15 +122,19 @@ export class SubjectsEnrollmentsController {
     // service-role connection bypasses RLS, so this tenant-scoped lookup is the
     // only isolation barrier. Mirrors SubjectsWithdrawController's soft path.
     const tenantId = req.user?.tenant_id ?? '';
-    const existing = await this.prisma.student_course_enrollments.findFirst({
-      where: { id: enrollmentId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!existing) {
-      throw new NotFoundException('Course enrollment not found');
-    }
-    return this.prisma.student_course_enrollments.delete({
-      where: { id: enrollmentId },
-    });
+    // R120-24 / INV-CONC-001: the guard read and the delete used to be two
+    // unlocked round trips, so a `PATCH /grades/enrollments/:id` committing a
+    // grade in between was hard-deleted with no tombstone. They now share one
+    // transaction that holds the row FOR UPDATE. The guard still does the
+    // tenant-scoped lookup and refuses the delete when the row carries a grade
+    // or credits: the table has no deleted_at, and those two columns feed
+    // cumulative GPA and the transcript.
+    return deleteEnrollmentWithLock(
+      this.prisma,
+      enrollmentId,
+      tenantId,
+      req.user.sub,
+      STUDENT_COURSE_ENROLLMENT_WRITE_ROLES,
+    );
   }
 }

@@ -43,8 +43,8 @@ describe('api/principal-portal (principalPortalService)', () => {
   it('getPendingApprovals falls back to individual endpoints on error', async () => {
     mockGet
       .mockRejectedValueOnce(new Error('counts endpoint unavailable'))
-      .mockResolvedValueOnce({ data: { count: 4 } })  // assessments/count
-      .mockResolvedValueOnce({ data: { count: 1 } })  // expenses/count
+      .mockResolvedValueOnce({ data: { count: 4 } }) // assessments/count
+      .mockResolvedValueOnce({ data: { count: 1 } }) // expenses/count
       .mockResolvedValueOnce({ data: { count: 2 } }); // leave-requests/count
 
     const result = await principalPortalService.getPendingApprovals('school1');
@@ -53,10 +53,12 @@ describe('api/principal-portal (principalPortalService)', () => {
     expect(result.leaveRequests).toBe(2);
   });
 
-  it('getPendingApprovals returns zeros when all fallbacks also fail', async () => {
+  it('getPendingApprovals rejects when any fallback cannot verify its count', async () => {
     mockGet.mockRejectedValue(new Error('all endpoints down'));
-    const result = await principalPortalService.getPendingApprovals('school1');
-    expect(result).toEqual({ assessments: 0, expenses: 0, leaveRequests: 0 });
+    await expect(principalPortalService.getPendingApprovals('school1')).rejects.toThrow(
+      'all endpoints down'
+    );
+    expect(mockGet).toHaveBeenCalledTimes(4);
   });
 
   // ---- getRecentCommunications ----
@@ -64,18 +66,33 @@ describe('api/principal-portal (principalPortalService)', () => {
   it('getRecentCommunications calls GET /notifications with limit only (no tenantId/sort)', async () => {
     mockGet.mockResolvedValue({
       data: [
-        { id: 'n1', subject: 'Fee Notice', channel: 'email', status: 'sent', created_at: '2026-01-10', metadata: null },
+        {
+          id: 'n1',
+          subject: 'Fee Notice',
+          channel: 'email',
+          status: 'sent',
+          created_at: '2026-01-10',
+          metadata: null,
+        },
       ],
     });
     const result = await principalPortalService.getRecentCommunications('tenant1');
-    expect(mockGet).toHaveBeenCalledWith('/notifications', { params: { limit: 5 } });
+    expect(mockGet).toHaveBeenCalledWith('/notifications', {
+      params: { limit: 5 },
+    });
     expect(result[0].subject).toBe('Fee Notice');
   });
 
-  it('getRecentCommunications returns empty array on error', async () => {
+  it('getRecentCommunications propagates request errors', async () => {
     mockGet.mockRejectedValue(new Error('network error'));
-    const result = await principalPortalService.getRecentCommunications('tenant1');
-    expect(result).toEqual([]);
+    await expect(principalPortalService.getRecentCommunications('tenant1')).rejects.toThrow(
+      'network error'
+    );
+  });
+
+  it('getRecentCommunications preserves a successful empty response', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await expect(principalPortalService.getRecentCommunications('tenant1')).resolves.toEqual([]);
   });
 
   // ---- getUpcomingEvents ----
@@ -83,22 +100,37 @@ describe('api/principal-portal (principalPortalService)', () => {
   it('getUpcomingEvents calls GET /calendar/events/upcoming and maps the camelCase shape', async () => {
     mockGet.mockResolvedValue({
       data: [
-        { id: 'ev1', title: 'Open Day', startDate: '2026-04-15', endDate: '2026-04-15', type: 'school' },
+        {
+          id: 'ev1',
+          title: 'Open Day',
+          startDate: '2026-04-15',
+          endDate: '2026-04-15',
+          type: 'school',
+        },
       ],
     });
     const result = await principalPortalService.getUpcomingEvents('school1');
-    expect(mockGet).toHaveBeenCalledWith('/calendar/events/upcoming', expect.objectContaining({
-      params: expect.objectContaining({ limit: 3 }),
-    }));
+    expect(mockGet).toHaveBeenCalledWith(
+      '/calendar/events/upcoming',
+      expect.objectContaining({
+        params: expect.objectContaining({ limit: 3 }),
+      })
+    );
     expect(result[0].title).toBe('Open Day');
     expect(result[0].start_date).toBe('2026-04-15');
     expect(result[0].event_type).toBe('school');
   });
 
-  it('getUpcomingEvents returns empty array on error', async () => {
+  it('getUpcomingEvents propagates request errors', async () => {
     mockGet.mockRejectedValue(new Error('unavailable'));
-    const result = await principalPortalService.getUpcomingEvents('school1');
-    expect(result).toEqual([]);
+    await expect(principalPortalService.getUpcomingEvents('school1')).rejects.toThrow(
+      'unavailable'
+    );
+  });
+
+  it('getUpcomingEvents preserves a successful empty response', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await expect(principalPortalService.getUpcomingEvents('school1')).resolves.toEqual([]);
   });
 
   // ---- getSystemAlerts ----
@@ -112,26 +144,43 @@ describe('api/principal-portal (principalPortalService)', () => {
     expect(result[0].type).toBe('warning');
   });
 
-  it('getSystemAlerts returns empty array on error', async () => {
+  it('getSystemAlerts propagates request errors', async () => {
     mockGet.mockRejectedValue(new Error('network'));
-    const result = await principalPortalService.getSystemAlerts('tenant1');
-    expect(result).toEqual([]);
+    await expect(principalPortalService.getSystemAlerts('tenant1')).rejects.toThrow('network');
+  });
+
+  it('getSystemAlerts preserves a verified no-alert response', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await expect(principalPortalService.getSystemAlerts('tenant1')).resolves.toEqual([]);
   });
 
   // ---- getOverdueFees ----
 
   it('getOverdueFees calls GET /finance/overdue-fees (no tenantId)', async () => {
-    mockGet.mockResolvedValue({ data: { count: 10, total: 25000 } });
+    mockGet.mockResolvedValue({
+      data: { count: 10, total: '25000.00', currency: 'KES' },
+    });
     const result = await principalPortalService.getOverdueFees('tenant1');
     expect(mockGet).toHaveBeenCalledWith('/finance/overdue-fees');
     expect(result.count).toBe(10);
-    expect(result.total).toBe(25000);
+    expect(result.total).toBe('25000.00');
+    expect(result.currency).toBe('KES');
   });
 
-  it('getOverdueFees returns zeros on error', async () => {
+  it('getOverdueFees propagates request errors', async () => {
     mockGet.mockRejectedValue(new Error('timeout'));
-    const result = await principalPortalService.getOverdueFees('tenant1');
-    expect(result).toEqual({ count: 0, total: 0 });
+    await expect(principalPortalService.getOverdueFees('tenant1')).rejects.toThrow('timeout');
+  });
+
+  it('getOverdueFees preserves a verified zero result', async () => {
+    mockGet.mockResolvedValue({
+      data: { count: 0, total: '0.00', currency: 'KES' },
+    });
+    await expect(principalPortalService.getOverdueFees('tenant1')).resolves.toEqual({
+      count: 0,
+      total: '0.00',
+      currency: 'KES',
+    });
   });
 
   // ---- getCurrentTerm ----
@@ -139,11 +188,23 @@ describe('api/principal-portal (principalPortalService)', () => {
   it('getCurrentTerm calls GET /academic/terms and picks the is_current term', async () => {
     mockGet.mockResolvedValue({
       data: [
-        { id: 'term0', name: 'Term 0', start_date: '2025-09-01', end_date: '2025-12-20', is_current: false },
-        { id: 'term1', name: 'Term 1', start_date: '2026-01-10', end_date: '2026-04-05', is_current: true },
+        {
+          id: 'term0',
+          name: 'Term 0',
+          start_date: '2025-09-01',
+          end_date: '2025-12-20',
+          is_current: false,
+        },
+        {
+          id: 'term1',
+          name: 'Term 1',
+          start_date: '2026-01-10',
+          end_date: '2026-04-05',
+          is_current: true,
+        },
       ],
     });
-    const result = await principalPortalService.getCurrentTerm('tenant1');
+    const result = await principalPortalService.getCurrentTerm('tenant1', '2026-02-01');
     expect(mockGet).toHaveBeenCalledWith('/academic/terms');
     expect(result?.id).toBe('term1');
     expect(result?.name).toBe('Term 1');
@@ -152,17 +213,49 @@ describe('api/principal-portal (principalPortalService)', () => {
   it('getCurrentTerm returns null when no term is current and none span today', async () => {
     mockGet.mockResolvedValue({
       data: [
-        { id: 'term0', name: 'Term 0', start_date: '2025-09-01', end_date: '2025-12-20', is_current: false },
+        {
+          id: 'term0',
+          name: 'Term 0',
+          start_date: '2025-09-01',
+          end_date: '2025-12-20',
+          is_current: false,
+        },
       ],
     });
-    const result = await principalPortalService.getCurrentTerm('tenant1');
+    const result = await principalPortalService.getCurrentTerm('tenant1', '2026-08-21');
     expect(result).toBeNull();
   });
 
-  it('getCurrentTerm returns null on error', async () => {
+  it('getCurrentTerm includes the tenant day at both @db.Date term boundaries', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        {
+          id: 'term1',
+          name: 'Future Term',
+          start_date: '2031-01-01T00:00:00.000Z',
+          end_date: '2031-01-01T00:00:00.000Z',
+          is_current: false,
+        },
+      ],
+    });
+
+    const result = await principalPortalService.getCurrentTerm('tenant1', '2031-01-01');
+
+    expect(result?.id).toBe('term1');
+  });
+
+  it('INV-TRUTH-001: getCurrentTerm propagates an error instead of reporting no current term', async () => {
     mockGet.mockRejectedValue(new Error('boom'));
-    const result = await principalPortalService.getCurrentTerm('tenant1');
-    expect(result).toBeNull();
+    await expect(principalPortalService.getCurrentTerm('tenant1', '2026-08-21')).rejects.toThrow(
+      'boom'
+    );
+  });
+
+  it('INV-TRUTH-001: getGradeStats propagates an error instead of returning no entered grades', async () => {
+    mockGet.mockRejectedValue(new Error('grade stats unavailable'));
+    await expect(principalPortalService.getGradeStats('tenant1', 'term1')).rejects.toThrow(
+      'grade stats unavailable'
+    );
   });
 
   // ---- getTotalActiveStudents ----
@@ -180,6 +273,29 @@ describe('api/principal-portal (principalPortalService)', () => {
     mockGet.mockResolvedValue({ data: {} });
     const result = await principalPortalService.getTotalActiveStudents('tenant1');
     expect(result).toBe(0);
+  });
+
+  it('getTotalActiveStudents propagates request errors', async () => {
+    mockGet.mockRejectedValue(new Error('student count unavailable'));
+    await expect(principalPortalService.getTotalActiveStudents('tenant1')).rejects.toThrow(
+      'student count unavailable'
+    );
+  });
+
+  it('INV-TRUTH-001: getRecipientCounts propagates an error instead of returning three zeros', async () => {
+    mockGet.mockRejectedValue(new Error('recipient counts unavailable'));
+    await expect(principalPortalService.getRecipientCounts('tenant1')).rejects.toThrow(
+      'recipient counts unavailable'
+    );
+  });
+
+  it('getRecipientCounts preserves a genuine successful zero count', async () => {
+    mockGet.mockResolvedValue({ data: { staff: 0, students: 0, parents: 0 } });
+    await expect(principalPortalService.getRecipientCounts('tenant1')).resolves.toEqual({
+      staff: 0,
+      students: 0,
+      parents: 0,
+    });
   });
 
   // ---- publishAssessments ----
@@ -204,7 +320,16 @@ describe('api/principal-portal (principalPortalService)', () => {
   it('getPendingAssessments preserves the canonical pending-assessment shape', async () => {
     mockGet.mockResolvedValue({
       data: [
-        { id: 'a1', name: 'Midterm', type: 'exam', max_marks: 100, due_date: null, is_published: false, created_at: '2026-01-01', terms: { name: 'Term 1' } },
+        {
+          id: 'a1',
+          name: 'Midterm',
+          type: 'exam',
+          max_marks: 100,
+          due_date: null,
+          is_published: false,
+          created_at: '2026-01-01',
+          terms: { name: 'Term 1' },
+        },
       ],
     });
     const result = await principalPortalService.getPendingAssessments('tenant1');
@@ -227,9 +352,9 @@ describe('api/principal-portal (principalPortalService)', () => {
 
   it('getPendingLeaveRequests propagates request failures', async () => {
     mockGet.mockRejectedValue(new Error('leave queue unavailable'));
-    await expect(
-      principalPortalService.getPendingLeaveRequests('tenant1'),
-    ).rejects.toThrow('leave queue unavailable');
+    await expect(principalPortalService.getPendingLeaveRequests('tenant1')).rejects.toThrow(
+      'leave queue unavailable'
+    );
   });
 
   // ---- approveAssessment ----
@@ -255,11 +380,23 @@ describe('api/principal-portal (principalPortalService)', () => {
 
   it('denyLeaveRequest posts /staff/leave/requests/:id/reject with a reason', async () => {
     // The backend models a denial as a rejection; the reject DTO requires a
-    // non-empty reason, so the service falls back to a default.
-    await principalPortalService.denyLeaveRequest('tenant1', 'lr1', 'approver1');
+    // non-empty reason collected from the approver rather than fabricated.
+    await principalPortalService.denyLeaveRequest(
+      'tenant1',
+      'lr1',
+      'approver1',
+      '  Staffing coverage is unavailable  '
+    );
     expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/reject', {
-      reason: 'Denied by approver',
+      reason: 'Staffing coverage is unavailable',
     });
+  });
+
+  it('denyLeaveRequest refuses to fabricate a missing reason', async () => {
+    await expect(
+      principalPortalService.denyLeaveRequest('tenant1', 'lr1', 'approver1', '   ')
+    ).rejects.toThrow('A denial reason is required');
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   // ---- getRecentAnnouncements ----
@@ -274,7 +411,16 @@ describe('api/principal-portal (principalPortalService)', () => {
     mockGet.mockResolvedValue({
       data: {
         data: [
-          { id: 'ann1', title: 'Term Break', content: 'Break', target_audience: 'all', is_published: true, publish_at: '2026-01-10', created_at: '2026-01-10', priority: 'normal' },
+          {
+            id: 'ann1',
+            title: 'Term Break',
+            content: 'Break',
+            target_audience: 'all',
+            is_published: true,
+            publish_at: '2026-01-10',
+            created_at: '2026-01-10',
+            priority: 'normal',
+          },
         ],
         meta: { total: 1, page: 1, limit: 10, hasMore: false },
       },

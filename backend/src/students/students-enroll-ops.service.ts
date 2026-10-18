@@ -15,6 +15,9 @@ import {
 } from './enrollment-status';
 import { normalizeAdmissionNumber } from './student-admission-number.helper';
 import { runStudentSerializableTransaction } from './student-transaction.helper';
+import { StudentsMutationsService } from './students-mutations.service';
+import { buildLegacyStudentCreateDto } from './legacy-student-import.helper';
+import { lockLiveStudentForAssignment } from './live-student-assignment.helper';
 
 /**
  * Students Enroll-Ops Service
@@ -25,7 +28,10 @@ import { runStudentSerializableTransaction } from './student-transaction.helper'
  */
 @Injectable()
 export class StudentsEnrollOpsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mutations: StudentsMutationsService,
+  ) {}
 
   private async resolveContext(userId: string) {
     const profile = await this.prisma.profiles.findUnique({
@@ -51,7 +57,7 @@ export class StudentsEnrollOpsService {
    * lookup) so identity stays consistent with the auth/profile layer.
    */
   async importRecord(dto: ImportStudentRecordDto, userId: string) {
-    const { tenantId, organizationId } = await this.resolveContext(userId);
+    const { tenantId } = await this.resolveContext(userId);
     const admissionNumber = normalizeAdmissionNumber(dto.admission_number);
 
     const profile = await this.prisma.profiles.findFirst({
@@ -76,38 +82,36 @@ export class StudentsEnrollOpsService {
       throw new ConflictException('Profile is already linked to a student');
     }
 
-    const nameParts = (profile.full_name ?? '').trim().split(/\s+/);
-    const firstName = nameParts[0] || 'Student';
-    const lastName =
-      nameParts.length > 1 ? nameParts.slice(1).join(' ') : admissionNumber;
-
-    const enrollmentDate = dto.admission_date
-      ? new Date(dto.admission_date)
-      : new Date(await resolveTenantLocalDate(this.prisma, tenantId));
-    return this.prisma.students.create({
-      data: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        profile_id: dto.profile_id,
-        admission_number: admissionNumber,
-        first_name: firstName,
-        last_name: lastName,
-        date_of_birth: new Date('2000-01-01'),
-        gender: 'unspecified',
-        // enrollment_date is @db.Date: default to the tenant's calendar day,
-        // not the server's UTC date (wrong after local midnight in UTC+ zones).
-        enrollment_date: enrollmentDate,
-        // 'enrolled' → 'active' (canonical attending value; active-count readers
-        // match only 'active', so a raw 'enrolled' would drop the student).
-        current_status:
-          dto.status === 'enrolled' ? 'active' : (dto.status ?? 'active'),
-        guardian_name: dto.guardian_name ?? null,
-        guardian_phone: dto.guardian_phone ?? null,
-        guardian_email: dto.guardian_email ?? null,
-        guardian_relationship: dto.guardian_relationship ?? null,
-        notes: dto.medical_info ?? null,
-      },
-    });
+    const enrollmentDate =
+      dto.admission_date ??
+      (await resolveTenantLocalDate(this.prisma, tenantId));
+    const createDto = buildLegacyStudentCreateDto(
+      dto,
+      profile.full_name,
+      admissionNumber,
+      enrollmentDate,
+    );
+    try {
+      return await this.mutations.create(createDto, userId, {
+        profileId: dto.profile_id,
+        currentStatus: dto.status === 'enrolled' ? 'active' : dto.status,
+      });
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'P2002') {
+        const winner = await this.prisma.students.findFirst({
+          where: {
+            profile_id: dto.profile_id,
+            tenant_id: tenantId,
+            deleted_at: null,
+          },
+          select: { id: true },
+        });
+        if (winner) {
+          throw new ConflictException('Profile is already linked to a student');
+        }
+      }
+      throw error;
+    }
   }
 
   /**
@@ -152,6 +156,7 @@ export class StudentsEnrollOpsService {
       await resolveTenantLocalDate(this.prisma, tenantId),
     );
     return runStudentSerializableTransaction(this.prisma, async (tx) => {
+      await lockLiveStudentForAssignment(tx, tenantId, student.id);
       const existingTarget = await tx.student_enrollments.findFirst({
         where: {
           student_id: student.id,

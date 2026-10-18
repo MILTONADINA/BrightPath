@@ -37,6 +37,8 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { EmailModule } from './email/email.module';
 import { PrincipalModule } from '../principal/principal.module';
 import { CommSendPermissionGuard } from './comm-send-permission.guard';
+import { CommunicationsPagesController } from './communications-pages.controller';
+import { CommunicationsPagesService } from './communications-pages.service';
 
 @Module({
   imports: [NotificationModule, PrismaModule, EmailModule, PrincipalModule],
@@ -58,6 +60,7 @@ import { CommSendPermissionGuard } from './comm-send-permission.guard';
     CommunicationStudentThreadService,
     CommunicationDeliveryExtendedService,
     CommunicationsComposeService,
+    CommunicationsPagesService,
     CommunicationsRecipientsService,
     CommunicationsInboxService,
     CommSendPermissionGuard,
@@ -74,6 +77,7 @@ import { CommSendPermissionGuard } from './comm-send-permission.guard';
     CommunicationExtendedMessagesController,
     CommunicationDeliveryExtendedController,
     CommunicationsInboxController,
+    CommunicationsPagesController,
     CommunicationsController,
     CommunicationTemplatesReadController,
   ],

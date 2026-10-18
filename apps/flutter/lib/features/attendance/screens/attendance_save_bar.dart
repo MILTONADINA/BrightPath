@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n_context.dart';
+
 /// Bottom bar with present/absent counts and a save button.
 ///
 /// When [isSaving] is true, the button shows a progress indicator and is
@@ -30,7 +32,7 @@ class AttendanceSaveBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '$presentCount Present · $absentCount Absent',
+            context.l10n.attendanceCountSummary(presentCount, absentCount),
             style: theme.textTheme.bodySmall
                 ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
@@ -49,9 +51,9 @@ class AttendanceSaveBar extends StatelessWidget {
                       color: Colors.white,
                     ),
                   )
-                : const Text(
-                    'Save Attendance',
-                    style: TextStyle(fontSize: 16),
+                : Text(
+                    context.l10n.saveAttendance,
+                    style: const TextStyle(fontSize: 16),
                   ),
           ),
         ],

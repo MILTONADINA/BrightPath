@@ -4,7 +4,7 @@
  * Enables per-schema isolation without rewriting 100+ queries
  */
 
-// import { supabase } from "@/integrations/supabase/client";
+// import { supabase } from "@/lib/auth/supabase-client";
 
 /**
  * NOTE (V1 IMPLEMENTATION):

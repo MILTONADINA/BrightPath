@@ -1,4 +1,20 @@
 name: Gate integrity
+# Checks whose job is to keep OTHER checks honest, plus the one mechanical
+# enforcement of INV-CONC-003.
+#
+# scripts/scan-edge-unchecked-writes.mjs was written, mutation-proven and
+# recorded as "gate [45]" — and then wired to nothing. A repo-wide grep for its
+# name returned two hits: its own --update hint and the round record claiming it
+# was enforcing the invariant. No workflow, no .husky hook, no package script and
+# no line of scripts/ci-local-gates.sh invoked it, so an unchecked
+# `await supabase.from('payments').update(...)` in an edge function still shipped
+# green while the round record and the ambient briefing both asserted the class
+# was mechanically enforced at zero. A written check that nothing runs is
+# indistinguishable from no check at all (INV-VERIFY-001) — this is the runner.
+#
+# No `paths:` filter. These gates guard the enforcement machinery itself, and a
+# filter would mean the only runs that skip them are the ones that change
+# nothing they watch — which is precisely when a silently-inert gate survives.
 
 # INV-VERIFY-050 bootstrap: this required context proves the source-level
 # governance machinery while the live ruleset and App remain owner-controlled.
@@ -8,15 +24,81 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Only PR runs share a group (and supersede each other); every push, schedule or dispatch
+  # run gets its own group, so none is ever cancelled or dropped from the pending slot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   gate-integrity:
     name: Enforcement machinery
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: pnpm
+
+      - name: Install detector dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: INV-CONC-003 — every edge write inspects { error }
+        run: node scripts/scan-edge-unchecked-writes.mjs
+
+      - name: INV-CONTRACT-012 — browser data stays behind NestJS
+        run: node scripts/check-direct-db-calls.mjs --selftest && node scripts/check-direct-db-calls.mjs
+
+      - name: Proofs that these gates fail closed
+        # Each proof file must both PASS and have run at least `floor` tests: a
+        # suite emptied of its assertions otherwise reports a green tick, which
+        # is the same dead-check shape this job exists to prevent.
+        run: |
+          set -uo pipefail
+          status=0
+          run_proof() {
+            file="$1"; floor="$2"
+            out=$(node --test --test-reporter=tap "$file" 2>&1)
+            rc=$?
+            tests=$(printf '%s\n' "$out" | awk '/^# tests [0-9]+$/ { print $3 }' | tail -1)
+            pass=$(printf '%s\n' "$out" | awk '/^# pass [0-9]+$/ { print $3 }' | tail -1)
+            tests=${tests:-0}; pass=${pass:-0}
+            if [ "$rc" -ne 0 ] || [ "$tests" -lt "$floor" ] || [ "$pass" -ne "$tests" ]; then
+              echo "FAIL: $file (exit $rc, $pass/$tests, floor $floor)"
+              printf '%s\n' "$out"
+              status=1
+            else
+              echo "PASS: $file ($pass/$tests, floor $floor)"
+            fi
+          }
+          run_proof scripts/scan-edge-unchecked-writes.test.mjs 14
+          run_proof scripts/flutter-size-gate-floor.test.mjs 6
+          run_proof scripts/portal-typecheck-diagnostics.test.mjs 7
+          run_proof scripts/portal-typecheck-baseline.test.mjs 18
+          run_proof scripts/portal-production-build.test.mjs 8
+          run_proof scripts/portal-stripe-typecheck.test.mjs 2
+          run_proof scripts/check-openapi-response-schemas.test.mjs 5
+          run_proof scripts/shrink-only-ratchet.test.mjs 13
+          run_proof scripts/ratchet-bootstrap-proposals.test.mjs 5
+          exit "$status"
+
+      - name: Detector self-tests (target derivation, Flutter money, spec traceability)
+        run: |
+          set -uo pipefail
+          status=0
+          python3 scripts/semgrep-target-roots.py --selftest || status=1
+          python3 scripts/check-flutter-money-scale.py --selftest || status=1
+          node scripts/check-spec-traceability.mjs --selftest || status=1
+          node --test scripts/check-masterpiece-lifecycle.test.mjs || status=1
+          node scripts/check-masterpiece-lifecycle.mjs || status=1
+          node scripts/check-ratchet-maintenance-policy.mjs --selftest || status=1
+          node scripts/check-ratchet-maintenance-policy.mjs || status=1
+          exit "$status"
+
+      - name: INV-MONEY-002 on the Flutter surface (Dart is unparsable by Semgrep)
+        run: python3 scripts/check-flutter-money-scale.py
       - name: Verify governance source and required-check reachability
         run: node scripts/check-governance-bootstrap-source.mjs
       - name: Exercise governance refusal paths with test floors

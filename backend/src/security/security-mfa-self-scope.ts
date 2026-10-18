@@ -2,6 +2,12 @@ import { ForbiddenException } from '@nestjs/common';
 import { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
+import {
+  roleRowsAuthorizingCapabilities,
+  rolesEffectiveInOrganization,
+  scopeCoversOrganization,
+  scopeFromRoleRows,
+} from '../common/organization-scope.helper';
 
 // Roles allowed to verify ANOTHER user's MFA. Every other authenticated role
 // (teacher/parent/student) may only verify their OWN (req.user.sub === :userId).
@@ -39,17 +45,42 @@ export async function assertMfaSelfOrAdmin(
     throw new ForbiddenException('Cannot verify MFA for another user');
   }
   const tenantId = (req.user as { tenant_id?: string })?.tenant_id ?? null;
-  const rows = await prisma.$queryRaw<Array<{ user_id: string; role: string }>>`
-    SELECT user_id, role FROM user_roles
+  const rows = await prisma.$queryRaw<
+    Array<{ user_id: string; role: string; organization_id: string | null }>
+  >`
+    SELECT user_id, role, organization_id FROM user_roles
     WHERE user_id IN (${callerId}::uuid, ${userId}::uuid)
       AND (tenant_id = ${tenantId}::uuid OR tenant_id IS NULL)`;
-  const actorRoles = rows
-    .filter((row) => row.user_id === callerId)
-    .map((row) => row.role);
-  if (!actorRoles.some((role) => MFA_VERIFY_ADMIN_ROLES.includes(role))) {
+  const actorRows = roleRowsAuthorizingCapabilities(
+    rows.filter((row) => row.user_id === callerId),
+    MFA_VERIFY_ADMIN_ROLES,
+  );
+  if (actorRows.length === 0) {
     throw new ForbiddenException('Cannot verify MFA for another user');
   }
-  for (const { role } of rows.filter((row) => row.user_id === userId)) {
+  const targetRows = rows.filter((row) => row.user_id === userId);
+  if (targetRows.length === 0) {
+    throw new ForbiddenException('Cannot verify MFA for another user');
+  }
+
+  const actorScope = scopeFromRoleRows(actorRows);
+  const targetOrganizations = new Set(
+    targetRows.map((row) => row.organization_id ?? null),
+  );
+  // MFA changes the whole identity. A school-scoped recovery admin may act
+  // only when every target role identifies one unambiguous school. NULL or
+  // multi-school identities require an explicit tenant-wide elevated row.
+  if (
+    !actorScope.tenantWide &&
+    (targetOrganizations.size !== 1 || targetOrganizations.has(null))
+  ) {
+    throw new ForbiddenException('Cannot verify MFA for another user');
+  }
+  for (const { role, organization_id } of targetRows) {
+    if (!scopeCoversOrganization(actorScope, organization_id)) {
+      throw new ForbiddenException('Cannot verify MFA for another user');
+    }
+    const actorRoles = rolesEffectiveInOrganization(actorRows, organization_id);
     assertActorCanMutateRole(actorRoles, role);
   }
 }

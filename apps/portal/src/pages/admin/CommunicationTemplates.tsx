@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/table";
 import { CreateTemplateDialog } from "./CreateTemplateDialog";
 import { useCommunicationTemplates } from "@/hooks/useCommunicationTemplates";
+import type { CommunicationTemplate } from "@/types/communication";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
@@ -36,12 +37,12 @@ const channelIcons: Record<string, React.ElementType> = {
   push: NotificationsIcon,
 };
 
-const templateTypes = [
-  { id: "fee_reminder", label: "Fee Reminder" },
-  { id: "attendance_alert", label: "Attendance Alert" },
-  { id: "grade_notification", label: "Grade Notification" },
-  { id: "event_announcement", label: "Event Announcement" },
-  { id: "general", label: "General Message" },
+const templateTypes: Array<{ id: CommunicationTemplate["template_type"]; label: string }> = [
+  { id: "reminder", label: "Reminder" },
+  { id: "alert", label: "Alert" },
+  { id: "announcement", label: "Announcement" },
+  { id: "newsletter", label: "Newsletter" },
+  { id: "emergency", label: "Emergency" },
 ];
 
 const channels = ["email", "sms", "whatsapp", "push"];
@@ -49,9 +50,17 @@ const channels = ["email", "sms", "whatsapp", "push"];
 export default function CommunicationTemplates() {
 
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    template_name: string;
+    template_type: CommunicationTemplate["template_type"];
+    subject_template: string;
+    body_template: string;
+    default_channels: string[];
+    requires_approval: boolean;
+    is_active: boolean;
+  }>({
     template_name: "",
-    template_type: "general",
+    template_type: "announcement",
     subject_template: "",
     body_template: "",
     default_channels: [] as string[],
@@ -59,7 +68,7 @@ export default function CommunicationTemplates() {
     is_active: true,
   });
 
-  const { templates, pendingApprovals, isLoading, createTemplate, isCreating, error } =
+  const { templates, pendingApprovals, isLoading, createTemplate, isCreating, error, refetch } =
     useCommunicationTemplates();
 
   const handleCreate = () => {
@@ -94,7 +103,7 @@ export default function CommunicationTemplates() {
   const resetForm = () => {
     setFormData({
       template_name: "",
-      template_type: "general",
+      template_type: "announcement",
       subject_template: "",
       body_template: "",
       default_channels: [],
@@ -111,13 +120,14 @@ export default function CommunicationTemplates() {
     );
   }
 
-  // Error state
+  // INV-TRUTH-001: failed template/approval reads remain retryable before zero KPIs or creation.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void refetch(); }}
       />
     );
   }

@@ -16,6 +16,7 @@ import {
 } from '@/hooks/queries/useStaff';
 import { useTeacherStaffId } from '@/hooks/useTeacherPortal';
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
 import {
     LeaveRequestsList,
     CreateLeaveRequestDialog,
@@ -28,11 +29,11 @@ export function StaffLeaveManagementPage() {
     // Resolve the CALLER's own staff PK (staff.id) from their auth user id via
     // GET /staff/by-user/:userId. The Supabase `user` has no `staff_id`, so the
     // "My Requests" tab must scope by this resolved id, not a non-existent field.
-    const { data: staffId } = useTeacherStaffId();
+    const { data: staffId, error: staffError, refetch: refetchStaff } = useTeacherStaffId();
 
-    const { data: allRequests } = useLeaveRequests({});
-    const { data: myRequests } = useLeaveRequests({ staffId: staffId ?? undefined });
-    const { data: leaveBalance } = useStaffLeaveBalance(staffId || '', new Date().getFullYear());
+    const { data: allRequests, error: allError, refetch: refetchAll } = useLeaveRequests({});
+    const { data: myRequests, error: mineError, refetch: refetchMine } = useLeaveRequests({ staffId: staffId ?? undefined });
+    const { data: leaveBalance, error: balanceError, refetch: refetchBalance } = useStaffLeaveBalance(staffId || '', new Date().getFullYear());
 
     // Backend GET /staff/leave/balance/:staffId returns staff_leave_balances[]
     // (one row per leave_type), not a keyed object — so the cards previously
@@ -54,6 +55,10 @@ export function StaffLeaveManagementPage() {
             return acc;
         }, {});
     }, [leaveBalance]);
+
+    const readError = staffError || allError || mineError || balanceError;
+    // INV-TRUTH-001: failed leave reads are unavailable, not empty requests/zero balances.
+    if (readError) return <ErrorState error={readError} retry={() => { void refetchStaff(); void refetchAll(); if (staffId) { void refetchMine(); void refetchBalance(); } }} />;
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>

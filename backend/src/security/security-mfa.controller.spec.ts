@@ -65,7 +65,14 @@ describe('SecurityMfaController', () => {
 
   describe('verifyMfa self-scoping (R5-23)', () => {
     it('allows a caller to verify their OWN MFA without any DB role lookup', async () => {
-      backupCodes.verifyMfa.mockResolvedValue({ valid: true });
+      backupCodes.verifyMfa.mockResolvedValue({
+        valid: true,
+        factorProof: {
+          factorId: 'factor-self',
+          factorVersion: 3,
+          verifiedAt: new Date('2026-08-01T00:00:00.000Z'),
+        },
+      });
 
       const res = await controller.verifyMfa(
         'u-self',
@@ -82,6 +89,8 @@ describe('SecurityMfaController', () => {
           session_token: 'session-u-self',
           device_info: expect.objectContaining({
             mfa_verified_at: expect.any(String),
+            mfa_factor_id: 'factor-self',
+            mfa_factor_version: 3,
           }),
           is_active: true,
         }),

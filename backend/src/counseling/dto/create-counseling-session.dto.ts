@@ -45,6 +45,7 @@ export class CounselingCreateSessionDto {
   student_id!: string;
 
   @ApiPropertyOptional({
+    type: String,
     description:
       'Assigned counselor (staff) UUID. May be null when unassigned.',
     format: 'uuid',

@@ -250,12 +250,8 @@ export interface AISettingsDetailed {
 }
 
 export async function fetchAISettingsDetailed(): Promise<AISettingsDetailed | null> {
-  try {
-    const { data } = await backendApi.get<AISettingsDetailed | null>('/settings/ai/detailed');
-    return data;
-  } catch {
-    return null;
-  }
+  const { data } = await backendApi.get<AISettingsDetailed | null>('/settings/ai/detailed');
+  return data;
 }
 
 export async function upsertAISettingsDetailed(

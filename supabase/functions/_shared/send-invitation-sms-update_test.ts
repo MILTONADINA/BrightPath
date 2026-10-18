@@ -45,15 +45,29 @@ Deno.test("source no longer calls .catch on the update query builder", async () 
   );
 });
 
-Deno.test("source awaits the builder and inspects the returned { error }", async () => {
+Deno.test("source requires confirmed read and write results", async () => {
   const src = await readSource();
   assert(
-    /const\s*\{\s*error:\s*updateError\s*\}\s*=\s*await\s+updateQuery/.test(src),
-    "must await updateQuery and destructure { error: updateError }",
+    /data:\s*inviteRow,\s*error:\s*readError/.test(src) &&
+      /if \(readError \|\| !inviteRow\)/.test(src),
+    "must distinguish a SELECT failure or missing row from empty metadata",
   );
   assert(
-    /if\s*\(\s*updateError\s*\)/.test(src),
-    "must inspect updateError and log on failure",
+    /data:\s*updatedInvite,\s*error:\s*updateError/.test(src) &&
+      /if \(updateError \|\| !updatedInvite\)/.test(src),
+    "must require the tracking update to affect its tenant-scoped row",
+  );
+});
+
+Deno.test("REGRESSION: tracking preflight occurs before the billable invoke", async () => {
+  const src = await readSource();
+  const read = src.indexOf("data: inviteRow, error: readError");
+  const invoke = src.search(
+    /supabase\.functions\s*\.invoke\(\s*["']send-sms["']/,
+  );
+  assert(
+    read >= 0 && invoke > read,
+    "a missing tracking row must stop dispatch",
   );
 });
 
@@ -93,15 +107,21 @@ Deno.test("source merges sms tracking into the metadata jsonb bag", async () => 
 
 // --- Reproduce the postgrest-js PromiseLike builder semantics ---------------
 // A builder that defines only `then` (resolves to { error }) and has no `.catch`.
-function makeBuilder(result: { error: unknown }): PromiseLike<{ error: unknown }> {
+function makeBuilder(
+  result: { error: unknown },
+): PromiseLike<{ error: unknown }> {
   return {
     then<TResult1 = { error: unknown }, TResult2 = never>(
       onfulfilled?:
         | ((value: { error: unknown }) => TResult1 | PromiseLike<TResult1>)
         | null,
-      _onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
+      _onrejected?:
+        | ((reason: unknown) => TResult2 | PromiseLike<TResult2>)
+        | null,
     ): PromiseLike<TResult1 | TResult2> {
-      return Promise.resolve(onfulfilled ? onfulfilled(result) : (result as never));
+      return Promise.resolve(
+        onfulfilled ? onfulfilled(result) : (result as never),
+      );
     },
   };
 }

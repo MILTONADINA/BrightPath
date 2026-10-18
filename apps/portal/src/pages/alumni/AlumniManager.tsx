@@ -12,23 +12,24 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAlumni, useAlumniEvents, useAlumniStats } from "@/hooks/useAlumni";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import type { AlumniOverview } from "@/hooks/useAlumni";
 
 // `current_employer` dropped: no such column on the alumni table and nothing
 // derives it — the employer is the joined alumni_employment company_name, which
 // lib/api/alumni-mapper exposes as current_company.
 interface Alumni { id: string; full_name?: string | null; current_email?: string | null; graduation_year: number; alumni_employment?: { job_title?: string | null }[]; current_occupation?: string | null; current_company?: string | null; status?: string | null; }
-interface Event { id: string; title: string; event_date: string; event_type?: string; location?: string; }
+interface Event { id: string; title: string; event_date: string; location?: string; }
 
 export default function AlumniManager() {
-  const { data: alumni, isLoading: alumniLoading, } = useAlumni();
-  const { data: events, isLoading: eventsLoading, error, } = useAlumniEvents();
-  const { data: stats, } = useAlumniStats();
+  const { data: alumni, isLoading: alumniLoading, error: alumniError, refetch: refetchAlumni } = useAlumni();
+  const { data: events, isLoading: eventsLoading, error: eventsError, refetch: refetchEvents } = useAlumniEvents();
+  const { data: stats, error: statsError, refetch: refetchStats } = useAlumniStats();
 
   const isLoading = alumniLoading || eventsLoading;
 
@@ -37,19 +38,48 @@ export default function AlumniManager() {
   }
 
 
-  // Error state
+  const error = alumniError || eventsError || statsError;
+  // INV-TRUTH-001: failed alumni/statistics reads are unavailable, not zero alumni.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchAlumni(), refetchEvents(), refetchStats()]); }}
       />
     );
   }
   const typedAlumni = (alumni || []) as Alumni[];
   const typedEvents = (events || []) as Event[];
-  const typedStats = stats || { totalAlumni: 0, activeAlumni: 0, upcomingEvents: 0, totalContributionAmount: 0 };
+  const typedStats: AlumniOverview = stats ?? {
+    totalAlumni: 0,
+    activeAlumni: 0,
+    totalContributions: 0,
+    totalContributionAmount: "0.00",
+    contributionCurrency: null,
+    mixedCurrency: false,
+    contributionAmountsByCurrency: [],
+    upcomingEvents: 0,
+    graduationYearBreakdown: [],
+  };
+
+  // The backend sets totalContributionAmount to `null` ON PURPOSE when gifts
+  // span more than one denomination (alumni-events-stats.helper.ts). `(null ||
+  // 0)` printed a confident "$0" over real money — and the "$" was wrong even
+  // in the single-currency case, because the server states the unit.
+  const contributionsTotal = (): string => {
+    const buckets = typedStats.contributionAmountsByCurrency ?? [];
+    if (typedStats.totalContributionAmount == null) {
+      return buckets.length > 0
+        ? buckets.map((b) => formatStoredFeeMoney(b.amount, b.currency)).join(" + ")
+        : "Amount unavailable";
+    }
+    return formatStoredFeeMoney(
+      typedStats.totalContributionAmount,
+      typedStats.contributionCurrency,
+    );
+  };
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", inactive: "outline" };
 
@@ -84,7 +114,7 @@ export default function AlumniManager() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Contributions</CardTitle>
             <WorkIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>${(typedStats.totalContributionAmount || 0).toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{contributionsTotal()}</Box></CardContent>
         </Card>
       </Box>
 
@@ -125,13 +155,12 @@ export default function AlumniManager() {
             <CardContent>
               {typedEvents.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Title</TableHead><TableHead>Type</TableHead><TableHead>Location</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Title</TableHead><TableHead>Location</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedEvents.slice(0, 20).map((event) => (
                       <TableRow key={event.id}>
-                        <TableCell>{format(new Date(event.event_date), "MMM d, yyyy")}</TableCell>
+                        <TableCell>{formatDbDate(event.event_date, "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{event.title}</TableCell>
-                        <TableCell><Badge variant="outline">{event.event_type || "General"}</Badge></TableCell>
                         <TableCell>{event.location || "-"}</TableCell>
                       </TableRow>
                     ))}

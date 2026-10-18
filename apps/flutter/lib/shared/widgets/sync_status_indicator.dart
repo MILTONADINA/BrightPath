@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../l10n/l10n_context.dart';
 import '../../core/auth/sync_session_fence.dart';
 import '../../core/offline/connectivity_monitor.dart';
 import '../../core/offline/sync_queue_conflict_ops.dart';
 import '../../core/offline/sync_service.dart';
+import 'sync_accept_server_refresh.dart';
 import 'sync_conflict_sheet.dart';
 
 /// Compact sync status indicator for the app bar
@@ -27,29 +29,11 @@ class SyncStatusIndicator extends ConsumerWidget {
     final isOnline = ref.watch(isOnlineProvider);
     final syncState = ref.watch(syncStateProvider);
 
-    if (!isOnline) {
-      return const Tooltip(
-        message: 'Offline — changes will sync when connected',
-        child: Icon(Icons.cloud_off, size: 20, color: Colors.orange),
-      );
-    }
-
-    if (syncState.pendingCount > 0) {
-      return Tooltip(
-        message: '${syncState.pendingCount} changes syncing...',
-        child: Badge(
-          label: Text('${syncState.pendingCount}'),
-          child: const Icon(Icons.sync, size: 20),
-        ),
-      );
-    }
-
-    // R7-14: surface conflicts BEFORE failures/synced so a dropped offline edit
-    // is never masked by the green "All synced" state. Tap to resolve.
+    // Conflicts require a user decision and remain actionable even when the
+    // device is offline or unrelated mutations are still pending.
     if (syncState.conflictedCount > 0) {
       return Tooltip(
-        message: '${syncState.conflictedCount} changes need review '
-            '— a newer server version exists',
+        message: context.l10n.changesNeedReview(syncState.conflictedCount),
         child: InkWell(
           onTap: () => _showConflictSheet(context, ref),
           child: Badge(
@@ -61,9 +45,26 @@ class SyncStatusIndicator extends ConsumerWidget {
       );
     }
 
+    if (!isOnline) {
+      return Tooltip(
+        message: context.l10n.offlineChangesSync,
+        child: const Icon(Icons.cloud_off, size: 20, color: Colors.orange),
+      );
+    }
+
+    if (syncState.pendingCount > 0) {
+      return Tooltip(
+        message: context.l10n.changesSyncing(syncState.pendingCount),
+        child: Badge(
+          label: Text('${syncState.pendingCount}'),
+          child: const Icon(Icons.sync, size: 20),
+        ),
+      );
+    }
+
     if (syncState.failedCount > 0) {
       return Tooltip(
-        message: '${syncState.failedCount} sync failures',
+        message: context.l10n.syncFailures(syncState.failedCount),
         child: Badge(
           label: Text('${syncState.failedCount}'),
           backgroundColor: Colors.red,
@@ -72,9 +73,9 @@ class SyncStatusIndicator extends ConsumerWidget {
       );
     }
 
-    return const Tooltip(
-      message: 'All synced',
-      child: Icon(Icons.cloud_done, size: 20, color: Colors.green),
+    return Tooltip(
+      message: context.l10n.allSynced,
+      child: const Icon(Icons.cloud_done, size: 20, color: Colors.green),
     );
   }
 
@@ -120,6 +121,16 @@ class SyncStatusIndicator extends ConsumerWidget {
           return SyncConflictResolution.resolved;
         },
         onAcceptServer: (operation) async {
+          if (!_sameSessionScope(userId, tenantId)) {
+            return SyncConflictResolution.sessionChanged;
+          }
+          try {
+            await refreshBeforeAcceptingServer(ref, operation);
+          } catch (_) {
+            // Do not discard the only durable conflict until mounted editors
+            // have stopped carrying the rejected local value.
+            return SyncConflictResolution.failed;
+          }
           if (!_sameSessionScope(userId, tenantId)) {
             return SyncConflictResolution.sessionChanged;
           }

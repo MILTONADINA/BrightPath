@@ -18,7 +18,11 @@ vi.mock('@/hooks/useConversations', () => ({
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', role: 'parent' } }),
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1' },
+    roles: [{ role: 'parent' }],
+    hasRole: (role: string) => role === 'parent',
+  }),
 }));
 
 vi.mock('@/components/ui/card', () => ({ Card: ({ children }: any) => <div>{children}</div> }));
@@ -68,6 +72,7 @@ describe('ConversationsPage (R9-26)', () => {
 
   it('renders a recipient picker populated from available recipients', () => {
     render(<ConversationsPage />);
+    expect(screen.getByText("Communicate with your child's teachers")).toBeInTheDocument();
     expect(screen.getByLabelText('recipient-select')).toBeInTheDocument();
     expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
   });

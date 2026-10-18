@@ -62,13 +62,21 @@ vi.mock('@/components/ui/dialog', () => ({
 
 // Mock the RoomConfigDialog re-export
 vi.mock('@/components/exams/RoomConfigDialog', () => ({
-  RoomConfigDialog: ({ open }: any) => open ? <div data-testid="roomconfigdialog" /> : null
+  RoomConfigDialog: ({ open, rooms, setRooms }: any) => open ? (
+    <div data-testid="roomconfigdialog">
+      {rooms.map((room: { id: string; name: string }) => <span key={room.id}>{room.name}</span>)}
+      <button onClick={() => setRooms([{
+        id: 'operator-room',
+        name: 'Operator Hall',
+        capacity: 4,
+        rows: 2,
+        columns: 2,
+      }])}>
+        Use operator-authored room
+      </button>
+    </div>
+  ) : null
 }));
-
-// Source bug: RoomConfigDialog is used in ExamSeatingGenerator without being imported
-// (it's only re-exported). Inject it as a global.
-const MockRoomConfigDialog = ({ open }: any) => open ? React.createElement('div', { 'data-testid': 'roomconfigdialog' }) : null;
-(globalThis as any).RoomConfigDialog = MockRoomConfigDialog;
 
 import { ExamSeatingGenerator } from '@/components/exams/ExamSeatingGenerator';
 import { toast } from 'sonner';
@@ -125,6 +133,42 @@ describe('ExamSeatingGenerator', () => {
     expect(getByText('Generate Seating')).toBeTruthy();
   });
 
+  it('keeps an empty room store honest and cannot persist an invented hall', () => {
+    const { getByText, queryByText } = wrap(<ExamSeatingGenerator {...defaultProps} />);
+    const generateButton = getByText('Generate Seating').closest('button');
+
+    expect(getByText('No examination rooms configured. Configure at least one room before generating seating.')).toBeTruthy();
+    expect(generateButton).toBeDisabled();
+
+    fireEvent.click(getByText('Configure Rooms'));
+    expect(queryByText('Hall A')).toBeNull();
+    fireEvent.click(generateButton!);
+    expect(mockGenerateSeating).not.toHaveBeenCalled();
+  });
+
+  it('persists only the room explicitly configured by the operator', async () => {
+    const { getByText } = wrap(<ExamSeatingGenerator {...defaultProps} />);
+
+    fireEvent.click(getByText('Configure Rooms'));
+    fireEvent.click(getByText('Use operator-authored room'));
+    fireEvent.click(getByText('Generate Seating'));
+
+    await waitFor(() => {
+      expect(mockGenerateSeating).toHaveBeenCalledWith({
+        exam_timetable_entry_id: 'entry-1',
+        student_ids: ['s1', 's2', 's3'],
+        rooms: [{
+          id: 'operator-room',
+          name: 'Operator Hall',
+          capacity: 4,
+          rows: 2,
+          columns: 2,
+        }],
+      });
+    });
+    expect(JSON.stringify(mockGenerateSeating.mock.calls[0]?.[0])).not.toContain('Hall A');
+  });
+
   it('shows no seating message when no seating data', () => {
     const { getByText } = wrap(<ExamSeatingGenerator {...defaultProps} />);
     expect(getByText('No seating arrangement generated yet')).toBeTruthy();
@@ -133,6 +177,9 @@ describe('ExamSeatingGenerator', () => {
   it('shows capacity warning when student count exceeds capacity', () => {
     const manyStudents = Array.from({ length: 150 }, (_, i) => `s${i}`);
     const { getByText } = wrap(<ExamSeatingGenerator examTimetableEntryId="entry-1" studentIds={manyStudents} />);
+
+    fireEvent.click(getByText('Configure Rooms'));
+    fireEvent.click(getByText('Use operator-authored room'));
     expect(getByText('⚠️ Insufficient capacity!')).toBeTruthy();
   });
 
@@ -140,6 +187,8 @@ describe('ExamSeatingGenerator', () => {
     mockGenerateSeating.mockRejectedValueOnce(new Error('Generation failed'));
     const { getByText } = wrap(<ExamSeatingGenerator {...defaultProps} />);
 
+    fireEvent.click(getByText('Configure Rooms'));
+    fireEvent.click(getByText('Use operator-authored room'));
     fireEvent.click(getByText('Generate Seating'));
 
     await waitFor(() => {

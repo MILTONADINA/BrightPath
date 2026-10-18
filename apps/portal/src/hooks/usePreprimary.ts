@@ -110,7 +110,9 @@ export function useDailyReportStats(tenantId: string | undefined, date: string) 
     return useQuery({
         queryKey: ['ecd-report-stats', tenantId, date],
         queryFn: () => fetchDailyReportStats(tenantId!, date),
-        enabled: !!tenantId,
+        // INV-TIME-001: an empty date means tenant config has not resolved; do
+        // not populate/cache a report under a guessed browser/default day.
+        enabled: !!tenantId && !!date,
     });
 }
 
@@ -141,4 +143,3 @@ export function useECDSchedule(date: string) {
         staleTime: 1000 * 60 * 5, // 5 minutes
     });
 }
-

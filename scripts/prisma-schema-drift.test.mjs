@@ -1,4 +1,4 @@
-// Unit spec for scripts/lib/prisma-schema-drift.mjs (INV-DATA-001, gate [29]).
+// Unit spec for scripts/lib/prisma-schema-drift.mjs (INV-DATA-001, gate [59]).
 // No Docker: every case diffs two inline Prisma schemas. Each mutation must surface
 // as FORWARD drift, because the allow-list and the replay gate depend on it.
 import test from 'node:test';

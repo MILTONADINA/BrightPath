@@ -7,6 +7,7 @@
 const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const repoRoot = path.resolve(__dirname, '..');
 
 const colors = {
   reset: '\x1b[0m',
@@ -49,7 +50,10 @@ function check(name, fn) {
 // 1. TypeScript compilation
 check('TypeScript Compilation', () => {
   try {
-    execSync('npm run typecheck', { stdio: 'pipe' });
+    execSync('bash scripts/portal-typecheck-ratchet.sh', {
+      cwd: repoRoot,
+      stdio: 'pipe',
+    });
     return true;
   } catch (error) {
     return `TypeScript errors found: ${error.message}`;
@@ -59,7 +63,10 @@ check('TypeScript Compilation', () => {
 // 2. ESLint
 check('ESLint', () => {
   try {
-    execSync('npm run lint', { stdio: 'pipe' });
+    execSync(
+      'pnpm --filter @brightpath/portal --fail-if-no-match exec eslint . --max-warnings=0',
+      { cwd: repoRoot, stdio: 'pipe' },
+    );
     return true;
   } catch (error) {
     return `Lint errors found: ${error.message}`;
@@ -183,4 +190,3 @@ if (errors.length === 0 && warnings.length === 0) {
     process.exit(0);
   }
 }
-

@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertCanGradeAssignment,
@@ -7,6 +11,7 @@ import {
 
 interface SubmissionAccessRow {
   student_id: string;
+  status?: string;
   lms_assignments: GradeableAssignment | null;
 }
 
@@ -104,8 +109,8 @@ export async function filterSubmissionRowsForCaller<
   return allowed;
 }
 
-/** Resolve and authorize a submission before any multipart bytes are stored. */
-export async function assertSubmissionUploadAllowed(
+/** Resolve and authorize any submission-file upload/delete mutation. */
+export async function assertSubmissionFileMutationAllowed(
   prisma: PrismaService,
   params: {
     tenantId: string;
@@ -118,6 +123,7 @@ export async function assertSubmissionUploadAllowed(
     where: { id: params.submissionId, tenant_id: params.tenantId },
     select: {
       student_id: true,
+      status: true,
       lms_assignments: {
         select: { created_by: true, class_id: true, subject_id: true },
       },
@@ -139,4 +145,9 @@ export async function assertSubmissionUploadAllowed(
     },
     submission,
   );
+  if (callerStudentId && submission.status === 'graded') {
+    throw new BadRequestException(
+      'Graded submission attachments can no longer be changed',
+    );
+  }
 }

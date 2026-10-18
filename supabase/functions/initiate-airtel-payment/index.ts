@@ -1,20 +1,68 @@
 // Edge Function: Initiate Airtel Money Payment
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
+import { createSupabaseIdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
+import { paymentPrecheckUnavailable } from "../_shared/payment-precheck.ts";
+import {
+  decimalMinorUnits,
+  positiveWholeProviderUnits,
+} from "../_shared/exact-money.ts";
+import { hasSubscriptionCollectionRole } from "../_shared/subscription-payment-roles.ts";
+import {
+  requireExactSubscriptionReservationWrite,
+  reserveSubscriptionCollection as productionReserveSubscriptionCollection,
+} from "../_shared/subscription-collection-reservation.ts";
+import {
+  computeOutstandingBalance,
+  reservationRevalidationFailure,
+  revalidateReservedOutstanding,
+} from "../initiate-mpesa-payment/outstanding-revalidation.ts";
 import { isTerminalInvoiceStatus } from "../initiate-mpesa-payment/payable-status.ts";
+import { wholeUnitAmountRejection } from "../_shared/provider-whole-unit-amount.ts";
 import { isAirtelSupportedCurrency } from "./currency-guard.ts";
 
 interface AirtelRequest {
   phone_number: string;
-  amount: number;
   invoice_id: string;
   reference?: string;
 }
 
-serve(async (req: Request) => {
+export interface AirtelPaymentHandlerDependencies {
+  getEnv: (name: string) => string | undefined;
+  createSupabaseClient: typeof createClient;
+  reserveSubscriptionCollection: typeof productionReserveSubscriptionCollection;
+  fetcher: typeof fetch;
+}
+
+function airtelPaymentDependencies(
+  overrides: unknown,
+): AirtelPaymentHandlerDependencies {
+  const candidate = (
+    typeof overrides === "object" && overrides !== null ? overrides : {}
+  ) as Partial<AirtelPaymentHandlerDependencies>;
+  return {
+    getEnv: candidate.getEnv ?? ((name) => Deno.env.get(name)),
+    createSupabaseClient: candidate.createSupabaseClient ?? createClient,
+    reserveSubscriptionCollection: candidate.reserveSubscriptionCollection ??
+      productionReserveSubscriptionCollection,
+    fetcher: candidate.fetcher ?? fetch,
+  };
+}
+
+// INV-VERIFY-001: keep the live handler import-safe and its external effects
+// injectable. A source-text assertion can see a whole-unit guard while a
+// hard-disabled rejection condition still dispatches; the behavioral
+// suite must invoke this exact handler and observe reservation/provider calls.
+// Its whole-unit success control also preserves the legitimate path
+// (INV-SEC-003). `serve` supplies connection info as argument two in production,
+// so resolve only the dependency-shaped fields and default every other value.
+export const handleInitiateAirtelPayment = async (
+  req: Request,
+  dependencyOverrides: unknown = {},
+): Promise<Response> => {
+  const dependencies = airtelPaymentDependencies(dependencyOverrides);
   if (req.method === "OPTIONS") {
     return new Response("ok", {
       headers: corsHeaders(req.headers.get("origin")),
@@ -37,9 +85,12 @@ serve(async (req: Request) => {
     }
 
     // --- Verify JWT token ---
-    const supabaseUrlAuth = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKeyAuth = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabaseClient = createClient(supabaseUrlAuth, supabaseKeyAuth);
+    const supabaseUrlAuth = dependencies.getEnv("SUPABASE_URL")!;
+    const supabaseKeyAuth = dependencies.getEnv("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseClient = dependencies.createSupabaseClient(
+      supabaseUrlAuth,
+      supabaseKeyAuth,
+    );
 
     const token = authHeader.replace("Bearer ", "");
     const { data: { user }, error: authError } = await supabaseClient.auth
@@ -57,28 +108,51 @@ serve(async (req: Request) => {
       );
     }
 
-    // Get user's tenant_id from profile
-    const { data: userProfile } = await supabaseClient
+    // Get user's tenant_id from profile. Supabase SELECTs resolve with
+    // `{ error }`; an outage is not evidence that the caller has no tenant.
+    const { data: userProfile, error: profileError } = await supabaseClient
       .from("profiles")
       .select("tenant_id")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
-    const userTenantId = userProfile?.tenant_id;
+    if (profileError) {
+      return paymentPrecheckUnavailable(
+        corsHeaders(req.headers.get("origin")),
+      );
+    }
+    if (!userProfile?.tenant_id) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+
+    const userTenantId = userProfile.tenant_id;
 
     // Fail-closed role gate (mirrors initiate-mpesa-payment). The service_role
     // key bypasses RLS and there is no NestJS guard, so without this ANY
     // authenticated user could trigger a billable Airtel collection push. This
     // fn services owner-subscription billing → finance tiers only.
-    const { data: callerRoles } = await supabaseClient
+    const { data: callerRoles, error: rolesError } = await supabaseClient
       .from("user_roles")
       .select("role")
       .eq("user_id", user.id)
-      .eq("tenant_id", userTenantId ?? "");
-    const FIN_ROLES = ["owner", "admin", "finance", "bursar", "platform_admin"];
-    const hasFinanceRole = (callerRoles ?? []).some((r) =>
-      FIN_ROLES.includes(String(r?.role ?? "").toLowerCase())
-    );
+      .eq("tenant_id", userTenantId ?? "")
+      // SECURITY: this collects a tenant-wide subscription invoice. A finance
+      // role scoped to one organization must not control the tenant's SaaS bill.
+      .is("organization_id", null);
+    // A failed role read is an outage, never the same answer as no qualifying
+    // role. Treating null data as an empty set fabricated a 403.
+    if (rolesError) {
+      return paymentPrecheckUnavailable(
+        corsHeaders(req.headers.get("origin")),
+      );
+    }
+    const hasFinanceRole = hasSubscriptionCollectionRole(callerRoles);
     if (!hasFinanceRole) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
@@ -109,12 +183,19 @@ serve(async (req: Request) => {
     // Derive the amount from the tenant-scoped invoice — never trust the
     // client-supplied amount (a tenant could otherwise mark a subscription
     // invoice paid for any smaller amount), and reject cross-tenant ids (404).
-    const { data: invoice } = await supabaseClient
+    const { data: invoice, error: invoiceError } = await supabaseClient
       .from("subscription_invoices")
       .select("total_amount, currency, status")
       .eq("id", invoice_id)
       .eq("tenant_id", userTenantId ?? "")
       .maybeSingle();
+    // A failed invoice SELECT must be retried; it must not masquerade as a
+    // successful empty result and fabricate an "Invoice not found" response.
+    if (invoiceError) {
+      return paymentPrecheckUnavailable(
+        corsHeaders(req.headers.get("origin")),
+      );
+    }
     if (!invoice) {
       return new Response(JSON.stringify({ error: "Invoice not found" }), {
         status: 404,
@@ -173,13 +254,22 @@ serve(async (req: Request) => {
         },
       );
     }
-    const alreadyPaid = (priorPaid ?? []).reduce(
-      (sum: number, r: { amount: number | string }) => sum + Number(r.amount),
-      0,
+    const outstandingAmount = computeOutstandingBalance(
+      invoice.total_amount,
+      priorPaid,
     );
-    const amount =
-      Math.round((Number(invoice.total_amount) - alreadyPaid) * 100) / 100;
-    if (amount <= 0) {
+    if (outstandingAmount === null) {
+      return paymentPrecheckUnavailable(
+        corsHeaders(req.headers.get("origin")),
+      );
+    }
+    const outstandingMinor = decimalMinorUnits(outstandingAmount);
+    if (outstandingMinor === null) {
+      return paymentPrecheckUnavailable(
+        corsHeaders(req.headers.get("origin")),
+      );
+    }
+    if (outstandingMinor <= 0n) {
       return new Response(
         JSON.stringify({
           error: "Invoice is already fully paid",
@@ -219,53 +309,48 @@ serve(async (req: Request) => {
       );
     }
 
-    // --- 2-minute cooldown: prevent duplicate payment initiation ---
-    const supabaseUrlCooldown = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKeyCooldown = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const cooldownClient = createClient(
-      supabaseUrlCooldown,
-      supabaseKeyCooldown,
+    // INV-MONEY-004: Airtel Collections settles a whole-unit `transaction.amount`,
+    // and that provider rule constrains the PROVIDER amount only — never the
+    // invoice debt. The rounding that used to wrap this value re-denominated
+    // the ledger: a KES 100.49 outstanding balance prompted (and reserved) 100,
+    // a 100.50 balance prompted 101. Both are amounts no subscription_invoices
+    // row ever stated, and airtel-webhook reconciles by numeric amount, so the
+    // wrong figure settled the invoice. Reject a fractional balance until an
+    // explicit rounding adjustment exists; never settle a different amount than
+    // the row stores. Mirrors initiate-mpesa-payment/whole-kes.ts.
+    const providerAmount = positiveWholeProviderUnits(outstandingAmount);
+    const wholeUnitRejection = wholeUnitAmountRejection(
+      providerAmount,
+      "KES",
+      "Airtel Money",
     );
-
-    // NOTE: OWNER SUBSCRIPTION billing only — writes to `subscription_payments`,
-    // never the student-fee `payments` table.
-    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-    const { data: recentPending } = await cooldownClient
-      .from("subscription_payments")
-      .select("id, created_at")
-      .eq("invoice_id", invoice_id)
-      .eq("status", "pending")
-      .gte("created_at", twoMinutesAgo)
-      .limit(1)
-      .maybeSingle();
-
-    if (recentPending) {
-      return new Response(
-        JSON.stringify({
-          error:
-            "A payment for this invoice was initiated recently. Please wait 2 minutes before trying again.",
-        }),
-        {
-          status: 429,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
+    if (wholeUnitRejection) {
+      return new Response(JSON.stringify(wholeUnitRejection), {
+        status: 400,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
         },
-      );
+      });
     }
 
     // Format phone number for Airtel (remove leading 0, add country code)
     const formattedPhone = formatAirtelPhone(phone_number);
 
     // Check credentials
-    const clientId = Deno.env.get("AIRTEL_CLIENT_ID");
-    const clientSecret = Deno.env.get("AIRTEL_CLIENT_SECRET");
-    const environment = Deno.env.get("AIRTEL_ENVIRONMENT") || "sandbox";
+    const clientId = dependencies.getEnv("AIRTEL_CLIENT_ID");
+    const clientSecret = dependencies.getEnv("AIRTEL_CLIENT_SECRET");
+    const environment = dependencies.getEnv("AIRTEL_ENVIRONMENT") ||
+      "sandbox";
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const supabaseUrl = dependencies.getEnv("SUPABASE_URL")!;
+    const supabaseServiceKey = dependencies.getEnv(
+      "SUPABASE_SERVICE_ROLE_KEY",
+    )!;
+    const supabase = dependencies.createSupabaseClient(
+      supabaseUrl,
+      supabaseServiceKey,
+    );
 
     if (!clientId || !clientSecret) {
       // Fail-closed when the provider is not configured. Never fabricate a
@@ -288,111 +373,233 @@ serve(async (req: Request) => {
       );
     }
 
-    // Production: Get access token
-    const baseUrl = environment === "production"
-      ? "https://openapi.airtel.africa"
-      : "https://openapiuat.airtel.africa";
-
-    const tokenResponse = await fetch(`${baseUrl}/auth/oauth2/token`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        client_id: clientId,
-        client_secret: clientSecret,
-        grant_type: "client_credentials",
-      }),
-    });
-
-    if (!tokenResponse.ok) {
-      throw new Error("Failed to get Airtel access token");
-    }
-
-    const { access_token } = await tokenResponse.json();
-
-    // Initiate collection request
-    // R48: crypto-random (not `TXN${Date.now()}`) — a millisecond reference
-    // collides across concurrent initiations (webhook 2-row match → money
-    // collected, never credited) and is guessable.
+    // Airtel accepts this caller-generated ID and returns it in the webhook, so
+    // persist it before dispatch. A tenant/invoice lock plus the pending row is
+    // provider-neutral: M-Pesa, MTN, or Airtel attempts all block each other.
     const transactionId = `TXN${crypto.randomUUID()}`;
-    const collectionResponse = await fetch(`${baseUrl}/merchant/v1/payments/`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${access_token}`,
-        "Content-Type": "application/json",
-        "X-Country": "KE",
-        "X-Currency": "KES",
-      },
-      body: JSON.stringify({
-        reference: reference || `INV-${invoice_id.substring(0, 8)}`,
-        subscriber: {
-          country: "KE",
-          currency: "KES",
-          msisdn: formattedPhone,
-        },
-        transaction: {
-          amount: Math.round(amount),
-          country: "KE",
-          currency: "KES",
-          id: transactionId,
-        },
-      }),
-    });
-
-    const collectionData = await collectionResponse.json();
-
-    if (collectionData.status?.code !== "200") {
-      throw new Error(
-        collectionData.status?.message || "Collection request failed",
-      );
-    }
-
-    // R10-11: the Airtel collection request is now LIVE. supabase-js .insert()
-    // RESOLVES with { error } on a DB/RLS failure (it does NOT throw), so a
-    // bare unchecked insert would silently lose the pending row while still
-    // returning success — the payer confirms, money is collected, and
-    // airtel-webhook later returns "Payment not found" with nothing to
-    // reconcile. Mirror the round-7 finance-momo two-phase guard: capture the
-    // error, log the orphaned reference, and surface a failure instead of a
-    // false success.
-    const pendingInsert = await supabase
-      .from("subscription_payments")
-      .insert({
-        invoice_id,
-        // Store the SAME rounded value that was charged to the provider
-        // (Airtel collection above uses transaction.amount = Math.round(amount)).
-        // Storing the unrounded fractional `amount` here made airtel-webhook's
-        // reconcileSubscription reject the genuine callback, because the
-        // callback mirrors the rounded charged value and
-        // Math.abs(callbackAmount - pendingSub.amount) > 0.01.
-        amount: Math.round(amount),
-        currency: "KES",
-        payment_method: "airtel_money",
-        payment_reference: transactionId,
-        status: "pending",
-        tenant_id: userTenantId,
-      });
-
-    const pendingDecision = interpretPendingInsert(pendingInsert, {
-      provider: "Airtel collection",
-      invoiceId: invoice_id,
+    const reservation = await dependencies.reserveSubscriptionCollection({
+      lockStore: createSupabaseIdentifierLockStore(supabase),
       tenantId: userTenantId,
-      reference: transactionId,
+      invoiceId: invoice_id,
+      amount: outstandingAmount,
+      currency: "KES",
+      paymentMethod: "airtel_money",
+      paymentReference: transactionId,
+      readPending: () =>
+        supabase
+          .from("subscription_payments")
+          .select("id, payment_reference")
+          .eq("tenant_id", userTenantId)
+          .eq("invoice_id", invoice_id)
+          .eq("status", "pending")
+          .limit(1),
+      readReservation: () =>
+        supabase
+          .from("subscription_payments")
+          .select("id, payment_reference")
+          .eq("tenant_id", userTenantId)
+          .eq("invoice_id", invoice_id)
+          .eq("payment_reference", transactionId)
+          .eq("status", "pending")
+          .limit(2),
+      insertPending: (row) =>
+        supabase
+          .from("subscription_payments")
+          .insert(row)
+          .select("id, payment_reference")
+          .single(),
     });
-    if (!pendingDecision.persisted) {
-      console.error(pendingDecision.logMessage);
+    if (!reservation.allowed) {
       return new Response(
         JSON.stringify({
           error:
-            "Payment was initiated but could not be recorded. Please contact support before retrying.",
-          reference: transactionId,
+            "A payment for this invoice is already being processed. Reconcile it before retrying.",
+          code: "PAYMENT_COOLDOWN",
         }),
         {
-          status: 502,
+          status: 429,
           headers: {
             ...corsHeaders(req.headers.get("origin")),
             "Content-Type": "application/json",
           },
         },
+      );
+    }
+    const reservedPayment = reservation.value;
+    const retireDefiniteFailure = async (context: string) => {
+      const result = await supabase
+        .from("subscription_payments")
+        .update({ status: "failed", processed_at: new Date().toISOString() })
+        .eq("id", reservedPayment.id)
+        .eq("tenant_id", userTenantId)
+        .eq("payment_reference", transactionId)
+        .eq("status", "pending")
+        .select("id");
+      requireExactSubscriptionReservationWrite(
+        result,
+        reservedPayment.id,
+        context,
+      );
+    };
+
+    // INV-TENANCY-007: Airtel's callback carries a provider reference but no
+    // tenant authority. Reserve one globally unique server-owned mapping before
+    // dispatch so the service-role webhook can resolve exactly one ledger row.
+    const correlationKey = `provider-correlation:airtel:${transactionId}`;
+    const { error: correlationError } = await supabase
+      .from("idempotency_keys")
+      .insert({
+        key: correlationKey,
+        tenant_id: userTenantId,
+        method: "CALLBACK",
+        path: "/payment-provider/airtel/callback",
+        response: {
+          __providerCorrelation: true,
+          provider: "airtel",
+          tenantId: userTenantId,
+          paymentTable: "subscription_payments",
+          paymentId: reservedPayment.id,
+        },
+        expires_at: new Date(
+          Date.now() + 90 * 24 * 60 * 60 * 1000,
+        ).toISOString(),
+      });
+    if (correlationError) {
+      await retireDefiniteFailure(
+        "Airtel callback correlation reservation failed",
+      );
+      return new Response(
+        JSON.stringify({
+          error: "Could not reserve callback correlation; no payment was sent",
+          code: "PAYMENT_PRECHECK_FAILED",
+        }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
+    // Close the settle-between-read-and-reserve window BEFORE contacting Airtel.
+    // invoice/status and the completed coverage above were read outside the
+    // per-invoice lock, so a webhook settlement committing in between frees the
+    // 'pending'-scoped slot and leaves `amount` stale — this reservation would
+    // otherwise dispatch a second live collection for money already collected.
+    // The completed-payments filter MUST mirror the pre-read above so the two
+    // sums are comparable.
+    const revalidation = await revalidateReservedOutstanding({
+      expectedOutstanding: outstandingAmount,
+      isSupportedCurrency: isAirtelSupportedCurrency,
+      readInvoice: () =>
+        supabase
+          .from("subscription_invoices")
+          .select("total_amount, currency, status")
+          .eq("id", invoice_id)
+          .eq("tenant_id", userTenantId ?? "")
+          .maybeSingle(),
+      readCompletedPayments: () =>
+        supabase
+          .from("subscription_payments")
+          .select("amount")
+          .eq("tenant_id", userTenantId)
+          .eq("invoice_id", invoice_id)
+          .eq("status", "completed"),
+    });
+    if (revalidation.outcome !== "unchanged") {
+      console.error(
+        "[initiate-airtel-payment] reservation revalidation aborted dispatch:",
+        revalidation.outcome,
+        revalidation.reason,
+      );
+      await retireDefiniteFailure(
+        `Airtel reservation revalidation (${revalidation.outcome})`,
+      );
+      const failure = reservationRevalidationFailure(revalidation);
+      return new Response(JSON.stringify(failure.body), {
+        status: failure.status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+
+    // Production: Get access token
+    const baseUrl = environment === "production"
+      ? "https://openapi.airtel.africa"
+      : "https://openapiuat.airtel.africa";
+
+    let tokenResponse: Response;
+    try {
+      tokenResponse = await dependencies.fetcher(
+        `${baseUrl}/auth/oauth2/token`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            client_id: clientId,
+            client_secret: clientSecret,
+            grant_type: "client_credentials",
+          }),
+        },
+      );
+    } catch (error) {
+      await retireDefiniteFailure("Airtel token request failed");
+      throw error;
+    }
+
+    if (!tokenResponse.ok) {
+      await retireDefiniteFailure("Airtel token request was rejected");
+      throw new Error("Failed to get Airtel access token");
+    }
+
+    let access_token: string;
+    try {
+      ({ access_token } = await tokenResponse.json());
+    } catch (error) {
+      await retireDefiniteFailure("Airtel token response was invalid");
+      throw error;
+    }
+
+    // Initiate collection request
+    // A thrown fetch or unreadable response after dispatch is ambiguous. Keep
+    // the pre-provider reservation pending so a retry cannot double-prompt.
+    const collectionResponse = await dependencies.fetcher(
+      `${baseUrl}/merchant/v1/payments/`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
+          "X-Country": "KE",
+          "X-Currency": "KES",
+        },
+        body: JSON.stringify({
+          reference: reference || `INV-${invoice_id.substring(0, 8)}`,
+          subscriber: {
+            country: "KE",
+            currency: "KES",
+            msisdn: formattedPhone,
+          },
+          transaction: {
+            amount: providerAmount,
+            country: "KE",
+            currency: "KES",
+            id: transactionId,
+          },
+        }),
+      },
+    );
+
+    const collectionData = await collectionResponse.json();
+
+    if (collectionData.status?.code !== "200") {
+      await retireDefiniteFailure("Airtel collection request was rejected");
+      throw new Error(
+        collectionData.status?.message || "Collection request failed",
       );
     }
 
@@ -425,7 +632,11 @@ serve(async (req: Request) => {
       },
     );
   }
-});
+};
+
+if (import.meta.main) {
+  serve(handleInitiateAirtelPayment);
+}
 
 function formatAirtelPhone(phone: string): string {
   let cleaned = phone.replace(/\D/g, "");

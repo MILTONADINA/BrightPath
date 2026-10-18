@@ -17,6 +17,19 @@ describe('AnalyticsChartsController', () => {
   const mockBreakdownService = { getAttendanceBreakdown: jest.fn() };
   const mockCoursePerformanceService = { getCoursePerformance: jest.fn() };
   const mockUser = { userId: 'user-1' };
+  const req = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    authorizedRoleRows: [{ role: 'admin', organization_id: 'school-a' }],
+  } as never;
+  const context = {
+    tenantId: 'tenant-1',
+    userId: 'user-1',
+    authorizedRoleRows: [{ role: 'admin', organization_id: 'school-a' }],
+    organizationScope: {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    },
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -54,14 +67,16 @@ describe('AnalyticsChartsController', () => {
       const rows = [{ name: 'Math', average: 72.5 }];
       mockService.getStudentPerformanceChart.mockResolvedValue(rows);
 
-      const result = await controller.getStudentPerformanceChart(mockUser, {
-        classId: 'class-1',
-        subjectId: 'subject-1',
-      });
+      const result = await controller.getStudentPerformanceChart(
+        mockUser,
+        { classId: 'class-1', subjectId: 'subject-1' },
+        req,
+      );
 
       expect(mockService.getStudentPerformanceChart).toHaveBeenCalledWith(
         'user-1',
         { classId: 'class-1', subjectId: 'subject-1' },
+        context,
       );
       expect(result).toBe(rows);
     });
@@ -69,11 +84,12 @@ describe('AnalyticsChartsController', () => {
     it('handles absent filters', async () => {
       mockService.getStudentPerformanceChart.mockResolvedValue([]);
 
-      await controller.getStudentPerformanceChart(mockUser, {});
+      await controller.getStudentPerformanceChart(mockUser, {}, req);
 
       expect(mockService.getStudentPerformanceChart).toHaveBeenCalledWith(
         'user-1',
         { classId: undefined, subjectId: undefined },
+        context,
       );
     });
   });
@@ -83,14 +99,16 @@ describe('AnalyticsChartsController', () => {
       const rows = [{ grade: 'A', count: 5 }];
       mockService.getGradeDistributionChart.mockResolvedValue(rows);
 
-      const result = await controller.getGradeDistributionChart(mockUser, {
-        classId: 'class-1',
-        subjectId: 'subject-1',
-      });
+      const result = await controller.getGradeDistributionChart(
+        mockUser,
+        { classId: 'class-1', subjectId: 'subject-1' },
+        req,
+      );
 
       expect(mockService.getGradeDistributionChart).toHaveBeenCalledWith(
         'user-1',
         { classId: 'class-1', subjectId: 'subject-1' },
+        context,
       );
       expect(result).toBe(rows);
     });
@@ -106,10 +124,11 @@ describe('AnalyticsChartsController', () => {
       };
       mockBreakdownService.getAttendanceBreakdown.mockResolvedValue(breakdown);
 
-      const result = await controller.getAttendanceBreakdown(mockUser);
+      const result = await controller.getAttendanceBreakdown(mockUser, req);
 
       expect(mockBreakdownService.getAttendanceBreakdown).toHaveBeenCalledWith(
         'user-1',
+        context,
       );
       expect(result).toBe(breakdown);
     });
@@ -120,17 +139,19 @@ describe('AnalyticsChartsController', () => {
       const rows = [{ name: 'Math', average: 72.5, trend: 'up' }];
       mockCoursePerformanceService.getCoursePerformance.mockResolvedValue(rows);
 
-      const result = await controller.getCoursePerformance(mockUser, {
-        classId: 'class-1',
-        subjectId: 'subject-1',
-      });
+      const result = await controller.getCoursePerformance(
+        mockUser,
+        { classId: 'class-1', subjectId: 'subject-1' },
+        req,
+      );
 
       expect(
         mockCoursePerformanceService.getCoursePerformance,
-      ).toHaveBeenCalledWith('user-1', {
-        classId: 'class-1',
-        subjectId: 'subject-1',
-      });
+      ).toHaveBeenCalledWith(
+        'user-1',
+        { classId: 'class-1', subjectId: 'subject-1' },
+        context,
+      );
       expect(result).toBe(rows);
     });
   });
@@ -139,25 +160,37 @@ describe('AnalyticsChartsController', () => {
     it('defaults the window to 12 months', async () => {
       mockService.getEnrollmentChart.mockResolvedValue([]);
 
-      await controller.getEnrollmentChart(mockUser, undefined);
+      await controller.getEnrollmentChart(mockUser, req, undefined);
 
-      expect(mockService.getEnrollmentChart).toHaveBeenCalledWith('user-1', 12);
+      expect(mockService.getEnrollmentChart).toHaveBeenCalledWith(
+        'user-1',
+        12,
+        context,
+      );
     });
 
     it('clamps the window to a maximum of 24 months', async () => {
       mockService.getEnrollmentChart.mockResolvedValue([]);
 
-      await controller.getEnrollmentChart(mockUser, '99');
+      await controller.getEnrollmentChart(mockUser, req, '99');
 
-      expect(mockService.getEnrollmentChart).toHaveBeenCalledWith('user-1', 24);
+      expect(mockService.getEnrollmentChart).toHaveBeenCalledWith(
+        'user-1',
+        24,
+        context,
+      );
     });
 
     it('falls back to 12 for non-positive values', async () => {
       mockService.getEnrollmentChart.mockResolvedValue([]);
 
-      await controller.getEnrollmentChart(mockUser, '0');
+      await controller.getEnrollmentChart(mockUser, req, '0');
 
-      expect(mockService.getEnrollmentChart).toHaveBeenCalledWith('user-1', 12);
+      expect(mockService.getEnrollmentChart).toHaveBeenCalledWith(
+        'user-1',
+        12,
+        context,
+      );
     });
   });
 });

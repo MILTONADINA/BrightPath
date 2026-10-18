@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { offlineQueue, type QueuedOperation, type ConflictResolutionStrategy } from "@/lib/offline/offlineQueue";
 import { isOffline } from "@/lib/offlineMode";
-import { processSingleOperation, applyConflictChoice, recoverInterruptedOperations, runWithTenantSyncLock } from "./helpers";
+import { processSingleOperation, applyConflictChoice, recoverInterruptedOperations, runWithTenantSyncLock, loadVisibleQueuedOperations } from "./helpers";
 
 export interface QueueOperationOptions {
   description?: string;
@@ -31,8 +31,9 @@ export function useOfflineSync() {
 
   const loadQueuedOperations = useCallback(async () => {
     try {
-      const ops = await offlineQueue.getPendingOperations(profile?.tenant_id);
-      setQueuedOperations(ops);
+      const { operations, restoredConflict } = await loadVisibleQueuedOperations(profile?.tenant_id);
+      setQueuedOperations(operations);
+      setConflictDialog((current) => current ?? restoredConflict);
     } catch (error) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Failed to load queued operations:", error);
@@ -241,7 +242,7 @@ export function useOfflineSync() {
   return {
     isOnline,
     queuedOperations,
-    pendingCount: queuedOperations.length,
+    pendingCount: queuedOperations.filter((operation) => operation.status === 'pending').length,
     failedCount: counts.failed,
     conflictedCount: counts.conflicted,
     queueOperation,

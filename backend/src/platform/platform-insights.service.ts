@@ -5,7 +5,12 @@ import { PlatformStatsService } from './platform-stats.service';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
 import { ConvertedRevenue } from './platform-revenue-currency.helper';
 import { SearchAuditLogsDto } from './dto/search-audit-logs.dto';
-import { loadPreviousSubscriptionMrr } from './platform-mrr.helper';
+import {
+  loadPreviousSubscriptionMrr,
+  sumCatalogMrr,
+} from './platform-mrr.helper';
+import { searchAuditLogPage } from './platform-audit-pagination.helper';
+import { exactDecimal, fixedMoney, pct } from './revenue-math.util';
 
 /**
  * Read-only platform analytics surface backing the portal platform-admin pages:
@@ -26,13 +31,15 @@ export class PlatformInsightsService {
 
   /** GET /platform/dashboard/metrics — counts from tenants/profiles/students + MTD revenue. */
   async getDashboardMetrics() {
-    const [totalTenants, revenue] = await Promise.all([
+    const [totalTenants, activeSubscriptions, revenue] = await Promise.all([
       this.prisma.tenants.count(),
+      this.prisma.tenant_subscription.count({ where: { status: 'active' } }),
       this.getMonthToDateRevenue(),
     ]);
     const stats = await this.stats.getPlatformMetrics();
     return {
       totalTenants,
+      activeSubscriptions,
       totalActiveUsers: Number(stats.total_staff ?? 0),
       totalStudentsManaged: Number(stats.total_students ?? 0),
       // Denominated in revenueCurrency. This used to be a bare sum of
@@ -60,35 +67,8 @@ export class PlatformInsightsService {
 
   /** GET /platform/audit-logs/search — filtered query over the audit_logs table. */
   async searchAuditLogs(filters: SearchAuditLogsDto) {
-    const where: Prisma.audit_logsWhereInput = {};
-    if (filters.action) where.action = filters.action;
-    if (filters.entity_type) where.resource_type = filters.entity_type;
-    if (filters.tenant_id) where.tenant_id = filters.tenant_id;
-    if (filters.user_id) where.user_id = filters.user_id;
-    if (filters.dateFrom || filters.dateTo) {
-      where.created_at = {};
-      if (filters.dateFrom) where.created_at.gte = new Date(filters.dateFrom);
-      if (filters.dateTo) {
-        // created_at is Timestamptz: a date-only `dateTo` parses to UTC-midnight,
-        // so `lte` would drop that final day's rows. Extend to end-of-day.
-        const to = new Date(filters.dateTo);
-        if (/^\d{4}-\d{2}-\d{2}$/.test(filters.dateTo))
-          to.setUTCHours(23, 59, 59, 999);
-        where.created_at.lte = to;
-      }
-    }
-    if (filters.search) {
-      where.OR = [
-        { action: { contains: filters.search, mode: 'insensitive' } },
-        { resource_type: { contains: filters.search, mode: 'insensitive' } },
-      ];
-    }
-    const rows = await this.prisma.audit_logs.findMany({
-      where,
-      orderBy: { created_at: 'desc' },
-      take: 200,
-    });
-    return rows.map((r) => this.mapAuditRow(r));
+    const page = await searchAuditLogPage(this.prisma, filters);
+    return { ...page, data: page.data.map((row) => this.mapAuditRow(row)) };
   }
 
   private mapAuditRow(r: {
@@ -130,21 +110,19 @@ export class PlatformInsightsService {
       where: { status: 'active' },
       select: { plan_catalog: { select: { monthly_price_cents: true } } },
     });
-    const currentMrr = subs.reduce(
-      (sum, s) => sum + (s.plan_catalog?.monthly_price_cents ?? 0) / 100,
-      0,
-    );
+    const currentMrr = sumCatalogMrr(subs);
     const previous = await loadPreviousSubscriptionMrr(this.prisma);
-    const previousMrr = previous.mrr;
-    const growthRate =
-      previousMrr > 0 ? ((currentMrr - previousMrr) / previousMrr) * 100 : 0;
+    const previousMrr = exactDecimal(previous.mrr);
+    const growthRate = previousMrr.gt(0)
+      ? pct(currentMrr.minus(previousMrr), previousMrr)
+      : 0;
     return {
-      current_mrr: Math.round(currentMrr * 100) / 100,
-      previous_mrr: Math.round(previousMrr * 100) / 100,
+      current_mrr: fixedMoney(currentMrr),
+      previous_mrr: fixedMoney(previousMrr),
       previous_mrr_currency: previous.currency,
       previous_mrr_unconverted_currencies: previous.unconvertedCurrencies,
-      growth_rate: Math.round(growthRate * 100) / 100,
-      projected_arr: Math.round(currentMrr * 12 * 100) / 100,
+      growth_rate: growthRate,
+      projected_arr: fixedMoney(currentMrr.times(12)),
     };
   }
 

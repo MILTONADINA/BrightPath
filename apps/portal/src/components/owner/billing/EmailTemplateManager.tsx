@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { upsertNotificationTemplate, sendTestNotification } from "@/lib/api/notifications";
+import { fetchNotificationTemplates, upsertNotificationTemplate, sendTestNotification } from "@/lib/api/notifications";
 import { useAuth } from "@/contexts/AuthContext";
 import { Box } from "@mui/material";
 
@@ -65,6 +65,34 @@ export function EmailTemplateManager() {
   const [templates, setTemplates] = useState(DEFAULT_TEMPLATES);
   const [isSaving, setIsSaving] = useState(false);
   const [isSendingTest, setIsSendingTest] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [usingDefault, setUsingDefault] = useState<Record<string, boolean>>({});
+  const [reloadToken, setReloadToken] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setIsLoading(true);
+    setLoadError(null);
+    fetchNotificationTemplates()
+      .then((rows) => {
+        if (!active) return;
+        const next = { ...DEFAULT_TEMPLATES };
+        const defaults: Record<string, boolean> = {};
+        for (const type of TEMPLATE_TYPES) {
+          const stored = rows.find((row) => row.name === type.name && row.channel.includes("email"));
+          if (stored) next[type.id as keyof typeof next] = stored.body;
+          else defaults[type.id] = true;
+        }
+        setTemplates(next);
+        setUsingDefault(defaults);
+      })
+      .catch((error: unknown) => {
+        if (active) setLoadError(error instanceof Error ? error.message : "Templates could not be loaded");
+      })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, [reloadToken]);
 
   const handleSave = async () => {
     if (!profile?.tenant_id) {
@@ -128,9 +156,27 @@ export function EmailTemplateManager() {
   };
 
   const handleReset = () => {
-    setTemplates({ ...DEFAULT_TEMPLATES });
-    toast.success("Template reset to default");
+    setTemplates((current) => ({ ...current, [selectedTemplate]: DEFAULT_TEMPLATES[selectedTemplate as keyof typeof DEFAULT_TEMPLATES] }));
+    setUsingDefault((current) => ({ ...current, [selectedTemplate]: true }));
+    toast.success("Editor reset to the platform default. Save to persist it.");
   };
+
+  if (isLoading) {
+    return <Card><CardHeader><CardTitle>Email Templates</CardTitle></CardHeader><CardContent role="status">Loading templates…</CardContent></Card>;
+  }
+
+  if (loadError) {
+    return (
+      <Card><CardHeader><CardTitle>Email Templates</CardTitle></CardHeader>
+        <CardContent role="alert" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          <Box>Saved email templates could not be loaded. Platform defaults will not be written over them.</Box>
+          <Box sx={{ color: "text.secondary" }}>{loadError}</Box>
+          <Button variant="outline" onClick={() => setReloadToken((token) => token + 1)}>Retry</Button>
+          <Button disabled>Save Template</Button>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -159,6 +205,9 @@ export function EmailTemplateManager() {
               <Box sx={{ p: 1.5, bgcolor: 'grey.100', borderRadius: 2, fontSize: '0.875rem' }}>
                 <Box sx={{ fontWeight: 500, mb: 0.5 }}>{type.name}</Box>
                 <Box sx={{ color: 'text.secondary' }}>{type.description}</Box>
+                {usingDefault[type.id] && (
+                  <Box sx={{ color: 'warning.dark', mt: 0.5 }}>Platform default — not yet customized</Box>
+                )}
               </Box>
 
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -194,7 +243,7 @@ export function EmailTemplateManager() {
               </Box>
 
               <Box sx={{ display: 'flex', gap: 1, pt: 2 }}>
-                <Button onClick={handleSave} disabled={isSaving}>
+                <Button onClick={handleSave} disabled={isSaving || !!loadError}>
                   {isSaving ? "Saving..." : "Save Template"}
                 </Button>
                 <Button variant="outline" onClick={handleReset}>

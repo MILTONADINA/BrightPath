@@ -2,18 +2,18 @@
  * ApplicationDialog — Create/edit university application dialog
  */
 
-import React from "react";
-import Box from "@mui/material/Box";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import React from 'react';
+import Box from '@mui/material/Box';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -21,12 +21,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import type { Student } from "@/types/models";
-import {
-  COUNTRY_OPTIONS,
-  type ApplicationFormData,
-} from "./ApplicationDialog.types";
+} from '@/components/ui/dialog';
+import type { Student } from '@/types/models';
+import { COUNTRY_OPTIONS, type ApplicationFormData } from './ApplicationDialog.types';
 
 interface ApplicationDialogProps {
   open: boolean;
@@ -37,6 +34,8 @@ interface ApplicationDialogProps {
   isPending: boolean;
   students: Student[];
   studentsLoading: boolean;
+  studentsError?: unknown;
+  onRetryStudents?: () => void;
 }
 
 const ApplicationDialog: React.FC<ApplicationDialogProps> = ({
@@ -48,24 +47,23 @@ const ApplicationDialog: React.FC<ApplicationDialogProps> = ({
   isPending,
   students,
   studentsLoading,
+  studentsError,
+  onRetryStudents,
 }) => {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent sx={{ maxWidth: "lg" }}>
+      <DialogContent sx={{ maxWidth: 'lg' }}>
         <DialogHeader>
           <DialogTitle>New University Application</DialogTitle>
-          <DialogDescription>
-            Record a new university application for a student
-          </DialogDescription>
+          <DialogDescription>Record a new university application for a student</DialogDescription>
         </DialogHeader>
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div>
             <Label>Student *</Label>
             <Select
               value={formData.studentId}
-              onValueChange={(v) =>
-                onFormChange({ ...formData, studentId: v })
-              }
+              disabled={Boolean(studentsError)}
+              onValueChange={(v) => onFormChange({ ...formData, studentId: v })}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select student" />
@@ -75,6 +73,10 @@ const ApplicationDialog: React.FC<ApplicationDialogProps> = ({
                   <SelectItem value="" disabled>
                     Loading...
                   </SelectItem>
+                ) : studentsError ? (
+                  <SelectItem value="" disabled>
+                    Students unavailable
+                  </SelectItem>
                 ) : students.length === 0 ? (
                   <SelectItem value="" disabled>
                     No students found
@@ -82,27 +84,43 @@ const ApplicationDialog: React.FC<ApplicationDialogProps> = ({
                 ) : (
                   students.map((student) => (
                     <SelectItem key={student.id} value={student.id}>
-                      {student.first_name} {student.last_name}
+                      {student.firstName} {student.lastName}
                     </SelectItem>
                   ))
                 )}
               </SelectContent>
             </Select>
+            {Boolean(studentsError) && (
+              <Box
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 1,
+                  mt: 1,
+                }}
+              >
+                <Box component="p" sx={{ color: 'error.main', fontSize: '0.875rem' }}>
+                  Students could not be loaded
+                </Box>
+                <Button variant="outline" size="sm" onClick={onRetryStudents}>
+                  Retry
+                </Button>
+              </Box>
+            )}
           </div>
           <div>
             <Label>University Name *</Label>
             <Input
               placeholder="e.g., University of Nairobi"
               value={formData.universityName}
-              onChange={(e) =>
-                onFormChange({ ...formData, universityName: e.target.value })
-              }
+              onChange={(e) => onFormChange({ ...formData, universityName: e.target.value })}
             />
           </div>
           <Box
             sx={{
-              display: "grid",
-              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              display: 'grid',
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
               gap: 2,
             }}
           >
@@ -110,9 +128,7 @@ const ApplicationDialog: React.FC<ApplicationDialogProps> = ({
               <Label>Country *</Label>
               <Select
                 value={formData.country}
-                onValueChange={(v) =>
-                  onFormChange({ ...formData, country: v })
-                }
+                onValueChange={(v) => onFormChange({ ...formData, country: v })}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select country" />
@@ -145,9 +161,7 @@ const ApplicationDialog: React.FC<ApplicationDialogProps> = ({
             <Input
               placeholder="e.g., Bachelor of Science in Computer Science"
               value={formData.programApplied}
-              onChange={(e) =>
-                onFormChange({ ...formData, programApplied: e.target.value })
-              }
+              onChange={(e) => onFormChange({ ...formData, programApplied: e.target.value })}
             />
           </div>
           <div>
@@ -155,9 +169,7 @@ const ApplicationDialog: React.FC<ApplicationDialogProps> = ({
             <Input
               placeholder="e.g., APP-2026-001234"
               value={formData.applicationRef}
-              onChange={(e) =>
-                onFormChange({ ...formData, applicationRef: e.target.value })
-              }
+              onChange={(e) => onFormChange({ ...formData, applicationRef: e.target.value })}
             />
           </div>
         </Box>
@@ -165,8 +177,8 @@ const ApplicationDialog: React.FC<ApplicationDialogProps> = ({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={onSubmit} disabled={isPending}>
-            {isPending ? "Saving..." : "Save Application"}
+          <Button onClick={onSubmit} disabled={isPending || Boolean(studentsError)}>
+            {isPending ? 'Saving...' : 'Save Application'}
           </Button>
         </DialogFooter>
       </DialogContent>

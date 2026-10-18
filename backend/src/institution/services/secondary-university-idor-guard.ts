@@ -41,9 +41,11 @@ export async function resolveRestrictedRoles(
 ): Promise<string[]> {
   if (override && override.length > 0) return override;
   const rows = await prisma.user_roles.findMany({
+    // prisma-scan-allow-unbounded: INV-TRUTH-004 requires every capability
+    // before classifying the caller; DISTINCT bounds by the finite role catalogue.
     where: { user_id: userId, tenant_id: tenantId },
     select: { role: true },
-    take: 100,
+    distinct: ['role'],
   });
   return rows.map((r) => r.role);
 }

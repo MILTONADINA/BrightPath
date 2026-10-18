@@ -1,5 +1,13 @@
 # Webhooks
 
+> **Status — no-profile containment:** the endpoints below are future target
+> contracts, not active production operations. ADR-007 is Proposed. Every
+> hosted Edge request currently must return
+> `503 EDGE_RELEASE_AUTHORITY_UNAVAILABLE` before signature parsing, body/DB
+> work or provider effects. The checked-in repair is `FIXED_NOT_LIVE` until the
+> receipts in `docs/OWNER_ACTIONS.md` exist. Do not register, re-enable or replay
+> a production provider callback.
+
 ## Overview
 
 Webhooks receive external events from payment providers and other integrations.
@@ -28,14 +36,14 @@ const event = stripe.webhooks.constructEvent(
 );
 ```
 
-**Response**:
-- `200 OK` - Event processed
-- `400 Bad Request` - Invalid signature
-- `500 Error` - Processing failed (triggers retry)
+**Current response:** `503 Service Unavailable` at the outer containment
+boundary. The intended admitted-profile handler outcomes are `200` for a
+durably processed/reconciled event, `400` for invalid input/signature, and a
+retryable failure when durable truth is unavailable.
 
 ### M-Pesa Callback
 
-**Endpoint**: `/functions/v1/mpesa-callback`
+**Future endpoint**: `/functions/v1/mpesa-webhook`
 
 **Events**:
 - STK Push result (success/failure)
@@ -89,7 +97,11 @@ await supabase.from('webhook_logs').insert({
 
 ---
 
-## Testing Webhooks
+## Local-only testing of future handlers
+
+Only a local Supabase runtime whose provisioned `SUPABASE_URL` is literal
+loopback may enter a handler. Use sandbox/mocked provider identities and zero
+production credentials; a hosted callback test is not authorized.
 
 ### Stripe CLI
 

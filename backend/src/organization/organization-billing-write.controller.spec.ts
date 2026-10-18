@@ -5,6 +5,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthUser } from '../auth/authenticated-request.interface';
 import { CreatePaymentMethodDto } from './dto/create-payment-method.dto';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { SKIP_SUBSCRIPTION_KEY } from '../common/decorators/skip-subscription.decorator';
 
 describe('OrganizationBillingWriteController', () => {
   let controller: OrganizationBillingWriteController;
@@ -60,4 +62,24 @@ describe('OrganizationBillingWriteController', () => {
       'tenant-1',
     );
   });
+
+  it('keeps invoice download reachable during subscription recovery', () => {
+    expect(
+      Reflect.getMetadata(
+        SKIP_SUBSCRIPTION_KEY,
+        OrganizationBillingWriteController.prototype.downloadInvoice,
+      ),
+    ).toBe(true);
+  });
+
+  it.each(['createPaymentMethod', 'downloadInvoice'] as const)(
+    '%s preserves advertised ORG_ADMIN billing access',
+    (method) => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        OrganizationBillingWriteController.prototype[method],
+      );
+      expect(roles).toContain(UserRole.ORG_ADMIN);
+    },
+  );
 });

@@ -1,4 +1,13 @@
 import { backendApi } from '../backendApi';
+import { fetchAllStudentGradeRows, fetchStudentGradePage } from '../grades/student-grade-pages';
+import { fetchAllRows } from '../pagination';
+import type { StudentFeeSummary } from './dashboard.types';
+import { fetchStudentFinancialSummarySnapshot } from '../financial/student-summary';
+
+export type {
+  StudentFeeSummary,
+  StudentFeeSummaryCurrencyTotal,
+} from './dashboard.types';
 
 // ============================================================================
 // STUDENT DASHBOARD API
@@ -28,7 +37,8 @@ export interface StudentGrade {
 
 export interface StudentFee {
   id: string;
-  amount: number;
+  amount: string;
+  currency: string;
   due_date?: string;
   status?: string;
   description?: string;
@@ -37,7 +47,9 @@ export interface StudentFee {
 
 export interface StudentPayment {
   id: string;
-  amount: number;
+  amount: string;
+  /** ISO-4217 unit of this payment row's amount. */
+  currency?: string | null;
   payment_date?: string;
   payment_method?: string;
   reference_number?: string;
@@ -117,18 +129,14 @@ export async function fetchStudentCoursesCount(studentId: string, _tenantId?: st
  * Fetch student recent grades
  */
 export async function fetchStudentRecentGrades(studentId: string, limit = 5): Promise<StudentGrade[]> {
-  const { data } = await backendApi.get<StudentGrade[]>(`/grades/student/${studentId}`, {
-    params: { limit },
-  });
-  return data;
+  return fetchStudentGradePage<StudentGrade>(studentId, limit);
 }
 
 /**
  * Fetch all student grades
  */
 export async function fetchStudentAllGrades(studentId: string): Promise<StudentGrade[]> {
-  const { data } = await backendApi.get<StudentGrade[]>(`/grades/student/${studentId}`);
-  return data;
+  return fetchAllStudentGradeRows<StudentGrade>(studentId);
 }
 
 /**
@@ -143,8 +151,11 @@ export async function fetchStudentGradeSubjects(classId: string) {
  * Fetch student fees
  */
 export async function fetchStudentFees(studentId: string): Promise<StudentFee[]> {
-  const { data } = await backendApi.get<StudentFee[]>(`/finance/students/${studentId}/fees`);
-  return data;
+  return fetchAllRows<StudentFee>((after) =>
+    backendApi.get<StudentFee[]>(`/finance/students/${studentId}/fees`, {
+      params: { limit: 100, ...(after ? { after } : {}) },
+    }),
+  { resource: 'Student fee history' });
 }
 
 /**
@@ -157,26 +168,20 @@ export async function fetchStudentFees(studentId: string): Promise<StudentFee[]>
  * the payments row carries payment_reference / receipt_number, not reference_number.
  */
 export async function fetchStudentPayments(studentId: string): Promise<StudentPayment[]> {
-  const { data } = await backendApi.get<{
-    payments?: Array<
-      StudentPayment & {
-        payment_reference?: string | null;
-        receipt_number?: string | null;
-      }
-    >;
-  }>(`/finance/students/${studentId}/summary`);
-  return (data?.payments || []).map((p) => ({
+  const snapshot = await fetchStudentFinancialSummarySnapshot(studentId);
+  return snapshot.payments.map((p) => ({
     ...p,
-    reference_number: p.reference_number ?? p.payment_reference ?? p.receipt_number ?? undefined,
+    reference_number: p.payment_reference ?? undefined,
   }));
 }
 
 /**
  * Fetch student fee summary
  */
-export async function fetchStudentFeeSummary(studentId: string) {
-  const { data } = await backendApi.get(`/finance/students/${studentId}/summary`);
-  return data;
+export async function fetchStudentFeeSummary(
+  studentId: string,
+): Promise<StudentFeeSummary> {
+  return fetchStudentFinancialSummarySnapshot(studentId);
 }
 
 /**
@@ -241,10 +246,18 @@ export async function fetchStudentAnnouncements(
   _tenantId?: string,
   classId?: string
 ): Promise<StudentAnnouncement[]> {
-  const { data } = await backendApi.get<StudentAnnouncement[]>('/communication/announcements', {
-    params: { target_audience: 'students', classId },
-  });
-  return data;
+  return fetchAllRows<StudentAnnouncement>(
+    (after) =>
+      backendApi.get<StudentAnnouncement[]>('/communication/announcements', {
+        params: {
+          target_audience: 'students',
+          classId,
+          limit: 100,
+          ...(after ? { after } : {}),
+        },
+      }),
+    { maxRows: 10_000, resource: 'Student announcements' }
+  );
 }
 
 /**

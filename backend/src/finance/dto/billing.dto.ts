@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsNotEmpty,
   IsString,
-  IsNumber,
+  IsInt,
   IsOptional,
   Min,
   Max,
@@ -50,7 +50,7 @@ export class IncrementUsageDto {
     maximum: 100000,
   })
   @IsNotEmpty()
-  @IsNumber()
+  @IsInt()
   @Min(1)
   @Max(100000)
   increment!: number;
@@ -68,8 +68,9 @@ export class CheckRateLimitDto {
     minimum: 1,
   })
   @IsNotEmpty()
-  @IsNumber()
+  @IsInt()
   @Min(1)
+  @Max(100000)
   count!: number;
 }
 
@@ -85,7 +86,8 @@ export class RecordUsageDto {
     minimum: 1,
   })
   @IsNotEmpty()
-  @IsNumber()
+  @IsInt()
   @Min(1)
+  @Max(100000)
   count!: number;
 }

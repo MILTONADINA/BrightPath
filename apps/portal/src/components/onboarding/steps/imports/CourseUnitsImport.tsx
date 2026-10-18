@@ -24,7 +24,12 @@ import { downloadBlob } from "@/lib/utils/download";
 import { Box } from "@mui/material";
 
 import type { ParsedCourseUnit, ImportResult } from "./courseUnitsTypes";
-import { validateRow, parseCSV, parseExcel } from "./courseUnitsTypes";
+import {
+  mapCourseUnitImportErrors,
+  validateRow,
+  parseCSV,
+  parseExcel,
+} from "./courseUnitsTypes";
 import { ValidationErrorsTable, PreviewTable } from "./CourseUnitsPreviewTable";
 
 export function CourseUnitsImport({
@@ -134,7 +139,7 @@ export function CourseUnitsImport({
         total: parsedData.length,
         successful: apiResult.successful,
         failed: apiResult.failed,
-        errors: apiResult.errors,
+        errors: mapCourseUnitImportErrors(apiResult.errors, parsedData),
       };
 
       setImportResult(result);

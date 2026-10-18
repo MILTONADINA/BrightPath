@@ -1,4 +1,9 @@
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { CommonModule } from './common/common.module';
+import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+import { HealthModule } from './health/health.module';
+import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
 
 // AppModule validates production configuration as soon as it is imported.
 // This suite inspects Nest decorator metadata only, so replace the ConfigModule
@@ -70,14 +75,41 @@ describe('AppModule', () => {
     expect(guards.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('should include ResponseInterceptor as APP_INTERCEPTOR', () => {
-    const providers = Reflect.getMetadata('providers', AppModule);
-    const interceptors = providers.filter(
-      (p: any) =>
-        p.provide?.toString() === 'APP_INTERCEPTOR' ||
-        p.provide === 'APP_INTERCEPTOR',
+  it('registers the fail-closed release boundary as the first global guard', () => {
+    const providers = Reflect.getMetadata('providers', AppModule) as Array<{
+      provide?: unknown;
+      useClass?: unknown;
+    }>;
+    const guards = providers.filter(
+      (provider) => provider.provide === APP_GUARD,
     );
-    expect(interceptors.length).toBeGreaterThanOrEqual(1);
+
+    expect(guards[0]).toEqual({
+      provide: APP_GUARD,
+      useClass: ReleaseAdmissionGuard,
+    });
+  });
+
+  it('should include ResponseInterceptor as APP_INTERCEPTOR', () => {
+    const imports = Reflect.getMetadata('imports', AppModule) as unknown[];
+    expect(imports).toContain(CommonModule);
+
+    // ResponseInterceptor is intentionally registered by the @Global
+    // CommonModule. Counting AppModule interceptors was vacuous because the
+    // unrelated IdempotencyInterceptor kept that assertion green after the
+    // response envelope disappeared.
+    const commonProviders = Reflect.getMetadata(
+      'providers',
+      CommonModule,
+    ) as Array<{ provide?: unknown; useClass?: unknown }>;
+    expect(commonProviders).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          provide: APP_INTERCEPTOR,
+          useClass: ResponseInterceptor,
+        }),
+      ]),
+    );
   });
 
   it('should include validated ConfigModule metadata without evaluating environment values', async () => {
@@ -120,6 +152,12 @@ describe('AppModule', () => {
       return false;
     });
     expect(hasAuthModule).toBe(true);
+  });
+
+  it('should include HealthModule in the production module graph', () => {
+    const imports = Reflect.getMetadata('imports', AppModule) as unknown[];
+
+    expect(imports).toContain(HealthModule);
   });
 
   it('should include ThrottlerModule in imports', () => {

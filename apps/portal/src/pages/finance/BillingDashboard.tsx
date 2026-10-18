@@ -16,9 +16,9 @@ import { Badge } from "@/components/ui/badge";
 import { useBillingDashboard, type BillingInvoice } from "@/hooks/useBillingDashboard";
 import { formatCurrency } from "@/lib/utils";
 import { formatBillingAmounts } from "@/lib/billing-currency";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export default function BillingDashboard() {
   const { stats, recentActivity, upcomingDue, isLoading, error } = useBillingDashboard();
@@ -118,7 +118,7 @@ export default function BillingDashboard() {
                   {typedUpcoming.map((inv) => (
                     <TableRow key={inv.id}>
                       <TableCell sx={{ fontFamily: 'monospace' }}>{inv.invoice_number ?? '—'}</TableCell>
-                      <TableCell>{format(new Date(inv.due_date), "MMM d, yyyy")}</TableCell>
+                      <TableCell>{formatDbDate(inv.due_date, "MMM d, yyyy")}</TableCell>
                       {/* /upcoming already excludes status='paid'; the DTO carries no
                           paid_amount, so the amount due IS the invoice amount. */}
                       <TableCell sx={{ textAlign: 'right' }}>{formatCurrency(inv.amount || 0, inv.currency)}</TableCell>

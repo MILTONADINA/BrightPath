@@ -21,7 +21,8 @@ class SyncRateLimitMutations {
     if (retryNotBeforeAt != null) {
       for (final operation in queue) {
         final current = operation.id == id;
-        final matchingPending = operation.status == SyncStatus.pending &&
+        final matchingPending = (operation.status == SyncStatus.pending ||
+                operation.status == SyncStatus.indeterminate) &&
             _sameOwner(operation, owner) &&
             SyncRateLimitBuckets.possibleFor(operation).contains(bucket);
         if (current || matchingPending) {
@@ -29,7 +30,11 @@ class SyncRateLimitMutations {
         }
       }
     }
-    if (owner.status == SyncStatus.syncing) owner.status = SyncStatus.pending;
+    if (owner.status == SyncStatus.syncing) {
+      owner.status = owner.indeterminateReconciliation
+          ? SyncStatus.indeterminate
+          : SyncStatus.pending;
+    }
     owner
       ..leaseAcquiredAt = null
       ..lastError = 'rate limited by server';

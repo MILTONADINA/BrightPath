@@ -12,7 +12,10 @@ describe('GradesEnrollmentsController', () => {
     createEnrollment: jest.fn().mockResolvedValue({ id: 'e1' }),
     updateEnrollment: jest.fn().mockResolvedValue({ id: 'e1' }),
   };
-  const req = { user: { sub: 'user-1' } } as any;
+  const req = {
+    user: { sub: 'user-1' },
+    authorizedRoles: ['director_of_studies'],
+  } as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -37,6 +40,7 @@ describe('GradesEnrollmentsController', () => {
       'user-1',
       'stu-1',
       't1',
+      ['director_of_studies'],
     );
   });
 
@@ -46,6 +50,7 @@ describe('GradesEnrollmentsController', () => {
       'user-1',
       'stu-1',
       undefined,
+      ['director_of_studies'],
     );
   });
 
@@ -56,12 +61,15 @@ describe('GradesEnrollmentsController', () => {
       'user-1',
       'stu-1',
       dto,
+      ['director_of_studies'],
     );
   });
 
   it('updateEnrollment delegates with caller + enrollmentId + dto', async () => {
     const dto = { grade: 'A', gradePoints: 4 };
     await controller.updateEnrollment('e1', dto, req);
-    expect(service.updateEnrollment).toHaveBeenCalledWith('user-1', 'e1', dto);
+    expect(service.updateEnrollment).toHaveBeenCalledWith('user-1', 'e1', dto, [
+      'director_of_studies',
+    ]);
   });
 });

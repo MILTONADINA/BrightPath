@@ -122,10 +122,9 @@ export function StaffAllocationTab({
           <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
             <PeopleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
             <p>No staff members in department</p>
-            <Button variant="link" sx={{ mt: 1 }}>
-              <PersonAddIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              Add Staff Member
-            </Button>
+            <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>
+              Staff membership is managed from the university staff directory.
+            </Box>
           </Box>
         )}
       </CardContent>

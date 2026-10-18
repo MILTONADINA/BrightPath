@@ -16,7 +16,16 @@ import { PrismaService } from '../prisma/prisma.service';
 export class BillingPaymentMethodsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string> {
+  private async tenant(
+    userId: string,
+    trustedTenantId?: string,
+  ): Promise<string> {
+    if (trustedTenantId !== undefined) {
+      if (!trustedTenantId) {
+        throw new ForbiddenException('User not associated with a tenant');
+      }
+      return trustedTenantId;
+    }
     const u = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -28,8 +37,8 @@ export class BillingPaymentMethodsService {
   }
 
   /** Soft-delete a payment method scoped to the caller's tenant. */
-  async remove(userId: string, id: string) {
-    const tenantId = await this.tenant(userId);
+  async remove(userId: string, id: string, trustedTenantId?: string) {
+    const tenantId = await this.tenant(userId, trustedTenantId);
     const res = await this.prisma.tenant_payment_methods.updateMany({
       where: { id, tenant_id: tenantId, deleted_at: null },
       data: { deleted_at: new Date(), updated_at: new Date() },
@@ -40,8 +49,8 @@ export class BillingPaymentMethodsService {
   }
 
   /** Make `id` the default method for the tenant, clearing the others. */
-  async setDefault(userId: string, id: string) {
-    const tenantId = await this.tenant(userId);
+  async setDefault(userId: string, id: string, trustedTenantId?: string) {
+    const tenantId = await this.tenant(userId, trustedTenantId);
     const target = await this.prisma.tenant_payment_methods.findFirst({
       where: { id, tenant_id: tenantId, deleted_at: null },
       select: { id: true },

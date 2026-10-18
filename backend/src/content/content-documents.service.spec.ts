@@ -6,15 +6,16 @@ import { APP_ROLES } from '../auth/app-roles';
 
 describe('ContentDocumentsService', () => {
   let service: ContentDocumentsService;
-  let prisma: {
-    profiles: { findUnique: jest.Mock };
-    documents: { findFirst: jest.Mock; updateMany: jest.Mock };
-  };
+  let prisma: any;
 
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
       documents: { findFirst: jest.fn(), updateMany: jest.fn() },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn((operation: (tx: unknown) => unknown) =>
+        operation(prisma),
+      ),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -29,7 +30,13 @@ describe('ContentDocumentsService', () => {
 
   it('soft-deletes a tenant-owned document', async () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-    prisma.documents.findFirst.mockResolvedValue({ id: 'd1' });
+    const observedAt = new Date('2026-08-17T01:00:00Z');
+    prisma.documents.findFirst.mockResolvedValue({
+      id: 'd1',
+      access_level: 'staff',
+      uploaded_by: 'u9',
+      updated_at: observedAt,
+    });
     prisma.documents.updateMany.mockResolvedValue({ count: 1 });
 
     const result = await service.remove('d1', 'u1');
@@ -37,13 +44,27 @@ describe('ContentDocumentsService', () => {
     expect(prisma.documents.findFirst).toHaveBeenCalledWith({
       where: { id: 'd1', tenant_id: 't1', deleted_at: null },
       // R68: also reads access_level + uploaded_by for the confidentiality gate.
-      select: { id: true, access_level: true, uploaded_by: true },
+      select: {
+        id: true,
+        access_level: true,
+        uploaded_by: true,
+        updated_at: true,
+      },
     });
     expect(prisma.documents.updateMany).toHaveBeenCalledWith({
-      where: { id: 'd1', tenant_id: 't1', deleted_at: null },
+      where: {
+        id: 'd1',
+        tenant_id: 't1',
+        deleted_at: null,
+        access_level: 'staff',
+        updated_at: observedAt,
+      },
       data: expect.objectContaining({ deleted_at: expect.any(Date) }),
     });
     expect(result).toEqual({ id: 'd1', deleted: true });
+    const audit = prisma.$executeRaw.mock.calls[0][0];
+    expect(audit.strings.join(' ')).toContain('document_access_logs');
+    expect(audit.values).toEqual(['t1', 'd1', 'u1', 'deleted']);
   });
 
   // R68: the destructive path must honor the per-document confidentiality tier —
@@ -55,6 +76,7 @@ describe('ContentDocumentsService', () => {
       id: 'd1',
       access_level: 'confidential',
       uploaded_by: 'u9',
+      updated_at: new Date('2026-08-17T01:00:00Z'),
     });
     await expect(
       service.remove('d1', 'u1', [APP_ROLES.HOD]),
@@ -68,6 +90,7 @@ describe('ContentDocumentsService', () => {
       id: 'd1',
       access_level: 'confidential',
       uploaded_by: 'u9',
+      updated_at: new Date('2026-08-17T01:00:00Z'),
     });
     prisma.documents.updateMany.mockResolvedValue({ count: 1 });
     const result = await service.remove('d1', 'u1', [APP_ROLES.ADMIN]);
@@ -92,5 +115,36 @@ describe('ContentDocumentsService', () => {
       BadRequestException,
     );
     expect(prisma.documents.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('rejects a stale-authorized delete after the row becomes confidential', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    const observed = {
+      id: 'd1',
+      access_level: 'staff',
+      uploaded_by: 'u9',
+      updated_at: new Date('2026-08-17T01:00:00Z'),
+    };
+    const current = {
+      access_level: 'confidential',
+      updated_at: new Date('2026-08-17T01:00:01Z'),
+    };
+    prisma.documents.findFirst.mockResolvedValueOnce(observed);
+    prisma.documents.updateMany.mockImplementationOnce(({ where }: any) =>
+      Promise.resolve({
+        count:
+          (where.access_level === undefined ||
+            where.access_level === current.access_level) &&
+          (where.updated_at === undefined ||
+            where.updated_at.getTime() === current.updated_at.getTime())
+            ? 1
+            : 0,
+      }),
+    );
+
+    await expect(service.remove('d1', 'u1', [APP_ROLES.HOD])).rejects.toThrow(
+      'Document changed; retry the request',
+    );
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
   });
 });

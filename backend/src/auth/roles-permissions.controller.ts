@@ -14,9 +14,31 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
-import { AuthenticatedRequest } from './authenticated-request.interface';
+import type { RoleScopedRequest } from './roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { CheckRolePermissionDto } from './dto/check-role-permission.dto';
+import { organizationAuthorityWhere } from './roles-permissions-scope.helper';
+
+const ROLE_PERMISSIONS: Record<string, Record<string, string[]>> = {
+  platform_admin: { '*': ['*'] },
+  owner: { '*': ['*'] },
+  org_admin: {
+    schools: ['create', 'read', 'update'],
+    students: ['read'],
+    staff: ['read'],
+  },
+  principal: { students: ['read', 'update'], staff: ['read', 'update'] },
+  teacher: {
+    students: ['read'],
+    assessments: ['create', 'read', 'update'],
+    grades: ['create', 'read', 'update'],
+  },
+  finance: {
+    invoices: ['create', 'read', 'update', 'delete'],
+    payments: ['create', 'read', 'update'],
+  },
+  parent: { students: ['read'], grades: ['read'], invoices: ['read'] },
+};
 
 /**
  * Roles Permissions Controller
@@ -36,7 +58,7 @@ export class RolesPermissionsController {
   @ApiOperation({ summary: 'Check if a user has a specific permission' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async checkPermission(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() data: CheckRolePermissionDto,
   ) {
     // R5-15/R5-16: evaluate the body userId ONLY in the caller's tenant. Prisma
@@ -45,59 +67,32 @@ export class RolesPermissionsController {
     // target -> zero rows -> deny, no existence leak. (tenant_id IS NULL = global.)
     const tenantId = req.tenantId ?? req.user?.tenant_id;
     if (!tenantId) return { allowed: false, reason: 'Permission denied' };
-    const roles = await this.prisma.user_roles.findMany({
+    const permittedRoles = Object.entries(ROLE_PERMISSIONS)
+      .filter(([, permissions]) => {
+        const wildcard = permissions['*'];
+        const entity = permissions[data.entityType];
+        return (
+          wildcard?.includes('*') ||
+          wildcard?.includes(data.action) ||
+          entity?.includes('*') ||
+          entity?.includes(data.action)
+        );
+      })
+      .map(([role]) => role);
+    // INV-TRUTH-004: capability and tenant scope are evaluated on one DB row;
+    // a capped role prefix must never turn a later authorizing grant into deny.
+    const grant = await this.prisma.user_roles.findFirst({
       where: {
         user_id: data.userId,
         OR: [{ tenant_id: tenantId }, { tenant_id: null }],
+        role: { in: permittedRoles },
+        ...organizationAuthorityWhere(req.organizationScope),
       },
-      select: { role: true },
-      take: 100,
+      select: { id: true },
     });
-
-    const roleNames = roles.map((r) => r.role);
-
-    if (roleNames.includes('platform_admin')) {
-      return { allowed: true };
-    }
-
-    const permissions: Record<string, Record<string, string[]>> = {
-      owner: { '*': ['*'] },
-      org_admin: {
-        schools: ['create', 'read', 'update'],
-        students: ['read'],
-        staff: ['read'],
-      },
-      principal: { students: ['read', 'update'], staff: ['read', 'update'] },
-      teacher: {
-        students: ['read'],
-        assessments: ['create', 'read', 'update'],
-        grades: ['create', 'read', 'update'],
-      },
-      finance: {
-        invoices: ['create', 'read', 'update', 'delete'],
-        payments: ['create', 'read', 'update'],
-      },
-      parent: { students: ['read'], grades: ['read'], invoices: ['read'] },
-    };
-
-    for (const role of roleNames) {
-      const rolePerms = permissions[role];
-      if (!rolePerms) continue;
-
-      if (
-        rolePerms['*']?.includes('*') ||
-        rolePerms['*']?.includes(data.action)
-      ) {
-        return { allowed: true };
-      }
-
-      const entityPerms = rolePerms[data.entityType];
-      if (entityPerms?.includes('*') || entityPerms?.includes(data.action)) {
-        return { allowed: true };
-      }
-    }
-
-    return { allowed: false, reason: 'Permission denied' };
+    return grant
+      ? { allowed: true }
+      : { allowed: false, reason: 'Permission denied' };
   }
 
   /**
@@ -107,7 +102,7 @@ export class RolesPermissionsController {
   @ApiOperation({ summary: 'Look up user identity by username (own tenant)' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getIdentityByUsername(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query('username') username: string,
   ) {
     // R4-16: validate the raw query param (omitted -> 400, not a 500 from
@@ -122,6 +117,7 @@ export class RolesPermissionsController {
     return this.prisma.profiles.findFirst({
       where: {
         tenant_id: tenantId,
+        ...organizationAuthorityWhere(req.organizationScope),
         OR: [{ email: username.toLowerCase() }, { full_name: username }],
       },
       select: { id: true, email: true, full_name: true, tenant_id: true },
@@ -135,7 +131,7 @@ export class RolesPermissionsController {
   @ApiOperation({ summary: 'Get user identity by user ID (own tenant)' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getIdentity(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('userId', ParseUUIDPipe) userId: string,
   ) {
     // R4-16: scope to the caller's tenant so a cross-tenant id 404s (returns
@@ -143,7 +139,11 @@ export class RolesPermissionsController {
     const tenantId = req.tenantId ?? req.user?.tenant_id;
     if (!tenantId) return null;
     return this.prisma.profiles.findFirst({
-      where: { id: userId, tenant_id: tenantId },
+      where: {
+        id: userId,
+        tenant_id: tenantId,
+        ...organizationAuthorityWhere(req.organizationScope),
+      },
       select: { id: true, email: true, full_name: true, tenant_id: true },
     });
   }

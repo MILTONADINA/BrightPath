@@ -39,9 +39,7 @@ import {
   approveOrRejectMessage,
   fetchBroadcastLogs,
   createBroadcastLog,
-  updateBroadcastLog,
   getDeliveryStatus,
-  updateDeliveryTracking,
   setupDefaultTemplates,
   sendWhatsAppMessage,
   fetchWebhookEndpoints,
@@ -72,12 +70,10 @@ import {
   sendBroadcastByRecipientType,
   fetchBroadcastLogById,
   fetchMessageDeliveryRecipients,
-  retryFailedDelivery,
   fetchClassEnrollmentIds,
   fetchDepartmentStaffIds,
   fetchProfilePhoneNumbers,
   createBulkNotificationRecords,
-  updateNotificationStatuses,
   fetchAllRecipients,
   fetchMessageStats,
   fetchTenantInstitutionLevel,
@@ -112,42 +108,46 @@ describe('Communication API', () => {
     });
   });
 
+  // The mailbox split is server-side: CommMessagesQueryDto.folder defaults to
+  // `inbox`, so a "Sent" view that never sends `folder` filters an inbox page.
   describe('fetchInbox', () => {
-    it('should fetch /communication/messages and return messages not sent by the user', async () => {
+    it('should ask for the inbox folder and decode the page envelope', async () => {
       mockGet.mockResolvedValue({
-        data: { data: [{ id: 'm1', sender_id: 'other', body: 'hi' }], meta: {} },
+        data: {
+          data: [{ id: 'm1', sender_id: 'other', content: 'hi', is_read: false }],
+          meta: { total: 1, page: 1, limit: 25, hasMore: false },
+        },
       });
       const res = await fetchInbox('user1', 25);
       expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
-        params: { limit: 25 },
+        params: { folder: 'inbox', page: 1, limit: 25 },
       });
       expect(res).toHaveLength(1);
       expect(res[0]).toMatchObject({ id: 'm1', content: 'hi' });
     });
 
-    it('should use default limit of 50', async () => {
-      mockGet.mockResolvedValue({ data: { data: [], meta: {} } });
+    it('should use default page size of 50', async () => {
+      mockGet.mockResolvedValue({
+        data: { data: [], meta: { total: 0, page: 1, limit: 50, hasMore: false } },
+      });
       await fetchInbox('user1');
       expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
-        params: { limit: 50 },
+        params: { folder: 'inbox', page: 1, limit: 50 },
       });
     });
   });
 
   describe('fetchSentMessages', () => {
-    it('should return only messages sent by the user', async () => {
+    it('should ask the server for the sent folder', async () => {
       mockGet.mockResolvedValue({
         data: {
-          data: [
-            { id: 's1', sender_id: 'user1', body: 'sent' },
-            { id: 'm2', sender_id: 'other', body: 'recv' },
-          ],
-          meta: {},
+          data: [{ id: 's1', sender_id: 'user1', content: 'sent', is_read: true }],
+          meta: { total: 1, page: 1, limit: 10, hasMore: false },
         },
       });
       const res = await fetchSentMessages('user1', 10);
       expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
-        params: { limit: 10 },
+        params: { folder: 'sent', page: 1, limit: 10 },
       });
       expect(res).toHaveLength(1);
       expect(res[0]).toMatchObject({ id: 's1' });
@@ -186,11 +186,12 @@ describe('Communication API', () => {
   });
 
   describe('fetchAnnouncements', () => {
-    it('should get announcements with params', async () => {
+    // CommAnnouncementsQueryDto declares type/target_audience/classId (+page/limit).
+    it('should send only the filters the DTO declares', async () => {
       mockGet.mockResolvedValue({ data: [] });
-      await fetchAnnouncements({ targetAudience: ['all', 'all_staff'], isPublished: true, limit: 10 });
+      await fetchAnnouncements({ target_audience: 'staff', limit: 10 });
       expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
-        params: { targetAudience: 'all,all_staff', isPublished: true, limit: 10 },
+        params: { target_audience: 'staff', limit: 10 },
       });
     });
 
@@ -198,7 +199,7 @@ describe('Communication API', () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchAnnouncements();
       expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
-        params: { targetAudience: undefined, isPublished: undefined, limit: undefined },
+        params: {},
       });
     });
   });
@@ -225,12 +226,47 @@ describe('Communication API', () => {
   // ============================================================================
 
   describe('fetchNotifications', () => {
-    it('should get notifications with defaults', async () => {
+    // The controller binds no @Query DTO: recipient comes from the JWT and the
+    // service caps at 50 rows, so userId/limit are not sent as filters the
+    // endpoint cannot honour.
+    it('should get notifications for the authenticated user', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchNotifications('u1');
-      expect(mockGet).toHaveBeenCalledWith('/communication/notifications', {
-        params: { userId: 'u1', limit: 50 },
+      expect(mockGet).toHaveBeenCalledWith('/communication/notifications');
+    });
+
+    // notification-records.service.ts answers camelCase rows with a `read`
+    // boolean — there is no read_at timestamp and no link_url to read.
+    it('decodes the camelCase row the endpoint actually returns', async () => {
+      mockGet.mockResolvedValue({
+        data: [
+          {
+            id: 'n1',
+            tenantId: 't1',
+            userId: 'u1',
+            title: 'Fees due',
+            message: 'Term 2 invoice',
+            type: 'payment',
+            read: true,
+            createdAt: '2026-08-01T10:00:00.000Z',
+          },
+        ],
       });
+      const res = await fetchNotifications('u1');
+      expect(res).toEqual([
+        {
+          id: 'n1',
+          tenant_id: 't1',
+          user_id: 'u1',
+          title: 'Fees due',
+          message: 'Term 2 invoice',
+          type: 'payment',
+          channels: undefined,
+          data: null,
+          is_read: true,
+          created_at: '2026-08-01T10:00:00.000Z',
+        },
+      ]);
     });
   });
 
@@ -307,12 +343,17 @@ describe('Communication API', () => {
 
   describe('fetchAllowedRecipients', () => {
     it('should get allowed recipients', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'r1' }] });
-      const res = await fetchAllowedRecipients('u1');
-      expect(mockGet).toHaveBeenCalledWith('/communication/allowed-recipients', {
-        params: { userId: 'u1' },
-      });
-      expect(res).toEqual([{ id: 'r1' }]);
+      const projection = {
+        role: 'teacher',
+        channel: 'email',
+        can_send: true,
+        can_broadcast: false,
+        requires_approval: false,
+      };
+      mockGet.mockResolvedValue({ data: [projection] });
+      const res = await fetchAllowedRecipients();
+      expect(mockGet).toHaveBeenCalledWith('/communication/allowed-recipients');
+      expect(res).toEqual([projection]);
     });
   });
 
@@ -324,7 +365,9 @@ describe('Communication API', () => {
     it('should get approvals', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'ap1' }] });
       const res = await fetchMessageApprovals();
-      expect(mockGet).toHaveBeenCalledWith('/communication/approvals');
+      expect(mockGet).toHaveBeenCalledWith('/communication/approvals', {
+        params: { status: 'pending', limit: 100 },
+      });
       expect(res).toEqual([{ id: 'ap1' }]);
     });
   });
@@ -398,16 +441,6 @@ describe('Communication API', () => {
     });
   });
 
-  describe('updateBroadcastLog', () => {
-    it('should patch broadcast log', async () => {
-      mockPatch.mockResolvedValue({ data: undefined });
-      await updateBroadcastLog('b1', 't1', { sentCount: 50, deliveredCount: 45 });
-      expect(mockPatch).toHaveBeenCalledWith('/communication/broadcasts/b1', {
-        sentCount: 50, deliveredCount: 45,
-      });
-    });
-  });
-
   // ============================================================================
   // DELIVERY TRACKING
   // ============================================================================
@@ -419,17 +452,6 @@ describe('Communication API', () => {
       const res = await getDeliveryStatus('m1');
       expect(mockGet).toHaveBeenCalledWith('/communication/delivery/m1');
       expect(res).toEqual(status);
-    });
-  });
-
-  describe('updateDeliveryTracking', () => {
-    it('should post delivery update', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'd1' } });
-      const res = await updateDeliveryTracking({ messageId: 'm1', status: 'delivered' });
-      expect(mockPost).toHaveBeenCalledWith('/communication/delivery/track', {
-        messageId: 'm1', status: 'delivered',
-      });
-      expect(res).toEqual({ id: 'd1' });
     });
   });
 
@@ -458,7 +480,7 @@ describe('Communication API', () => {
   describe('sendWhatsAppMessage', () => {
     it('throws without making a network call', async () => {
       const params = { tenant_id: 't1', to: '+254700000000', message: 'Hello' };
-      await expect(sendWhatsAppMessage(params)).rejects.toThrow('not available');
+      await expect(sendWhatsAppMessage(params)).rejects.toThrow('unavailable');
       expect(mockPost).not.toHaveBeenCalled();
     });
   });
@@ -527,16 +549,14 @@ describe('Communication API', () => {
       expect(res).toBe(false);
     });
 
-    it('should return false on error', async () => {
+    it('propagates an unavailable status', async () => {
       mockGet.mockRejectedValue(new Error('Network'));
-      const res = await checkMpesaConfigured();
-      expect(res).toBe(false);
+      await expect(checkMpesaConfigured()).rejects.toThrow('Network');
     });
 
-    it('should return false when data is null', async () => {
+    it('rejects malformed status data', async () => {
       mockGet.mockResolvedValue({ data: null });
-      const res = await checkMpesaConfigured();
-      expect(res).toBe(false);
+      await expect(checkMpesaConfigured()).rejects.toBeInstanceOf(TypeError);
     });
   });
 
@@ -546,9 +566,9 @@ describe('Communication API', () => {
       expect(await checkSmsConfigured()).toBe(true);
     });
 
-    it('should return false on error', async () => {
+    it('propagates status errors', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      expect(await checkSmsConfigured()).toBe(false);
+      await expect(checkSmsConfigured()).rejects.toThrow('fail');
     });
   });
 
@@ -558,9 +578,9 @@ describe('Communication API', () => {
       expect(await checkWhatsappConfigured()).toBe(true);
     });
 
-    it('should return false on error', async () => {
+    it('propagates status errors', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      expect(await checkWhatsappConfigured()).toBe(false);
+      await expect(checkWhatsappConfigured()).rejects.toThrow('fail');
     });
   });
 
@@ -570,9 +590,9 @@ describe('Communication API', () => {
       expect(await checkAirtelConfigured()).toBe(true);
     });
 
-    it('should return false on error', async () => {
+    it('propagates status errors', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      expect(await checkAirtelConfigured()).toBe(false);
+      await expect(checkAirtelConfigured()).rejects.toThrow('fail');
     });
   });
 
@@ -582,9 +602,9 @@ describe('Communication API', () => {
       expect(await checkMtnConfigured()).toBe(true);
     });
 
-    it('should return false on error', async () => {
+    it('propagates status errors', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      expect(await checkMtnConfigured()).toBe(false);
+      await expect(checkMtnConfigured()).rejects.toThrow('fail');
     });
   });
 
@@ -665,11 +685,12 @@ describe('Communication API', () => {
 
   describe('fetchTenantCommunications', () => {
     it('should get tenant communications', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'c1' }] });
-      const res = await fetchTenantCommunications('t1', 10);
-      expect(mockGet).toHaveBeenCalledWith('/communications', {
-        params: { tenantId: 't1', limit: 10 },
+      mockGet.mockResolvedValue({
+        data: [{ id: 'c1' }],
+        meta: { hasMore: false, nextCursor: null, total: 1, limit: 10 },
       });
+      const res = await fetchTenantCommunications('t1', 10);
+      expect(mockGet).toHaveBeenCalledWith('/communications/pages', { params: { limit: 10 } });
       expect(res).toEqual([{ id: 'c1' }]);
     });
   });
@@ -678,8 +699,10 @@ describe('Communication API', () => {
     it('should post draft', async () => {
       const payload = { type: 'sms', body: 'Hello' };
       mockPost.mockResolvedValue({ data: { id: 'd1' } });
-      const res = await createCommunicationDraft(payload);
-      expect(mockPost).toHaveBeenCalledWith('/communications', payload);
+      const res = await createCommunicationDraft(payload, 'draft-key-1');
+      expect(mockPost).toHaveBeenCalledWith('/communications', payload, {
+        headers: { 'x-idempotency-key': 'draft-key-1' },
+      });
       expect(res).toEqual({ id: 'd1' });
     });
   });
@@ -689,9 +712,17 @@ describe('Communication API', () => {
       mockGet.mockResolvedValue({ data: [{ id: 'r1' }] });
       const res = await fetchCommunicationRecipients('students', 's1');
       expect(mockGet).toHaveBeenCalledWith('/communications/recipients/students', {
-        params: { schoolId: 's1' },
+        params: { organizationId: 's1' },
       });
       expect(res).toEqual([{ id: 'r1' }]);
+    });
+
+    it('lets the backend resolve a single-school tenant when no organization is available', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchCommunicationRecipients('staff');
+      expect(mockGet).toHaveBeenCalledWith('/communications/recipients/staff', {
+        params: undefined,
+      });
     });
   });
 
@@ -731,10 +762,8 @@ describe('Communication API', () => {
   describe('fetchStudentAnnouncements', () => {
     it('should get student announcements', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'a1' }] });
-      const res = await fetchStudentAnnouncements('st1');
-      expect(mockGet).toHaveBeenCalledWith('/communications/announcements/student', {
-        params: { studentId: 'st1' },
-      });
+      const res = await fetchStudentAnnouncements();
+      expect(mockGet).toHaveBeenCalledWith('/communications/announcements/student');
       expect(res).toEqual([{ id: 'a1' }]);
     });
   });
@@ -770,14 +799,6 @@ describe('Communication API', () => {
         params: { channel: 'sms' },
       });
       expect(res).toEqual([{ id: 'r1' }]);
-    });
-  });
-
-  describe('retryFailedDelivery', () => {
-    it('should retry delivery', async () => {
-      mockPost.mockResolvedValue({ data: undefined });
-      await retryFailedDelivery('n1');
-      expect(mockPost).toHaveBeenCalledWith('/communication/delivery/n1/retry');
     });
   });
 
@@ -829,16 +850,6 @@ describe('Communication API', () => {
         notifications: [{ type: 'sms' }],
       });
       expect(res).toEqual([{ id: 'n1' }]);
-    });
-  });
-
-  describe('updateNotificationStatuses', () => {
-    it('should update statuses', async () => {
-      mockPost.mockResolvedValue({ data: undefined });
-      await updateNotificationStatuses(['n1', 'n2'], { status: 'delivered' });
-      expect(mockPost).toHaveBeenCalledWith('/communication/notifications/update-statuses', {
-        ids: ['n1', 'n2'], statusData: { status: 'delivered' },
-      });
     });
   });
 

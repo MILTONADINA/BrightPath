@@ -12,8 +12,11 @@ describe('CommunicationExtendedMessagesService', () => {
     students: { findFirst: jest.Mock };
     guardians: { findFirst: jest.Mock };
     user_roles: { findMany: jest.Mock };
+    profiles: { findMany: jest.Mock };
     messages: { create: jest.Mock; findFirst: jest.Mock };
     message_recipients: { updateMany: jest.Mock };
+    $executeRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
   let notifications: { sendNotification: jest.Mock };
   let dispatch: { dispatch: jest.Mock };
@@ -32,6 +35,7 @@ describe('CommunicationExtendedMessagesService', () => {
           if (args?.where?.profile_id) return Promise.resolve(null);
           return Promise.resolve({
             id: 's-1',
+            organization_id: 'school-a',
             first_name: 'Ada',
             last_name: 'Lovelace',
           });
@@ -44,6 +48,15 @@ describe('CommunicationExtendedMessagesService', () => {
       user_roles: {
         findMany: jest.fn().mockResolvedValue([{ user_id: 'admin-1' }]),
       },
+      profiles: {
+        findMany: jest
+          .fn()
+          .mockImplementation((args) =>
+            Promise.resolve(
+              (args.where.id.in as string[]).map((id) => ({ id })),
+            ),
+          ),
+      },
       messages: {
         create: jest.fn().mockResolvedValue({ id: 'msg-1' }),
         findFirst: jest.fn().mockResolvedValue(null),
@@ -51,7 +64,12 @@ describe('CommunicationExtendedMessagesService', () => {
       message_recipients: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn(),
     };
+    prisma.$transaction.mockImplementation(
+      (run: (tx: typeof prisma) => Promise<unknown>) => run(prisma),
+    );
     notifications = {
       sendNotification: jest.fn().mockResolvedValue(undefined),
     };
@@ -111,7 +129,11 @@ describe('CommunicationExtendedMessagesService', () => {
         ['principal'],
       );
       expect(dispatch.dispatch).toHaveBeenCalledWith(
-        expect.objectContaining({ recipient_type: 'all', tenant_id: 't-1' }),
+        expect.objectContaining({
+          recipient_type: 'all',
+          tenant_id: 't-1',
+          capability_roles: expect.arrayContaining(['admin', 'teacher']),
+        }),
       );
     });
 
@@ -144,7 +166,7 @@ describe('CommunicationExtendedMessagesService', () => {
         expect.objectContaining({
           tenant_id: 't-1',
           recipient_type: 'role',
-          filter_ids: ['teacher', 'hod', 'principal'],
+          filter_ids: expect.arrayContaining(['teacher', 'hod', 'principal']),
         }),
       );
     });
@@ -199,7 +221,7 @@ describe('CommunicationExtendedMessagesService', () => {
       expect(dispatch.dispatch).toHaveBeenCalledWith(
         expect.objectContaining({
           recipient_type: 'role',
-          filter_ids: ['teacher', 'hod', 'principal'],
+          filter_ids: expect.arrayContaining(['teacher', 'hod', 'principal']),
         }),
       );
     });
@@ -217,6 +239,118 @@ describe('CommunicationExtendedMessagesService', () => {
       expect(policy.assertCanBroadcast).not.toHaveBeenCalled();
       expect(dispatch.dispatch).not.toHaveBeenCalled();
     });
+
+    // --- Audience role map (#28) ---------------------------------------
+    // filter_ids is resolved by an EXACT `IN` against user_roles.role, with no
+    // alias/implication normalization anywhere downstream
+    // (communication-broadcast-recipient.helper.ts:44-51). A role missing from
+    // the map is therefore not "defaulted" — it is UNREACHABLE, while
+    // recipient_count still reports a successful send. The map used to be five
+    // literals (teacher/hod/principal/admin/finance).
+    const filterIdsFor = async (recipientType: string): Promise<string[]> => {
+      await service.broadcast('t-1', 'u-1', { body: 'hi', recipientType }, [
+        'principal',
+      ]);
+      const calls = dispatch.dispatch.mock.calls;
+      return calls[calls.length - 1][0].filter_ids as string[];
+    };
+
+    it('all_staff reaches every staff role, incl. bursar/deputy_principal/nurse', async () => {
+      const ids = await filterIdsFor('all_staff');
+      expect(ids).toEqual(
+        expect.arrayContaining([
+          'bursar',
+          'deputy_principal',
+          'nurse',
+          'exam_officer',
+          'class_teacher',
+          'hod_tvet',
+          'lecturer',
+          'instructor',
+          'librarian',
+          'school_admin',
+          'admin',
+          'finance',
+          'teacher',
+          'hod',
+          'principal',
+        ]),
+      );
+      // A staff notice must never fan out to families or to the platform.
+      expect(ids).not.toContain('parent');
+      expect(ids).not.toContain('student');
+      expect(ids).not.toContain('platform_admin');
+      expect(ids).not.toContain('vendor');
+    });
+
+    it('all_teachers reaches class_teacher and hod_tvet, not admin/finance', async () => {
+      const ids = await filterIdsFor('all_teachers');
+      expect(ids).toEqual(
+        expect.arrayContaining([
+          'teacher',
+          'class_teacher',
+          'hod',
+          'hod_tvet',
+          'lecturer',
+          'instructor',
+        ]),
+      );
+      expect(ids).not.toContain('admin');
+      expect(ids).not.toContain('finance');
+      expect(ids).not.toContain('nurse');
+      expect(ids).not.toContain('parent');
+    });
+
+    it('matches legacy ALIAS rows too (head_of_department, headmaster)', async () => {
+      // Nothing normalizes user_roles.role before the `IN`, so the alias string
+      // itself must appear in the filter or those rows are silently missed.
+      const staff = await filterIdsFor('all_staff');
+      expect(staff).toEqual(
+        expect.arrayContaining([
+          'head_of_department',
+          'headmaster',
+          'accountant',
+        ]),
+      );
+      const teaching = await filterIdsFor('all_teachers');
+      expect(teaching).toEqual(
+        expect.arrayContaining(['head_of_department', 'headmaster']),
+      );
+      // ...but a finance alias is staff-only, never a "teacher".
+      expect(teaching).not.toContain('accountant');
+    });
+
+    it('a tenant staffed only by a bursar + class_teacher still has recipients', async () => {
+      // Emulates the downstream resolution verbatim: user_roles.findMany({
+      // where: { tenant_id, role: { in: filter_ids } } }) — a literal match.
+      const roster = [
+        { user_id: 'u-bursar', role: 'bursar' },
+        { user_id: 'u-form', role: 'class_teacher' },
+      ];
+      dispatch.dispatch.mockImplementation((input: { filter_ids?: string[] }) =>
+        Promise.resolve({
+          id: 'b-2',
+          status: 'queued',
+          recipientCount: roster.filter((r) =>
+            (input.filter_ids ?? []).includes(r.role),
+          ).length,
+        }),
+      );
+      const staff = await service.broadcast(
+        't-1',
+        'u-1',
+        { body: 'Payday moved', recipientType: 'all_staff' },
+        ['principal'],
+      );
+      expect(staff.recipientCount).toBe(2);
+      const teachers = await service.broadcast(
+        't-1',
+        'u-1',
+        { body: 'Staff briefing', recipientType: 'all_teachers' },
+        ['principal'],
+      );
+      expect(teachers.recipientCount).toBe(1);
+    });
   });
 
   describe('parentToSchool', () => {
@@ -233,8 +367,34 @@ describe('CommunicationExtendedMessagesService', () => {
       const createArg = prisma.messages.create.mock.calls[0][0];
       expect(createArg.data.tenant_id).toBe('t-1');
       expect(createArg.data.sender_id).toBe('parent-1');
+      expect(prisma.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 't-1',
+            OR: [{ organization_id: 'school-a' }, { organization_id: null }],
+          }),
+        }),
+      );
+      expect(prisma.profiles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 't-1',
+            organization_id: 'school-a',
+          }),
+        }),
+      );
       expect(notifications.sendNotification).toHaveBeenCalledTimes(1);
       expect(res).toEqual({ success: true, messageId: 'msg-1' });
+      expect(prisma.$transaction).toHaveBeenCalledWith(
+        expect.any(Function),
+        expect.objectContaining({ isolationLevel: 'Serializable' }),
+      );
+      expect(prisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.messages.findFirst.mock.invocationCallOrder[0],
+      );
+      expect(
+        prisma.messages.findFirst.mock.invocationCallOrder[0],
+      ).toBeLessThan(prisma.messages.create.mock.invocationCallOrder[0]);
     });
 
     it('idempotency: a recent duplicate returns the existing message (no create or push)', async () => {
@@ -350,6 +510,38 @@ describe('CommunicationExtendedMessagesService', () => {
       expect(notifications.sendNotification).toHaveBeenCalledTimes(2);
       const createArg = prisma.messages.create.mock.calls[0][0];
       expect(createArg.data.message_recipients.createMany.data).toHaveLength(2);
+    });
+
+    it('INV-TRUTH-004: does not let duplicate role rows consume a pre-dedupe staff cap', async () => {
+      const rows = [
+        ...Array.from({ length: 200 }, () => ({ user_id: 'admin-1' })),
+        { user_id: 'admin-after-old-cap' },
+      ];
+      prisma.user_roles.findMany.mockImplementationOnce(async (args) => {
+        let selected = rows;
+        if (args.distinct?.includes('user_id')) {
+          selected = [
+            ...new Map(rows.map((row) => [row.user_id, row])).values(),
+          ];
+        }
+        return args.take ? selected.slice(0, args.take) : selected;
+      });
+
+      await service.parentToSchool('t-1', 'parent-1', {
+        studentId: 's-1',
+        body: 'Please help',
+      });
+
+      const recipients =
+        prisma.messages.create.mock.calls[0][0].data.message_recipients
+          .createMany.data;
+      expect(recipients).toEqual(
+        expect.arrayContaining([
+          { recipient_id: 'admin-1', tenant_id: 't-1' },
+          { recipient_id: 'admin-after-old-cap', tenant_id: 't-1' },
+        ]),
+      );
+      expect(notifications.sendNotification).toHaveBeenCalledTimes(2);
     });
   });
 

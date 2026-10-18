@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PlanTemplatesService } from './plan-templates.service';
 
 describe('PlanTemplatesService', () => {
@@ -6,6 +6,7 @@ describe('PlanTemplatesService', () => {
   const prisma = {
     plan_templates: {
       findMany: jest.fn(),
+      count: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -14,15 +15,22 @@ describe('PlanTemplatesService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    prisma.plan_templates.count.mockResolvedValue(0);
     service = new PlanTemplatesService(prisma as never);
   });
 
   describe('findAll', () => {
     it('returns templates', async () => {
-      prisma.plan_templates.findMany.mockResolvedValue([{ id: 'p1' }]);
+      prisma.plan_templates.findMany.mockResolvedValue([{ id: 'p1-tag' }]);
+      prisma.plan_templates.count.mockResolvedValue(1);
       const result = await service.findAll();
       expect(prisma.plan_templates.findMany).toHaveBeenCalled();
-      expect(result).toEqual([{ id: 'p1' }]);
+      expect(result).toEqual({
+        items: [{ id: 'p1-tag' }],
+        total: 1,
+        hasMore: false,
+        nextCursor: null,
+      });
     });
 
     it('filters by status when provided', async () => {
@@ -33,14 +41,60 @@ describe('PlanTemplatesService', () => {
       );
     });
 
-    it('returns empty array on error', async () => {
-      prisma.plan_templates.findMany.mockRejectedValue(new Error('db'));
-      expect(await service.findAll()).toEqual([]);
+    it('preserves a successful genuinely empty page', async () => {
+      prisma.plan_templates.findMany.mockResolvedValue([]);
+      prisma.plan_templates.count.mockResolvedValue(0);
+      await expect(service.findAll()).resolves.toEqual({
+        items: [],
+        total: 0,
+        hasMore: false,
+        nextCursor: null,
+      });
     });
 
-    it('returns empty array on non-Error throw', async () => {
-      prisma.plan_templates.findMany.mockRejectedValue('boom');
-      expect(await service.findAll()).toEqual([]);
+    it('propagates a database failure instead of rendering an empty catalog', async () => {
+      const outage = new Error('db-outage-tag');
+      prisma.plan_templates.findMany.mockRejectedValue(outage);
+      await expect(service.findAll()).rejects.toBe(outage);
+    });
+
+    it('returns at most 100 rows with explicit continuation metadata', async () => {
+      const rows = Array.from({ length: 101 }, (_, index) => ({
+        id: `plan-tag-${String(index + 1).padStart(3, '0')}`,
+      }));
+      expect(rows).not.toHaveLength(0);
+      prisma.plan_templates.findMany.mockResolvedValue(rows);
+      prisma.plan_templates.count.mockResolvedValue(205);
+
+      const result = await service.findAll('active', undefined, 100);
+
+      expect(result.items).not.toHaveLength(0);
+      expect(result.items).toHaveLength(100);
+      expect(result).toMatchObject({
+        total: 205,
+        hasMore: true,
+        nextCursor: 'plan-tag-100',
+      });
+      expect(prisma.plan_templates.findMany).toHaveBeenCalledWith({
+        where: { status: 'active' },
+        orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+        take: 101,
+      });
+    });
+
+    it('continues after the supplied cursor and rejects oversized pages', async () => {
+      prisma.plan_templates.findMany.mockResolvedValue([{ id: 'next-tag' }]);
+      await service.findAll(undefined, 'cursor-tag', 25);
+      expect(prisma.plan_templates.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cursor: { id: 'cursor-tag' },
+          skip: 1,
+          take: 26,
+        }),
+      );
+      await expect(
+        service.findAll(undefined, undefined, 101),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 

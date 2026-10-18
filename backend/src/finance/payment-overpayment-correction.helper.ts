@@ -1,36 +1,29 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { creditRequired } from './required-invoice-credit.helper';
+import { creditLockedRequired } from './required-invoice-credit.helper';
+import type { LockedInvoiceRelations } from './finance-exact-relation-guard.helper';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 
 type Tx = Prisma.TransactionClient;
 type MetadataRecord = Record<string, unknown>;
 
 export type OverpaymentCorrectionAllocation = {
   invoiceId: string;
-  invoiceAmount: number; // justified: exact cents from server-owned metadata
+  invoiceAmount: string;
   creditNoteId: string | null;
-  creditNoteAmount: number; // justified: exact cents from server-owned metadata
+  creditNoteAmount: string;
 };
 
 const isRecord = (value: unknown): value is MetadataRecord =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 const hasOwn = (value: MetadataRecord, key: string): boolean =>
   Object.prototype.hasOwnProperty.call(value, key);
-const positiveCents = (value: unknown): number | null => {
-  if (
-    typeof value !== 'number' &&
-    (typeof value !== 'string' || value.trim() === '')
-  ) {
-    return null;
-  }
-  const amount = Number(value);
-  const cents = Math.round(amount * 100);
-  return Number.isFinite(amount) &&
-    amount > 0 &&
-    Number.isSafeInteger(cents) &&
-    amount === cents / 100
-    ? cents
-    : null;
+const positiveCents = (value: unknown): bigint | null => {
+  const cents = minorUnitsFromMoney(value);
+  return cents !== null && cents > 0n ? cents : null;
 };
 const invalid = (): never => {
   throw new BadRequestException(
@@ -41,7 +34,7 @@ const invalid = (): never => {
 /** Strictly read the invoice + originating-surplus destinations of a payment. */
 export function readOverpaymentCorrectionAllocation(
   metadata: unknown,
-  paymentAmount: number, // justified: Decimal converted by the correction caller
+  paymentAmount: unknown,
   scalarInvoiceId: string | null,
 ): OverpaymentCorrectionAllocation | null {
   const root = isRecord(metadata) ? metadata : {};
@@ -80,9 +73,9 @@ export function readOverpaymentCorrectionAllocation(
   }
   return {
     invoiceId,
-    invoiceAmount: invoiceCents / 100,
+    invoiceAmount: fixedMoneyFromMinorUnits(invoiceCents),
     creditNoteId,
-    creditNoteAmount: creditCents / 100,
+    creditNoteAmount: fixedMoneyFromMinorUnits(creditCents),
   };
 }
 
@@ -96,7 +89,17 @@ export async function reverseOverpaymentForCorrection(
   tx: Tx,
   tenantId: string,
   allocation: OverpaymentCorrectionAllocation,
+  lockedInvoice: LockedInvoiceRelations,
 ): Promise<void> {
+  if (
+    lockedInvoice.tx !== tx ||
+    lockedInvoice.tenantId !== tenantId ||
+    lockedInvoice.invoiceId !== allocation.invoiceId
+  ) {
+    throw new BadRequestException(
+      'Overpayment correction invoice lock is not valid for this transaction',
+    );
+  }
   if (allocation.creditNoteId) {
     const voided = await tx.credit_notes.updateMany({
       where: {
@@ -120,10 +123,15 @@ export async function reverseOverpaymentForCorrection(
       );
     }
   }
-  await creditRequired(
+  const invoiceCents = minorUnitsFromMoney(allocation.invoiceAmount);
+  if (invoiceCents === null || invoiceCents <= 0n) {
+    throw new BadRequestException(
+      'Payment overpayment allocation metadata is inconsistent',
+    );
+  }
+  await creditLockedRequired(
     tx,
-    tenantId,
-    allocation.invoiceId,
-    -allocation.invoiceAmount,
+    lockedInvoice,
+    fixedMoneyFromMinorUnits(-invoiceCents),
   );
 }

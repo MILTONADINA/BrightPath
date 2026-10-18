@@ -25,21 +25,19 @@ describe('UsersOrganizationService', () => {
   it('queries the profile by the caller id only', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({
       organization_id: 'org-1',
-      school_id: null,
     });
 
     await service.myOrganizationId('user-1');
 
     expect(mockPrisma.profiles.findUnique).toHaveBeenCalledWith({
       where: { id: 'user-1' },
-      select: { organization_id: true, school_id: true },
+      select: { organization_id: true },
     });
   });
 
   it('prefers organization_id when present', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({
       organization_id: 'org-1',
-      school_id: 'school-2',
     });
 
     await expect(service.myOrganizationId('user-1')).resolves.toEqual({
@@ -47,21 +45,19 @@ describe('UsersOrganizationService', () => {
     });
   });
 
-  it('falls back to school_id when organization_id is null', async () => {
+  it('does not query the dropped school_id compatibility column', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({
       organization_id: null,
-      school_id: 'school-2',
     });
 
     await expect(service.myOrganizationId('user-1')).resolves.toEqual({
-      organizationId: 'school-2',
+      organizationId: null,
     });
   });
 
   it('returns null when neither column is set', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({
       organization_id: null,
-      school_id: null,
     });
 
     await expect(service.myOrganizationId('user-1')).resolves.toEqual({

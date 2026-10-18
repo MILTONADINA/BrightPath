@@ -11,6 +11,9 @@ describe('CreateSchoolDto', () => {
       phone: '+254712345678',
       address: '123 Education Ave',
       type: 'secondary',
+      level: 'secondary',
+      city: 'Nairobi',
+      country: 'KE',
     });
     expect(await validate(dto)).toHaveLength(0);
   });
@@ -68,6 +71,15 @@ describe('CreateSchoolDto', () => {
     });
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'type')).toBeDefined();
+  });
+
+  it('rejects a non-canonical country identifier', async () => {
+    const dto = plainToInstance(CreateSchoolDto, {
+      name: 'BrightPath Academy',
+      country: 'Kenya',
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'country')).toBeDefined();
   });
 
   it('plain instantiation does not throw', () => {

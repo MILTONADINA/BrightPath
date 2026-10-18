@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,22 +9,24 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
+const reads = vi.hoisted(() => ({
+  organizationsError: null as Error | null, tenantsError: null as Error | null, templatesError: null as Error | null,
+  refetchOrganizations: vi.fn(), refetchTenants: vi.fn(), refetchTemplates: vi.fn(),
+}));
 vi.mock('@/hooks/useNetworkAnalytics', () => ({
-  useOrganizations: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useOrganizationTenants: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useOrganizations: () => ({ data: [{ organization_id: 'org-1' }], isLoading: false, error: reads.organizationsError, refetch: reads.refetchOrganizations }),
+  useOrganizationTenants: () => ({ data: [], isLoading: false, error: reads.tenantsError, refetch: reads.refetchTenants })
 }));
-
-vi.mock('@/hooks/useOwnerPolicies', () => ({
-  useOwnerPolicies: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
+vi.mock('@/hooks/useOwnerPolicies', () => ({ useOwnerPolicies: () => ({ templates: [], isLoading: false, error: reads.templatesError, refetch: reads.refetchTemplates, createTemplate: vi.fn(), isCreating: false, distributeTemplate: vi.fn(), isDistributing: false }) }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ retry }: any) => <button onClick={retry}>Retry policies</button> }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -62,8 +64,21 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('OwnerPolicies', () => {
+  beforeEach(() => { vi.clearAllMocks(); reads.organizationsError = null; reads.tenantsError = null; reads.templatesError = null; });
+
   it('renders without crashing', () => {
     const { container } = wrap(<OwnerPolicies />);
     expect(container).toBeTruthy();
+  });
+
+  it.each(['organizationsError', 'tenantsError', 'templatesError'] as const)('blocks false policy forms and retries all dependencies when %s occurs', (failedRead) => {
+    reads[failedRead] = new Error('policy dependency unavailable');
+    wrap(<OwnerPolicies />);
+    expect(screen.queryByText('No policy templates yet')).toBeNull();
+    expect(screen.queryByText('Create Template')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry policies' }));
+    expect(reads.refetchOrganizations).toHaveBeenCalledOnce();
+    expect(reads.refetchTenants).toHaveBeenCalledOnce();
+    expect(reads.refetchTemplates).toHaveBeenCalledOnce();
   });
 });

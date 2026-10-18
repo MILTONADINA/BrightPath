@@ -3,12 +3,13 @@ import Box from "@mui/material/Box";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { normalizeExactMoney } from "@/lib/exact-money";
 interface MoneyFieldProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
   label: string;
   error?: string;
   hint?: string;
   required?: boolean;
-  onValueChange?: (value: { amount: number; currency: string }) => void;
+  onValueChange?: (value: { amount: string; currency: string }) => void;
   defaultCurrency?: string;
 }
 
@@ -31,24 +32,24 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(
     const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const value = e.target.value;
       // Allow numbers and decimal point
-      if (value === "" || /^\d*\.?\d*$/.test(value)) {
+      if (value === "" || /^\d*(?:\.\d{0,2})?$/.test(value)) {
         setAmount(value);
-        const numericValue = parseFloat(value) || 0;
-        onValueChange?.({ amount: numericValue, currency });
+        onValueChange?.({ amount: value, currency });
       }
     };
 
     const handleCurrencyChange = (newCurrency: string) => {
       setCurrency(newCurrency);
-      const numericValue = parseFloat(amount) || 0;
-      onValueChange?.({ amount: numericValue, currency: newCurrency });
+      onValueChange?.({ amount, currency: newCurrency });
     };
 
     const handleBlur = () => {
       // Format to 2 decimal places on blur
-      if (amount && !isNaN(parseFloat(amount))) {
-        const formatted = parseFloat(amount).toFixed(2);
+      if (amount) {
+        const formatted = normalizeExactMoney(amount);
+        if (formatted === null) return;
         setAmount(formatted);
+        onValueChange?.({ amount: formatted, currency });
       }
     };
 

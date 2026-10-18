@@ -13,7 +13,10 @@ export function useFinanceExportInvoices(dateRange?: { start?: string; end?: str
         queryKey: ['finance-export-invoices', profile?.school_id, dateRange?.start, dateRange?.end],
         queryFn: async () => {
             if (!profile?.school_id) return [];
-            return financialApi.fetchInvoicesForExport(profile.school_id, dateRange) || [];
+            return financialApi.fetchInvoicesForExport({
+                fromDate: dateRange?.start,
+                toDate: dateRange?.end,
+            }) || [];
         },
         enabled: !!profile?.school_id,
     });
@@ -26,7 +29,10 @@ export function useFinanceExportPayments(dateRange?: { start?: string; end?: str
         queryKey: ['finance-export-payments', profile?.school_id, dateRange?.start, dateRange?.end],
         queryFn: async () => {
             if (!profile?.school_id) return [];
-            return financialApi.fetchPaymentsForExport(profile.school_id, dateRange) || [];
+            return financialApi.fetchPaymentsForExport({
+                fromDate: dateRange?.start,
+                toDate: dateRange?.end,
+            }) || [];
         },
         enabled: !!profile?.school_id,
     });

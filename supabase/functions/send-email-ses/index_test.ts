@@ -7,10 +7,8 @@
 // burning the platform's SES reputation/quota. The R9-24 sweep hardened the
 // sibling send-email/send-sms but missed this SES variant.
 //
-// The fix routes every caller through the shared `authorizeSendCaller` gate,
-// rate-limits user callers, and only honors a caller-supplied `from` for the
-// trusted SERVICE-ROLE caller — user callers are pinned to the server-configured
-// FROM_EMAIL.
+// The raw SES relay is service-role-only; ordinary user JWTs cannot supply any
+// recipient, content, or sender at all.
 //
 // Behavioral coverage of the gate lives in
 // supabase/functions/_shared/send-auth_test.ts. These static assertions lock in
@@ -23,11 +21,11 @@ import { assert } from "https://deno.land/std@0.220.0/assert/mod.ts";
 const SRC_URL = new URL("./index.ts", import.meta.url);
 const src = await Deno.readTextFile(SRC_URL);
 
-Deno.test("R16-08: send-email-ses imports + calls the authorizeSendCaller gate", () => {
+Deno.test("R16-08: send-email-ses wires the service-only gate", () => {
   assert(
     src.includes('from "../_shared/send-auth.ts"') &&
-      src.includes("authorizeSendCaller(req)"),
-    "send-email-ses must verify the caller via authorizeSendCaller",
+      src.includes("authorizeServiceSendCaller(req)"),
+    "send-email-ses must require the internal service caller",
   );
 });
 
@@ -47,23 +45,23 @@ Deno.test("R16-08: send-email-ses no longer treats header presence as the only a
   );
 });
 
-Deno.test("R16-08: send-email-ses only honors a caller `from` for the service caller (no sender spoofing)", () => {
+Deno.test("R16-08: provider body is evaluated only after service authorization", () => {
+  const gate = src.indexOf("authorizeServiceSendCaller(req)");
+  const body = src.indexOf("const body: EmailRequest");
   assert(
-    src.includes('(auth.kind === "service" && body.from)'),
-    "a user caller must NOT be able to choose the From address",
+    gate >= 0 && body > gate,
+    "provider input must be behind the service-only gate",
   );
-  // The Source must be derived from the pinned fromEmail, never straight from
-  // the request body.
   assert(
     src.includes("Source: fromEmail") && !src.includes("Source: body.from"),
-    "the Source must be the pinned fromEmail, not the caller-controlled body.from",
+    "the Source must still flow through the normalized sender",
   );
 });
 
-Deno.test("R16-08: send-email-ses rate-limits user callers", () => {
+Deno.test("R16-08: no ordinary-user or per-isolate authorization fallback remains", () => {
   assert(
-    src.includes("checkRateLimit(`email-ses:${auth.userId}`)"),
-    "user-initiated sends must be rate-limited",
+    !src.includes("authorizeSendCaller(req)") &&
+      !src.includes("checkRateLimit("),
+    "tenant JWTs must not be rescued by an in-memory limiter",
   );
-  assert(src.includes("status: 429"), "rate-limited callers get a 429");
 });

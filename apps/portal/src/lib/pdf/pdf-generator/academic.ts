@@ -2,16 +2,29 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { backendApi } from '@/lib/api/backendApi';
 import { addHeader, addFooter } from './layout';
+import { ALL_REPORT_CARD_SECTIONS, type ReportCardSections } from './report-card-sections';
+
+interface AttendanceStats {
+  present?: number;
+  absent?: number;
+  late?: number;
+  total?: number;
+  attendanceRate?: number;
+}
 
 /**
  * Generate report card PDF
  */
-export async function generateReportCard(studentId: string, termId: string): Promise<Blob> {
+export async function generateReportCard(
+  studentId: string,
+  termId: string,
+  sections: ReportCardSections = ALL_REPORT_CARD_SECTIONS
+): Promise<Blob> {
   // Fetch data from backend
   const { data: reportData } = await backendApi.get<{
     student: { full_name: string; admission_number: string; current_class: string };
     organization: { name: string };
-    term: { name: string; academic_year_name: string };
+    term: { name: string; academic_year_name: string; start_date?: string; end_date?: string };
     grades: Array<{
       subject_name: string;
       assessment_name: string;
@@ -23,6 +36,17 @@ export async function generateReportCard(studentId: string, termId: string): Pro
   }>(`/reports/report-card-data/${studentId}/${termId}`);
 
   if (!reportData) throw new Error('Failed to fetch report card data');
+
+  let attendance: AttendanceStats | undefined;
+  if (sections.attendance) {
+    const attendanceUrl = `/attendance/stats/student/${studentId}`;
+    const attendanceResponse = reportData.term.start_date && reportData.term.end_date
+      ? await backendApi.get<AttendanceStats>(attendanceUrl, {
+          params: { startDate: reportData.term.start_date, endDate: reportData.term.end_date },
+        })
+      : await backendApi.get<AttendanceStats>(attendanceUrl);
+    attendance = attendanceResponse.data;
+  }
 
   const doc = new jsPDF();
 
@@ -36,47 +60,61 @@ export async function generateReportCard(studentId: string, termId: string): Pro
   doc.text(`Class: ${reportData.student.current_class || 'N/A'}`, 120, 60);
   doc.text(`Term: ${reportData.term.name} - ${reportData.term.academic_year_name}`, 120, 70);
 
-  // Grades table
-  const gradesData = reportData.grades.map(g => [
-    g.subject_name,
-    g.assessment_name,
-    g.score?.toString() || '',
-    g.letter_grade || '',
-    g.points?.toString() || '',
-    g.remarks || ''
-  ]);
+  let cursorY = 85;
 
-  autoTable(doc, {
-    startY: 85,
-    head: [['Subject', 'Assessment', 'Score', 'Grade', 'Points', 'Remarks']],
-    body: gradesData,
-    theme: 'striped',
-    headStyles: { fillColor: [41, 128, 185] },
-  });
+  if (sections.grades) {
+    autoTable(doc, {
+      startY: cursorY,
+      head: [['Subject', 'Assessment', 'Score', 'Grade', 'Points']],
+      body: reportData.grades.map(g => [
+        g.subject_name,
+        g.assessment_name,
+        g.score?.toString() || '',
+        g.letter_grade || '',
+        g.points?.toString() || '',
+      ]),
+      theme: 'striped',
+      headStyles: { fillColor: [41, 128, 185] },
+    });
 
-  // Calculate statistics
-  const totalScore = reportData.grades.reduce((sum, g) => sum + (g.score || 0), 0);
-  const avgScore = reportData.grades.length > 0 ? totalScore / reportData.grades.length : 0;
-  const totalPoints = reportData.grades.reduce((sum, g) => sum + (g.points || 0), 0);
+    const totalScore = reportData.grades.reduce((sum, g) => sum + (g.score || 0), 0);
+    const average = reportData.grades.length > 0 ? totalScore / reportData.grades.length : 0;
+    const totalPoints = reportData.grades.reduce((sum, g) => sum + (g.points || 0), 0);
+    cursorY = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || cursorY;
+    doc.setFontSize(11);
+    doc.text(`Total Subjects: ${reportData.grades.length}`, 20, cursorY + 15);
+    doc.text(`Average Score: ${average.toFixed(2)}%`, 20, cursorY + 25);
+    doc.text(`Total Points: ${totalPoints}`, 20, cursorY + 35);
+    cursorY += 45;
+  }
 
-  const finalY = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY || 85;
+  if (sections.attendance) {
+    const present = Number(attendance?.present) || 0;
+    const absent = Number(attendance?.absent) || 0;
+    const late = Number(attendance?.late) || 0;
+    const total = Number(attendance?.total) || present + absent + late;
+    const rate = attendance?.attendanceRate ?? (total > 0 ? (present / total) * 100 : 0);
+    doc.setFontSize(11);
+    doc.text('Attendance Records', 20, cursorY);
+    doc.setFontSize(10);
+    doc.text(`Present: ${present} | Absent: ${absent} | Late: ${late} | Attendance Rate: ${Number(rate).toFixed(1)}%`, 20, cursorY + 10);
+    cursorY += 25;
+  }
 
-  // Summary
-  doc.setFontSize(11);
-  doc.text(`Total Subjects: ${reportData.grades.length}`, 20, finalY + 15);
-  doc.text(`Average Score: ${avgScore.toFixed(2)}%`, 20, finalY + 25);
-  doc.text(`Total Points: ${totalPoints}`, 20, finalY + 35);
-
-  // Teacher's remarks
-  doc.text('Class Teacher\'s Remarks:', 20, finalY + 50);
-  doc.setFontSize(10);
-  doc.text('_'.repeat(80), 20, finalY + 60);
-
-  // Principal's remarks
-  doc.setFontSize(11);
-  doc.text('Principal\'s Remarks:', 20, finalY + 75);
-  doc.setFontSize(10);
-  doc.text('_'.repeat(80), 20, finalY + 85);
+  if (sections.comments) {
+    doc.setFontSize(11);
+    doc.text('Teacher Comments', 20, cursorY);
+    doc.setFontSize(10);
+    const comments = reportData.grades
+      .filter(grade => Boolean(grade.remarks))
+      .map(grade => `${grade.subject_name}: ${grade.remarks}`);
+    if (comments.length === 0) comments.push('No teacher comments recorded.');
+    comments.forEach((comment, index) => doc.text(comment, 20, cursorY + 10 + (index * 8)));
+    cursorY += 18 + (comments.length * 8);
+    doc.setFontSize(11);
+    doc.text('Class Teacher\'s Remarks:', 20, cursorY);
+    doc.text('Principal\'s Remarks:', 20, cursorY + 15);
+  }
 
   // Footer
   addFooter(doc);

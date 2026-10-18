@@ -36,6 +36,76 @@ export function hasGatewaySecrets(config: Record<string, unknown>): boolean {
   );
 }
 
+const REQUIRED_GATEWAY_FIELDS: Record<string, readonly string[]> = {
+  mpesa: ['consumer_key', 'consumer_secret', 'business_shortcode', 'passkey'],
+  stripe: ['publishable_key', 'secret_key', 'webhook_secret'],
+  mtn: ['api_key', 'collection_url', 'currency'],
+  airtel: ['api_key', 'collection_url', 'currency'],
+};
+
+/** Provider-specific charge readiness; one secret is never a complete setup. */
+export function isGatewayReady(
+  gateway: string,
+  config: Record<string, unknown>,
+): boolean {
+  const required = REQUIRED_GATEWAY_FIELDS[gateway];
+  if (!required) return hasGatewaySecrets(config);
+  return required.every(
+    (field) =>
+      typeof config[field] === 'string' && config[field].trim().length > 0,
+  );
+}
+
+/** Runtime prerequisites that must exist before provider state is created. */
+export function isGatewayDispatchReady(
+  gateway: string,
+  config: Record<string, unknown>,
+): boolean {
+  if (!isGatewayReady(gateway, config)) return false;
+  if (gateway === 'stripe') {
+    return stripeKeysMatchMode(config, config.is_test_mode !== false);
+  }
+  if (gateway !== 'mpesa') return true;
+  if (typeof config.callback_url !== 'string') return false;
+  try {
+    return new URL(config.callback_url).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+const STRIPE_PUBLISHABLE_KEY = /^pk_(test|live)_\S+$/;
+const STRIPE_SECRET_KEY = /^sk_(test|live)_\S+$/;
+const STRIPE_WEBHOOK_SECRET = /^whsec_\S+$/;
+
+function stripeKeyMode(value: unknown, pattern: RegExp): boolean | null {
+  if (typeof value !== 'string' || /\s/.test(value)) return null;
+  const match = pattern.exec(value);
+  if (!match) return null;
+  return match[1] === 'test';
+}
+
+/** Stripe key roles and modes must be exact before any provider dispatch. */
+export function stripeKeysMatchMode(
+  config: Record<string, unknown>,
+  testMode: boolean,
+): boolean {
+  const publishableMode = stripeKeyMode(
+    config.publishable_key,
+    STRIPE_PUBLISHABLE_KEY,
+  );
+  const secretMode = stripeKeyMode(config.secret_key, STRIPE_SECRET_KEY);
+  return (
+    publishableMode !== null &&
+    secretMode !== null &&
+    publishableMode === secretMode &&
+    publishableMode === testMode &&
+    typeof config.webhook_secret === 'string' &&
+    !/\s/.test(config.webhook_secret) &&
+    STRIPE_WEBHOOK_SECRET.test(config.webhook_secret)
+  );
+}
+
 /**
  * Overlay only the provided (non-empty) fields onto the existing secret blob, so
  * a save that omits/blanks a secret PRESERVES the previously stored value rather
@@ -62,31 +132,33 @@ export function safeGatewayView(
   config: Record<string, unknown>,
   row: { is_active: boolean | null; test_mode: boolean | null },
 ): Record<string, unknown> {
+  const stripeTestMode = row.test_mode ?? true;
+  const configured =
+    gateway === 'stripe'
+      ? isGatewayReady(gateway, config) &&
+        stripeKeysMatchMode(config, stripeTestMode)
+      : isGatewayReady(gateway, config);
   const safe: Record<string, unknown> = {
-    is_enabled: row.is_active ?? false,
-    is_configured: hasGatewaySecrets(config),
+    is_enabled:
+      (row.is_active ?? false) && (gateway !== 'stripe' || configured),
+    is_configured: configured,
   };
   if (gateway === 'mpesa') {
     safe.is_sandbox = row.test_mode ?? true;
     if (config.business_shortcode)
       safe.business_shortcode = config.business_shortcode;
-  } else if (gateway === 'stripe' && config.publishable_key) {
-    safe.publishable_key = config.publishable_key;
+  } else if (gateway === 'stripe') {
+    safe.is_test_mode = stripeTestMode;
+    if (
+      typeof config.publishable_key === 'string' &&
+      stripeKeyMode(config.publishable_key, STRIPE_PUBLISHABLE_KEY) !== null
+    ) {
+      safe.publishable_key = config.publishable_key;
+    }
   }
   return safe;
 }
 
-export function gatewayErrorMessage(error: unknown): string {
-  const value = error as {
-    response?: {
-      data?: { error?: { message?: string }; errorMessage?: string };
-    };
-    message?: string;
-  };
-  return (
-    value?.response?.data?.error?.message ||
-    value?.response?.data?.errorMessage ||
-    value?.message ||
-    'Connection failed'
-  );
+export function gatewayErrorMessage(_error: unknown): string {
+  return 'Connection failed';
 }

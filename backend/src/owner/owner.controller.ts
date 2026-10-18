@@ -1,7 +1,6 @@
 import {
   Controller,
   Get,
-  Post,
   Patch,
   Param,
   Query,
@@ -18,8 +17,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { toValidDate } from '../common/date-query.helper';
-import { CreateSchoolDto } from './dto/create-school.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
+import {
+  OwnerNetworkMetricsResponse,
+  OwnerNetworkStatsResponse,
+} from './owner-money.swagger';
 
 @ApiTags('Owner')
 @ApiBearerAuth('supabase-jwt')
@@ -30,8 +32,6 @@ export class OwnerController {
     private readonly ownerService: OwnerService,
     private readonly organizationService: OwnerOrganizationService,
   ) {}
-
-  // ========== ORGANIZATION ==========
 
   @Get('organizations')
   @ApiOperation({ summary: 'List organizations' })
@@ -64,44 +64,8 @@ export class OwnerController {
     return this.organizationService.updateOrganization(id, tenantId, dto);
   }
 
-  @Get('organizations/:id/schools')
-  @ApiOperation({ summary: 'List schools under an organization' })
-  @Roles(UserRole.OWNER)
-  findOrganizationSchools(
-    @Param('id', ParseUUIDPipe) organizationId: string,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.ownerService.findOrganizationSchools(organizationId, tenantId);
-  }
-
-  @Post('organizations/:id/schools')
-  @ApiOperation({ summary: 'Create a school under an organization' })
-  @Roles(UserRole.OWNER)
-  createSchool(
-    @Param('id', ParseUUIDPipe) organizationId: string,
-    @Body() dto: CreateSchoolDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.ownerService.createSchool(organizationId, tenantId, dto);
-  }
-
-  @Get('organizations/:id/available-principals')
-  @ApiOperation({ summary: 'Get available principals for an organization' })
-  @Roles(UserRole.OWNER)
-  getAvailablePrincipals(
-    @Param('id', ParseUUIDPipe) organizationId: string,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.ownerService.getAvailablePrincipals(organizationId, tenantId);
-  }
-
-  // ========== NETWORK STATS ==========
-
   @Get('network/stats')
-  @ApiOperation({ summary: 'Get network statistics' })
+  @OwnerNetworkStatsResponse()
   @Roles(UserRole.OWNER)
   getNetworkStats(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -117,7 +81,7 @@ export class OwnerController {
   }
 
   @Get('network/metrics')
-  @ApiOperation({ summary: 'Get aggregated network metrics' })
+  @OwnerNetworkMetricsResponse()
   @Roles(UserRole.OWNER)
   getAggregatedMetrics(
     @Query('start') start?: string,
@@ -133,14 +97,13 @@ export class OwnerController {
     return this.ownerService.getAggregatedMetrics(tenantId, dateRange);
   }
 
-  // ========== OWNER CONTEXT ==========
-
   @Get('context')
   @ApiOperation({ summary: 'Get owner context for the current user' })
   @Roles(UserRole.OWNER)
   getOwnerContext(@Req() req: Request) {
-    const user = req.user as { sub?: string; userId?: string } | undefined;
+    const user = req.user as
+      { sub?: string; userId?: string; tenant_id?: string } | undefined;
     const userId = user?.sub ?? user?.userId ?? '';
-    return this.ownerService.getOwnerContext(userId);
+    return this.ownerService.getOwnerContext(userId, user?.tenant_id ?? '');
   }
 }

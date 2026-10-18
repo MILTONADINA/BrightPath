@@ -72,6 +72,8 @@ export function useOwnerPolicies(options: UseOwnerPoliciesOptions = {}) {
     isLoading: templatesQuery.isLoading,
     isError: templatesQuery.isError,
     error: templatesQuery.error,
+    // INV-TRUTH-001: a failed template read remains retryable to every owner UI.
+    refetch: templatesQuery.refetch,
 
     // Mutations
     createTemplate: createMutation.mutate,

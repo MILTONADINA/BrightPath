@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -65,7 +65,6 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { ImpersonateUserDialog } from '@/components/platform/ImpersonateUserDialog';
-import { startImpersonation } from '@/lib/auth/impersonation';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -95,9 +94,9 @@ describe('ImpersonateUserDialog', () => {
     expect(screen.getByText('Impersonate User')).toBeTruthy();
   });
 
-  it('shows description about audit logging', () => {
+  it('describes the supported-workflow boundary', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.getByText(/support.*audit purposes/i)).toBeTruthy();
+    expect(screen.getByText(/before choosing a supported access workflow/i)).toBeTruthy();
   });
 
   it('shows warning alert', () => {
@@ -105,9 +104,9 @@ describe('ImpersonateUserDialog', () => {
     expect(screen.getByTestId('alert')).toBeTruthy();
   });
 
-  it('shows Important warning in alert', () => {
+  it('states that impersonation is unavailable', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.getByText('Important:')).toBeTruthy();
+    expect(screen.getByText('Impersonation unavailable:')).toBeTruthy();
   });
 
   it('shows target user name in input', () => {
@@ -130,14 +129,14 @@ describe('ImpersonateUserDialog', () => {
     expect(screen.getByDisplayValue('user-123')).toBeTruthy();
   });
 
-  it('renders reason textarea', () => {
+  it('does not collect a reason for a workflow that cannot run', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.getByTestId('textarea-reason')).toBeTruthy();
+    expect(screen.queryByTestId('textarea-reason')).toBeNull();
   });
 
-  it('shows reason placeholder', () => {
+  it('does not advertise a support-ticket submission placeholder', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.getByPlaceholderText(/Support ticket/)).toBeTruthy();
+    expect(screen.queryByPlaceholderText(/Support ticket/)).toBeNull();
   });
 
   it('shows Cancel button', () => {
@@ -145,26 +144,19 @@ describe('ImpersonateUserDialog', () => {
     expect(screen.getByText('Cancel')).toBeTruthy();
   });
 
-  it('shows Start Impersonation button', () => {
+  it('labels the disabled action unavailable', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.getByText('Start Impersonation')).toBeTruthy();
+    expect(screen.getByText('Start Impersonation (Unavailable)')).toBeTruthy();
   });
 
-  it('disables Start Impersonation when reason is empty', () => {
+  it('always disables Start Impersonation', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    const buttons = screen.getAllByRole('button');
-    const startBtn = buttons.find(b => b.textContent === 'Start Impersonation');
-    expect(startBtn?.getAttribute('disabled')).toBeDefined();
+    expect(screen.getByText('Start Impersonation (Unavailable)')).toHaveProperty('disabled', true);
   });
 
-  it('enables Start Impersonation when reason is provided', () => {
+  it('explains that a target-scoped dual-identity credential is absent', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    fireEvent.change(screen.getByTestId('textarea-reason'), {
-      target: { value: 'Support ticket #1234' },
-    });
-    const buttons = screen.getAllByRole('button');
-    const startBtn = buttons.find(b => b.textContent === 'Start Impersonation');
-    expect(startBtn?.getAttribute('disabled')).toBeNull();
+    expect(screen.getByText(/does not yet issue a target-scoped credential/)).toBeTruthy();
   });
 
   it('calls onClose when Cancel is clicked', () => {
@@ -174,35 +166,15 @@ describe('ImpersonateUserDialog', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('shows audit note about session expiry', () => {
+  it('does not fabricate a 30-minute session guarantee', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.getByText(/30 minutes/)).toBeTruthy();
+    expect(screen.queryByText(/30 minutes/)).toBeNull();
   });
 
-  it('invokes the onImpersonate callback on successful impersonation', async () => {
-    const reloadSpy = vi.fn();
-    const originalLocation = window.location;
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: { ...originalLocation, reload: reloadSpy },
-    });
-
-    (startImpersonation as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
+  it('never invokes impersonation or reloads identity state', () => {
     const onImpersonate = vi.fn();
     wrap(<ImpersonateUserDialog {...defaultProps} onImpersonate={onImpersonate} />);
-
-    fireEvent.change(screen.getByTestId('textarea-reason'), {
-      target: { value: 'Support ticket #1234' },
-    });
-    const startBtn = screen.getAllByRole('button').find(b => b.textContent === 'Start Impersonation');
-    startBtn?.click();
-
-    await waitFor(() => expect(onImpersonate).toHaveBeenCalledTimes(1));
-    expect(reloadSpy).toHaveBeenCalled();
-
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: originalLocation,
-    });
+    screen.getByText('Start Impersonation (Unavailable)').click();
+    expect(onImpersonate).not.toHaveBeenCalled();
   });
 });

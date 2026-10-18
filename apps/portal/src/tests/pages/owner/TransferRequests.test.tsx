@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'owner' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'owner' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -51,6 +51,7 @@ vi.mock('@/components/ui/select', () => ({
 vi.mock('@/components/ui/label', () => ({
   Label: ({ children, ...props }: any) => <label {...props}>{children}</label>,
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ error }: any) => <div data-testid="errorstate">{error.message}</div> }));
 
 import TransferRequests from '@/pages/owner/TransferRequests';
 
@@ -91,5 +92,17 @@ describe('TransferRequests (owner)', () => {
     expect(await screen.findByText(/Old Principal/)).toBeTruthy();
     expect(screen.getByText(/New Principal/)).toBeTruthy();
     expect(screen.getByText(/Reassignment/)).toBeTruthy();
+  });
+
+  it.each([
+    ['requests', fetchOwnerTransferRequests],
+    ['organization', fetchOwnerOrganization],
+    ['schools', fetchOrganizationSchools],
+  ])('surfaces a %s outage instead of an empty creation/list workflow', async (_name, failingRead) => {
+    fetchOwnerTransferRequests.mockResolvedValue([]);
+    failingRead.mockRejectedValueOnce(new Error('owner read offline'));
+    wrap(<TransferRequests />);
+    expect(await screen.findByTestId('errorstate')).toHaveTextContent('owner read offline');
+    expect(screen.queryByText('Choose a school')).not.toBeInTheDocument();
   });
 });

@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -18,6 +18,7 @@ vi.mock('@/lib/api/analytics', () => ({
 }));
 
 import FinancialChart from '@/components/analytics/FinancialChart';
+import { toFinancialChartPoints } from '@/components/analytics/financial-chart-points';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -28,5 +29,41 @@ describe('FinancialChart', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<FinancialChart />);
     expect(container).toBeTruthy();
+  });
+
+  it('shows an explicit retryable error when the read fails', async () => {
+    const { fetchFinancialChartData } = await import('@/lib/api/analytics');
+    vi.mocked(fetchFinancialChartData).mockRejectedValueOnce(new Error('financial read failed'));
+    const { findByText, queryByText } = wrap(<FinancialChart />);
+    expect(await findByText('Financial data unavailable')).toBeTruthy();
+    expect(queryByText('No financial data available')).toBeNull();
+  });
+
+  it('projects exact wire money only at the final chart boundary', () => {
+    expect(toFinancialChartPoints([{
+      month: '2026-01',
+      invoiced: '1234.56',
+      collected: '1000.01',
+      outstanding: '234.55',
+    }])).toEqual([{
+      month: '2026-01',
+      chartInvoiced: 1234.56,
+      chartCollected: 1000.01,
+      chartOutstanding: 234.55,
+    }]);
+  });
+
+  it('does not round money above the safe chart projection boundary', () => {
+    expect(toFinancialChartPoints([{
+      month: '2026-01',
+      invoiced: '9007199254740993.01',
+      collected: '9007199254740992.99',
+      outstanding: '0.02',
+    }])).toEqual([{
+      month: '2026-01',
+      chartInvoiced: null,
+      chartCollected: null,
+      chartOutstanding: 0.02,
+    }]);
   });
 });

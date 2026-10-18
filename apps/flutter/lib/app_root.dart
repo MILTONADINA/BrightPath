@@ -6,9 +6,12 @@ import 'l10n/app_localizations.dart';
 import 'core/auth/auth_service.dart';
 import 'core/debug/sync_debug_overlay.dart';
 import 'core/notifications/push_notification_service.dart';
+import 'core/notifications/push_event_feed_wake.dart';
 import 'core/offline/sync_status_banner.dart';
 import 'core/performance/performance_monitor.dart';
 import 'core/router/app_router.dart';
+import 'core/realtime/event_feed_lifecycle.dart';
+import 'core/realtime/event_feed_provider.dart';
 import 'core/theme/brightpath_theme.dart';
 import 'core/update/update_dialog.dart';
 
@@ -27,6 +30,9 @@ class BrightPathApp extends ConsumerWidget {
       (route) => router.go(route),
       isAuthenticated: () =>
           ref.read(authProvider).status == AuthStatus.authenticated,
+    );
+    configurePushEventFeedWake(
+      () => ref.read(durableEventFeedProvider)?.wake(),
     );
 
     // Wrap the app with the performance HUD in debug/profile mode.
@@ -67,9 +73,11 @@ class BrightPathApp extends ConsumerWidget {
         final direction = textDirectionForLocale(
           Localizations.maybeLocaleOf(context),
         );
-        return Directionality(
-          textDirection: direction,
-          child: content,
+        return EventFeedLifecycle(
+          child: Directionality(
+            textDirection: direction,
+            child: content,
+          ),
         );
       },
     );

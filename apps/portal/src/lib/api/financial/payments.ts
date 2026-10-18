@@ -1,123 +1,133 @@
-/**
- * Financial API — Payments, Gateways & Mobile Money
- */
+/** Financial API — Payments, Gateways & Mobile Money */
 
-import { backendApi } from '../backend-api-client';
+import { backendApi } from "../backend-api-client";
+import axios from "axios";
+import { toExactMoneyString } from "@/lib/exact-money";
 import type {
-  Payment, RecordPaymentInput, MpesaPaymentInput, MpesaPaymentResult,
-  StripePaymentIntentResult, MobileMoneyPaymentResult,
-  DuplicatePaymentResult, PaymentPlanWithDetails, PaymentHistoryItem,
+  Payment,
+  RecordPaymentInput,
+  DuplicatePaymentResult,
   PaymentPlan,
-} from './types';
+} from "./types";
+import { fetchAllPaymentRows, type PaymentListParams } from "./payment-pages";
+import { fetchAllPaymentExportRows } from "./payment-export-pages";
+import {
+  assertPaymentPlansDetailedPage,
+  type PaymentPlansDetailedPage,
+} from "./payment-plan-page-validation";
+import { decodePaymentPlanSummaries } from "./payment-plan-summary-validation";
+export type { PaymentPlansDetailedPage } from "./payment-plan-page-validation";
+export { fetchPaymentsPage } from "./payment-pages";
+export {
+  fetchPaymentHistoryForTimeline,
+  fetchPaymentsByInvoiceIds,
+} from "./payment-history-helper";
+export type { PaymentHistoryPage } from "./payment-history-helper";
 
 /**
  * Record a payment
  */
-export async function recordPayment(input: RecordPaymentInput, _userId: string) {
-    const { data } = await backendApi.post<Payment>('/finance/payments', input);
-    return data;
+export async function recordPayment(
+  input: RecordPaymentInput,
+  _userId: string,
+) {
+  const { data } = await backendApi.post<Payment>("/finance/payments", input);
+  return data;
 }
 
 /**
  * Fetch payments for a student
  */
 export async function fetchStudentPayments(studentId: string) {
-    const { data } = await backendApi.get<Payment[]>('/finance/payments', {
-        params: { student_id: studentId }
-    });
-    return data;
+  return fetchAllPaymentRows({ student_id: studentId });
 }
 
 // Fetch single payment by ID
 export async function getPaymentById(id: string): Promise<Payment | null> {
   try {
-    const { data } = await backendApi.get<Payment>(`/finance/payments/${id}`);
+    const { data } = await backendApi.get<Payment>(
+      `/finance/payer/payments/${id}`,
+    );
     return data;
-  } catch {
-    return null;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 404)
+      return null;
+    throw error;
   }
 }
 
-export async function fetchPayments(params?: {
-  status?: string;
-  // Backend reads @Query('method') / @Query('student_id'); send those names.
-  method?: string;
-  student_id?: string;
-  // Legacy/optional filters accepted for caller compatibility. The backend
-  // payments-list DTO only honors status / method / student_id, so map the
-  // common camelCase studentId alias and drop the rest before sending to avoid
-  // a forbidNonWhitelisted 400.
-  studentId?: string;
-  startDate?: string;
-  endDate?: string;
-}) {
-  const query: Record<string, string> = {};
-  if (params?.status) query.status = params.status;
-  if (params?.method) query.method = params.method;
-  const studentId = params?.student_id ?? params?.studentId;
-  if (studentId) query.student_id = studentId;
-  const { data } = await backendApi.get('/finance/payments', { params: query });
-  return data;
+export function fetchPayments(params?: PaymentListParams) {
+  return fetchAllPaymentRows(params);
 }
 
 export async function recordPaymentFromHook(input: RecordPaymentInput) {
-  const { data } = await backendApi.post('/finance/payments', input);
+  const { data } = await backendApi.post("/finance/payments", input);
   return data;
 }
 
-export async function fetchPaymentsForExport(params?: { fromDate?: string; toDate?: string }) {
-  // There is no dedicated /finance/payments/export route on the backend
-  // (that path collides with payments/:id → 400). The payments sheet is a
-  // supplementary part of the report, so source it from the payments list
-  // endpoint and degrade to an empty list rather than failing the export.
-  try {
-    const query: Record<string, string> = {};
-    if (params?.fromDate) query.start_date = params.fromDate;
-    if (params?.toDate) query.end_date = params.toDate;
-    const { data } = await backendApi.get('/finance/payments', { params: query });
-    return Array.isArray(data) ? data : ((data as { data?: unknown[] })?.data ?? []);
-  } catch {
-    return [];
-  }
+export async function fetchPaymentsForExport(params?: {
+  fromDate?: string;
+  toDate?: string;
+  status?: string;
+  method?: string;
+}) {
+  return fetchAllPaymentExportRows(params);
 }
+
+export type { PaymentExportRow } from "./payment-export-pages";
 
 export async function fetchPaymentById(id: string) {
   const { data } = await backendApi.get(`/finance/payments/${id}`);
   return data;
 }
 
-export async function updatePayment(id: string, input: Partial<Payment>) {
-  const { data } = await backendApi.patch<Payment>(`/finance/payments/${id}`, input);
+/** PATCH body for UpdatePaymentDto — `amount` is @IsExactMoney, so a STRING. */
+export type UpdatePaymentInput = Partial<Omit<Payment, "amount">> & {
+  amount?: string;
+};
+export async function updatePayment(id: string, input: UpdatePaymentInput) {
+  const { data } = await backendApi.patch<Payment>(
+    `/finance/payments/${id}`,
+    input,
+  );
   return data;
 }
 
 export async function getPaymentsByInvoice(invoiceId: string) {
-  const { data } = await backendApi.get(`/finance/invoices/${invoiceId}/payments`);
+  const { data } = await backendApi.get(
+    `/finance/invoices/${invoiceId}/payments`,
+  );
   return data;
 }
 
 export async function createPendingPayment(input: {
   invoiceId: string;
-  amount: number;
+  /** CreatePendingPaymentDto.amount is @IsExactMoney — exact decimal string. */
+  amount: string;
   paymentIntentId: string;
 }): Promise<string> {
-  const { data } = await backendApi.post<{ paymentId: string }>('/finance/payments/pending', input);
+  const { data } = await backendApi.post<{ paymentId: string }>(
+    "/finance/payments/pending",
+    input,
+  );
   return data.paymentId;
-}
-
-/**
- * Fetch payments by invoice IDs
- */
-export async function fetchPaymentsByInvoiceIds(invoiceIds: string[]) {
-  const { data } = await backendApi.get('/finance/payments/by-invoices', {
-    params: { invoiceIds: invoiceIds.join(',') },
-  });
-  return data;
 }
 
 // PDF & Email
 export async function generateReceiptPDF(paymentId: string): Promise<string> {
-  const { data } = await backendApi.post<{ url: string }>('/finance/receipts/pdf', { paymentId });
+  const { data } = await backendApi.get<{ url: string }>(
+    `/finance/payer/payments/${paymentId}/receipt`,
+  );
+  return data.url;
+}
+
+export async function generateStudentReceiptPDF(
+  studentId: string,
+  paymentId: string,
+): Promise<string> {
+  const { data } = await backendApi.get<{ url: string }>(
+    `/finance/students/${studentId}/payments/${paymentId}/receipt-pdf`,
+  );
   return data.url;
 }
 
@@ -131,7 +141,7 @@ export async function sendReceiptEmail(
   recipientEmail: string,
 ): Promise<ReceiptEmailDeliveryResult> {
   const { data } = await backendApi.post<ReceiptEmailDeliveryResult>(
-    '/finance/receipts/email',
+    "/finance/receipts/email",
     { paymentId, recipientEmail },
   );
   return data;
@@ -140,134 +150,83 @@ export async function sendReceiptEmail(
 // Receipt Verification
 export async function verifyReceipt(
   receiptId: string,
-  input: { status: string; notes: string; verifiedBy?: string }
+  input: { status: string; notes: string; verifiedBy?: string },
 ): Promise<void> {
   await backendApi.patch(`/finance/receipts/${receiptId}/verify`, input);
 }
 
 export async function verifyReceiptUniquenessViaBackend(
-  receiptNumber: string
+  receiptNumber: string,
 ): Promise<boolean> {
   const { data } = await backendApi.post<{ unique: boolean }>(
-    '/finance/payments/verify-receipt',
-    { receipt_number: receiptNumber }
+    "/finance/payments/verify-receipt",
+    { receipt_number: receiptNumber },
   );
   return data.unique;
 }
 
-// Duplicate Check
+// Duplicate Check — INV-TRUTH-001. `null` means one thing only: the backend
+// looked and found no earlier payment with this transaction id. A lookup that never completed (500,
+// or 403 outside FIN_ROLES) must not flatten into that null —
+// DuplicatePaymentDetector warns only on a truthy result, so swallowing the
+// failure answered "no duplicate" from no evidence and a clerk recorded a second
+// payment for an already-credited M-Pesa transaction. Callers fail closed on the
+// rejection rather than read silence as an all-clear.
 export async function checkDuplicatePayment(
   transactionId: string,
-  paymentMethod: string
+  paymentMethod: string,
 ): Promise<DuplicatePaymentResult | null> {
-  try {
-    const { data } = await backendApi.get<DuplicatePaymentResult | null>(
-      '/finance/payments/check-duplicate',
-      { params: { transactionId, paymentMethod } }
-    );
-    return data;
-  } catch {
-    return null;
-  }
-}
-
-// M-Pesa
-export async function initiateMpesaPayment(input: MpesaPaymentInput): Promise<MpesaPaymentResult> {
-  const { data } = await backendApi.post<MpesaPaymentResult>('/finance/mpesa/initiate', input);
-  return data;
-}
-
-// Stripe
-export async function createStripePaymentIntent(
-  invoiceId: string,
-  amount: number
-): Promise<StripePaymentIntentResult> {
-  const { data } = await backendApi.post<StripePaymentIntentResult>('/finance/stripe/create-intent', {
-    invoiceId,
-    amount,
-  });
-  return data;
-}
-
-// MTN / Airtel
-// Body must match MobileMoneyInitiateDto exactly (invoiceId UUID, phone,
-// amount>=1, reference). The DTO has NO `currency` field, so the global
-// forbidNonWhitelisted ValidationPipe 400s any stray key — the caller maps
-// phoneNumber->phone and passes the invoice balance as amount + a reference.
-export async function initiateMTNPayment(
-  invoiceId: string,
-  phone: string,
-  amount: number,
-  reference: string
-): Promise<MobileMoneyPaymentResult> {
-  const { data } = await backendApi.post<MobileMoneyPaymentResult>(
-    '/finance/payments/mtn/initiate',
-    { invoiceId, phone, amount, reference }
+  const { data } = await backendApi.get<DuplicatePaymentResult | null>(
+    "/finance/payments/check-duplicate",
+    { params: { transactionId, paymentMethod } },
   );
-  return data;
+  return data ?? null;
 }
 
-export async function initiateAirtelPayment(
-  invoiceId: string,
-  phone: string,
-  amount: number,
-  reference: string
-): Promise<MobileMoneyPaymentResult> {
-  const { data } = await backendApi.post<MobileMoneyPaymentResult>(
-    '/finance/payments/airtel/initiate',
-    { invoiceId, phone, amount, reference }
-  );
-  return data;
-}
+// Gateway initiations (exact-decimal-string money) live in their own module
+// so this file stays under the 300-line portal cap; re-exported for callers
+// that import from `@/lib/api/financial`.
+export * from "./payment-initiations";
 
 // Payment Plans
-export async function fetchPaymentPlansWithDetails(): Promise<PaymentPlanWithDetails[]> {
-  const { data } = await backendApi.get<PaymentPlanWithDetails[]>(
-    '/finance/payment-plans/detailed'
-  );
-  return data;
-}
-
-export async function fetchPaymentHistoryForTimeline(params: {
-  studentId?: string;
-  invoiceId?: string;
+export async function fetchPaymentPlansWithDetails(params: {
   limit?: number;
-}): Promise<PaymentHistoryItem[]> {
-  // The timeline is a PARENT/STUDENT surface, so it reads the student-scoped
-  // route guarded by ParentChildGuard (NOT the admin-only /finance/payments
-  // list, which 403s a parent). The old /finance/payments/history path had no
-  // backend controller and always 404'd → empty timeline for real payers.
-  if (params.studentId) {
-    const query: Record<string, string | number> = {};
-    if (params.invoiceId) query.invoiceId = params.invoiceId;
-    if (params.limit) query.limit = params.limit;
-    const { data } = await backendApi.get<PaymentHistoryItem[]>(
-      `/finance/students/${params.studentId}/payments`,
-      { params: query }
-    );
-    return data;
-  }
-  // Invoice-only lookups fall back to the parent-accessible by-invoices route.
-  if (params.invoiceId) {
-    const rows = await fetchPaymentsByInvoiceIds([params.invoiceId]);
-    return Array.isArray(rows) ? (rows as PaymentHistoryItem[]) : [];
-  }
-  return [];
+  after?: string;
+} = {}): Promise<PaymentPlansDetailedPage> {
+  const { data } = await backendApi.get<PaymentPlansDetailedPage>(
+    "/finance/payment-plans/detailed",
+    {
+      params: {
+        limit: params.limit ?? 20,
+        ...(params.after ? { after: params.after } : {}),
+      },
+    },
+  );
+  assertPaymentPlansDetailedPage(data, { firstPage: !params.after });
+  return data;
 }
 
-export async function fetchPaymentPlans(studentId?: string): Promise<PaymentPlan[]> {
-  const { data } = await backendApi.get<PaymentPlan[]>('/finance/payment-plans', {
-    params: studentId ? { studentId } : undefined,
-  });
-  return data;
+export async function fetchPaymentPlans(
+  studentId?: string,
+): Promise<PaymentPlan[]> {
+  const { data } = await backendApi.get<unknown>(
+    "/finance/payment-plans",
+    {
+      params: studentId ? { studentId } : undefined,
+    },
+  );
+  return decodePaymentPlanSummaries(data, studentId);
 }
 
 // Aligned to CreatePaymentPlanDto (backend/src/finance/dto/create-payment-plan.dto.ts):
 // camelCase keys only, no `status` (server-derived). tenant_id is resolved
 // server-side from req.user — never sent by the portal.
+// INV-MONEY-002: `totalAmount` is @IsExactMoney — an exact decimal STRING. It
+// feeds the backend's installment cents-math, so a float that cannot be carried
+// exactly must fail here, not be rounded into a schedule.
 export interface CreatePaymentPlanInput {
   studentId: string;
-  totalAmount: number;
+  totalAmount: string;
   installmentsCount: number;
   frequency: string;
   startDate: string;
@@ -275,22 +234,28 @@ export interface CreatePaymentPlanInput {
 }
 
 export async function createPaymentPlan(
-  plan: CreatePaymentPlanInput
-): Promise<PaymentPlan> {
-  const { data } = await backendApi.post<PaymentPlan>('/finance/payment-plans', plan);
+  plan: CreatePaymentPlanInput,
+): Promise<{ id: string }> {
+  const { data } = await backendApi.post<{ id: string }>(
+    "/finance/payment-plans",
+    {
+      ...plan,
+      totalAmount: toExactMoneyString(plan.totalAmount, "totalAmount"),
+    },
+  );
   return data;
 }
 
 export async function updatePaymentPlanProgress(
   planId: string,
   installmentIndex: number,
-  status: 'paid'
-): Promise<PaymentPlan> {
-  const { data } = await backendApi.patch<PaymentPlan>(
+  status: "paid",
+): Promise<{ id: string }> {
+  const { data } = await backendApi.patch<{ id: string }>(
     `/finance/payment-plans/${planId}/installments/${installmentIndex}`,
-    { status }
+    { status },
   );
   return data;
 }
 
-export * from './payment-analytics';
+export * from "./payment-analytics";

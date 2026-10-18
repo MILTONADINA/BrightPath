@@ -4,6 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { filterParticipantsToTenant } from './participant-tenant-filter';
+import { ConversationSendPolicyService } from './conversation-send-policy.service';
 
 /**
  * Add/remove conversation participants for the `/conversations/:id/participants`
@@ -19,6 +20,7 @@ export class ConversationParticipantsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly conversations: MessagesConversationsService,
+    private readonly sendPolicy: ConversationSendPolicyService,
   ) {}
 
   async addParticipants(
@@ -44,6 +46,11 @@ export class ConversationParticipantsService {
     if (scoped.length === 0) {
       return { success: true, added: 0 };
     }
+    await this.sendPolicy.assertCanStartConversation(
+      scoped,
+      callerId,
+      tenantId,
+    );
     // A previously-departed member still has a row (with left_at set), so
     // createMany({ skipDuplicates }) would skip them and they could never
     // rejoin. Reactivate departed rows first (side-effect), then insert the

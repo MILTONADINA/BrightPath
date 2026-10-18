@@ -101,6 +101,13 @@ echo -e "${CYAN}Getting dependencies...${NC}"
 (cd "$FLUTTER_DIR" && flutter pub get)
 echo ""
 
+# Generated Drift/Freezed/Riverpod parts are intentionally not tracked. A
+# release build must derive them from this exact source tree and fail closed if
+# generation fails; a warm developer checkout is not release evidence.
+echo -e "${CYAN}Generating Dart source parts...${NC}"
+(cd "$FLUTTER_DIR" && dart run build_runner build)
+echo ""
+
 # ── Build AAB ────────────────────────────────────────────────
 if [ "$BUILD_TYPE" = "aab" ] || [ "$BUILD_TYPE" = "all" ]; then
   echo -e "${CYAN}Building release AAB (for Play Store)...${NC}"

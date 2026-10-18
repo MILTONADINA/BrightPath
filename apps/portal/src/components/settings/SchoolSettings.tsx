@@ -19,13 +19,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import { updateSchool } from "@/lib/api/settings";
 import { useSchoolProfile } from "@/hooks/useAdmin";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function SchoolSettings() {
   const { profile } = useAuth();
-  const { data: schoolProfile, isLoading: isLoadingSchool } = useSchoolProfile(
-    profile?.school_id || undefined,
-  );
+  const { data: schoolProfile, isLoading: isLoadingSchool, error: schoolError, refetch: refetchSchool } = useSchoolProfile(profile?.school_id || undefined);
   const [settings, setSettings] = useState(INITIAL_SCHOOL_SETTINGS);
+  const schoolLoaded = schoolProfile != null;
 
   // Hydrate every control (School Information, Academic, System, Communication)
   // from the real organization so Save never PATCHes stale placeholders and the
@@ -44,6 +44,10 @@ export function SchoolSettings() {
       toast.error("School information is still loading");
       return;
     }
+    if (!schoolLoaded) {
+      toast.error("School settings must load successfully before they can be saved");
+      return;
+    }
 
     try {
       // buildSchoolSettingsBody nests Academic/System/Communication controls
@@ -59,6 +63,10 @@ export function SchoolSettings() {
       toast.error("Failed to save settings");
     }
   };
+
+  if (schoolError) {
+    return <ErrorState error={schoolError} title="School settings unavailable" retry={() => { void refetchSchool(); }} />;
+  }
 
   return (
     <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 } }}>
@@ -246,7 +254,7 @@ export function SchoolSettings() {
       {/* Save Button */}
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', position: 'sticky', bottom: 0, py: { sm: 1.5 }, bgcolor: 'background.paper' }}>
-        <Button onClick={handleSave} disabled={isLoadingSchool} sx={{ width: { sm: 'auto' }, height: { md: 40 }, minHeight: '52px', touchAction: 'manipulation' }}>
+        <Button onClick={handleSave} disabled={isLoadingSchool || !schoolLoaded} sx={{ width: { sm: 'auto' }, height: { md: 40 }, minHeight: '52px', touchAction: 'manipulation' }}>
           <SaveIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />
           {isLoadingSchool ? "Loading…" : "Save Settings"}
         </Button>

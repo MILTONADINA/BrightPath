@@ -37,6 +37,7 @@ import {
   usePendingTransferRequests,
   useDecideTransferRequest,
 } from "@/hooks/usePrincipalTransfer";
+import { useAuth } from "@/contexts/AuthContext";
 import { format, formatDistanceToNow } from "date-fns";
 
 import Box from "@mui/material/Box";
@@ -49,6 +50,21 @@ interface DecisionDialog {
 }
 
 export default function PrincipalTransferRequests() {
+  const { hasRole } = useAuth();
+
+  if (!hasRole("platform_admin")) {
+    return (
+      <ErrorState
+        title="Transfer review unavailable"
+        message="Principal transfer decisions are restricted to platform administrators."
+      />
+    );
+  }
+
+  return <PlatformTransferReviewQueue />;
+}
+
+function PlatformTransferReviewQueue() {
   const [decisionDialog, setDecisionDialog] = useState<DecisionDialog | null>(null);
 
   const { data: requests, isLoading, error, } = usePendingTransferRequests();

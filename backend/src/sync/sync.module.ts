@@ -6,17 +6,25 @@ import { SyncHelperService } from './sync-helper.service';
 import { SyncUpsertService } from './sync-upsert.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { SyncConflictReadController } from './sync-conflict-read.controller';
+import { SyncConflictReadService } from './sync-conflict-read.service';
 
 @Module({
   // SyncOfflineController and SyncRecordController are listed before
   // SyncController so their more specific routes (POST /sync/offline-pack,
   // /sync/record/:table) register before POST /sync/:table (prevents
   // route shadowing). All three share @Controller('sync').
-  controllers: [SyncOfflineController, SyncRecordController, SyncController],
+  controllers: [
+    SyncConflictReadController,
+    SyncOfflineController,
+    SyncRecordController,
+    SyncController,
+  ],
   providers: [
     SyncHelperService,
     SyncUpsertService,
     SyncDeleteAuthzService,
+    SyncConflictReadService,
     PrismaService,
   ],
 })

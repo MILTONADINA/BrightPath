@@ -28,6 +28,7 @@ import { ClassesModule } from './classes/classes.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { GuardiansModule } from './guardians/guardians.module';
+import { HealthModule } from './health/health.module';
 import { MedicalRecordsModule } from './medical-records/medical-records.module';
 import { ClinicVisitsModule } from './clinic-visits/clinic-visits.module';
 import { ImmunizationsModule } from './immunizations/immunizations.module';
@@ -91,6 +92,7 @@ import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { MustChangePasswordGuard } from './auth/must-change-password.guard';
 import { MfaPolicyGuard } from './auth/mfa-policy.guard';
+import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
@@ -182,6 +184,7 @@ import { ImportModule } from './import/import.module';
     ClinicVisitsModule,
     ImmunizationsModule,
     CounselingModule,
+    HealthModule,
     GradesModule,
     LeaveModule,
     SmsModule,
@@ -215,6 +218,10 @@ import { ImportModule } from './import/import.module';
     FinancialModule,
     SecurityModule,
     ParentsModule,
+    // Misc owns the literal /enrollments/batch-operations route. It must be
+    // inserted before EnrollmentsModule, whose GET /enrollments/:id would
+    // otherwise capture "batch-operations" and reject it as a non-UUID.
+    MiscModule,
     EnrollmentsModule,
     // New modules for full endpoint coverage
     GdprModule,
@@ -257,13 +264,17 @@ import { ImportModule } from './import/import.module';
     SignupIntentsModule,
     ReportCardEmailModule,
     AutomationWorkflowsModule,
-    MiscModule,
     ImportModule,
   ],
   controllers: [AppController],
   providers: [
     AppService,
     ContactSubmissionService,
+    // INV-AUTHZ-028: no production profile is approved and the signed
+    // operation-level authority envelope is still OPEN. This first global
+    // guard contains every product route in deployed/production runtimes while
+    // retaining only explicitly marked tenant-data-free health probes.
+    { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
     // Global rate limiting guard (Batch 1.2). AppThrottlerGuard meters per
     // authenticated user (JWT sub) instead of per-IP so shared-NAT school
     // routers don't let devices starve each other's budget (finding [4]).

@@ -3,7 +3,7 @@
  * Provides authorization checks and audit logging for mutations
  */
 
-import { supabase } from "@/integrations/supabase/client"; // auth only
+import { supabase } from "@/lib/auth/supabase-client"; // auth only
 import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
@@ -20,7 +20,8 @@ export interface MutationContext {
  */
 export async function getMutationContext(): Promise<MutationContext> {
   // auth call - allowed
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error) throw error;
   if (!user) throw new Error("Not authenticated");
 
   const { data: profile } = await backendApi.get<{ tenant_id: string; id: string }>("/users/me/profile");
@@ -80,4 +81,3 @@ export async function logMutation(
     prodConsole.error("Failed to log audit event:", error);
   }
 }
-

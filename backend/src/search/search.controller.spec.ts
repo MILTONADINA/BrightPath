@@ -3,6 +3,7 @@ import { SearchController } from './search.controller';
 import { SearchService } from './search.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('SearchController', () => {
   let controller: SearchController;
@@ -77,6 +78,16 @@ describe('SearchController', () => {
 
     it('getStats returns stats', async () => {
       expect(await ctrl.getStats()).toEqual({ totalSearches: 100 });
+    });
+
+    it('restricts database-wide stats to platform administrators', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        SearchController.prototype.getStats,
+      );
+      expect(roles).toHaveLength(1);
+      expect(roles).toContain(UserRole.PLATFORM_ADMIN);
+      expect(roles).not.toContain(UserRole.ADMIN);
     });
 
     it('health returns ok when healthy', async () => {

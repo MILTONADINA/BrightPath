@@ -35,7 +35,12 @@ const StudentMaterials = () => {
   const [courseFilter, setCourseFilter] = useState<string>("all");
 
   // Get student ID and enrolled courses
-  const { data: studentData, isLoading: studentLoading } = useQuery({
+  const {
+    data: studentData,
+    isLoading: studentLoading,
+    error: profileError,
+    refetch: refetchProfile,
+  } = useQuery({
     queryKey: ["student-for-materials", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
@@ -45,7 +50,12 @@ const StudentMaterials = () => {
   });
 
   // Get enrolled subjects via timetable_entries
-  const { data: enrolledCourses, isLoading: coursesLoading } = useQuery({
+  const {
+    data: enrolledCourses,
+    isLoading: coursesLoading,
+    error: coursesError,
+    refetch: refetchCourses,
+  } = useQuery({
     queryKey: ["student-enrolled-subjects", studentData?.student_enrollments],
     queryFn: async () => {
       if (!studentData?.student_enrollments) return [];
@@ -138,14 +148,20 @@ const StudentMaterials = () => {
     );
   }
 
-  if (materialsError) {
+  const readError = profileError || coursesError || materialsError;
+  // INV-TRUTH-001: failed profile/course/material reads are not a missing
+  // student, no enrolments, or a genuinely empty material library.
+  if (readError) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader
           title="My Courses & Materials"
           description="View and download course resources"
         />
-        <ErrorState error={materialsError} retry={() => refetchMaterials()} />
+        <ErrorState
+          error={readError}
+          retry={() => void Promise.all([refetchProfile(), refetchCourses(), refetchMaterials()])}
+        />
       </Box>
     );
   }

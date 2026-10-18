@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/features/dashboard/screens/parent_home_screen.dart';
 import 'package:brightpath/features/dashboard/providers/dashboard_profile_provider.dart';
 import 'package:brightpath/features/dashboard/providers/parent_dashboard_provider.dart';
 import 'package:brightpath/features/grades/screens/grades_screen.dart';
+
+import '../../../helpers/fake_auth_notifier.dart';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -39,6 +42,14 @@ Widget _buildScreen({
 
   return ProviderScope(
     overrides: [
+      // Signed-in parent dashboard: the greeting and "today" come from
+      // `tenantClockProvider`, which reads the tenant timezone off the
+      // authenticated identity. Without a fake identity the real notifier
+      // reaches Supabase.instance, which is never initialised in a widget
+      // test, and the whole provider graph errors.
+      authProvider.overrideWith(
+        () => FakeAuthNotifier(fakeRoles: const ['parent']),
+      ),
       dashboardProfileProvider.overrideWith((ref) async => profile),
       parentRecentGradesProvider.overrideWith((ref) async => grades),
     ],
@@ -47,8 +58,16 @@ Widget _buildScreen({
 }
 
 const _grades = [
-  ParentGrade(subject: 'Mathematics', percentage: 85),
-  ParentGrade(subject: 'English', percentage: 72),
+  ParentGrade(
+    subject: 'Mathematics',
+    percentage: 85,
+    authoritativeLetter: 'B',
+  ),
+  ParentGrade(
+    subject: 'English',
+    percentage: 72,
+    authoritativeLetter: 'C',
+  ),
 ];
 
 // ---------------------------------------------------------------------------
@@ -77,6 +96,12 @@ void main() {
     final grades = await container.read(parentRecentGradesProvider.future);
 
     expect(grades.single.letter, 'B+');
+  });
+
+  test('parent grade summary does not invent a missing letter', () {
+    const grade = ParentGrade(subject: 'Mathematics', percentage: 85);
+
+    expect(grade.letter, isNull);
   });
 
   group('ParentHomeScreen — layout', () {
@@ -149,10 +174,10 @@ void main() {
       expect(find.text('72%'), findsOneWidget);
     });
 
-    testWidgets('derives letter grade from percentage', (tester) async {
+    testWidgets('shows only stored authoritative letter grades',
+        (tester) async {
       await tester.pumpWidget(_buildScreen(grades: _grades));
       await tester.pumpAndSettle();
-      // 85 -> B, 72 -> C
       expect(find.text('B'), findsOneWidget);
       expect(find.text('C'), findsOneWidget);
     });

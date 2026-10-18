@@ -12,56 +12,78 @@ part 'create_attachment_dto.g.dart';
 ///
 /// Properties:
 /// * [studentId] - Student ID
+/// * [enrollmentId] - TVET program enrollment ID (derived from the student if omitted)
 /// * [companyName] - Company/organization name
-/// * [supervisorId] - Supervisor ID
-/// * [startDate] - Start date
-/// * [endDate] - End date
+/// * [companyAddress] - Company address
+/// * [supervisorName] - Supervisor name
+/// * [supervisorPhone] - Supervisor phone
+/// * [supervisorEmail] - Supervisor email
+/// * [startDate] - Start date (ISO)
+/// * [endDate] - End date (ISO)
 /// * [status] - Status
-/// * [notes] - Notes
 @BuiltValue()
-abstract class CreateAttachmentDto implements Built<CreateAttachmentDto, CreateAttachmentDtoBuilder> {
+abstract class CreateAttachmentDto
+    implements Built<CreateAttachmentDto, CreateAttachmentDtoBuilder> {
   /// Student ID
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
 
+  /// TVET program enrollment ID (derived from the student if omitted)
+  @BuiltValueField(wireName: r'enrollment_id')
+  String? get enrollmentId;
+
   /// Company/organization name
   @BuiltValueField(wireName: r'company_name')
-  String? get companyName;
+  String get companyName;
 
-  /// Supervisor ID
-  @BuiltValueField(wireName: r'supervisor_id')
-  String? get supervisorId;
+  /// Company address
+  @BuiltValueField(wireName: r'company_address')
+  String? get companyAddress;
 
-  /// Start date
+  /// Supervisor name
+  @BuiltValueField(wireName: r'supervisor_name')
+  String? get supervisorName;
+
+  /// Supervisor phone
+  @BuiltValueField(wireName: r'supervisor_phone')
+  String? get supervisorPhone;
+
+  /// Supervisor email
+  @BuiltValueField(wireName: r'supervisor_email')
+  String? get supervisorEmail;
+
+  /// Start date (ISO)
   @BuiltValueField(wireName: r'start_date')
-  String? get startDate;
+  String get startDate;
 
-  /// End date
+  /// End date (ISO)
   @BuiltValueField(wireName: r'end_date')
-  String? get endDate;
+  String get endDate;
 
   /// Status
   @BuiltValueField(wireName: r'status')
   String? get status;
 
-  /// Notes
-  @BuiltValueField(wireName: r'notes')
-  String? get notes;
-
   CreateAttachmentDto._();
 
-  factory CreateAttachmentDto([void updates(CreateAttachmentDtoBuilder b)]) = _$CreateAttachmentDto;
+  factory CreateAttachmentDto([void updates(CreateAttachmentDtoBuilder b)]) =
+      _$CreateAttachmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAttachmentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateAttachmentDto> get serializer => _$CreateAttachmentDtoSerializer();
+  static Serializer<CreateAttachmentDto> get serializer =>
+      _$CreateAttachmentDtoSerializer();
 }
 
-class _$CreateAttachmentDtoSerializer implements PrimitiveSerializer<CreateAttachmentDto> {
+class _$CreateAttachmentDtoSerializer
+    implements PrimitiveSerializer<CreateAttachmentDto> {
   @override
-  final Iterable<Type> types = const [CreateAttachmentDto, _$CreateAttachmentDto];
+  final Iterable<Type> types = const [
+    CreateAttachmentDto,
+    _$CreateAttachmentDto,
+  ];
 
   @override
   final String wireName = r'CreateAttachmentDto';
@@ -76,45 +98,60 @@ class _$CreateAttachmentDtoSerializer implements PrimitiveSerializer<CreateAttac
       object.studentId,
       specifiedType: const FullType(String),
     );
-    if (object.companyName != null) {
-      yield r'company_name';
+    if (object.enrollmentId != null) {
+      yield r'enrollment_id';
       yield serializers.serialize(
-        object.companyName,
+        object.enrollmentId,
         specifiedType: const FullType(String),
       );
     }
-    if (object.supervisorId != null) {
-      yield r'supervisor_id';
+    yield r'company_name';
+    yield serializers.serialize(
+      object.companyName,
+      specifiedType: const FullType(String),
+    );
+    if (object.companyAddress != null) {
+      yield r'company_address';
       yield serializers.serialize(
-        object.supervisorId,
+        object.companyAddress,
         specifiedType: const FullType(String),
       );
     }
-    if (object.startDate != null) {
-      yield r'start_date';
+    if (object.supervisorName != null) {
+      yield r'supervisor_name';
       yield serializers.serialize(
-        object.startDate,
+        object.supervisorName,
         specifiedType: const FullType(String),
       );
     }
-    if (object.endDate != null) {
-      yield r'end_date';
+    if (object.supervisorPhone != null) {
+      yield r'supervisor_phone';
       yield serializers.serialize(
-        object.endDate,
+        object.supervisorPhone,
         specifiedType: const FullType(String),
       );
     }
+    if (object.supervisorEmail != null) {
+      yield r'supervisor_email';
+      yield serializers.serialize(
+        object.supervisorEmail,
+        specifiedType: const FullType(String),
+      );
+    }
+    yield r'start_date';
+    yield serializers.serialize(
+      object.startDate,
+      specifiedType: const FullType(String),
+    );
+    yield r'end_date';
+    yield serializers.serialize(
+      object.endDate,
+      specifiedType: const FullType(String),
+    );
     if (object.status != null) {
       yield r'status';
       yield serializers.serialize(
         object.status,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.notes != null) {
-      yield r'notes';
-      yield serializers.serialize(
-        object.notes,
         specifiedType: const FullType(String),
       );
     }
@@ -126,7 +163,11 @@ class _$CreateAttachmentDtoSerializer implements PrimitiveSerializer<CreateAttac
     CreateAttachmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -148,6 +189,13 @@ class _$CreateAttachmentDtoSerializer implements PrimitiveSerializer<CreateAttac
           ) as String;
           result.studentId = valueDes;
           break;
+        case r'enrollment_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.enrollmentId = valueDes;
+          break;
         case r'company_name':
           final valueDes = serializers.deserialize(
             value,
@@ -155,12 +203,33 @@ class _$CreateAttachmentDtoSerializer implements PrimitiveSerializer<CreateAttac
           ) as String;
           result.companyName = valueDes;
           break;
-        case r'supervisor_id':
+        case r'company_address':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.supervisorId = valueDes;
+          result.companyAddress = valueDes;
+          break;
+        case r'supervisor_name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.supervisorName = valueDes;
+          break;
+        case r'supervisor_phone':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.supervisorPhone = valueDes;
+          break;
+        case r'supervisor_email':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.supervisorEmail = valueDes;
           break;
         case r'start_date':
           final valueDes = serializers.deserialize(
@@ -182,13 +251,6 @@ class _$CreateAttachmentDtoSerializer implements PrimitiveSerializer<CreateAttac
             specifiedType: const FullType(String),
           ) as String;
           result.status = valueDes;
-          break;
-        case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.notes = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -218,4 +280,3 @@ class _$CreateAttachmentDtoSerializer implements PrimitiveSerializer<CreateAttac
     return result.build();
   }
 }
-

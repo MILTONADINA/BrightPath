@@ -197,7 +197,7 @@ export async function setTenantFeatureFlag(
  * @returns the number of rows affected (0 when the tenant does not exist).
  */
 export async function mergeTenantSettings(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, '$executeRaw'>,
   tenantId: string,
   patch: Record<string, unknown>,
 ): Promise<number> {

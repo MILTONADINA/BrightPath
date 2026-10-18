@@ -33,13 +33,13 @@ export function usePDFInvoiceGeneration() {
   });
 
   const generateAndEmailPDF = useMutation({
-    mutationFn: async ({ invoiceId, email }: { invoiceId: string; email: string }) => {
+    mutationFn: async ({ invoiceId, sendOperationId }: { invoiceId: string; sendOperationId: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "invoice_pdf_emails");
       // Recipient is resolved server-side from the tenant's billing email.
-      const result = await reportsApi.generateAndEmailInvoicePDF(invoiceId);
+      const result = await reportsApi.generateAndEmailInvoicePDF(invoiceId, sendOperationId);
       if (!result?.sent) throw new Error(result?.message ?? "Email could not be sent");
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "invoice_pdf.emailed", entityType: "invoice_pdf", entityId: invoiceId, details: { email } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "invoice_pdf.emailed", entityType: "invoice_pdf", entityId: invoiceId, details: { recipientSource: 'tenant_billing_contact', serverConfirmedSent: true } });
       return result;
     },
     onSuccess: () => { toast.success("Invoice emailed to your billing contact"); },

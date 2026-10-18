@@ -4,6 +4,8 @@ import { MiscErrorLogsService } from './misc-error-logs.service';
 import { MiscIpWhitelistService } from './misc-ip-whitelist.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { Reflector } from '@nestjs/core';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('MiscSecurityController', () => {
   let controller: MiscSecurityController;
@@ -90,4 +92,23 @@ describe('MiscSecurityController', () => {
     expect(controller.removeIp('ip1', user)).toEqual({ success: true });
     expect(ipWhitelist.remove).toHaveBeenCalledWith('u1', 'ip1');
   });
+
+  it.each([
+    'listErrorLogs',
+    'createErrorLog',
+    'resolveErrorLog',
+    'listIps',
+    'createIp',
+    'checkIp',
+    'removeIp',
+  ] as const)(
+    'does not advertise tenant-only %s to PLATFORM_ADMIN',
+    (handler) => {
+      const roles = new Reflector().get<string[]>(
+        ROLES_KEY,
+        MiscSecurityController.prototype[handler],
+      );
+      expect(roles).not.toContain(UserRole.PLATFORM_ADMIN);
+    },
+  );
 });

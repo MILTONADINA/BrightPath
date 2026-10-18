@@ -109,6 +109,20 @@ describe('EmailSenderService', () => {
       expect(result.success).toBe(true);
     });
 
+    it('does not log recipient addresses or subjects in simulated mode', async () => {
+      const log = jest.spyOn(svc.logger, 'log');
+      await svc.sendEmail({
+        to: ['private-parent@example.test', 'private-student@example.test'],
+        subject: 'Confidential grade outcome',
+        html: '<p>x</p>',
+      });
+      const output = JSON.stringify(log.mock.calls);
+      expect(output).toContain('2 recipient(s)');
+      expect(output).not.toContain('private-parent');
+      expect(output).not.toContain('private-student');
+      expect(output).not.toContain('Confidential grade outcome');
+    });
+
     it('treats a single string `to` as a one-recipient list', async () => {
       const result = await svc.sendEmail({
         to: 'single@example.com',
@@ -147,6 +161,9 @@ describe('EmailSenderService', () => {
           subject: 'Hi',
           html: '<p>Hi</p>',
         }),
+        expect.objectContaining({
+          idempotencyKey: expect.stringMatching(/^brightpath-email-/),
+        }),
       );
       expect(result).toEqual({ success: true, messageId: 'msg-1' });
     });
@@ -160,6 +177,7 @@ describe('EmailSenderService', () => {
       });
       expect(resendSendMock).toHaveBeenCalledWith(
         expect.objectContaining({ text: 'Hello world' }),
+        expect.objectContaining({ idempotencyKey: expect.any(String) }),
       );
     });
 
@@ -172,6 +190,7 @@ describe('EmailSenderService', () => {
       });
       expect(resendSendMock).toHaveBeenCalledWith(
         expect.objectContaining({ text: 'plain text body' }),
+        expect.objectContaining({ idempotencyKey: expect.any(String) }),
       );
     });
 
@@ -185,10 +204,11 @@ describe('EmailSenderService', () => {
       });
       expect(resendSendMock).toHaveBeenCalledWith(
         expect.objectContaining({ from: 'override@school.test' }),
+        expect.objectContaining({ idempotencyKey: expect.any(String) }),
       );
     });
 
-    it('reports the error message when Resend returns an error', async () => {
+    it('does not expose provider error text when Resend returns an error', async () => {
       resendSendMock.mockResolvedValue({
         data: null,
         error: { message: 'rate-limited' },
@@ -198,7 +218,10 @@ describe('EmailSenderService', () => {
         subject: 's',
         html: '<p>x</p>',
       });
-      expect(result).toEqual({ success: false, error: 'rate-limited' });
+      expect(result).toEqual({
+        success: false,
+        error: 'EMAIL_DELIVERY_FAILED',
+      });
     });
 
     describe('transient retry', () => {
@@ -229,6 +252,10 @@ describe('EmailSenderService', () => {
           .mockResolvedValueOnce({ data: { id: 'retried-1' }, error: null });
         const result = await runWithTimers();
         expect(resendSendMock).toHaveBeenCalledTimes(2);
+        const keys = resendSendMock.mock.calls.map(
+          (call) => call[1].idempotencyKey,
+        );
+        expect(new Set(keys).size).toBe(1);
         expect(result).toEqual({ success: true, messageId: 'retried-1' });
       });
 
@@ -260,7 +287,10 @@ describe('EmailSenderService', () => {
         });
         const result = await runWithTimers();
         expect(resendSendMock).toHaveBeenCalledTimes(3);
-        expect(result).toEqual({ success: false, error: 'still slow' });
+        expect(result).toEqual({
+          success: false,
+          error: 'EMAIL_DELIVERY_FAILED',
+        });
       });
 
       it('does NOT retry a permanent returned error (validation_error)', async () => {
@@ -272,7 +302,7 @@ describe('EmailSenderService', () => {
         expect(resendSendMock).toHaveBeenCalledTimes(1);
         expect(result).toEqual({
           success: false,
-          error: 'invalid recipient',
+          error: 'EMAIL_DELIVERY_FAILED',
         });
       });
 
@@ -282,7 +312,7 @@ describe('EmailSenderService', () => {
         expect(resendSendMock).toHaveBeenCalledTimes(1);
         expect(result).toEqual({
           success: false,
-          error: 'invalid from address',
+          error: 'EMAIL_DELIVERY_FAILED',
         });
       });
     });
@@ -310,7 +340,10 @@ describe('EmailSenderService', () => {
         subject: 's',
         html: '<p>x</p>',
       });
-      expect(result).toEqual({ success: false, error: 'network broken' });
+      expect(result).toEqual({
+        success: false,
+        error: 'EMAIL_DELIVERY_FAILED',
+      });
     });
 
     it('handles non-Error rejections gracefully', async () => {
@@ -321,7 +354,17 @@ describe('EmailSenderService', () => {
         html: '<p>x</p>',
       });
       expect(result.success).toBe(false);
-      expect(result.error).toBe('Unknown error');
+      expect(result.error).toBe('EMAIL_DELIVERY_FAILED');
+    });
+
+    it('uses a fresh provider idempotency key for a separate logical send', async () => {
+      resendSendMock.mockResolvedValue({ data: { id: 'm1' }, error: null });
+      await svc.sendEmail({ to: 'p@x.com', subject: 'one', html: '<p>x</p>' });
+      await svc.sendEmail({ to: 'p@x.com', subject: 'two', html: '<p>x</p>' });
+      const keys = resendSendMock.mock.calls.map(
+        (call) => call[1].idempotencyKey,
+      );
+      expect(keys[0]).not.toBe(keys[1]);
     });
 
     it('forwards Buffer attachments unchanged', async () => {

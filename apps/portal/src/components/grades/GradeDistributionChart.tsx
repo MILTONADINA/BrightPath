@@ -21,9 +21,9 @@ export function GradeDistributionChart({ data }: GradeDistributionChartProps) {
             <CartesianGrid strokeDasharray="3 3" stroke="var(--mui-palette-divider, #e0e0e0)" />
             <XAxis 
               dataKey="range" 
-              sx={{ fontSize: '0.75rem' }}
+              tick={{ fontSize: 12 }}
             />
-            <YAxis sx={{ fontSize: '0.75rem' }} />
+            <YAxis tick={{ fontSize: 12 }} />
             <Tooltip 
               contentStyle={{ 
                 backgroundColor: "hsl(var(--background))",

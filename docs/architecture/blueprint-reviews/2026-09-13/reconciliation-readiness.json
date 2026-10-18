@@ -1,0 +1,17 @@
+{
+  "status": "COMPLETE",
+  "manifest_id": "d2755f2066c971d695590ca074ff73f9dd47e5e66185727f5def65b3a68a6d6c",
+  "subject_sha256": "1842cef925a52ce82b8d6a894ed46fdc245b59bdc579d83ad3f81bea02b048e4",
+  "files": 41,
+  "total_bytes": 15971671,
+  "max_file_bytes": 2060110,
+  "canonical_admission": false,
+  "kind": "LOCAL_RECONCILIATION_READINESS_NOT_CANONICAL_ADMISSION",
+  "structure_check": "PASS",
+  "graph_build_and_validation": "PASS",
+  "task_json_compaction": "LOSSLESS_PARSED_OBJECT_EQUALITY",
+  "candidates": 767,
+  "chapter_tasks": 27,
+  "product_tasks": 485,
+  "independent_review": null
+}

@@ -9,13 +9,10 @@ import { ENROLLMENT_STATUS_ENROLLED } from './enrollment-status';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
-
-// Sub-service holding the three optional side-effect blocks of student
-// creation that operate inside a Prisma transaction (guardian linking,
-// medical record initialisation, enrollment row). Pulled out of the
-// 181-line `create` method on StudentsCoreService so the parent stays
-// under the 200-LOC Q-10 limit while keeping the transaction boundary
-// intact — each helper takes the transaction client `tx` directly.
+import {
+  appliedMedicalRecordWrite,
+  STUDENT_MEDICAL_RECORD_APPLIED_SELECT,
+} from '../medical-records/student-medical-record-applied.select';
 
 type Tx = Prisma.TransactionClient;
 
@@ -108,13 +105,13 @@ export class StudentsCreateHelpersService {
       medical_conditions ||
       disabilities ||
       insurance_provider ||
-      emergency_medical_contact;
+      insurance_policy_number ||
+      emergency_medical_contact ||
+      special_dietary_requirements;
     if (!hasMedicalData) return;
 
-    // Encrypt the PII fields through the SAME path MedicalRecordsService.create
-    // uses (encryptRecord covers blood_group/genotype/known_allergies/
-    // current_medications/insurance_policy_number), so enrollment-time writes
-    // are never stored as plaintext regardless of the entry path.
+    // Encrypt the complete PHI set through the SAME typed-envelope path used by
+    // MedicalRecordsService.create, so enrollment-time writes cannot bypass it.
     const encrypted = this.medicalEncryption.encryptRecord({
       blood_group: blood_group || null,
       genotype: genotype || null,
@@ -129,11 +126,12 @@ export class StudentsCreateHelpersService {
     });
 
     await tx.student_medical_records.create({
-      data: {
+      data: appliedMedicalRecordWrite({
         student_id: studentId,
         ...encrypted,
         tenant_id,
-      },
+      }),
+      select: STUDENT_MEDICAL_RECORD_APPLIED_SELECT,
     });
   }
 
@@ -144,8 +142,14 @@ export class StudentsCreateHelpersService {
     tenant_id: string,
   ): Promise<void> {
     const { class_section_id, academic_year_id } = data;
+    if (Boolean(class_section_id) !== Boolean(academic_year_id)) {
+      throw new DomainException(
+        ErrorCode.VALIDATION_FIELD_INVALID,
+        'Class section and academic year must be provided together',
+        { class_section_id, academic_year_id },
+      );
+    }
     if (!class_section_id || !academic_year_id) return;
-
     // Validate both client-supplied FKs against the caller's tenant BEFORE the
     // write (mirrors EnrollmentsMutationsService — R9-02). class_section_id FKs
     // class_sections and academic_year_id is a NOT-NULL FK; a foreign or invalid

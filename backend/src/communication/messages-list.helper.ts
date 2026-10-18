@@ -30,20 +30,25 @@ function mailboxWhere(
       tenant_id: tenantId,
       sender_id: userId,
       message_recipients: {
-        // Legacy delivery rows predate message_recipients.tenant_id. The
-        // parent message is the tenant boundary; the related user guard keeps
-        // malformed cross-tenant recipient rows out without hiding legacy
-        // NULL-tenant deliveries.
-        some: { deleted_at: null, users: { tenant_id: tenantId } },
+        // Prisma runs with service_role, so the delivery row and recipient
+        // identity both need an explicit tenant proof.  Legacy NULL-tenant
+        // rows are deliberately not treated as evidence of ownership.
+        some: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          users: { tenant_id: tenantId },
+        },
       },
     };
   }
 
   return {
     tenant_id: tenantId,
+    users: { tenant_id: tenantId },
     message_recipients: {
       some: {
         recipient_id: userId,
+        tenant_id: tenantId,
         deleted_at: null,
         archived_at:
           folder === CommMessageFolder.ARCHIVED ? { not: null } : null,
@@ -137,6 +142,7 @@ export async function listMessages(
       }
     : mailbox;
   const recipientWhere = {
+    tenant_id: tenantId,
     deleted_at: null,
     users: { tenant_id: tenantId },
     ...(folder === CommMessageFolder.SENT

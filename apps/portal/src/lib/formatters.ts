@@ -1,4 +1,5 @@
 import { format, formatDistanceToNow } from "date-fns";
+import { exactMoneyDisplayNumber } from "@/lib/exact-money";
 
 export function formatDate(date: string | Date, formatStr: string = "MMM dd, yyyy"): string {
   return format(new Date(date), formatStr);
@@ -30,14 +31,16 @@ export function formatPhoneNumber(phone: string): string {
   return phone;
 }
 
-export function formatCurrency(amount: number, currency: string = "KES", locale?: string): string {
+export function formatCurrency(amount: unknown, currency: string = "KES", locale?: string): string {
+  const displayAmount = exactMoneyDisplayNumber(amount);
+  if (displayAmount === null) return "Amount unavailable";
   const effectiveLocale = locale || navigator.language || 'en-KE';
   return new Intl.NumberFormat(effectiveLocale, {
     style: 'currency',
     currency,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(amount);
+  }).format(displayAmount);
 }
 
 export function formatName(firstName: string, lastName: string): string {

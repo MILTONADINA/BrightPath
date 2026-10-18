@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../l10n/l10n_context.dart';
 import '../providers/grade_entry_provider.dart';
 
 /// Bottom bar showing graded student count and save button.
@@ -30,7 +31,10 @@ class GradeSaveBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '${gradeState.filledCount} of ${gradeState.entries.length} students graded',
+                context.l10n.studentsGraded(
+                  gradeState.filledCount,
+                  gradeState.entries.length,
+                ),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -54,7 +58,9 @@ class GradeSaveBar extends StatelessWidget {
                       )
                     : const Icon(Icons.save),
                 label: Text(
-                  gradeState.isSaving ? 'Saving...' : 'Save Grades',
+                  gradeState.isSaving
+                      ? context.l10n.saving
+                      : context.l10n.saveGrades,
                   style: const TextStyle(fontSize: 16),
                 ),
               ),

@@ -27,6 +27,13 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 // prettier-ignore
 import { CreateCompetencyUnitDto, UpdateCompetencyUnitDto, CompetencyUnitsQueryDto } from './dto/tvet.dto';
 
+const unitCaller = (req: Request) => ({
+  actorUserId: req.user?.sub ?? '',
+  roles:
+    (req as Request & { authorizedRoles?: string[] }).authorizedRoles ??
+    req.userRoles,
+});
+
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
 @Controller('tvet')
@@ -36,7 +43,7 @@ export class TvetController {
 
   // ========== COMPETENCY UNITS ==========
   @Post('competency-units')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TVET_PRINCIPAL)
   @ApiOperation({ summary: 'Create a competency unit' })
   createCompetencyUnit(
     @Body() dto: CreateCompetencyUnitDto,
@@ -50,11 +57,26 @@ export class TvetController {
       ...dto,
       tenant_id: tenantId,
     };
-    return this.tvetService.createCompetencyUnit(data);
+    return this.tvetService.createCompetencyUnit(data, unitCaller(req));
   }
 
   @Get('competency-units')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  // INV-AUTHZ-002: TVET_REGISTRAR is assignable (getStaffRoles(); ROLE_HIERARCHY
+  // level 20 clears a PRINCIPAL's ceiling on the invitation path) and the portal
+  // routes it to /tvet/principal/dashboard advertising manage_student_records /
+  // process_transcripts — a competency-based transcript IS the list of units a
+  // trainee was assessed against, so the registrar must be able to READ them.
+  // Authoring the curriculum stays with ADMIN/PRINCIPAL/TVET_PRINCIPAL.
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TVET_PRINCIPAL,
+    UserRole.TVET_DEPUTY,
+    UserRole.TVET_REGISTRAR,
+    UserRole.HOD_TVET,
+    UserRole.TEACHER,
+    UserRole.INSTRUCTOR,
+  )
   @ApiOperation({ summary: 'List competency units' })
   findAllCompetencyUnits(
     @Req() req: Request,
@@ -63,11 +85,21 @@ export class TvetController {
     return this.tvetService.findAllCompetencyUnits(
       req.user?.tenant_id ?? '',
       query,
+      unitCaller(req),
     );
   }
 
   @Get('competency-units/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TVET_PRINCIPAL,
+    UserRole.TVET_DEPUTY,
+    UserRole.TVET_REGISTRAR,
+    UserRole.HOD_TVET,
+    UserRole.TEACHER,
+    UserRole.INSTRUCTOR,
+  )
   @ApiOperation({ summary: 'Get competency unit by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   findCompetencyUnit(
@@ -77,11 +109,12 @@ export class TvetController {
     return this.tvetService.findCompetencyUnitById(
       id,
       req.user?.tenant_id ?? '',
+      unitCaller(req),
     );
   }
 
   @Patch('competency-units/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TVET_PRINCIPAL)
   @ApiOperation({ summary: 'Update a competency unit' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateCompetencyUnit(
@@ -93,6 +126,7 @@ export class TvetController {
       id,
       req.user?.tenant_id ?? '',
       dto,
+      unitCaller(req),
     );
   }
 
@@ -104,6 +138,10 @@ export class TvetController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
   ) {
-    return this.tvetService.deleteCompetencyUnit(id, req.user?.tenant_id ?? '');
+    return this.tvetService.deleteCompetencyUnit(
+      id,
+      req.user?.tenant_id ?? '',
+      unitCaller(req),
+    );
   }
 }

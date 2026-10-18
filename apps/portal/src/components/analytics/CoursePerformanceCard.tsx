@@ -5,10 +5,14 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
 import { Progress } from "@/components/ui/progress";
 import type { CoursePerformanceItem } from "@/lib/api/analytics";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 
 interface CoursePerformanceCardProps {
   courses?: CoursePerformanceItem[];
   isLoading?: boolean;
+  isError?: boolean;
+  retry?: () => void;
 }
 
 const ICON_SX = {
@@ -28,6 +32,8 @@ function TrendIcon({ trend }: { trend: CoursePerformanceItem["trend"] }) {
 export function CoursePerformanceCard({
   courses,
   isLoading,
+  isError,
+  retry,
 }: CoursePerformanceCardProps) {
   const items = courses ?? [];
 
@@ -41,6 +47,13 @@ export function CoursePerformanceCard({
           <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
             Loading course performance…
           </Box>
+        ) : isError ? (
+          <Alert variant="destructive">
+            <AlertDescription>
+              Course performance is unavailable.
+              {retry && <Button onClick={retry} variant="outline" size="sm" sx={{ ml: 1 }}>Retry</Button>}
+            </AlertDescription>
+          </Alert>
         ) : items.length === 0 ? (
           <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
             No course performance data

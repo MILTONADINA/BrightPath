@@ -18,6 +18,7 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
+  ApiQuery,
   ApiResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -95,6 +96,8 @@ export class ConversationsCrudController {
   @Get(':id/messages')
   @ApiOperation({ summary: 'List messages for a conversation (oldest-first)' })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiQuery({ name: 'limit', required: false, type: Number, minimum: 1 })
+  @ApiQuery({ name: 'before', required: false, type: String })
   listMessages(
     @Param('id', ParseUUIDPipe) id: string,
     @Query('limit') limit: string | undefined,

@@ -139,8 +139,10 @@ describe('LeaveController', () => {
   describe('findAll', () => {
     it('should list leave requests filtered by status', () => {
       mockLeaveService.findAll.mockResolvedValue([]);
-      controller.findAll('pending', req);
-      expect(mockLeaveService.findAll).toHaveBeenCalledWith('t1', 'pending');
+      controller.findAll({ status: 'pending' as any }, req);
+      expect(mockLeaveService.findAll).toHaveBeenCalledWith('t1', {
+        status: 'pending',
+      });
     });
   });
 
@@ -154,22 +156,23 @@ describe('LeaveController', () => {
     it('returns leave requests after the object-level authz passes', async () => {
       mockSelfStaff.assertManagerOrSelf.mockResolvedValue(undefined);
       mockLeaveService.findByStaff.mockResolvedValue([]);
-      await controller.findByStaff('s1', managerReq);
+      await controller.findByStaff('s1', {}, managerReq);
       // delegates the manager-or-self decision to the helper, passing req+staffId
       expect(mockSelfStaff.assertManagerOrSelf).toHaveBeenCalledWith(
         managerReq,
         's1',
       );
-      expect(mockLeaveService.findByStaff).toHaveBeenCalledWith('s1', 't1');
+      expect(mockLeaveService.findByStaff).toHaveBeenCalledWith('s1', 't1', {});
     });
 
     it('a manager may query ANY in-tenant staffId (authz resolves)', async () => {
       mockSelfStaff.assertManagerOrSelf.mockResolvedValue(undefined);
       mockLeaveService.findByStaff.mockResolvedValue([]);
-      await controller.findByStaff('peer-staff', managerReq);
+      await controller.findByStaff('peer-staff', {}, managerReq);
       expect(mockLeaveService.findByStaff).toHaveBeenCalledWith(
         'peer-staff',
         't1',
+        {},
       );
     });
 
@@ -180,7 +183,7 @@ describe('LeaveController', () => {
       };
       mockSelfStaff.assertManagerOrSelf.mockResolvedValue(undefined);
       mockLeaveService.findByStaff.mockResolvedValue([]);
-      await controller.findByStaff('own-staff', teacherReq);
+      await controller.findByStaff('own-staff', {}, teacherReq);
       expect(mockSelfStaff.assertManagerOrSelf).toHaveBeenCalledWith(
         teacherReq,
         'own-staff',
@@ -188,6 +191,7 @@ describe('LeaveController', () => {
       expect(mockLeaveService.findByStaff).toHaveBeenCalledWith(
         'own-staff',
         't1',
+        {},
       );
     });
 
@@ -200,7 +204,7 @@ describe('LeaveController', () => {
         new ForbiddenException('You can only view your own leave information'),
       );
       await expect(
-        controller.findByStaff('peer-staff', teacherReq),
+        controller.findByStaff('peer-staff', {}, teacherReq),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockLeaveService.findByStaff).not.toHaveBeenCalled();
     });

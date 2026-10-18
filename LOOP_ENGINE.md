@@ -4,6 +4,17 @@
 ║           Version 1.0 — Full Spectrum, Zero Assumptions                     ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 
+> **SUPERSEDED — HISTORICAL INPUT, NOT AN EXECUTABLE PROCEDURE.** The
+> indefinite “choose a distinct dimension” loop below is the sampling strategy
+> that prevented convergence. It MUST NOT be used to launch, qualify, or count
+> a current round. The only active contract is
+> `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`, the exact tracked
+> `scripts/masterpiece/angles/manifest.json`, and the fail-closed transitions in
+> `scripts/masterpiece/control_plane.py` / `scripts/masterpiece/run-round.sh`.
+> A fresh complete anchor does not count; only two consecutive qualified exact
+> repeats of its unchanged question and source may complete the repository-code
+> goal. Any conflicting instruction below is void.
+
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 SECTION 0 — IDENTITY, MANDATE, AND NON-NEGOTIABLE OPERATING RULES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

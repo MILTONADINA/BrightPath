@@ -8,7 +8,12 @@ import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 describe('PlanTemplatesController', () => {
   let controller: PlanTemplatesController;
   const service = {
-    findAll: jest.fn().mockResolvedValue([{ id: 'p1', name: 'Basic' }]),
+    findAll: jest.fn().mockResolvedValue({
+      items: [{ id: 'p1', name: 'Basic' }],
+      total: 1,
+      hasMore: false,
+      nextCursor: null,
+    }),
     create: jest.fn().mockResolvedValue({ id: 'p2', name: 'Pro' }),
     update: jest.fn().mockResolvedValue({ id: 'p1', status: 'archived' }),
     duplicate: jest.fn().mockResolvedValue({ id: 'p3', name: 'Basic (Copy)' }),
@@ -34,9 +39,9 @@ describe('PlanTemplatesController', () => {
   });
 
   it('findAll delegates to the service', async () => {
-    const result = await controller.findAll('active');
-    expect(service.findAll).toHaveBeenCalledWith('active');
-    expect(result).toEqual([{ id: 'p1', name: 'Basic' }]);
+    const result = await controller.findAll('active', 'cursor-tag', 25);
+    expect(service.findAll).toHaveBeenCalledWith('active', 'cursor-tag', 25);
+    expect(result.items).toEqual([{ id: 'p1', name: 'Basic' }]);
   });
 
   it('create delegates to the service', async () => {

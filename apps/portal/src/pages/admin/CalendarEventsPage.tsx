@@ -14,15 +14,26 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useCalendarEvents } from "@/hooks/useCalendarEvents";
-import { format, addDays } from "date-fns";
+import { addDays } from "date-fns";
 
 import Box from "@mui/material/Box";
+import {
+  dbDateLabel,
+  dbDateToLocalDate,
+  formatDbDate,
+  localDateLabel,
+} from "@/lib/db-calendar-date";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 interface CalendarEvent { id: string; title: string; description?: string; event_type?: string; start_date: string; end_date?: string; location?: string; is_all_day?: boolean; participants_count?: number; }
 
 export default function CalendarEventsPage() {
-  const today = new Date().toISOString().split("T")[0];
-  const nextMonth = addDays(new Date(), 30).toISOString().split("T")[0];
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
+  const localToday = dbDateToLocalDate(today);
+  const nextMonth = localToday ? localDateLabel(addDays(localToday, 30)) ?? today : today;
+  const weekEnd = localToday ? localDateLabel(addDays(localToday, 7)) ?? today : today;
   const { data: events, isLoading, error, } = useCalendarEvents(today, nextMonth);
 
   if (isLoading) {
@@ -43,10 +54,8 @@ export default function CalendarEventsPage() {
   const typedEvents = (events || []) as CalendarEvent[];
   const todayEvents = typedEvents.filter(e => e.start_date?.startsWith(today));
   const thisWeek = typedEvents.filter(e => {
-    const eventDate = new Date(e.start_date);
-    const now = new Date();
-    const weekEnd = addDays(now, 7);
-    return eventDate >= now && eventDate <= weekEnd;
+    const eventDay = dbDateLabel(e.start_date);
+    return eventDay !== null && eventDay >= today && eventDay <= weekEnd;
   });
 
   const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { holiday: "destructive", exam: "warning", meeting: "secondary", event: "secondary", deadline: "warning" };
@@ -95,7 +104,7 @@ export default function CalendarEventsPage() {
               <TableBody>
                 {typedEvents.slice(0, 30).map((event) => (
                   <TableRow key={event.id}>
-                    <TableCell>{format(new Date(event.start_date), "MMM d, yyyy")}</TableCell>
+                    <TableCell>{formatDbDate(event.start_date, "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{event.title}</TableCell>
                     <TableCell><Badge variant={typeColors[event.event_type || ""] || "outline"}>{event.event_type || "Event"}</Badge></TableCell>
                     <TableCell>{event.location || "-"}</TableCell>

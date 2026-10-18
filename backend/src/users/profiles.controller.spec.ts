@@ -39,9 +39,28 @@ describe('ProfilesController', () => {
       full_name: 'X',
       tenant_id: 'EVIL',
     });
-    expect(mockUsers.update).toHaveBeenCalledWith('tenant-1', 'p1', {
-      full_name: 'X',
-    });
+    expect(mockUsers.update).toHaveBeenCalledWith(
+      'tenant-1',
+      'p1',
+      { full_name: 'X' },
+      undefined,
+    );
+  });
+
+  it('threads the route-authorizing school scope to the profile write', () => {
+    const scope = { tenantWide: false, organizationIds: ['school-a'] };
+    controller.update(
+      { sub: 'a', tenant_id: 'tenant-1' },
+      'p1',
+      { full_name: 'X' },
+      { organizationScope: scope } as any,
+    );
+    expect(mockUsers.update).toHaveBeenCalledWith(
+      'tenant-1',
+      'p1',
+      { full_name: 'X' },
+      scope,
+    );
   });
 });
 
@@ -73,7 +92,7 @@ describe('UsersNotificationPreferencesController', () => {
   it('getMine reads the caller own preferences (never a path id)', async () => {
     mockService.getForUser.mockResolvedValue({ email_enabled: true });
     const result = await controller.getMine(caller);
-    expect(mockService.getForUser).toHaveBeenCalledWith('me-1');
+    expect(mockService.getForUser).toHaveBeenCalledWith('me-1', 'tenant-1');
     expect(result).toEqual({ email_enabled: true });
   });
 

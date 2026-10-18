@@ -14,15 +14,18 @@ import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { toExactMoneyString } from "@/lib/exact-money";
 import { Box } from "@mui/material";
+import { loadPayableBankAccounts } from "./bank-transfer-destination.helper";
 
 interface BankTransferDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   invoiceId: string;
   invoiceNumber: string;
-  amount: number;
+  amount: string;
+  currency: string | null;
 }
 
 export function BankTransferDialog({
@@ -31,12 +34,17 @@ export function BankTransferDialog({
   invoiceId,
   invoiceNumber,
   amount,
+  currency,
 }: BankTransferDialogProps) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [transactionReference, setTransactionReference] = useState("");
   const [notes, setNotes] = useState("");
   const [copied, setCopied] = useState(false);
+  // INV-MONEY-001: this is invoice money, not bank-account money. The old
+  // formatter either defaulted to KES or borrowed the destination account's
+  // unit; carry the selected invoice row's unit and fail closed if it is absent.
+  const formattedAmount = formatStoredFeeMoney(amount, currency);
 
   // Fetch the school's payable bank accounts. The FIN_ROLES /finance/bank-accounts
   // list 403s parents/students (and exposes balances/transactions), so this
@@ -44,11 +52,8 @@ export function BankTransferDialog({
   // endpoint (PAY_ROLES) which returns only the non-sensitive primary-first
   // fields, tenant-scoped from the caller's JWT.
   const { data: bankAccounts, isLoading: isLoadingAccounts } = useQuery({
-    queryKey: ["payable-bank-accounts", profile?.tenant_id],
-    queryFn: async () => {
-      const response = await backendApi.get('/finance/bank-transfer/accounts');
-      return response.data ?? [];
-    },
+    queryKey: ["payable-bank-accounts", profile?.tenant_id, invoiceId],
+    queryFn: () => loadPayableBankAccounts(invoiceId),
     enabled: open && !!profile?.tenant_id,
   });
 
@@ -66,9 +71,12 @@ export function BankTransferDialog({
       // this parent-facing flow; /finance/bank-transfer derives student_id from
       // the invoice and enforces per-charge ownership server-side, so the client
       // sends only the invoice, amount, reference and notes (never student_id).
+      // INV-MONEY-002: BankTransferDto.amount is @IsExactMoney — an exact
+      // decimal string. `toExactMoneyString` throws (surfacing the onError
+      // toast) rather than posting a rounded or non-finite figure.
       const paymentResponse = await backendApi.post('/finance/bank-transfer', {
         invoice_id: invoiceId,
-        amount: amount,
+        amount: toExactMoneyString(amount),
         payment_reference: transactionReference.trim(),
         notes: notes.trim() || undefined,
         bank_account_id: primaryAccount?.id || undefined,
@@ -85,7 +93,7 @@ export function BankTransferDialog({
           await backendApi.post('/notifications', {
             user_id: profile.id,
             title: "Bank Transfer Payment Pending",
-            message: `Invoice ${invoiceNumber}: Bank transfer payment of ${formatCurrency(amount)} pending verification. Reference: ${transactionReference}`,
+            message: `Invoice ${invoiceNumber}: Bank transfer payment of ${formattedAmount} pending verification. Reference: ${transactionReference}`,
             type: "payment_pending",
           });
         } catch {
@@ -111,7 +119,7 @@ export function BankTransferDialog({
   const handleCopyAccountDetails = () => {
     if (!primaryAccount) return;
 
-    const accountDetails = `Bank: ${primaryAccount.bank_name}\nAccount Name: ${primaryAccount.account_name}\nAccount Number: ${primaryAccount.account_number}\nAmount: ${formatCurrency(amount, primaryAccount.currency || "KES")}\nReference: ${invoiceNumber}`;
+    const accountDetails = `Bank: ${primaryAccount.bank_name}\nAccount Name: ${primaryAccount.account_name}\nAccount Number: ${primaryAccount.account_number}\nCurrency: ${primaryAccount.currency}\nAmount: ${formattedAmount}\nReference: ${invoiceNumber}`;
 
     navigator.clipboard.writeText(accountDetails).then(() => {
       setCopied(true);
@@ -171,7 +179,7 @@ export function BankTransferDialog({
           <Alert>
             <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
-              Invoice <strong>{invoiceNumber}</strong> - Amount: <strong>{formatCurrency(amount, primaryAccount.currency || "KES")}</strong>
+              Invoice <strong>{invoiceNumber}</strong> - Amount: <strong>{formattedAmount}</strong>
             </AlertDescription>
           </Alert>
 
@@ -211,7 +219,11 @@ export function BankTransferDialog({
               </div>
               <div>
                 <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Amount</Label>
-                <Box component="p" sx={{ fontWeight: 500 }}>{formatCurrency(amount, primaryAccount.currency || "KES")}</Box>
+                <Box component="p" sx={{ fontWeight: 500 }}>{formattedAmount}</Box>
+              </div>
+              <div>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Destination Currency</Label>
+                <Box component="p" sx={{ fontWeight: 500 }}>{primaryAccount.currency}</Box>
               </div>
             </Box>
 
@@ -279,4 +291,3 @@ export function BankTransferDialog({
     </Dialog>
   );
 }
-

@@ -4,6 +4,7 @@
 
 import { backendApi } from '../backendApi';
 import type { CompetencyUnit } from './types-and-units';
+import { fetchAllRows, type PageResponse } from '../pagination';
 
 // ============================================================================
 // INSTRUCTOR ENDPOINTS
@@ -13,9 +14,7 @@ import type { CompetencyUnit } from './types-and-units';
  * Fetch instructor's assigned competency units.
  */
 export async function fetchInstructorUnits(): Promise<CompetencyUnit[]> {
-  const { data } = await backendApi.get<CompetencyUnit[]>(
-    '/tvet/instructor/units'
-  );
+  const { data } = await backendApi.get<CompetencyUnit[]>('/tvet/instructor/units');
   return data;
 }
 
@@ -23,9 +22,7 @@ export async function fetchInstructorUnits(): Promise<CompetencyUnit[]> {
  * Get pending assessments count for current instructor.
  */
 export async function fetchPendingAssessmentsCount(): Promise<number> {
-  const { data } = await backendApi.get<number>(
-    '/tvet/instructor/pending-assessments'
-  );
+  const { data } = await backendApi.get<number>('/tvet/instructor/pending-assessments');
   return data;
 }
 
@@ -33,9 +30,7 @@ export async function fetchPendingAssessmentsCount(): Promise<number> {
  * Get trainee count for current instructor.
  */
 export async function fetchInstructorTraineeCount(): Promise<number> {
-  const { data } = await backendApi.get<number>(
-    '/tvet/instructor/trainee-count'
-  );
+  const { data } = await backendApi.get<number>('/tvet/instructor/trainee-count');
   return data;
 }
 
@@ -81,8 +76,13 @@ export interface UpdateTradePayload {
  * Fetch all trades for the current tenant.
  */
 export async function fetchTrades(): Promise<Trade[]> {
-  const { data } = await backendApi.get<Trade[]>('/tvet/trades');
-  return data;
+  return fetchAllRows<Trade>(
+    (after) =>
+      backendApi.get<Trade[]>('/tvet/trades', {
+        params: { limit: 100, ...(after ? { after } : {}) },
+      }),
+    { maxRows: 10_000, resource: 'TVET trades' }
+  );
 }
 
 /**
@@ -113,7 +113,9 @@ export async function updateTrade(id: string, payload: UpdateTradePayload): Prom
  * Delete a trade department.
  */
 export async function deleteTrade(id: string): Promise<{ success: boolean; message: string }> {
-  const { data } = await backendApi.delete<{ success: boolean; message: string }>(`/tvet/trades/${id}`);
+  const { data } = await backendApi.delete<{ success: boolean; message: string }>(
+    `/tvet/trades/${id}`
+  );
   return data;
 }
 
@@ -165,8 +167,27 @@ export interface UpdatePartnerPayload {
  * Fetch all industry partners for the current tenant.
  */
 export async function fetchPartners(): Promise<Partner[]> {
-  const { data } = await backendApi.get<Partner[]>('/tvet/partners');
-  return data;
+  return fetchAllRows<Partner>(
+    async (after): Promise<PageResponse<Partner[]>> => {
+      const response = await backendApi.get<{
+        data: Partner[];
+        meta: { hasMore: boolean; nextCursor?: string | null };
+      }>('/tvet/partners', {
+        params: { limit: 100, ...(after ? { after } : {}) },
+      });
+      const body = response.data;
+      if (
+        !body ||
+        !Array.isArray(body.data) ||
+        !body.meta ||
+        typeof body.meta.hasMore !== 'boolean'
+      ) {
+        throw new Error('Industry partners endpoint returned an invalid cursor envelope');
+      }
+      return response;
+    },
+    { maxRows: 10_000, resource: 'Industry partners' }
+  );
 }
 
 /**
@@ -197,7 +218,9 @@ export async function updatePartner(id: string, payload: UpdatePartnerPayload): 
  * Delete an industry partner.
  */
 export async function deletePartner(id: string): Promise<{ success: boolean; message: string }> {
-  const { data } = await backendApi.delete<{ success: boolean; message: string }>(`/tvet/partners/${id}`);
+  const { data } = await backendApi.delete<{ success: boolean; message: string }>(
+    `/tvet/partners/${id}`
+  );
   return data;
 }
 

@@ -24,10 +24,11 @@ part 'create_dormitory_dto.g.dart';
 /// * [floorCount] - Number of floors
 /// * [isActive] - Whether the dormitory is active
 @BuiltValue()
-abstract class CreateDormitoryDto implements Built<CreateDormitoryDto, CreateDormitoryDtoBuilder> {
+abstract class CreateDormitoryDto
+    implements Built<CreateDormitoryDto, CreateDormitoryDtoBuilder> {
   /// Organization ID
   @BuiltValueField(wireName: r'organization_id')
-  String get organizationId;
+  String? get organizationId;
 
   /// Dormitory name
   @BuiltValueField(wireName: r'name')
@@ -75,18 +76,21 @@ abstract class CreateDormitoryDto implements Built<CreateDormitoryDto, CreateDor
 
   CreateDormitoryDto._();
 
-  factory CreateDormitoryDto([void updates(CreateDormitoryDtoBuilder b)]) = _$CreateDormitoryDto;
+  factory CreateDormitoryDto([void updates(CreateDormitoryDtoBuilder b)]) =
+      _$CreateDormitoryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateDormitoryDtoBuilder b) => b
-      ..currentOccupancy = 0
-      ..isActive = true;
+    ..currentOccupancy = 0
+    ..isActive = true;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateDormitoryDto> get serializer => _$CreateDormitoryDtoSerializer();
+  static Serializer<CreateDormitoryDto> get serializer =>
+      _$CreateDormitoryDtoSerializer();
 }
 
-class _$CreateDormitoryDtoSerializer implements PrimitiveSerializer<CreateDormitoryDto> {
+class _$CreateDormitoryDtoSerializer
+    implements PrimitiveSerializer<CreateDormitoryDto> {
   @override
   final Iterable<Type> types = const [CreateDormitoryDto, _$CreateDormitoryDto];
 
@@ -98,11 +102,13 @@ class _$CreateDormitoryDtoSerializer implements PrimitiveSerializer<CreateDormit
     CreateDormitoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'organization_id';
-    yield serializers.serialize(
-      object.organizationId,
-      specifiedType: const FullType(String),
-    );
+    if (object.organizationId != null) {
+      yield r'organization_id';
+      yield serializers.serialize(
+        object.organizationId,
+        specifiedType: const FullType(String),
+      );
+    }
     yield r'name';
     yield serializers.serialize(
       object.name,
@@ -184,7 +190,11 @@ class _$CreateDormitoryDtoSerializer implements PrimitiveSerializer<CreateDormit
     CreateDormitoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -311,4 +321,3 @@ class _$CreateDormitoryDtoSerializer implements PrimitiveSerializer<CreateDormit
     return result.build();
   }
 }
-

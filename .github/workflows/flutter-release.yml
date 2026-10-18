@@ -25,6 +25,7 @@ on:
 jobs:
   build-android:
     name: Build Android AAB + APK
+    # Stays GitHub-hosted: Android SDK build-tools (aapt2) have no linux-arm64 build.
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -50,7 +51,7 @@ jobs:
         run: flutter pub get
 
       - name: Generate code (Drift, Freezed, Riverpod)
-        run: dart run build_runner build --delete-conflicting-outputs || echo 'build_runner had warnings (non-fatal)'
+        run: dart run build_runner build
 
       - name: Decode keystore
         # Gradle resolves storeFile from the :app module, so placing the file in

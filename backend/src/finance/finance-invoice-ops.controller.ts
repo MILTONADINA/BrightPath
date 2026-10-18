@@ -16,12 +16,12 @@ import {
   ApiParam,
   ApiQuery,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
 import { BulkInvoiceDto } from './dto/bulk-invoice.dto';
 import { InvoiceExportQueryDto } from './dto/invoice-export-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
@@ -40,7 +40,7 @@ const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 export class FinanceInvoiceOpsController {
   constructor(private readonly ops: FinanceInvoiceOpsService) {}
 
-  private sub(req: Request): string {
+  private sub(req: RoleScopedRequest): string {
     return req.user?.sub ?? '';
   }
 
@@ -49,22 +49,38 @@ export class FinanceInvoiceOpsController {
   @ApiOperation({ summary: 'Invoice rows for CSV export' })
   @ApiQuery({ name: 'fromDate', required: false })
   @ApiQuery({ name: 'toDate', required: false })
-  exportInvoices(@Req() req: Request, @Query() q: InvoiceExportQueryDto) {
-    return this.ops.exportInvoices(this.sub(req), q.fromDate, q.toDate);
+  exportInvoices(
+    @Req() req: RoleScopedRequest,
+    @Query() q: InvoiceExportQueryDto,
+  ) {
+    return this.ops.exportInvoices(
+      this.sub(req),
+      q.fromDate,
+      q.toDate,
+      req.organizationScope,
+    );
   }
 
   @Post('invoices/bulk')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Bulk-generate invoices from fee structures' })
-  bulkInvoices(@Req() req: Request, @Body() dto: BulkInvoiceDto) {
-    return this.ops.bulkGenerate(this.sub(req), dto, Date.now());
+  bulkInvoices(@Req() req: RoleScopedRequest, @Body() dto: BulkInvoiceDto) {
+    return this.ops.bulkGenerate(
+      this.sub(req),
+      dto,
+      Date.now(),
+      req.authorizedRoleRows,
+    );
   }
 
   @Get('invoices/:id/pdf-data')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Invoice payload for PDF rendering' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  pdfData(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
-    return this.ops.getPdfData(this.sub(req), id);
+  pdfData(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.ops.getPdfData(this.sub(req), id, req.organizationScope);
   }
 }

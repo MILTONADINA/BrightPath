@@ -1,5 +1,12 @@
 # Environment Variables
 
+> **Release-state constraint:** ADR-007 is Proposed and no production profile is
+> approved. Payment/provider variables below document a future target contract;
+> do not provision them to activate a hosted Edge business handler. The shared
+> Edge boundary has no production enable variable and must return `503` for
+> every non-loopback `SUPABASE_URL`. Deployment truth remains
+> `FIXED_NOT_LIVE` in `docs/OWNER_ACTIONS.md`.
+
 ## Overview
 
 Environment variables are managed via `.env` files. Never commit real secrets to version control.
@@ -51,10 +58,22 @@ Environment variables are managed via `.env` files. Never commit real secrets to
 
 | Variable | Description | Default |
 |----------|-------------|---------|
+| `STRIPE_PUBLISHABLE_KEY` | Stripe browser key; mode must match the backend secret | (disabled) |
 | `STRIPE_SECRET_KEY` | Stripe API key | (disabled) |
 | `STRIPE_WEBHOOK_SECRET` | Webhook verification | (disabled) |
 | `MPESA_CONSUMER_KEY` | M-Pesa API key | (disabled) |
 | `MPESA_CONSUMER_SECRET` | M-Pesa secret | (disabled) |
+| `MPESA_PASSKEY` | Daraja STK password passkey | (disabled) |
+| `MPESA_SHORTCODE` | Explicit Daraja merchant shortcode | (disabled) |
+| `MPESA_WEBHOOK_SECRET` | Secret carried by and verified at the callback URL | (disabled) |
+| `MPESA_CALLBACK_URL` | HTTPS Supabase `mpesa-webhook` URL containing the same secret | (disabled) |
+| `MPESA_ENVIRONMENT` | Explicit `sandbox` or `production` account mode | (disabled) |
+
+No payment secret may use a `VITE_` prefix. In a future approved profile,
+subscription initiation reads its admitted values from the backend secret
+store, while an admitted callback artifact receives only the exact provider
+credentials named by that profile. In the current no-profile state, do not set
+callback URLs or Edge provider secrets as a substitute for release authority.
 
 ---
 

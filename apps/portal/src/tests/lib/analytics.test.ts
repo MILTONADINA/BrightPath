@@ -1,7 +1,8 @@
 /**
  * Tests for analytics.ts — AnalyticsService and PerformanceMonitor
  *
- * Mocks supabase auth and edge functions, backendApi, and sessionStorage.
+ * Mocks the canonical backend, privacy-filtered product analytics, and
+ * sessionStorage.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -37,19 +38,9 @@ vi.spyOn(performance, 'now').mockImplementation(() => {
   return perfTime;
 });
 
-// Mock supabase
-const mockGetUser = vi.fn();
-const mockInvoke = vi.fn();
-
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    auth: {
-      getUser: () => mockGetUser(),
-    },
-    functions: {
-      invoke: (...args: unknown[]) => mockInvoke(...args),
-    },
-  },
+const mockCaptureProductEvent = vi.fn();
+vi.mock('@/lib/posthog', () => ({
+  trackEvent: (...args: unknown[]) => mockCaptureProductEvent(...args),
 }));
 
 // Mock backendApi
@@ -58,17 +49,6 @@ vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     post: (...args: unknown[]) => mockPost(...args),
   },
-}));
-
-// Mock production-logger
-vi.mock('@/lib/production-logger', () => ({
-  prodConsole: {
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-    log: vi.fn(),
-  },
-  registerErrorTracker: vi.fn(),
 }));
 
 // Must import after mocks
@@ -80,22 +60,20 @@ describe('AnalyticsService', () => {
     vi.unstubAllEnvs();
     perfTime = 0;
     delete sessionStore['analytics_session_id'];
-    // Reset invoke mock to resolve
-    mockInvoke.mockResolvedValue({ data: null, error: null });
   });
 
   describe('trackEvent', () => {
-    it('skips tracking for unauthenticated users', async () => {
-      mockGetUser.mockResolvedValueOnce({ data: { user: null } });
-
+    it('captures a non-authoritative product event without a provider-auth probe', async () => {
       await Analytics.trackEvent('page.viewed', { page: '/home' });
 
-      // Should not call backend or edge function
       expect(mockPost).not.toHaveBeenCalled();
+      expect(mockCaptureProductEvent).toHaveBeenCalledWith(
+        'page.viewed',
+        expect.objectContaining({ page: '/home' }),
+      );
     });
 
     it('tracks onboarding events via backend API', async () => {
-      mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } } });
       mockPost.mockResolvedValueOnce({ data: {} });
 
       await Analytics.trackEvent('onboarding.step.completed', { step: 'school_info' });
@@ -107,7 +85,6 @@ describe('AnalyticsService', () => {
     });
 
     it('maps onboarding.started to step_started event type', async () => {
-      mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } } });
       mockPost.mockResolvedValueOnce({ data: {} });
 
       await Analytics.trackEvent('onboarding.started', { step: 'begin' });
@@ -118,7 +95,6 @@ describe('AnalyticsService', () => {
     });
 
     it('maps onboarding.skipped to step_abandoned event type', async () => {
-      mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } } });
       mockPost.mockResolvedValueOnce({ data: {} });
 
       await Analytics.trackEvent('onboarding.step.skipped', { step: 'optional_step' });
@@ -128,42 +104,28 @@ describe('AnalyticsService', () => {
       }));
     });
 
-    it('invokes edge function for non-onboarding events when edge persistence is enabled', async () => {
-      vi.stubEnv('VITE_ANALYTICS_EDGE_ENABLED', 'true');
-      mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } } });
+    it('binds correlation, tenant, and the stable analytics session', async () => {
+      await Analytics.trackEvent(
+        'page.viewed',
+        { page: '/dashboard' },
+        { correlationId: 'corr-1', tenantId: 'tenant-1' },
+      );
 
-      await Analytics.trackEvent('page.viewed', { page: '/dashboard' });
-
-      expect(mockInvoke).toHaveBeenCalledWith('track-analytics-event', expect.objectContaining({
-        body: expect.objectContaining({
-          event_name: 'page.viewed',
-          user_id: 'u1',
+      expect(mockCaptureProductEvent).toHaveBeenCalledWith(
+        'page.viewed',
+        expect.objectContaining({
+          page: '/dashboard',
+          session_id: expect.any(String),
+          correlation_id: 'corr-1',
+          tenant_id: 'tenant-1',
         }),
-      }));
+      );
     });
 
-    it('does NOT invoke the edge function by default (opt-in, function not deployed everywhere)', async () => {
-      mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } } });
-
-      await Analytics.trackEvent('page.viewed', { page: '/dashboard' });
-
-      expect(mockInvoke).not.toHaveBeenCalled();
-    });
-
-    it('does not throw when edge function fails', async () => {
-      vi.stubEnv('VITE_ANALYTICS_EDGE_ENABLED', 'true');
-      mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } } });
-      mockInvoke.mockRejectedValueOnce(new Error('Edge function not deployed'));
-
-      // Should not throw
-      await expect(
-        Analytics.trackEvent('page.viewed', { page: '/test' })
-      ).resolves.toBeUndefined();
-    });
-
-    it('does not throw when getUser fails', async () => {
-      mockGetUser.mockRejectedValueOnce(new Error('Auth error'));
-
+    it('does not throw when optional product analytics fails', async () => {
+      mockCaptureProductEvent.mockImplementationOnce(() => {
+        throw new Error('Analytics unavailable');
+      });
       await expect(
         Analytics.trackEvent('page.viewed', {})
       ).resolves.toBeUndefined();
@@ -172,138 +134,136 @@ describe('AnalyticsService', () => {
 
   describe('trackError', () => {
     it('tracks error events with error message', async () => {
-      mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
-
       await Analytics.trackError(new Error('Test error'), { context: 'test' });
 
-      // Should have been called via trackEvent
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockCaptureProductEvent).toHaveBeenCalledWith(
+        'system.error',
+        expect.objectContaining({ message: 'Test error', context: 'test' }),
+      );
     });
 
     it('handles string errors', async () => {
-      mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
-
       await Analytics.trackError('string error', {}, 'warning');
 
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockCaptureProductEvent).toHaveBeenCalledWith(
+        'system.error',
+        expect.objectContaining({ message: 'string error', severity: 'warning' }),
+      );
     });
   });
 
   describe('onboarding tracking methods', () => {
     beforeEach(() => {
-      mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
       mockPost.mockResolvedValue({ data: {} });
     });
 
     it('trackOnboardingStarted sends correct event', async () => {
       await Analytics.trackOnboardingStarted('school_admin', 'corr-1', 'signup');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
 
     it('trackOnboardingStepViewed sends correct event', async () => {
       await Analytics.trackOnboardingStepViewed('school_info', 2, 'corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
 
     it('trackOnboardingStepCompleted sends correct event', async () => {
       await Analytics.trackOnboardingStepCompleted('school_info', 5000, 0, 'corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
 
     it('trackOnboardingStepSkipped sends correct event', async () => {
       await Analytics.trackOnboardingStepSkipped('optional_step', 'not needed', 'corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
 
     it('trackOnboardingCompleted sends correct event', async () => {
       await Analytics.trackOnboardingCompleted(30000, 1, 'corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
 
     it('trackOnboardingResumed sends correct event', async () => {
       await Analytics.trackOnboardingResumed('step3', 2.5, 'corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
   });
 
   describe('integration test tracking', () => {
     beforeEach(() => {
-      mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
       mockPost.mockResolvedValue({ data: {} });
     });
 
     it('trackIntegrationTestStarted', async () => {
       await Analytics.trackIntegrationTestStarted('mpesa', 'corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
 
     it('trackIntegrationTestSucceeded', async () => {
       await Analytics.trackIntegrationTestSucceeded('mpesa', 1500, 'corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
 
     it('trackIntegrationTestFailed', async () => {
       await Analytics.trackIntegrationTestFailed('mpesa', 'TIMEOUT', 'Connection timed out', 'corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
   });
 
   describe('import tracking', () => {
     beforeEach(() => {
-      mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
       mockPost.mockResolvedValue({ data: {} });
     });
 
     it('trackImportValidationStarted', async () => {
       await Analytics.trackImportValidationStarted('students', 'corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
 
     it('trackImportValidationSucceeded', async () => {
       await Analytics.trackImportValidationSucceeded('students', 100, 'corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
 
     it('trackImportValidationFailed', async () => {
       await Analytics.trackImportValidationFailed('students', 5, 'corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
 
     it('trackImportCommitted', async () => {
       await Analytics.trackImportCommitted('students', 95, 5, 'corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
   });
 
   describe('invite tracking', () => {
     beforeEach(() => {
-      mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
+      mockPost.mockResolvedValue({ data: {} });
     });
 
     it('trackInvitesSent', async () => {
       await Analytics.trackInvitesSent(5, ['email', 'sms'], 'corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
 
     it('trackInviteAccepted', async () => {
       await Analytics.trackInviteAccepted('inv-1', 24, 'corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
   });
 
   describe('tour tracking', () => {
     beforeEach(() => {
-      mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
+      mockPost.mockResolvedValue({ data: {} });
     });
 
     it('trackTourStarted', async () => {
       await Analytics.trackTourStarted('corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
 
     it('trackTourCompleted', async () => {
       await Analytics.trackTourCompleted(15000, true, 'corr-1');
-      expect(mockGetUser).toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalled();
     });
   });
 });
@@ -311,7 +271,6 @@ describe('AnalyticsService', () => {
 describe('PerformanceMonitor', () => {
   beforeEach(() => {
     perfTime = 0;
-    mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
   });
 
   it('measures start and end', () => {

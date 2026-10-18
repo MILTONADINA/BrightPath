@@ -49,11 +49,19 @@ describe('OrganizationInitService — /organization/initialize authorization', (
   beforeEach(async () => {
     prisma = {
       country_presets: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'KE', currency: 'KES' }),
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'KE',
+          currency: 'KES',
+          timezone: 'Africa/Nairobi',
+        }),
       },
       user_roles: { findFirst: jest.fn(), create: jest.fn() },
       organizations: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'org-existing' }),
+        findFirst: jest
+          .fn()
+          .mockImplementation((args: { where?: { id?: string } }) =>
+            Promise.resolve({ id: args.where?.id ?? 'org-existing' }),
+          ),
         findMany: jest.fn().mockResolvedValue([]),
         update: jest.fn(),
         count: jest.fn().mockResolvedValue(1),
@@ -135,7 +143,11 @@ describe('OrganizationInitService — /organization/initialize authorization', (
       'Founder',
     );
 
-    expect(result).toEqual({ success: true, tenant_id: 'tenant-new' });
+    expect(result).toEqual({
+      success: true,
+      tenant_id: 'tenant-new',
+      organization_id: 'org-new',
+    });
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
     expect(prisma.profiles.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -151,6 +163,102 @@ describe('OrganizationInitService — /organization/initialize authorization', (
     });
   });
 
+  it('never logs signup PII or returns the RPC diagnostic text', async () => {
+    setRoles(null, null);
+    const log = jest
+      .spyOn((service as any).logger, 'log')
+      .mockImplementation(() => undefined);
+    prisma.$queryRaw.mockResolvedValueOnce([
+      {
+        tenant_id: null,
+        organization_id: null,
+        message: 'internal relation tenant_bootstrap_state is inconsistent',
+      },
+    ]);
+
+    await expect(
+      service.initializeOrganization(
+        dto({ orgName: 'Private Academy Name' }),
+        'fresh-private-user',
+        'principal.private@example.test',
+        'Private Principal',
+      ),
+    ).rejects.toThrow('Failed to initialize tenant');
+
+    const retained = log.mock.calls
+      .flat()
+      .map((arg: unknown) =>
+        arg instanceof Error
+          ? `${arg.name}: ${arg.message}`
+          : JSON.stringify(arg),
+      )
+      .join('\n');
+    expect(retained).not.toContain('principal.private@example.test');
+    expect(retained).not.toContain('Private Principal');
+    expect(retained).not.toContain('Private Academy Name');
+    expect(retained).not.toContain('tenant_bootstrap_state');
+  });
+
+  it('redacts rejected RPC diagnostics before logging them', async () => {
+    setRoles(null, null);
+    const log = jest
+      .spyOn((service as any).logger, 'error')
+      .mockImplementation(() => undefined);
+    const failure = Object.assign(
+      new Error(
+        'insert failed for principal.private@example.test / Private Principal',
+      ),
+      { code: 'P2010' },
+    );
+    prisma.$queryRaw.mockRejectedValueOnce(failure);
+
+    await expect(
+      service.initializeOrganization(
+        dto({ orgName: 'Private Academy Name' }),
+        'fresh-private-user',
+        'principal.private@example.test',
+        'Private Principal',
+      ),
+    ).rejects.toBe(failure);
+
+    const retained = log.mock.calls
+      .flat()
+      .map((arg: unknown) =>
+        arg instanceof Error
+          ? `${arg.name}: ${arg.message}`
+          : JSON.stringify(arg),
+      )
+      .join('\n');
+    expect(retained).toContain('P2010');
+    expect(retained).not.toContain('principal.private@example.test');
+    expect(retained).not.toContain('Private Principal');
+    expect(retained).not.toContain('Private Academy Name');
+  });
+
+  it('keeps the RPC-allocated slug while preserving legitimate tenant configuration', async () => {
+    setRoles(null, null);
+
+    await service.initializeOrganization(
+      dto({ orgName: 'Same Name W012', slug: 'colliding-client-slug-W012' }),
+      'fresh-user-W012',
+      'founder-W012@school.test',
+      'Founder W012',
+    );
+
+    expect(prisma.tenants.update).toHaveBeenCalledWith({
+      where: { id: 'tenant-new' },
+      data: {
+        name: 'Same Name W012',
+        country_code: 'KE',
+        country_preset_id: 'KE',
+        currency: 'KES',
+        timezone: 'Africa/Nairobi',
+      },
+    });
+    const updateData = prisma.tenants.update.mock.calls[0][0].data;
+    expect(updateData).not.toHaveProperty('slug');
+  });
+
   it('RESUMES the caller own tenant when it already holds owner (group signup retry)', async () => {
     setRoles({ tenant_id: 'tenant-mine', role: 'owner' }, null);
 
@@ -161,11 +269,19 @@ describe('OrganizationInitService — /organization/initialize authorization', (
       'Founder',
     );
 
-    expect(result).toEqual({ success: true, tenant_id: 'tenant-mine' });
+    expect(result).toEqual({
+      success: true,
+      tenant_id: 'tenant-mine',
+      organization_id: 'org-existing',
+    });
     // No second orphan tenant is minted on the retry.
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
     expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
-      where: { tenant_id: 'tenant-mine' },
+      where: {
+        tenant_id: 'tenant-mine',
+        parent_organization_id: null,
+        type: 'group',
+      },
       select: { id: true },
     });
   });
@@ -180,11 +296,15 @@ describe('OrganizationInitService — /organization/initialize authorization', (
       'Founder',
     );
 
-    expect(result).toEqual({ success: true, tenant_id: 'tenant-mine' });
+    expect(result).toEqual({
+      success: true,
+      tenant_id: 'tenant-mine',
+      organization_id: 'org-existing',
+    });
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
 
-  it('queries the tenant-owning roles the signup path grants', async () => {
+  it('treats only governance-owner roles as resumable tenant ownership', async () => {
     setRoles(null, null);
 
     await service.initializeOrganization(
@@ -197,8 +317,59 @@ describe('OrganizationInitService — /organization/initialize authorization', (
     const owningQuery = prisma.user_roles.findFirst.mock.calls[0][0] as {
       where: { role: { in: string[] } };
     };
-    expect(owningQuery.where.role.in).toEqual(
-      expect.arrayContaining(['owner', 'school_admin', 'admin']),
+    expect(owningQuery.where.role.in).toEqual(['owner', 'school_owner']);
+    expect(owningQuery.where.role.in).not.toContain('school_admin');
+    expect(owningQuery.where.role.in).not.toContain('admin');
+    expect(owningQuery.where.role.in).not.toContain('org_admin');
+  });
+
+  it('uses the canonical country currency and timezone rather than crafted client values', async () => {
+    setRoles(null, null);
+    prisma.country_presets.findUnique.mockResolvedValueOnce({
+      id: 'NG',
+      currency: 'NGN',
+      timezone: 'Africa/Lagos',
+    });
+
+    await service.initializeOrganization(
+      dto({
+        countryPresetId: 'NG',
+        currency: 'USD',
+        timezone: 'America/Chicago',
+        setupType: SetupType.GROUP,
+      }),
+      'fresh-user',
+      'founder@group.test',
+      'Founder',
+    );
+
+    expect(prisma.tenants.update).toHaveBeenCalledWith({
+      where: { id: 'tenant-new' },
+      data: expect.objectContaining({
+        country_code: 'NG',
+        country_preset_id: 'NG',
+        currency: 'NGN',
+        timezone: 'Africa/Lagos',
+      }),
+    });
+    expect(prisma.$queryRaw.mock.calls[0]).toContain('NGN');
+    expect(prisma.$queryRaw.mock.calls[0]).not.toContain('USD');
+  });
+
+  it('does not create the historical phantom secondary organization for a group', async () => {
+    setRoles(null, null);
+
+    await service.initializeOrganization(
+      dto({ setupType: SetupType.GROUP }),
+      'fresh-owner',
+      'owner@group.test',
+      'Owner',
+    );
+
+    expect(prisma.organizations.create).not.toHaveBeenCalled();
+    expect(prisma.organizations.count).not.toHaveBeenCalled();
+    expect(prisma.organizations.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'org-new' } }),
     );
   });
 });

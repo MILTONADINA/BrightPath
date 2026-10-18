@@ -16,8 +16,15 @@ part 'update_incident_dto.g.dart';
 /// * [severity] - Severity level
 /// * [status] - Incident status
 /// * [location] - Location of incident
+/// * [incidentDate] - Date the incident occurred
+/// * [witnesses] - Witnesses to the incident
+/// * [parentNotified] - Whether the parent/guardian was notified
+/// * [notificationDate] - When the parent/guardian was notified
+/// * [resolutionDate] - When the incident was resolved
+/// * [resolutionNotes] - How the incident was resolved
 @BuiltValue()
-abstract class UpdateIncidentDto implements Built<UpdateIncidentDto, UpdateIncidentDtoBuilder> {
+abstract class UpdateIncidentDto
+    implements Built<UpdateIncidentDto, UpdateIncidentDtoBuilder> {
   /// Type of incident
   @BuiltValueField(wireName: r'incident_type')
   String? get incidentType;
@@ -38,18 +45,45 @@ abstract class UpdateIncidentDto implements Built<UpdateIncidentDto, UpdateIncid
   @BuiltValueField(wireName: r'location')
   String? get location;
 
+  /// Date the incident occurred
+  @BuiltValueField(wireName: r'incident_date')
+  String? get incidentDate;
+
+  /// Witnesses to the incident
+  @BuiltValueField(wireName: r'witnesses')
+  String? get witnesses;
+
+  /// Whether the parent/guardian was notified
+  @BuiltValueField(wireName: r'parent_notified')
+  bool? get parentNotified;
+
+  /// When the parent/guardian was notified
+  @BuiltValueField(wireName: r'notification_date')
+  String? get notificationDate;
+
+  /// When the incident was resolved
+  @BuiltValueField(wireName: r'resolution_date')
+  String? get resolutionDate;
+
+  /// How the incident was resolved
+  @BuiltValueField(wireName: r'resolution_notes')
+  String? get resolutionNotes;
+
   UpdateIncidentDto._();
 
-  factory UpdateIncidentDto([void updates(UpdateIncidentDtoBuilder b)]) = _$UpdateIncidentDto;
+  factory UpdateIncidentDto([void updates(UpdateIncidentDtoBuilder b)]) =
+      _$UpdateIncidentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateIncidentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateIncidentDto> get serializer => _$UpdateIncidentDtoSerializer();
+  static Serializer<UpdateIncidentDto> get serializer =>
+      _$UpdateIncidentDtoSerializer();
 }
 
-class _$UpdateIncidentDtoSerializer implements PrimitiveSerializer<UpdateIncidentDto> {
+class _$UpdateIncidentDtoSerializer
+    implements PrimitiveSerializer<UpdateIncidentDto> {
   @override
   final Iterable<Type> types = const [UpdateIncidentDto, _$UpdateIncidentDto];
 
@@ -96,6 +130,48 @@ class _$UpdateIncidentDtoSerializer implements PrimitiveSerializer<UpdateInciden
         specifiedType: const FullType(String),
       );
     }
+    if (object.incidentDate != null) {
+      yield r'incident_date';
+      yield serializers.serialize(
+        object.incidentDate,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.witnesses != null) {
+      yield r'witnesses';
+      yield serializers.serialize(
+        object.witnesses,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.parentNotified != null) {
+      yield r'parent_notified';
+      yield serializers.serialize(
+        object.parentNotified,
+        specifiedType: const FullType(bool),
+      );
+    }
+    if (object.notificationDate != null) {
+      yield r'notification_date';
+      yield serializers.serialize(
+        object.notificationDate,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.resolutionDate != null) {
+      yield r'resolution_date';
+      yield serializers.serialize(
+        object.resolutionDate,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.resolutionNotes != null) {
+      yield r'resolution_notes';
+      yield serializers.serialize(
+        object.resolutionNotes,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -104,7 +180,11 @@ class _$UpdateIncidentDtoSerializer implements PrimitiveSerializer<UpdateInciden
     UpdateIncidentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -154,6 +234,48 @@ class _$UpdateIncidentDtoSerializer implements PrimitiveSerializer<UpdateInciden
           ) as String;
           result.location = valueDes;
           break;
+        case r'incident_date':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.incidentDate = valueDes;
+          break;
+        case r'witnesses':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.witnesses = valueDes;
+          break;
+        case r'parent_notified':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.parentNotified = valueDes;
+          break;
+        case r'notification_date':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.notificationDate = valueDes;
+          break;
+        case r'resolution_date':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.resolutionDate = valueDes;
+          break;
+        case r'resolution_notes':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.resolutionNotes = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -182,4 +304,3 @@ class _$UpdateIncidentDtoSerializer implements PrimitiveSerializer<UpdateInciden
     return result.build();
   }
 }
-

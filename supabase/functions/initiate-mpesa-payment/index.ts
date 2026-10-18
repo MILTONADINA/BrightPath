@@ -1,11 +1,33 @@
 // Edge Function: Initiate M-Pesa Payment
 // Integrates with Safaricom Daraja API for STK Push
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
+import { createSupabaseIdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
+import { paymentPrecheckUnavailable } from "../_shared/payment-precheck.ts";
+import {
+  decimalMinorUnits,
+  positiveWholeProviderUnits,
+} from "../_shared/exact-money.ts";
+import { hasSubscriptionCollectionRole } from "../_shared/subscription-payment-roles.ts";
+import {
+  appendMpesaReservationHint,
+  MPESA_HANDOFF_ALIAS_PROVIDER,
+  persistMpesaReferenceHandoff,
+} from "../_shared/mpesa-reference-handoff.ts";
+import {
+  requireExactSubscriptionReservationWrite,
+  reserveSubscriptionCollection,
+} from "../_shared/subscription-collection-reservation.ts";
 import { resolveMpesaCallbackUrl } from "./callback-url.ts";
+import { resolveMpesaProviderConfig } from "./provider-config.ts";
 import { isTerminalInvoiceStatus } from "./payable-status.ts";
 import { isMpesaSupportedCurrency } from "./currency-guard.ts";
+import { isWholeKesAmount } from "./whole-kes.ts";
+import {
+  computeOutstandingBalance,
+  reservationRevalidationFailure,
+  revalidateReservedOutstanding,
+} from "./outstanding-revalidation.ts";
 // Centralized CORS allowlist (../_shared/cors.ts) — includes the deployed
 // portal origin https://bright-path-ten.vercel.app. A local hardcoded list
 // here previously fell back to http://localhost:5173, which broke the owner
@@ -14,7 +36,6 @@ import { corsHeaders } from "../_shared/cors.ts";
 
 interface MpesaRequest {
   phone_number: string;
-  amount: number;
   invoice_id: string;
   account_reference?: string;
   description?: string;
@@ -72,28 +93,44 @@ serve(async (req: Request) => {
       );
     }
 
-    // Get user's tenant_id from profile
-    const { data: userProfile } = await supabaseClient
+    // Get user's tenant_id from profile. Supabase SELECTs resolve with
+    // `{ error }`; an outage is not evidence that the caller has no tenant.
+    const { data: userProfile, error: profileError } = await supabaseClient
       .from("profiles")
       .select("tenant_id")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
-    const userTenantId = userProfile?.tenant_id;
+    if (profileError) {
+      return paymentPrecheckUnavailable(cors);
+    }
+    if (!userProfile?.tenant_id) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
+
+    const userTenantId = userProfile.tenant_id;
 
     // Fail-closed role gate (mirrors send-payment-reminder / generate-subscription-
     // invoice). The service_role key bypasses RLS and there is no NestJS guard, so
     // without this ANY authenticated user could trigger an STK Push against an
     // invoice. This fn services owner-subscription billing → finance tiers only.
-    const { data: callerRoles } = await supabaseClient
+    const { data: callerRoles, error: rolesError } = await supabaseClient
       .from("user_roles")
       .select("role")
       .eq("user_id", user.id)
-      .eq("tenant_id", userTenantId ?? "");
-    const FIN_ROLES = ["owner", "admin", "finance", "bursar", "platform_admin"];
-    const hasFinanceRole = (callerRoles ?? []).some((r) =>
-      FIN_ROLES.includes(String(r?.role ?? "").toLowerCase())
-    );
+      .eq("tenant_id", userTenantId ?? "")
+      // SECURITY: this collects a tenant-wide subscription invoice. A finance
+      // role scoped to one organization must not control the tenant's SaaS bill.
+      .is("organization_id", null);
+    // A failed role read is an outage, never the same answer as no qualifying
+    // role. Treating null data as an empty set fabricated a 403.
+    if (rolesError) {
+      return paymentPrecheckUnavailable(cors);
+    }
+    const hasFinanceRole = hasSubscriptionCollectionRole(callerRoles);
     if (!hasFinanceRole) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
@@ -125,12 +162,18 @@ serve(async (req: Request) => {
     // from it. Trusting the client-supplied amount would let a tenant mark a
     // subscription invoice 'paid' by paying any smaller amount; scoping by
     // tenant also rejects cross-tenant invoice ids (404).
-    const { data: invoice } = await supabaseClient
+    const { data: invoice, error: invoiceError } = await supabaseClient
       .from("subscription_invoices")
       .select("total_amount, currency, status")
       .eq("id", invoice_id)
       .eq("tenant_id", userTenantId ?? "")
       .maybeSingle();
+
+    // A failed invoice SELECT must be retried; it must not masquerade as a
+    // successful empty result and fabricate an "Invoice not found" response.
+    if (invoiceError) {
+      return paymentPrecheckUnavailable(cors);
+    }
 
     if (!invoice) {
       return new Response(JSON.stringify({ error: "Invoice not found" }), {
@@ -171,22 +214,33 @@ serve(async (req: Request) => {
           error: "Could not verify prior payments; please retry",
           code: "PAYMENT_PRECHECK_FAILED",
         }),
-        { status: 503, headers: { ...cors, "Content-Type": "application/json" } },
+        {
+          status: 503,
+          headers: { ...cors, "Content-Type": "application/json" },
+        },
       );
     }
-    const alreadyPaid = (priorPaid ?? []).reduce(
-      (sum: number, r: { amount: number | string }) => sum + Number(r.amount),
-      0,
+    const outstandingAmount = computeOutstandingBalance(
+      invoice.total_amount,
+      priorPaid,
     );
-    const amount =
-      Math.round((Number(invoice.total_amount) - alreadyPaid) * 100) / 100;
-    if (amount <= 0) {
+    if (outstandingAmount === null) {
+      return paymentPrecheckUnavailable(cors);
+    }
+    const outstandingMinor = decimalMinorUnits(outstandingAmount);
+    if (outstandingMinor === null) {
+      return paymentPrecheckUnavailable(cors);
+    }
+    if (outstandingMinor <= 0n) {
       return new Response(
         JSON.stringify({
           error: "Invoice is already fully paid",
           code: "INVOICE_NOT_PAYABLE",
         }),
-        { status: 409, headers: { ...cors, "Content-Type": "application/json" } },
+        {
+          status: 409,
+          headers: { ...cors, "Content-Type": "application/json" },
+        },
       );
     }
 
@@ -210,57 +264,41 @@ serve(async (req: Request) => {
       );
     }
 
-    // --- Double-tap prevention ---
-    // Block duplicate STK Push for the same invoice within 2 minutes.
-    // Prevents parents from accidentally initiating two payments.
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
-
-    // NOTE: This edge function services OWNER SUBSCRIPTION billing only.
-    // It writes to `subscription_payments` (NOT the student-fee `payments`
-    // table). Student fee payments use the backend /finance/* gateway path.
-    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-    const { data: recentPending } = await supabase
-      .from("subscription_payments")
-      .select("id")
-      .eq("invoice_id", invoice_id)
-      .eq("status", "pending")
-      .gte("created_at", twoMinutesAgo)
-      .limit(1);
-
-    if (recentPending && recentPending.length > 0) {
+    // Daraja accepts whole KES. The old Math.round changed the invoice debt
+    // (480.50 became 481; 350.25 became 350) in both the reservation and STK
+    // request. Reject fractional ledger balances until an explicit rounding
+    // adjustment exists; never settle a different amount than the row stores.
+    const providerAmount = positiveWholeProviderUnits(outstandingAmount);
+    if (providerAmount === null || !isWholeKesAmount(providerAmount)) {
       return new Response(
         JSON.stringify({
           error:
-            "A payment for this invoice is already being processed. Please wait 2 minutes before retrying.",
-          code: "PAYMENT_COOLDOWN",
+            "M-Pesa requires a whole-KES outstanding balance; use card/Stripe for this invoice.",
+          code: "WHOLE_KES_REQUIRED",
         }),
         {
-          status: 429,
+          status: 400,
           headers: { ...cors, "Content-Type": "application/json" },
         },
       );
     }
 
-    // Format phone number (ensure 254XXXXXXXXX format)
-    const formattedPhone = formatPhoneNumber(phone_number);
-
-    // Get M-Pesa credentials from environment
-    const consumerKey = Deno.env.get("MPESA_CONSUMER_KEY");
-    const consumerSecret = Deno.env.get("MPESA_CONSUMER_SECRET");
-    const passkey = Deno.env.get("MPESA_PASSKEY");
-    const shortcode = Deno.env.get("MPESA_SHORTCODE") || "174379"; // Sandbox default
-    const callbackUrl = resolveMpesaCallbackUrl(
+    // Get M-Pesa credentials before reserving a payment attempt. Missing config
+    // is a definite pre-provider failure and must not consume a durable slot.
+    const callbackBaseUrl = resolveMpesaCallbackUrl(
       Deno.env.get("MPESA_CALLBACK_URL"),
       Deno.env.get("MPESA_WEBHOOK_SECRET"),
     );
-    const environment = Deno.env.get("MPESA_ENVIRONMENT") || "sandbox";
+    const providerConfig = resolveMpesaProviderConfig({
+      consumerKey: Deno.env.get("MPESA_CONSUMER_KEY"),
+      consumerSecret: Deno.env.get("MPESA_CONSUMER_SECRET"),
+      passkey: Deno.env.get("MPESA_PASSKEY"),
+      shortcode: Deno.env.get("MPESA_SHORTCODE"),
+      callbackBaseUrl,
+      environment: Deno.env.get("MPESA_ENVIRONMENT"),
+    });
 
-    // Fail-closed when the provider is not configured. We never fabricate a
-    // success or insert a fabricated payment row (mirrors the backend
-    // FinancialMpesaService fail-closed posture — MPESA_NOT_CONFIGURED).
-    if (!consumerKey || !consumerSecret || !callbackUrl) {
+    if (!providerConfig.ok) {
       console.error(
         "[initiate-mpesa-payment] M-Pesa credentials or callback URL not configured correctly — failing closed",
       );
@@ -275,6 +313,142 @@ serve(async (req: Request) => {
         },
       );
     }
+    const {
+      consumerKey,
+      consumerSecret,
+      passkey,
+      shortcode,
+      callbackBaseUrl: configuredCallbackBaseUrl,
+      environment,
+    } = providerConfig.config;
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    // Atomically insert a provider-neutral pending row BEFORE any Daraja call.
+    // The per-tenant/invoice identifier lock serializes every mobile-money
+    // provider; the durable pending row continues blocking after the lock is
+    // released, including when a provider response is lost.
+    const localReference = `mpesa-reservation:${crypto.randomUUID()}`;
+    const reservation = await reserveSubscriptionCollection({
+      lockStore: createSupabaseIdentifierLockStore(supabase),
+      tenantId: userTenantId,
+      invoiceId: invoice_id,
+      amount: outstandingAmount,
+      currency: "KES",
+      paymentMethod: "mpesa",
+      paymentReference: localReference,
+      readPending: () =>
+        supabase
+          .from("subscription_payments")
+          .select("id, payment_reference")
+          .eq("tenant_id", userTenantId)
+          .eq("invoice_id", invoice_id)
+          .eq("status", "pending")
+          .limit(1),
+      readReservation: () =>
+        supabase
+          .from("subscription_payments")
+          .select("id, payment_reference")
+          .eq("tenant_id", userTenantId)
+          .eq("invoice_id", invoice_id)
+          .eq("payment_reference", localReference)
+          .eq("status", "pending")
+          .limit(2),
+      insertPending: (row) =>
+        supabase
+          .from("subscription_payments")
+          .insert(row)
+          .select("id, payment_reference")
+          .single(),
+    });
+    if (!reservation.allowed) {
+      return new Response(
+        JSON.stringify({
+          error:
+            "A payment for this invoice is already being processed. Reconcile it before retrying.",
+          code: "PAYMENT_COOLDOWN",
+        }),
+        {
+          status: 429,
+          headers: { ...cors, "Content-Type": "application/json" },
+        },
+      );
+    }
+    const reservedPayment = reservation.value;
+    const reservationIdentity = {
+      reservationId: reservedPayment.id,
+      tenantId: userTenantId,
+      invoiceId: invoice_id,
+      localReference,
+    };
+    // Daraja preserves the configured callback URL. Carry the exact local
+    // identity so a callback racing (or outliving) the database handoff can
+    // repair the row without guessing across tenants or invoices.
+    const callbackUrl = appendMpesaReservationHint(
+      configuredCallbackBaseUrl,
+      reservationIdentity,
+    );
+
+    // Format phone number (ensure 254XXXXXXXXX format)
+    const formattedPhone = formatPhoneNumber(phone_number);
+
+    const retireDefiniteFailure = async (context: string) => {
+      const result = await supabase
+        .from("subscription_payments")
+        .update({ status: "failed", processed_at: new Date().toISOString() })
+        .eq("id", reservedPayment.id)
+        .eq("tenant_id", userTenantId)
+        .eq("payment_reference", localReference)
+        .eq("status", "pending")
+        .select("id");
+      requireExactSubscriptionReservationWrite(
+        result,
+        reservedPayment.id,
+        context,
+      );
+    };
+
+    // Close the settle-between-read-and-reserve window BEFORE any Daraja call.
+    // invoice/status and the completed coverage above were read outside the
+    // per-invoice lock, so a webhook settlement committing in between frees the
+    // 'pending'-scoped slot and leaves `amount` stale — this reservation would
+    // otherwise dispatch a second live STK push for money already collected.
+    // The completed-payments filter MUST mirror the pre-read above so the two
+    // sums are comparable.
+    const revalidation = await revalidateReservedOutstanding({
+      expectedOutstanding: outstandingAmount,
+      isSupportedCurrency: isMpesaSupportedCurrency,
+      readInvoice: () =>
+        supabase
+          .from("subscription_invoices")
+          .select("total_amount, currency, status")
+          .eq("id", invoice_id)
+          .eq("tenant_id", userTenantId ?? "")
+          .maybeSingle(),
+      readCompletedPayments: () =>
+        supabase
+          .from("subscription_payments")
+          .select("amount")
+          .eq("invoice_id", invoice_id)
+          .eq("status", "completed"),
+    });
+    if (revalidation.outcome !== "unchanged") {
+      console.error(
+        "[initiate-mpesa-payment] reservation revalidation aborted dispatch:",
+        revalidation.outcome,
+        revalidation.reason,
+      );
+      await retireDefiniteFailure(
+        `M-Pesa reservation revalidation (${revalidation.outcome})`,
+      );
+      const failure = reservationRevalidationFailure(revalidation);
+      return new Response(JSON.stringify(failure.body), {
+        status: failure.status,
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
 
     // Production mode - call Daraja API
     const baseUrl = environment === "production"
@@ -283,21 +457,34 @@ serve(async (req: Request) => {
 
     // Step 1: Get access token
     const authString = btoa(`${consumerKey}:${consumerSecret}`);
-    const tokenResponse = await fetch(
-      `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Basic ${authString}`,
+    let tokenResponse: Response;
+    try {
+      tokenResponse = await fetch(
+        `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Basic ${authString}`,
+          },
         },
-      },
-    );
+      );
+    } catch (error) {
+      await retireDefiniteFailure("M-Pesa token request failed");
+      throw error;
+    }
 
     if (!tokenResponse.ok) {
+      await retireDefiniteFailure("M-Pesa token request was rejected");
       throw new Error("Failed to get M-Pesa access token");
     }
 
-    const tokenData: MpesaTokenResponse = await tokenResponse.json();
+    let tokenData: MpesaTokenResponse;
+    try {
+      tokenData = await tokenResponse.json();
+    } catch (error) {
+      await retireDefiniteFailure("M-Pesa token response was invalid");
+      throw error;
+    }
     const accessToken = tokenData.access_token;
 
     // Step 2: Generate timestamp and password
@@ -310,7 +497,7 @@ serve(async (req: Request) => {
       Password: password,
       Timestamp: timestamp,
       TransactionType: "CustomerPayBillOnline",
-      Amount: Math.round(amount),
+      Amount: providerAmount,
       PartyA: formattedPhone,
       PartyB: shortcode,
       PhoneNumber: formattedPhone,
@@ -320,6 +507,9 @@ serve(async (req: Request) => {
       TransactionDesc: description || "School Fee Payment",
     };
 
+    // A thrown fetch / unreadable response after dispatch is ambiguous: Daraja
+    // may have accepted the prompt. Leave the reservation pending so a retry
+    // cannot create a second live prompt.
     const stkResponse = await fetch(
       `${baseUrl}/mpesa/stkpush/v1/processrequest`,
       {
@@ -335,56 +525,55 @@ serve(async (req: Request) => {
     const stkData: StkPushResponse = await stkResponse.json();
 
     if (stkData.ResponseCode !== "0") {
+      await retireDefiniteFailure("M-Pesa STK request was rejected");
       throw new Error(stkData.ResponseDescription || "STK Push failed");
     }
 
-    // Store pending transaction (reuse the service-role client from the
-    // double-tap guard above — re-declaring supabase/supabaseUrl in the same
-    // scope was a redeclaration error).
-    //
-    // R10-11: the STK push is now LIVE at Safaricom. supabase-js .insert()
-    // RESOLVES with { error } on a DB/RLS failure (it does NOT throw), so a
-    // bare unchecked insert would silently lose the pending row while still
-    // returning success — the payer confirms, money is collected, and the
-    // webhook has no row to reconcile against ("No pending payment found").
-    // Mirror the round-7 finance-momo two-phase guard: capture the error,
-    // log the orphaned reference for manual reconciliation, and surface a
-    // failure instead of a false success.
-    const pendingInsert = await supabase
-      .from("subscription_payments")
-      .insert({
-        invoice_id,
-        // R62-02: store the SAME rounded value that was charged to Daraja
-        // (Amount: Math.round(amount) above). Storing the unrounded fractional
-        // total here disagrees with the charge by up to ~1 unit on every
-        // fractional-total invoice — the sibling MTN/Airtel initiators were
-        // aligned to the rounded store in round 59.
-        amount: Math.round(amount),
-        currency: "KES",
-        payment_method: "mpesa",
-        payment_reference: stkData.CheckoutRequestID,
-        status: "pending",
-        tenant_id: userTenantId,
-      });
-
-    const pendingDecision = interpretPendingInsert(pendingInsert, {
-      provider: "M-Pesa STK push",
-      invoiceId: invoice_id,
-      tenantId: userTenantId,
-      reference: stkData.CheckoutRequestID,
+    // Preserve both identities until the exact main-row handoff is confirmed.
+    // If the compare-and-set remains indeterminate, a durable alias plus the
+    // provider-carried callback hint lets webhook settlement repair it.
+    const handoff = await persistMpesaReferenceHandoff({
+      identity: reservationIdentity,
+      checkoutRequestId: stkData.CheckoutRequestID,
+      updateReservation: () =>
+        supabase
+          .from("subscription_payments")
+          .update({ payment_reference: stkData.CheckoutRequestID })
+          .eq("id", reservedPayment.id)
+          .eq("tenant_id", userTenantId)
+          .eq("invoice_id", invoice_id)
+          .eq("payment_reference", localReference)
+          .eq("status", "pending")
+          .select("id"),
+      readMappedReservation: () =>
+        supabase
+          .from("subscription_payments")
+          .select(
+            "id, tenant_id, invoice_id, payment_reference, status",
+          )
+          .eq("id", reservedPayment.id)
+          .eq("tenant_id", userTenantId)
+          .eq("invoice_id", invoice_id)
+          .eq("payment_reference", stkData.CheckoutRequestID)
+          .limit(2),
+      insertAlias: (row) =>
+        supabase
+          .from("webhook_logs")
+          .insert(row)
+          .select("id, provider, event_id, payload")
+          .single(),
+      readAlias: () =>
+        supabase
+          .from("webhook_logs")
+          .select("id, provider, event_id, payload")
+          .eq("provider", MPESA_HANDOFF_ALIAS_PROVIDER)
+          .eq("event_id", stkData.CheckoutRequestID)
+          .limit(2),
     });
-    if (!pendingDecision.persisted) {
-      console.error(pendingDecision.logMessage);
-      return new Response(
-        JSON.stringify({
-          error:
-            "Payment was initiated but could not be recorded. Please contact support before retrying.",
-          reference: stkData.CheckoutRequestID,
-        }),
-        {
-          status: 502,
-          headers: { ...cors, "Content-Type": "application/json" },
-        },
+    if (handoff === "aliased") {
+      console.warn(
+        "M-Pesa reference handoff deferred to callback repair:",
+        stkData.CheckoutRequestID,
       );
     }
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import DeleteIcon from "@mui/icons-material/Delete";
 import LogoutIcon from "@mui/icons-material/Logout";
 import MonitorIcon from "@mui/icons-material/Monitor";
@@ -6,12 +7,13 @@ import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import TabletIcon from "@mui/icons-material/Tablet";
 import PublicIcon from "@mui/icons-material/Public";
 import {
-  useActiveSessions,
-  useSessionSettings,
   useUpdateSessionSettings,
   useRevokeSession,
   useLogoutAllDevices,
   type SessionSettings } from "@/hooks/useSessionManagement";
+import { useCompleteSessionInventory } from "@/components/settings/use-complete-session-inventory";
+import * as sessionsApi from "@/lib/api/sessions";
+import { ErrorState } from "@/components/shared/ErrorState";
 import {
   Card,
   CardContent,
@@ -36,6 +38,8 @@ import {
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import { SecuritySettingsTab } from "./SecuritySettingsTab";
 
 const deviceIcons: Record<string, React.ElementType> = {
@@ -56,8 +60,21 @@ const DEFAULT_SESSION_SETTINGS: SessionSettings = {
 };
 
 export default function SessionManagementPage() {
-  const { data: sessions, isLoading: sessionsLoading } = useActiveSessions();
-  const { data: settings } = useSessionSettings();
+  const inventory = useCompleteSessionInventory();
+  const sessions = inventory.data?.sessions;
+  const settingsQuery = useQuery<SessionSettings>({
+    queryKey: ["authoritative-session-settings"],
+    queryFn: async () => {
+      const [sessionSettings, securitySettings] = await Promise.all([
+        sessionsApi.fetchTenantSessionSettings(),
+        sessionsApi.fetchSecuritySettings(),
+      ]);
+      return {
+        ...(sessionSettings as unknown as SessionSettings),
+        enforcement: securitySettings.enforcement,
+      };
+    },
+  });
   const updateSettings = useUpdateSessionSettings();
   const revokeSession = useRevokeSession();
   const logoutAll = useLogoutAllDevices();
@@ -66,7 +83,7 @@ export default function SessionManagementPage() {
     {}
   );
 
-  const mergedSettings = { ...DEFAULT_SESSION_SETTINGS, ...settings, ...localSettings };
+  const mergedSettings = { ...DEFAULT_SESSION_SETTINGS, ...settingsQuery.data, ...localSettings };
 
   const handleSaveSettings = () => {
     updateSettings.mutate(localSettings, {
@@ -107,8 +124,8 @@ export default function SessionManagementPage() {
               <div>
                 <CardTitle>Your Devices</CardTitle>
                 <CardDescription>
-                  You're currently signed in on {sessions?.length || 0}{" "}
-                  device(s)
+                  {inventory.data?.complete ? "You're currently signed in on" : "At least"}{" "}
+                  {sessions?.length ?? 0} device(s)
                 </CardDescription>
               </div>
               <AlertDialog>
@@ -138,23 +155,35 @@ export default function SessionManagementPage() {
               </AlertDialog>
             </CardHeader>
             <CardContent>
-              {sessionsLoading ? (
+              {inventory.isLoading ? (
                 <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                   Loading sessions...
                 </Box>
+              ) : inventory.error ? (
+                <ErrorState error={inventory.error} title="Sessions unavailable" retry={() => void inventory.refetch()} />
               ) : (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  {inventory.data && !inventory.data.complete && !inventory.data.verificationPending && (
+                    <Alert severity="error">
+                      <AlertTitle>Session inventory is incomplete</AlertTitle>
+                      Other active devices could not be enumerated. Retry before treating this as a complete device list.
+                      <Box sx={{ mt: 1 }}>
+                        <Button variant="outline" size="sm" onClick={() => void inventory.refetch()}>Retry inventory</Button>
+                      </Box>
+                    </Alert>
+                  )}
                   {sessions?.map((session) => {
                     const DeviceIcon =
                       deviceIcons[session.device_type || "unknown"];
                     return (
-                      <div
+                      <Box
                         key={session.id}
-                        className={`flex items-center justify-between p-4 border rounded-lg ${
-                          session.is_current
-                            ? "border-primary bg-primary/5"
-                            : ""
-                        }`}
+                        sx={{
+                          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                          p: 2, border: 1, borderRadius: 2,
+                          borderColor: session.is_current ? 'primary.main' : 'divider',
+                          bgcolor: session.is_current ? 'action.selected' : 'transparent',
+                        }}
                       >
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                           <Box sx={{ p: 1, bgcolor: 'action.hover', borderRadius: '8px' }}>
@@ -190,10 +219,10 @@ export default function SessionManagementPage() {
                             <DeleteIcon sx={{ height: 16, width: 16 }} />
                           </Button>
                         )}
-                      </div>
+                      </Box>
                     );
                   })}
-                  {sessions?.length === 0 && (
+                  {inventory.data?.complete && sessions?.length === 0 && (
                     <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                       No active sessions found
                     </Box>
@@ -206,14 +235,20 @@ export default function SessionManagementPage() {
 
         {/* Security Settings Tab */}
         <TabsContent value="settings" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <SecuritySettingsTab
-            mergedSettings={mergedSettings}
-            localSettings={localSettings}
-            setLocalSettings={setLocalSettings}
-            handleSaveSettings={handleSaveSettings}
-            isSaving={updateSettings.isPending}
-            sessionPolicyEnforced={settings?.enforcement?.session_policy === true}
-          />
+          {settingsQuery.isPending ? (
+            <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>Loading security settings...</Box>
+          ) : settingsQuery.error ? (
+            <ErrorState error={settingsQuery.error} title="Session policy unavailable" retry={() => void settingsQuery.refetch()} />
+          ) : (
+            <SecuritySettingsTab
+              mergedSettings={mergedSettings}
+              localSettings={localSettings}
+              setLocalSettings={setLocalSettings}
+              handleSaveSettings={handleSaveSettings}
+              isSaving={updateSettings.isPending}
+              sessionPolicyEnforced={settingsQuery.data?.enforcement?.session_policy === true}
+            />
+          )}
         </TabsContent>
       </Tabs>
     </Box>

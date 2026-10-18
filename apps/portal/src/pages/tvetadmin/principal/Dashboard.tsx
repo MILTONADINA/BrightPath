@@ -1,5 +1,5 @@
 ﻿import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AddIcon from "@mui/icons-material/Add";
 import BuildIcon from "@mui/icons-material/Build";
@@ -8,7 +8,6 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
-import SettingsIcon from "@mui/icons-material/Settings";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import WorkIcon from "@mui/icons-material/Work";
 
@@ -21,27 +20,63 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { TradeList } from "@/components/tvet/TradeList";
 import { PartnerList } from "@/components/tvet/PartnerList";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { fetchStudentAttachments } from "@/lib/api/tvet";
 
 import Box from "@mui/material/Box";
 
 export default function TVETPrincipalDashboard() {
-  const { tenantId } = useAuth();
-  const navigate = useNavigate();
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { hasAnyRole, getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   const [activeTab, setActiveTab] = useState("overview");
 
-  // Use hooks instead of inline queries
-  const { data: stats, isLoading, } = useTVETPrincipalStats(tenantId);
-  const { data: trades, } = useTVETTrades(tenantId);
-  const { data: partners, } = useTVETPartners(tenantId);
-  const { data: attachmentStats, } = useAttachmentStats(tenantId);
+  const canReadPrincipalStats = hasAnyRole?.([
+    "admin",
+    "principal",
+    "tvet_principal",
+    "tvet_deputy",
+    "tvet_registrar",
+  ]) ?? false;
+  const statsQuery = useTVETPrincipalStats(canReadPrincipalStats ? tenantId : undefined);
+  const tradesQuery = useTVETTrades(tenantId);
+  const partnersQuery = useTVETPartners(tenantId);
+  const attachmentStatsQuery = useAttachmentStats(canReadPrincipalStats ? tenantId : undefined);
+  const canListAttachments = canReadPrincipalStats;
+  const completedQuery = useQuery({
+    queryKey: ["tvet-completed-attachments", tenantId],
+    queryFn: () => fetchStudentAttachments(undefined, "completed"),
+    enabled: Boolean(tenantId && canListAttachments),
+  });
+  const queryError = statsQuery.error || tradesQuery.error || partnersQuery.error
+    || attachmentStatsQuery.error || completedQuery.error;
+  const queriesLoading = statsQuery.isLoading || tradesQuery.isLoading || partnersQuery.isLoading
+    || attachmentStatsQuery.isLoading || completedQuery.isLoading;
+  const stats = statsQuery.data;
+  const trades = tradesQuery.data;
+  const partners = partnersQuery.data;
+  const attachmentStats = attachmentStatsQuery.data;
+  const completedCount = completedQuery.data?.length;
+
+  if (queryError) {
+    return <ErrorState error={queryError} title="TVET dashboard unavailable" retry={() => void Promise.all([
+      tradesQuery.refetch(), partnersQuery.refetch(),
+      ...(canReadPrincipalStats ? [statsQuery.refetch(), attachmentStatsQuery.refetch()] : []),
+      ...(canListAttachments ? [completedQuery.refetch()] : []),
+    ])} />;
+  }
+  if (queriesLoading) return <Box sx={{ py: 6, textAlign: 'center' }}>Loading TVET dashboard...</Box>;
 
   const statCards = [
-    { label: "Trainees", value: stats?.students || 0, icon: SchoolIcon, color: "info.main" },
-    { label: "Instructors", value: stats?.instructors || 0, icon: PeopleIcon, color: "success.main" },
-    { label: "Trade Departments", value: stats?.trades || 0, icon: BuildIcon, color: "warning.main" },
-    { label: "Industry Partners", value: stats?.partners || 0, icon: BusinessIcon, color: "secondary.main" },
-    { label: "Active Attachments", value: stats?.activeAttachments || 0, icon: WorkIcon, color: "info.dark" },
-    { label: "Competency Units", value: stats?.competencyUnits || 0, icon: EmojiEventsIcon, color: "error.light" },
+    { label: "Trainees", value: stats?.students ?? null, icon: SchoolIcon, color: "info.main" },
+    { label: "Instructors", value: stats?.instructors ?? null, icon: PeopleIcon, color: "success.main" },
+    { label: "Trade Departments", value: stats?.trades ?? trades?.length ?? 0, icon: BuildIcon, color: "warning.main" },
+    { label: "Industry Partners", value: stats?.partners ?? partners?.length ?? 0, icon: BusinessIcon, color: "secondary.main" },
+    { label: "Active Attachments", value: stats?.activeAttachments ?? null, icon: WorkIcon, color: "info.dark" },
+    { label: "Competency Units", value: stats?.competencyUnits ?? null, icon: EmojiEventsIcon, color: "error.light" },
   ];
 
   return (
@@ -55,10 +90,6 @@ export default function TVETPrincipalDashboard() {
           </Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline" onClick={() => navigate("/settings")}>
-            <SettingsIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Institution Settings
-          </Button>
           <Button onClick={() => setActiveTab("trades")}>
             <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Add Trade
@@ -76,7 +107,7 @@ export default function TVETPrincipalDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {isLoading ? "..." : stat.value.toLocaleString()}
+                {stat.value === null ? "Unavailable" : stat.value.toLocaleString()}
               </Box>
             </CardContent>
           </Card>
@@ -143,21 +174,21 @@ export default function TVETPrincipalDashboard() {
                       <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
                       <span>Pending Placement</span>
                     </Box>
-                    <Badge variant="secondary">{attachmentStats?.pending || 0}</Badge>
+                    <Badge variant="secondary">{canReadPrincipalStats ? attachmentStats?.pending || 0 : "Unavailable"}</Badge>
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <TrendingUpIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
                       <span>Currently on Attachment</span>
                     </Box>
-                    <Badge>{attachmentStats?.active || 0}</Badge>
+                    <Badge>{canReadPrincipalStats ? attachmentStats?.active || 0 : "Unavailable"}</Badge>
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                       <span>Completed</span>
                     </Box>
-                    <Badge variant="outline">{attachmentStats?.completed || 0}</Badge>
+                    <Badge variant="outline">{completedCount ?? "Unavailable"}</Badge>
                   </Box>
                 </Box>
 
@@ -169,11 +200,14 @@ export default function TVETPrincipalDashboard() {
                       {attachmentStats?.active || 0} active
                     </span>
                   </Box>
-                  <Progress
-                    value={((attachmentStats?.completed || 0) / 
-                      ((attachmentStats?.pending || 0) + (attachmentStats?.active || 0) + (attachmentStats?.completed || 0) || 1)) * 100}
-                    sx={{ height: 8 }}
-                  />
+                  {completedCount !== undefined ? (
+                    <Progress
+                      value={(completedCount / ((attachmentStats?.pending || 0) + (attachmentStats?.active || 0) + completedCount || 1)) * 100}
+                      sx={{ height: 8 }}
+                    />
+                  ) : (
+                    <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Completion count unavailable for this role</Box>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -233,10 +267,7 @@ export default function TVETPrincipalDashboard() {
               <CardDescription>Track trainee placements and progress</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button onClick={() => navigate("/tvet/attachments")}>
-                <WorkIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                Manage Industrial Attachments
-              </Button>
+              <Box sx={{ color: 'text.secondary' }}>Attachment management is available only through an authorized placement workflow.</Box>
             </CardContent>
           </Card>
         </TabsContent>

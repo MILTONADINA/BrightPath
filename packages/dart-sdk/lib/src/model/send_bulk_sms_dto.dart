@@ -13,35 +13,46 @@ part 'send_bulk_sms_dto.g.dart';
 ///
 /// Properties:
 /// * [recipientType] - Type of recipient group
-/// * [message] - SMS message content
-/// * [filterIds] - Filter identifiers for the recipient group
+/// * [message] - SMS message content (max 1600 chars)
+/// * [filterIds] - Filter identifiers for the recipient group (max 200 UUIDs)
+/// * [intent] - Broadcast intent; routine sends fail closed if consent cannot be verified
 @BuiltValue()
-abstract class SendBulkSmsDto implements Built<SendBulkSmsDto, SendBulkSmsDtoBuilder> {
+abstract class SendBulkSmsDto
+    implements Built<SendBulkSmsDto, SendBulkSmsDtoBuilder> {
   /// Type of recipient group
   @BuiltValueField(wireName: r'recipientType')
   SendBulkSmsDtoRecipientTypeEnum get recipientType;
   // enum recipientTypeEnum {  all_parents,  class,  grade_level,  custom,  };
 
-  /// SMS message content
+  /// SMS message content (max 1600 chars)
   @BuiltValueField(wireName: r'message')
   String get message;
 
-  /// Filter identifiers for the recipient group
+  /// Filter identifiers for the recipient group (max 200 UUIDs)
   @BuiltValueField(wireName: r'filterIds')
   BuiltList<String>? get filterIds;
 
+  /// Broadcast intent; routine sends fail closed if consent cannot be verified
+  @BuiltValueField(wireName: r'intent')
+  SendBulkSmsDtoIntentEnum? get intent;
+  // enum intentEnum {  routine,  emergency,  };
+
   SendBulkSmsDto._();
 
-  factory SendBulkSmsDto([void updates(SendBulkSmsDtoBuilder b)]) = _$SendBulkSmsDto;
+  factory SendBulkSmsDto([void updates(SendBulkSmsDtoBuilder b)]) =
+      _$SendBulkSmsDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(SendBulkSmsDtoBuilder b) => b;
+  static void _defaults(SendBulkSmsDtoBuilder b) =>
+      b..intent = SendBulkSmsDtoIntentEnum.valueOf('routine');
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<SendBulkSmsDto> get serializer => _$SendBulkSmsDtoSerializer();
+  static Serializer<SendBulkSmsDto> get serializer =>
+      _$SendBulkSmsDtoSerializer();
 }
 
-class _$SendBulkSmsDtoSerializer implements PrimitiveSerializer<SendBulkSmsDto> {
+class _$SendBulkSmsDtoSerializer
+    implements PrimitiveSerializer<SendBulkSmsDto> {
   @override
   final Iterable<Type> types = const [SendBulkSmsDto, _$SendBulkSmsDto];
 
@@ -70,6 +81,13 @@ class _$SendBulkSmsDtoSerializer implements PrimitiveSerializer<SendBulkSmsDto> 
         specifiedType: const FullType(BuiltList, [FullType(String)]),
       );
     }
+    if (object.intent != null) {
+      yield r'intent';
+      yield serializers.serialize(
+        object.intent,
+        specifiedType: const FullType(SendBulkSmsDtoIntentEnum),
+      );
+    }
   }
 
   @override
@@ -78,7 +96,11 @@ class _$SendBulkSmsDtoSerializer implements PrimitiveSerializer<SendBulkSmsDto> 
     SendBulkSmsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -114,6 +136,13 @@ class _$SendBulkSmsDtoSerializer implements PrimitiveSerializer<SendBulkSmsDto> 
           ) as BuiltList<String>;
           result.filterIds.replace(valueDes);
           break;
+        case r'intent':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SendBulkSmsDtoIntentEnum),
+          ) as SendBulkSmsDtoIntentEnum;
+          result.intent = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -144,25 +173,55 @@ class _$SendBulkSmsDtoSerializer implements PrimitiveSerializer<SendBulkSmsDto> 
 }
 
 class SendBulkSmsDtoRecipientTypeEnum extends EnumClass {
-
   /// Type of recipient group
   @BuiltValueEnumConst(wireName: r'all_parents')
-  static const SendBulkSmsDtoRecipientTypeEnum allParents = _$sendBulkSmsDtoRecipientTypeEnum_allParents;
+  static const SendBulkSmsDtoRecipientTypeEnum allParents =
+      _$sendBulkSmsDtoRecipientTypeEnum_allParents;
+
   /// Type of recipient group
   @BuiltValueEnumConst(wireName: r'class')
-  static const SendBulkSmsDtoRecipientTypeEnum class_ = _$sendBulkSmsDtoRecipientTypeEnum_class_;
+  static const SendBulkSmsDtoRecipientTypeEnum class_ =
+      _$sendBulkSmsDtoRecipientTypeEnum_class_;
+
   /// Type of recipient group
   @BuiltValueEnumConst(wireName: r'grade_level')
-  static const SendBulkSmsDtoRecipientTypeEnum gradeLevel = _$sendBulkSmsDtoRecipientTypeEnum_gradeLevel;
+  static const SendBulkSmsDtoRecipientTypeEnum gradeLevel =
+      _$sendBulkSmsDtoRecipientTypeEnum_gradeLevel;
+
   /// Type of recipient group
   @BuiltValueEnumConst(wireName: r'custom')
-  static const SendBulkSmsDtoRecipientTypeEnum custom = _$sendBulkSmsDtoRecipientTypeEnum_custom;
+  static const SendBulkSmsDtoRecipientTypeEnum custom =
+      _$sendBulkSmsDtoRecipientTypeEnum_custom;
 
-  static Serializer<SendBulkSmsDtoRecipientTypeEnum> get serializer => _$sendBulkSmsDtoRecipientTypeEnumSerializer;
+  static Serializer<SendBulkSmsDtoRecipientTypeEnum> get serializer =>
+      _$sendBulkSmsDtoRecipientTypeEnumSerializer;
 
-  const SendBulkSmsDtoRecipientTypeEnum._(String name): super(name);
+  const SendBulkSmsDtoRecipientTypeEnum._(String name) : super(name);
 
-  static BuiltSet<SendBulkSmsDtoRecipientTypeEnum> get values => _$sendBulkSmsDtoRecipientTypeEnumValues;
-  static SendBulkSmsDtoRecipientTypeEnum valueOf(String name) => _$sendBulkSmsDtoRecipientTypeEnumValueOf(name);
+  static BuiltSet<SendBulkSmsDtoRecipientTypeEnum> get values =>
+      _$sendBulkSmsDtoRecipientTypeEnumValues;
+  static SendBulkSmsDtoRecipientTypeEnum valueOf(String name) =>
+      _$sendBulkSmsDtoRecipientTypeEnumValueOf(name);
 }
 
+class SendBulkSmsDtoIntentEnum extends EnumClass {
+  /// Broadcast intent; routine sends fail closed if consent cannot be verified
+  @BuiltValueEnumConst(wireName: r'routine')
+  static const SendBulkSmsDtoIntentEnum routine =
+      _$sendBulkSmsDtoIntentEnum_routine;
+
+  /// Broadcast intent; routine sends fail closed if consent cannot be verified
+  @BuiltValueEnumConst(wireName: r'emergency')
+  static const SendBulkSmsDtoIntentEnum emergency =
+      _$sendBulkSmsDtoIntentEnum_emergency;
+
+  static Serializer<SendBulkSmsDtoIntentEnum> get serializer =>
+      _$sendBulkSmsDtoIntentEnumSerializer;
+
+  const SendBulkSmsDtoIntentEnum._(String name) : super(name);
+
+  static BuiltSet<SendBulkSmsDtoIntentEnum> get values =>
+      _$sendBulkSmsDtoIntentEnumValues;
+  static SendBulkSmsDtoIntentEnum valueOf(String name) =>
+      _$sendBulkSmsDtoIntentEnumValueOf(name);
+}

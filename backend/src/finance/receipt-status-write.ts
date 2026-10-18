@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { creditInvoice } from './credit-invoice';
+import { applyPaymentUpdate } from './payment-recredit';
 
 type Tx = Prisma.TransactionClient;
 
@@ -20,15 +20,11 @@ export function isMoneyReceived(status: string | null | undefined): boolean {
  * update. But a receipt that WAS money-received ('completed'/'paid' — it had
  * already incremented invoices.amount_paid via creditInvoice) can be downgraded
  * here (chargeback / bounced cheque / fraud). Flipping it without reversing the
- * prior credit leaves the invoice over-credited and falsely paid — the
- * asymmetry the →completed branch's exactly-once credit guards against on the
- * way in. So when the current status credited the invoice and the new status
- * does not, this reverses the credit EXACTLY ONCE: it claims the downgrade with
- * a status-guarded compare-and-set updateMany (still tenant + soft-delete
- * scoped) and decrements only on the winning claim, mirroring
- * applyPaymentUpdate's reverse step (R6-20). Two concurrent downgrades cannot
- * double-reverse because only one claim flips the row away from its
- * money-received status.
+ * prior credit leaves the invoice over-credited and falsely paid. The canonical
+ * payment-update primitive therefore locks and re-reads the receipt, rejects
+ * stale state, refuses ambiguous refund history, and reverses each persisted
+ * invoice allocation before it commits the non-money status. Concurrent
+ * downgrades cannot both pass the locked expected-state check.
  *
  * `receipt` is the prior (pre-write) state already read tenant + soft-delete
  * scoped by the caller. Returns the persisted status for the response.
@@ -45,36 +41,18 @@ export async function writeNonMoneyReceiptStatus(
   },
   notesPatch: { notes?: string },
 ): Promise<string> {
-  if (isMoneyReceived(receipt.status) && receipt.invoice_id) {
-    const claimed = await tx.payments.updateMany({
-      where: {
-        id: receiptId,
-        tenant_id: tenantId,
-        deleted_at: null,
-        // isMoneyReceived(receipt.status) above guarantees a non-null
-        // 'completed'/'paid' here; `?? undefined` only satisfies the Prisma
-        // where type (string | undefined, not null) and is a runtime no-op.
-        status: receipt.status ?? undefined,
-      },
-      data: { status: newStatus, ...notesPatch, updated_at: new Date() },
-    });
-    if (claimed.count > 0) {
-      await creditInvoice(
-        tx,
-        tenantId,
-        receipt.invoice_id,
-        -Number(receipt.amount),
-      );
-    }
-    return newStatus;
-  }
-
-  // The current status never credited, so there is nothing to reverse — a plain
-  // scoped update suffices (the caller already enforced tenant + soft-delete
-  // scope on the read).
-  await tx.payments.update({
-    where: { id: receiptId },
-    data: { status: newStatus, ...notesPatch, updated_at: new Date() },
-  });
+  // Reuse the canonical payment-correction primitive. It locks and re-reads
+  // the payment, rejects stale expected status, refuses every ledger mutation
+  // after refund activity, reverses strict multi-invoice allocations, and
+  // requires every invoice debit to land. Any failure rolls this status write
+  // back with the surrounding transaction instead of leaving a false receipt
+  // state or double-reversing a partially refunded payment.
+  await applyPaymentUpdate(
+    tx,
+    tenantId,
+    receiptId,
+    { status: newStatus, ...notesPatch, updated_at: new Date() },
+    receipt.status,
+  );
   return newStatus;
 }

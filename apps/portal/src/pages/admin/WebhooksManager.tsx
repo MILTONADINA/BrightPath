@@ -20,18 +20,23 @@ import { useWebhooks, useWebhookDeliveries } from "@/hooks/useWebhooks";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface Webhook { id: string; name: string; url: string; events: string[]; is_active: boolean; created_at: string; }
 interface Delivery { id: string; event_type: string; status: string; response_code?: number; attempts: number; created_at: string; }
 
 export default function WebhooksManager() {
-  const { webhooks, isLoading, updateWebhook } = useWebhooks();
+  const { webhooks, isLoading, error: webhooksError, refetch: refetchWebhooks, updateWebhook } = useWebhooks();
   const [selectedWebhook, setSelectedWebhook] = useState<string>("");
-  const { deliveries } = useWebhookDeliveries(selectedWebhook);
+  const { deliveries, isLoading: deliveriesLoading, error: deliveriesError, refetch: refetchDeliveries } = useWebhookDeliveries(selectedWebhook);
 
-  if (isLoading) {
+  if (isLoading || (selectedWebhook && deliveriesLoading)) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
+
+  const error = webhooksError || (selectedWebhook ? deliveriesError : null);
+  // INV-TRUTH-001: failed webhook/delivery reads must not become zero configuration or history facts.
+  if (error) return <ErrorState error={error} retry={() => { void Promise.all([refetchWebhooks(), ...(selectedWebhook ? [refetchDeliveries()] : [])]); }} />;
 
   const typedWebhooks = (webhooks || []) as Webhook[];
   const typedDeliveries = (deliveries || []) as Delivery[];

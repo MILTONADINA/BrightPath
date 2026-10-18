@@ -52,17 +52,15 @@ describe('entitlementsService', () => {
       expect(result).toEqual([]);
     });
 
-    it('returns default entitlements on backend error', async () => {
+    // INV-TRUTH-001: this used to assert the FABRICATED fallback — five
+    // features, all `is_enabled: true`, all `limit_value: null` (unlimited) —
+    // i.e. it certified that an entitlements outage was rendered to admins as a
+    // real plan. An outage is not a plan; the failure now propagates so each
+    // caller can fail closed. See entitlementsService.failclosed.test.ts.
+    it('propagates a backend error instead of inventing a plan', async () => {
       mockGet.mockRejectedValue(new Error('Network error'));
 
-      const result = await getTenantEntitlements('tenant1');
-      expect(result.length).toBe(5);
-      expect(result[0].feature_key).toBe('student_management');
-      expect(result[0].is_enabled).toBe(true);
-      expect(result.map(e => e.feature_key)).toContain('academics');
-      expect(result.map(e => e.feature_key)).toContain('finance');
-      expect(result.map(e => e.feature_key)).toContain('communication');
-      expect(result.map(e => e.feature_key)).toContain('reports');
+      await expect(getTenantEntitlements('tenant1')).rejects.toThrow('Network error');
     });
   });
 

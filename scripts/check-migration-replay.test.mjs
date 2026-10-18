@@ -1,5 +1,5 @@
 // Spec for the fail-closed behaviour of scripts/check-migration-replay.sh
-// (INV-DATA-001, gate [29]). Uses fake `docker` and `pnpm` binaries on PATH, so it
+// (INV-DATA-001, gate [59]). Uses fake `docker` and `pnpm` binaries on PATH, so it
 // needs no Docker daemon, never touches a real Supabase stack, and never reads .env.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +12,10 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = join(ROOT, 'scripts', 'check-migration-replay.sh');
 const FILES = readdirSync(join(ROOT, 'supabase', 'migrations')).filter((f) => f.endsWith('.sql')).length;
+const MIN_MIGRATION_FILES = 100;
+if (FILES < MIN_MIGRATION_FILES) {
+  throw new Error(`migration corpus floor: ${FILES} files, floor ${MIN_MIGRATION_FILES}`);
+}
 
 function fakeBin() {
   const dir = mkdtempSync(join(tmpdir(), 'replay-fakes-'));

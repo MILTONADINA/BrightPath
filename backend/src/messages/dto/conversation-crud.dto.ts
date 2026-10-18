@@ -57,6 +57,16 @@ export class SendConversationMessageDto {
   @IsUUID()
   conversation_id?: string;
 
+  @ApiProperty({
+    description:
+      'Stable client-generated identity reused for every retry of this logical send',
+    maxLength: 64,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  clientMessageId!: string;
+
   @ApiProperty({ maxLength: 10000 })
   @IsString()
   @IsNotEmpty()

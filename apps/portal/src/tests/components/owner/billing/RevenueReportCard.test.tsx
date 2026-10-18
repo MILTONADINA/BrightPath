@@ -46,7 +46,7 @@ vi.mock('@/components/ui/tabs', () => ({
 }));
 
 vi.mock('recharts', () => ({
-  LineChart: ({ children }: any) => <div data-testid="line-chart">{children}</div>,
+  LineChart: ({ children, data }: any) => <div data-testid="line-chart" data-series={JSON.stringify(data)}>{children}</div>,
   BarChart: ({ children }: any) => <div data-testid="bar-chart">{children}</div>,
   Line: () => <div data-testid="line" />,
   Bar: () => <div data-testid="bar" />,
@@ -72,6 +72,7 @@ const paidInvoice = (id: string, amount: number, daysAgo = 0): any => ({
   status: 'paid',
   total_amount: amount,
   paid_amount: amount,
+  currency: 'GHS',
   paid_at: new Date(Date.now() - daysAgo * 86400000).toISOString(),
   billing_period_start: '2024-01-01T00:00:00Z',
   billing_period_end: '2024-01-31T00:00:00Z',
@@ -147,10 +148,9 @@ describe('RevenueReportCard', () => {
     expect(screen.getByText('Revenue Analytics')).toBeTruthy();
   });
 
-  it('shows KES in collection rate breakdown', () => {
-    render(wrap(<RevenueReportCard invoices={[]} />));
-    const kes = screen.getAllByText(/KES/i);
-    expect(kes.length).toBeGreaterThan(0);
+  it('shows the invoice rows currency in the collection breakdown', () => {
+    render(wrap(<RevenueReportCard invoices={[paidInvoice('i1', 10000)]} />));
+    expect(screen.getAllByText(/GH₵/).length).toBeGreaterThan(0);
   });
 
   it('shows days label for avg collection time', () => {
@@ -162,8 +162,8 @@ describe('RevenueReportCard', () => {
   // with NO total_amount/paid_amount. The card must read `amount` and never render NaN.
   it('renders finite numbers (never NaN) for real subscription-invoice shape', () => {
     const subscriptionInvoices: any[] = [
-      { id: 's1', tenant_id: 't1', amount: 10000, status: 'paid', due_date: '2024-02-01', paid_date: '2024-01-28' },
-      { id: 's2', tenant_id: 't1', amount: 5000, status: 'pending', due_date: '2024-03-01' },
+      { id: 's1', tenant_id: 't1', amount: 10000, currency: 'GHS', status: 'paid', due_date: '2024-02-01', paid_date: '2024-01-28' },
+      { id: 's2', tenant_id: 't1', amount: 5000, currency: 'GHS', status: 'pending', due_date: '2024-03-01' },
     ];
     const { container } = render(wrap(<RevenueReportCard invoices={subscriptionInvoices} />));
     expect(container.textContent).not.toMatch(/NaN/);
@@ -171,5 +171,19 @@ describe('RevenueReportCard', () => {
     expect(screen.getByText('66.7%')).toBeTruthy();
     // Collected total appears formatted (10,000), proving `amount` was summed not undefined
     expect(screen.getAllByText(/10,000/).length).toBeGreaterThan(0);
+  });
+
+  it('sorts reverse-arrival subscription invoices before selecting current MRR', () => {
+    const invoices: any[] = [
+      { id: 'mar', amount: 200, currency: 'GHS', status: 'paid', paid_date: '2026-03-10T00:00:00Z' },
+      { id: 'feb', amount: 150, currency: 'GHS', status: 'paid', paid_date: '2026-02-10T00:00:00Z' },
+      { id: 'jan', amount: 100, currency: 'GHS', status: 'paid', paid_date: '2026-01-10T00:00:00Z' },
+    ];
+    render(wrap(<RevenueReportCard invoices={invoices} />));
+
+    const series = JSON.parse(screen.getByTestId('line-chart').getAttribute('data-series') || '[]');
+    expect(series.map((row: { key: string }) => row.key)).toEqual(['2026-01', '2026-02', '2026-03']);
+    expect(screen.getByText('+33.3% from last month')).toBeTruthy();
+    expect(screen.getAllByText(/GH₵ 200/).length).toBeGreaterThan(0);
   });
 });

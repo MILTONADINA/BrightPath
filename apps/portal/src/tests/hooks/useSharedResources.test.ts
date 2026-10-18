@@ -49,6 +49,7 @@ describe('useSharedResources', () => {
     expect(result.current).toHaveProperty('resources');
     expect(result.current).toHaveProperty('isLoading');
     expect(result.current).toHaveProperty('error');
+    expect(result.current).toHaveProperty('refetch');
     expect(result.current).toHaveProperty('createResource');
     expect(result.current).toHaveProperty('publishResource');
     expect(result.current).toHaveProperty('grantPermission');

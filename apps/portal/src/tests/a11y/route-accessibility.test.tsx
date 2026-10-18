@@ -459,9 +459,10 @@ describe('Route Accessibility Tests', () => {
         invoice: mockInvoice,
         balance: 1000,
       };
-      const { container } = renderWithProviders(<MpesaPaymentDialog {...mockProps} />);
+      const { baseElement } = renderWithProviders(<MpesaPaymentDialog {...mockProps} />);
+      expect(baseElement.querySelector('[role="dialog"]')).not.toBeNull();
 
-      const results = await axe(container, {
+      const results = await axe(baseElement, {
         rules: {
           'color-contrast': { enabled: false },
           // Disable form label rules for mocked components that don't have full ARIA support
@@ -496,9 +497,10 @@ describe('Route Accessibility Tests', () => {
         invoice: mockInvoice,
         balance: 1000,
       };
-      const { container } = renderWithProviders(<MpesaPaymentDialog {...mockProps} />);
+      const { baseElement } = renderWithProviders(<MpesaPaymentDialog {...mockProps} />);
+      expect(baseElement.querySelector('[role="dialog"]')).not.toBeNull();
 
-      const results = await axe(container, {
+      const results = await axe(baseElement, {
         rules: {
           'label': { enabled: true },
           'color-contrast': { enabled: false },
@@ -529,9 +531,10 @@ describe('Route Accessibility Tests', () => {
         invoice: mockInvoice,
         balance: 1000,
       };
-      const { container } = renderWithProviders(<MpesaPaymentDialog {...mockProps} />);
+      const { baseElement } = renderWithProviders(<MpesaPaymentDialog {...mockProps} />);
+      expect(baseElement.querySelector('[role="dialog"]')).not.toBeNull();
 
-      const results = await axe(container, {
+      const results = await axe(baseElement, {
         rules: {
           'button-name': { enabled: true },
           'color-contrast': { enabled: false },
@@ -622,4 +625,3 @@ describe('Route Accessibility Tests', () => {
     });
   });
 });
-

@@ -22,7 +22,8 @@ part 'create_chemical_dto.g.dart';
 /// * [expiryDate] - Expiry date
 /// * [notes] - Notes
 @BuiltValue()
-abstract class CreateChemicalDto implements Built<CreateChemicalDto, CreateChemicalDtoBuilder> {
+abstract class CreateChemicalDto
+    implements Built<CreateChemicalDto, CreateChemicalDtoBuilder> {
   /// Chemical name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -65,16 +66,19 @@ abstract class CreateChemicalDto implements Built<CreateChemicalDto, CreateChemi
 
   CreateChemicalDto._();
 
-  factory CreateChemicalDto([void updates(CreateChemicalDtoBuilder b)]) = _$CreateChemicalDto;
+  factory CreateChemicalDto([void updates(CreateChemicalDtoBuilder b)]) =
+      _$CreateChemicalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateChemicalDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateChemicalDto> get serializer => _$CreateChemicalDtoSerializer();
+  static Serializer<CreateChemicalDto> get serializer =>
+      _$CreateChemicalDtoSerializer();
 }
 
-class _$CreateChemicalDtoSerializer implements PrimitiveSerializer<CreateChemicalDto> {
+class _$CreateChemicalDtoSerializer
+    implements PrimitiveSerializer<CreateChemicalDto> {
   @override
   final Iterable<Type> types = const [CreateChemicalDto, _$CreateChemicalDto];
 
@@ -162,7 +166,11 @@ class _$CreateChemicalDtoSerializer implements PrimitiveSerializer<CreateChemica
     CreateChemicalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -275,4 +283,3 @@ class _$CreateChemicalDtoSerializer implements PrimitiveSerializer<CreateChemica
     return result.build();
   }
 }
-

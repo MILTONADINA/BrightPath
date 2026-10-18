@@ -14,10 +14,16 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 export type { AISettings, AISuggestionResponse, AIHomeworkInput, AIHomeworkResponse, AITranslationInput, AITranslationResponse } from "@/lib/api/ai";
 export { SUPPORTED_LANGUAGES, MESSAGE_TYPE_PROMPTS } from "@/lib/api/ai";
 
+export interface AICapabilities {
+  messageSuggestions: boolean;
+  homeworkGeneration: boolean;
+  translation: boolean;
+}
+
 export function useAISettings() {
   const { profile } = useAuth();
 
-  const { data: settings, isLoading } = useQuery({
+  const { data: settings, isLoading, error, refetch } = useQuery({
     queryKey: ["ai-settings", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
@@ -26,12 +32,34 @@ export function useAISettings() {
     enabled: !!profile?.tenant_id,
   });
 
-  return { settings, isLoading, isAIEnabled: settings?.templates_enabled ?? false };
+  const capabilities: AICapabilities | null = settings
+    ? {
+        messageSuggestions: settings.message_suggestions_enabled ?? false,
+        homeworkGeneration: settings.homework_generation_enabled ?? false,
+        translation: settings.translation_enabled ?? false,
+      }
+    : null;
+
+  return {
+    settings,
+    capabilities,
+    isLoading,
+    error,
+    refetch,
+    isAIEnabled: capabilities
+      ? Object.values(capabilities).some(Boolean)
+      : null,
+  };
 }
 
 export function useAIMessageDraft() {
   const { profile } = useAuth();
   const { checkQuota } = useQuotaCheck();
+  const {
+    capabilities,
+    isLoading: isCapabilityLoading,
+    error: capabilityError,
+  } = useAISettings();
 
   const suggestMessageMutation = useMutation({
     mutationFn: async ({ context, recipientType, messageType }: {
@@ -40,6 +68,8 @@ export function useAIMessageDraft() {
       messageType: "announcement" | "reminder" | "notification" | "feedback";
     }): Promise<aiApi.AISuggestionResponse> => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (capabilityError || !capabilities) throw new Error("AI message availability could not be confirmed");
+      if (!capabilities.messageSuggestions) throw new Error("AI message suggestions are disabled");
 
       await requirePermission(profile.id, "create", "ai_messages");
 
@@ -67,16 +97,30 @@ export function useAIMessageDraft() {
     },
   });
 
-  return { suggestMessage: suggestMessageMutation.mutateAsync, isLoading: suggestMessageMutation.isPending, suggestion: suggestMessageMutation.data };
+  return {
+    suggestMessage: suggestMessageMutation.mutateAsync,
+    isLoading: suggestMessageMutation.isPending,
+    suggestion: suggestMessageMutation.data,
+    isAvailable: capabilities?.messageSuggestions ?? false,
+    isCapabilityLoading,
+    capabilityError,
+  };
 }
 
 export function useAIHomeworkCreator() {
   const { profile } = useAuth();
   const { checkQuota } = useQuotaCheck();
+  const {
+    capabilities,
+    isLoading: isCapabilityLoading,
+    error: capabilityError,
+  } = useAISettings();
 
   const generateHomeworkMutation = useMutation({
     mutationFn: async (input: aiApi.AIHomeworkInput): Promise<aiApi.AIHomeworkResponse> => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (capabilityError || !capabilities) throw new Error("AI homework availability could not be confirmed");
+      if (!capabilities.homeworkGeneration) throw new Error("AI homework generation is disabled");
 
       await requirePermission(profile.id, "create", "ai_homework");
 
@@ -105,16 +149,31 @@ export function useAIHomeworkCreator() {
     },
   });
 
-  return { generateHomework: generateHomeworkMutation.mutateAsync, isLoading: generateHomeworkMutation.isPending, homework: generateHomeworkMutation.data, reset: generateHomeworkMutation.reset };
+  return {
+    generateHomework: generateHomeworkMutation.mutateAsync,
+    isLoading: generateHomeworkMutation.isPending,
+    homework: generateHomeworkMutation.data,
+    reset: generateHomeworkMutation.reset,
+    isAvailable: capabilities?.homeworkGeneration ?? false,
+    isCapabilityLoading,
+    capabilityError,
+  };
 }
 
 export function useAITranslation() {
   const { profile } = useAuth();
   const { checkQuota } = useQuotaCheck();
+  const {
+    capabilities,
+    isLoading: isCapabilityLoading,
+    error: capabilityError,
+  } = useAISettings();
 
   const translateMutation = useMutation({
     mutationFn: async (input: aiApi.AITranslationInput): Promise<aiApi.AITranslationResponse> => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (capabilityError || !capabilities) throw new Error("AI translation availability could not be confirmed");
+      if (!capabilities.translation) throw new Error("AI translation is disabled");
 
       await requirePermission(profile.id, "create", "ai_translations");
 
@@ -142,5 +201,13 @@ export function useAITranslation() {
     },
   });
 
-  return { translate: translateMutation.mutateAsync, isLoading: translateMutation.isPending, translation: translateMutation.data, reset: translateMutation.reset };
+  return {
+    translate: translateMutation.mutateAsync,
+    isLoading: translateMutation.isPending,
+    translation: translateMutation.data,
+    reset: translateMutation.reset,
+    isAvailable: capabilities?.translation ?? false,
+    isCapabilityLoading,
+    capabilityError,
+  };
 }

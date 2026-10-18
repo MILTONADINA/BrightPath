@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { loadPreloadAttendance } from './offline-preload-attendance.util';
+import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
+import { resolveOfflinePreloadScope } from './offline-preload-scope.helper';
 
 /**
  * Offline preload bundle consumed by the portal/PWA sync service
@@ -82,14 +84,6 @@ export interface OfflinePreloadBundle {
 export class OfflinePreloadService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   /** Tenant-scoped offline bundle; empty bundle when the caller has no tenant. */
   async preload(userId: string): Promise<OfflinePreloadBundle> {
     const empty: OfflinePreloadBundle = {
@@ -99,8 +93,9 @@ export class OfflinePreloadService {
       attendance: [],
       messages: [],
     };
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return empty;
+    const callerScope = await resolveOfflinePreloadScope(this.prisma, userId);
+    if (!callerScope) return empty;
+    const { tenantId, organizationScope } = callerScope;
 
     const attendanceSince = new Date();
     attendanceSince.setUTCDate(
@@ -110,7 +105,11 @@ export class OfflinePreloadService {
     const [students, classes, subjects, attendance, messages] =
       await Promise.all([
         this.prisma.students.findMany({
-          where: { tenant_id: tenantId, deleted_at: null },
+          where: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            ...requiredOrganizationRecordScopeWhere(organizationScope),
+          },
           select: {
             id: true,
             organization_id: true,
@@ -125,7 +124,10 @@ export class OfflinePreloadService {
           take: CAP_STUDENTS,
         }),
         this.prisma.classes.findMany({
-          where: { tenant_id: tenantId },
+          where: {
+            tenant_id: tenantId,
+            ...requiredOrganizationRecordScopeWhere(organizationScope),
+          },
           select: {
             id: true,
             name: true,
@@ -157,6 +159,7 @@ export class OfflinePreloadService {
           tenantId,
           attendanceSince,
           CAP_ATTENDANCE,
+          organizationScope,
         ),
         this.prisma.messages.findMany({
           // Only messages the caller is a PARTY to (sender or recipient) — the

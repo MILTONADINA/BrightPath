@@ -19,6 +19,7 @@ describe('HealthProfileController', () => {
   const audit = { log: jest.fn(), logAwait: jest.fn() };
   const req = {
     user: { sub: 'user-1', tenant_id: 't1' },
+    organizationScope: { tenantWide: false, organizationIds: ['school-a'] },
   } as AuthenticatedRequest;
 
   beforeEach(async () => {
@@ -39,9 +40,13 @@ describe('HealthProfileController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('getProfile delegates with caller sub + studentId', async () => {
+  it('getProfile delegates with JWT tenant, student and route scope', async () => {
     const result = await controller.getProfile('stu-1', req);
-    expect(service.getProfile).toHaveBeenCalledWith('user-1', 'stu-1');
+    expect(service.getProfile).toHaveBeenCalledWith(
+      't1',
+      'stu-1',
+      expect.objectContaining({ organizationIds: ['school-a'] }),
+    );
     expect(result).toEqual({
       clinicVisits: [],
       immunizations: [],

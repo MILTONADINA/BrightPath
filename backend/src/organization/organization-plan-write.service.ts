@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { cancelTenantPlanGuarded } from './organization-plan-cancel.helper';
 
 /**
  * Caller-tenant subscription plan changes, backed by the existing
@@ -46,14 +47,14 @@ export class OrganizationPlanWriteService {
    *    genuine downgrade, or a free plan when there is no subscription yet);
    *  - the billing state itself (status, cancelled_at, cancel_at_period_end,
    *    the current period) is never rewritten — only `plan_id` moves.
-   * `paymentVerified` is the door for the payment path (Stripe/M-Pesa webhook
-   * or a PLATFORM_ADMIN caller), which may activate any plan.
+   * Paid activation is intentionally absent from this API. The canonical
+   * Stripe settlement transaction activates the plan only after full invoice
+   * coverage; no application caller can manufacture a verification boolean.
    */
   async changePlan(
     tenantId: string,
     planId: string,
     billingCycle?: 'monthly' | 'yearly',
-    options?: { paymentVerified?: boolean },
   ) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
 
@@ -63,7 +64,6 @@ export class OrganizationPlanWriteService {
     });
     if (!plan) throw new NotFoundException('Plan not found');
 
-    const paymentVerified = options?.paymentVerified === true;
     const existing = await this.prisma.tenant_subscription.findUnique({
       where: { tenant_id: tenantId },
       select: {
@@ -72,29 +72,27 @@ export class OrganizationPlanWriteService {
       },
     });
 
-    if (!paymentVerified) {
-      if (plan.is_active === false) {
-        throw new ForbiddenException('Plan is not available');
+    if (plan.is_active === false) {
+      throw new ForbiddenException('Plan is not available');
+    }
+    if (!existing) {
+      // No subscription row yet: only a zero-cost plan may be self-activated.
+      if ((plan.monthly_price_cents ?? 0) > 0) {
+        throw new ForbiddenException(
+          'Activating a paid plan requires a completed payment; start checkout in billing.',
+        );
       }
-      if (!existing) {
-        // No subscription row yet: only a zero-cost plan may be self-activated.
-        if ((plan.monthly_price_cents ?? 0) > 0) {
-          throw new ForbiddenException(
-            'Activating a paid plan requires a completed payment; start checkout in billing.',
-          );
-        }
-      } else {
-        if (!GOOD_STANDING_STATUSES.has(existing.status)) {
-          throw new ForbiddenException(
-            `Subscription is ${existing.status}; contact billing to reactivate.`,
-          );
-        }
-        const currentPrice = existing.plan_catalog?.monthly_price_cents ?? 0;
-        if ((plan.monthly_price_cents ?? 0) > currentPrice) {
-          throw new ForbiddenException(
-            'Upgrading to a higher-priced plan requires a completed payment; start checkout in billing.',
-          );
-        }
+    } else {
+      if (!GOOD_STANDING_STATUSES.has(existing.status)) {
+        throw new ForbiddenException(
+          `Subscription is ${existing.status}; contact billing to reactivate.`,
+        );
+      }
+      const currentPrice = existing.plan_catalog?.monthly_price_cents ?? 0;
+      if ((plan.monthly_price_cents ?? 0) > currentPrice) {
+        throw new ForbiddenException(
+          'Upgrading to a higher-priced plan requires a completed payment; start checkout in billing.',
+        );
       }
     }
 
@@ -116,19 +114,9 @@ export class OrganizationPlanWriteService {
         current_period_end: periodEnd,
         cancel_at_period_end: false,
       },
-      update: paymentVerified
-        ? {
-            plan_id: planId,
-            status: 'active',
-            cancel_at_period_end: false,
-            cancelled_at: null,
-            current_period_start: now,
-            current_period_end: periodEnd,
-            updated_at: now,
-          }
-        : // Tenant-initiated: move the plan only — status, cancellation flags
-          // and the billing period stay exactly as billing left them.
-          { plan_id: planId, updated_at: now },
+      // Tenant-initiated: move the plan only — status, cancellation flags and
+      // the billing period stay exactly as billing left them.
+      update: { plan_id: planId, updated_at: now },
     });
 
     // Guard caches status for 60s — clear it so the upgrade takes effect now.
@@ -140,31 +128,17 @@ export class OrganizationPlanWriteService {
    * Schedule cancellation of the tenant's subscription at the end of the
    * current period. The reason is recorded against the tenant settings audit
    * trail via security_audit_log (best-effort).
+   *
+   * THE TWIN of the entitlements cancel hole: this used to read the row and
+   * then UPDATE on `tenant_id` alone, so a tenant self-cancel rewrote a
+   * platform-imposed `suspended` (whose current_period_end is deliberately left
+   * in the future) into the access-GRANTING `cancelled`. The status predicate
+   * now lives in the UPDATE itself — see organization-plan-cancel.helper.ts.
    */
   async cancelPlan(tenantId: string, userId: string, reason?: string) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
 
-    const existing = await this.prisma.tenant_subscription.findUnique({
-      where: { tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!existing) {
-      throw new NotFoundException('No active subscription for this tenant');
-    }
-
-    const updated = await this.prisma.tenant_subscription.update({
-      where: { tenant_id: tenantId },
-      data: {
-        // status='cancelled' so the lifecycle cron's graceful-expiry branch
-        // (status=CANCELLED + cancel_at_period_end + period_end<now) matches and
-        // the tenant is NOT run through the past_due dunning/suspend ladder. The
-        // SubscriptionGuard grants access until period_end (graceful window).
-        status: 'cancelled',
-        cancel_at_period_end: true,
-        cancelled_at: new Date(),
-        updated_at: new Date(),
-      },
-    });
+    const updated = await cancelTenantPlanGuarded(this.prisma, tenantId);
 
     try {
       await this.prisma.security_audit_log.create({

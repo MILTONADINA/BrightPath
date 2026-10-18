@@ -20,6 +20,7 @@ on:
 jobs:
   deploy:
     name: Deploy to Production
+    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
     runs-on: ubuntu-latest
     environment: production
     outputs:
@@ -48,12 +49,35 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify authoritative portal CSP
+        run: node scripts/check-portal-csp.mjs
+
       - name: Run full test suite
         run: |
-          pnpm --filter @brightpath/portal lint
-          pnpm --filter @brightpath/portal typecheck
+          pnpm --filter @brightpath/portal --fail-if-no-match exec eslint . --max-warnings=0
+          bash scripts/portal-typecheck-ratchet.sh
           pnpm --filter @brightpath/portal test
+          # The API-probing security specs (auth-bypass, IDOR, tenant
+          # isolation) are NOT verified anywhere today. This comment used to
+          # claim ci-comprehensive.yml's `e2e` job "starts the backend and sets
+          # E2E_REQUIRE_API=true"; it does neither, and says so itself at
+          # ci-comprehensive.yml:346 — booting the backend needs six Actions
+          # secrets this repository does not have, so both halves were reverted
+          # together. Tracked as the owner action in docs/OWNER_ACTIONS.md §5b.
+          #
+          # The env below makes THIS job fail closed the moment those exist:
+          # with the repository variables unset both are empty, require-api.ts
+          # takes its honest "NOT VERIFIED" path, and nothing changes. Set
+          # E2E_REQUIRE_API=true (plus an API_URL that serves) and an
+          # unreachable probe becomes a failed deploy instead of a silent skip.
           pnpm --filter @brightpath/portal test:e2e
+        env:
+          # `|| default` on BOTH: an unset repository variable expands to the
+          # empty string, not to nothing, so a bare `${{ vars.X }}` hands the
+          # suite `API_URL=''` — which is not "no API URL", it is a relative
+          # one, and every probe then hits the Vite dev server instead.
+          E2E_REQUIRE_API: ${{ vars.E2E_REQUIRE_API || 'false' }}
+          API_URL: ${{ vars.E2E_API_URL || 'http://localhost:3000/api/v1' }}
 
       - name: Build application
         run: pnpm --filter @brightpath/portal build

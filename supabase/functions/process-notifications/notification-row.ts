@@ -34,6 +34,12 @@ export interface NotificationRow {
   metadata: Record<string, unknown>;
 }
 
+export interface ReplaySafeNotificationRow extends NotificationRow {
+  id: string;
+}
+
+const NOTIFICATION_ROW_ID_DOMAIN = "brightpath:process-notifications:v1";
+
 /**
  * Returns the missing required-field name, or null when the payload satisfies
  * the NOT-NULL/FK columns (recipient_id, type, title->subject, message->body).
@@ -59,5 +65,42 @@ export function buildNotificationRow(n: InboundNotification): NotificationRow {
     type: n.type as string,
     channel: n.channel ?? "in_app",
     metadata: n.data ?? {},
+  };
+}
+
+/**
+ * Bind a notification row to the signed request claim and its stable batch
+ * position. Retrying an ambiguous PostgREST response must address the same PK,
+ * not create another row with a fresh database-generated UUID.
+ */
+export async function notificationReplayRowId(
+  replayKey: string,
+  index: number,
+): Promise<string> {
+  const input = new TextEncoder().encode(
+    `${NOTIFICATION_ROW_ID_DOMAIN}\0${replayKey}\0${index}`,
+  );
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", input));
+  const bytes = digest.slice(0, 16);
+  // RFC 9562 UUIDv8 (application-defined payload) + RFC variant bits.
+  bytes[6] = (bytes[6] & 0x0f) | 0x80;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(
+    bytes,
+    (byte) => byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${
+    hex.slice(16, 20)
+  }-${hex.slice(20)}`;
+}
+
+export async function buildReplaySafeNotificationRow(
+  notification: InboundNotification,
+  replayKey: string,
+  index: number,
+): Promise<ReplaySafeNotificationRow> {
+  return {
+    id: await notificationReplayRowId(replayKey, index),
+    ...buildNotificationRow(notification),
   };
 }

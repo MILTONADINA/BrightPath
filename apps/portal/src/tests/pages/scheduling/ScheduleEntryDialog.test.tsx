@@ -102,4 +102,25 @@ describe('ScheduleEntryDialog', () => {
     );
     expect(container).toBeTruthy();
   });
+
+  it('uses the caller timetable times instead of a hard-coded slot catalogue', () => {
+    const { container } = wrap(
+      <ScheduleEntryDialog
+        open
+        onOpenChange={vi.fn()}
+        formData={{ ...defaultFormData, start_time: '07:15', end_time: '08:05', period_number: 3 }}
+        setFormData={vi.fn()}
+        timetableName="Flexible timetable"
+        classes={[]}
+        subjects={[]}
+        teachers={[]}
+        onSubmit={vi.fn()}
+        isPending={false}
+      />
+    );
+    const timeInputs = container.querySelectorAll<HTMLInputElement>('input[type="time"]');
+    expect(timeInputs[0]?.value).toBe('07:15');
+    expect(timeInputs[1]?.value).toBe('08:05');
+    expect(container.querySelector<HTMLInputElement>('input[type="number"]')?.value).toBe('3');
+  });
 });

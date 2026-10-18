@@ -22,8 +22,9 @@ import { UniversityService } from './university.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { Request } from 'express';
 import { CreateFacultyDto, UpdateFacultyDto } from './dto/faculty.dto';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 const BROAD_ROLES = [
   UserRole.ADMIN,
@@ -48,8 +49,10 @@ export class UniversityFacultyController {
   @ApiOperation({ summary: 'List all faculties' })
   @ApiResponse({ status: 200, description: 'Faculties returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getFaculties(@Req() req: Request) {
-    return this.universityService.getFaculties(req.user?.tenant_id ?? '');
+  async getFaculties(@Req() req: RoleScopedRequest) {
+    return this.universityService.getFaculties(
+      universityAuthorizationContext(req),
+    );
   }
 
   @Get('faculties/:id')
@@ -59,10 +62,13 @@ export class UniversityFacultyController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Faculty not found' })
   async getFacultyById(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.universityService.getFacultyById(req.user?.tenant_id ?? '', id);
+    return this.universityService.getFacultyById(
+      universityAuthorizationContext(req),
+      id,
+    );
   }
 
   @Post('faculties')
@@ -71,9 +77,12 @@ export class UniversityFacultyController {
   @ApiResponse({ status: 201, description: 'Faculty created successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
-  async createFaculty(@Req() req: Request, @Body() data: CreateFacultyDto) {
+  async createFaculty(
+    @Req() req: RoleScopedRequest,
+    @Body() data: CreateFacultyDto,
+  ) {
     return this.universityService.createFaculty(
-      req.user?.tenant_id ?? '',
+      universityAuthorizationContext(req),
       data,
     );
   }
@@ -86,12 +95,12 @@ export class UniversityFacultyController {
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Faculty not found' })
   async updateFaculty(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateFacultyDto,
   ) {
     return this.universityService.updateFaculty(
-      req.user?.tenant_id ?? '',
+      universityAuthorizationContext(req),
       id,
       data,
     );
@@ -106,41 +115,24 @@ export class UniversityFacultyController {
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Faculty not found' })
   async deleteFaculty(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.universityService.deleteFaculty(req.user?.tenant_id ?? '', id);
+    return this.universityService.deleteFaculty(
+      universityAuthorizationContext(req),
+      id,
+    );
   }
 
-  @Get('faculties-simple')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.VICE_CHANCELLOR,
-    UserRole.DEPUTY_VICE_CHANCELLOR,
-    UserRole.DEAN,
-    UserRole.ASSOCIATE_DEAN,
-    UserRole.REGISTRAR,
-    UserRole.DEPARTMENT_CHAIR,
-  )
-  @ApiOperation({ summary: 'Get simplified faculty list' })
-  @ApiResponse({
-    status: 200,
-    description: 'Simple faculty list returned successfully',
-  })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getFacultiesSimple(@Req() req: Request) {
-    return this.universityService.getFacultiesSimple(req.user?.tenant_id ?? '');
+  // Compatibility delegates; routed decorators live on the directory controller.
+  async getFacultiesSimple(req: RoleScopedRequest) {
+    return this.universityService.getFacultiesSimple(
+      universityAuthorizationContext(req),
+    );
   }
-
-  @Get('potential-deans')
-  @Roles(UserRole.ADMIN, UserRole.VICE_CHANCELLOR)
-  @ApiOperation({ summary: 'Get potential dean candidates' })
-  @ApiResponse({
-    status: 200,
-    description: 'Potential deans returned successfully',
-  })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getPotentialDeans(@Req() req: Request) {
-    return this.universityService.getPotentialDeans(req.user?.tenant_id ?? '');
+  async getPotentialDeans(req: RoleScopedRequest) {
+    return this.universityService.getPotentialDeans(
+      universityAuthorizationContext(req),
+    );
   }
 }

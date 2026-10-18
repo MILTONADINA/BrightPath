@@ -138,6 +138,36 @@ describe('CommunicationSettingsService', () => {
     expect(res.allow_cross_department).toBe(true);
   });
 
+  it('INV-TRUTH-004: filters supported channels before aggregating complete settings', async () => {
+    const stored = [
+      ...Array.from({ length: 50 }, (_, i) => row(`provider-${i}`)),
+      row('__global__', {
+        settings: { parents_can_message_teachers: false },
+      }),
+    ];
+    prisma.communication_settings.findMany.mockImplementationOnce(
+      async (args) => {
+        const channels = args.where.channel?.in as string[] | undefined;
+        const selected = channels
+          ? stored.filter((item) => channels.includes(item.channel))
+          : stored;
+        return args.take ? selected.slice(0, args.take) : selected;
+      },
+    );
+
+    const result = await service.getSettings(TENANT);
+
+    expect(result.parents_can_message_teachers).toBe(false);
+    expect(
+      prisma.communication_settings.findMany.mock.calls[0][0].where,
+    ).toEqual(
+      expect.objectContaining({
+        tenant_id: TENANT,
+        channel: { in: ['sms', 'email', 'whatsapp', 'push', '__global__'] },
+      }),
+    );
+  });
+
   it('persists policy toggles into the global meta row', async () => {
     await service.saveSettings(TENANT, {
       parents_can_message_teachers: false,

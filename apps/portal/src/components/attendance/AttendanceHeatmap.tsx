@@ -14,6 +14,10 @@ import {
 } from "@/lib/constants/attendance";
 import { useAttendance, type AttendanceRecord } from "@/hooks/useAttendance";
 import { useMemo } from "react";
+import { dbDateLabel, localDateLabel } from "@/lib/db-calendar-date";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantTodayAsLocalDate } from "@/lib/date/calendar-day-value";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface AttendanceHeatmapProps {
   studentId?: string;
@@ -21,8 +25,15 @@ interface AttendanceHeatmapProps {
 }
 
 export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps) {
-  // Fetch real attendance data
-  const { data: attendanceRecords, isLoading } = useAttendance({
+  const { locale } = useTenantConfig();
+  // Fetch real attendance data.
+  //
+  // Same defect as TeacherAttendance had: useAttendance returns
+  // { attendanceRecords, pagination, isLoading, … } and has no `data` key, so
+  // `data: attendanceRecords` was permanently undefined and this heatmap
+  // returned [] on every render — twelve weeks of "no attendance recorded" for
+  // a class whose register had been marked every day.
+  const { attendanceRecords, isLoading, error, refetch } = useAttendance({
     classId,
   });
 
@@ -47,8 +58,8 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
     const attendanceMap = new Map<string, AttendanceStatus>();
     
     attendanceRecords.forEach((record: AttendanceRecord) => {
-      const recordDate = new Date(record.date);
-      const dateKey = recordDate.toISOString().split('T')[0];
+      const dateKey = dbDateLabel(record.date);
+      if (!dateKey) return;
       
       // Find entry for the student if studentId is provided
       if (studentId && record.attendance_entries) {
@@ -69,9 +80,14 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
     });
 
     // Generate grid data for last 12 weeks
-    const today = new Date();
+    const today = tenantTodayAsLocalDate(locale.timezone);
     const startDate = new Date(today);
-    startDate.setDate(today.getDate() - (weeks * 7));
+    // Align the grid to Monday so every column contains Mon-Fri. Starting at
+    // `today - 12 weeks` made a Saturday-rendered grid contain only Mon-Wed,
+    // silently dropping valid Thursday/Friday @db.Date records. Date keys stay
+    // literal/local per INV-TIME-001; no UTC instant conversion is involved.
+    const daysSinceMonday = (today.getDay() + 6) % 7;
+    startDate.setDate(today.getDate() - daysSinceMonday - ((weeks - 1) * 7));
 
     for (let week = 0; week < weeks; week++) {
       for (let day = 0; day < daysPerWeek; day++) {
@@ -81,7 +97,7 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
         // Skip weekends (Saturday = 6, Sunday = 0)
         if (date.getDay() === 0 || date.getDay() === 6) continue;
         
-        const dateKey = date.toISOString().split('T')[0];
+        const dateKey = localDateLabel(date)!;
         const status = attendanceMap.get(dateKey) || "none";
 
         data.push({
@@ -94,7 +110,7 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
     }
 
     return data;
-  }, [attendanceRecords, studentId]);
+  }, [attendanceRecords, studentId, locale.timezone]);
 
   const getColorSx = (status: string) => {
     switch (status) {
@@ -129,6 +145,8 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
             <CircularProgress size={24} sx={{ color: 'text.secondary' }} />
           </Box>
+        ) : error ? (
+          <ErrorState error={error} title="Attendance heatmap unavailable" retry={() => void refetch()} />
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {/* Legend */}

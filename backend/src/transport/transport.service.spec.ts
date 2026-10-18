@@ -18,7 +18,7 @@ describe('TransportService', () => {
       create: jest.fn(),
       update: jest.fn(),
       deleteMany: jest.fn(),
-      count: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
     transport_drivers: {
       findMany: jest.fn(),
@@ -35,7 +35,7 @@ describe('TransportService', () => {
       create: jest.fn(),
       update: jest.fn(),
       deleteMany: jest.fn(),
-      count: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
     route_stops: {
       findMany: jest.fn(),
@@ -46,6 +46,9 @@ describe('TransportService', () => {
       // addRouteStop computes stop_order server-side (max+1); default: empty.
       aggregate: jest.fn().mockResolvedValue({ _max: { stop_order: null } }),
       deleteMany: jest.fn(),
+      // getTransportStats now measures "Total Stops" (the portal tile used to
+      // read a key the endpoint never sent) — see transport-stats.helper.ts.
+      count: jest.fn().mockResolvedValue(0),
     },
     transport_assignments: {
       findMany: jest.fn(),
@@ -53,6 +56,8 @@ describe('TransportService', () => {
       create: jest.fn(),
       update: jest.fn(),
       count: jest.fn().mockResolvedValue(0),
+      // Monthly revenue = active assignments per route x that route's fee.
+      groupBy: jest.fn().mockResolvedValue([]),
     },
     // The delete guard counts dependent history before allowing a hard delete
     // (fuel spend is money, trips are a safety record). Default 0 = nothing
@@ -62,6 +67,9 @@ describe('TransportService', () => {
     fuel_logs: { count: jest.fn().mockResolvedValue(0) },
     transport_trips: { count: jest.fn().mockResolvedValue(0) },
     driver_vehicle_assignments: {
+      // deleteDriver now counts this child: its FK is ON DELETE CASCADE, so a
+      // bare delete erased every assignment with no error.
+      count: jest.fn().mockResolvedValue(0),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -82,6 +90,11 @@ describe('TransportService', () => {
     // organization_id against the caller's tenant via assertOrganizationInTenant.
     organizations: {
       findFirst: jest.fn(),
+    },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
     },
     $queryRaw: jest.fn().mockResolvedValue([{ id: 'live-student' }]),
     // Supports BOTH forms: the array form (reorderRouteStops) and the
@@ -131,7 +144,7 @@ describe('TransportService', () => {
       const expected = { id: 'v-1', ...data };
       mockPrismaService.transport_vehicles.create.mockResolvedValue(expected);
 
-      const result = await service.createVehicle(data as any);
+      const result = await service.createVehicle(data as any, 'actor-1');
 
       expect(result).toEqual(expected);
       expect(mockPrismaService.transport_vehicles.create).toHaveBeenCalledWith({
@@ -153,7 +166,7 @@ describe('TransportService', () => {
         ...data,
       });
 
-      await service.createVehicle(data as any);
+      await service.createVehicle(data as any, 'actor-1');
 
       expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
         where: {
@@ -178,7 +191,7 @@ describe('TransportService', () => {
         ...data,
       });
 
-      await service.createVehicle(data as any);
+      await service.createVehicle(data as any, 'actor-1');
 
       expect(mockPrismaService.transport_vehicles.create).toHaveBeenCalledWith({
         data: { ...data, insurance_expiry: new Date('2027-01-15') },
@@ -191,11 +204,14 @@ describe('TransportService', () => {
       mockPrismaService.organizations.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createVehicle({
-          vehicle_registration: 'KAA 123A',
-          tenant_id: 'tenant-1',
-          organization_id: '22222222-2222-4222-8222-222222222222',
-        } as any),
+        service.createVehicle(
+          {
+            vehicle_registration: 'KAA 123A',
+            tenant_id: 'tenant-1',
+            organization_id: '22222222-2222-4222-8222-222222222222',
+          } as any,
+          'actor-1',
+        ),
       ).rejects.toThrow(NotFoundException);
 
       expect(
@@ -209,7 +225,7 @@ describe('TransportService', () => {
       const vehicles = [{ id: 'v-1', vehicle_registration: 'KAA 123A' }];
       mockPrismaService.transport_vehicles.findMany.mockResolvedValue(vehicles);
 
-      const result = await service.findAllVehicles('tenant-1');
+      const result = await service.findAllVehicles('tenant-1', 'actor-1');
 
       // Each row carries the derived service_due flag (no such column exists).
       expect(result).toEqual([{ ...vehicles[0], service_due: false }]);
@@ -225,7 +241,9 @@ describe('TransportService', () => {
     it('should apply status filter', async () => {
       mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
 
-      await service.findAllVehicles('tenant-1', { status: 'active' });
+      await service.findAllVehicles('tenant-1', 'actor-1', {
+        status: 'active',
+      });
 
       expect(
         mockPrismaService.transport_vehicles.findMany,
@@ -239,7 +257,9 @@ describe('TransportService', () => {
     it('should apply search filter with OR conditions', async () => {
       mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
 
-      await service.findAllVehicles('tenant-1', { search: 'Toyota' });
+      await service.findAllVehicles('tenant-1', 'actor-1', {
+        search: 'Toyota',
+      });
 
       expect(
         mockPrismaService.transport_vehicles.findMany,
@@ -253,7 +273,7 @@ describe('TransportService', () => {
     it('projects only non-PII driver columns (no national_id/dob/emergency_contact)', async () => {
       mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
 
-      await service.findAllVehicles('tenant-1');
+      await service.findAllVehicles('tenant-1', 'actor-1');
 
       const arg =
         mockPrismaService.transport_vehicles.findMany.mock.calls[0][0];
@@ -389,7 +409,7 @@ describe('TransportService', () => {
       const expected = { id: 'd-1', ...data };
       mockPrismaService.transport_drivers.create.mockResolvedValue(expected);
 
-      const result = await service.createDriver(data as any);
+      const result = await service.createDriver(data as any, 'actor-1');
 
       expect(result).toEqual(expected);
       expect(mockPrismaService.transport_drivers.create).toHaveBeenCalledWith({
@@ -408,14 +428,17 @@ describe('TransportService', () => {
       });
 
       await expect(
-        service.createDriver({
-          first_name: 'John',
-          last_name: 'Doe',
-          license_expiry: '2027-06-30',
-          tenant_id: 'tenant-1',
-          organization_id: 'org-1',
-          staff_id: 'staff-1',
-        } as any),
+        service.createDriver(
+          {
+            first_name: 'John',
+            last_name: 'Doe',
+            license_expiry: '2027-06-30',
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
+            staff_id: 'staff-1',
+          } as any,
+          'actor-1',
+        ),
       ).resolves.toEqual({ id: 'd-1' });
       expect(mockPrismaService.transport_drivers.create).toHaveBeenCalled();
     });
@@ -426,12 +449,15 @@ describe('TransportService', () => {
       mockPrismaService.organizations.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createDriver({
-          first_name: 'John',
-          last_name: 'Doe',
-          tenant_id: 'tenant-1',
-          organization_id: '22222222-2222-4222-8222-222222222222',
-        } as any),
+        service.createDriver(
+          {
+            first_name: 'John',
+            last_name: 'Doe',
+            tenant_id: 'tenant-1',
+            organization_id: '22222222-2222-4222-8222-222222222222',
+          } as any,
+          'actor-1',
+        ),
       ).rejects.toThrow(NotFoundException);
 
       expect(mockPrismaService.transport_drivers.create).not.toHaveBeenCalled();
@@ -444,14 +470,17 @@ describe('TransportService', () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createDriver({
-          first_name: 'John',
-          last_name: 'Doe',
-          license_expiry: '2027-06-30',
-          tenant_id: 'tenant-1',
-          organization_id: 'org-1',
-          staff_id: 'foreign-staff',
-        } as any),
+        service.createDriver(
+          {
+            first_name: 'John',
+            last_name: 'Doe',
+            license_expiry: '2027-06-30',
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
+            staff_id: 'foreign-staff',
+          } as any,
+          'actor-1',
+        ),
       ).rejects.toThrow(NotFoundException);
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
         where: {
@@ -470,10 +499,14 @@ describe('TransportService', () => {
     it('should return drivers for a tenant', async () => {
       const drivers = [{ id: 'd-1', first_name: 'John' }];
       mockPrismaService.transport_drivers.findMany.mockResolvedValue(drivers);
+      mockPrismaService.transport_drivers.count.mockResolvedValue(101);
 
-      const result = await service.findAllDrivers('tenant-1');
+      const result = await service.findAllDrivers('tenant-1', 'actor-1');
 
-      expect(result).toEqual(drivers);
+      expect(result).toEqual({
+        items: drivers,
+        meta: { page: 1, limit: 50, total: 101, hasMore: true },
+      });
       expect(mockPrismaService.transport_drivers.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 'tenant-1' },
@@ -483,7 +516,10 @@ describe('TransportService', () => {
 
     it('should apply status filter', async () => {
       mockPrismaService.transport_drivers.findMany.mockResolvedValue([]);
-      await service.findAllDrivers('tenant-1', { status: 'active' });
+      mockPrismaService.transport_drivers.count.mockResolvedValue(0);
+      await service.findAllDrivers('tenant-1', 'actor-1', {
+        status: 'active',
+      });
       expect(mockPrismaService.transport_drivers.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ status: 'active' }),
@@ -493,8 +529,11 @@ describe('TransportService', () => {
 
     it('should apply search filter with OR conditions', async () => {
       mockPrismaService.transport_drivers.findMany.mockResolvedValue([]);
+      mockPrismaService.transport_drivers.count.mockResolvedValue(0);
 
-      await service.findAllDrivers('tenant-1', { search: 'John' });
+      await service.findAllDrivers('tenant-1', 'actor-1', {
+        search: 'John',
+      });
 
       expect(mockPrismaService.transport_drivers.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -579,6 +618,42 @@ describe('TransportService', () => {
   });
 
   describe('deleteDriver', () => {
+    it('REGRESSION: refuses to delete a driver who has trips or assignments', async () => {
+      // deleteDriver previously had NO dependency guard at all. Its children
+      // fail differently and silently: transport_trips.driver_id is
+      // ON DELETE SET NULL (the journey survives with nobody attached to it)
+      // and driver_vehicle_assignments.driver_id is ON DELETE CASCADE (erased).
+      mockPrismaService.transport_drivers.findFirst.mockResolvedValue({
+        id: 'driver-1',
+      });
+      mockPrismaService.transport_trips.count.mockResolvedValue(4);
+      mockPrismaService.driver_vehicle_assignments.count.mockResolvedValue(2);
+
+      await expect(
+        service.deleteDriver('driver-1', 'tenant-1'),
+      ).rejects.toThrow(/4 trip record\(s\) and 2 vehicle assignment\(s\)/);
+      expect(
+        mockPrismaService.transport_drivers.deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('REGRESSION: holds the driver locked across the dependency count', async () => {
+      mockPrismaService.transport_drivers.findFirst.mockResolvedValue({
+        id: 'driver-1',
+      });
+      mockPrismaService.transport_trips.count.mockResolvedValue(0);
+      mockPrismaService.driver_vehicle_assignments.count.mockResolvedValue(0);
+      mockPrismaService.transport_drivers.deleteMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await service.deleteDriver('driver-1', 'tenant-1');
+
+      const sql = JSON.stringify(mockPrismaService.$queryRaw.mock.calls[0][0]);
+      expect(sql).toMatch(/FOR UPDATE/);
+      expect(sql).toMatch(/public\.transport_drivers/);
+    });
+
     it('should delete a driver after verifying it exists', async () => {
       const driver = {
         id: 'd-1',
@@ -616,7 +691,7 @@ describe('TransportService', () => {
       const expected = { id: 'r-1', ...data };
       mockPrismaService.transport_routes.create.mockResolvedValue(expected);
 
-      const result = await service.createRoute(data as any);
+      const result = await service.createRoute(data as any, 'actor-1');
 
       expect(result).toEqual(expected);
       expect(mockPrismaService.transport_routes.create).toHaveBeenCalledWith({
@@ -630,11 +705,14 @@ describe('TransportService', () => {
       mockPrismaService.organizations.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createRoute({
-          route_name: 'Route A',
-          tenant_id: 'tenant-1',
-          organization_id: '22222222-2222-4222-8222-222222222222',
-        } as any),
+        service.createRoute(
+          {
+            route_name: 'Route A',
+            tenant_id: 'tenant-1',
+            organization_id: '22222222-2222-4222-8222-222222222222',
+          } as any,
+          'actor-1',
+        ),
       ).rejects.toThrow(NotFoundException);
 
       expect(mockPrismaService.transport_routes.create).not.toHaveBeenCalled();
@@ -645,16 +723,20 @@ describe('TransportService', () => {
     it('should return routes for a tenant', async () => {
       const routes = [{ id: 'r-1', route_name: 'Route A' }];
       mockPrismaService.transport_routes.findMany.mockResolvedValue(routes);
+      mockPrismaService.transport_routes.count.mockResolvedValueOnce(1);
 
-      const result = await service.findAllRoutes('tenant-1');
+      const result = await service.findAllRoutes('tenant-1', 'actor-1');
 
-      expect(result).toEqual(routes);
+      expect(result).toEqual({
+        data: routes,
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      });
     });
 
     it('should filter by active status', async () => {
       mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
 
-      await service.findAllRoutes('tenant-1', { active: true });
+      await service.findAllRoutes('tenant-1', 'actor-1', { active: true });
 
       expect(mockPrismaService.transport_routes.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -666,7 +748,7 @@ describe('TransportService', () => {
     it('should filter by vehicle registration', async () => {
       mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
 
-      await service.findAllRoutes('tenant-1', {
+      await service.findAllRoutes('tenant-1', 'actor-1', {
         vehicleRegistration: 'KAA 123A',
       });
 
@@ -1179,9 +1261,21 @@ describe('TransportService', () => {
         .mockResolvedValueOnce(3)
         .mockResolvedValueOnce(2);
       mockPrismaService.transport_assignments.count.mockResolvedValue(50);
+      mockPrismaService.route_stops.count.mockResolvedValue(12);
+      mockPrismaService.transport_routes.findMany.mockResolvedValue([
+        { id: 'route-a', monthly_fee: '2500.00' },
+      ]);
+      mockPrismaService.transport_assignments.groupBy.mockResolvedValue([
+        { route_id: 'route-a', _count: { _all: 4 } },
+      ]);
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        currency: 'UGX',
+      });
 
-      const result = await service.getTransportStats('tenant-1');
+      const result = await service.getTransportStats('tenant-1', 'actor-1');
 
+      // The three keys the portal tiles bind — totalStops / totalStudents /
+      // monthlyRevenue — used to be absent from this body entirely.
       expect(result).toEqual({
         totalVehicles: 10,
         activeVehicles: 8,
@@ -1190,7 +1284,33 @@ describe('TransportService', () => {
         totalRoutes: 3,
         activeRoutes: 2,
         studentsUsingTransport: 50,
+        totalStops: 12,
+        totalStudents: 50,
+        monthlyRevenue: '10000.00',
+        currency: 'UGX',
       });
+    });
+
+    it('aggregates fractional Decimal route fees exactly and never invents a currency', async () => {
+      mockPrismaService.transport_vehicles.count.mockResolvedValue(0);
+      mockPrismaService.transport_drivers.count.mockResolvedValue(0);
+      mockPrismaService.transport_routes.count.mockResolvedValue(0);
+      mockPrismaService.transport_assignments.count.mockResolvedValue(3);
+      mockPrismaService.route_stops.count.mockResolvedValue(0);
+      mockPrismaService.transport_routes.findMany.mockResolvedValue([
+        { id: 'route-decimal', monthly_fee: '0.10' },
+      ]);
+      mockPrismaService.transport_assignments.groupBy.mockResolvedValue([
+        { route_id: 'route-decimal', _count: { _all: 3 } },
+      ]);
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        currency: 'not-a-code',
+      });
+
+      const result = await service.getTransportStats('tenant-1', 'actor-1');
+
+      expect(result.monthlyRevenue).toBe('0.30');
+      expect(result.currency).toBeNull();
     });
   });
 

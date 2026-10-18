@@ -1,18 +1,25 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import {
+  attendanceRecordOrganizationWhere,
+  resolveAttendanceScope,
+} from './attendance-organization-scope.helper';
+import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
+import { computeAttendanceTeacherStats } from './attendance-teacher-stats.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+
+const NO_TENANT = 'User not found or no tenant associated';
 
 @Injectable()
 export class AttendanceStatsService {
   constructor(private prisma: PrismaService) {}
-
   private async resolveTenant(userId: string): Promise<string> {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
-    if (!user || !user.tenant_id)
-      throw new ForbiddenException('User not found or no tenant associated');
+    if (!user?.tenant_id) throw new ForbiddenException(NO_TENANT);
     return user.tenant_id;
   }
 
@@ -43,12 +50,19 @@ export class AttendanceStatsService {
     studentId: string,
     startDate?: Date,
     endDate?: Date,
+    roles: string[] = [],
   ) {
     const tenantId = await this.resolveTenant(userId);
 
+    const endUserOnly =
+      roles.length > 0 &&
+      roles.every((role) => role === 'parent' || role === 'student');
+    const recordScope = endUserOnly
+      ? { tenant_id: tenantId }
+      : await attendanceRecordReadWhere(this.prisma, tenantId, userId, roles);
     const whereClause: Prisma.attendance_entriesWhereInput = {
       student_id: studentId,
-      attendance_records: { tenant_id: tenantId },
+      attendance_records: recordScope,
     };
     if (startDate || endDate) {
       whereClause.attendance_records = {
@@ -69,13 +83,23 @@ export class AttendanceStatsService {
     return this.buildStatsFromGroupBy(entries);
   }
 
-  async getClassStats(userId: string, classId: string, date?: Date) {
+  async getClassStats(
+    userId: string,
+    classId: string,
+    date?: Date,
+    roles: string[] = [],
+  ) {
     const tenantId = await this.resolveTenant(userId);
 
     const where: Prisma.attendance_entriesWhereInput = {
       attendance_records: {
+        ...(await attendanceRecordReadWhere(
+          this.prisma,
+          tenantId,
+          userId,
+          roles,
+        )),
         class_id: classId,
-        tenant_id: tenantId,
         ...(date ? { date } : {}),
       },
     };
@@ -89,12 +113,22 @@ export class AttendanceStatsService {
     return this.buildStatsFromGroupBy(entries);
   }
 
-  async getSchoolStats(userId: string, date?: Date) {
-    const tenantId = await this.resolveTenant(userId);
-
+  // INV-TENANCY-003: "school-wide" follows class.organization_id.
+  async getSchoolStats(
+    userId: string,
+    date?: Date,
+    scope?: ActorOrganizationScope,
+  ) {
+    const { tenantId, organizationId } = await resolveAttendanceScope(
+      this.prisma,
+      userId,
+      NO_TENANT,
+      scope,
+    );
     const where: Prisma.attendance_entriesWhereInput = {
       attendance_records: {
         tenant_id: tenantId,
+        ...attendanceRecordOrganizationWhere(organizationId),
         ...(date ? { date } : {}),
       },
     };
@@ -110,48 +144,6 @@ export class AttendanceStatsService {
 
   async getTeacherStats(userId: string, teacherId: string) {
     const tenantId = await this.resolveTenant(userId);
-
-    // attendance_records.date is @db.Date (date-only). Build the 30-day-ago
-    // boundary in UTC so the gte filter doesn't drift by a day for non-UTC
-    // tenants (a server-local time component would compare against a
-    // date-only column inconsistently near midnight).
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setUTCHours(0, 0, 0, 0);
-    thirtyDaysAgo.setUTCDate(thirtyDaysAgo.getUTCDate() - 30);
-
-    const recordsWhere: Prisma.attendance_recordsWhereInput = {
-      tenant_id: tenantId,
-      marked_by: teacherId,
-      date: { gte: thirtyDaysAgo },
-    };
-
-    // Aggregate DB-side over the FULL 30-day window (no row cap). A teacher who
-    // marked >200 classes in the window would otherwise be undercounted and
-    // handed a biased attendance rate derived from only the first page.
-    const [totalSessions, entries] = await Promise.all([
-      this.prisma.attendance_records.count({ where: recordsWhere }),
-      this.prisma.attendance_entries.groupBy({
-        by: ['status'],
-        where: { attendance_records: recordsWhere },
-        _count: { status: true },
-      }),
-    ]);
-
-    let presentCount = 0;
-    let totalEntries = 0;
-
-    entries.forEach((entry) => {
-      const n = Number(entry._count.status) || 0;
-      totalEntries += n;
-      if (entry.status === 'present') presentCount += n;
-    });
-
-    return {
-      totalSessions,
-      pendingSessions: 0,
-      markedSessions: totalSessions,
-      attendanceRate:
-        totalEntries > 0 ? (presentCount / totalEntries) * 100 : 0,
-    };
+    return computeAttendanceTeacherStats(this.prisma, tenantId, teacherId);
   }
 }

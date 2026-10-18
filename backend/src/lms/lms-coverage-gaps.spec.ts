@@ -1,0 +1,430 @@
+import { ConflictException, ForbiddenException } from '@nestjs/common';
+import type { PrismaService } from '../prisma/prisma.service';
+import { LmsAssignmentsService } from './lms-assignments.service';
+import { resolveMaterialClassIdsForCaller } from './lms-material-access.helper';
+import {
+  mapCreatedCourseMaterial,
+  resolveMaterialOrganizationId,
+} from './lms-material-create.helper';
+import { materialStorageKey } from './lms-material-object-delete.helper';
+import { LmsMaterialsController } from './lms-materials.controller';
+import { LmsMaterialsQueryService } from './lms-materials-query.service';
+import { LmsMaterialsWriteController } from './lms-materials-write.controller';
+import { loadCompleteStudentProgress } from './lms-progress-complete-read.helper';
+import { assertLmsRefsInTenant, authorizeLmsRefs } from './lms-refs-guard';
+import { assertLmsSubmitAllowed } from './lms-submit-policy.helper';
+
+const ADMIN_ROWS = [{ role: 'admin', organization_id: null }];
+
+function lmsRefsPrisma() {
+  return {
+    courses: { findFirst: jest.fn() },
+    course_offerings: { findFirst: jest.fn() },
+    subjects: { findFirst: jest.fn() },
+    classes: { findFirst: jest.fn() },
+  } as unknown as PrismaService;
+}
+
+describe('LMS old coverage gap contracts', () => {
+  describe('reference ownership and organization pairing', () => {
+    it('tenant-checks every supplied LMS reference before a write', async () => {
+      const prisma = lmsRefsPrisma();
+      (prisma.courses.findFirst as jest.Mock).mockResolvedValue({
+        id: 'course-a',
+      });
+      (prisma.course_offerings.findFirst as jest.Mock).mockResolvedValue({
+        id: 'offering-a',
+      });
+      (prisma.subjects.findFirst as jest.Mock).mockResolvedValue({
+        id: 'subject-a',
+      });
+      (prisma.classes.findFirst as jest.Mock).mockResolvedValue({
+        id: 'class-a',
+      });
+
+      await expect(
+        assertLmsRefsInTenant(prisma, 'tenant-a', {
+          course_id: 'course-a',
+          course_offering_id: 'offering-a',
+          subject_id: 'subject-a',
+          class_id: 'class-a',
+        }),
+      ).resolves.toBeUndefined();
+      expect(prisma.courses.findFirst).toHaveBeenCalledWith({
+        where: { id: 'course-a', tenant_id: 'tenant-a' },
+        select: { id: true },
+      });
+      expect(prisma.course_offerings.findFirst).toHaveBeenCalledWith({
+        where: { id: 'offering-a', tenant_id: 'tenant-a' },
+        select: { id: true },
+      });
+      expect(prisma.subjects.findFirst).toHaveBeenCalledWith({
+        where: { id: 'subject-a', tenant_id: 'tenant-a' },
+        select: { id: true },
+      });
+      expect(prisma.classes.findFirst).toHaveBeenCalledWith({
+        where: { id: 'class-a', tenant_id: 'tenant-a' },
+        select: { id: true },
+      });
+    });
+
+    it('fails before later lookups when a supplied reference is foreign', async () => {
+      const prisma = lmsRefsPrisma();
+      (prisma.courses.findFirst as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        assertLmsRefsInTenant(prisma, 'tenant-a', {
+          course_id: 'foreign-course',
+          subject_id: 'subject-a',
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.subjects.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('skips every reference lookup when optional references are absent', async () => {
+      const prisma = lmsRefsPrisma();
+
+      await expect(
+        assertLmsRefsInTenant(prisma, 'tenant-a', {}),
+      ).resolves.toBeUndefined();
+      expect(prisma.courses.findFirst).not.toHaveBeenCalled();
+      expect(prisma.course_offerings.findFirst).not.toHaveBeenCalled();
+      expect(prisma.subjects.findFirst).not.toHaveBeenCalled();
+      expect(prisma.classes.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('rejects a foreign offering independently of the optional course', async () => {
+      const prisma = lmsRefsPrisma();
+      (prisma.course_offerings.findFirst as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        authorizeLmsRefs(
+          prisma,
+          'tenant-a',
+          { course_offering_id: 'foreign-offering' },
+          ADMIN_ROWS,
+          ['admin'],
+        ),
+      ).rejects.toThrow('course offering is not in your tenant');
+    });
+
+    it('rejects an offering that belongs to a different supplied course', async () => {
+      const prisma = lmsRefsPrisma();
+      (prisma.courses.findFirst as jest.Mock).mockResolvedValue({
+        id: 'course-a',
+      });
+      (prisma.course_offerings.findFirst as jest.Mock).mockResolvedValue({
+        id: 'offering-b',
+        course_id: 'course-b',
+      });
+
+      await expect(
+        authorizeLmsRefs(
+          prisma,
+          'tenant-a',
+          { course_id: 'course-a', course_offering_id: 'offering-b' },
+          ADMIN_ROWS,
+          ['admin'],
+        ),
+      ).rejects.toThrow('does not belong to that course');
+    });
+
+    it('rejects a class and subject anchored to different schools', async () => {
+      const prisma = lmsRefsPrisma();
+      (prisma.classes.findFirst as jest.Mock).mockResolvedValue({
+        id: 'class-a',
+        organization_id: 'school-a',
+      });
+      (prisma.subjects.findFirst as jest.Mock).mockResolvedValue({
+        id: 'subject-b',
+        departments: { organization_id: 'school-b' },
+      });
+
+      await expect(
+        authorizeLmsRefs(
+          prisma,
+          'tenant-a',
+          { class_id: 'class-a', subject_id: 'subject-b' },
+          [{ role: 'admin', organization_id: 'school-a' }],
+          ['admin'],
+        ),
+      ).rejects.toThrow('belong to different schools');
+    });
+  });
+
+  describe('material and progress edge contracts', () => {
+    it('preserves an already-authoritative material organization', async () => {
+      const prisma = {
+        organizations: { findMany: jest.fn() },
+      } as unknown as PrismaService;
+      await expect(
+        resolveMaterialOrganizationId(prisma, 'tenant-a', 'school-a'),
+      ).resolves.toBe('school-a');
+      expect(prisma.organizations.findMany).not.toHaveBeenCalled();
+    });
+
+    it('requires an explicit target in a tenant with multiple schools', async () => {
+      const prisma = {
+        organizations: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ id: 'school-a' }, { id: 'school-b' }]),
+        },
+      } as unknown as PrismaService;
+      await expect(
+        resolveMaterialOrganizationId(prisma, 'tenant-a', null),
+      ).rejects.toThrow('required in a multi-school tenant');
+    });
+
+    it('maps absent material visibility to the documented learner default', () => {
+      const now = new Date('2026-01-01T00:00:00.000Z');
+      expect(
+        mapCreatedCourseMaterial({
+          id: 'material-a',
+          tenant_id: 'tenant-a',
+          organization_id: 'school-a',
+          course_id: null,
+          subject_id: null,
+          class_id: null,
+          title: 'Notes',
+          description: null,
+          material_type: 'document',
+          file_url: null,
+          external_url: null,
+          file_size_bytes: null,
+          duration_seconds: null,
+          uploaded_by: 'teacher-a',
+          visibility: '',
+          display_order: null,
+          created_at: now,
+          updated_at: now,
+        } as never),
+      ).toMatchObject({ visibility: 'students_only', file_size_bytes: null });
+    });
+
+    it('returns no learner class scope when the student profile is absent', async () => {
+      const prisma = {
+        students: { findFirst: jest.fn().mockResolvedValue(null) },
+        student_enrollments: { findMany: jest.fn() },
+      } as unknown as PrismaService;
+
+      await expect(
+        resolveMaterialClassIdsForCaller(
+          prisma,
+          'missing-student-user',
+          'tenant-a',
+          ['student'] as never,
+        ),
+      ).resolves.toEqual([]);
+      expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects an empty public-storage URL as having no object key', () => {
+      expect(
+        materialStorageKey(
+          'https://example.supabase.co/storage/v1/object/public/uploads/',
+        ),
+      ).toBeNull();
+    });
+
+    it('short-circuits class material reads when the caller has no audience', async () => {
+      const prisma = {
+        course_materials: { findMany: jest.fn() },
+      } as unknown as PrismaService;
+      const service = new LmsMaterialsQueryService(prisma);
+
+      await expect(
+        service.listRawForClass({
+          tenantId: 'tenant-a',
+          userId: undefined,
+          userRoles: [],
+          classId: 'class-a',
+        }),
+      ).resolves.toEqual([]);
+      expect(prisma.course_materials.findMany).not.toHaveBeenCalled();
+    });
+
+    it('globally orders batched progress with null access times first', async () => {
+      const materialIds = Array.from(
+        { length: 501 },
+        (_, index) => `m-${index}`,
+      );
+      const prisma = {
+        material_progress: {
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([
+              { id: 'null-b', last_accessed_at: null },
+              { id: 'null-a', last_accessed_at: null },
+            ])
+            .mockResolvedValueOnce([
+              {
+                id: 'dated-a',
+                last_accessed_at: new Date('2026-01-01T00:00:00.000Z'),
+              },
+            ]),
+        },
+      } as unknown as PrismaService;
+
+      const rows = await loadCompleteStudentProgress(
+        prisma,
+        'tenant-a',
+        'student-a',
+        materialIds,
+      );
+      expect(rows.map((row) => row.id)).toEqual([
+        'null-b',
+        'null-a',
+        'dated-a',
+      ]);
+    });
+  });
+
+  describe('write-race and submit-policy failures', () => {
+    function assignmentServicePrisma() {
+      return {
+        profiles: {
+          findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-a' }),
+        },
+        lms_assignments: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'assignment-a',
+            created_by: 'admin-a',
+            course_id: null,
+            course_offering_id: null,
+            subject_id: null,
+            class_id: null,
+          }),
+          updateMany: jest.fn(),
+        },
+        courses: { findFirst: jest.fn() },
+        course_offerings: { findFirst: jest.fn() },
+        subjects: { findFirst: jest.fn() },
+        classes: { findFirst: jest.fn() },
+        user_roles: { findMany: jest.fn().mockResolvedValue(ADMIN_ROWS) },
+      } as unknown as PrismaService;
+    }
+
+    it('rejects an assignment update whose identity changed before CAS', async () => {
+      const prisma = assignmentServicePrisma();
+      (prisma.lms_assignments.updateMany as jest.Mock).mockResolvedValue({
+        count: 0,
+      });
+      const service = new LmsAssignmentsService(prisma);
+
+      await expect(
+        service.update(
+          'admin-a',
+          'assignment-a',
+          { title: 'Changed' },
+          ADMIN_ROWS,
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('rejects an assignment update whose post-CAS row cannot be reloaded', async () => {
+      const prisma = assignmentServicePrisma();
+      (prisma.lms_assignments.findFirst as jest.Mock)
+        .mockResolvedValueOnce({
+          id: 'assignment-a',
+          created_by: 'admin-a',
+          course_id: null,
+          course_offering_id: null,
+          subject_id: null,
+          class_id: null,
+        })
+        .mockResolvedValueOnce(null);
+      (prisma.lms_assignments.updateMany as jest.Mock).mockResolvedValue({
+        count: 1,
+      });
+      const service = new LmsAssignmentsService(prisma);
+
+      await expect(
+        service.update(
+          'admin-a',
+          'assignment-a',
+          { title: 'Changed' },
+          ADMIN_ROWS,
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it.each([
+      [
+        'missing offering',
+        { course_id: null, course_offering_id: 'offering-a' },
+        null,
+        'cannot be authorized',
+      ],
+      [
+        'inconsistent course',
+        { course_id: 'course-a', course_offering_id: 'offering-b' },
+        { course_id: 'course-b' },
+        'audience is inconsistent',
+      ],
+    ])(
+      'rejects a %s submit audience',
+      async (_name, refs, offering, message) => {
+        const prisma = {
+          lms_assignments: {
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'assignment-a',
+              class_id: null,
+              due_date: null,
+              is_published: true,
+              allow_late_submission: false,
+              ...refs,
+            }),
+          },
+          course_offerings: {
+            findFirst: jest.fn().mockResolvedValue(offering),
+          },
+        } as unknown as PrismaService;
+
+        await expect(
+          assertLmsSubmitAllowed(prisma, {
+            assignmentId: 'assignment-a',
+            tenantId: 'tenant-a',
+            studentId: 'student-a',
+            now: new Date('2026-01-01T00:00:00.000Z'),
+          }),
+        ).rejects.toThrow(message);
+      },
+    );
+
+    it('fails every material write when its identity CAS loses', async () => {
+      const material = {
+        id: 'material-a',
+        tenant_id: 'tenant-a',
+        organization_id: 'school-a',
+        uploaded_by: 'admin-a',
+        file_url: null,
+      };
+      const prisma = {
+        course_materials: {
+          findFirst: jest.fn().mockResolvedValue(material),
+          deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        },
+      } as unknown as PrismaService;
+      const request = {
+        user: { sub: 'admin-a', tenant_id: 'tenant-a' },
+        authorizedRoleRows: ADMIN_ROWS,
+      } as never;
+      const materials = new LmsMaterialsController(prisma, {
+        getClient: jest.fn().mockReturnValue({}),
+      } as never);
+      const writes = new LmsMaterialsWriteController(prisma, {} as never);
+
+      await expect(
+        materials.deleteMaterial('material-a', request),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await expect(
+        materials.deleteMaterialFile('material-a', request),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await expect(
+        writes.setPublishStatus('material-a', { isPublished: true }, request),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+  });
+});

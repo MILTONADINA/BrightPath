@@ -38,6 +38,16 @@ export function useNotifications(limit: number = 20) {
   });
 }
 
+/** Explicit newest-only collection for compact badges/dropdowns. */
+export function useNotificationPreview(limit = 20) {
+  const { profile } = useAuth();
+  return useQuery({
+    queryKey: ['notifications-preview', profile?.id, limit],
+    queryFn: () => notificationsApi.fetchNotificationPreview(limit),
+    enabled: !!profile?.id,
+  });
+}
+
 export function useUnreadNotificationsCount() {
   const { profile } = useAuth();
 

@@ -15,6 +15,25 @@ describe('assignment-grade-authz', () => {
       class_subjects: { findFirst: jest.fn() },
       student_enrollments: { findFirst: jest.fn() },
       assignment_submissions: { findFirst: jest.fn() },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+      },
+      user_roles: {
+        findMany: jest.fn().mockImplementation(({ where }: any) =>
+          Promise.resolve([
+            {
+              role: 'teacher',
+              organization_id: 'school-1',
+              user_id: where.user_id,
+            },
+            {
+              role: 'principal',
+              organization_id: 'school-1',
+              user_id: where.user_id,
+            },
+          ]),
+        ),
+      },
     };
   });
 

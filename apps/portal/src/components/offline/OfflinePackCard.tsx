@@ -24,11 +24,12 @@ interface OfflinePackCardProps {
     published_at: string | null;
     download_count: number;
   };
-  onDownload: (packId: string) => void;
+  onDownload?: (packId: string) => void;
   isDownloading?: boolean;
+  downloadAvailable?: boolean;
 }
 
-export function OfflinePackCard({ pack, onDownload, isDownloading }: OfflinePackCardProps) {
+export function OfflinePackCard({ pack, onDownload, isDownloading, downloadAvailable = false }: OfflinePackCardProps) {
   const formatBytes = (bytes: number | null) => {
     if (!bytes) return "Unknown size";
     const mb = bytes / (1024 * 1024);
@@ -75,11 +76,13 @@ export function OfflinePackCard({ pack, onDownload, isDownloading }: OfflinePack
         )}
 
         <Button
-          onClick={() => onDownload(pack.id)}
-          disabled={isDownloading}
+          onClick={() => onDownload?.(pack.id)}
+          disabled={!downloadAvailable || isDownloading}
           sx={{ width: '100%' }}
         >
-          {isDownloading ? (
+          {!downloadAvailable ? (
+            "Content download unavailable"
+          ) : isDownloading ? (
             <>
               <CircularProgress size={16} sx={{ mr: 1 }} />
               Downloading...
@@ -93,7 +96,9 @@ export function OfflinePackCard({ pack, onDownload, isDownloading }: OfflinePack
         </Button>
 
         <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', textAlign: 'center' }}>
-          Works offline • No internet required after download
+          {downloadAvailable
+            ? "Works offline after a completed content download"
+            : "This pack is listed for planning; content files are not yet available."}
         </Box>
       </CardContent>
     </Card>

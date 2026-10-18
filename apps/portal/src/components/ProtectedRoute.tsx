@@ -4,6 +4,7 @@ import Box from "@mui/material/Box";
 import { visuallyHidden } from "@mui/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { UNIVERSAL_AUTHENTICATED_ROUTES } from "@/hooks/useCapabilities/capability-route-policy";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
 import { SetupWizard } from "@/components/auth/SetupWizard";
@@ -27,6 +28,8 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     isLoading: onboardingLoading,
     shouldRedirect: shouldRedirectOnboarding,
     redirectPath: onboardingRedirectPath,
+    error: onboardingError,
+    refetch: refetchOnboarding,
   } = useOnboardingStatus();
   const location = useLocation();
   const [mustChangePassword, setMustChangePassword] = useState<boolean | null>(
@@ -117,6 +120,19 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     return <Navigate to="/auth" state={{ from: location }} replace />;
   }
 
+  // INV-TRUTH-001: profile/onboarding verification failures must win over
+  // setup redirects; an outage cannot establish that an existing user is new.
+  if (onboardingError) {
+    return (
+      <ErrorState
+        error={onboardingError}
+        title="Unable to verify account setup"
+        message="Your account setup status could not be verified. Retry before continuing."
+        retry={() => { refetchOnboarding(); }}
+      />
+    );
+  }
+
   // Email verification check
   // In production, require email verification before granting access.
   // For local dev with Supabase local, email confirmation may be disabled in config.toml.
@@ -205,9 +221,10 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
   // - /help, /terms, /privacy — informational pages
   // - /setup-required — setup instructions
   // - /dashboard — generic landing (role-specific content handled inside)
+  // - /subscription-required — billing state shown on a 402 subscription denial
   // - /security/mfa — mandatory MFA setup must remain reachable before MFA is enabled
   const currentPath = location.pathname;
-  const universalPaths = ["/onboarding", "/profile", "/help", "/terms", "/privacy", "/setup-required", "/dashboard", "/security/mfa"];
+  const universalPaths = ["/onboarding", "/profile", "/help", "/terms", "/privacy", "/setup-required", "/dashboard", "/security/mfa", "/subscription-required", ...UNIVERSAL_AUTHENTICATED_ROUTES];
   const isUniversalPath = universalPaths.some((path) =>
     currentPath === path || currentPath.startsWith(path + "/")
   );

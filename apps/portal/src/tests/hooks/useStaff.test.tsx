@@ -100,6 +100,7 @@ import {
 
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { backendApi } from '@/lib/backend-api';
 
 const createWrapper = () => {
   const queryClient = new QueryClient({
@@ -414,8 +415,18 @@ describe('useStaff Hooks', () => {
     });
   });
 
+  // The department mutations deliberately carry NO client-side requirePermission
+  // preflight (see src/tests/w002/departments.w002.test.tsx, which owns that
+  // boundary). POST /auth/permissions/check evaluates the RAW user_roles strings
+  // (backend/src/auth/permission-check.policy.ts: ADMIN_ROLES has no
+  // 'school_admin'), while DepartmentsController is guarded by
+  // @Roles(ADMIN, PRINCIPAL) behind a RolesGuard that NORMALIZES
+  // school_admin -> admin. A preflight here therefore denied locally — and never
+  // sent — a create the backend would have served. Authorization is enforced by
+  // the endpoint; these tests assert the delivery + audit trail instead.
+
   describe('useCreateDepartment', () => {
-    it('should create department with permission check and audit', async () => {
+    it('should create department via the guarded endpoint and audit', async () => {
       const wrapper = createWrapper();
       const { result } = renderHook(() => useCreateDepartment(), { wrapper });
 
@@ -423,16 +434,19 @@ describe('useStaff Hooks', () => {
         await result.current.mutateAsync({ name: 'Math Dept' });
       });
 
-      expect(requirePermission).toHaveBeenCalledWith('user1', 'create', 'departments');
+      expect(vi.mocked(backendApi.post)).toHaveBeenCalledWith('/departments', { name: 'Math Dept' });
+      expect(requirePermission).not.toHaveBeenCalled();
       expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
         action: 'department.created',
+        entityType: 'department',
+        entityId: 'dept1',
         details: { name: 'Math Dept' },
       }));
     });
   });
 
   describe('useUpdateDepartment', () => {
-    it('should update department with permission check and audit', async () => {
+    it('should update department via the guarded endpoint and audit', async () => {
       const wrapper = createWrapper();
       const { result } = renderHook(() => useUpdateDepartment(), { wrapper });
 
@@ -440,10 +454,13 @@ describe('useStaff Hooks', () => {
         await result.current.mutateAsync({ id: 'd1', data: { name: 'Updated Dept' } });
       });
 
-      expect(requirePermission).toHaveBeenCalledWith('user1', 'update', 'departments', 'd1');
+      expect(vi.mocked(backendApi.patch)).toHaveBeenCalledWith('/departments/d1', { name: 'Updated Dept' });
+      expect(requirePermission).not.toHaveBeenCalled();
       expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
         action: 'department.updated',
+        entityType: 'department',
         entityId: 'd1',
+        details: { updates: ['name'] },
       }));
     });
   });

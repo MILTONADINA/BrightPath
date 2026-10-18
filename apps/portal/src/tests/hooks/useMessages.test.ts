@@ -17,7 +17,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),
@@ -74,6 +74,13 @@ describe('useMessages', () => {
     expect(result.current).toHaveProperty('isLoading');
     expect(result.current).toHaveProperty('sendMessage');
     expect(result.current).toHaveProperty('isSending');
+  });
+
+  it('propagates the query error and retry contract to routed consumers', () => {
+    const { result } = renderHook(() => useMessages(), { wrapper });
+    expect(result.current).toHaveProperty('error');
+    expect(result.current).toHaveProperty('refetch');
+    expect(typeof result.current.refetch).toBe('function');
   });
 
   // R19-09 regression: MessagesTable destructures `deleteMessage`/`isDeleting`

@@ -27,6 +27,7 @@ import {
   fetchHolidays,
   createCalendarEvent,
   updateCalendarEvent,
+  duplicateEvent,
   deleteCalendarEvent,
   getEventStats,
   fetchCalendarSettings,
@@ -197,6 +198,23 @@ describe('api/calendar', () => {
     expect(mockDelete).toHaveBeenCalledWith('/calendar/events/ev1');
   });
 
+  it('duplicates an @db.Date range without shifting its calendar labels', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        ...sampleEvent,
+        start_date: '2026-03-10T00:00:00.000Z',
+        end_date: '2026-03-12T00:00:00.000Z',
+      },
+    });
+
+    await duplicateEvent('ev1', '2026-03-20');
+
+    expect(mockPost).toHaveBeenCalledWith('/calendar/events', expect.objectContaining({
+      startDate: '2026-03-20',
+      endDate: '2026-03-22',
+    }));
+  });
+
   // ---- Stats ----
 
   it('getEventStats returns totals by type', async () => {
@@ -224,10 +242,9 @@ describe('api/calendar', () => {
     expect(result!.country_code).toBe('KE');
   });
 
-  it('fetchCalendarSettings returns null on error', async () => {
+  it('INV-TRUTH-001: fetchCalendarSettings propagates an error instead of defaulting settings', async () => {
     mockGet.mockRejectedValue(new Error('Not found'));
-    const result = await fetchCalendarSettings('t1');
-    expect(result).toBeNull();
+    await expect(fetchCalendarSettings('t1')).rejects.toThrow('Not found');
   });
 
   it('saveCalendarSettings calls PATCH /calendar/settings', async () => {
@@ -256,9 +273,9 @@ describe('api/calendar', () => {
   // ---- Attendees ----
 
   it('fetchEventAttendees calls GET /calendar/events/:id/attendees', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'att1', event_id: 'ev1' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'att1', event_id: 'ev1' }], meta: { page: 1, limit: 100, total: 1, hasMore: false }, statistics: { totalInvited: 1, attending: 0, declined: 0, checkedIn: 0 } } });
     const result = await fetchEventAttendees('ev1');
-    expect(mockGet).toHaveBeenCalledWith('/calendar/events/ev1/attendees');
+    expect(mockGet).toHaveBeenCalledWith('/calendar/events/ev1/attendees', { params: { page: 1, limit: 100 } });
     expect(result).toHaveLength(1);
   });
 

@@ -12,6 +12,7 @@ export function executeAssetTransfers(
   prisma: PrismaService,
   tenantId: string,
   transfers: AssetTransferRow[],
+  organizationIds: readonly string[] | null = null,
 ) {
   return prisma.$transaction(async (tx) => {
     // Repeating one asset in a batch previously returned two apparent successes
@@ -30,14 +31,19 @@ export function executeAssetTransfers(
     // the in-loop guards preserve identical fail-closed semantics (a missing
     // asset / foreign-tenant staff still 404s before any write, in source
     // order: asset then staff).
-    const maps = await loadTransferValidationMaps(tx, tenantId, transfers);
+    const maps = await loadTransferValidationMaps(
+      tx,
+      tenantId,
+      transfers,
+      organizationIds,
+    );
     const results: assets[] = [];
     for (const transfer of transfers) {
       const asset = requireTransferAsset(maps, transfer.asset_id);
       // R21-01: validate the recipient staff id is in-tenant before the
       // asset's assigned_to FK points at it (asset_id was already checked
       // above; to_user was not).
-      requireTransferStaff(maps, transfer.to_user);
+      requireTransferStaff(maps, transfer.to_user, asset.organization_id);
       // Compare against the assignee seen by the batch read. Without this CAS,
       // two admins can both receive 200 while the last transfer silently wins.
       const { count } = await tx.assets.updateMany({
@@ -47,6 +53,7 @@ export function executeAssetTransfers(
           assigned_to: asset.assigned_to,
           location: asset.location,
           status: asset.status,
+          organization_id: asset.organization_id,
         },
         data: {
           assigned_to: transfer.to_user,

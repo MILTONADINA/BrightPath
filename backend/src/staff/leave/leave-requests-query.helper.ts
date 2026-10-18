@@ -4,6 +4,12 @@ import {
   CreateLeaveRequestDto,
   LeaveStatus,
 } from './dto/create-leave-request.dto';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../../common/keyset-pagination.helper';
 
 // R71-05: an existing OPEN (pending) leave request for the same staff + type +
 // span — the idempotency key for createRequest. Without it a double-submit /
@@ -42,27 +48,41 @@ const STAFF_INCLUDE = {
 export function findAllLeaveRequests(
   prisma: PrismaService,
   tenantId: string,
-  status?: LeaveStatus,
+  query: PaginationQueryDto & { status?: LeaveStatus } = {},
 ) {
   const where: Prisma.staff_leave_requestsWhereInput = { tenant_id: tenantId };
-  if (status) where.status = status;
-  return prisma.staff_leave_requests.findMany({
-    where,
-    include: STAFF_INCLUDE,
-    orderBy: { created_at: 'desc' },
-    take: 100,
-  });
+  if (query.status) where.status = query.status;
+  return leaveRequestPage(prisma, where, query);
 }
 
 export function findLeaveRequestsByStaff(
   prisma: PrismaService,
   staffId: string,
   tenantId: string,
+  query: PaginationQueryDto = {},
 ) {
-  return prisma.staff_leave_requests.findMany({
-    where: { staff_id: staffId, tenant_id: tenantId },
-    include: STAFF_INCLUDE,
-    orderBy: { created_at: 'desc' },
-    take: 100,
-  });
+  return leaveRequestPage(
+    prisma,
+    { staff_id: staffId, tenant_id: tenantId },
+    query,
+  );
+}
+
+async function leaveRequestPage(
+  prisma: PrismaService,
+  where: Prisma.staff_leave_requestsWhereInput,
+  query: PaginationQueryDto,
+) {
+  const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
+  const [rows, total] = await Promise.all([
+    prisma.staff_leave_requests.findMany({
+      where,
+      include: STAFF_INCLUDE,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      ...createdAtCursorArgs(decodeCreatedAtCursor(query.after)),
+    }),
+    prisma.staff_leave_requests.count({ where }),
+  ]);
+  return toCursorPage(rows, limit, total);
 }

@@ -4,6 +4,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import WarningIcon from "@mui/icons-material/Warning";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { ErrorState } from '@/components/shared/ErrorState';
 import Box from "@mui/material/Box";
 
 interface DisciplinaryStatsProps {
@@ -14,9 +15,16 @@ interface DisciplinaryStatsProps {
   } | undefined;
   pendingReviewCount: number;
   isLoading: boolean;
+  error?: unknown;
+  retry?: () => void;
 }
 
-export function DisciplinaryStats({ stats, pendingReviewCount, isLoading }: DisciplinaryStatsProps) {
+export function DisciplinaryStats({ stats, pendingReviewCount, isLoading, error, retry }: DisciplinaryStatsProps) {
+  // INV-TRUTH-001: this branch must precede the cards; an outage is not four
+  // legitimate zero measurements.
+  if (error) {
+    return <ErrorState error={error} title="Failed to load disciplinary totals" retry={retry} />;
+  }
   if (isLoading) {
     return <LoadingSpinner />;
   }

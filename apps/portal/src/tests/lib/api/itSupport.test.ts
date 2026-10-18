@@ -40,20 +40,25 @@ describe('api/itSupport', () => {
   });
 
   describe('fetchITTickets', () => {
-    it('calls GET /it-support/tickets with default limit', async () => {
+    it('materializes the complete ticket register in bounded pages', async () => {
       await fetchITTickets();
-      expect(mockGet).toHaveBeenCalledWith('/it-support/tickets', { params: { limit: '30' } });
+      expect(mockGet).toHaveBeenCalledWith('/it-support/tickets', {
+        params: { limit: 100, after: undefined },
+      });
     });
 
-    it('passes custom limit', async () => {
+    it('does not let a presentation limit truncate the authoritative register', async () => {
       await fetchITTickets(undefined, 10);
-      expect(mockGet).toHaveBeenCalledWith('/it-support/tickets', { params: { limit: '10' } });
+      expect(mockGet).toHaveBeenCalledWith('/it-support/tickets', {
+        params: { limit: 100, after: undefined },
+      });
     });
 
-    it('returns empty array when data is falsy', async () => {
+    it('fails closed when the ticket row array is missing', async () => {
       mockGet.mockResolvedValue({ data: null });
-      const result = await fetchITTickets();
-      expect(result).toEqual([]);
+      await expect(fetchITTickets()).rejects.toThrow(
+        'IT support tickets pagination omitted its row array',
+      );
     });
 
     it('returns tickets array', async () => {

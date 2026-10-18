@@ -19,16 +19,19 @@ import { useAssessments } from "@/hooks/useGrades";
 import { useNavigate } from "react-router-dom";
 import { ASSESSMENT_TYPES } from "@/lib/constants/grades";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { gradeEntryPath, gradeEntryUnavailableReason } from "./assessmentView";
 
 export function GradeEntryTab() {
   const [selectedAssessment, setSelectedAssessment] = useState<string>("");
-  const { data: assessments } = useAssessments();
+  const { data: assessments, isLoading, error, refetch } = useAssessments();
   const navigate = useNavigate();
+  const assessment = assessments?.find((item) => item.id === selectedAssessment);
+  const destination = assessment ? gradeEntryPath(assessment) : null;
+  const unavailableReason = assessment ? gradeEntryUnavailableReason(assessment) : null;
 
   const handleEnterGrades = () => {
-    if (selectedAssessment) {
-      navigate(`/teacher/grade-entry/${selectedAssessment}`);
-    }
+    if (destination) navigate(destination);
   };
 
   return (
@@ -58,12 +61,12 @@ export function GradeEntryTab() {
                     value={assessment.id}
                     sx={{ fontSize: { md: '0.875rem' }, py: { md: 1 } }}
                   >
-                    {assessment.name} - {assessment.class_sections?.name}
-                    {assessment.courses && ` (${assessment.courses.code})`}
+                    {assessment.name} - {assessment.classes?.name || "Class unassigned"}
+                    {assessment.subjects?.code && ` (${assessment.subjects.code})`}
                     <Box component="span" sx={{ ml: 1, color: 'text.secondary', fontSize: '0.75rem' }}>
                       {ASSESSMENT_TYPES.find(
-                        (t) => t.value === assessment.assessment_type
-                      )?.label || assessment.assessment_type}
+                        (t) => t.value === assessment.type
+                      )?.label || assessment.type}
                     </Box>
                   </SelectItem>
                 ))}
@@ -71,7 +74,8 @@ export function GradeEntryTab() {
             </Select>
             <Button
               onClick={handleEnterGrades}
-              disabled={!selectedAssessment}
+              disabled={!selectedAssessment || !destination}
+              title={unavailableReason ?? undefined}
   sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
             >
               <TableChartIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
@@ -79,7 +83,11 @@ export function GradeEntryTab() {
             </Button>
           </Box>
 
-          {!assessments || assessments.length === 0 ? (
+          {isLoading ? (
+            <Box role="status" sx={{ py: 4, textAlign: "center" }}>Loading assessments…</Box>
+          ) : error ? (
+            <ErrorState error={error} title="Assessments unavailable" retry={() => void refetch()} />
+          ) : !assessments || assessments.length === 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { md: 6 }, textAlign: 'center', borderRadius: 2, border: '2px dashed', borderColor: 'divider' }}>
               <TableChartIcon sx={{ height: { md: 48 }, width: { md: 48 }, color: 'text.secondary', mb: { md: 2 } }} />
               <Box component="h3" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>
@@ -88,6 +96,10 @@ export function GradeEntryTab() {
               <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary', mb: 2, maxWidth: 'md' }}>
                 Create an assessment first in the Assessments tab
               </Box>
+            </Box>
+          ) : unavailableReason ? (
+            <Box role="alert" sx={{ borderRadius: 2, border: 1, borderColor: 'warning.main', p: 3 }}>
+              {unavailableReason}
             </Box>
           ) : selectedAssessment ? (
             <Box sx={{ borderRadius: 2, border: 1, borderColor: 'divider', p: { md: 3 }, textAlign: 'center', bgcolor: 'action.hover' }}>

@@ -34,6 +34,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { RequestPrincipalTransfer } from "@/components/owner/RequestPrincipalTransfer";
 import { useAuth } from "@/contexts/AuthContext";
+import { ErrorState } from "@/components/shared/ErrorState";
 import {
   fetchOwnerTransferRequests,
   fetchOwnerOrganization,
@@ -71,7 +72,7 @@ const TransferRequests = () => {
   const { profile } = useAuth();
   const [schoolId, setSchoolId] = useState("");
 
-  const { data: requests, isLoading } = useQuery({
+  const { data: requests, isLoading, error: requestsError, refetch: refetchRequests } = useQuery({
     // Keyed under "principal-transfer-requests" so the create dialog's
     // invalidateQueries(["principal-transfer-requests"]) refreshes this list.
     queryKey: ["principal-transfer-requests", "owner", profile?.tenant_id],
@@ -79,19 +80,25 @@ const TransferRequests = () => {
     enabled: !!profile?.tenant_id,
   });
 
-  const { data: organization } = useQuery({
+  const { data: organization, isLoading: organizationLoading, error: organizationError, refetch: refetchOrganization } = useQuery({
     queryKey: ["owner-organization", profile?.tenant_id],
     queryFn: fetchOwnerOrganization,
     enabled: !!profile?.tenant_id,
   });
 
-  const { data: schools } = useQuery({
+  const { data: schools, isLoading: schoolsLoading, error: schoolsError, refetch: refetchSchools } = useQuery({
     queryKey: ["owner-org-schools", organization?.id],
     queryFn: () => fetchOrganizationSchools(organization!.id),
     enabled: !!organization?.id,
   });
 
   const selectedSchool = schools?.find((s) => s.id === schoolId);
+
+  if (isLoading || organizationLoading || schoolsLoading) return <Box sx={{ py: 6, textAlign: "center" }}><CircularProgress size={28} /></Box>;
+  // INV-TRUTH-001: request, organization, and school selector outages are not
+  // an empty request history or an empty-but-actionable creation workflow.
+  const readError = requestsError ?? organizationError ?? schoolsError;
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchRequests(), refetchOrganization(), refetchSchools()]); }} />;
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -158,17 +165,7 @@ const TransferRequests = () => {
         <CardContent
           sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}
         >
-          {isLoading ? (
-            <Box
-              sx={{
-                display: "flex",
-                justifyContent: "center",
-                py: 4,
-              }}
-            >
-              <CircularProgress size={28} />
-            </Box>
-          ) : (requests ?? []).length === 0 ? (
+          {(requests ?? []).length === 0 ? (
             <Box
               component="p"
               sx={{

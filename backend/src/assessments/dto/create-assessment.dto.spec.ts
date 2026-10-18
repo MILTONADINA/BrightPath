@@ -11,6 +11,7 @@ const baseValid = {
   subject_id: '22222222-2222-4222-8222-222222222222',
   class_section_id: '33333333-3333-4333-8333-333333333333',
   term_id: '44444444-4444-4444-8444-444444444444',
+  course_id: '55555555-5555-4555-8555-555555555555',
 };
 
 describe('CreateAssessmentDto', () => {
@@ -21,6 +22,29 @@ describe('CreateAssessmentDto', () => {
     });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
+  });
+
+  it('accepts the portal course, passing mark, and date contract', async () => {
+    const dto = plainToInstance(CreateAssessmentDto, {
+      ...baseValid,
+      total_marks: 100,
+      passing_marks: 40.5,
+      date: '2026-08-20',
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('rejects malformed course, passing mark, and date values', async () => {
+    const dto = plainToInstance(CreateAssessmentDto, {
+      ...baseValid,
+      course_id: 'not-a-uuid',
+      passing_marks: 40.555,
+      date: 'not-a-date',
+    });
+    const errors = await validate(dto);
+    expect(errors.map((error) => error.property)).toEqual(
+      expect.arrayContaining(['course_id', 'passing_marks', 'date']),
+    );
   });
 
   // R14-08 (sibling): total_marks maps to assessments.max_marks (Int column).

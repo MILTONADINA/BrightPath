@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { ENROLLED_STATUSES } from './enrollment-status';
+import { releaseStudentMemberships } from './student-membership-release.helper';
 
 interface StudentLifecycleState {
   id: string;
@@ -133,25 +134,14 @@ export async function transitionStudentStatus(
         updated_at: now,
       },
     });
-    await tx.bed_allocations.updateMany({
-      where: {
-        student_id: existing.id,
-        tenant_id: existing.tenant_id,
-        status: 'occupied',
-      },
-      data: {
-        status: 'vacated',
-        deallocation_date: lifecycleDay,
-        updated_at: now,
-      },
-    });
-    await tx.transport_assignments.updateMany({
-      where: {
-        student_id: existing.id,
-        tenant_id: existing.tenant_id,
-        is_active: true,
-      },
-      data: { is_active: false, end_date: lifecycleDay, updated_at: now },
+    // Shared with softDeleteStudentCascade — the two paths kept separate copies
+    // of this list and drifted, leaving the boarding-house allocation and the
+    // club roster released by neither.
+    await releaseStudentMemberships(tx, {
+      studentId: existing.id,
+      tenantId: existing.tenant_id,
+      day: lifecycleDay,
+      now,
     });
     return student;
   });

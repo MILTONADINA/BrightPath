@@ -1,9 +1,19 @@
 # ADR-001: Multi-Surface Platform Delivery Strategy
 
-> **Status:** Accepted (Revised)
-> **Date:** 2026-03-20 (Revised from initial Capacitor decision)
+> **Document ID:** BP-ADR-001
+> **Version:** 3.0-controlled-restatement
+> **Status:** Accepted decision lineage; the core four-surface/Flutter-native
+> decision was accepted on 2026-03-20. Later security, session, release-profile
+> and contract refinements are governed by their cited ADRs/specifications.
+> **Content date:** 2026-09-04
+> **Exact-byte approval receipt:** PENDING for this controlled restatement; this
+> does not erase the accepted underlying decision or pretend later bytes were
+> approved in March.
 > **Decision Makers:** Architecture Lead
 > **Supersedes:** Original ADR-001 (Capacitor-based approach)
+> **Partially superseded by:** [ADR-005](ADR-005-WEB-SESSION-BFF.md) for the
+> portal/PWA session boundary. Flutter's direct Supabase Auth + secure native
+> token storage remains unchanged.
 
 ---
 
@@ -32,7 +42,8 @@ The original ADR-001 selected Capacitor (WebView wrappers). This revision revers
 
 ### Decision 3: Native Product Apps — Flutter
 
-**Decision:** Build truly native iOS, Android, Windows, and macOS apps using **Flutter**.
+**Decision:** Build truly native iOS and Android phone apps using **Flutter**.
+Desktop users are served by the React/MUI portal and its supplemental PWA.
 
 **This replaces the original Capacitor decision.**
 
@@ -40,28 +51,36 @@ The original ADR-001 selected Capacitor (WebView wrappers). This revision revers
 
 | Option | Pros | Cons | Verdict |
 |--------|------|------|---------|
-| **A. Flutter** | True native rendering; single codebase for iOS/Android/Windows/macOS; excellent low-end Android perf; built-in Material 3; strong offline packages (drift, hive); Dart is type-safe; hot reload; growing African dev community | Separate codebase from React web; team needs Dart skills; cannot reuse MUI components; requires Dart API client | **Selected** |
+| **A. Flutter** | Native-rendered iOS/Android UI from one mobile codebase; Material 3; mature SQLite/offline and device-integration packages; Dart type safety and hot reload | Separate codebase from React web; team needs Dart skills; cannot reuse MUI components; requires Dart API client | **Selected** |
 | **B. Capacitor (WebView)** | Zero UI rewrite; same React/MUI code | Not truly native; WebView performance ceiling on low-end devices; CSS rendering overhead; no native nav transitions; users feel the difference | **Rejected** — fails "native means native" requirement |
-| **C. React Native** | True native UI; React/TS skills transfer | Cannot use MUI; need new component library; smaller ecosystem than Flutter for cross-platform; macOS/Windows support weaker; Expo adds complexity | **Rejected** — Flutter has stronger cross-platform story |
-| **D. Kotlin Multiplatform** | True native UI per platform; Kotlin is modern | Very early for iOS/desktop; small ecosystem; requires per-platform UI; high maintenance cost | **Rejected** — too immature for 4-platform target |
-| **E. Separate native per platform** | Best possible native UX per platform | 4 separate codebases; unsustainable for BrightPath's team size | **Rejected** — not maintainable |
+| **C. React Native** | Native UI; React/TS skills transfer | Cannot use MUI; needs a distinct native component system and offline/device architecture | **Rejected** — would still require a separate native product, without outweighing the selected Flutter stack |
+| **D. Kotlin Multiplatform** | Shared Kotlin domain code with platform-native integration | Requires a different team/tooling model and greater platform-specific UI ownership | **Rejected** — does not fit the selected delivery/team model |
+| **E. Separate native per platform** | Maximum per-platform control | Two application codebases and duplicated feature/evidence work | **Rejected** — disproportionate to the current team and release profile |
 
 #### Why Flutter Wins for BrightPath
 
-1. **True native rendering.** Flutter compiles to native ARM code. No WebView, no JavaScript bridge. On a Samsung Galaxy A03 (2GB RAM, Mediatek Helio), Flutter renders at 60fps where WebView stutters. This matters for African markets.
+1. **Native-rendered product surface.** Flutter does not ship the React portal
+   inside a WebView. Performance, memory, startup, battery and offline behavior
+   are release requirements measured on the representative low-end-device
+   matrix; framework selection alone is not evidence that a target is met.
 
-2. **One codebase, four platforms.** Flutter supports iOS, Android, Windows, and macOS from a single Dart codebase. BrightPath needs all four. No other framework covers all four with production maturity.
+2. **One codebase for two mobile targets.** Flutter shares the iOS and Android
+   product implementation while preserving native packaging and platform
+   integration. Adding desktop targets is explicitly outside the product
+   boundary because the portal/PWA already owns desktop use.
 
 3. **Built-in Material Design 3.** Flutter's Material library implements the same Material Design system that MUI follows on web. Visual consistency between web (MUI) and native (Flutter Material) is achievable through shared design tokens without forcing one framework into the other's domain.
 
 4. **Offline-first ecosystem.** Flutter has mature packages for offline-first mobile apps:
-   - `drift` (type-safe SQLite ORM) or `sqflite` for local storage
+   - `drift` (the accepted type-safe SQLite persistence boundary)
    - `connectivity_plus` for network detection
    - `workmanager` for background sync
    - `flutter_secure_storage` for token storage (Keychain/Keystore)
    - `supabase_flutter` for auth integration
 
-5. **African developer ecosystem.** Flutter has strong adoption in African tech communities (Nigeria, Kenya, South Africa). Hiring is feasible.
+5. **Staffing is an operating constraint.** Dart/Flutter ownership, review and
+   on-call competence must be demonstrated by the delivery team; assumed
+   regional framework popularity is not a staffing plan.
 
 6. **Separation of concerns.** The web portal and native app are different products with different UX goals. The portal is desktop-optimized, data-dense, admin-focused. The native app is mobile-optimized, action-focused, offline-first. Forcing both into the same React codebase (via Capacitor) conflated these concerns.
 
@@ -71,11 +90,16 @@ The original ADR-001 selected Capacitor (WebView wrappers). This revision revers
 |-------------------------------|-------------------------------|
 | API endpoints (OpenAPI spec) | UI components (MUI vs Flutter widgets) |
 | Domain types (generated) | State management (React Query vs Riverpod) |
-| Role hierarchy (generated) | Navigation (React Router vs Flutter Navigator) |
+| Operation/capability vocabulary and actor inputs (generated) | Navigation (React Router vs Flutter Navigator) |
 | Validation rules (JSON Schema) | Form handling (React Hook Form vs Flutter forms) |
-| Auth flow (Supabase JWT) | Storage (IndexedDB vs SQLite) |
-| Localization keys | Platform integration (SW vs WorkManager) |
+| Canonical identity/principal and authorization semantics | Credential intake and storage: portal/PWA BFF cookie vs Flutter Supabase Bearer in secure native storage (ADR-005) |
+| Wire enum/error reason identifiers where explicitly generated | Platform integration (SW vs WorkManager) |
 | Design tokens (colors, typography) | Offline sync plumbing |
+
+User-facing localization keys and copy live in each surface's versioned locale
+catalogue. The UX/content specification governs shared terminology; OpenAPI does
+not own presentation text unless a particular identifier is explicitly part of
+the wire contract.
 
 #### How Contracts Are Shared
 
@@ -86,7 +110,10 @@ Backend (NestJS)
        └─► Dart API client (for Flutter)   → packages/dart-sdk/
 ```
 
-The backend is the single source of truth. Both clients are generated or derived from the same spec.
+The backend OpenAPI/wire contract is the single source of truth for generated
+client transport types and operations. The approved product specification owns
+user outcomes, while the signed release profile owns runtime activation; an API
+shape alone grants neither product nor release authority.
 
 ### Decision 4: PWA Remains as Fallback
 
@@ -97,6 +124,10 @@ PWA is for:
 - Managed devices that prevent app installation
 - Instant access without installation
 - Supplemental web access to operational features
+
+Each case remains available only when the exact release profile enables its
+catalogue operations, data classes, offline behavior and recovery contract; this
+list is rationale, not unconditional publication.
 
 PWA is NOT:
 - The primary installable experience
@@ -117,18 +148,16 @@ brightpath/
 │       ├── lib/
 │       ├── android/
 │       ├── ios/
-│       ├── windows/
-│       ├── macos/
 │       └── test/
 ├── packages/
 │   ├── shared/             # TypeScript shared package (pnpm workspace member)
-│   └── dart-sdk/           # Dart shared package (pub dependency of flutter app)
+│   └── dart-sdk/           # Full generated Dart contract package
 │       ├── pubspec.yaml
-│       └── lib/
-│           ├── api/        # Generated API client
-│           ├── models/     # Generated domain types
-│           ├── roles/      # Role hierarchy
-│           └── validation/ # Validation rules
+│       ├── lib/src/api/    # Full generated API operations
+│       ├── lib/src/model/  # Full generated wire models
+│       └── mobile/         # Bounded generated mobile contract package
+│           ├── pubspec.yaml
+│           └── lib/src/    # Actual path dependency consumed by Flutter
 ├── backend/                # NestJS (pnpm workspace member)
 ├── supabase/
 ├── pnpm-workspace.yaml     # Web workspace (does NOT include flutter/)
@@ -140,11 +169,12 @@ brightpath/
 ## Consequences
 
 ### Positive
-- Native app quality on all target platforms
+- Native app quality on both target mobile platforms
 - No WebView performance ceiling
 - Clean separation between web admin and native operational experiences
 - Flutter's hot reload enables fast mobile development
-- Backend remains the single source of truth for all surfaces
+- One backend wire contract supplies generated client operations for all surfaces;
+  product outcomes and profile activation remain separate approved contracts
 
 ### Negative
 - Two UI codebases (React/MUI for web, Flutter for native) — more total code
@@ -153,8 +183,8 @@ brightpath/
 - API contract documentation (OpenAPI) becomes critical — must be maintained
 
 ### Risks
-- Flutter desktop (Windows/macOS) is less mature than mobile — mitigated by phasing desktop after mobile
-- Dart developer availability may be lower in some regions — mitigated by Flutter's African community growth
+- Dart/Flutter ownership may be scarce — mitigated only by a named staffing,
+  review, training and on-call plan before release
 - Keeping two API clients in sync requires discipline — mitigated by code generation from OpenAPI spec
 - Initial development time is longer than Capacitor — justified by superior product quality
 
@@ -167,9 +197,8 @@ brightpath/
 | Marketing | Next.js SSR/SSG | React + MUI | MUI v7 | `apps/marketing/` |
 | Admin Portal | Vite SPA | React 18 + MUI v7 | MUI v7 | `apps/portal/` |
 | Native Apps (Mobile) | Flutter | Dart + Flutter | Material 3 / Cupertino | `apps/flutter/` |
-| Native Apps (Desktop) | Flutter (Phase 3) | Dart + Flutter | Material 3 | `apps/flutter/` |
 | PWA Fallback | Service Worker | React + MUI | MUI v7 | `apps/portal/` |
-| Backend API | Docker | NestJS | N/A | `backend/` |
+| Backend API | Vercel serverless | NestJS | N/A | `backend/` |
 | Shared (Web) | pnpm package | TypeScript | N/A | `packages/shared/` |
 | Shared (Native) | pub package | Dart | N/A | `packages/dart-sdk/` |
 
@@ -177,7 +206,9 @@ brightpath/
 
 ## Amendment — Mobile-Only Flutter Targets (2026-07-27)
 
-**Status:** Accepted. This amendment supersedes only Decision 3's Windows/macOS scope and the related desktop entries above; the original text remains as the historical decision record.
+**Status:** Accepted and incorporated into Decision 3 and the decision record
+above. Git history preserves the former desktop scope; the active ADR no longer
+mixes superseded and current decisions in one normative view.
 
 **Decision:** BrightPath's Flutter app targets iOS and Android phones only. The Windows and macOS Flutter targets are dropped. The existing React + MUI web portal and its PWA mode serve desktop users.
 
@@ -186,5 +217,4 @@ brightpath/
 **Consequences:**
 - Remove the Windows and macOS Flutter platform projects and their build workflows and release artifacts.
 - Keep all Flutter analysis, test, security, and build gates that apply to Android or iOS.
-- Treat the earlier “one codebase, four platforms,” Phase 3 desktop, and “Native Apps (Desktop)” entries as superseded historical context.
 - The platform still has four delivery surfaces: marketing website, web admin portal, iOS/Android native mobile apps, and PWA fallback.

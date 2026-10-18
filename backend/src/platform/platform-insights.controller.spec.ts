@@ -65,8 +65,8 @@ describe('PlatformInsightsController', () => {
   });
 
   it('getMrr delegates', () => {
-    insights.getMrr.mockReturnValue({ current_mrr: 100 });
-    expect(controller.getMrr()).toEqual({ current_mrr: 100 });
+    insights.getMrr.mockReturnValue({ current_mrr: '100.00' });
+    expect(controller.getMrr()).toEqual({ current_mrr: '100.00' });
     expect(insights.getMrr).toHaveBeenCalled();
   });
 });

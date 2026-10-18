@@ -3,10 +3,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useFeeCollection } from "@/hooks/useAdvancedAnalytics";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { feeCollectionSeries } from "./fee-collection-series";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function FeeCollectionCard() {
-  const { data: collection, isLoading } = useFeeCollection();
+  const { data: collection, isLoading, error, refetch } = useFeeCollection();
+  const { formatCurrency: formatTenantMoney } = useTenantConfig();
+  // Label what the BACKEND summed. `formatCurrency(x)` defaults its second
+  // argument to KES, so this card read "KSh" for every school on the platform.
+  // Fall back to the tenant's own formatter — never a hard-coded unit — when
+  // the server names none. Same rule as FinancialAnalytics.tsx.
+  const money = (amount: unknown, code?: string | null) =>
+    code ? formatMoneyByCode(amount, code) : formatTenantMoney(amount);
 
   if (isLoading) {
     return (
@@ -17,6 +27,17 @@ export function FeeCollectionCard() {
         </CardHeader>
         <CardContent>
           <Skeleton sx={{ height: '300px', width: '100%' }} />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardHeader><CardTitle>Fee Collection Analysis</CardTitle></CardHeader>
+        <CardContent>
+          <ErrorState error={error} title="Fee collection unavailable" retry={() => void refetch()} />
         </CardContent>
       </Card>
     );
@@ -38,11 +59,7 @@ export function FeeCollectionCard() {
     );
   }
 
-  const chartData = [
-    { name: "Paid", value: collection.statusBreakdown.paid, fill: "hsl(var(--success))" },
-    { name: "Pending", value: collection.statusBreakdown.pending, fill: "hsl(var(--warning))" },
-    { name: "Overdue", value: collection.statusBreakdown.overdue, fill: "hsl(var(--destructive))" },
-  ];
+  const chartData = feeCollectionSeries(collection.statusBreakdown);
 
   return (
     <Card>
@@ -54,7 +71,7 @@ export function FeeCollectionCard() {
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: { xs: 3, sm: 2.5, md: 2 } }}>
           <Box>
             <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary', mb: { xs: 1, sm: 0.75 } }}>Total Invoiced</Box>
-            <Box component="p" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem' }, fontWeight: 700 }}>{formatCurrency(collection.totalInvoiced)}</Box>
+            <Box component="p" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem' }, fontWeight: 700 }}>{money(collection.totalInvoiced, collection.currency)}</Box>
           </Box>
           <Box>
             <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary', mb: { xs: 1, sm: 0.75 } }}>Collection Rate</Box>
@@ -64,8 +81,8 @@ export function FeeCollectionCard() {
         <ResponsiveContainer width="100%" height={240}>
           <BarChart data={chartData}>
             <CartesianGrid strokeDasharray="3 3" stroke="#9CA3AF" />
-            <XAxis dataKey="name" sx={{ fontSize: { sm: '0.75rem' } }} />
-            <YAxis sx={{ fontSize: { sm: '0.75rem' } }} />
+            <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+            <YAxis tick={{ fontSize: 12 }} />
             <Tooltip
               contentStyle={{
                 backgroundColor: "hsl(var(--background))",

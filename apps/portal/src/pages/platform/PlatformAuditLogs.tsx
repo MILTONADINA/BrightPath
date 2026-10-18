@@ -38,6 +38,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { usePlatformAuditLogs } from "@/hooks/usePlatformAuditLogs";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { AuditLogDetailDialog } from "./AuditLogDetailDialog";
 
 export default function PlatformAuditLogs() {
@@ -50,6 +51,9 @@ export default function PlatformAuditLogs() {
     toggleFilters,
     logs,
     isLoading,
+    isLogsError,
+    logsError,
+    refetchLogs,
     uniqueActions,
     uniqueEntityTypes,
     handleExport,
@@ -162,7 +166,10 @@ export default function PlatformAuditLogs() {
         <CardHeader>
           <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <DescriptionIcon sx={{ height: 20, width: 20 }} />
-            Recent Activity ({logs?.length || 0})
+            {/* INV-TRUTH-001: `logs?.length || 0` published "(0)" — a count of the
+                platform's audit trail — whenever the fetch failed. No count is
+                shown until the rows actually arrive. */}
+            Recent Activity{logs ? ` (${logs.length})` : ""}
           </CardTitle>
           <CardDescription>Platform-level actions and support access</CardDescription>
         </CardHeader>
@@ -171,6 +178,11 @@ export default function PlatformAuditLogs() {
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
               <CircularProgress sx={{ height: 32, width: 32 }} />
             </Box>
+          ) : isLogsError ? (
+            // A failed read renders as an error, never as an empty audit trail:
+            // "no audit logs" is a security statement, and the cursor walk in
+            // pagination.ts can also reject without any toast at all.
+            <ErrorState error={logsError} retry={() => refetchLogs()} />
           ) : (
             <Box sx={{ overflowX: 'auto' }}>
               <Table>
@@ -186,7 +198,7 @@ export default function PlatformAuditLogs() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {logs?.length === 0 ? (
+                  {!logs || logs.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={7} sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
                         No audit logs found

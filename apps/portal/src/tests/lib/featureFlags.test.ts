@@ -50,9 +50,9 @@ describe('featureFlags', () => {
       expect(flags[1]).toMatchObject({ key: 'offline_packs', value: false });
     });
 
-    it('falls back to legacy endpoint on primary failure', async () => {
+    it('falls back to the legacy endpoint only when the primary route is absent', async () => {
       mockGet
-        .mockRejectedValueOnce(new Error('404 not found'))
+        .mockRejectedValueOnce({ response: { status: 404 } })
         .mockResolvedValueOnce({
           data: [{ name: 'entitlements_v1', is_enabled: true, conditions: null, description: null, updated_at: null }],
         });
@@ -63,13 +63,21 @@ describe('featureFlags', () => {
       expect(flags[0].value).toBe(true);
     });
 
-    it('returns empty array when both endpoints fail', async () => {
-      mockGet
-        .mockRejectedValueOnce(new Error('primary failed'))
-        .mockRejectedValueOnce(new Error('fallback failed'));
+    it('propagates a primary service outage without trying an unrelated endpoint', async () => {
+      const outage = Object.assign(new Error('primary failed'), { response: { status: 503 } });
+      mockGet.mockRejectedValueOnce(outage);
 
-      const flags = await featureFlags.getAll();
-      expect(flags).toEqual([]);
+      await expect(featureFlags.getAll()).rejects.toBe(outage);
+      expect(mockGet).toHaveBeenCalledTimes(1);
+    });
+
+    it('propagates the legacy error when an allowed fallback also fails', async () => {
+      const fallbackError = Object.assign(new Error('fallback failed'), { response: { status: 503 } });
+      mockGet
+        .mockRejectedValueOnce({ response: { status: 404 } })
+        .mockRejectedValueOnce(fallbackError);
+
+      await expect(featureFlags.getAll()).rejects.toBe(fallbackError);
     });
 
     it('handles null data from API gracefully', async () => {
@@ -100,9 +108,7 @@ describe('featureFlags', () => {
     });
 
     it('returns false on API error (fail-closed)', async () => {
-      mockGet
-        .mockRejectedValueOnce(new Error('API down'))
-        .mockRejectedValueOnce(new Error('fallback down'));
+      mockGet.mockRejectedValueOnce(new Error('API down'));
       const result = await featureFlags.isEnabled('payments_webhooks');
       expect(result).toBe(false);
     });

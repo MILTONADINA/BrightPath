@@ -45,7 +45,7 @@ export class AttendanceRecordsQueryDto extends PaginationQueryDto {
   endDate?: string;
 }
 
-export class AttendanceStudentRecordsQueryDto {
+export class AttendanceStudentRecordsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({
     description: 'Filter from date (inclusive)',
     example: '2026-03-01',

@@ -18,7 +18,8 @@ part 'create_sports_event_dto.g.dart';
 /// * [eventDate] - Event date
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class CreateSportsEventDto implements Built<CreateSportsEventDto, CreateSportsEventDtoBuilder> {
+abstract class CreateSportsEventDto
+    implements Built<CreateSportsEventDto, CreateSportsEventDtoBuilder> {
   /// Event name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -45,18 +46,24 @@ abstract class CreateSportsEventDto implements Built<CreateSportsEventDto, Creat
 
   CreateSportsEventDto._();
 
-  factory CreateSportsEventDto([void updates(CreateSportsEventDtoBuilder b)]) = _$CreateSportsEventDto;
+  factory CreateSportsEventDto([void updates(CreateSportsEventDtoBuilder b)]) =
+      _$CreateSportsEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateSportsEventDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateSportsEventDto> get serializer => _$CreateSportsEventDtoSerializer();
+  static Serializer<CreateSportsEventDto> get serializer =>
+      _$CreateSportsEventDtoSerializer();
 }
 
-class _$CreateSportsEventDtoSerializer implements PrimitiveSerializer<CreateSportsEventDto> {
+class _$CreateSportsEventDtoSerializer
+    implements PrimitiveSerializer<CreateSportsEventDto> {
   @override
-  final Iterable<Type> types = const [CreateSportsEventDto, _$CreateSportsEventDto];
+  final Iterable<Type> types = const [
+    CreateSportsEventDto,
+    _$CreateSportsEventDto,
+  ];
 
   @override
   final String wireName = r'CreateSportsEventDto';
@@ -110,7 +117,11 @@ class _$CreateSportsEventDtoSerializer implements PrimitiveSerializer<CreateSpor
     CreateSportsEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -195,4 +206,3 @@ class _$CreateSportsEventDtoSerializer implements PrimitiveSerializer<CreateSpor
     return result.build();
   }
 }
-

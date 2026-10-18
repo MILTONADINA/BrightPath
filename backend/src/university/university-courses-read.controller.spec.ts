@@ -3,6 +3,8 @@ import { UniversityCoursesReadController } from './university-courses-read.contr
 import { UniversityCoursesReadService } from './university-courses-read.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ForbiddenException } from '@nestjs/common';
+import { universityTestRequest } from './university-test-context.spec-helper';
 
 describe('UniversityCoursesReadController', () => {
   let controller: UniversityCoursesReadController;
@@ -33,33 +35,38 @@ describe('UniversityCoursesReadController', () => {
 
   it('listCourseOfferings forwards sub and mapped filters', () => {
     service.listCourseOfferings.mockReturnValue([]);
-    const req = { user: { sub: 'u-1', tenant_id: 't-1' } } as never;
+    const req = universityTestRequest('t-1', 'u-1') as never;
     const query = { academicYearId: 'ay-1', semester: '1' } as never;
     controller.listCourseOfferings(query, req);
-    expect(service.listCourseOfferings).toHaveBeenCalledWith('u-1', {
-      academicYearId: 'ay-1',
-      semester: '1',
-    });
+    expect(service.listCourseOfferings).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 't-1', userId: 'u-1' }),
+      {
+        academicYearId: 'ay-1',
+        semester: '1',
+        search: undefined,
+        page: undefined,
+        limit: undefined,
+      },
+    );
   });
 
-  it('listCourseOfferings defaults sub to empty when absent', () => {
+  it('listCourseOfferings fails closed when guard context is absent', () => {
     service.listCourseOfferings.mockReturnValue([]);
     const req = { user: {} } as never;
-    controller.listCourseOfferings({} as never, req);
-    expect(service.listCourseOfferings).toHaveBeenCalledWith('', {
-      academicYearId: undefined,
-      semester: undefined,
-    });
+    expect(() => controller.listCourseOfferings({} as never, req)).toThrow(
+      ForbiddenException,
+    );
+    expect(service.listCourseOfferings).not.toHaveBeenCalled();
   });
 
   it('listCourseRegistrations forwards sub and mapped filters', () => {
     service.listCourseRegistrations.mockReturnValue([]);
-    const req = { user: { sub: 'u-2', tenant_id: 't-2' } } as never;
+    const req = universityTestRequest('t-2', 'u-2') as never;
     const query = { studentId: 's-2', enrollmentId: 'e-2' } as never;
     controller.listCourseRegistrations(query, req);
-    expect(service.listCourseRegistrations).toHaveBeenCalledWith('u-2', {
-      studentId: 's-2',
-      enrollmentId: 'e-2',
-    });
+    expect(service.listCourseRegistrations).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 't-2', userId: 'u-2' }),
+      { studentId: 's-2', enrollmentId: 'e-2' },
+    );
   });
 });

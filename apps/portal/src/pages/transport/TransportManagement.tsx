@@ -25,7 +25,10 @@ export default function TransportManagement() {
     driver_phone: "",
     vehicle_number: "",
     capacity: 0,
-    fee_amount: 0,
+    // INV-MONEY-002: monthly_fee is @IsExactMoney — the fee stays as the TEXT
+    // the admin typed and is converted once, at the API boundary. `parseFloat`
+    // here produced NaN for an empty field and a JSON number for a filled one.
+    fee_amount: "",
   });
 
   const { data: routes, isLoading } = useQuery({
@@ -70,7 +73,7 @@ export default function TransportManagement() {
         driver_phone: "",
         vehicle_number: "",
         capacity: 0,
-        fee_amount: 0,
+        fee_amount: "",
       });
     },
     onError: (error: Error) => {
@@ -140,8 +143,10 @@ export default function TransportManagement() {
                 <Label>Monthly Fee</Label>
                 <Input
                   type="number"
+                  min={0}
+                  step="0.01"
                   value={newRoute.fee_amount}
-                  onChange={(e) => setNewRoute({ ...newRoute, fee_amount: parseFloat(e.target.value) })}
+                  onChange={(e) => setNewRoute({ ...newRoute, fee_amount: e.target.value })}
                 />
               </div>
               <Button onClick={() => addRouteMutation.mutate(newRoute)} sx={{ width: '100%' }}>

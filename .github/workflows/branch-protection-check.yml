@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   check-protection:
+    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
     runs-on: ubuntu-latest
     # BRANCH_GOVERNANCE_TOKEN is an environment secret. The environment's
     # custom deployment policy admits only main, so a head-authored workflow
@@ -936,7 +937,7 @@ jobs:
                 }
                 if (Object.hasOwn(parameters ?? {}, 'ignore_approvals_from_contributors')) {
                   if (parameters.ignore_approvals_from_contributors !== false) {
-                    problems.push('Contributor approvals must not be ignored.');
+                    problems.push('Contributor approvals are ignored; the canonical solo-safe value for ignore_approvals_from_contributors is false.');
                   }
                 } else if (
                   expectedApprovals !== 0 ||

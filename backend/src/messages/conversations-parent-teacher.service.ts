@@ -1,5 +1,12 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { advanceConversationReadWatermark } from './conversation-write-concurrency.helper';
+import { countUnreadConversationMessages } from './messages-conversation-list-page.helper';
+import { listRelationshipConversationRecipients } from './conversation-recipient-directory.helper';
 
 export interface ParentTeacherConversation {
   id: string;
@@ -21,10 +28,9 @@ export interface ParentTeacherConversation {
 }
 
 /**
- * Parent-teacher conversation reads. The platform does not yet model a
- * dedicated `parent_teacher_conversations` table, so these endpoints resolve
- * the caller's tenant (JWT sub -> profiles.tenant_id) to enforce isolation and
- * return well-formed empty results of the exact shape the portal expects.
+ * Compatibility routes over the canonical generic conversation tables.
+ * These methods must never acknowledge a read/archive state change without
+ * actually changing the authenticated participant's row.
  */
 @Injectable()
 export class ConversationsParentTeacherService {
@@ -44,63 +50,113 @@ export class ConversationsParentTeacherService {
   async listParentTeacher(
     userId: string,
   ): Promise<ParentTeacherConversation[]> {
-    await this.resolveTenant(userId);
-    return [];
-  }
-
-  async unreadCount(userId: string): Promise<{ count: number }> {
-    await this.resolveTenant(userId);
-    return { count: 0 };
-  }
-
-  /**
-   * Teachers a parent can start a conversation with. Resolved from real
-   * tenant data (user_roles -> profiles for the 'teacher' role) so the
-   * recipient picker is populated even though the conversation itself is not
-   * yet persisted (no parent_teacher_conversations table).
-   */
-  async availableTeachers(
-    userId: string,
-  ): Promise<Array<{ id: string; first_name: string; last_name: string }>> {
     const tenantId = await this.resolveTenant(userId);
-    const roles = await this.prisma.user_roles.findMany({
-      where: { tenant_id: tenantId, role: 'teacher' },
-      select: { user_id: true },
-      take: 1000,
+    const rows = await this.prisma.conversations.findMany({
+      // prisma-scan-allow-unbounded: the legacy array contract has no cursor;
+      // participation keeps this to the caller's own direct relationships.
+      where: {
+        tenant_id: tenantId,
+        type: 'direct',
+        conversation_participants: {
+          some: { tenant_id: tenantId, user_id: userId, left_at: null },
+        },
+      },
+      include: {
+        conversation_participants: {
+          where: { tenant_id: tenantId, left_at: null },
+          select: { user_id: true },
+        },
+        conversation_messages: {
+          where: { tenant_id: tenantId, is_deleted: false },
+          orderBy: { created_at: 'desc' },
+          take: 1,
+        },
+      },
+      orderBy: { last_message_at: 'desc' },
     });
-    const teacherIds = [...new Set(roles.map((r) => r.user_id))];
-    if (teacherIds.length === 0) return [];
-    const profiles = await this.prisma.profiles.findMany({
-      where: { id: { in: teacherIds }, tenant_id: tenantId },
-      // R115: name only — the recipient picker never displays email, and this
-      // @SkipRoles endpoint is reachable by any role (don't leak teacher PII).
-      select: { id: true, full_name: true },
-      take: teacherIds.length,
-    });
-    return profiles.map((p) => {
-      const [first, ...rest] = (p.full_name ?? '').trim().split(/\s+/);
+    return rows.map((row) => {
+      const other = row.conversation_participants.find(
+        (participant) => participant.user_id !== userId,
+      );
+      const last = row.conversation_messages[0];
       return {
-        id: p.id,
-        first_name: first ?? '',
-        last_name: rest.join(' '),
+        id: row.id,
+        tenant_id: row.tenant_id,
+        parent_id: row.created_by ?? userId,
+        teacher_id: other?.user_id ?? userId,
+        subject_line: row.title ?? undefined,
+        status: row.is_archived ? 'archived' : 'open',
+        last_message_at: (
+          row.last_message_at ??
+          row.created_at ??
+          new Date(0)
+        ).toISOString(),
+        created_at: (row.created_at ?? new Date(0)).toISOString(),
+        last_message: last ?? undefined,
       };
     });
   }
 
-  /**
-   * Mark a parent-teacher thread read / close it. The dedicated
-   * parent_teacher_conversations table does not exist yet, so these resolve the
-   * caller's tenant for isolation and acknowledge — there is no per-thread row
-   * to mutate. Kept as honest no-ops (not fabricated data) so the portal's
-   * read/close actions resolve instead of 404-ing.
-   */
-  async markRead(userId: string): Promise<{ success: boolean }> {
-    await this.resolveTenant(userId);
+  async unreadCount(userId: string): Promise<{ count: number }> {
+    const tenantId = await this.resolveTenant(userId);
+    return countUnreadConversationMessages(this.prisma, userId, tenantId);
+  }
+
+  /** Parent/educator counterparts derived from exact live relationships. */
+  async availableTeachers(
+    userId: string,
+  ): Promise<Array<{ id: string; first_name: string; last_name: string }>> {
+    const tenantId = await this.resolveTenant(userId);
+    return listRelationshipConversationRecipients(
+      this.prisma,
+      tenantId,
+      userId,
+    );
+  }
+
+  async markRead(
+    userId: string,
+    conversationId: string,
+  ): Promise<{ success: boolean }> {
+    const tenantId = await this.resolveTenant(userId);
+    const participant = await this.prisma.conversation_participants.findFirst({
+      where: {
+        tenant_id: tenantId,
+        conversation_id: conversationId,
+        user_id: userId,
+        left_at: null,
+      },
+      select: { id: true },
+    });
+    if (!participant) throw new NotFoundException('Conversation not found');
+    await advanceConversationReadWatermark(
+      this.prisma,
+      conversationId,
+      userId,
+      tenantId,
+      new Date(),
+    );
     return { success: true };
   }
 
-  async closeConversation(userId: string): Promise<{ success: boolean }> {
-    await this.resolveTenant(userId);
+  async closeConversation(
+    userId: string,
+    conversationId: string,
+  ): Promise<{ success: boolean }> {
+    const tenantId = await this.resolveTenant(userId);
+    const updated = await this.prisma.conversations.updateMany({
+      where: {
+        id: conversationId,
+        tenant_id: tenantId,
+        conversation_participants: {
+          some: { tenant_id: tenantId, user_id: userId, left_at: null },
+        },
+      },
+      data: { is_archived: true, updated_at: new Date() },
+    });
+    if (updated.count !== 1) {
+      throw new NotFoundException('Conversation not found');
+    }
     return { success: true };
   }
 }

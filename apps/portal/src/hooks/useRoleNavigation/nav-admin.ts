@@ -231,6 +231,13 @@ export function addAdminNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRo
       href: "/finance/reconciliation",
       icon: AssignmentTurnedInIcon,
     });
+    if (canAccessRoute("/finance/bank-transfers")) {
+      addItem({
+        label: "Bank Transfers",
+        href: "/finance/bank-transfers",
+        icon: ReceiptIcon,
+      });
+    }
     addItem({ label: "Reports", href: "/finance/reports", icon: BarChartIcon });
   }
 }

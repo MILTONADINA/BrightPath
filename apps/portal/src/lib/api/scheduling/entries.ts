@@ -3,6 +3,8 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllTransportRouteRows } from '../transport-route-pages';
+import { fetchAllBoardingRows } from '../boarding-pagination-helper';
 import type {
   TimetableEntry,
   ScheduleClass,
@@ -14,6 +16,10 @@ import type {
   TransportAssignment,
 } from './timetables';
 import { fetchActiveTimetable } from './timetables';
+import { fetchAllNumberedRows } from './numbered-pages';
+import { fetchAllRows } from '../pagination';
+import { fetchAllTimetableEntryRows } from './entry-pages';
+import { fetchAllSubjectRows } from '../subject-pages';
 
 // ============================================================================
 // TIMETABLE ENTRIES
@@ -31,12 +37,14 @@ export async function fetchTimetableEntries(
   timetableId?: string,
   classSectionId?: string,
   teacherId?: string,
-  dayOfWeek?: string
+  dayOfWeek?: string,
+  pageSize = 100,
 ): Promise<TimetableEntry[]> {
-  const { data } = await backendApi.get<TimetableEntry[]>('/timetables/entries', {
-    params: { timetableId, classSectionId, teacherId, dayOfWeek },
-  });
-  return data;
+  return fetchAllTimetableEntryRows<TimetableEntry>(
+    '/timetables/entries',
+    { timetableId, classSectionId, teacherId, dayOfWeek },
+    pageSize,
+  );
 }
 
 /**
@@ -143,14 +151,12 @@ export async function getClassSchedule(
 // SCHEDULING SUPPORT DATA
 // ============================================================================
 
-export async function fetchScheduleClasses(): Promise<ScheduleClass[]> {
-  // GET /classes is paginated, so unwrap the `{ data, meta }` envelope. Returning
-  // it raw made the ScheduleEntryDialog treat the envelope object as an array and
-  // crash/empty the class Select.
-  const { data } = await backendApi.get<
-    ScheduleClass[] | { data?: ScheduleClass[] }
-  >('/classes');
-  return Array.isArray(data) ? data : (data?.data ?? []);
+export async function fetchScheduleClasses(pageSize = 100): Promise<ScheduleClass[]> {
+  return fetchAllRows<ScheduleClass>((after) =>
+    backendApi.get<ScheduleClass[]>('/classes/sections', {
+      params: { limit: pageSize, ...(after ? { after } : {}) },
+    })
+  );
 }
 
 export async function fetchScheduleCreatorClasses(): Promise<ScheduleClass[]> {
@@ -158,8 +164,7 @@ export async function fetchScheduleCreatorClasses(): Promise<ScheduleClass[]> {
 }
 
 export async function fetchScheduleSubjects(): Promise<ScheduleSubject[]> {
-  const { data } = await backendApi.get<ScheduleSubject[]>('/academic/subjects');
-  return data;
+  return fetchAllSubjectRows<ScheduleSubject>();
 }
 
 export async function fetchScheduleCreatorSubjects(): Promise<ScheduleSubject[]> {
@@ -168,12 +173,8 @@ export async function fetchScheduleCreatorSubjects(): Promise<ScheduleSubject[]>
 
 export async function fetchScheduleTeachers(): Promise<ScheduleTeacher[]> {
   // The staff endpoint filters teaching staff via `isTeachingStaff`; the legacy
-  // `role` query param is not whitelisted (400). It is paginated, so unwrap the
-  // `{ data, meta }` envelope.
-  const { data } = await backendApi.get<
-    ScheduleTeacher[] | { data?: ScheduleTeacher[] }
-  >('/staff', { params: { isTeachingStaff: true } });
-  return Array.isArray(data) ? data : (data?.data ?? []);
+  // `role` query param is not whitelisted (400).
+  return fetchAllNumberedRows<ScheduleTeacher>('/staff', { isTeachingStaff: true });
 }
 
 export async function fetchScheduleCreatorTeachers(): Promise<ScheduleTeacher[]> {
@@ -181,8 +182,7 @@ export async function fetchScheduleCreatorTeachers(): Promise<ScheduleTeacher[]>
 }
 
 export async function fetchScheduleRooms(): Promise<ScheduleRoom[]> {
-  const { data } = await backendApi.get<ScheduleRoom[]>('/boarding/rooms');
-  return data;
+  return fetchAllBoardingRows<ScheduleRoom>('/boarding/rooms');
 }
 
 // ============================================================================
@@ -190,8 +190,7 @@ export async function fetchScheduleRooms(): Promise<ScheduleRoom[]> {
 // ============================================================================
 
 export async function fetchTransportRoutes(): Promise<TransportRoute[]> {
-  const { data } = await backendApi.get<TransportRoute[]>('/transport/routes');
-  return data;
+  return fetchAllTransportRouteRows<TransportRoute>();
 }
 
 export async function createTransportRoute(
@@ -259,11 +258,11 @@ export interface ScheduleCreatorEntry {
   staff?: { id?: string; profiles?: { full_name?: string | null } | null } | null;
 }
 
-export async function fetchScheduleCreatorEntries(timetableId: string): Promise<ScheduleCreatorEntry[]> {
-  const { data } = await backendApi.get<ScheduleCreatorEntry[]>('/timetables/entries', {
-    params: { timetableId },
-  });
-  return data;
+export function fetchScheduleCreatorEntries(
+  timetableId: string,
+  pageSize = 100,
+): Promise<ScheduleCreatorEntry[]> {
+  return fetchAllTimetableEntryRows('/timetables/entries', { timetableId }, pageSize);
 }
 
 export interface CreateScheduleEntryInput {
@@ -293,7 +292,6 @@ export async function createScheduleEntry(input: CreateScheduleEntryInput): Prom
 // ADVANCED SCHEDULING (direct DB replacement helpers)
 // ============================================================================
 
-export async function fetchAllTimetableEntries(): Promise<ScheduleCreatorEntry[]> {
-  const { data } = await backendApi.get<ScheduleCreatorEntry[]>('/timetables/entries/all');
-  return data;
+export function fetchAllTimetableEntries(pageSize = 100): Promise<ScheduleCreatorEntry[]> {
+  return fetchAllTimetableEntryRows('/timetables/entries/all', {}, pageSize);
 }

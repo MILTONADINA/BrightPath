@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -15,13 +15,12 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/lib/production-logger', () => ({ default: { log: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-// NOTE: AdvancedAnalyticsDashboard.tsx has a known bug — it references undeclared
-// variables riskLoading and classLoading (line 31). The mocks below provide isLoading
-// on all hooks; however the component still throws on those undeclared vars.
-// Tests that can succeed despite that are kept; the component bug is documented.
-const mockUseStudentsAtRisk = vi.fn(() => ({ data: [], isLoading: false }));
-const mockUseStudentEngagement = vi.fn(() => ({ data: [], isLoading: false, error: null }));
-const mockUseClassComparison = vi.fn(() => ({ data: [], isLoading: false }));
+const refetchRisk = vi.fn();
+const refetchEngagement = vi.fn();
+const refetchClasses = vi.fn();
+const mockUseStudentsAtRisk = vi.fn(() => ({ data: [], isLoading: false, error: null, refetch: refetchRisk }));
+const mockUseStudentEngagement = vi.fn(() => ({ data: [], isLoading: false, error: null, refetch: refetchEngagement }));
+const mockUseClassComparison = vi.fn(() => ({ data: [], isLoading: false, error: null, refetch: refetchClasses }));
 
 vi.mock('@/hooks/useAdvancedAnalytics', () => ({
   useStudentsAtRisk: () => mockUseStudentsAtRisk(),
@@ -29,12 +28,8 @@ vi.mock('@/hooks/useAdvancedAnalytics', () => ({
   useClassComparison: () => mockUseClassComparison(),
 }));
 
-// Patch globalThis so the undeclared variables resolve to false instead of throwing
-Object.defineProperty(globalThis, 'riskLoading', { value: false, configurable: true, writable: true });
-Object.defineProperty(globalThis, 'classLoading', { value: false, configurable: true, writable: true });
-
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ title }: any) => <div data-testid="error-state">{title}</div>,
+  ErrorState: ({ title, retry }: any) => <div data-testid="error-state">{title}<button onClick={retry}>Retry</button></div>,
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -96,7 +91,12 @@ function Wrapper({ children }: { children: React.ReactNode }) {
 }
 
 describe('AdvancedAnalyticsDashboard', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUseStudentsAtRisk.mockReturnValue({ data: [], isLoading: false, error: null, refetch: refetchRisk });
+    mockUseStudentEngagement.mockReturnValue({ data: [], isLoading: false, error: null, refetch: refetchEngagement });
+    mockUseClassComparison.mockReturnValue({ data: [], isLoading: false, error: null, refetch: refetchClasses });
+  });
 
   it('renders page header', () => {
     render(<AdvancedAnalyticsDashboard />, { wrapper: Wrapper });
@@ -128,8 +128,21 @@ describe('AdvancedAnalyticsDashboard', () => {
       data: [],
       isLoading: false,
       error: new Error('Failed'),
+      refetch: refetchEngagement,
     } as any);
     render(<AdvancedAnalyticsDashboard />, { wrapper: Wrapper });
     expect(screen.getByTestId('error-state')).toBeTruthy();
+  });
+
+  it.each(['risk', 'classes'] as const)('keeps a failed %s read distinct and retries every dashboard slice', (failedRead) => {
+    if (failedRead === 'risk') mockUseStudentsAtRisk.mockReturnValue({ data: [], isLoading: false, error: new Error('risk unavailable'), refetch: refetchRisk });
+    else mockUseClassComparison.mockReturnValue({ data: [], isLoading: false, error: new Error('classes unavailable'), refetch: refetchClasses });
+    render(<AdvancedAnalyticsDashboard />, { wrapper: Wrapper });
+    expect(screen.getByTestId('error-state')).toBeTruthy();
+    expect(screen.queryByText('At-Risk Students')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(refetchRisk).toHaveBeenCalledOnce();
+    expect(refetchEngagement).toHaveBeenCalledOnce();
+    expect(refetchClasses).toHaveBeenCalledOnce();
   });
 });

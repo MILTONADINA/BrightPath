@@ -34,10 +34,12 @@ export interface OtpRecord {
  */
 export async function createOtpCode(
   parentId: string,
+  studentId: string,
   method: 'phone' | 'email'
 ): Promise<void> {
   await backendApi.post<{ success: boolean }>('/guardians/verify/otp', {
     parent_id: parentId,
+    student_id: studentId,
     method,
   });
 }
@@ -47,11 +49,12 @@ export async function createOtpCode(
  */
 export async function verifyOtpCode(
   parentId: string,
+  studentId: string,
   code: string
 ): Promise<OtpRecord> {
   const { data } = await backendApi.post<OtpRecord>(
     '/guardians/verify/otp/validate',
-    { parent_id: parentId, code }
+    { parent_id: parentId, student_id: studentId, code }
   );
   return data;
 }

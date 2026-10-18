@@ -8,6 +8,11 @@ import {
   CreateFeeReminderRuleDto,
   UpdateFeeReminderRuleDto,
 } from './dto/fee-reminder-rule.dto';
+import {
+  emptyFeeReminderRulesPage,
+  listFeeReminderRulesPage,
+  type FeeReminderRulesPageRequest,
+} from './fee-reminder-rules-page.helper';
 
 type RuleRow = {
   id: string;
@@ -29,12 +34,7 @@ const days = (trigger: string, offset: number) =>
         days_after_due: null,
       };
 
-/**
- * Fee reminder rules CRUD + logs + stats. The portal rule shape
- * (trigger_type/days_offset/channels/is_enabled/message_template_id) maps to the
- * DB columns (days_before_due/days_after_due/reminder_type/is_active/template_id).
- * Tenant from the JWT.
- */
+/** Tenant-scoped fee reminder rule CRUD, logs, and stats. */
 @Injectable()
 export class FinanceFeeRemindersService {
   constructor(private readonly prisma: PrismaService) {}
@@ -66,15 +66,15 @@ export class FinanceFeeRemindersService {
     };
   }
 
-  async listRules(userId: string) {
+  async listRules(userId: string, page: FeeReminderRulesPageRequest = {}) {
     const t = await this.tenant(userId);
-    if (!t) return [];
-    const rows = await this.prisma.fee_reminder_rules.findMany({
-      where: { tenant_id: t },
-      take: 500,
-      orderBy: { created_at: 'desc' },
-    });
-    return rows.map((r) => this.ruleDto(r as RuleRow));
+    const limit = Math.min(Math.max(page.limit ?? 100, 1), 100);
+    if (!t) return emptyFeeReminderRulesPage(limit);
+    const result = await listFeeReminderRulesPage(this.prisma, t, page);
+    return {
+      ...result,
+      data: result.data.map((r) => this.ruleDto(r as RuleRow)),
+    };
   }
 
   async createRule(userId: string, dto: CreateFeeReminderRuleDto) {
@@ -191,7 +191,7 @@ export class FinanceFeeRemindersService {
       // fraction delivered — queued rows aren't counted as attempts yet.
       delivery_rate:
         sent + failed
-          ? Math.round((delivered / (sent + failed)) * 10000) / 100
+          ? Math.round((delivered / (sent + failed)) * 10000) / 100 // justified: dimensionless delivery percentage over message counts.
           : 0,
     };
   }

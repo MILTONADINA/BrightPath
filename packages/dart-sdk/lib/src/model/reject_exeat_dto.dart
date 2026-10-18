@@ -13,23 +13,27 @@ part 'reject_exeat_dto.g.dart';
 /// Properties:
 /// * [reason] - Reason for rejection
 @BuiltValue()
-abstract class RejectExeatDto implements Built<RejectExeatDto, RejectExeatDtoBuilder> {
+abstract class RejectExeatDto
+    implements Built<RejectExeatDto, RejectExeatDtoBuilder> {
   /// Reason for rejection
   @BuiltValueField(wireName: r'reason')
   String get reason;
 
   RejectExeatDto._();
 
-  factory RejectExeatDto([void updates(RejectExeatDtoBuilder b)]) = _$RejectExeatDto;
+  factory RejectExeatDto([void updates(RejectExeatDtoBuilder b)]) =
+      _$RejectExeatDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RejectExeatDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RejectExeatDto> get serializer => _$RejectExeatDtoSerializer();
+  static Serializer<RejectExeatDto> get serializer =>
+      _$RejectExeatDtoSerializer();
 }
 
-class _$RejectExeatDtoSerializer implements PrimitiveSerializer<RejectExeatDto> {
+class _$RejectExeatDtoSerializer
+    implements PrimitiveSerializer<RejectExeatDto> {
   @override
   final Iterable<Type> types = const [RejectExeatDto, _$RejectExeatDto];
 
@@ -54,7 +58,11 @@ class _$RejectExeatDtoSerializer implements PrimitiveSerializer<RejectExeatDto> 
     RejectExeatDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -104,4 +112,3 @@ class _$RejectExeatDtoSerializer implements PrimitiveSerializer<RejectExeatDto> 
     return result.build();
   }
 }
-

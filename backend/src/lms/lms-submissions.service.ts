@@ -69,7 +69,12 @@ export class LmsSubmissionsService {
         assignment_id: assignmentId,
         student_id: student.id,
       },
-      select: { id: true, status: true },
+      select: {
+        id: true,
+        status: true,
+        updated_at: true,
+        graded_at: true,
+      },
     });
 
     // Grade-immutability: a graded submission must NOT be re-submitted — doing so
@@ -98,19 +103,49 @@ export class LmsSubmissionsService {
       updated_at: now,
       ...clearGrade,
     };
-    const row = existing
-      ? await this.prisma.assignment_submissions.update({
-          where: { id: existing.id },
-          data,
-        })
-      : await this.prisma.assignment_submissions.create({
-          data: {
-            tenant_id: tenantId,
-            assignment_id: assignmentId,
-            student_id: student.id,
-            ...data,
-          },
-        });
-    return mapSubmission(row);
+    if (!existing) {
+      const created = await this.prisma.assignment_submissions.create({
+        data: {
+          tenant_id: tenantId,
+          assignment_id: assignmentId,
+          student_id: student.id,
+          ...data,
+        },
+      });
+      return mapSubmission(created);
+    }
+
+    // COMPARE-AND-SET, not update-by-id. The graded check above only samples the
+    // row; a teacher grading between that read and this write was previously
+    // overwritten by an unconditional update({ where: { id } }) — both requests
+    // reported success and the student's new work kept the teacher's score,
+    // feedback, graded_by and graded_at. Re-asserting the sampled
+    // status/updated_at/graded_at (plus tenant + the JWT student) makes the
+    // policy decision and the write atomic. Same shape as the sibling
+    // assignments path (assignment-submit.helper.ts persistStudentSubmission),
+    // so the two submit routes cannot drift on grade integrity.
+    const changed = await this.prisma.assignment_submissions.updateMany({
+      where: {
+        id: existing.id,
+        tenant_id: tenantId,
+        student_id: student.id,
+        status: existing.status,
+        updated_at: existing.updated_at,
+        graded_at: existing.graded_at,
+      },
+      data,
+    });
+    if (changed.count !== 1) {
+      throw new ConflictException(
+        'This submission changed while it was being edited; reload and try again',
+      );
+    }
+    const saved = await this.prisma.assignment_submissions.findUnique({
+      where: { id: existing.id },
+    });
+    if (!saved) {
+      throw new ConflictException('Submission no longer exists');
+    }
+    return mapSubmission(saved);
   }
 }

@@ -2,14 +2,14 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EntitlementsService } from '../../entitlements/entitlements.service';
 import { SmsRecipient } from './sms-recipients.service';
-
+import { authorizeSmsDispatch } from './sms-dispatch-governance.helper';
+import type { SmsDispatchContext } from './sms-dispatch-governance.helper';
 export interface SendSmsResult {
   success: boolean;
   messageId?: string;
   cost?: string;
   error?: string;
 }
-
 interface AfricasTalkingRecipient {
   number?: string;
   status?: string;
@@ -35,7 +35,6 @@ interface AfricasTalkingClient {
 export class SmsSenderService {
   private readonly logger = new Logger(SmsSenderService.name);
   africastalking: AfricasTalkingClient | null = null;
-
   constructor(
     private prisma: PrismaService,
     private readonly entitlements: EntitlementsService,
@@ -59,9 +58,27 @@ export class SmsSenderService {
     message: string,
     senderId?: string,
     tenantId?: string,
+    dispatchContext?: SmsDispatchContext,
   ): Promise<SendSmsResult[]> {
+    const authorization = await authorizeSmsDispatch(
+      this.prisma,
+      tenantId,
+      recipients.length,
+      dispatchContext,
+      Boolean(
+        tenantId &&
+        process.env.NODE_ENV === 'production' &&
+        this.africastalking,
+      ),
+    );
+    if (authorization.error) {
+      return recipients.map(() => ({
+        success: false,
+        error: authorization.error,
+      }));
+    }
+    const governed = authorization.governed;
     const results: SendSmsResult[] = [];
-
     const devSimAllowed = process.env.NODE_ENV !== 'production';
 
     for (const recipient of recipients) {
@@ -74,12 +91,9 @@ export class SmsSenderService {
             from: senderId || process.env.AFRICASTALKING_SENDER_ID,
           });
 
-          // Read the provider's per-recipient status/cost rather than assuming
-          // success. Africa's Talking marks queued deliveries "Success".
           const providerRecipient = result.SMSMessageData.Recipients?.find(
             (r) => r.number === recipient.phone,
           );
-          // Missing provider output is not proof of a send (no billing/logging).
           const delivered = providerRecipient?.status === 'Success';
 
           results.push({
@@ -106,8 +120,6 @@ export class SmsSenderService {
         }
 
         if (!devSimAllowed) {
-          // FAIL-CLOSED: in production a missing provider means nothing was
-          // sent. Never fabricate success or a delivered broadcast_log row.
           this.logger.error(
             'SMS provider not configured — refusing to simulate delivery in production',
           );
@@ -124,10 +136,7 @@ export class SmsSenderService {
           continue;
         }
 
-        // Dev-only simulation, explicitly gated behind NODE_ENV !== production.
-        this.logger.log(
-          `[MOCK] (dev) Sending SMS to ${recipient.phone}: ${message.substring(0, 50)}...`,
-        );
+        this.logger.log('[MOCK] (dev) SMS delivery simulated');
         results.push({
           success: true,
           messageId: `mock-${Date.now()}`,
@@ -136,15 +145,9 @@ export class SmsSenderService {
         if (tenantId) {
           await this.logSms(tenantId, recipient.phone, message, 'sent');
         }
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : 'Unknown error';
-        this.logger.error(
-          `Failed to send SMS to ${recipient.phone?.replace(/\d(?=\d{4})/g, '*')}:`,
-          error,
-        );
-        // envelope: intentional 200 — per-recipient outcome inside a bulk
-        // send result; partial failure is data, not an HTTP error.
+      } catch {
+        const errorMessage = 'SMS delivery failed';
+        this.logger.error('SMS delivery failed; provider detail suppressed');
         results.push({ success: false, error: errorMessage });
 
         if (tenantId) {
@@ -159,10 +162,8 @@ export class SmsSenderService {
       }
     }
 
-    // Server-authoritative metering: bump sms_sent by the count actually sent so
-    // a direct/non-portal caller is metered too. Best-effort (swallows its own).
     const sentCount = results.filter((r) => r.success).length;
-    if (tenantId && sentCount > 0)
+    if (!governed && tenantId && sentCount > 0)
       await this.entitlements.incrementUsage(tenantId, 'sms_sent', sentCount);
 
     return results;
@@ -186,7 +187,6 @@ export class SmsSenderService {
           sent_count: status === 'sent' ? 1 : 0,
           delivered_count: status === 'sent' ? 1 : 0,
           channels: ['sms'],
-          // NULL avoids the former all-zero UUID FK failure and lost audit log.
           initiated_by: null,
           sent_at: new Date(),
         },

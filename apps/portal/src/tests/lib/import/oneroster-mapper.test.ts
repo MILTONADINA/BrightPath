@@ -9,16 +9,22 @@
 import { describe, it, expect } from 'vitest';
 import {
   mapOneRosterUserToStudent,
-  mapOneRosterUserToStaff,
+  mapOneRosterUserToStaff as mapStaffForTenantDay,
   isOneRosterFormat,
   parseOneRosterRow,
   mapOneRosterClassToSection,
-  mapOneRosterEnrollmentToInternal,
+  mapOneRosterEnrollmentToInternal as mapEnrollmentForTenantDay,
   getOneRosterMapping,
   validateOneRosterData,
 } from '@/lib/import/oneroster-mapper';
 
 import type { OneRosterUser, OneRosterClass, OneRosterEnrollment } from '@/lib/import/oneroster-mapper';
+
+const TENANT_DAY = '2031-07-09';
+const mapOneRosterUserToStaff = (user: OneRosterUser) =>
+  mapStaffForTenantDay(user, TENANT_DAY);
+const mapOneRosterEnrollmentToInternal = (enrollment: OneRosterEnrollment) =>
+  mapEnrollmentForTenantDay(enrollment, TENANT_DAY);
 
 // Fixtures
 function makeUser(overrides: Partial<OneRosterUser> = {}): OneRosterUser {
@@ -156,6 +162,11 @@ describe('lib/import/oneroster-mapper.ts', () => {
       const user = makeUser({ role: 'teacher', email: 't@s.edu', sms: undefined, phone: undefined });
       const result = mapOneRosterUserToStaff(user);
       expect(result.phone).toBeNull();
+    });
+
+    it('uses the caller-supplied tenant day for the missing hire day', () => {
+      const result = mapOneRosterUserToStaff(makeUser({ role: 'teacher', email: 't@s.edu' }));
+      expect(result.hire_date).toBe(TENANT_DAY);
     });
   });
 
@@ -325,6 +336,11 @@ describe('lib/import/oneroster-mapper.ts', () => {
       const enr = makeEnrollment({ beginDate: '2024-09-01' });
       const result = mapOneRosterEnrollmentToInternal(enr);
       expect(result.enrollment_date).toBe('2024-09-01');
+    });
+
+    it('uses the caller-supplied tenant day when beginDate is absent', () => {
+      expect(mapOneRosterEnrollmentToInternal(makeEnrollment()).enrollment_date)
+        .toBe(TENANT_DAY);
     });
 
     it('sets end_date=null when endDate missing', () => {

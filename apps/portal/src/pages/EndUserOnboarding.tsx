@@ -9,7 +9,7 @@ import { ProfileStep } from "@/components/onboarding/steps/user/ProfileStep";
 import { ConsentStep } from "@/components/onboarding/steps/user/ConsentStep";
 import { PreferencesStep } from "@/components/onboarding/steps/user/PreferencesStep";
 import { TourStep } from "@/components/onboarding/steps/user/TourStep";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { fetchOnboardingState } from "@/lib/api/analytics";
 import Box from "@mui/material/Box";
 
@@ -42,7 +42,9 @@ export default function EndUserOnboarding() {
             try {
                 const {
                     data: { user },
+                    error: authError,
                 } = await supabase.auth.getUser();
+                if (authError) throw authError;
                 if (!user) {
                     navigate("/auth");
                     return;
@@ -65,7 +67,7 @@ export default function EndUserOnboarding() {
             } catch (error) {
                 const { prodConsole } = await import("@/lib/production-logger");
                 prodConsole.error("Error checking onboarding status:", error);
-                setIsChecking(false);
+                navigate("/auth");
             }
         };
 

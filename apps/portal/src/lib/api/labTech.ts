@@ -6,6 +6,8 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllLabPages } from './labTechPagination';
+import { decodeLabMaintenanceMoney, exactLabMaintenanceCost } from './lab-maintenance-money';
 
 // ============================================================================
 // TYPES - EQUIPMENT
@@ -24,7 +26,10 @@ export interface LabEquipment {
   status: EquipmentStatus;
   condition?: string | null;
   purchase_date?: string | null;
-  purchase_price?: number | null;
+  // `lab_equipment.purchase_price` is `@db.Decimal(12,2)`: Prisma serialises it
+  // OUT as a string, and CreateEquipmentDto guards it with @IsExactMoney, which
+  // rejects a JSON number IN (INV-MONEY-002). String on both legs.
+  purchase_price?: string | null;
   warranty_expiry?: string | null;
   last_maintenance?: string | null;
   next_maintenance?: string | null;
@@ -52,7 +57,9 @@ export interface LabMaintenance {
   completed_date?: string | null;
   status: MaintenanceStatus;
   performed_by?: string | null;
-  cost?: number | null;
+  // `lab_maintenance.cost` is `@db.Decimal(10,2)`: exact string on both the
+  // Prisma response and the @IsExactMoney-guarded request boundary.
+  cost?: string | null;
   parts_used?: string | null;
   notes?: string | null;
   created_at: string;
@@ -119,10 +126,11 @@ export async function fetchLabEquipment(
   searchTerm?: string,
   limit = 50
 ): Promise<LabEquipment[]> {
-  const { data } = await backendApi.get<LabEquipment[]>('/lab/equipment', {
-    params: { search: searchTerm, limit },
-  });
-  return data;
+  return fetchAllLabPages<LabEquipment>(
+    '/lab/equipment',
+    { search: searchTerm },
+    Math.min(Math.max(limit, 1), 100),
+  );
 }
 
 /**
@@ -179,10 +187,12 @@ export async function updateEquipment(
  * Fetch lab maintenance records.
  */
 export async function fetchLabMaintenance(limit = 20): Promise<LabMaintenance[]> {
-  const { data } = await backendApi.get<LabMaintenance[]>('/lab/maintenance', {
-    params: { limit },
-  });
-  return data;
+  const rows = await fetchAllLabPages<LabMaintenance>(
+    '/lab/maintenance',
+    { status: 'pending' },
+    Math.min(Math.max(limit, 1), 100),
+  );
+  return rows.map(decodeLabMaintenanceMoney);
 }
 
 /**
@@ -191,10 +201,12 @@ export async function fetchLabMaintenance(limit = 20): Promise<LabMaintenance[]>
 export async function fetchMaintenanceByEquipment(
   equipmentId: string
 ): Promise<LabMaintenance[]> {
-  const { data } = await backendApi.get<LabMaintenance[]>('/lab/maintenance', {
-    params: { equipmentId },
-  });
-  return data;
+  const rows = await fetchAllLabPages<LabMaintenance>(
+    '/lab/maintenance',
+    { equipmentId },
+    100,
+  );
+  return rows.map(decodeLabMaintenanceMoney);
 }
 
 export interface CreateMaintenanceInput {
@@ -202,6 +214,7 @@ export interface CreateMaintenanceInput {
   type: string;
   description?: string;
   scheduledDate: string;
+  cost?: string;
 }
 
 /**
@@ -210,13 +223,14 @@ export interface CreateMaintenanceInput {
 export async function createLabMaintenance(
   input: CreateMaintenanceInput
 ): Promise<LabMaintenance> {
-  const { data } = await backendApi.post<LabMaintenance>('/lab/maintenance', {
+  const { data } = await backendApi.post<unknown>('/lab/maintenance', {
     equipment_id: input.equipmentId,
     type: input.type,
     description: input.description,
     scheduled_date: input.scheduledDate,
+    cost: exactLabMaintenanceCost(input.cost),
   });
-  return data;
+  return decodeLabMaintenanceMoney(data) as LabMaintenance;
 }
 
 /**
@@ -225,10 +239,10 @@ export async function createLabMaintenance(
 export async function completeLabMaintenance(
   maintenanceId: string
 ): Promise<LabMaintenance> {
-  const { data } = await backendApi.post<LabMaintenance>(
+  const { data } = await backendApi.post<unknown>(
     `/lab/maintenance/${maintenanceId}/complete`
   );
-  return data;
+  return decodeLabMaintenanceMoney(data) as LabMaintenance;
 }
 
 // ============================================================================
@@ -239,18 +253,18 @@ export async function completeLabMaintenance(
  * Fetch lab chemicals.
  */
 export async function fetchLabChemicals(): Promise<LabChemical[]> {
-  const { data } = await backendApi.get<LabChemical[]>('/lab/chemicals');
-  return data;
+  return fetchAllLabPages<LabChemical>('/lab/chemicals', {}, 100);
 }
 
 /**
  * Fetch low stock chemicals.
  */
 export async function fetchLowStockChemicals(): Promise<LabChemical[]> {
-  const { data } = await backendApi.get<LabChemical[]>('/lab/chemicals', {
-    params: { lowStock: 'true' },
-  });
-  return data;
+  return fetchAllLabPages<LabChemical>(
+    '/lab/chemicals',
+    { lowStock: 'true' },
+    100,
+  );
 }
 
 /**

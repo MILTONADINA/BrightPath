@@ -10,6 +10,7 @@ import TextField from "@mui/material/TextField";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import {
   fetchOwnerOrganization,
   updateOwnerOrganization,
@@ -46,7 +47,7 @@ const OrganizationSettings = () => {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
 
-  const { data: organization, isLoading } = useQuery({
+  const { data: organization, isLoading, error, refetch } = useQuery({
     queryKey: ["owner-organization-profile"],
     queryFn: fetchOwnerOrganization,
   });
@@ -107,6 +108,10 @@ const OrganizationSettings = () => {
 
   const canSave =
     !!organization && !saveMutation.isPending && form.name.trim().length > 0;
+
+  // INV-TRUTH-001: an organization outage is not a blank settings record; do
+  // not expose the empty form as though those values were loaded facts.
+  if (error) return <ErrorState error={error} retry={() => refetch()} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

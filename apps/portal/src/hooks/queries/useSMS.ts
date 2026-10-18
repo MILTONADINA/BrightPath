@@ -68,7 +68,7 @@ export function useCreateSMSTemplate() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "sms_templates");
       const result = await smsApi.createSMSTemplate(template);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "sms_template.created", entityType: "sms_template", entityId: result?.id, details: { name: template.template_name } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "sms_template.created", entityType: "sms_template", entityId: result?.id, details: { name: template.name } });
       return result;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['sms-templates'] }); toast.success('Template created'); },

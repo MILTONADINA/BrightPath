@@ -33,6 +33,8 @@ interface WhiteLabelColorsTabProps {
 }
 
 export function WhiteLabelColorsTab({ config, onChange }: WhiteLabelColorsTabProps) {
+  const pickerValue = (value: string) =>
+    /^#[0-9a-f]{6}$/i.test(value) ? value : "#000000";
   return (
     <Card>
       <CardHeader>
@@ -49,7 +51,7 @@ export function WhiteLabelColorsTab({ config, onChange }: WhiteLabelColorsTabPro
             <Box sx={{ display: 'flex', gap: 1 }}>
               <Input
                 type="color"
-                value={config.primary_color}
+                value={pickerValue(config.primary_color)}
                 onChange={(e) => onChange({ ...config, primary_color: e.target.value })}
                 sx={{ width: 48, height: 40, p: 0.5, cursor: 'pointer' }}
                 aria-label="Primary color picker"
@@ -67,7 +69,7 @@ export function WhiteLabelColorsTab({ config, onChange }: WhiteLabelColorsTabPro
             <Box sx={{ display: 'flex', gap: 1 }}>
               <Input
                 type="color"
-                value={config.secondary_color}
+                value={pickerValue(config.secondary_color)}
                 onChange={(e) => onChange({ ...config, secondary_color: e.target.value })}
                 sx={{ width: 48, height: 40, p: 0.5, cursor: 'pointer' }}
                 aria-label="Secondary color picker"
@@ -85,7 +87,7 @@ export function WhiteLabelColorsTab({ config, onChange }: WhiteLabelColorsTabPro
             <Box sx={{ display: 'flex', gap: 1 }}>
               <Input
                 type="color"
-                value={config.accent_color}
+                value={pickerValue(config.accent_color)}
                 onChange={(e) => onChange({ ...config, accent_color: e.target.value })}
                 sx={{ width: 48, height: 40, p: 0.5, cursor: 'pointer' }}
                 aria-label="Accent color picker"

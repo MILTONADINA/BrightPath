@@ -53,6 +53,10 @@ const VALID_RESULT = {
   errors: [],
   duplicates: [],
   warnings: [],
+  errorsTotal: 0,
+  warningsTotal: 0,
+  errorsTruncated: false,
+  warningsTruncated: false,
 };
 
 const INVALID_RESULT = {
@@ -66,6 +70,10 @@ const INVALID_RESULT = {
   ],
   duplicates: [],
   warnings: [],
+  errorsTotal: 2,
+  warningsTotal: 0,
+  errorsTruncated: false,
+  warningsTruncated: false,
 };
 
 describe('ImportValidationStep (bulk-import)', () => {
@@ -245,6 +253,7 @@ describe('ImportValidationStep (bulk-import)', () => {
     const resultWithWarnings = {
       ...INVALID_RESULT,
       warnings: [{ row: 2, message: 'Will update existing record' }],
+      warningsTotal: 1,
     };
     render(
       <Wrapper>
@@ -271,7 +280,13 @@ describe('ImportValidationStep (bulk-import)', () => {
     render(
       <Wrapper>
         <ImportValidationStep
-          validationResult={{ ...INVALID_RESULT, errors: manyErrors, invalidRows: 25 }}
+          validationResult={{
+            ...INVALID_RESULT,
+            errors: manyErrors.slice(0, 20),
+            errorsTotal: 25,
+            errorsTruncated: true,
+            invalidRows: 25,
+          }}
           isProcessing={false}
           onBack={vi.fn()}
           onCommit={vi.fn()}
@@ -280,5 +295,6 @@ describe('ImportValidationStep (bulk-import)', () => {
       </Wrapper>
     );
     expect(screen.getByText(/and 5 more errors/i)).toBeDefined();
+    expect(screen.getByText(/bounded diagnostic sample/i)).toBeDefined();
   });
 });

@@ -24,6 +24,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { SuspendSchoolDialog } from "@/components/owner/SuspendSchoolDialog";
 import { Input } from "@/components/ui/input";
 import { useOwnerDashboardData } from "@/hooks/useOwnerDashboardData";
+import { RetryError } from "@/components/common/RetryError";
 import { OwnerOverviewCard, NetworkMetricsCard } from "@/components/owner/OwnerStatsCards";
 import type { DashboardSchoolItem } from "@/lib/api/owner";
 
@@ -36,9 +37,15 @@ export default function OwnerDashboard() {
   const {
     ownerContext,
     networkStats,
+    statsError,
+    retryStats,
     subscription,
     schoolsList,
+    schoolsError,
+    retrySchools,
     networkMetrics,
+    metricsError,
+    retryMetrics,
     isLoading,
   } = useOwnerDashboardData(searchQuery);
 
@@ -129,25 +136,43 @@ export default function OwnerDashboard() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Network Dashboard"
-        description={`Managing ${networkStats?.totalSchools || 0} schools across your network`}
+        description={
+          statsError || !networkStats
+            ? "Network size unavailable"
+            : `Managing ${networkStats.totalSchools} schools across your network`
+        }
       />
 
-      <OwnerOverviewCard
-        organizationName={ownerContext?.organization_name || "Your organization"}
-        totalSchools={networkStats?.totalSchools || 0}
-        totalStudents={networkStats?.totalStudents || 0}
-        totalStaff={networkStats?.totalStaff || 0}
-        subscriptionName={subscription?.plan_catalog?.display_name || "Free Tier"}
-        renewalDate={subscription?.current_period_end || null}
-      />
+      {/* INV-TRUTH-001: a failed stats read is a failure, not a network of
+          zero schools/students/staff. */}
+      {statsError || !networkStats ? (
+        <RetryError
+          error="Network totals could not be loaded. This is NOT a network of zero schools — retry once you are back online."
+          onRetry={() => void retryStats()}
+        />
+      ) : (
+        <OwnerOverviewCard
+          organizationName={ownerContext?.organization_name || "Your organization"}
+          totalSchools={networkStats.totalSchools}
+          totalStudents={networkStats.totalStudents}
+          totalStaff={networkStats.totalStaff}
+          subscriptionName={subscription?.plan_catalog?.display_name || "Free Tier"}
+          renewalDate={subscription?.current_period_end || null}
+        />
+      )}
 
-      {networkMetrics && (
+      {metricsError ? (
+        <RetryError
+          error="Network metrics could not be loaded. No enrolment or collection figures are available for this period."
+          onRetry={() => void retryMetrics()}
+        />
+      ) : networkMetrics ? (
         <NetworkMetricsCard
           recentEnrollments={networkMetrics.recentEnrollments}
           collectionRates={networkMetrics.collectionRates}
           onViewAnalytics={() => safeNavigate("/owner/analytics")}
         />
-      )}
+      ) : null}
 
       {/* School List */}
       <Card>
@@ -169,7 +194,12 @@ export default function OwnerDashboard() {
               <Input placeholder="Search schools..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} sx={{ pl: 5 }} />
             </Box>
           </Box>
-          {schoolsList && schoolsList.length > 0 ? (
+          {schoolsError ? (
+            <RetryError
+              error="The schools list could not be loaded. This is NOT an empty network — retry once you are back online."
+              onRetry={() => void retrySchools()}
+            />
+          ) : schoolsList && schoolsList.length > 0 ? (
             <DataTable columns={schoolColumns} data={schoolsList} searchKey="name" />
           ) : (
             <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>

@@ -2,9 +2,9 @@
  * Auth API - User Functions, OAuth, Signup & Tenant Setup
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import { backendApi } from '../backendApi';
-import { prodConsole } from "@/lib/production-logger";
+import { GENERIC_LOGIN_FAILURE } from '../../auth/primary-auth-errors';
 
 // ============================================================================
 // TYPES
@@ -23,7 +23,10 @@ export async function getCurrentUser() {
 }
 
 export async function fetchUserProfile(_userId: string) {
-    try { const { data } = await backendApi.get('/users/me/profile'); return data; } catch (error) { prodConsole.error('Error fetching user profile:', error); return null; }
+    // INV-TRUTH-001: a rejected profile read is not "no profile". Propagate it
+    // so OAuth and onboarding callers cannot route an existing user to signup.
+    const { data } = await backendApi.get('/users/me/profile');
+    return data;
 }
 
 // ============================================================================
@@ -62,8 +65,13 @@ export async function getOrCreateSession(email: string, password: string): Promi
 }
 
 export async function signInWithPassword(email: string, password: string): Promise<{ user: { id: string } | null }> {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error; return { user: data.user };
+    try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw new Error(GENERIC_LOGIN_FAILURE);
+        return { user: data.user };
+    } catch {
+        throw new Error(GENERIC_LOGIN_FAILURE);
+    }
 }
 
 // ============================================================================

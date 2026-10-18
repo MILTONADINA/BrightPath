@@ -9,6 +9,10 @@ import {
   resolveStoredObjectMeta,
 } from './path-safety.helper';
 import { softDeleteFileRecord } from './files-storage-gc.helper';
+import {
+  preflightFileConfirmation,
+  registerConfirmedFile,
+} from './file-confirmation.helper';
 
 export const STORAGE_BUCKET = 'uploads';
 
@@ -56,6 +60,14 @@ export class FilesStorageService {
   ): Promise<FileResponseDto> {
     // SEC (R74): defense-in-depth path-traversal / cross-tenant guard.
     assertSafeTenantPath(dto.path, tenantId);
+    const existing = await preflightFileConfirmation(this.prisma, {
+      tenantId,
+      path: dto.path,
+      requestedBy: userId,
+      category: dto.category,
+    });
+    if (existing) return this.toResponse(existing);
+
     const client = this.supabase.getClient();
     const { data: fileList, error: listError } = await client.storage
       .from(STORAGE_BUCKET)
@@ -77,12 +89,6 @@ export class FilesStorageService {
       fileSize,
     );
 
-    // R71-04: idempotent on path — a re-confirm must not duplicate the row.
-    const existing = await this.prisma.file_records.findFirst({
-      where: { tenant_id: tenantId, path: dto.path, deleted_at: null },
-    });
-    if (existing) return this.toResponse(existing);
-
     // SEC (stored XSS + DoS): re-validate the ACTUAL stored metadata (not the
     // client-declared MIME/size) and delete the offending bytes before
     // registering them. See assertStoredObjectAllowed for the rationale.
@@ -93,20 +99,17 @@ export class FilesStorageService {
       resolvedSize,
       () => client.storage.from(STORAGE_BUCKET).remove([dto.path]),
     );
-    // SEC (R71-10): store only the path; downloads use a per-request signed URL.
-    const record = await this.prisma.file_records.create({
-      data: {
-        tenant_id: tenantId,
-        path: dto.path,
-        file_name: filename,
-        mime_type: resolvedMime,
-        size_bytes: BigInt(Math.max(0, Math.trunc(resolvedSize))),
-        category: dto.category,
-        url: '',
-        entity_type: dto.entityType ?? null,
-        entity_id: dto.entityId ?? null,
-        uploaded_by: userId || null,
-      },
+    // The DB transaction consumes the caller-bound one-use intent and claims
+    // the path permanently. Deleted rows are tombstones, never new uploads.
+    const record = await registerConfirmedFile(this.prisma, {
+      tenantId,
+      path: dto.path,
+      requestedBy: userId,
+      category: dto.category,
+      resolvedMime,
+      resolvedSize,
+      entityType: dto.entityType,
+      entityId: dto.entityId,
     });
     this.logger.log(
       `File registered: ${record.id} (${record.category ?? 'uncategorised'}) by user ${userId} in tenant ${tenantId}`,

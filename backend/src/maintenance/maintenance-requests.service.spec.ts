@@ -81,7 +81,10 @@ describe('MaintenanceRequestsService', () => {
   describe('list', () => {
     it('returns [] with no tenant', async () => {
       noTenant();
-      expect(await service.list('u1')).toEqual([]);
+      expect(await service.list('u1')).toEqual({
+        data: [],
+        meta: { total: 0, limit: 30, hasMore: false, nextCursor: null },
+      });
       expect(prisma.maintenance_requests.findMany).not.toHaveBeenCalled();
     });
 
@@ -91,8 +94,8 @@ describe('MaintenanceRequestsService', () => {
       await service.list('u1', 9999);
       const arg = prisma.maintenance_requests.findMany.mock.calls[0][0];
       expect(arg.where).toEqual({ tenant_id: 'tenant-1' });
-      expect(arg.take).toBe(200);
-      expect(arg.orderBy).toEqual({ created_at: 'desc' });
+      expect(arg.take).toBe(101);
+      expect(arg.orderBy).toEqual([{ created_at: 'desc' }, { id: 'desc' }]);
     });
 
     it('honours a smaller limit', async () => {
@@ -100,7 +103,7 @@ describe('MaintenanceRequestsService', () => {
       prisma.maintenance_requests.findMany.mockResolvedValue([]);
       await service.list('u1', 10);
       expect(prisma.maintenance_requests.findMany.mock.calls[0][0].take).toBe(
-        10,
+        11,
       );
     });
   });

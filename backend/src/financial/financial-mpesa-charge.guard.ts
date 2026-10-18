@@ -3,14 +3,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import {
   resolveChargeContext,
-  isValidChargeAmount,
+  isValidMpesaCharge,
 } from '../finance/finance-gateway-invoice.helper';
+import { Prisma } from '@prisma/client';
 
 export interface ValidatedMpesaCharge {
   /** Student id derived from the tenant-scoped invoice (never the client body). */
   studentId: string;
+  /** Organization derived from that same invoice for the pending ledger row. */
+  organizationId: string | null;
   /** Outstanding balance the charge is anchored to. */
-  balance: number;
+  balance: Prisma.Decimal;
 }
 
 /**
@@ -36,7 +39,7 @@ export async function validateMpesaCharge(
   userId: string,
   userRoles: string[],
   invoiceId: string | undefined,
-  amount: number,
+  amount: Prisma.Decimal.Value,
 ): Promise<ValidatedMpesaCharge> {
   if (!invoiceId) {
     throw new BadRequestException('invoice_id is required for M-Pesa payments');
@@ -48,7 +51,11 @@ export async function validateMpesaCharge(
     throw new NotFoundException('Invoice not found');
   }
 
-  if (!isValidChargeAmount(amount, ctx.balance)) {
+  if (ctx.currency !== 'kes') {
+    throw new BadRequestException('M-Pesa only supports KES invoices');
+  }
+
+  if (!isValidMpesaCharge(amount, ctx)) {
     throw new BadRequestException(
       'Payment amount must be positive and not exceed the invoice balance',
     );
@@ -64,5 +71,9 @@ export async function validateMpesaCharge(
     tenantId,
   );
 
-  return { studentId: ctx.studentId, balance: ctx.balance };
+  return {
+    studentId: ctx.studentId,
+    organizationId: ctx.organizationId,
+    balance: ctx.balance,
+  };
 }

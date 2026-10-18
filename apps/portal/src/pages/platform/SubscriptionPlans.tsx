@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useToast } from "@/hooks/useToast";
 import { backendApi } from "@/lib/api/backendApi";
 import {
@@ -29,16 +30,13 @@ import {
   type PlanCatalogItem,
   type PlanFeatureItem,
 } from "@/lib/api/platform";
-
-interface PlanForm {
-  id?: string;
-  name: string;
-  tier: string;
-  monthly_price: string;
-  annual_price: string;
-}
-
-const EMPTY_PLAN: PlanForm = { name: "", tier: "", monthly_price: "", annual_price: "" };
+import {
+  EMPTY_PLAN,
+  buildSubscriptionPlanUpsertBody,
+  type PlanForm,
+} from "./subscription-plan-payload";
+import { PLAN_CATALOG_CURRENCY } from '@/lib/platform-billing';
+import { formatMoneyWithCurrencySymbol } from '@/lib/currency-code-display';
 
 export default function SubscriptionPlans() {
   const { toast } = useToast();
@@ -56,24 +54,20 @@ export default function SubscriptionPlans() {
       id: plan.id,
       name: plan.display_name,
       tier: plan.tier_name,
-      monthly_price: String(plan.monthly_price ?? ""),
-      annual_price: String(plan.annual_price ?? ""),
+      monthly_price: plan.monthly_price ?? "",
+      annual_price: plan.annual_price ?? "",
     });
     setDialogOpen(true);
   };
 
   // Backend POST /platform/subscription-plans upserts: omit id -> create, send id -> update.
+  // Prices leave as exact decimal STRINGS — UpsertSubscriptionPlanDto guards
+  // them with @IsExactMoney, which 400s on a JSON number.
   const savePlan = useMutation({
     mutationFn: async (form: PlanForm) => {
       const { data } = await backendApi.post<{ success?: boolean; message?: string }>(
         "/platform/subscription-plans",
-        {
-          ...(form.id ? { id: form.id } : {}),
-          name: form.name.trim(),
-          tier: form.tier.trim() || "basic",
-          monthly_price: Number(form.monthly_price) || 0,
-          yearly_price: Number(form.annual_price) || 0,
-        }
+        buildSubscriptionPlanUpsertBody(form)
       );
       // The endpoint returns 200 with { success: false } when the plans table is
       // unavailable — surface that as an error instead of a false success.
@@ -92,12 +86,12 @@ export default function SubscriptionPlans() {
     },
   });
 
-  const { data: plans, isLoading } = useQuery({
+  const { data: plans, isLoading, error: plansError, refetch: refetchPlans } = useQuery({
     queryKey: ["plan-catalog"],
     queryFn: () => fetchPlanCatalog(),
   });
 
-  const { data: planFeatures } = useQuery({
+  const { data: planFeatures, isLoading: featuresLoading, error: featuresError, refetch: refetchFeatures } = useQuery({
     queryKey: ["plan-features"],
     queryFn: () => fetchPlanFeatures(),
   });
@@ -117,9 +111,14 @@ export default function SubscriptionPlans() {
     },
   });
 
-  if (isLoading) {
+  if (isLoading || featuresLoading) {
     return <LoadingSpinner size="lg" text="Loading plans..." />;
   }
+
+  // INV-TRUTH-001: plan/feature outages are not an empty catalog or plans
+  // with zero enabled features; do not expose create/edit against false state.
+  const readError = plansError ?? featuresError;
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchPlans(), refetchFeatures()]); }} />;
 
   const getPlanFeatures = (planId: string) => {
     return planFeatures?.filter((f: PlanFeatureItem) => f.plan_id === planId) || [];
@@ -168,7 +167,10 @@ export default function SubscriptionPlans() {
                       <Box component="span" sx={{ fontSize: '0.875rem' }}>Monthly</Box>
                     </Box>
                     <Box component="span" sx={{ fontWeight: 600 }}>
-                      ${Number(plan.monthly_price).toFixed(2)}
+                      {formatMoneyWithCurrencySymbol(
+                        plan.monthly_price,
+                        PLAN_CATALOG_CURRENCY,
+                      )}
                     </Box>
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -177,7 +179,10 @@ export default function SubscriptionPlans() {
                       <Box component="span" sx={{ fontSize: '0.875rem' }}>Annual</Box>
                     </Box>
                     <Box component="span" sx={{ fontWeight: 600 }}>
-                      ${Number(plan.annual_price).toFixed(2)}
+                      {formatMoneyWithCurrencySymbol(
+                        plan.annual_price,
+                        PLAN_CATALOG_CURRENCY,
+                      )}
                     </Box>
                   </Box>
                   {plan.trial_days > 0 && (

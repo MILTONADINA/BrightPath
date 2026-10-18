@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { AttendanceService } from './attendance.service';
 import { AttendanceRecordsService } from './attendance-records.service';
 import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
@@ -11,19 +12,32 @@ import { AttendanceSessionsService } from './attendance-sessions.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { AuditService } from '../audit/audit.service';
+import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 
 describe('AttendanceService', () => {
   let service: AttendanceService;
 
   const mockPrismaService = {
+    $queryRaw: jest.fn().mockResolvedValue([
+      {
+        total_sessions: 0,
+        marked_sessions: 0,
+        present_entries: 0,
+        total_entries: 0,
+      },
+    ]),
     // R75: attendance-trends weekday label resolves the tenant timezone.
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+    organizations: {
+      findMany: jest.fn().mockResolvedValue([{ id: 'organization-1' }]),
+    },
     attendance_records: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       upsert: jest.fn(),
       count: jest.fn().mockResolvedValue(0),
     },
@@ -32,6 +46,7 @@ describe('AttendanceService', () => {
     },
     attendance_entries: {
       findMany: jest.fn(),
+      upsert: jest.fn(),
       create: jest.fn(),
       createMany: jest.fn(),
       update: jest.fn(),
@@ -40,7 +55,10 @@ describe('AttendanceService', () => {
       groupBy: jest.fn().mockResolvedValue([]),
     },
     profiles: {
-      findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      findUnique: jest.fn().mockResolvedValue({
+        tenant_id: 'tenant-1',
+        organization_id: 'organization-1',
+      }),
       findMany: jest.fn().mockResolvedValue([]),
     },
     // The single-entry upsert now runs the SAME enrolment check as the bulk
@@ -69,8 +87,21 @@ describe('AttendanceService', () => {
     class_subjects: {
       findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
     },
+    staff: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     classes: {
-      findFirst: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue({
+        class_teacher_id: null,
+        organization_id: 'organization-1',
+      }),
+    },
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([
+        { role: 'admin', organization_id: null },
+        { role: 'teacher', organization_id: null },
+        { role: 'hod', organization_id: null },
+      ]),
     },
     class_enrollments: {
       findMany: jest.fn(),
@@ -125,13 +156,42 @@ describe('AttendanceService', () => {
     (mockPrismaService as any).attendance_records.findMany = jest
       .fn()
       .mockImplementation(({ where }: any) =>
-        Promise.resolve((where.id?.in ?? []).map((id: string) => ({ id }))),
+        Promise.resolve(
+          (where.id?.in ?? []).map((id: string) => ({
+            id,
+            class_id: 'class-1',
+            date: new Date('2026-02-10T00:00:00.000Z'),
+          })),
+        ),
       );
     (mockPrismaService as any).students.findMany = jest
       .fn()
       .mockImplementation(({ where }: any) =>
         Promise.resolve((where.id?.in ?? []).map((id: string) => ({ id }))),
       );
+  };
+
+  const withAttendanceVersion = (tx: any) => {
+    tx.classes ??= mockPrismaService.classes;
+    tx.class_sections ??= mockPrismaService.class_sections;
+    tx.class_subjects ??= mockPrismaService.class_subjects;
+    tx.staff ??= mockPrismaService.staff;
+    tx.student_enrollments ??= mockPrismaService.student_enrollments;
+    tx.attendance_records ??= {};
+    tx.attendance_records.findMany ??= jest
+      .fn()
+      .mockImplementation(({ where }: any) =>
+        (where.id?.in ?? []).map((id: string) => ({
+          id,
+          updated_at: new Date('2026-08-24T07:00:00.000Z'),
+        })),
+      );
+    tx.attendance_records.updateMany ??= jest
+      .fn()
+      .mockImplementation(({ where }: any) => ({
+        count: (where.id?.in ?? [where.id]).filter(Boolean).length,
+      }));
+    return tx;
   };
 
   it('should be defined', () => {
@@ -143,9 +203,21 @@ describe('AttendanceService', () => {
     (mockPrismaService as any).profiles = {
       findUnique: jest
         .fn()
-        .mockResolvedValue(tenantId ? { tenant_id: tenantId } : null),
+        .mockResolvedValue(
+          tenantId
+            ? { tenant_id: tenantId, organization_id: 'organization-1' }
+            : null,
+        ),
     };
   };
+
+  const markAuthorization = (userId = 'user-1') =>
+    createAttendanceMarkAuthorization({
+      userId,
+      tenantId: 'tenant-1',
+      authorizedRoleRows: [{ role: 'teacher', organization_id: null }],
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    });
 
   // ===== createRecord =====
 
@@ -204,6 +276,71 @@ describe('AttendanceService', () => {
       ).rejects.toThrow('User not found or no tenant associated');
     });
 
+    /**
+     * R113-37 (completion): the tenant-calendar day guard used to be wired into
+     * the BULK mark path only. @IsReasonableDate was widened to UTC-today + 1 so
+     * a UTC+ tenant's legitimate local "today" is no longer 400'd and dropped by
+     * the Flutter client — which means the DTO by itself now admits a genuinely
+     * future day on THIS path. These assert the guard is reachable through the
+     * facade, not merely present in the helper.
+     */
+    describe('tenant-calendar day guard (wired through the facade)', () => {
+      beforeEach(() => {
+        // 22:00 UTC on the 20th is already 01:00 on the 21st in Nairobi (UTC+3).
+        jest.useFakeTimers().setSystemTime(new Date('2026-03-20T22:00:00Z'));
+        mockUserProfile('tenant-1');
+        mockPrismaService.tenants.findUnique.mockResolvedValue({
+          timezone: 'Africa/Nairobi',
+        });
+        mockPrismaService.classes.findFirst.mockResolvedValue({
+          id: 'class-1',
+        });
+      });
+      afterEach(() => {
+        jest.useRealTimers();
+        // clearAllMocks keeps implementations — restore the shared default.
+        mockPrismaService.tenants.findUnique.mockResolvedValue({
+          timezone: 'UTC',
+        });
+      });
+
+      it("accepts the tenant's local today even though it is TOMORROW in UTC", async () => {
+        expect(new Date().toISOString().slice(0, 10)).toBe('2026-03-20');
+        mockPrismaService.attendance_records.create.mockResolvedValue({
+          id: 'rec-tenant-today',
+        });
+
+        const result = await service.createRecord(
+          'admin-1',
+          {
+            class_id: 'class-1',
+            date: '2026-03-21' as any,
+            tenant_id: 'tenant-1',
+          },
+          ['admin'],
+        );
+
+        expect(result.id).toBe('rec-tenant-today');
+      });
+
+      it("rejects the day after the tenant's own today, before any write", async () => {
+        await expect(
+          service.createRecord(
+            'admin-1',
+            {
+              class_id: 'class-1',
+              date: '2026-03-22' as any,
+              tenant_id: 'tenant-1',
+            },
+            ['admin'],
+          ),
+        ).rejects.toThrow('Attendance cannot be marked for a future date');
+        expect(
+          mockPrismaService.attendance_records.create,
+        ).not.toHaveBeenCalled();
+      });
+    });
+
     // Object-level authz (HIGH): createRecord must enforce the SAME
     // assertCanMarkClass ownership gate the online mark path does. A plain
     // teacher may only create a record for a class they are ASSIGNED to;
@@ -213,6 +350,10 @@ describe('AttendanceService', () => {
       // Restore the shared assertCanMarkClass mocks these tests override so they
       // do not leak (clearAllMocks keeps implementations).
       afterEach(() => {
+        mockPrismaService.staff.findFirst.mockResolvedValue(null);
+        mockPrismaService.classes.findFirst.mockResolvedValue({
+          class_teacher_id: null,
+        });
         mockPrismaService.class_sections.findMany.mockResolvedValue([
           { id: 'sec-1' },
         ]);
@@ -299,16 +440,14 @@ describe('AttendanceService', () => {
       allowEntryRefs();
       const mockTx = {
         attendance_entries: {
-          findFirst: jest.fn().mockResolvedValue({ id: 'entry-1' }),
-          update: jest
+          upsert: jest
             .fn()
             .mockResolvedValue({ id: 'entry-1', status: 'present' }),
-          create: jest.fn(),
         },
       };
       (mockPrismaService as any).$transaction = jest
         .fn()
-        .mockImplementation(async (fn) => fn(mockTx));
+        .mockImplementation(async (fn) => fn(withAttendanceVersion(mockTx)));
 
       const result = await service.upsertEntry(
         {
@@ -320,8 +459,7 @@ describe('AttendanceService', () => {
         'tenant-1',
       );
 
-      expect(mockTx.attendance_entries.update).toHaveBeenCalled();
-      expect(mockTx.attendance_entries.create).not.toHaveBeenCalled();
+      expect(mockTx.attendance_entries.upsert).toHaveBeenCalled();
       expect(result.status).toBe('present');
     });
 
@@ -329,16 +467,14 @@ describe('AttendanceService', () => {
       allowEntryRefs();
       const mockTx = {
         attendance_entries: {
-          findFirst: jest.fn().mockResolvedValue(null),
-          update: jest.fn(),
-          create: jest
+          upsert: jest
             .fn()
             .mockResolvedValue({ id: 'entry-new', status: 'absent' }),
         },
       };
       (mockPrismaService as any).$transaction = jest
         .fn()
-        .mockImplementation(async (fn) => fn(mockTx));
+        .mockImplementation(async (fn) => fn(withAttendanceVersion(mockTx)));
 
       const result = await service.upsertEntry(
         {
@@ -350,8 +486,7 @@ describe('AttendanceService', () => {
         'tenant-1',
       );
 
-      expect(mockTx.attendance_entries.create).toHaveBeenCalled();
-      expect(mockTx.attendance_entries.update).not.toHaveBeenCalled();
+      expect(mockTx.attendance_entries.upsert).toHaveBeenCalled();
       expect(result.status).toBe('absent');
     });
 
@@ -366,6 +501,12 @@ describe('AttendanceService', () => {
       // clears call data (not implementations), so restore the class-assignment
       // defaults afterward or later markBulkAttendance tests inherit them.
       afterEach(() => {
+        (mockPrismaService as any).staff.findFirst = jest
+          .fn()
+          .mockResolvedValue(null);
+        (mockPrismaService as any).classes.findFirst = jest
+          .fn()
+          .mockResolvedValue({ class_teacher_id: null });
         (mockPrismaService as any).class_sections.findMany = jest
           .fn()
           .mockResolvedValue([{ id: 'sec-1' }]);
@@ -386,22 +527,28 @@ describe('AttendanceService', () => {
       const recordInClass1 = () => {
         (mockPrismaService as any).attendance_records.findMany = jest
           .fn()
-          .mockResolvedValue([{ id: 'rec-1', class_id: 'class-1' }]);
+          .mockResolvedValue([
+            {
+              id: 'rec-1',
+              class_id: 'class-1',
+              date: new Date('2026-02-10T00:00:00.000Z'),
+            },
+          ]);
       };
 
       const allowWrite = () => {
         const mockTx = {
           attendance_entries: {
-            findFirst: jest.fn().mockResolvedValue(null),
-            update: jest.fn(),
-            create: jest
+            upsert: jest
               .fn()
               .mockResolvedValue({ id: 'e-new', status: 'present' }),
           },
         };
         (mockPrismaService as any).$transaction = jest
           .fn()
-          .mockImplementation(async (fn: any) => fn(mockTx));
+          .mockImplementation(async (fn: any) =>
+            fn(withAttendanceVersion(mockTx)),
+          );
       };
 
       it('REJECTS a non-assigned plain teacher (ForbiddenException)', async () => {
@@ -427,9 +574,17 @@ describe('AttendanceService', () => {
       it('ALLOWS an assigned plain teacher (class_teacher of the section)', async () => {
         allowEntryRefs();
         recordInClass1();
+        (mockPrismaService as any).staff.findFirst = jest
+          .fn()
+          .mockResolvedValue({ id: 'staff-teacher-tag' });
+        (mockPrismaService as any).classes.findFirst = jest
+          .fn()
+          .mockResolvedValue({ class_teacher_id: 'staff-teacher-tag' });
         (mockPrismaService as any).class_sections.findMany = jest
           .fn()
-          .mockResolvedValue([{ id: 'sec-1', class_teacher_id: 'teacher-1' }]);
+          .mockResolvedValue([
+            { id: 'sec-1', class_teacher_id: 'staff-teacher-tag' },
+          ]);
         allowWrite();
 
         const result = await service.upsertEntry(
@@ -467,6 +622,8 @@ describe('AttendanceService', () => {
   // ===== validateStudentEnrollments =====
 
   describe('validateStudentEnrollments', () => {
+    const attendanceDate = new Date('2026-02-10T00:00:00.000Z');
+
     it('should pass when all students are enrolled', async () => {
       (mockPrismaService as any).student_enrollments = {
         findMany: jest
@@ -475,7 +632,12 @@ describe('AttendanceService', () => {
       };
 
       await expect(
-        service.validateStudentEnrollments(['s1', 's2'], 'class-1', 'tenant-1'),
+        service.validateStudentEnrollments(
+          ['s1', 's2'],
+          'class-1',
+          'tenant-1',
+          attendanceDate,
+        ),
       ).resolves.toBeUndefined();
     });
 
@@ -489,13 +651,19 @@ describe('AttendanceService', () => {
           ['s1', 's2', 's3'],
           'class-1',
           'tenant-1',
+          attendanceDate,
         ),
       ).rejects.toThrow('Students not enrolled in this class: s2, s3');
     });
 
     it('should do nothing for empty student list', async () => {
       await expect(
-        service.validateStudentEnrollments([], 'class-1', 'tenant-1'),
+        service.validateStudentEnrollments(
+          [],
+          'class-1',
+          'tenant-1',
+          attendanceDate,
+        ),
       ).resolves.toBeUndefined();
     });
   });
@@ -531,7 +699,7 @@ describe('AttendanceService', () => {
       };
       (mockPrismaService as any).$transaction = jest
         .fn()
-        .mockImplementation(async (fn) => fn(mockTx));
+        .mockImplementation(async (fn) => fn(withAttendanceVersion(mockTx)));
 
       const data = [
         {
@@ -589,7 +757,7 @@ describe('AttendanceService', () => {
       };
       (mockPrismaService as any).$transaction = jest
         .fn()
-        .mockImplementation(async (fn) => fn(mockTx));
+        .mockImplementation(async (fn) => fn(withAttendanceVersion(mockTx)));
 
       const data = [
         {
@@ -725,6 +893,7 @@ describe('AttendanceService', () => {
           attendance_records: { date: new Date('2026-04-15T00:00:00.000Z') },
         },
       ]);
+      mockPrismaService.attendance_entries.count.mockResolvedValue(1);
       const from = new Date('2026-04-01');
       const to = new Date('2026-04-30');
       const result = await service.findStudentRecords(
@@ -734,17 +903,20 @@ describe('AttendanceService', () => {
         to,
       );
       // Mapped to per-day { status, date } (date-only string) for the calendar.
-      expect(result).toEqual([{ status: 'present', date: '2026-04-15' }]);
+      expect(result).toEqual({
+        data: [{ status: 'present', date: '2026-04-15' }],
+        meta: { total: 1, page: 1, limit: 25, hasMore: false },
+      });
       expect(
         mockPrismaService.attendance_entries.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
             student_id: 'stu-1',
-            attendance_records: {
+            attendance_records: expect.objectContaining({
               tenant_id: 'tenant-1',
               date: { gte: from, lte: to },
-            },
+            }),
           },
         }),
       );
@@ -950,18 +1122,21 @@ describe('AttendanceService', () => {
   describe('getTeacherStats', () => {
     it('should return teacher session stats', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.count.mockResolvedValue(2);
-      mockPrismaService.attendance_entries.groupBy.mockResolvedValue([
-        { status: 'present', _count: { status: 3 } },
-        { status: 'absent', _count: { status: 1 } },
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          total_sessions: 2,
+          marked_sessions: 1,
+          present_entries: 3,
+          total_entries: 4,
+        },
       ]);
 
       const result = await service.getTeacherStats('user-1', 'teacher-1');
 
       expect(result.totalSessions).toBe(2);
-      expect(result.markedSessions).toBe(2);
+      expect(result.markedSessions).toBe(1);
       expect(result.attendanceRate).toBe(75); // 3 present out of 4
-      expect(result.pendingSessions).toBe(0);
+      expect(result.pendingSessions).toBe(1);
     });
 
     it('should throw when user has no tenant', async () => {
@@ -974,8 +1149,14 @@ describe('AttendanceService', () => {
 
     it('should return 0 rate when no entries', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.count.mockResolvedValue(0);
-      mockPrismaService.attendance_entries.groupBy.mockResolvedValue([]);
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          total_sessions: 0,
+          marked_sessions: 0,
+          present_entries: 0,
+          total_entries: 0,
+        },
+      ]);
 
       const result = await service.getTeacherStats('user-1', 'teacher-1');
 
@@ -990,10 +1171,13 @@ describe('AttendanceService', () => {
     it('reports the full session count and unbiased rate above the old 200 cap', async () => {
       mockUserProfile('tenant-1');
       // 500 sessions and 5000 entries — well past the retired take:200 page.
-      mockPrismaService.attendance_records.count.mockResolvedValue(500);
-      mockPrismaService.attendance_entries.groupBy.mockResolvedValue([
-        { status: 'present', _count: { status: 4000 } },
-        { status: 'absent', _count: { status: 1000 } },
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          total_sessions: 500,
+          marked_sessions: 500,
+          present_entries: 4000,
+          total_entries: 5000,
+        },
       ]);
 
       const result = await service.getTeacherStats('user-1', 'teacher-1');
@@ -1002,50 +1186,73 @@ describe('AttendanceService', () => {
       expect(result.totalSessions).toBe(500);
       expect(result.markedSessions).toBe(500);
       expect(result.attendanceRate).toBe(80); // 4000 / 5000
-      // The figure is derived from count + groupBy, not a row-capped findMany.
-      expect(mockPrismaService.attendance_records.count).toHaveBeenCalledTimes(
-        1,
-      );
-      const countArg = mockPrismaService.attendance_records.count.mock
-        .calls[0][0] as any;
-      expect(countArg.take).toBeUndefined();
-      expect(countArg.where).toMatchObject({
-        tenant_id: 'tenant-1',
-        marked_by: 'teacher-1',
-      });
-      const groupByArg = mockPrismaService.attendance_entries.groupBy.mock
-        .calls[0][0] as any;
-      expect(groupByArg.take).toBeUndefined();
-      expect(groupByArg.where.attendance_records).toMatchObject({
-        tenant_id: 'tenant-1',
-        marked_by: 'teacher-1',
-      });
+      // One DB aggregate, never a capped record page.
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
       // No record page is fetched to derive these figures.
       expect(
         mockPrismaService.attendance_records.findMany,
       ).not.toHaveBeenCalled();
     });
 
-    it('uses a UTC-midnight 30-day boundary against the @db.Date column', async () => {
+    it('INV-TIME-001 uses the exact tenant-local 30-day @db.Date window', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.count.mockResolvedValue(0);
-      mockPrismaService.attendance_entries.groupBy.mockResolvedValue([]);
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          total_sessions: 0,
+          marked_sessions: 0,
+          present_entries: 0,
+          total_entries: 0,
+        },
+      ]);
 
-      await service.getTeacherStats('user-1', 'teacher-1');
+      // Nairobi is already Aug 11 here while server UTC is still Aug 10.
+      // The old UTC/-30 range began Jul 11 and had no tenant-day upper bound.
+      jest.useFakeTimers().setSystemTime(new Date('2026-08-10T21:30:00.000Z'));
+      mockPrismaService.tenants.findUnique.mockResolvedValueOnce({
+        timezone: 'Africa/Nairobi',
+      });
+      try {
+        await service.getTeacherStats('user-1', 'teacher-1');
 
-      const boundary = (
-        mockPrismaService.attendance_records.count.mock.calls[0][0] as any
-      ).where.date.gte as Date;
-      // Zeroed in UTC so the gte boundary doesn't drift a day for non-UTC
-      // tenants comparing against the date-only column.
-      expect(boundary.getUTCHours()).toBe(0);
-      expect(boundary.getUTCMinutes()).toBe(0);
-      expect(boundary.getUTCSeconds()).toBe(0);
-      expect(boundary.getUTCMilliseconds()).toBe(0);
-      const expected = new Date();
-      expected.setUTCHours(0, 0, 0, 0);
-      expected.setUTCDate(expected.getUTCDate() - 30);
-      expect(boundary.getTime()).toBe(expected.getTime());
+        const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
+          values: unknown[];
+        };
+        expect(
+          sql.values.filter(
+            (value) =>
+              typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value),
+          ),
+        ).toEqual(['2026-07-13', '2026-08-11']);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('reports an empty draft beside a populated completed record as pending plus marked', async () => {
+      mockUserProfile('tenant-1');
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          total_sessions: 2,
+          marked_sessions: 1,
+          present_entries: 19,
+          total_entries: 20,
+        },
+      ]);
+
+      const result = await service.getTeacherStats('user-1', 'teacher-1');
+
+      expect(result).toEqual({
+        totalSessions: 2,
+        pendingSessions: 1,
+        markedSessions: 1,
+        attendanceRate: 95,
+      });
+      const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
+        strings: string[];
+      };
+      const query = sql.strings.join('?');
+      expect(query).toContain("sc.status = 'completed'");
+      expect(query).toContain('sc.entry_count = sc.required_count');
     });
   });
 
@@ -1095,10 +1302,17 @@ describe('AttendanceService', () => {
       mockPrismaService.attendance_records.upsert.mockResolvedValue({
         id: 'rec-1',
       });
+      mockPrismaService.attendance_records.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
-      // Mock bulkUpsertEntries via $transaction. R9-11: new entries are written
-      // through per-pair upsert (idempotent), not createMany.
+      // The parent and every entry share one transaction. R9-11: new entries
+      // are written through per-pair upsert (idempotent), not createMany.
       const mockTx = {
+        attendance_records: {
+          upsert: mockPrismaService.attendance_records.upsert,
+          updateMany: mockPrismaService.attendance_records.updateMany,
+        },
         attendance_entries: {
           findMany: jest
             .fn()
@@ -1110,10 +1324,10 @@ describe('AttendanceService', () => {
       };
       (mockPrismaService as any).$transaction = jest
         .fn()
-        .mockImplementation(async (fn) => fn(mockTx));
+        .mockImplementation(async (fn) => fn(withAttendanceVersion(mockTx)));
 
       const result = await service.markBulkAttendance(
-        'user-1',
+        markAuthorization(),
         'class-1',
         new Date('2026-04-01'),
         ['s1', 's2'],
@@ -1123,6 +1337,14 @@ describe('AttendanceService', () => {
       expect(result).toHaveLength(2);
       // Two brand-new pairs → one idempotent upsert each, no createMany.
       expect(mockTx.attendance_entries.upsert).toHaveBeenCalledTimes(2);
+      expect(
+        mockPrismaService.attendance_records.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'rec-1', tenant_id: 'tenant-1' },
+          data: expect.objectContaining({ status: 'completed' }),
+        }),
+      );
     });
 
     it('upserts the record on the (tenant, class, date) key', async () => {
@@ -1137,8 +1359,15 @@ describe('AttendanceService', () => {
       mockPrismaService.attendance_records.upsert.mockResolvedValue({
         id: 'rec-new',
       });
+      mockPrismaService.attendance_records.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
       const mockTx = {
+        attendance_records: {
+          upsert: mockPrismaService.attendance_records.upsert,
+          updateMany: mockPrismaService.attendance_records.updateMany,
+        },
         attendance_entries: {
           findMany: jest
             .fn()
@@ -1150,10 +1379,10 @@ describe('AttendanceService', () => {
       };
       (mockPrismaService as any).$transaction = jest
         .fn()
-        .mockImplementation(async (fn) => fn(mockTx));
+        .mockImplementation(async (fn) => fn(withAttendanceVersion(mockTx)));
 
       await service.markBulkAttendance(
-        'user-1',
+        markAuthorization(),
         'class-1',
         new Date('2026-04-01'),
         ['s1'],
@@ -1169,24 +1398,23 @@ describe('AttendanceService', () => {
       expect(call.create).toMatchObject({
         tenant_id: 'tenant-1',
         class_id: 'class-1',
+        status: 'draft',
       });
       expect(
         mockPrismaService.attendance_records.create,
       ).not.toHaveBeenCalled();
     });
 
-    it('should throw when user has no tenant', async () => {
-      mockUserProfile(null);
-
+    it('should reject an untrusted partial authorization context', async () => {
       await expect(
         service.markBulkAttendance(
-          'user-1',
+          { userId: 'user-1', tenantId: '' } as any,
           'class-1',
           new Date(),
           ['s1'],
           'present',
         ),
-      ).rejects.toThrow('User not found or no tenant associated');
+      ).rejects.toThrow('Trusted attendance authorization is required');
     });
 
     it('should throw when students not enrolled', async () => {
@@ -1197,7 +1425,7 @@ describe('AttendanceService', () => {
 
       await expect(
         service.markBulkAttendance(
-          'user-1',
+          markAuthorization(),
           'class-1',
           new Date(),
           ['s1', 's2'],
@@ -1210,9 +1438,12 @@ describe('AttendanceService', () => {
   // ===== getTrends =====
 
   describe('getTrends', () => {
+    beforeEach(() => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+    });
+
     it('should return trends for specified days', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
 
       const result = await service.getTrends('user-1', 3);
 
@@ -1237,10 +1468,12 @@ describe('AttendanceService', () => {
       mockUserProfile('tenant-1');
       const today = new Date();
       const todayStr = today.toISOString().split('T')[0];
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([
+      mockPrismaService.$queryRaw.mockResolvedValue([
         {
           date: new Date(todayStr),
-          attendance_entries: [{ status: 'present' }, { status: 'absent' }],
+          total_entries: 2n,
+          present_entries: 1n,
+          absent_entries: 1n,
         },
       ]);
 
@@ -1252,9 +1485,40 @@ describe('AttendanceService', () => {
       expect(result[0].attendanceRate).toBe(50);
     });
 
+    it('INV-TRUTH-006 aggregates in the database without materialising tenant rows', async () => {
+      mockUserProfile('tenant-1');
+      const today = new Date();
+      const todayStr = today.toISOString().split('T')[0];
+      // Keep the reverted R120 pager executable during mutation proof: it then
+      // returns a semantically wrong empty trend instead of failing on a mock.
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          date: new Date(todayStr),
+          total_entries: 10001n,
+          present_entries: 10000n,
+          absent_entries: 1n,
+        },
+      ]);
+
+      const result = await service.getTrends('user-1', 1);
+
+      expect(result[0]).toMatchObject({ present: 10000, absent: 1 });
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(
+        mockPrismaService.attendance_records.findMany,
+      ).not.toHaveBeenCalled();
+      const query = mockPrismaService.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+      const sql = query.strings.join(' ');
+      expect(sql).toContain('GROUP BY r.date');
+      expect(sql).toContain('AND e.tenant_id =');
+      expect(query.values.filter((value) => value === 'tenant-1')).toHaveLength(
+        2,
+      );
+    });
+
     it('should default to 7 days when days param not provided', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
 
       const result = await service.getTrends('user-1');
 
@@ -1265,7 +1529,6 @@ describe('AttendanceService', () => {
       // The facade always forwards its own days default to the trends
       // service, so the inner default is unreachable from the facade.
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
       const trendsSvc = (service as any).trendsSvc as {
         getTrends: (uid: string, d?: number) => Promise<unknown[]>;
       };
@@ -1275,7 +1538,6 @@ describe('AttendanceService', () => {
 
     it('should return 0 attendance rate for days with no records', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
 
       const result = await service.getTrends('user-1', 2);
 
@@ -1284,23 +1546,35 @@ describe('AttendanceService', () => {
       expect(result[0].absent).toBe(0);
     });
 
-    it('anchors the @db.Date window start at UTC midnight', async () => {
+    it('INV-TIME-001 anchors every bucket and exact inclusive window to the tenant-local day', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+      // At this instant Nairobi is already Aug 11 while server UTC is Aug 10.
+      // The old UTC-derived implementation returned Aug 8..10 and queried four
+      // dates for a three-day response. Both falsify INV-TIME-001.
+      jest.useFakeTimers().setSystemTime(new Date('2026-08-10T21:30:00.000Z'));
+      mockPrismaService.tenants.findUnique.mockResolvedValueOnce({
+        timezone: 'Africa/Nairobi',
+      });
+      try {
+        const result = await service.getTrends('user-1', 3);
 
-      await service.getTrends('user-1', 5);
-
-      const gte = (
-        mockPrismaService.attendance_records.findMany.mock.calls[0][0] as any
-      ).where.date.gte as Date;
-      expect(gte.getUTCHours()).toBe(0);
-      expect(gte.getUTCMinutes()).toBe(0);
-      expect(gte.getUTCSeconds()).toBe(0);
-      expect(gte.getUTCMilliseconds()).toBe(0);
-      const expected = new Date();
-      expected.setUTCHours(0, 0, 0, 0);
-      expected.setUTCDate(expected.getUTCDate() - 5);
-      expect(gte.getTime()).toBe(expected.getTime());
+        expect(result.map(({ date }) => date)).toEqual([
+          '2026-08-09',
+          '2026-08-10',
+          '2026-08-11',
+        ]);
+        const query = mockPrismaService.$queryRaw.mock
+          .calls[0][0] as Prisma.Sql;
+        // Bind calendar labels, not Date instants: PostgreSQL's `::date` cast
+        // must not depend on the database session timezone (INV-TIME-001).
+        expect(query.values.slice(-3)).toEqual([
+          '2026-08-09',
+          '2026-08-11',
+          'organization-1',
+        ]);
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 

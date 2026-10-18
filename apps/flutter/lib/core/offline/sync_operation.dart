@@ -1,8 +1,17 @@
+part 'sync_operation_codec.dart';
+
 /// Offline sync queue — queues operations when offline, processes when connected
 /// Follows the sync protocol from API_DESIGN_SPEC.md Section 4
 enum SyncOperationType { create, update, delete }
 
-enum SyncStatus { pending, syncing, failed, conflicted }
+enum SyncStatus {
+  pending,
+  syncing,
+  failed,
+  conflicted,
+  committed,
+  indeterminate,
+}
 
 enum ConflictStrategy { lastWriteWins, serverWins, clientWins, manual }
 
@@ -13,6 +22,15 @@ class SyncOperation {
   final String entityId;
   final Map<String, dynamic> data;
   final int timestamp;
+
+  /// Monotonic durable enqueue order allocated under the queue lock. Device
+  /// wall time can move backwards; stream ordering must not.
+  final int? enqueueSequence;
+
+  /// The original idempotency reservation had no recorded outcome. This copy
+  /// carries a fresh request key but the same stable domain identity, so its
+  /// next attempt reconciles crash-before-effect and crash-after-effect alike.
+  final bool indeterminateReconciliation;
   int retries;
   SyncStatus status;
   final ConflictStrategy conflictStrategy;
@@ -39,6 +57,11 @@ class SyncOperation {
   /// the attempt time rather than the creation timestamp. Null until first
   /// attempt; falls back to [timestamp] when computing the next retry window.
   int? lastAttemptAt;
+
+  /// Earliest replay after a connectivity-class failure. This is separate from
+  /// [retries] because an unreachable server must never exhaust the permanent
+  /// failure budget, and separate from the endpoint-scoped HTTP 429 deadline.
+  int? connectivityRetryNotBeforeAt;
 
   /// Earliest wall-clock ms when this operation may be retried after an HTTP
   /// 429. Persisted so app restarts/background isolates honor Retry-After
@@ -72,11 +95,14 @@ class SyncOperation {
     this.superseded = false,
     this.lastError,
     this.lastAttemptAt,
+    this.connectivityRetryNotBeforeAt,
     this.retryNotBeforeAt,
     this.rateLimitBucket,
     this.rateLimitObservedAt,
     this.leaseAcquiredAt,
     int? timestamp,
+    this.enqueueSequence,
+    this.indeterminateReconciliation = false,
   }) : timestamp = timestamp ?? DateTime.now().millisecondsSinceEpoch;
 
   SyncOperation copyWith({
@@ -86,6 +112,8 @@ class SyncOperation {
     String? entityId,
     Map<String, dynamic>? data,
     int? timestamp,
+    int? enqueueSequence,
+    bool? indeterminateReconciliation,
     int? retries,
     SyncStatus? status,
     bool? superseded,
@@ -94,6 +122,7 @@ class SyncOperation {
     String? userId,
     String? lastError,
     int? lastAttemptAt,
+    int? connectivityRetryNotBeforeAt,
     int? retryNotBeforeAt,
     String? rateLimitBucket,
     int? rateLimitObservedAt,
@@ -113,67 +142,21 @@ class SyncOperation {
       superseded: superseded ?? this.superseded,
       lastError: lastError ?? this.lastError,
       lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
+      connectivityRetryNotBeforeAt:
+          connectivityRetryNotBeforeAt ?? this.connectivityRetryNotBeforeAt,
       retryNotBeforeAt: retryNotBeforeAt ?? this.retryNotBeforeAt,
       rateLimitBucket: rateLimitBucket ?? this.rateLimitBucket,
       rateLimitObservedAt: rateLimitObservedAt ?? this.rateLimitObservedAt,
       leaseAcquiredAt: leaseAcquiredAt ?? this.leaseAcquiredAt,
       timestamp: timestamp ?? this.timestamp,
+      enqueueSequence: enqueueSequence ?? this.enqueueSequence,
+      indeterminateReconciliation:
+          indeterminateReconciliation ?? this.indeterminateReconciliation,
     );
   }
 
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'type': type.name,
-        'table': table,
-        'entityId': entityId,
-        'data': data,
-        'timestamp': timestamp,
-        'retries': retries,
-        'status': status.name,
-        'superseded': superseded,
-        'conflictStrategy': conflictStrategy.name,
-        'tenantId': tenantId,
-        'userId': userId,
-        'lastError': lastError,
-        'lastAttemptAt': lastAttemptAt,
-        'retryNotBeforeAt': retryNotBeforeAt,
-        'rateLimitBucket': rateLimitBucket,
-        'rateLimitObservedAt': rateLimitObservedAt,
-        'leaseAcquiredAt': leaseAcquiredAt,
-      };
+  Map<String, dynamic> toJson() => _encodeSyncOperation(this);
 
-  factory SyncOperation.fromJson(Map<String, dynamic> json) {
-    final storedDeadline = json['retryNotBeforeAt'] as int?;
-    final storedBucket = json['rateLimitBucket'] as String?;
-    final storedObservedAt = json['rateLimitObservedAt'] as int?;
-    final validRateLimitTuple = storedDeadline != null &&
-        storedBucket != null &&
-        storedBucket.isNotEmpty &&
-        storedObservedAt != null;
-    return SyncOperation(
-      id: json['id'] as String,
-      type: SyncOperationType.values.byName(json['type'] as String),
-      table: json['table'] as String,
-      entityId: (json['entityId'] as String?) ?? '',
-      data: Map<String, dynamic>.from(json['data'] as Map),
-      tenantId: json['tenantId'] as String,
-      userId: (json['userId'] as String?) ?? '',
-      conflictStrategy:
-          ConflictStrategy.values.byName(json['conflictStrategy'] as String),
-      retries: (json['retries'] as int?) ?? 0,
-      status:
-          SyncStatus.values.byName((json['status'] as String?) ?? 'pending'),
-      superseded: (json['superseded'] as bool?) ?? false,
-      lastError: json['lastError'] as String?,
-      lastAttemptAt: json['lastAttemptAt'] as int?,
-      // Pre-bucket/pre-anchor builds cannot safely scope or rebase the stored
-      // absolute timestamp. Release it for one server-enforced probe; any
-      // active quota immediately recreates a complete, scoped tuple.
-      retryNotBeforeAt: validRateLimitTuple ? storedDeadline : null,
-      rateLimitBucket: validRateLimitTuple ? storedBucket : null,
-      rateLimitObservedAt: validRateLimitTuple ? storedObservedAt : null,
-      leaseAcquiredAt: json['leaseAcquiredAt'] as int?,
-      timestamp: json['timestamp'] as int?,
-    );
-  }
+  factory SyncOperation.fromJson(Map<String, dynamic> json) =>
+      _decodeSyncOperation(json);
 }

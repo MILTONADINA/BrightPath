@@ -15,13 +15,25 @@ import { logAuditEvent } from '@/lib/audit/auditLogger';
 import { toast } from 'sonner';
 
 type BehaviorIncidentParams = Record<string, string | boolean | undefined>;
-type IncidentStatus = 'pending' | 'investigating' | 'resolved' | 'dismissed';
+type IncidentStatus = _BehaviorTypes.BehaviorIncident['status'];
 type ExamSessionInput = Omit<ExamTypes.ExamSession, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'created_by'>;
 type ClinicVisitParams = Record<string, string | boolean | undefined>;
 
 // ============= BEHAVIOR & HOUSES HOOKS =============
 export const behaviorKeys = { all: ['behavior'] as const, houses: (orgId?: string) => [...behaviorKeys.all, 'houses', orgId] as const, houseLeaderboard: (yearId?: string) => [...behaviorKeys.all, 'leaderboard', yearId] as const, incidents: (params: BehaviorIncidentParams) => [...behaviorKeys.all, 'incidents', params] as const, incidentSummary: (studentId: string) => [...behaviorKeys.all, 'summary', studentId] as const };
-export function useHouses(organizationId?: string) { return useQuery({ queryKey: behaviorKeys.houses(organizationId), queryFn: () => fetchHouses(organizationId) }); }
+export function useHouses(organizationId?: string) {
+  const { profile, isLoading } = useAuth();
+  const resolvedOrganizationId =
+    organizationId ?? profile?.organization_id ?? profile?.school_id;
+  return useQuery({
+    queryKey: behaviorKeys.houses(resolvedOrganizationId),
+    queryFn: () => {
+      if (!resolvedOrganizationId) throw new Error('School context is required');
+      return fetchHouses(resolvedOrganizationId);
+    },
+    enabled: !isLoading,
+  });
+}
 export function useHouseLeaderboard(academicYearId?: string) { return useQuery({ queryKey: behaviorKeys.houseLeaderboard(academicYearId), queryFn: () => getHousePointsLeaderboard(academicYearId) }); }
 export function useBehaviorIncidents(params: BehaviorIncidentParams = {}) { return useQuery({ queryKey: behaviorKeys.incidents(params), queryFn: () => fetchBehaviorIncidents(params) }); }
 export function useStudentBehaviorSummary(studentId: string) { return useQuery({ queryKey: behaviorKeys.incidentSummary(studentId), queryFn: () => getStudentBehaviorSummary(studentId), enabled: !!studentId }); }
@@ -106,8 +118,8 @@ export function useCreateDisciplineAction() {
 }
 
 // ============= EXAM HOOKS =============
-export const examKeys = { all: ['exams'] as const, sessions: (orgId?: string, yearId?: string) => [...examKeys.all, 'sessions', orgId, yearId] as const, session: (id: string) => [...examKeys.all, 'session', id] as const, timetable: (sessionId: string) => [...examKeys.all, 'timetable', sessionId] as const, seating: (entryId: string) => [...examKeys.all, 'seating', entryId] as const, studentSeating: (studentId: string, sessionId: string) => [...examKeys.all, 'student-seating', studentId, sessionId] as const, invigilators: (entryId: string) => [...examKeys.all, 'invigilators', entryId] as const, staffSchedule: (staffId: string, sessionId: string) => [...examKeys.all, 'staff-schedule', staffId, sessionId] as const, stats: (sessionId: string) => [...examKeys.all, 'stats', sessionId] as const };
-export function useExamSessions(organizationId?: string, academicYearId?: string) { return useQuery({ queryKey: examKeys.sessions(organizationId, academicYearId), queryFn: () => fetchExamSessions(organizationId, academicYearId) }); }
+export const examKeys = { all: ['exams'] as const, sessions: (yearId?: string) => [...examKeys.all, 'sessions', yearId] as const, session: (id: string) => [...examKeys.all, 'session', id] as const, timetable: (sessionId: string) => [...examKeys.all, 'timetable', sessionId] as const, seating: (entryId: string) => [...examKeys.all, 'seating', entryId] as const, studentSeating: (studentId: string, sessionId: string) => [...examKeys.all, 'student-seating', studentId, sessionId] as const, invigilators: (entryId: string) => [...examKeys.all, 'invigilators', entryId] as const, staffSchedule: (staffId: string, sessionId: string) => [...examKeys.all, 'staff-schedule', staffId, sessionId] as const, stats: (sessionId: string) => [...examKeys.all, 'stats', sessionId] as const };
+export function useExamSessions(academicYearId?: string) { return useQuery({ queryKey: examKeys.sessions(academicYearId), queryFn: () => fetchExamSessions(academicYearId) }); }
 export function useExamTimetable(examSessionId: string) { return useQuery({ queryKey: examKeys.timetable(examSessionId), queryFn: () => fetchExamTimetable(examSessionId), enabled: !!examSessionId }); }
 export function useExamSeating(examTimetableEntryId: string) { return useQuery({ queryKey: examKeys.seating(examTimetableEntryId), queryFn: () => fetchExamSeating(examTimetableEntryId), enabled: !!examTimetableEntryId }); }
 export function useStudentExamSeating(studentId: string, examSessionId: string) { return useQuery({ queryKey: examKeys.studentSeating(studentId, examSessionId), queryFn: () => getStudentExamSeating(studentId, examSessionId), enabled: !!studentId && !!examSessionId }); }

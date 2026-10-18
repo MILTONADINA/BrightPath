@@ -1,15 +1,28 @@
 // Edge Function: Send SMS
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
+import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
 import { filterOptedOutPhones } from "../_shared/consent-optout.ts";
+import {
+  buildDeliveryReplayIdentity,
+  completeDeliveryReplay,
+  DeliveryIdempotencyError,
+  deliveryReplayResponse,
+  requireDeliveryIdempotencyKey,
+  reserveDeliveryReplay,
+} from "../_shared/delivery-idempotency.ts";
+import {
+  PROVIDER_UNAVAILABLE_STATUS,
+  unconfiguredDelivery,
+} from "../_shared/unconfigured-delivery.ts";
 import {
   callingCodeFor,
   formatPhoneNumber,
 } from "../send-whatsapp/phone-format.ts";
 import { classifyInfobipResult } from "./infobip-result.ts";
+import { smsTrackingWriteConfirmed } from "./tracking-write.ts";
 
 interface SendSMSRequest {
   phone_number: string;
@@ -19,7 +32,9 @@ interface SendSMSRequest {
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -28,30 +43,22 @@ serve(async (req: Request) => {
     // header-presence check let any anon-key holder send billable SMS to any
     // number on any tenant (toll-fraud / SMS-bomb). For user callers the tenant
     // is derived from the authenticated identity — never trusted from the body.
-    const auth = await authorizeSendCaller(req);
+    const auth = await authorizeServiceSendCaller(req);
     if (auth.kind === "error") {
       return new Response(JSON.stringify({ error: auth.error }), {
         status: auth.status,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
-    if (auth.kind === "user" && !checkRateLimit(`sms:${auth.userId}`)) {
-      return new Response(
-        JSON.stringify({ error: "Too many requests. Please try again later." }),
-        {
-          status: 429,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
-    }
-
     const body: SendSMSRequest = await req.json();
     const { phone_number, message } = body;
     // For user callers, bind the log to the caller's OWN tenant (ignore any
     // body-supplied tenant_id — a cross-tenant IDOR). Trusted service callers
     // (cron) may still pass the tenant they are processing on behalf of.
-    const tenant_id =
-      auth.kind === "user" ? auth.tenantId : body.tenant_id;
+    const tenant_id = body.tenant_id;
 
     if (!phone_number || !message) {
       return new Response(
@@ -60,8 +67,11 @@ serve(async (req: Request) => {
         }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -132,28 +142,33 @@ serve(async (req: Request) => {
     }
     const formattedPhone = `+${normalizedPhone}`;
 
-    // Log the SMS attempt
-    const logSms = async (
+    // Confirm the tracking row itself. supabase-js resolves write failures, so
+    // try/catch around a bare insert silently treated `{ error }` as success.
+    const createSmsLog = async (
       status: string,
       provider: string,
-      messageId?: string
-    ) => {
-      if (tenant_id) {
-        try {
-          // The PostgREST builder is a thenable (no `.catch`); await inside a
-          // try/catch so a logging failure never breaks the send response.
-          await supabase.from("sms_logs").insert({
-            tenant_id,
-            phone_number: formattedPhone,
-            message: message.substring(0, 500),
-            status,
-            provider,
-            external_id: messageId,
-          });
-        } catch {
-          // Ignore logging errors
-        }
-      }
+      messageId?: string,
+    ): Promise<string | null> => {
+      const result = await supabase.from("sms_logs").insert({
+        tenant_id,
+        phone_number: formattedPhone,
+        message: message.substring(0, 500),
+        status,
+        provider,
+        external_id: messageId,
+      }).select("id").maybeSingle();
+      return smsTrackingWriteConfirmed(result) ? result.data.id : null;
+    };
+    const updateSmsLog = async (
+      id: string,
+      values: Record<string, unknown>,
+    ): Promise<boolean> => {
+      const result = await supabase.from("sms_logs").update(values)
+        .eq("id", id)
+        .eq("tenant_id", tenant_id)
+        .select("id")
+        .maybeSingle();
+      return smsTrackingWriteConfirmed(result);
     };
 
     // Server-side consent enforcement (2026-07-23): an EXPLICIT opt-out
@@ -161,14 +176,33 @@ serve(async (req: Request) => {
     // regardless of any client-side check. Absence of consent rows allows
     // (legitimate-interest default for school operational messages). Both the
     // raw and formatted phone are checked — profiles.phone format varies.
-    const { blocked } = await filterOptedOutPhones(
+    const consent = await filterOptedOutPhones(
       supabase,
       tenant_id,
       [...new Set([formattedPhone, phone_number])],
       "sms",
+      callingCodeFor(tenant.country_code),
     );
+    if (!consent.ok) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "Unable to verify recipient consent",
+        }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    const { blocked } = consent;
     if (blocked.length > 0) {
-      await logSms("blocked_optout", "consent");
+      if (!await createSmsLog("blocked_optout", "consent")) {
+        throw new Error("Failed to record blocked SMS");
+      }
       return new Response(
         JSON.stringify({
           success: false,
@@ -178,28 +212,87 @@ serve(async (req: Request) => {
         }),
         {
           status: 200,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
-    if (!africasTalkingApiKey && !infobipApiKey) {
-      // Simulation mode
-      const mockId = `sms_sim_${Date.now()}`;
-      await logSms("simulated", "simulation", mockId);
-
-      console.warn("SIMULATED SMS:", { to: formattedPhone, message });
+    const africasTalkingConfigured = !!(
+      africasTalkingApiKey && africasTalkingUsername
+    );
+    const infobipConfigured = !!(infobipApiKey && infobipBaseUrl);
+    if (!africasTalkingConfigured && !infobipConfigured) {
+      if (!await createSmsLog("failed", "unconfigured")) {
+        throw new Error("Failed to record unavailable SMS delivery");
+      }
       return new Response(
-        JSON.stringify({
-          success: true,
-          simulation: true,
-          message_id: mockId,
-          message: "SMS simulated (no API key configured)",
-        }),
+        JSON.stringify(unconfiguredDelivery("SMS")),
         {
-          status: 200,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          status: PROVIDER_UNAVAILABLE_STATUS,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
+    const requestKey = requireDeliveryIdempotencyKey(req);
+    const replayIdentity = await buildDeliveryReplayIdentity({
+      path: "/send-sms",
+      tenantId: tenant_id,
+      requestKey,
+      payload: { to: formattedPhone, message },
+    });
+    const replay = deliveryReplayResponse(
+      await reserveDeliveryReplay(
+        supabase,
+        replayIdentity,
+        "/send-sms",
+        tenant_id,
+      ),
+    );
+    if (replay) {
+      return new Response(JSON.stringify(replay.body), {
+        status: replay.status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+    const completedResponse = async (
+      body: Record<string, unknown>,
+      status = 200,
+    ) => {
+      await completeDeliveryReplay(
+        supabase,
+        replayIdentity,
+        "/send-sms",
+        status,
+        body,
+      );
+      return new Response(JSON.stringify(body), {
+        status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    };
+
+    // Persist recipient/message state BEFORE the irreversible provider effect.
+    // A failed insert leaves the replay key open and prevents the send. If the
+    // post-send update fails, this pending row is the reconciliation record.
+    const provider = africasTalkingConfigured ? "africastalking" : "infobip";
+    const trackingId = await createSmsLog("pending", provider);
+    if (!trackingId) {
+      throw new DeliveryIdempotencyError(
+        "SMS tracking reservation failed",
+        503,
       );
     }
 
@@ -219,31 +312,41 @@ serve(async (req: Request) => {
             to: formattedPhone,
             message,
           }),
-        }
+        },
       );
 
       const data = await response.json();
 
-      if (data.SMSMessageData?.Recipients?.[0]) {
+      if (response.ok && data.SMSMessageData?.Recipients?.[0]) {
         const recipient = data.SMSMessageData.Recipients[0];
-        await logSms(
-          recipient.status === "Success" ? "sent" : "failed",
-          "africastalking",
-          recipient.messageId
-        );
+        const tracked = await updateSmsLog(trackingId, {
+          status: recipient.status === "Success" ? "sent" : "failed",
+          external_id: recipient.messageId,
+        });
+        if (!tracked) {
+          return trackingInDoubtResponse(req);
+        }
 
-        return new Response(
-          JSON.stringify({
+        return await completedResponse(
+          {
             success: recipient.status === "Success",
             message_id: recipient.messageId,
             cost: recipient.cost,
-          }),
-          {
-            status: 200,
-            headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-          }
+          },
         );
       }
+
+      // A 2xx without a recipient result has unknown effect. Leave both the
+      // pending tracking row and replay reservation unresolved so a retry cannot
+      // double-send. A definite HTTP failure can be closed as failed.
+      if (response.ok) return trackingInDoubtResponse(req);
+      if (!await updateSmsLog(trackingId, { status: "failed" })) {
+        return trackingInDoubtResponse(req);
+      }
+      return await completedResponse(
+        { success: false, error: "SMS provider rejected the request" },
+        502,
+      );
     }
 
     // Use Infobip as fallback
@@ -266,29 +369,62 @@ serve(async (req: Request) => {
 
       const data = await response.json();
       const outcome = classifyInfobipResult(response.ok, data);
-      await logSms(outcome.logStatus, "infobip", outcome.messageId);
+      if (response.ok && !outcome.messageId) {
+        return trackingInDoubtResponse(req);
+      }
+      if (
+        !await updateSmsLog(trackingId, {
+          status: outcome.logStatus,
+          external_id: outcome.messageId,
+        })
+      ) {
+        return trackingInDoubtResponse(req);
+      }
 
-      return new Response(
-        JSON.stringify({
+      return await completedResponse(
+        {
           success: outcome.success,
           message_id: outcome.messageId,
-        }),
-        {
-          status: 200,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
     throw new Error("No SMS provider configured");
   } catch (error) {
     console.error("Send SMS error:", error);
+    const status = error instanceof DeliveryIdempotencyError
+      ? error.status
+      : 500;
     return new Response(
-      JSON.stringify({ error: "Failed to send SMS" }),
+      JSON.stringify({
+        error: error instanceof DeliveryIdempotencyError && status === 400
+          ? error.message
+          : "Failed to send SMS",
+      }),
       {
-        status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });
+
+function trackingInDoubtResponse(req: Request): Response {
+  return new Response(
+    JSON.stringify({
+      success: false,
+      in_doubt: true,
+      error: "SMS delivery requires reconciliation",
+    }),
+    {
+      status: 503,
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/json",
+      },
+    },
+  );
+}

@@ -1,6 +1,8 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
 
 /**
  * Invoice states a cancel/void may legitimately move FROM. A terminal state
@@ -25,11 +27,18 @@ export const CANCELLABLE_INVOICE_STATUSES = [
  *   - row exists but is paid/terminal         → 409 Conflict
  */
 export async function applyInvoiceCancel(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   tenantId: string,
   invoiceId: string,
   data: Prisma.invoicesUpdateManyMutationInput,
+  actorScope?: ActorOrganizationScope,
 ): Promise<void> {
+  await lockAndAssertInvoiceRelations(prisma, {
+    tenantId,
+    invoiceId,
+    context: 'Invoice cancellation',
+    actorScope,
+  });
   const { count } = await prisma.invoices.updateMany({
     where: {
       id: invoiceId,
@@ -37,16 +46,26 @@ export async function applyInvoiceCancel(
       deleted_at: null,
       amount_paid: 0,
       status: { in: [...CANCELLABLE_INVOICE_STATUSES] },
+      // A linked active plan and its invoice are one lifecycle. Cancelling the
+      // obligation while installments remain collectible strands the plan and
+      // lets later settlements write money against a terminal document.
+      paymentPlans: { none: { status: 'active', deleted_at: null } },
+      ...invoiceOrganizationWhere(actorScope, tenantId),
     },
     data,
   });
   if (count > 0) return;
   const exists = await prisma.invoices.findFirst({
-    where: { id: invoiceId, tenant_id: tenantId, deleted_at: null },
+    where: {
+      id: invoiceId,
+      tenant_id: tenantId,
+      deleted_at: null,
+      ...invoiceOrganizationWhere(actorScope, tenantId),
+    },
     select: { id: true },
   });
   if (!exists) throw new NotFoundException('Invoice not found');
   throw new ConflictException(
-    'Invoice has recorded payments or is not cancellable',
+    'Invoice has recorded payments, an active payment plan, or is not cancellable',
   );
 }

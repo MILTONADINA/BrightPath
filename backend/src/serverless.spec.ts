@@ -94,6 +94,12 @@ describe('serverless handler — CORS', () => {
     expect(res.headers['Access-Control-Allow-Headers']).toContain(
       'Authorization',
     );
+    expect(res.headers['Access-Control-Allow-Headers']).toContain(
+      'X-Request-Id',
+    );
+    expect(res.headers['Access-Control-Allow-Headers']).toContain(
+      'Idempotency-Key',
+    );
     expect(res.headers['Access-Control-Max-Age']).toBe('86400');
     expect(res.statusCode).toBe(204);
     expect(res.end).toHaveBeenCalled();

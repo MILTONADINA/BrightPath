@@ -117,7 +117,7 @@ describe('Timetable API Service', () => {
     it('calls GET /timetables/entries with no filters', async () => {
       mockGet.mockResolvedValueOnce({ data: [] });
       const result = await fetchTimetableEntries();
-      expect(mockGet).toHaveBeenCalledWith('/timetables/entries', { params: {} });
+      expect(mockGet).toHaveBeenCalledWith('/timetables/entries', { params: { limit: 100 } });
       expect(result).toEqual([]);
     });
 
@@ -126,7 +126,7 @@ describe('Timetable API Service', () => {
       await fetchTimetableEntries({ classId: 'c1', teacherId: 't1' });
       // Source maps classId -> classSectionId to match backend DTO whitelist.
       expect(mockGet).toHaveBeenCalledWith('/timetables/entries', {
-        params: { classSectionId: 'c1', teacherId: 't1' },
+        params: { classSectionId: 'c1', teacherId: 't1', limit: 100 },
       });
     });
 
@@ -134,7 +134,7 @@ describe('Timetable API Service', () => {
       mockGet.mockResolvedValueOnce({ data: [] });
       await fetchTimetableEntries({ dayOfWeek: 1 });
       expect(mockGet).toHaveBeenCalledWith('/timetables/entries', {
-        params: { dayOfWeek: 'monday' },
+        params: { dayOfWeek: 'monday', limit: 100 },
       });
     });
 
@@ -142,7 +142,7 @@ describe('Timetable API Service', () => {
       mockGet.mockResolvedValueOnce({ data: [] });
       await fetchTimetableEntries({ dayOfWeek: 'tuesday' });
       expect(mockGet).toHaveBeenCalledWith('/timetables/entries', {
-        params: { dayOfWeek: 'tuesday' },
+        params: { dayOfWeek: 'tuesday', limit: 100 },
       });
     });
   });
@@ -279,9 +279,17 @@ describe('Timetable API Service', () => {
 
   describe('fetchAvailableSubjects', () => {
     it('calls GET /academic/subjects', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 's1', name: 'Math' }] });
+      mockGet.mockResolvedValueOnce({
+        data: {
+          data: [{ id: 's1', name: 'Math' }],
+          meta: { total: 1, page: 1, limit: 100, hasMore: false },
+          categoryCounts: [],
+        },
+      });
       const result = await fetchAvailableSubjects('t1');
-      expect(mockGet).toHaveBeenCalledWith('/academic/subjects');
+      expect(mockGet).toHaveBeenCalledWith('/academic/subjects', {
+        params: { page: 1, limit: 100 },
+      });
       expect(result).toEqual([{ id: 's1', name: 'Math' }]);
     });
   });

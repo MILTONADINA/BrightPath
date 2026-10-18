@@ -8,11 +8,10 @@
 // gets one reminder, not one per edit.
 
 import { readFileSync, statSync, existsSync, writeFileSync } from 'node:fs';
-import { resolve, relative, sep, posix } from 'node:path';
+import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { checkoutPath } from './checkout-path.mjs';
 
-const cwd = process.cwd();
-const toPosix = (p) => p.split(sep).join(posix.sep);
 const COOLDOWN_MS = 30 * 60 * 1000;
 const stamp = resolve(tmpdir(), 'brightpath-openapi-staleness-stamp');
 
@@ -25,12 +24,14 @@ function main() {
   }
   const file = input?.tool_input?.file_path;
   if (!file) return;
-  const rel = toPosix(relative(cwd, resolve(file)));
+  const checkout = checkoutPath(file);
+  if (!checkout) return;
+  const rel = checkout.relative;
   if (!rel.startsWith('backend/src/')) return;
   if (!/\.(controller|dto)\.ts$/.test(rel)) return;
   if (/\.(spec|test)\.ts$/.test(rel)) return;
 
-  const spec = resolve(cwd, 'backend/openapi.json');
+  const spec = resolve(checkout.repoRoot, 'backend/openapi.json');
   if (!existsSync(spec)) return;
   let fileM, specM;
   try {

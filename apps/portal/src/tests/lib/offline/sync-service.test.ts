@@ -12,10 +12,10 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 // Mock supabase auth
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
-      getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
+      getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null }),
     },
   },
 }));
@@ -64,6 +64,9 @@ vi.mock('@/lib/offline/indexedDB', () => ({
   },
 }));
 
+import { supabase } from '@/lib/auth/supabase-client';
+import { prodConsole } from '@/lib/production-logger';
+
 describe('DataSyncService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -84,6 +87,9 @@ describe('DataSyncService', () => {
     mockAddSyncQueue.mockResolvedValue(undefined);
     mockPutSyncQueue.mockResolvedValue(undefined);
     mockDeleteSyncQueue.mockResolvedValue(undefined);
+    vi.mocked(supabase.auth.getUser).mockResolvedValue({
+      data: { user: { id: 'user-1' } }, error: null,
+    } as never);
   });
 
   afterEach(() => {
@@ -139,6 +145,29 @@ describe('DataSyncService', () => {
 
       expect(mockGet).not.toHaveBeenCalledWith('/offline/preload');
 
+      svc.stop();
+    });
+
+    it('logs and retries when getUser resolves a transient auth error', async () => {
+      const authError = new Error('auth unavailable');
+      vi.mocked(supabase.auth.getUser).mockResolvedValueOnce({
+        data: { user: null }, error: authError,
+      } as never);
+      mockGet.mockResolvedValueOnce({ data: { students: [], attendance: [], messages: [] } });
+      const { DataSyncService } = await import('@/lib/offline/sync-service');
+      const svc = new DataSyncService();
+
+      await svc.initialize();
+
+      expect(mockGet).not.toHaveBeenCalledWith('/offline/preload');
+      expect(prodConsole.error).toHaveBeenCalledWith(
+        'Error preloading offline data:',
+        authError,
+      );
+
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      expect(mockGet).toHaveBeenCalledWith('/offline/preload');
       svc.stop();
     });
   });

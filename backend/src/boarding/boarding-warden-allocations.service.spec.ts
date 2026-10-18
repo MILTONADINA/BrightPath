@@ -52,8 +52,8 @@ describe('BoardingWardenAllocationsService (R85-xx)', () => {
 
   it('create tenant-guards the student then the house then inserts a pending row', async () => {
     queryRaw
-      .mockResolvedValueOnce([{ id: 'stu-1' }]) // student guard
-      .mockResolvedValueOnce([{ id: 'bh1' }]) // house guard
+      .mockResolvedValueOnce([{ id: 'stu-1', organization_id: 'org-1' }]) // student guard
+      .mockResolvedValueOnce([{ id: 'bh1', organization_id: 'org-1' }]) // house guard
       .mockResolvedValueOnce([{ id: 'stu-1' }]) // tx live-student row lock
       .mockResolvedValueOnce([{ id: 'ay-1' }]) // tx current-year row lock
       .mockResolvedValueOnce([{ id: 'al1', status: 'pending' }]); // insert
@@ -236,7 +236,7 @@ describe('BoardingWardenAllocationsService (R85-xx)', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
     // The INSERT carries the year-scoped dedup guard so a second active/pending
     // allocation for the same student+year cannot be created.
-    expect(callSql(4)).toContain('WHERE NOT EXISTS');
+    expect(callSql(4)).toContain('AND NOT EXISTS');
     expect(callSql(4)).toContain('academic_year_id =');
   });
 
@@ -247,6 +247,7 @@ describe('BoardingWardenAllocationsService (R85-xx)', () => {
           boarding_house_id: 'bh1',
           academic_year_id: 'ay-1',
           student_id: 'stu-1',
+          organization_id: 'org-1',
         },
       ])
       .mockResolvedValueOnce([{ id: 'stu-1' }])
@@ -282,7 +283,7 @@ describe('BoardingWardenAllocationsService (R85-xx)', () => {
     // last-slot approvals cannot both count the old occupancy and become active.
     expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
     expect(executeRaw.mock.calls[0][0].values).toContain(
-      'boarding-house-capacity:tenant-4:bh1:ay-1',
+      'boarding-house-capacity:tenant-4:org-1:bh1:ay-1',
     );
     expect(result).toEqual({ id: 'al1', status: 'active' });
   });

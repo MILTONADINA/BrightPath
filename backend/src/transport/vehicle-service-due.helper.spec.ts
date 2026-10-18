@@ -80,14 +80,27 @@ describe('vehicle-service-due helper', () => {
 
   describe('buildVehicleWhere', () => {
     it('always scopes to the tenant (Prisma is service_role and bypasses RLS)', () => {
-      expect(buildVehicleWhere('tenant-1', cutoff)).toEqual({
+      expect(buildVehicleWhere('tenant-1', {}, cutoff)).toEqual({
         tenant_id: 'tenant-1',
+      });
+    });
+
+    it('preserves the resolved school predicate on every vehicle filter', () => {
+      expect(
+        buildVehicleWhere(
+          'tenant-1',
+          { organization_id: { in: ['org-a'] } },
+          cutoff,
+        ),
+      ).toEqual({
+        tenant_id: 'tenant-1',
+        organization_id: { in: ['org-a'] },
       });
     });
 
     it('filters on the tenant-local day for serviceDue, excluding NULL due dates', () => {
       expect(
-        buildVehicleWhere('tenant-1', cutoff, { serviceDue: true }),
+        buildVehicleWhere('tenant-1', {}, cutoff, { serviceDue: true }),
       ).toEqual({
         tenant_id: 'tenant-1',
         next_service_due: { not: null, lte: cutoff },
@@ -96,12 +109,12 @@ describe('vehicle-service-due helper', () => {
 
     it('leaves the due date unconstrained when serviceDue is false/absent', () => {
       expect(
-        buildVehicleWhere('tenant-1', cutoff, { serviceDue: false }),
+        buildVehicleWhere('tenant-1', {}, cutoff, { serviceDue: false }),
       ).toEqual({ tenant_id: 'tenant-1' });
     });
 
     it('keeps status and search filters, and never drops tenant_id', () => {
-      const where = buildVehicleWhere('tenant-1', cutoff, {
+      const where = buildVehicleWhere('tenant-1', {}, cutoff, {
         status: 'active',
         search: 'Toyota',
         serviceDue: true,

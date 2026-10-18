@@ -611,6 +611,36 @@ describe('EnrollmentsService', () => {
       );
     });
 
+    it('stores an offset withdrawal input under the tenant calendar day', async () => {
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce({
+          id: 'enroll-1',
+          tenant_id: 'tenant-1',
+          status: 'enrolled',
+        })
+        .mockResolvedValueOnce({ id: 'enroll-1', status: 'withdrawn' });
+      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await service.update('tenant-1', 'enroll-1', {
+        status: 'withdrawn',
+        withdrawal_date: '2026-02-03T00:00:00+03:00',
+      });
+
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            transfer_details: expect.objectContaining({
+              withdrawn_at: '2026-02-03T00:00:00.000Z',
+            }),
+          }),
+        }),
+      );
+    });
+
     it('stamps completion_date when generic PATCH completes an enrollment', async () => {
       mockPrismaService.student_enrollments.findFirst
         .mockResolvedValueOnce({
@@ -2320,7 +2350,14 @@ describe('EnrollmentsService', () => {
     it('R70-01: returns the existing active enrolment idempotently (no duplicate create)', async () => {
       // A retry / double-click / offline replay must NOT insert a second active
       // row — the @@unique never fires with NULL term_id.
-      const existing = { id: 'existing-enrol', status: 'enrolled' };
+      // Same-section retry: the fixture must carry the section it stands for,
+      // because the create guard is keyed on (student_id, academic_year_id)
+      // and only returns idempotently when the live row IS this section.
+      const existing = {
+        id: 'existing-enrol',
+        status: 'enrolled',
+        class_section_id: 'class-1',
+      };
       mockPrismaService.student_enrollments.findFirst.mockResolvedValue(
         existing,
       );

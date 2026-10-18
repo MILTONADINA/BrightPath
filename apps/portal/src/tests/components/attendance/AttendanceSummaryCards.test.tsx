@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -31,13 +31,43 @@ vi.mock('@/components/ui/skeleton', () => ({
 import { AttendanceSummaryCards } from '@/components/attendance/AttendanceSummaryCards';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+const wrap = (ui: React.ReactElement, client: QueryClient = qc) => render(
+  <QueryClientProvider client={client}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
 describe('AttendanceSummaryCards', () => {
   it('renders AttendanceSummaryCards without crashing', () => {
     const { container } = wrap(<AttendanceSummaryCards />);
     expect(container).toBeTruthy();
+  });
+
+  it('reports the weekly summary as unavailable instead of a measured 0% week', async () => {
+    const { fetchAttendanceWeeklySummary } = await import('@/lib/api/attendance');
+    vi.mocked(fetchAttendanceWeeklySummary).mockRejectedValueOnce(
+      new Error('weekly summary unavailable'),
+    );
+
+    wrap(<AttendanceSummaryCards />, new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+
+    await waitFor(() => expect(screen.getAllByText('Unavailable').length).toBe(4));
+    expect(screen.getAllByText('Unable to load').length).toBe(4);
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+    expect(screen.queryByText('This week')).not.toBeInTheDocument();
+  });
+
+  it('renders measured values when the weekly summary read succeeds', async () => {
+    const { fetchAttendanceWeeklySummary } = await import('@/lib/api/attendance');
+    vi.mocked(fetchAttendanceWeeklySummary).mockResolvedValueOnce({
+      attendanceRate: 94,
+      totalPresent: 470,
+      totalAbsent: 30,
+      totalLate: 12,
+    } as never);
+
+    wrap(<AttendanceSummaryCards />, new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+
+    expect(await screen.findByText('94%')).toBeInTheDocument();
+    expect(screen.getByText('470')).toBeInTheDocument();
+    expect(screen.queryByText('Unable to load')).not.toBeInTheDocument();
   });
 });

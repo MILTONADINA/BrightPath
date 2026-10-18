@@ -1,17 +1,12 @@
-/**
- * Offline sync - pure helper functions (no React hooks).
- * These are extracted from useOfflineSync to keep the hook file ≤300 lines.
- */
-
-import * as offlineApi from "@/lib/api/offline";
-import { offlineQueue, type QueuedOperation } from "@/lib/offline/offlineQueue";
-import { SYNC_LEASE_TIMEOUT_MS } from "./tenantSyncLock";
+import * as offlineApi from '@/lib/api/offline';
+import { offlineQueue, type QueuedOperation } from '@/lib/offline/offlineQueue';
+import { SYNC_LEASE_TIMEOUT_MS } from './tenantSyncLock';
 
 export {
   createTenantSyncLockRunner,
   runWithTenantSyncLock,
   SYNC_LEASE_TIMEOUT_MS,
-} from "./tenantSyncLock";
+} from './tenantSyncLock';
 
 export interface SyncOperationResult {
   processed: string[];
@@ -20,74 +15,95 @@ export interface SyncOperationResult {
   conflictDialog: { operation: QueuedOperation; serverData: unknown } | null;
 }
 
-/**
- * Reclaim legacy `syncing` rows with no lease and expired leases. A fresh
- * lease may belong to another tab, so it must remain untouched.
- */
+export async function loadVisibleQueuedOperations(tenantId?: string) {
+  const operations = await offlineQueue.getAllOperations(tenantId);
+  const conflicted = operations.find(
+    (operation) =>
+      operation.status === 'conflicted' &&
+      operation.serverVersion !== undefined,
+  );
+  return {
+    operations,
+    restoredConflict: conflicted
+      ? { operation: conflicted, serverData: conflicted.serverVersion }
+      : null,
+  };
+}
+
 export async function recoverInterruptedOperations(
   tenantId: string,
-  now = Date.now()
+  now = Date.now(),
 ): Promise<number> {
-  const interrupted = await offlineQueue.getOperationsByStatus("syncing", tenantId);
+  const interrupted = await offlineQueue.getOperationsByStatus(
+    'syncing',
+    tenantId,
+  );
   const staleBefore = now - SYNC_LEASE_TIMEOUT_MS;
   const stale = interrupted.filter(
     (operation) =>
       operation.syncStartedAt === undefined ||
-      operation.syncStartedAt <= staleBefore
+      operation.syncStartedAt <= staleBefore,
   );
   await Promise.all(
     stale.map((operation) =>
-      offlineQueue.updateOperationStatus(operation.id, "pending")
-    )
+      offlineQueue.updateOperationStatus(operation.id, 'pending'),
+    ),
   );
   return stale.length;
 }
 
-/**
- * Merge a server record with a queued client change, letting the client's
- * fields win for the keys it actually carries while preserving every other
- * server-side field. Non-object payloads fall back to the client value.
- */
-function mergeServerThenClient(serverData: unknown, clientData: unknown): unknown {
+function mergeServerThenClient(
+  serverData: unknown,
+  clientData: unknown,
+): unknown {
   const isObject = (v: unknown): v is Record<string, unknown> =>
-    typeof v === "object" && v !== null && !Array.isArray(v);
+    typeof v === 'object' && v !== null && !Array.isArray(v);
   if (!isObject(serverData) || !isObject(clientData)) {
     return clientData;
   }
   return { ...serverData, ...clientData };
 }
 
-/**
- * Detect whether the server copy of a record conflicts with a queued op.
- *
- * For update/delete: a conflict exists when the server record was modified
- * after the operation was queued (someone else changed it first).
- * For create: a conflict exists when a record with the same id already
- * exists server-side (a duplicate create that must be reconciled, not
- * blindly re-inserted).
- */
+function syncConflictSnapshot(error: unknown): unknown | undefined {
+  if (typeof error !== 'object' || error === null) return undefined;
+  const response = (
+    error as {
+      response?: { status?: number; data?: unknown };
+    }
+  ).response;
+  if (response?.status !== 409) return undefined;
+  const body = response.data;
+  if (typeof body !== 'object' || body === null) return undefined;
+  const envelopeError = (body as { error?: unknown }).error;
+  const details =
+    typeof envelopeError === 'object' && envelopeError !== null
+      ? (envelopeError as { details?: unknown }).details
+      : (body as { details?: unknown }).details;
+  if (typeof details !== 'object' || details === null) return undefined;
+  return (details as { server_record?: unknown }).server_record ?? details;
+}
+
 async function detectConflict(
-  operation: QueuedOperation
+  operation: QueuedOperation,
 ): Promise<{ conflict: boolean; serverData: unknown }> {
   const recordId = (operation.data as { id?: string })?.id;
   if (!recordId) return { conflict: false, serverData: null };
 
-  let currentData: Record<string, unknown> | null = null;
-  try {
-    currentData = await offlineApi.fetchRecordById(operation.table, recordId);
-  } catch {
-    // Record not found / fetch failed — treat as no conflict, continue.
-    return { conflict: false, serverData: null };
-  }
+  const currentData = await offlineApi.fetchRecordById(
+    operation.table,
+    recordId,
+  );
   if (!currentData) return { conflict: false, serverData: null };
 
-  if (operation.type === "create") {
+  if (operation.type === 'create') {
     // The record already exists on the server: this is a duplicate create.
     return { conflict: true, serverData: currentData };
   }
 
   if (operation.timestamp) {
-    const currentUpdated = new Date((currentData.updated_at as string) || 0).getTime();
+    const currentUpdated = new Date(
+      (currentData.updated_at as string) || 0,
+    ).getTime();
     if (currentUpdated > operation.timestamp) {
       return { conflict: true, serverData: currentData };
     }
@@ -101,9 +117,11 @@ async function detectConflict(
  */
 export async function processSingleOperation(
   operation: QueuedOperation,
-  setConflictDialog: (v: { operation: QueuedOperation; serverData: unknown } | null) => void
-): Promise<"processed" | "conflicted" | "failed"> {
-  await offlineQueue.updateOperationStatus(operation.id, "syncing");
+  setConflictDialog: (
+    v: { operation: QueuedOperation; serverData: unknown } | null,
+  ) => void,
+): Promise<'processed' | 'conflicted' | 'failed'> {
+  await offlineQueue.updateOperationStatus(operation.id, 'syncing');
 
   const { conflict, serverData } = await detectConflict(operation);
 
@@ -113,56 +131,86 @@ export async function processSingleOperation(
 
   let dataToSync = operation.data;
   if (conflict && serverData) {
+    if (operation.conflictResolution === 'server-wins') {
+      await offlineQueue.removeOperation(operation.id);
+      return 'processed';
+    }
     try {
-      if (operation.conflictResolution === "manual") {
-        await offlineQueue.updateOperationStatus(operation.id, "conflicted", undefined, serverData);
+      if (operation.conflictResolution === 'manual') {
+        await offlineQueue.updateOperationStatus(
+          operation.id,
+          'conflicted',
+          undefined,
+          serverData,
+        );
         setConflictDialog({ operation, serverData });
-        return "conflicted";
+        return 'conflicted';
       }
       dataToSync = await resolveConflict(operation, serverData);
     } catch (conflictError) {
-      if (conflictError instanceof Error && conflictError.message.includes("manual")) {
+      if (
+        conflictError instanceof Error &&
+        conflictError.message.includes('manual')
+      ) {
         setConflictDialog({ operation, serverData });
-        return "conflicted";
+        return 'conflicted';
       }
       throw conflictError;
     }
 
-    if (operation.type === "create") {
+    if (operation.type === 'create') {
       // Server already has this record; downgrade to an update so the
       // resolved data reconciles the duplicate rather than re-inserting.
-      effectiveType = "update";
+      effectiveType = 'update';
     }
   }
 
-  if (effectiveType === "create") {
-    await offlineApi.insertRecord(operation.table, dataToSync as Record<string, unknown>);
-  } else if (effectiveType === "update") {
-    const { id, ...updateData } = dataToSync as { id: string };
-    await offlineApi.updateRecord(operation.table, id, updateData);
-  } else if (effectiveType === "delete") {
-    const { id } = dataToSync as { id: string };
-    await offlineApi.deleteRecord(operation.table, id);
+  try {
+    if (effectiveType === 'create') {
+      await offlineApi.insertRecord(
+        operation.table,
+        dataToSync as Record<string, unknown>,
+      );
+    } else if (effectiveType === 'update') {
+      const { id, ...updateData } = dataToSync as { id: string };
+      await offlineApi.updateRecord(operation.table, id, updateData);
+    } else if (effectiveType === 'delete') {
+      const { id } = dataToSync as { id: string };
+      await offlineApi.deleteRecord(operation.table, id);
+    }
+  } catch (error) {
+    const serverSnapshot = syncConflictSnapshot(error);
+    if (serverSnapshot !== undefined) {
+      await offlineQueue.updateOperationStatus(
+        operation.id,
+        'conflicted',
+        undefined,
+        serverSnapshot,
+      );
+      setConflictDialog({ operation, serverData: serverSnapshot });
+      return 'conflicted';
+    }
+    throw error;
   }
 
   await offlineQueue.removeOperation(operation.id);
-  return "processed";
+  return 'processed';
 }
 
 export async function resolveConflict(
   operation: QueuedOperation,
-  serverData: unknown
+  serverData: unknown,
 ): Promise<unknown> {
-  const strategy = operation.conflictResolution || "last-write-wins";
+  const strategy = operation.conflictResolution || 'last-write-wins';
 
   switch (strategy) {
-    case "server-wins":
+    case 'server-wins':
       return serverData;
 
-    case "client-wins":
+    case 'client-wins':
       return operation.data;
 
-    case "last-write-wins": {
+    case 'last-write-wins': {
       const serverUpdated = (serverData as { updated_at?: string })?.updated_at
         ? new Date((serverData as { updated_at: string }).updated_at).getTime()
         : 0;
@@ -177,9 +225,14 @@ export async function resolveConflict(
       return mergeServerThenClient(serverData, operation.data);
     }
 
-    case "manual":
-      await offlineQueue.updateOperationStatus(operation.id, "conflicted", undefined, serverData);
-      throw new Error("Conflict requires manual resolution");
+    case 'manual':
+      await offlineQueue.updateOperationStatus(
+        operation.id,
+        'conflicted',
+        undefined,
+        serverData,
+      );
+      throw new Error('Conflict requires manual resolution');
 
     default:
       return operation.data;
@@ -193,23 +246,44 @@ export async function resolveConflict(
 export async function applyConflictChoice(
   operation: QueuedOperation,
   serverData: unknown,
-  choice: "client" | "server" | "merge"
+  choice: 'client' | 'server' | 'merge',
 ): Promise<unknown> {
   let resolvedData: unknown;
   switch (choice) {
-    case "client":
+    case 'client':
       resolvedData = operation.data;
       // Strategy belongs in the 5th positional arg (conflictResolution);
       // passing it as `error` would never apply the chosen strategy.
-      await offlineQueue.updateOperationStatus(operation.id, "pending", undefined, undefined, "client-wins");
+      await offlineQueue.updateOperationStatus(
+        operation.id,
+        'pending',
+        undefined,
+        undefined,
+        'client-wins',
+      );
       break;
-    case "server":
+    case 'server':
       resolvedData = serverData;
-      await offlineQueue.updateOperationStatus(operation.id, "pending", undefined, undefined, "server-wins");
+      await offlineQueue.updateOperationStatus(
+        operation.id,
+        'pending',
+        undefined,
+        undefined,
+        'server-wins',
+      );
       break;
-    case "merge":
-      resolvedData = { ...(serverData as Record<string, unknown>), ...(operation.data as Record<string, unknown>) };
-      await offlineQueue.updateOperationStatus(operation.id, "pending", undefined, undefined, "last-write-wins");
+    case 'merge':
+      resolvedData = {
+        ...(serverData as Record<string, unknown>),
+        ...(operation.data as Record<string, unknown>),
+      };
+      await offlineQueue.updateOperationStatus(
+        operation.id,
+        'pending',
+        undefined,
+        undefined,
+        'last-write-wins',
+      );
       break;
   }
   await offlineQueue.updateOperation(operation.id, { data: resolvedData });

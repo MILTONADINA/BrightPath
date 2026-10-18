@@ -4,6 +4,8 @@
  */
 
 import { useState } from "react";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { isOverdue, tenantToday } from "./overdue";
 import { ErrorState } from "@/components/shared/ErrorState";
 import HistoryIcon from "@mui/icons-material/History";
 import BookIcon from "@mui/icons-material/Book";
@@ -34,14 +36,16 @@ const fmt = (v?: string | null): string => {
 
 // Map the real GET /library/borrowings row (borrowed_date/due_date/returned_date
 // + library_books relation, no borrower/name include) to the render shape.
-const toRecord = (b: LibraryBorrowing): BorrowRecord => {
+const toRecord = (today: string) => (b: LibraryBorrowing): BorrowRecord => {
   // Derive status purely from the dates: the backend never maintains
   // library_borrowings.status after the DB-default 'borrowed' (borrowBook omits
   // it, returnBook only sets returned_date), so trusting that column would make
   // Returned/Overdue always 0. Mirrors LibraryDashboard/OverdueBooks derivation.
   const derived = b.returned_date
     ? "returned"
-    : (b.due_date && new Date(b.due_date) < new Date() ? "overdue" : "borrowed");
+    // Calendar-day comparison in the TENANT's zone: `new Date(due) < new Date()`
+    // marked a loan due today as overdue from 00:00 UTC onwards.
+    : (isOverdue(b, today) ? "overdue" : "borrowed");
   return {
     id: b.id,
     book_title: b.library_books?.title ?? "-",
@@ -55,6 +59,9 @@ const toRecord = (b: LibraryBorrowing): BorrowRecord => {
 };
 
 export default function BorrowingHistory() {
+  // The tenant's own zone decides which calendar day "today" is; a UTC
+  // comparison marked a loan due today as overdue from 03:00 local in Nairobi.
+  const { locale } = useTenantConfig();
   const [borrowerType, setBorrowerType] = useState<"student" | "staff" | undefined>();
   const [borrowerId, setBorrowerId] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | undefined>();
@@ -80,7 +87,7 @@ export default function BorrowingHistory() {
       />
     );
   }
-  const typedHistory = ((history || []) as unknown as LibraryBorrowing[]).map(toRecord);
+  const typedHistory = ((history || []) as unknown as LibraryBorrowing[]).map(toRecord(tenantToday(locale?.timezone)));
   const borrowed = typedHistory.filter(h => h.status === "borrowed");
   const returned = typedHistory.filter(h => h.status === "returned");
   const overdue = typedHistory.filter(h => h.status === "overdue");

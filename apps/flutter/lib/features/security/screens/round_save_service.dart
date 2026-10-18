@@ -1,5 +1,4 @@
-import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -7,9 +6,15 @@ import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
-import '../../../core/offline/sync_payloads_field_ops.dart';
+import '../../../core/offline/sync_owner_capture.dart';
 import '../../../core/offline/sync_queue.dart';
-import '../../../core/offline/sync_retry_policy.dart';
+import '../../../core/offline/sync_replay_scope.dart';
+import '../../../core/offline/sync_service.dart' show syncQueueProvider;
+import '../../../core/validation/sync_text_constraints.dart';
+import 'round_offline_enqueue.dart';
+import 'security_outbox_failure.dart';
+
+export 'round_save_feedback.dart' show showRoundSaveSnackBar;
 
 /// Result of a patrol-round save operation.
 class RoundSaveResult {
@@ -35,6 +40,7 @@ typedef TenantIdProvider = String? Function();
 
 /// Enqueues a single sync operation for later replay.
 typedef EnqueueSync = Future<void> Function(SyncOperation operation);
+typedef CompleteSync = Future<void> Function(String operationId);
 
 /// Handles saving a patrol round to the API or the offline sync queue.
 ///
@@ -49,6 +55,9 @@ class RoundSaveService {
   final IsOnline _isOnline;
   final EnqueueSync _enqueueSync;
   final TenantIdProvider _tenantIdProvider;
+  final UserIdProvider _userIdProvider;
+  final CompleteSync _completeSync;
+  final CompleteSync _commitSync;
 
   /// Default constructor wires the service from a [WidgetRef]. Production call
   /// sites use this; tests use [RoundSaveService.withDeps].
@@ -56,7 +65,10 @@ class RoundSaveService {
       : _apiPost = _apiPostFromRef(ref),
         _isOnline = (() => ref.read(isOnlineProvider)),
         _enqueueSync = ref.read(enqueueSyncProvider),
-        _tenantIdProvider = (() => ref.read(authProvider).tenantId);
+        _tenantIdProvider = (() => ref.read(authProvider).tenantId),
+        _userIdProvider = (() => ref.read(authProvider).user?.id),
+        _completeSync = ((id) => ref.read(syncQueueProvider).markCompleted(id)),
+        _commitSync = ((id) => ref.read(syncQueueProvider).markCommitted(id));
 
   /// Test-only constructor with explicit dependencies.
   @visibleForTesting
@@ -65,10 +77,16 @@ class RoundSaveService {
     required IsOnline isOnline,
     required EnqueueSync enqueueSync,
     required TenantIdProvider tenantIdProvider,
+    UserIdProvider? userIdProvider,
+    CompleteSync? completeSync,
+    CompleteSync? commitSync,
   })  : _apiPost = apiPost,
         _isOnline = isOnline,
         _enqueueSync = enqueueSync,
-        _tenantIdProvider = tenantIdProvider;
+        _tenantIdProvider = tenantIdProvider,
+        _userIdProvider = userIdProvider ?? (() => null),
+        _completeSync = completeSync ?? ((_) async {}),
+        _commitSync = commitSync ?? completeSync ?? ((_) async {});
 
   static ApiPost _apiPostFromRef(WidgetRef ref) {
     final api = ref.read(apiClientProvider);
@@ -88,37 +106,64 @@ class RoundSaveService {
     required String checkpoint,
     String? status,
     String? notes,
+    DateTime Function() now = DateTime.now,
   }) async {
+    final normalizedCheckpoint = checkpoint.trim();
+    final checkpointError = validateBoundedSyncText(
+      normalizedCheckpoint,
+      maxLength: 255,
+      requiredMessage: 'Checkpoint is required',
+    );
+    if (checkpointError != null) {
+      return RoundSaveResult(success: false, errorMessage: checkpointError);
+    }
     final roundId = _uuid.v4();
+    final occurredAt = now();
     final body = <String, dynamic>{
       'id': roundId,
-      'checkpoint': checkpoint,
+      'checkpoint': normalizedCheckpoint,
       if (status != null) 'status': status,
       if (notes != null && notes.isNotEmpty) 'notes': notes,
     };
 
-    // Re-queues the SAME roundId offline so a committed-but-lost write dedupes.
-    Future<RoundSaveResult> queueOffline(Object? cause) async {
-      try {
-        await _queueOffline(
-          roundId: roundId,
-          checkpoint: checkpoint,
-          status: status,
-          notes: notes,
-        );
-        return const RoundSaveResult(success: true, savedOffline: true);
-      } catch (qe) {
-        // Queue-full StateError carries the actionable guidance — surface it.
-        return RoundSaveResult(
-          success: false,
-          errorMessage: qe is StateError ? qe.message : (cause ?? qe).toString(),
-        );
-      }
+    // Captured BEFORE the network attempt — the offline fallback below runs
+    // after that await, by which point a shared device may have changed hands.
+    final owner = captureSyncOwner(_tenantIdProvider, _userIdProvider);
+    if (owner == null) {
+      return const RoundSaveResult(
+        success: false,
+        errorMessage: syncOwnerUnavailableMessage,
+      );
     }
 
-    if (!_isOnline()) return queueOffline(null);
+    final operation = buildRoundOfflineOperation(
+      owner: owner,
+      occurredAt: occurredAt,
+      roundId: roundId,
+      checkpoint: normalizedCheckpoint,
+      status: status,
+      notes: notes,
+    );
     try {
-      await _apiPost('/security-ops/rounds', body);
+      // The outbox is the commit point. It exists before the first network side
+      // effect, so process death cannot erase an apparent patrol save.
+      await _enqueueSync(operation);
+    } catch (error) {
+      return RoundSaveResult(
+        success: false,
+        errorMessage: error is StateError ? error.message : error.toString(),
+      );
+    }
+
+    if (!_isOnline()) {
+      return const RoundSaveResult(success: true, savedOffline: true);
+    }
+    try {
+      await runInSyncReplayScope(
+        operation,
+        () => _apiPost('/security-ops/rounds', body),
+      );
+      await _commitSync(operation.id);
       return const RoundSaveResult(success: true);
     } catch (e) {
       // R9-22: ONLY a genuine connectivity drop falls to the offline queue. A
@@ -126,55 +171,11 @@ class RoundSaveService {
       // stale-write) means the round was REJECTED, not "saved offline" — queueing
       // it would create a poison op that 400s forever and silently loses the
       // patrol record while the guard thinks it saved. Surface the real error.
-      if (e is DioException && SyncRetryPolicy.isConnectivityError(e)) {
-        return queueOffline(e);
+      if (retainSecurityOutboxAfter(e)) {
+        return const RoundSaveResult(success: true, savedOffline: true);
       }
+      await _completeSync(operation.id);
       return RoundSaveResult(success: false, errorMessage: e.toString());
     }
-  }
-
-  Future<void> _queueOffline({
-    required String roundId,
-    required String checkpoint,
-    String? status,
-    String? notes,
-  }) async {
-    final tenantId = _tenantIdProvider() ?? '';
-    final op = SyncFieldPayloads.securityRoundOp(
-      roundId: roundId,
-      checkpoint: checkpoint,
-      tenantId: tenantId,
-      // The on-device patrol time — replay may happen after reconnect and the
-      // round must keep the time it was actually walked, not the sync time.
-      roundTime: DateTime.now().toUtc().toIso8601String(),
-      status: status,
-      notes: (notes != null && notes.isEmpty) ? null : notes,
-    );
-    await _enqueueSync(op);
-  }
-}
-
-/// Shows the appropriate [SnackBar] after a patrol-round save operation.
-void showRoundSaveSnackBar(
-  BuildContext context, {
-  required RoundSaveResult result,
-}) {
-  if (!context.mounted) return;
-
-  if (result.success && !result.savedOffline) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Round saved')),
-    );
-  } else if (result.success && result.savedOffline) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Saved offline — will sync when connected'),
-        backgroundColor: Colors.orange.shade700,
-      ),
-    );
-  } else {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Failed to save round: ${result.errorMessage}')),
-    );
   }
 }

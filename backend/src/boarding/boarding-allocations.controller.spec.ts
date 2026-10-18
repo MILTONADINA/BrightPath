@@ -9,6 +9,11 @@ import { Request } from 'express';
 
 describe('BoardingAllocationsController', () => {
   let controller: BoardingAllocationsController;
+  const schoolAScope = {
+    tenantWide: false,
+    organizationIds: ['school-a'],
+  };
+  const emptyScope = { tenantWide: false, organizationIds: [] };
 
   const mockBoardingService = {
     allocateBed: jest.fn(),
@@ -22,6 +27,7 @@ describe('BoardingAllocationsController', () => {
   ) =>
     ({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
+      organizationScope: schoolAScope,
     }) as unknown as Request;
 
   beforeEach(async () => {
@@ -66,6 +72,7 @@ describe('BoardingAllocationsController', () => {
         ...data,
         startDate: new Date('2024-01-15'),
         tenantId: 'tenant-1',
+        organizationScope: schoolAScope,
       });
     });
 
@@ -78,9 +85,13 @@ describe('BoardingAllocationsController', () => {
       } as any;
       controller.allocateBed(data, {
         user: { tenant_id: '' },
+        organizationScope: emptyScope,
       } as unknown as Request);
       expect(mockBoardingService.allocateBed).toHaveBeenCalledWith(
-        expect.objectContaining({ tenantId: '' }),
+        expect.objectContaining({
+          tenantId: '',
+          organizationScope: emptyScope,
+        }),
       );
     });
   });
@@ -96,6 +107,7 @@ describe('BoardingAllocationsController', () => {
         'a1',
         'tenant-1',
         new Date('2024-06-30'),
+        schoolAScope,
       );
     });
   });
@@ -109,7 +121,7 @@ describe('BoardingAllocationsController', () => {
       );
       expect(
         mockBoardingService.transitionAllocationStatus,
-      ).toHaveBeenCalledWith('a1', 'tenant-1', 'active');
+      ).toHaveBeenCalledWith('a1', 'tenant-1', 'active', schoolAScope);
     });
 
     it('should pass rejected status through', () => {
@@ -120,7 +132,7 @@ describe('BoardingAllocationsController', () => {
       );
       expect(
         mockBoardingService.transitionAllocationStatus,
-      ).toHaveBeenCalledWith('a1', 'tenant-1', 'rejected');
+      ).toHaveBeenCalledWith('a1', 'tenant-1', 'rejected', schoolAScope);
     });
 
     it('should use empty tenantId when user missing', () => {
@@ -131,7 +143,7 @@ describe('BoardingAllocationsController', () => {
       );
       expect(
         mockBoardingService.transitionAllocationStatus,
-      ).toHaveBeenCalledWith('a1', '', 'active');
+      ).toHaveBeenCalledWith('a1', '', 'active', emptyScope);
     });
   });
 
@@ -146,7 +158,9 @@ describe('BoardingAllocationsController', () => {
           status: 'active',
           search: 'ada',
           limit: 50,
+          after: undefined,
         },
+        schoolAScope,
       );
     });
 
@@ -160,19 +174,26 @@ describe('BoardingAllocationsController', () => {
           status: undefined,
           search: undefined,
           limit: undefined,
+          after: undefined,
         },
+        schoolAScope,
       );
     });
 
     it('should use empty tenantId when user missing', () => {
       controller.findAllocations({} as any);
-      expect(mockBoardingService.findBedAllocations).toHaveBeenCalledWith('', {
-        roomId: undefined,
-        studentId: undefined,
-        status: undefined,
-        search: undefined,
-        limit: undefined,
-      });
+      expect(mockBoardingService.findBedAllocations).toHaveBeenCalledWith(
+        '',
+        {
+          roomId: undefined,
+          studentId: undefined,
+          status: undefined,
+          search: undefined,
+          limit: undefined,
+          after: undefined,
+        },
+        emptyScope,
+      );
     });
   });
 });

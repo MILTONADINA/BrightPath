@@ -51,30 +51,39 @@ export class CounselingSessionActionsService {
     data: Prisma.counseling_sessionsUpdateInput,
     allowedPriorStatuses?: readonly string[],
   ) {
-    await assertSessionExists(this.prisma, tenantId, id);
     const patch = { ...data, updated_at: new Date() };
     // Compare-and-set: a guarded transition only writes when the row is still in
     // an allowed prior status. count===0 means it already reached a terminal
     // state — reject rather than silently flip completed<->cancelled.
     if (allowedPriorStatuses) {
-      const { count } = await this.prisma.counseling_sessions.updateMany({
-        where: {
-          id,
-          tenant_id: tenantId,
-          status: { in: [...allowedPriorStatuses] },
-        },
-        data: patch,
-      });
-      if (count === 0) {
-        const current = await this.prisma.counseling_sessions.findFirst({
-          where: { id, tenant_id: tenantId },
-          select: { status: true },
+      return this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.counseling_sessions.updateMany({
+          where: {
+            id,
+            tenant_id: tenantId,
+            status: { in: [...allowedPriorStatuses] },
+          },
+          data: patch,
         });
-        throw new ConflictException(
-          `Session is already ${current?.status ?? 'in a terminal state'}`,
-        );
-      }
+        const current = await tx.counseling_sessions.findFirst({
+          where: { id, tenant_id: tenantId },
+        });
+        if (!current) {
+          throw new NotFoundException(`Counseling session ${id} not found`);
+        }
+        const intendedStatus =
+          typeof data.status === 'string' ? data.status : undefined;
+        // A retry of the same terminal intent is unambiguous and idempotent: the
+        // committed state is the requested result, so return it instead of 409.
+        if (count === 0 && current.status !== intendedStatus) {
+          throw new ConflictException(`Session is already ${current.status}`);
+        }
+        // Enrichment stays inside the transaction. If it fails, a newly applied
+        // CAS rolls back instead of returning an error after a committed success.
+        return composeSession(tx as unknown as PrismaService, current);
+      });
     }
+    await assertSessionExists(this.prisma, tenantId, id);
     const row = await this.prisma.counseling_sessions.update({
       where: { id },
       data: patch,

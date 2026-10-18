@@ -18,7 +18,8 @@ part 'update_equipment_dto.g.dart';
 /// * [location] - Location
 /// * [notes] - Notes
 @BuiltValue()
-abstract class UpdateEquipmentDto implements Built<UpdateEquipmentDto, UpdateEquipmentDtoBuilder> {
+abstract class UpdateEquipmentDto
+    implements Built<UpdateEquipmentDto, UpdateEquipmentDtoBuilder> {
   /// Equipment name
   @BuiltValueField(wireName: r'name')
   String? get name;
@@ -45,16 +46,19 @@ abstract class UpdateEquipmentDto implements Built<UpdateEquipmentDto, UpdateEqu
 
   UpdateEquipmentDto._();
 
-  factory UpdateEquipmentDto([void updates(UpdateEquipmentDtoBuilder b)]) = _$UpdateEquipmentDto;
+  factory UpdateEquipmentDto([void updates(UpdateEquipmentDtoBuilder b)]) =
+      _$UpdateEquipmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateEquipmentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateEquipmentDto> get serializer => _$UpdateEquipmentDtoSerializer();
+  static Serializer<UpdateEquipmentDto> get serializer =>
+      _$UpdateEquipmentDtoSerializer();
 }
 
-class _$UpdateEquipmentDtoSerializer implements PrimitiveSerializer<UpdateEquipmentDto> {
+class _$UpdateEquipmentDtoSerializer
+    implements PrimitiveSerializer<UpdateEquipmentDto> {
   @override
   final Iterable<Type> types = const [UpdateEquipmentDto, _$UpdateEquipmentDto];
 
@@ -116,7 +120,11 @@ class _$UpdateEquipmentDtoSerializer implements PrimitiveSerializer<UpdateEquipm
     UpdateEquipmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -201,4 +209,3 @@ class _$UpdateEquipmentDtoSerializer implements PrimitiveSerializer<UpdateEquipm
     return result.build();
   }
 }
-

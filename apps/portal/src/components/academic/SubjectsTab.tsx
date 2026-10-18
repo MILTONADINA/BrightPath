@@ -23,6 +23,7 @@ import {
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Box } from "@mui/material";
 import { SubjectFormDialog } from "./SubjectFormDialog";
+import { ErrorState } from "@/components/shared/ErrorState";
 import {
     SUBJECT_CATEGORIES,
     type SubjectCategory,
@@ -30,7 +31,7 @@ import {
 } from "./SubjectFormDialog.types";
 
 export function SubjectsTab() {
-    const { data: subjects, isLoading } = useSubjects();
+    const { data: subjects, isLoading, error, refetch } = useSubjects();
     const createMutation = useCreateSubject();
     const updateMutation = useUpdateSubject();
     const deleteMutation = useDeleteSubject();
@@ -112,6 +113,17 @@ export function SubjectsTab() {
 
     if (isLoading) {
         return <div>Loading...</div>;
+    }
+
+    if (error || subjects === undefined) {
+        return (
+            <ErrorState
+                error={error}
+                title="Subjects unavailable"
+                message={error ? undefined : "Tenant scope is unavailable, so subjects cannot be loaded."}
+                retry={() => void refetch()}
+            />
+        );
     }
 
     return (

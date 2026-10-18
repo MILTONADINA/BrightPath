@@ -13,6 +13,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 /**
  * A single line item on an overage invoice. `amount` is the extended total for
@@ -30,21 +31,25 @@ export class OverageInvoiceItemDto {
   @Max(1_000_000)
   quantity!: number;
 
-  @ApiProperty({ description: 'Unit price', minimum: 0, maximum: 10_000_000 })
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  unit_price!: number;
+  @ApiProperty({
+    description: 'Exact decimal unit price',
+    minimum: 0,
+    maximum: 10_000_000,
+    example: '25.00',
+    type: String,
+  })
+  @IsExactMoney({ min: '0', max: '10000000' })
+  unit_price!: string;
 
   @ApiProperty({
     description: 'Extended line total',
+    type: String,
+    example: '100.00',
     minimum: 0,
     maximum: 10_000_000,
   })
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  amount!: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  amount!: string;
 }
 
 /**

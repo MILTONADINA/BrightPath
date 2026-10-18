@@ -4,29 +4,41 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatCurrency } from "@/lib/utils";
-import { format } from "date-fns";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
 
 interface Payment {
   id: string;
-  amount: number;
-  description: string;
+  // payments.amount is `Decimal @db.Decimal(15, 2)` — it arrives as a STRING
+  // over the wire and remains exact through presentation.
+  amount: string;
+  /**
+   * `payments.currency` is its own column (baseline migration: VARCHAR(3)
+   * DEFAULT 'KES'), not the invoice's. A settlement or refund can be booked in
+   * a different unit from the invoice it clears, so the row must label itself.
+   */
+  currency?: string | null;
   paid_at?: string | null;
   payment_date?: string | null;
   created_at: string;
-  payment_method?: string;
-  payment_reference?: string;
+  payment_method?: string | null;
+  payment_reference?: string | null;
   status?: string;
-  invoices?: { invoice_number: string; notes?: string | null };
+  invoices?: { invoice_number: string; notes?: string | null } | null;
 }
 
 interface StudentPaymentHistoryProps {
   payments: Payment[] | undefined;
-  currency: string;
+  /**
+   * Unit to fall back to when a row carries none — the caller's ledger
+   * default. It is NOT the label for every row: this component used to stamp
+   * one invoice-derived unit on the whole list.
+   */
+  fallbackCurrency?: string | null;
 }
 
-export function StudentPaymentHistory({ payments, currency }: StudentPaymentHistoryProps) {
+export function StudentPaymentHistory({ payments, fallbackCurrency }: StudentPaymentHistoryProps) {
   return (
     <Card>
       <CardHeader>
@@ -58,8 +70,11 @@ export function StudentPaymentHistory({ payments, currency }: StudentPaymentHist
               {payments.map((payment) => (
                 <TableRow key={payment.id}>
                   <TableCell>
-                    {format(
-                      new Date(payment.paid_at || payment.payment_date || payment.created_at),
+                    {/* payment_date is `DateTime @db.Date` — a calendar DAY.
+                        formatDbDate keeps that day put instead of letting the
+                        viewer's timezone drag it back to the day before. */}
+                    {formatDbDate(
+                      payment.paid_at || payment.payment_date || payment.created_at,
                       "MMM d, yyyy",
                     )}
                   </TableCell>
@@ -76,7 +91,16 @@ export function StudentPaymentHistory({ payments, currency }: StudentPaymentHist
                   <TableCell sx={{ textTransform: 'capitalize' }}>{payment.payment_method || "\u2014"}</TableCell>
                   <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{payment.payment_reference || "\u2014"}</TableCell>
                   <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
-                    {formatCurrency(Number(payment.amount || 0), currency)}
+                    {/* `??` would be wrong here: a stored NULL is a LEGACY KES
+                        row (resolveStoredFeeCurrency), not a missing field, and
+                        must not silently borrow the caller's unit. Only an
+                        ABSENT column falls back. */}
+                    {formatStoredFeeMoney(
+                      payment.amount,
+                      payment.currency !== undefined
+                        ? payment.currency
+                        : (fallbackCurrency ?? null),
+                    )}
                   </TableCell>
                   <TableCell>
                     <Badge variant="default">

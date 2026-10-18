@@ -2,6 +2,14 @@
 
 **Last Updated:** December 18, 2025
 
+> **Not currently executable:** no production release profile is approved and
+> ADR-007 remains Proposed. This runbook describes a future admitted M-Pesa
+> operation; do not initiate payments, register/re-enable callbacks, replay a
+> callback, or deploy an older function revision. In the present state every
+> hosted Edge request must be contained at `503` before handler/provider work.
+> Deployment truth and the required live/source reconciliation are in
+> `docs/OWNER_ACTIONS.md`.
+
 ---
 
 ## Symptoms
@@ -125,8 +133,8 @@ GROUP BY error_message;
 # Check if webhook is accessible
 curl -I https://[YOUR_DOMAIN]/functions/v1/mpesa-webhook
 
-# Expected: 200 or 405 (Method Not Allowed is OK for GET)
-# If timeout: webhook unreachable
+# Expected in the current no-profile state: 503
+# code EDGE_RELEASE_AUTHORITY_UNAVAILABLE, with no handler CORS headers.
 
 # Check Supabase function status
 supabase functions list
@@ -134,23 +142,13 @@ supabase functions list
 
 **Fix**:
 
-1. Verify `MPESA_CALLBACK_URL` in `.env`:
-
-   ```
-   VITE_MPESA_CALLBACK_URL=https://[PROJECT_REF].supabase.co/functions/v1/mpesa-webhook
-   ```
-
-2. Ensure Edge Function is deployed:
-
-   ```bash
-   supabase functions deploy mpesa-webhook
-   ```
-
-3. Check IP whitelisting (M-Pesa IPs change rarely):
-   ```typescript
-   // Safaricom M-Pesa callback IPs (update if Safaricom changes)
-   const SAFE ARICOM_IPS = ['196.201.214.200', '196.201.214.206', /*...*/];
-   ```
+1. Do not set a production callback URL in the no-profile state.
+2. Reconcile and deploy only the reviewed containment artifact through
+   `docs/OWNER_ACTIONS.md`; a one-function or historical rollback can restore an
+   uncontained handler.
+3. Treat `503 EDGE_RELEASE_AUTHORITY_UNAVAILABLE` as the correct containment
+   result. Callback configuration, provenance controls and any provider network
+   policy are future profile evidence, not a troubleshooting bypass.
 
 ### Issue 4: OAuth Token Expired
 
@@ -172,12 +170,10 @@ supabase functions list
   // Token is stored in memory, restarting app clears it
   ```
 
-- Check credentials:
-  ```bash
-  # Verify env variables are set correctly
-  echo $VITE_MPESA_CONSUMER_KEY
-  echo $VITE_MPESA_CONSUMER_SECRET
-  ```
+- Check that `MPESA_CONSUMER_KEY` and `MPESA_CONSUMER_SECRET` are present in
+  the backend secret store without printing their values. Rotate them through
+  the provider and Vercel if compromise is suspected. They must never use a
+  `VITE_` prefix because that would publish them in the browser bundle.
 
 ### Issue 5: Duplicate Transaction Prevention
 
@@ -338,5 +334,5 @@ Escalate to **Payments Team Lead** if:
 ## References
 
 - [M-Pesa Daraja API Documentation](https://developer.safaricom.co.ke/Documentation)
-- [BrightPath M-Pesa Integration Code](file:///Users/milto/Projects/BrightPath/src/lib/payments/processors/mpesa.ts)
+- [Current M-Pesa target contract](../architecture/INTEGRATIONS.md#payment-integrations)
 - [M-Pesa Error Codes Reference](https://developer.safaricom.co.ke/APIs/MpesaExpressSimulate/ErrorCodes)

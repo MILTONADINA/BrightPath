@@ -11,7 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { prodConsole } from "@/lib/production-logger";
 import Box from "@mui/material/Box";
 import { PlanStepAdapter } from "@/components/onboarding/PlanStepAdapter";
@@ -156,7 +156,9 @@ export default function OwnerOnboarding() {
       try {
         const {
           data: { user },
+          error: authError,
         } = await supabase.auth.getUser();
+        if (authError) throw authError;
         prodConsole.log(`[OwnerOnboarding] Got user in ${performance.now() - start}ms`);
 
         if (!user) {
@@ -191,7 +193,7 @@ export default function OwnerOnboarding() {
       } catch (error) {
         const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error("Error checking onboarding status:", error);
-        setIsChecking(false);
+        navigate("/auth");
       }
     };
 

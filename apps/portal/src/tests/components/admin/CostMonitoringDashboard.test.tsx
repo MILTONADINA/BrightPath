@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,16 +9,15 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 const fetchCostMetricsMock = vi.fn();
 vi.mock('@/lib/api/admin', () => ({
-  // Honest-degrade flag is OFF until the GET /admin/cost-metrics route ships.
-  COST_METRICS_AVAILABLE: false,
+  COST_METRICS_AVAILABLE: true,
   fetchCostMetrics: () => fetchCostMetricsMock(),
 }));
 
@@ -37,28 +36,41 @@ vi.mock('@/components/admin/CostMetricCard', () => ({
 
 import { CostMonitoringDashboard } from '@/components/admin/CostMonitoringDashboard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
+
+const exactMetrics = {
+  apiRequests: { current: 100, estimated: 200, limit: 500000 },
+  databaseSize: { current: 2, estimated: 2, limit: 8192 },
+  storage: { current: 10, estimated: 10, limit: 102400 },
+  realtimeConnections: { current: 0, estimated: 0, limit: 200 },
+  estimatedMonthlyCost: '25.00',
+  costBreakdown: {
+    database: '0.00',
+    storage: '0.00',
+    api: '0.00',
+    realtime: '0.00',
+  },
+};
 
 describe('CostMonitoringDashboard', () => {
+  beforeEach(() => fetchCostMetricsMock.mockReset());
+
   it('renders CostMonitoringDashboard without crashing', () => {
+    fetchCostMetricsMock.mockResolvedValue(exactMetrics);
     const { container } = wrap(<CostMonitoringDashboard />);
     expect(container).toBeTruthy();
   });
 
-  it('honest-degrades to a "coming soon" empty state while the backend route is unbuilt', () => {
-    fetchCostMetricsMock.mockClear();
+  it('renders exact-string cost metrics returned by the backend', async () => {
+    fetchCostMetricsMock.mockResolvedValue(exactMetrics);
     wrap(<CostMonitoringDashboard />);
-    // Honest empty state instead of the destructive "Failed to load" alert.
-    expect(screen.getByText(/Cost monitoring coming soon/i)).toBeTruthy();
-    expect(screen.queryByText(/Failed to load cost metrics/i)).toBeNull();
-  });
 
-  it('never calls the dead GET /admin/cost-metrics route when the flag is off', () => {
-    fetchCostMetricsMock.mockClear();
-    wrap(<CostMonitoringDashboard />);
-    expect(fetchCostMetricsMock).not.toHaveBeenCalled();
+    expect(await screen.findByText('$ 25')).toBeTruthy();
+    expect(fetchCostMetricsMock).toHaveBeenCalledTimes(1);
   });
 });

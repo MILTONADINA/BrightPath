@@ -16,8 +16,8 @@
 //
 // The 401 refresh branch in AuthInterceptor.onError is intentionally NOT
 // exercised here because it calls Supabase.instance directly (forbidden in a
-// pure flutter test). Certificate pinning is skipped on the test platform
-// (kIsWeb false but pinning only enforced in release mode).
+// pure flutter test). The production client leaves the platform transport
+// adapter unmodified.
 
 import 'dart:convert';
 import 'dart:typed_data';
@@ -79,8 +79,10 @@ class _DelegationSpyClient extends ApiClient {
   _DelegationSpyClient() : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> get<T>(String path,
-      {Map<String, dynamic>? queryParameters,}) async {
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
     getPaths.add(path);
     getQueries.add(queryParameters);
     return Response<T>(requestOptions: RequestOptions(path: path));
@@ -252,7 +254,10 @@ void main() {
   group('ApiClient — base config (regression guard)', () {
     test('dio getter exposes the configured base URL and timeouts', () {
       final client = ApiClient(storage: FakeSecureStorage());
-      expect(client.dio.options.baseUrl, 'http://10.0.2.2:3000/api/v1');
+      expect(
+        client.dio.options.baseUrl,
+        'https://brightpath-backend-delta.vercel.app/api/v1',
+      );
       expect(client.dio.options.connectTimeout, const Duration(seconds: 15));
       expect(client.dio.options.receiveTimeout, const Duration(seconds: 15));
     });

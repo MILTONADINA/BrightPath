@@ -7,15 +7,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatCurrency } from "@/lib/utils";
 
 interface Payment {
   id: string;
   receipt_number?: string;
-  payment_reference?: string;
-  amount?: number;
+  payment_reference?: string | null;
+  amount?: string;
+  currency?: string | null;
   payment_date?: string;
-  students?: { first_name?: string; last_name?: string; admission_number?: string };
-  invoices?: { invoice_number?: string };
+  students?: { first_name?: string; last_name?: string; admission_number?: string } | null;
+  invoices?: { invoice_number?: string } | null;
 }
 
 interface RecentReconciledTableProps {
@@ -56,10 +59,14 @@ export function RecentReconciledTable({ payments }: RecentReconciledTableProps) 
                     </Box>
                   </TableCell>
                   <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{payment.invoices?.invoice_number || "N/A"}</TableCell>
-                  <TableCell>KES {(payment.amount || 0).toLocaleString()}</TableCell>
+                  <TableCell>
+                    {payment.currency
+                      ? formatCurrency(payment.amount ?? '0.00', payment.currency)
+                      : "Currency unavailable"}
+                  </TableCell>
                   <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem', color: 'success.main' }}>{mpesaRef}</TableCell>
                   <TableCell sx={{ fontSize: '0.875rem' }}>
-                    {payment.payment_date ? new Date(payment.payment_date).toLocaleDateString() : "N/A"}
+                    {formatDbDate(payment.payment_date, "PP", "N/A")}
                   </TableCell>
                 </TableRow>
               );

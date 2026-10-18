@@ -1,5 +1,9 @@
 import { Prisma } from '@prisma/client';
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePlanTemplateDto } from './dto/create-plan-template.dto';
 import { UpdatePlanTemplateDto } from './dto/update-plan-template.dto';
@@ -11,26 +15,33 @@ import { UpdatePlanTemplateDto } from './dto/update-plan-template.dto';
  */
 @Injectable()
 export class PlanTemplatesService {
-  private readonly logger = new Logger(PlanTemplatesService.name);
-
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(status?: string) {
-    try {
-      const where: Prisma.plan_templatesWhereInput = {};
-      if (status) where.status = status;
-      return await this.prisma.plan_templates.findMany({
-        where,
-        orderBy: { created_at: 'asc' },
-        take: 200,
-      });
-    } catch (error) {
-      this.logger.error(
-        'findAll failed',
-        error instanceof Error ? error.message : error,
+  async findAll(status?: string, cursor?: string, limit = 50) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      throw new BadRequestException(
+        'limit must be an integer between 1 and 100',
       );
-      return [];
     }
+    const where: Prisma.plan_templatesWhereInput = {};
+    if (status) where.status = status;
+    const [rows, total] = await Promise.all([
+      this.prisma.plan_templates.findMany({
+        where,
+        orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+        take: limit + 1,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      }),
+      this.prisma.plan_templates.count({ where }),
+    ]);
+    const hasMore = rows.length > limit;
+    const items = hasMore ? rows.slice(0, limit) : rows;
+    return {
+      items,
+      total,
+      hasMore,
+      nextCursor: hasMore ? (items[items.length - 1]?.id ?? null) : null,
+    };
   }
 
   async create(data: CreatePlanTemplateDto) {

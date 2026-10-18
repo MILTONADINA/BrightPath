@@ -47,31 +47,9 @@ import Box from "@mui/material/Box";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
 
-interface _CourseOffering {
-  id: string;
-  course_code: string;
-  course_name: string;
-  credit_hours: number;
-  instructor?: string;
-  schedule?: string;
-  capacity: number;
-  enrolled: number;
-  semester: string;
-}
-
-interface _Registration {
-  id: string;
-  course_id: string;
-  course_code: string;
-  course_name: string;
-  credit_hours: number;
-  status: "registered" | "dropped" | "completed" | "failed";
-  grade?: string;
-}
-
 const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
-  registered: "secondary",
-  dropped: "outline",
+  enrolled: "secondary",
+  withdrawn: "outline",
   completed: "success",
   failed: "destructive",
 };
@@ -88,8 +66,19 @@ export default function CourseRegistration() {
 
   const isLoading = coursesLoading || registrationsLoading;
 
+  // `searchQuery` used to be captured into state and read by nothing — the
+  // "Search courses..." box below looked operable while the table rendered every
+  // registration unfiltered. Filter the TABLE only: the three summary cards above
+  // are totals for the whole semester and must not shrink as you type.
+  const courseQuery = searchQuery.trim().toLowerCase();
+  const visibleRegistrations = (registrations ?? []).filter(
+    (r) =>
+      !courseQuery ||
+      `${r.course_code ?? ""} ${r.course_name ?? ""}`.toLowerCase().includes(courseQuery)
+  );
+
   const totalCredits = registrations?.reduce((sum, r) => {
-    if (r.status === "registered" || r.status === "completed") {
+    if (r.status === "enrolled" || r.status === "completed") {
       return sum + (r.credit_hours || 0);
     }
     return sum;
@@ -129,7 +118,7 @@ export default function CourseRegistration() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {registrations?.filter((r) => r.status === "registered").length || 0}
+              {registrations?.filter((r) => r.status === "enrolled").length || 0}
             </Box>
           </CardContent>
         </Card>
@@ -173,11 +162,17 @@ export default function CourseRegistration() {
       {/* My Registrations */}
       <Card>
         <CardHeader>
-          <CardTitle>My Registered Courses</CardTitle>
-          <CardDescription>Current semester course registrations</CardDescription>
+          {/* The heading must say when the list is filtered, or a search miss is
+              indistinguishable from "you are not registered for that course". */}
+          <CardTitle>{courseQuery ? `Registered courses matching "${searchQuery.trim()}"` : "My Registered Courses"}</CardTitle>
+          <CardDescription>
+            {courseQuery
+              ? `${visibleRegistrations.length} of ${(registrations ?? []).length} registrations`
+              : "Current semester course registrations"}
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          {registrations && registrations.length > 0 ? (
+          {visibleRegistrations.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -189,7 +184,7 @@ export default function CourseRegistration() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {registrations.map((reg) => (
+                {visibleRegistrations.map((reg) => (
                   <TableRow key={reg.id}>
                     <TableCell sx={{ fontFamily: 'monospace' }}>{reg.course_code}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{reg.course_name}</TableCell>
@@ -209,14 +204,16 @@ export default function CourseRegistration() {
           ) : (
             <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
               <SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
-              <p>No courses registered yet</p>
-              <Button
-                variant="outline"
-                sx={{ mt: 2 }}
-                onClick={() => setIsRegisterDialogOpen(true)}
-              >
-                Register for courses
-              </Button>
+              <p>{courseQuery ? `No registered course matches "${searchQuery.trim()}"` : "No courses registered yet"}</p>
+              {!courseQuery && (
+                <Button
+                  variant="outline"
+                  sx={{ mt: 2 }}
+                  onClick={() => setIsRegisterDialogOpen(true)}
+                >
+                  Register for courses
+                </Button>
+              )}
             </Box>
           )}
         </CardContent>

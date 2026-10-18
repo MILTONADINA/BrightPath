@@ -15,7 +15,16 @@ describe('FinancePdfService', () => {
       invoices: { findFirst: jest.fn() },
       payments: { findFirst: jest.fn() },
       subscription_invoices: { findFirst: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]),
     };
+    prisma.$transaction = jest.fn((operation: (tx: unknown) => unknown) =>
+      operation(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinancePdfService,
@@ -101,6 +110,35 @@ describe('FinancePdfService', () => {
     );
   });
 
+  it('binds a relationship-scoped receipt PDF to both payment and invoice student ownership', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce(null);
+
+    await service.receiptPdf(
+      U,
+      'pay-parent',
+      { organizationIds: ['org-1'], tenantWide: false },
+      'student-guarded',
+    );
+
+    expect(prisma.payments.findFirst.mock.calls[0][0].where).toMatchObject({
+      id: 'pay-parent',
+      tenant_id: T,
+      student_id: 'student-guarded',
+      AND: expect.arrayContaining([
+        {
+          students: { is: { organization_id: { in: ['org-1'] } } },
+        },
+      ]),
+      invoices: {
+        is: {
+          tenant_id: T,
+          student_id: 'student-guarded',
+        },
+      },
+      deleted_at: null,
+    });
+  });
+
   it('invoicePdf renders without a student, items, or due date', async () => {
     prisma.invoices.findFirst.mockResolvedValueOnce({
       invoice_number: 'INV2',
@@ -164,6 +202,18 @@ describe('FinancePdfService', () => {
     });
     const res = await service.subscriptionInvoicePdf(U, 'sub-2');
     expect(res?.url.startsWith('data:application/pdf;base64,')).toBe(true);
+  });
+
+  it('binds a platform-authorized PDF to the supplied target tenant', async () => {
+    prisma.subscription_invoices.findFirst.mockResolvedValueOnce(null);
+    await service.subscriptionInvoicePdf(U, 'sub-platform', 'tenant-customer');
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(
+      prisma.subscription_invoices.findFirst.mock.calls[0][0].where,
+    ).toEqual({
+      id: 'sub-platform',
+      tenant_id: 'tenant-customer',
+    });
   });
 
   it('returns null when not found / no tenant', async () => {

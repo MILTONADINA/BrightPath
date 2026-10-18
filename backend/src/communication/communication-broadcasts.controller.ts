@@ -116,7 +116,8 @@ export class CommunicationBroadcastsController {
   @ApiResponse({ status: 200, description: 'Broadcast history' })
   async getBroadcasts(@Request() req: AuthenticatedRequest) {
     const tenantId = req.user?.tenant_id || '';
-    return this.communicationService.getBroadcasts(tenantId);
+    const userId = req.user?.sub || req.user?.userId || '';
+    return this.communicationService.getBroadcasts(tenantId, userId);
   }
 
   @Get('broadcast/recipient-counts')

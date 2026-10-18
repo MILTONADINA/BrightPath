@@ -1,7 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { SyncAttendanceEntryDto } from './dto/sync-push-attendance.dto';
 
 /**
@@ -21,11 +20,15 @@ export async function upsertSyncedAttendanceEntries(
   recordId: string,
   tenantId: string,
   classId: string,
+  attendanceDate: Date,
 ): Promise<void> {
   if (entries.length === 0) return;
 
   const studentIds = [...new Set(entries.map((e) => e.student_id))];
   const owned = await tx.students.findMany({
+    // prisma-scan-allow-unbounded -- INV-TRUTH-004: students.id is the primary
+    // key and studentIds is the de-duplicated request set, so this cap is the
+    // exact maximum possible final row count.
     where: { id: { in: studentIds }, tenant_id: tenantId, deleted_at: null },
     select: { id: true },
     take: studentIds.length,
@@ -40,50 +43,54 @@ export async function upsertSyncedAttendanceEntries(
     );
   }
 
-  // Mirror the online path's enrollment guard (validateStudentEnrollments): a
-  // synced mark must not attach to a student who is in-tenant but NOT enrolled
-  // in this class (e.g. transferred/withdrawn) — the online markBulkAttendance
-  // 4xxs that, so without this the offline route silently corrupts attendance
-  // stats. classId is a classes.id; enrollments key on class_section_id.
-  const sections = await tx.class_sections.findMany({
-    where: { class_id: classId, tenant_id: tenantId },
-    select: { id: true },
-    take: 200,
-  });
-  const sectionIds = sections.map((s) => s.id);
-  const enrolled = sectionIds.length
-    ? await tx.student_enrollments.findMany({
-        where: {
-          student_id: { in: studentIds },
-          class_section_id: { in: sectionIds },
-          tenant_id: tenantId,
-          status: { in: ENROLLED_STATUSES },
-          deleted_at: null,
+  // Authorize the captured school day, not today's membership. A legitimate
+  // offline register may replay after a transfer/withdrawal changed status.
+  const enrolled = await tx.student_enrollments.findMany({
+    // INV-TRUTH-004: filter through the parent class in SQL; the old capped
+    // section pre-read hid later enrolments from valid offline submissions.
+    where: {
+      student_id: { in: studentIds },
+      class_sections: { class_id: classId, tenant_id: tenantId },
+      tenant_id: tenantId,
+      enrollment_date: { lte: attendanceDate },
+      OR: [
+        { completion_date: null },
+        { completion_date: { gte: attendanceDate } },
+      ],
+      AND: [
+        {
+          OR: [{ deleted_at: null }, { deleted_at: { gte: attendanceDate } }],
         },
-        select: { student_id: true },
-        // DISTINCT per student: a student with >1 live enrolled row across the
-        // class's sections would otherwise inflate the row count past
-        // studentIds.length, and the unordered `take` could truncate a DIFFERENT
-        // single-enrollment student out of the set — falsely rejecting the whole
-        // offline batch with STUDENT_NOT_ENROLLED.
-        distinct: ['student_id'],
-        take: studentIds.length,
-      })
-    : [];
+      ],
+    },
+    select: { student_id: true },
+    // prisma-scan-allow-unbounded -- INV-TRUTH-004: Prisma de-duplicates in
+    // JavaScript unless nativeDistinct is enabled. A `take` capped duplicate
+    // candidates before that step and could hide another student from this
+    // <=500-entry sync request, so the scoped candidate read must be complete.
+    distinct: ['student_id'],
+  });
   const enrolledIds = new Set(enrolled.map((e) => e.student_id));
   const notEnrolled = studentIds.filter((id) => !enrolledIds.has(id));
   if (notEnrolled.length > 0) {
     throw new DomainException(
       ErrorCode.STUDENT_NOT_ENROLLED,
-      'One or more students are not enrolled in this class',
+      'One or more students were not enrolled in this class on that date',
       { studentIds: notEnrolled },
     );
   }
 
   const existing = await tx.attendance_entries.findMany({
-    where: { attendance_record_id: recordId, tenant_id: tenantId },
+    // INV-TRUTH-004: narrow to the incoming students in SQL rather than taking
+    // 500 arbitrary record entries and treating their Map as complete.
+    // prisma-scan-allow-unbounded -- @@unique(record, student) in the applied
+    // schema proves at most one row per de-duplicated input student id.
+    where: {
+      attendance_record_id: recordId,
+      student_id: { in: studentIds },
+      tenant_id: tenantId,
+    },
     select: { id: true, student_id: true },
-    take: 500,
   });
   const existingByStudent = new Map(existing.map((e) => [e.student_id, e.id]));
 

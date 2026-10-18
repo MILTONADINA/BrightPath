@@ -59,5 +59,7 @@ describe('StaffAllocationTab', () => {
       <StaffAllocationTab staffMembers={[]} courses={courses as any} onAssign={onAssign} />,
     );
     expect(getByText('No staff members in department')).toBeTruthy();
+    expect(getByText('Staff membership is managed from the university staff directory.')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Add Staff Member');
   });
 });

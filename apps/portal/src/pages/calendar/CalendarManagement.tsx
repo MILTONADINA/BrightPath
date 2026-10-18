@@ -16,7 +16,7 @@ export default function CalendarManagement() {
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Calendar & Events</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Calendar &amp; Events</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage school events, holidays, and important dates
           </Box>

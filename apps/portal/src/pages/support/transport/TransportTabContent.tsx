@@ -14,7 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import {
   Vehicle,
   TransportTrip,
@@ -30,8 +30,8 @@ interface TransportTabContentProps {
   trips: TransportTrip[] | undefined;
   fuelLogs: FuelLog[] | undefined;
   getStatusBadge: (status: string) => JSX.Element;
-  formatCurrency: (amount: number) => string;
-  onUpdateTripStatus: (tripId: string, status: string) => void;
+  formatCurrency: (amount: unknown) => string;
+  onUpdateTripStatus: (tripId: string, status: TransportTrip['status']) => void;
 }
 
 export function TransportTabContent({
@@ -169,7 +169,7 @@ export function TransportTabContent({
                       </Box>
                       <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         <AccessTimeIcon sx={{ height: 12, width: 12 }} />
-                        {format(new Date(trip.trip_date), "PP")}
+                        {formatDbDate(trip.trip_date, "PP")}
                         {trip.departure_time && ` at ${trip.departure_time}`}
                       </Box>
                     </div>
@@ -224,7 +224,7 @@ export function TransportTabContent({
                     <div>
                       <Box component="p" sx={{ fontWeight: 500 }}>{log.vehicle?.registration_number || "Unknown vehicle"}</Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        {format(new Date(log.date), "PP")}
+                        {formatDbDate(log.date, "PP")}
                       </Box>
                       <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         Odometer: {log.odometer_reading?.toLocaleString() || "N/A"} km

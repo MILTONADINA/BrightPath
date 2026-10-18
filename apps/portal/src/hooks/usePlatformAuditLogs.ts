@@ -40,7 +40,17 @@ export function usePlatformAuditLogs() {
   const [selectedLog, setSelectedLog] = useState<PlatformAuditLogEntry | null>(null);
   const [showFilters, setShowFilters] = useState(false);
 
-  const { data: logs, isLoading } = useQuery({
+  // INV-TRUTH-001: the query's rejection has to leave this hook, or the page
+  // literally cannot tell an outage from an empty audit trail. Dropping `error`
+  // here is what let PlatformAuditLogs render "Recent Activity (0)" over a blank
+  // table when /platform/audit-logs/search 5xx'd or the cursor walk aborted.
+  const {
+    data: logs,
+    isLoading,
+    isError: isLogsError,
+    error: logsError,
+    refetch: refetchLogs,
+  } = useQuery({
     queryKey: ["platform-audit-logs", filters],
     queryFn: () => fetchPlatformAuditLogsFiltered(filters),
   });
@@ -56,6 +66,13 @@ export function usePlatformAuditLogs() {
   });
 
   const handleExport = async () => {
+    // INV-TRUTH-001: never hand an operator a header-only CSV and call it an
+    // export. Without loaded rows there is nothing to export, and "exported
+    // successfully" would be a false statement about the audit trail.
+    if (!logs) {
+      toast.error("Audit logs are not loaded — nothing to export");
+      return;
+    }
     try {
       const csvRows = [
         [
@@ -114,6 +131,9 @@ export function usePlatformAuditLogs() {
     toggleFilters,
     logs,
     isLoading,
+    isLogsError,
+    logsError,
+    refetchLogs,
     uniqueActions,
     uniqueEntityTypes,
     handleExport,

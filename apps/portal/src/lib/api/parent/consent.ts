@@ -5,6 +5,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllRows } from '../pagination';
 
 // ============================================================================
 // PARENTAL CONSENT PAGE
@@ -74,10 +75,17 @@ export interface ConsentRecordWithStudent {
 export async function fetchConsentRecords(
   parentId: string
 ): Promise<ConsentRecordWithStudent[]> {
-  const { data } = await backendApi.get<ConsentRecordWithStudent[]>(
-    `/parents/${parentId}/consent-records`
-  );
-  return data;
+  return fetchAllRows<ConsentRecordWithStudent>((after) => backendApi.get(
+    `/parents/${parentId}/consent-record-pages`,
+    { params: { limit: 100, after } },
+  ), { resource: 'Parental consent record' });
+}
+
+export async function grantConsentsBatch(
+  parentId: string,
+  decisions: Array<{ studentId: string; consentType: string; granted: boolean }>,
+): Promise<void> {
+  await backendApi.post(`/parents/${parentId}/consents/grant-batch`, { decisions });
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -19,6 +19,7 @@ vi.mock('@/lib/api/institution', () => ({
   fetchCareerExplorationActivities: vi.fn().mockResolvedValue([]),
   createCareerExplorationActivity: vi.fn().mockResolvedValue({}),
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 vi.mock('@/pages/jss/CreateActivityDialog', () => ({
   CreateActivityDialog: (props: any) => props.open ? <div data-testid="CreateActivityDialog" /> : null,
@@ -55,6 +56,15 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CareerExploration', () => {
+  it('INV-TRUTH-001: distinguishes an activities outage from zero activities', async () => {
+    const api = await import('@/lib/api/institution');
+    vi.mocked(api.fetchCareerExplorationActivities).mockRejectedValueOnce(new Error('offline'));
+    const localQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { findByTestId, queryByText } = render(<QueryClientProvider client={localQc}><MemoryRouter><CareerExploration /></MemoryRouter></QueryClientProvider>);
+    expect(await findByTestId('read-error')).toBeTruthy();
+    expect(queryByText('No career activities scheduled')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<CareerExploration />);
     expect(container).toBeTruthy();
@@ -63,6 +73,16 @@ describe('CareerExploration', () => {
   it('renders career clusters card', () => {
     const { getAllByTestId } = wrap(<CareerExploration />);
     expect(getAllByTestId('card').length).toBeGreaterThan(0);
+  });
+
+  it('INV-TRUTH-003: filters activities when a career cluster is selected', () => {
+    const { getByText } = wrap(<CareerExploration />);
+    const cluster = getByText('Engineering & Technology').closest('button');
+    expect(cluster).toBeTruthy();
+
+    fireEvent.click(cluster!);
+
+    expect(getByText('No activities scheduled for Engineering & Technology.')).toBeTruthy();
   });
 
   it('renders tabs', () => {

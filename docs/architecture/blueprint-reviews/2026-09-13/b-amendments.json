@@ -1,0 +1,1507 @@
+{
+  "schema_version": 1,
+  "kind": "BLUEPRINT_AMENDMENT_ONLY_SOURCE_REVIEW",
+  "reviewer": "/root/blueprint_plan",
+  "reviewed_at_utc": "2026-09-13T18:19:03.780023+00:00",
+  "scope": {
+    "candidate_ids": [
+      "BP-CAND-0257",
+      "BP-CAND-0258",
+      "BP-CAND-0261",
+      "BP-CAND-0267",
+      "BP-CAND-0278",
+      "BP-CAND-0279",
+      "BP-CAND-0291",
+      "BP-CAND-0307",
+      "BP-CAND-0331",
+      "BP-CAND-0405",
+      "BP-CAND-0431",
+      "BP-CAND-0479",
+      "BP-CAND-0480",
+      "BP-CAND-0482",
+      "BP-CAND-0503",
+      "BP-CAND-0510",
+      "BP-CAND-0511",
+      "BP-CAND-0512",
+      "BP-CAND-0504"
+    ],
+    "original_findings": 18,
+    "additional_calendar_amendment": 1,
+    "reviewed_batches": [
+      5,
+      6,
+      9,
+      13,
+      17,
+      18
+    ],
+    "no_tests_or_repository_edits": true,
+    "review_basis": "All source spans bound to the 19 selected baseline candidates, their current main acceptance criteria and relevant original requirement links/record kinds, plus the specifically amended signal/recovery and follow-up owner clauses. This does not repeat the entire B-range semantic review or independently reapprove unchanged surrounding plan text."
+  },
+  "authorship_limitation": "Independent of the other reviewer’s original B findings and root’s applied amendment text. This agent previously prepared graph/Blueprint supporting contracts and authored the nine tertiary proposals and professional preparation corrections. Those new authored clauses, their Additional exact case sections, conditional prerequisites and derived ownership proposals are explicitly excluded from this judgment. This is not a fresh-process author-isolated canonical approval.",
+  "baseline_review": {
+    "path": "/private/tmp/brightpath-blueprint-review-0257-0512.json",
+    "sha256": "3e8ea0c36a226ed9113d29b55df2a1008321606cde083fd32e23f5b421a2bc78"
+  },
+  "initial_amendment_snapshot_manifest": {
+    "path": "/private/tmp/brightpath-blueprint-B-amendment-sources/source-manifest.json",
+    "sha256": "4133ffc915252219628ea5e3d7149585291cafdd4289a28c0fbbd65d0fb93c54"
+  },
+  "current_source_manifest": [
+    {
+      "path": "docs/product/PRODUCT_SPEC.md",
+      "sha256": "4621f066b0876a8412ecc2edb278852b15f2c391609c8c8355e775b4de675947",
+      "bytes": 1131173,
+      "retained_path": "/private/tmp/brightpath-blueprint-B-amendment-current-sources/docs/product/PRODUCT_SPEC.md"
+    },
+    {
+      "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+      "sha256": "702649ad09d24ad33e18fa916736ecd258666a7f850e69fc4d7e3640e71fa1f1",
+      "bytes": 1807280,
+      "retained_path": "/private/tmp/brightpath-blueprint-B-amendment-current-sources/docs/product/PRODUCT_DEVELOPMENT_PLAN.md"
+    },
+    {
+      "path": "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv",
+      "sha256": "2b93b4400b4673fba14be936f9e3782189f83980dfa87e74a2bc4c0c145a8984",
+      "bytes": 276332,
+      "retained_path": "/private/tmp/brightpath-blueprint-B-amendment-current-sources/docs/product/PRODUCT_REQUIREMENT_REGISTER.csv"
+    },
+    {
+      "path": "BLUEPRINT.md",
+      "sha256": "35d49fcefff07ce7baad2f8d6529c1039f8eb5e4de185d3cce3cf940c6b66d97",
+      "bytes": 367592,
+      "retained_path": "/private/tmp/brightpath-blueprint-B-amendment-current-sources/BLUEPRINT.md"
+    }
+  ],
+  "amendment_artifacts": [
+    {
+      "path": "/private/tmp/brightpath-blueprint-reconciliation-amendments/batch-5.json",
+      "sha256": "7c0fd8cf01addd092f15110d8775defdc4fab8ff4afedfca26b232e895ecb9ae",
+      "reviewed_changes": [
+        {
+          "candidate_id": "BP-CAND-0257",
+          "type": "acceptance_strengthening",
+          "before": "Across a school timezone boundary, disputed or indeterminate value cannot trigger an unapproved penalty, meal restriction, document block or progression denial; approved reminders follow grace and appeal rules.",
+          "after": "Across a school timezone boundary, disputed or indeterminate value cannot trigger an unapproved penalty, meal restriction, document block or progression denial; approved reminders follow grace and appeal rules. With the due-policy absent or missing its grace, notice, fairness, partial-value, dispute or appeal decision, crossing a school-local due date creates no overdue label, reminder, penalty or restriction. A disputed, partial or indeterminate settlement cannot automatically deny admission, progression, transfer, graduation, documents, meals, health or safeguarding access; the case remains visible for authorized review.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 2,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0258",
+          "type": "acceptance_strengthening",
+          "before": "Record cash and bank evidence under separate reference namespaces; neither can emit a provider-success state, and wrong school/payer/currency is rejected before posting.",
+          "after": "Record cash and bank evidence under separate reference namespaces; neither can emit a provider-success state, and wrong school/payer/currency is rejected before posting. A cash or verified-bank command missing its captured date, custody/evidence provenance or source-reference namespace is rejected before a settlement fact is committed. Altering those fields on replay cannot overwrite the committed record; authorized correction creates linked provenance without claiming provider settlement.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 2,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0261",
+          "type": "acceptance_strengthening",
+          "before": "Concurrent initiation against the same obligation cannot reserve more headroom than available; revoked payer or school authority is refused before provider contact.",
+          "after": "Concurrent initiation against the same obligation cannot reserve more headroom than available; revoked payer or school authority is refused before provider contact. Two concurrent payment initiations competing for the last approved provider-operation quota reserve at most the available quota before any provider call. Missing, expired or exhausted quota authority refuses a new initiation while preserving reconciliation of already-possible effects.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 3,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0267",
+          "type": "acceptance_strengthening",
+          "before": "A success redirect and accepted request produce no settled receipt; a later authenticated settlement creates one attributable document and separate recipient delivery operations.",
+          "after": "A success redirect and accepted request produce no settled receipt; a later authenticated settlement creates one attributable document and separate recipient delivery operations. A receipt-generation request made before authoritative reconciliation cannot issue a success artifact. After reconciliation, duplicate generation requests resolve to one safely rendered, content-addressed receipt bound to the settlement/source version; a correction issues a linked version and retrieval revalidates the recipient's current authority. A send acknowledgement cannot change settlement state.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 3,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0267",
+          "type": "existing_requirement_link",
+          "before": "BP-STATEMENT-VIEW-001, BP-COMMS-PROVIDER-CHANNEL-001.",
+          "after": "BP-STATEMENT-VIEW-001, BP-COMMS-PROVIDER-CHANNEL-001, BP-EXPORT-GENERATE-001, BP-EXPORT-RETRIEVE-001."
+        },
+        {
+          "candidate_id": "BP-CAND-0278",
+          "type": "acceptance_strengthening",
+          "before": "A proposal or silence cannot create agreement; missed installment opens the specified review state rather than terminating school access, and renegotiation preserves prior terms.",
+          "after": "A proposal or silence cannot create agreement; missed installment opens the specified review state rather than terminating school access, and renegotiation preserves prior terms. A support or aid referral from a payment-plan case does not grant academic, counseling or conduct actors access to payer history, private terms or family finance evidence. Only the separately authorized minimum referral fields are disclosed; denial and later relationship revocation do not alter the agreed plan history.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 2,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0279",
+          "type": "acceptance_strengthening",
+          "before": "The acceptance matrix must detect duplicate cohorts, wrong scope, callback forgery, allocation/refund races, partial paging and post-revocation reconciliation defects with actual RED/GREEN mutations.",
+          "after": "The acceptance matrix must detect duplicate cohorts, wrong scope, callback forgery, allocation/refund races, partial paging and post-revocation reconciliation defects with actual RED/GREEN mutations. The finance evidence matrix separately names and exercises decimal rounding and multiple currencies; stale enrollment/policy; reused references; under-, over- and unallocated value; callback canonicalization, replay and callback-before-initiation; timeout, late success and provider outage; dispute/reversal; document-version reconciliation; relationship revocation and offline duplicate replay. A missing or stale result for any named boundary prevents that boundary's completion; mocks and sandbox results remain labeled and cannot establish live settlement.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 2,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0291",
+          "type": "acceptance_strengthening",
+          "before": "Email subjects/previews and attachments contain no sensitive learner detail. New linked-document capability issuance and renewal revalidate current resource authority; existing direct-byte capabilities retain only the approved bounded expiry, or the admitted proxy cutoff, without claiming recall of already disclosed bytes.",
+          "after": "Email subjects/previews and attachments contain no sensitive learner detail. New linked-document capability issuance and renewal revalidate current resource authority; existing direct-byte capabilities retain only the approved bounded expiry, or the admitted proxy cutoff, without claiming recall of already disclosed bytes. Forwarded email subjects, previews and attachments reveal no sensitive learner detail. New document capability issuance and renewal fail after relationship revocation; an already issued direct capability remains usable only to its approved expiry, while a proxy stops at its declared request/range/chunk boundary. Neither path claims recall of disclosed bytes.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 1,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0307",
+          "type": "acceptance_strengthening",
+          "before": "Flutter installation cannot enable every offline route. Attendance may operate within its separately admitted profile evidence; unadmitted payment settlement remains unavailable, and separately admitted settlement requires connectivity.",
+          "after": "Flutter installation cannot enable every offline route. Attendance may operate within its separately admitted profile evidence; unadmitted payment settlement remains unavailable, and separately admitted settlement requires connectivity. An unadmitted payment-settlement operation is unavailable online and offline. A separately admitted settlement operation requires connectivity and authoritative reconciliation; installing Flutter cannot activate it or any other unadmitted offline journey.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 1,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0331",
+          "type": "acceptance_strengthening",
+          "before": "Real boundary mutations for timestamp cursors, missing partitions, discard-on-conflict and duplicate operation identity fail; controlled two-device/process-kill cases preserve declared RPO and recovery.",
+          "after": "Real boundary mutations for timestamp cursors, missing partitions, discard-on-conflict and duplicate operation identity fail; controlled two-device/process-kill cases preserve declared RPO and recovery. The offline evidence matrix separately exercises cursor tombstones and full resync; dependency order and long disconnect; capacity pressure, schema migration, corruption and clock skew; tenant switch, logout and role/relationship/profile revocation; and indeterminate provider effects on the named low-end device envelope. Missing results cannot be replaced by a generic two-device or process-kill PASS.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 2,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        }
+      ]
+    },
+    {
+      "path": "/private/tmp/brightpath-blueprint-reconciliation-amendments/batch-6.json",
+      "sha256": "79922e9ac2480da8c28f6a13ff87235d702787f04e62dd07e1421b7b4508abc8",
+      "reviewed_changes": [
+        {
+          "candidate_id": "BP-CAND-0291",
+          "type": "base_acceptance_correction",
+          "acceptance_id": "BP-COMMS-EMAIL-DISCLOSURE-AC-001",
+          "before": "A forwarded email subject/preview or attachment cannot reveal sensitive learner detail; opening a linked document requires current resource authority after relationship revocation.",
+          "after": "Forwarded email subjects, previews and attachments reveal no sensitive learner detail. New document capability issuance and renewal fail after relationship revocation; an already issued direct capability remains usable only to its approved expiry, while a proxy stops at its declared request/range/chunk boundary. Neither path claims recall of disclosed bytes."
+        },
+        {
+          "candidate_id": "BP-CAND-0307",
+          "type": "base_acceptance_correction",
+          "acceptance_id": "BP-NATIVE-OFFLINE-BOUNDARY-AC-001",
+          "before": "Flutter installation cannot enable every offline route; attendance supported by exact profile evidence works while unadmitted payment settlement remains online-only.",
+          "after": "Flutter installation cannot enable every offline route; attendance supported by exact profile evidence works. An unadmitted payment-settlement operation is unavailable online and offline. A separately admitted settlement operation requires connectivity and authoritative reconciliation; installing Flutter cannot activate it or any other unadmitted offline journey."
+        },
+        {
+          "candidate_id": "BP-CAND-0331",
+          "type": "acceptance_strengthening",
+          "before": "Real boundary mutations for timestamp cursors, missing partitions, discard-on-conflict and duplicate operation identity fail; controlled two-device/process-kill cases preserve declared RPO and recovery. The offline evidence matrix separately exercises cursor tombstones and full resync; dependency order and long disconnect; capacity pressure, schema migration, corruption and clock skew; tenant switch, logout and role/relationship/profile revocation; and indeterminate provider effects on the named low-end device envelope. Missing results cannot be replaced by a generic two-device or process-kill PASS.",
+          "after": "Real boundary mutations for timestamp cursors, missing partitions, discard-on-conflict and duplicate operation identity fail; controlled two-device/process-kill cases preserve declared RPO and recovery. The offline evidence matrix separately exercises cursor tombstones and full resync; dependency order and long disconnect; capacity pressure, schema migration, corruption and clock skew; tenant switch, logout and role/relationship/profile revocation; and indeterminate provider effects on the named low-end device envelope. Missing results cannot be replaced by a generic two-device or process-kill PASS. The offline evidence matrix separately exercises cursor tombstones and full resync; dependency order and long disconnect; capacity pressure, schema migration, corruption and clock skew; tenant switch, logout and role/relationship/profile revocation; and indeterminate provider effects on the named low-end device envelope. Missing results cannot be replaced by a generic two-device or process-kill PASS.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 2,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        }
+      ]
+    },
+    {
+      "path": "/private/tmp/brightpath-blueprint-reconciliation-amendments/batch-9.json",
+      "sha256": "dfef97060af223b95c98abd8504f9e46f6cae90ddae82172df043f747b2e95f9",
+      "reviewed_changes": [
+        {
+          "candidate_id": "BP-CAND-0405",
+          "type": "acceptance_correction",
+          "before": "Change a source result during report generation; issue either one complete source-bound version or a typed conflict, never mixed-source bytes.",
+          "after": "Change a source result during report generation; issue either one complete source-bound version or a typed conflict, never mixed-source bytes. Interrupt generation before verification and correct the frozen source afterward: the job exposes its generation/verification/issuance state and age, issues no partial or mixed-source document, and recovers by retrying the same frozen generation or producing a linked corrected issue. No scan/quarantine status establishes issuance.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 2,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0405",
+          "type": "signal_correction",
+          "before": "quarantine_age, scan_failure, object_digest_mismatch and attachment_denied counters",
+          "after": "generation_state_age, source_snapshot_mismatch, verification_failure, issuance_reconciliation_age and retrieval_denied, without document content."
+        },
+        {
+          "candidate_id": "BP-CAND-0405",
+          "type": "recovery_correction",
+          "before": "Keep unknown bytes quarantined; revoke new capabilities, reconcile exact object identity, safely expire/purge under retention and reissue a corrected document with lineage.",
+          "after": "Retain the frozen source, generation identity and any issued artifact; stop incomplete issuance, reconcile the original job, and reissue a linked corrected artifact under current recipient authority. Do not invent an upload quarantine ceremony."
+        },
+        {
+          "candidate_id": "BP-CAND-0431",
+          "type": "acceptance_correction",
+          "before": "Make audit insert fail while the business transaction succeeds in a naive implementation; the conforming implementation must roll back or retain one explicit reconcilable indeterminate state.",
+          "after": "For a reversible internal mutation whose audit is mandatory, injected audit-write failure rolls back the entire business/audit/outbox/idempotency transaction; an indeterminate label cannot excuse a committed unaudited mutation. Separately, an external effect requires a durable pre-attempt fact before initiation; response loss after a possible effect retains that original identity and restricted reconciliation without fabricating rollback.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 2,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0431",
+          "type": "existing_requirement_link",
+          "before": "BP-AUDIT-WRITE-001.",
+          "after": "BP-AUDIT-WRITE-001, BP-AUDIT-ATOMICITY-001."
+        },
+        {
+          "candidate_id": "BP-CAND-0479",
+          "type": "acceptance_correction",
+          "before": "Mark a message high priority and attempt emergency broadcast or safeguarding disclosure; ordinary priority and role labels grant neither authority.",
+          "after": "Mark a message high priority and attempt emergency broadcast or safeguarding disclosure; ordinary priority and role labels grant neither authority. An authorized edit or retraction appends the permitted view change while minimum held evidence and prior lawful history remain intact. A reporter or ordinary sender cannot moderate, restore or destroy evidence by changing message priority; each effect requires its separate current capability.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 4,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0479",
+          "type": "existing_requirement_link",
+          "before": "BP-COMMS-BLOCK-001, BP-COMMS-REPORT-001, BP-COMMS-EMERGENCY-001.",
+          "after": "BP-COMMS-BLOCK-001, BP-COMMS-REPORT-001, BP-COMMS-EMERGENCY-001, BP-MESSAGE-EDIT-001, BP-MESSAGE-RETRACT-001, BP-COMMS-MODERATE-001, BP-COMMS-EVIDENCE-PRESERVE-001."
+        },
+        {
+          "candidate_id": "BP-CAND-0480",
+          "type": "acceptance_correction",
+          "before": "Walk every file edge and attempt RESERVED-to-USABLE or QUARANTINED-to-attached shortcuts; confirmation, scan and attachment remain separately authorized transitions.",
+          "after": "Walk every file edge and attempt RESERVED-to-USABLE or QUARANTINED-to-attached shortcuts; confirmation, scan and attachment remain separately authorized transitions. Expire an abandoned reservation and reject a scanned upload: each enters its declared cleanup path. Active references or legal hold deny purge; duplicate workers and lost provider responses reconcile the same exact object without false purge or deletion of another object.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 6,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0480",
+          "type": "existing_requirement_link",
+          "before": "BP-FILE-RESERVE-001, BP-FILE-TRANSFER-001, BP-FILE-CONFIRM-001, BP-FILE-SCAN-001, BP-FILE-ATTACH-001.",
+          "after": "BP-FILE-RESERVE-001, BP-FILE-TRANSFER-001, BP-FILE-CONFIRM-001, BP-FILE-SCAN-001, BP-FILE-ATTACH-001, BP-FILE-CLEANUP-001."
+        },
+        {
+          "candidate_id": "BP-CAND-0482",
+          "type": "acceptance_correction",
+          "before": "Request an official document from a partial client dataset or unverified generation state; issuance fails until the complete frozen source artifact is verified.",
+          "after": "Request an official document from a partial client dataset or unverified generation state; issuance fails until the complete frozen source artifact is verified. A stuck source-frozen or generating document raises an owned generation/issuance-age signal; recovery retains that exact source and generation identity, prevents incomplete issuance and produces either the original verified artifact or a linked corrected issue without requiring upload quarantine.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 3,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0482",
+          "type": "signal_correction",
+          "before": "quarantine_age, intent_age, lease_reclaim and schedule_misfire",
+          "after": "document_generation_age, document_verification_failure, issue_source_mismatch and retrieval_expiry, by safe operation identity."
+        },
+        {
+          "candidate_id": "BP-CAND-0482",
+          "type": "recovery_correction",
+          "before": "Reconcile the exact reservation/intent, reclaim only expired claims, lock revoked partitions and explicitly resume or cancel work with retained history.",
+          "after": "Reconcile the source-bound generation and issued artifact; cancel or resume incomplete generation explicitly, retain immutable issuance history and obtain current recipient authority for retrieval or linked reissue."
+        },
+        {
+          "candidate_id": "BP-CAND-0503",
+          "type": "acceptance_correction",
+          "before": "Approve registration while timetable, progression or examinations remain unapproved; each separate family/operation keeps its trace and independent activation boundary.",
+          "after": "Approve registration while timetable, progression or examinations remain unapproved; each separate family/operation keeps its trace and independent activation boundary. Removing the independent timetable, attendance, progression or examination mapping from a registration proposal prevents that proposal from claiming coverage for the omitted outcome. This classification control emits no registration, timetable, attendance, progression or examination effect.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 2,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0503",
+          "requirement_id": "BP-BLUEPRINT-0503-001",
+          "type": "record_kind",
+          "before": "ATOMIC_REQUIREMENT",
+          "after": "CONTROL_PREREQUISITE"
+        },
+        {
+          "candidate_id": "BP-CAND-0510",
+          "type": "acceptance_correction",
+          "before": "Create an offering using a department title without current teaching authority or override physical safety capacity; deny publication despite an otherwise valid course code.",
+          "after": "A current academic coordinator with offering-create authority can publish the exact catalogue/programme/period offering without personally holding a teaching assignment. Each assigned lecturer separately satisfies current school/programme qualification and workload rules. A department title alone, stale assignment, invalid capacity override or unadmitted delivery provider refuses only the affected transition before publication. No override may exceed physical safety capacity.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 2,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0511",
+          "type": "acceptance_correction",
+          "before": "Race lecturer assignments at a workload limit; enforce the effective rule across assignments and require a versioned authorized override rather than example four-course limits.",
+          "after": "Race lecturer assignments at a workload limit; enforce the effective rule across assignments and require a versioned authorized override rather than example four-course limits. For a lecturer with several effective assignments, the authorized workload projection reports exact course count, teaching-credit total and weekly contact-hour total with their rule/source versions. End or correct an assignment and verify the current projection changes without rewriting historical workload; another school or unauthorized viewer sees neither rows nor totals.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 2,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        },
+        {
+          "candidate_id": "BP-CAND-0512",
+          "type": "acceptance_correction",
+          "before": "Request learner section choice for a profile requiring administrator placement; deny that transition and preserve the configured allocation path.",
+          "after": "Request learner section choice for a profile requiring administrator placement; deny that transition and preserve the configured allocation path. Publish two valid sections of one offering. Under an explicitly configured learner-choice policy, the authorized learner selects one available section and receives its exact versioned result; duplicate response loss does not allocate twice. Under a separate cohort/admin-placement policy, only its authorized allocation actor can place the learner, and changing the policy or capacity before commit causes a typed refusal/conflict.",
+          "occurrences": {
+            "docs/product/PRODUCT_SPEC.md": 2,
+            "docs/product/PRODUCT_DEVELOPMENT_PLAN.md": 1
+          }
+        }
+      ]
+    },
+    {
+      "path": "/private/tmp/brightpath-blueprint-reconciliation-amendments/batch-13.json",
+      "sha256": "f11dce070a990ae889bda50f20f5334f75995b6557bcd2a76d9678087b093740",
+      "reviewed_changes": [
+        {
+          "candidate_id": "BP-CAND-0504",
+          "before": "Switch a profile from semesters to blocks across an effective date; existing historical periods retain their model and future periods use the approved version.",
+          "after": "Switch a profile from semesters to blocks across an effective date; existing historical periods retain their model and future periods use the approved version. An approved period version retains its registration/add/drop, mid-period-break, exam and result-publication intervals in the school timezone. Reject invalid ordering under the selected model, preserve prior versions, and infer no dates from semester/trimester labels. Publishing a calendar date does not itself publish results or bypass result approval.",
+          "type": "acceptance_strengthening"
+        }
+      ]
+    },
+    {
+      "path": "/private/tmp/brightpath-blueprint-reconciliation-amendments/batch-17.json",
+      "sha256": "ad928d47b4ba35b2ff1190ef433bdf2520f80d2ce5281ea3ad06db9dab866cb4",
+      "reviewed_changes": [
+        {
+          "candidate_id": "BP-CAND-0511",
+          "type": "requirement_links",
+          "added": [
+            "BP-REPORT-VIEW-001"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/private/tmp/brightpath-blueprint-reconciliation-amendments/batch-18.json",
+      "sha256": "7e7add52602bd3b9cc173b2979d1b8ecfbb869097ea434112441870b4aa2cf93",
+      "reviewed_changes": [
+        {
+          "candidate_id": "BP-CAND-0511",
+          "requirement_id": "BP-REPORT-VIEW-001",
+          "acceptance_id": "BP-BLUEPRINT-0511-REPORT-AC-001",
+          "criterion": "For a lecturer with several effective assignments, the authorized workload projection reports exact course count, teaching-credit total and weekly contact-hour total with their rule/source versions. End or correct an assignment and verify the current projection changes without rewriting historical workload; another school or unauthorized viewer sees neither rows nor totals."
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "original_findings_addressed": 18,
+    "calendar_amendment_addressed": 1,
+    "open_blocking_amendment_findings": 0,
+    "nonblocking_editorial_notes": 0,
+    "all_reviewed_main_criteria_match_source_plan": true,
+    "all_bound_original_span_text_present_unchanged": true,
+    "all_current_scenario_requirement_ids_resolve": true,
+    "editorial_duplicates_resolved": 1
+  },
+  "candidate_reviews": [
+    {
+      "candidate_id": "BP-CAND-0257",
+      "original_finding_id": "B257-F01",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "The source-derived due-policy is now an explicit prerequisite to overdue labels, reminders, penalties and restrictions. Partial, disputed and indeterminate settlement cases protect the separately named educational, document, food, health and safeguarding outcomes; no policy values or product activation are inferred.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0407",
+          "baseline_sha256": "fcc35519c3fab57f2f8415059c58df5b0e4d9397281debdfc0170e4801e03d42",
+          "text_sha256": "fcc35519c3fab57f2f8415059c58df5b0e4d9397281debdfc0170e4801e03d42",
+          "text": "Due dates use the school's authoritative timezone/calendar. An overdue label,\nreminder, restriction or penalty is disabled until the policy defines grace,\ndisputes, partial/indeterminate value, notice, fairness, appeal and recovery.\nDebt never silently blocks admission, progression, transfer, graduation,\ndocuments, meals, health or safeguarding.\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 119817,
+          "current_byte_end": 120166,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0257",
+        "text": "Across a school timezone boundary, disputed or indeterminate value cannot trigger an unapproved penalty, meal restriction, document block or progression denial; approved reminders follow grace and appeal rules. With the due-policy absent or missing its grace, notice, fairness, partial-value, dispute or appeal decision, crossing a school-local due date creates no overdue label, reminder, penalty or restriction. A disputed, partial or indeterminate settlement cannot automatically deny admission, progression, transfer, graduation, documents, meals, health or safeguarding access; the case remains visible for authorized review.",
+        "sha256": "3df1a25d93a22b9381b08960f7e59388bc2cfcd72a0ef2053f00b4e87a8c53bf"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0257",
+        "text": "Across a school timezone boundary, disputed or indeterminate value cannot trigger an unapproved penalty, meal restriction, document block or progression denial; approved reminders follow grace and appeal rules. With the due-policy absent or missing its grace, notice, fairness, partial-value, dispute or appeal decision, crossing a school-local due date creates no overdue label, reminder, penalty or restriction. A disputed, partial or indeterminate settlement cannot automatically deny admission, progression, transfer, graduation, documents, meals, health or safeguarding access; the case remains visible for authorized review.",
+        "sha256": "3df1a25d93a22b9381b08960f7e59388bc2cfcd72a0ef2053f00b4e87a8c53bf"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "ccf29417e5392901eeef03d9cfdad66d17d54f180fda730da802adc4957c1216",
+      "plan_whole_section_sha256": "7f8b924e31fa108116c7ef34d0b2c01960a2536afa4ef527e63ba72e4dae5bed",
+      "current_requirement_ids": [
+        "BP-FINANCE-DUE-POLICY-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0257",
+        "finding": "The scenario tests some debt safeguards but does not carry the source's separate overdue-label gate, partial-value handling, or complete protected-outcome list.",
+        "additional_acceptance": "With the due-policy absent or missing its grace, notice, fairness, partial-value, dispute or appeal decision, crossing a school-local due date creates no overdue label, reminder, penalty or restriction. A disputed, partial or indeterminate settlement cannot automatically deny admission, progression, transfer, graduation, documents, meals, health or safeguarding access; the case remains visible for authorized review.",
+        "id": "B257-F01",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      }
+    },
+    {
+      "candidate_id": "BP-CAND-0258",
+      "original_finding_id": "B257-F02",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "Manual settlement now requires the captured effective date, cash/bank custody context and reference namespace before commit; replay preserves them and a correction is linked rather than silently changing history or manufacturing provider settlement.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0409",
+          "baseline_sha256": "bef59857f2c9aaafccfedadd31f86d06fa69032862cef1e65f7ab56ca591f7ae",
+          "text_sha256": "bef59857f2c9aaafccfedadd31f86d06fa69032862cef1e65f7ab56ca591f7ae",
+          "text": "Cash or verified bank evidence may be recorded only under\n`BP-FIN-MANUAL-SETTLEMENT-001` by an authorized actor. The command includes\npayer, tenant/school, receipt/bank reference namespace, captured date,\namount/currency, custody/evidence provenance and proposed allocation. It does\nnot claim a payment provider callback or provider-success state.\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 120192,
+          "current_byte_end": 120541,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0258",
+        "text": "Record cash and bank evidence under separate reference namespaces; neither can emit a provider-success state, and wrong school/payer/currency is rejected before posting. A cash or verified-bank command missing its captured date, custody/evidence provenance or source-reference namespace is rejected before a settlement fact is committed. Altering those fields on replay cannot overwrite the committed record; authorized correction creates linked provenance without claiming provider settlement.",
+        "sha256": "8ef4bceeca34fcf82acb7433a071af3d5d0226375fb6fe1322b4a5e3db26f87a"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0258",
+        "text": "Record cash and bank evidence under separate reference namespaces; neither can emit a provider-success state, and wrong school/payer/currency is rejected before posting. A cash or verified-bank command missing its captured date, custody/evidence provenance or source-reference namespace is rejected before a settlement fact is committed. Altering those fields on replay cannot overwrite the committed record; authorized correction creates linked provenance without claiming provider settlement.",
+        "sha256": "8ef4bceeca34fcf82acb7433a071af3d5d0226375fb6fe1322b4a5e3db26f87a"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "43ee2e5a32990ce328102da7d3c7b895ffe3be6060f5fd3d7c714e9d638c784a",
+      "plan_whole_section_sha256": "0cb00ebb631fe30f966a92133bb2a8fe3a296c5bf85adf4e7d34596536a163ea",
+      "current_requirement_ids": [
+        "BP-FIN-MANUAL-SETTLEMENT-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0258",
+        "finding": "The decision preserves captured date and custody provenance, but the linked manual-settlement acceptance omits their required-field and integrity checks.",
+        "additional_acceptance": "A cash or verified-bank command missing its captured date, custody/evidence provenance or source-reference namespace is rejected before a settlement fact is committed. Altering those fields on replay cannot overwrite the committed record; authorized correction creates linked provenance without claiming provider settlement.",
+        "id": "B257-F02",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      }
+    },
+    {
+      "candidate_id": "BP-CAND-0261",
+      "original_finding_id": "B257-F03",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "The added concurrent initiation case consumes the last effective quota allowance before a provider effect and refuses absent or expired allowance. Refusing new initiation preserves authorized reconciliation of an already-created provider operation.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0413",
+          "baseline_sha256": "bcd924543e45b809e560019ac4c0c796da156db465f15e0de082ff64b4299bf5",
+          "text_sha256": "bcd924543e45b809e560019ac4c0c796da156db465f15e0de082ff64b4299bf5",
+          "text": "1. NestJS revalidates current payer/resource authority and reserves exact\n   idempotency/allocation/quota headroom before initiation.\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 121386,
+          "current_byte_end": 121520,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0261",
+        "text": "Concurrent initiation against the same obligation cannot reserve more headroom than available; revoked payer or school authority is refused before provider contact. Two concurrent payment initiations competing for the last approved provider-operation quota reserve at most the available quota before any provider call. Missing, expired or exhausted quota authority refuses a new initiation while preserving reconciliation of already-possible effects.",
+        "sha256": "c64805be27e313e8d2b0540dcf0fb7483796885ccdd36951d140d66ee25052fb"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0261",
+        "text": "Concurrent initiation against the same obligation cannot reserve more headroom than available; revoked payer or school authority is refused before provider contact. Two concurrent payment initiations competing for the last approved provider-operation quota reserve at most the available quota before any provider call. Missing, expired or exhausted quota authority refuses a new initiation while preserving reconciliation of already-possible effects.",
+        "sha256": "c64805be27e313e8d2b0540dcf0fb7483796885ccdd36951d140d66ee25052fb"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "ba4b09348ec8b2e255fbf0092664749d2292c3a61bbecf4fd60db8f675cc5ba0",
+      "plan_whole_section_sha256": "2bb558d6b0ca7a2dfe00364640279a1ff5c5fb5d391cc77986bde87d4273fdab",
+      "current_requirement_ids": [
+        "BP-PAYMENT-INITIATE-001",
+        "BP-PAYMENT-ALLOCATE-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0261",
+        "finding": "Obligation over-allocation is exercised, but the source also requires quota headroom before the provider effect.",
+        "additional_acceptance": "Two concurrent payment initiations competing for the last approved provider-operation quota reserve at most the available quota before any provider call. Missing, expired or exhausted quota authority refuses a new initiation while preserving reconciliation of already-possible effects.",
+        "id": "B257-F03",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      }
+    },
+    {
+      "candidate_id": "BP-CAND-0267",
+      "original_finding_id": "B257-F04",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "The criterion separates reconciled financial state from source-bound receipt generation, retrieval and per-recipient notification. Existing export generation and retrieval atomic references provide positive document owners; duplicate generation and correction retain exact issue/source identity.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0419",
+          "baseline_sha256": "3f91517b51433c56430c154f9cc344b225f377f312815d223b6ca0554d0214ec",
+          "text_sha256": "3f91517b51433c56430c154f9cc344b225f377f312815d223b6ca0554d0214ec",
+          "text": "7. Receipt/document and per-recipient notification follow the reconciled state;\n   neither provider request nor client redirect can fabricate success.\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 122469,
+          "current_byte_end": 122621,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0267",
+        "text": "A success redirect and accepted request produce no settled receipt; a later authenticated settlement creates one attributable document and separate recipient delivery operations. A receipt-generation request made before authoritative reconciliation cannot issue a success artifact. After reconciliation, duplicate generation requests resolve to one safely rendered, content-addressed receipt bound to the settlement/source version; a correction issues a linked version and retrieval revalidates the recipient's current authority. A send acknowledgement cannot change settlement state.",
+        "sha256": "ee6ada00c78f95f0ae4f86d604099a594518023ccd45ac2cf63682218a0ec4f2"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0267",
+        "text": "A success redirect and accepted request produce no settled receipt; a later authenticated settlement creates one attributable document and separate recipient delivery operations. A receipt-generation request made before authoritative reconciliation cannot issue a success artifact. After reconciliation, duplicate generation requests resolve to one safely rendered, content-addressed receipt bound to the settlement/source version; a correction issues a linked version and retrieval revalidates the recipient's current authority. A send acknowledgement cannot change settlement state.",
+        "sha256": "ee6ada00c78f95f0ae4f86d604099a594518023ccd45ac2cf63682218a0ec4f2"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "1992e325cc699f205a8da7e573b25e329f6084ffe820fb185add03d2d37a154b",
+      "plan_whole_section_sha256": "cae1763d2300d07ae58b55a44214031ebaef780b6a8d370c13ca191d7c8ea9dc",
+      "current_requirement_ids": [
+        "BP-STATEMENT-VIEW-001",
+        "BP-COMMS-PROVIDER-CHANNEL-001",
+        "BP-EXPORT-GENERATE-001",
+        "BP-EXPORT-RETRIEVE-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0267",
+        "finding": "Receipt creation is promised by the scenario, but BP-STATEMENT-VIEW-001 owns a read operation. The explicit generation/retrieval lifecycle is not linked to this candidate.",
+        "required_link_additions": [
+          "BP-EXPORT-GENERATE-001",
+          "BP-EXPORT-RETRIEVE-001"
+        ],
+        "additional_acceptance": "A receipt-generation request made before authoritative reconciliation cannot issue a success artifact. After reconciliation, duplicate generation requests resolve to one safely rendered, content-addressed receipt bound to the settlement/source version; a correction issues a linked version and retrieval revalidates the recipient's current authority. A send acknowledgement cannot change settlement state.",
+        "id": "B257-F04",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      }
+    },
+    {
+      "candidate_id": "BP-CAND-0278",
+      "original_finding_id": "B257-F05",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "The payment-plan criterion now constrains aid/referral disclosure to necessary purpose-scoped information and refuses unrelated academic, counseling or conduct access to private payer details while preserving payment-plan history.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0435",
+          "baseline_sha256": "2a02760b6d1dfd8976f90dfd9769281803c7b2fd46ba95dce3cadc0995438f06",
+          "text_sha256": "2a02760b6d1dfd8976f90dfd9769281803c7b2fd46ba95dce3cadc0995438f06",
+          "text": "A payment-plan proposal, counteroffer, acceptance, installment, missed due date,\nrenegotiation, cancellation and completion are explicit states. Silence never\naccepts terms; missed payment never automatically terminates educational access.\nSupport/aid referral does not expose private finance data to academic,\ncounseling or conduct roles.\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 127071,
+          "current_byte_end": 127412,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0278",
+        "text": "A proposal or silence cannot create agreement; missed installment opens the specified review state rather than terminating school access, and renegotiation preserves prior terms. A support or aid referral from a payment-plan case does not grant academic, counseling or conduct actors access to payer history, private terms or family finance evidence. Only the separately authorized minimum referral fields are disclosed; denial and later relationship revocation do not alter the agreed plan history.",
+        "sha256": "77384b1b62630edfdd792976100bade5d05d5fb2e3c48bc8c25abe04e8817068"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0278",
+        "text": "A proposal or silence cannot create agreement; missed installment opens the specified review state rather than terminating school access, and renegotiation preserves prior terms. A support or aid referral from a payment-plan case does not grant academic, counseling or conduct actors access to payer history, private terms or family finance evidence. Only the separately authorized minimum referral fields are disclosed; denial and later relationship revocation do not alter the agreed plan history.",
+        "sha256": "77384b1b62630edfdd792976100bade5d05d5fb2e3c48bc8c25abe04e8817068"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "c5f17b092d259fa316e6f0b02bf43e20a43a26cd12a4357632e6b2edc082e1b4",
+      "plan_whole_section_sha256": "05b44e48e6b8ee9d66d2f97e01275cacfbc5d316c6c4b794e25133aa62ed49b6",
+      "current_requirement_ids": [
+        "BP-FINANCE-PAYMENT-PLAN-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0278",
+        "finding": "The new payment-plan criterion covers agreement and missed installments, but drops the source's finance-data boundary during aid/support referral.",
+        "additional_acceptance": "A support or aid referral from a payment-plan case does not grant academic, counseling or conduct actors access to payer history, private terms or family finance evidence. Only the separately authorized minimum referral fields are disclosed; denial and later relationship revocation do not alter the agreed plan history.",
+        "id": "B257-F05",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      }
+    },
+    {
+      "candidate_id": "BP-CAND-0279",
+      "original_finding_id": "B257-F06",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "The criterion explicitly names the omitted financial mutation and recovery experiments, including rounding/currency, references and allocation, out-of-order/duplicate provider callbacks, outages, disputes/reversals, documents, relationship changes and offline boundaries. The demanded future evidence is not represented as already produced or as proving live providers.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0437",
+          "baseline_sha256": "558ff34cb15d24acf66fce9da90c019f9ba45cb045041bab3b2e1ec361bf6244",
+          "text_sha256": "558ff34cb15d24acf66fce9da90c019f9ba45cb045041bab3b2e1ec361bf6244",
+          "text": "Independent tests cover exact decimal/rounding and multiple currencies; duplicate\nand concurrent invoice cohorts; stale enrollment/policy; tenant/school/payer\nIDOR; reused references; over/under/unallocated settlement; callback\nauthentication/canonicalization/replay; callback-before-initiation; timeout,\nlate success and provider outage; allocation/refund races; disputed/reversed\nvalue; document/version reconciliation; pagination/aggregate completeness;\nrelationship revocation; offline duplicate replay; and reconciliation after\nprofile/subscription revocation.\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 127464,
+          "current_byte_end": 128031,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0279",
+        "text": "The acceptance matrix must detect duplicate cohorts, wrong scope, callback forgery, allocation/refund races, partial paging and post-revocation reconciliation defects with actual RED/GREEN mutations. The finance evidence matrix separately names and exercises decimal rounding and multiple currencies; stale enrollment/policy; reused references; under-, over- and unallocated value; callback canonicalization, replay and callback-before-initiation; timeout, late success and provider outage; dispute/reversal; document-version reconciliation; relationship revocation and offline duplicate replay. A missing or stale result for any named boundary prevents that boundary's completion; mocks and sandbox results remain labeled and cannot establish live settlement.",
+        "sha256": "a6edef6010f030503d79cba6e87841f5aafa0dc5377cb4c780ddd2e50f87c83f"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0279",
+        "text": "The acceptance matrix must detect duplicate cohorts, wrong scope, callback forgery, allocation/refund races, partial paging and post-revocation reconciliation defects with actual RED/GREEN mutations. The finance evidence matrix separately names and exercises decimal rounding and multiple currencies; stale enrollment/policy; reused references; under-, over- and unallocated value; callback canonicalization, replay and callback-before-initiation; timeout, late success and provider outage; dispute/reversal; document-version reconciliation; relationship revocation and offline duplicate replay. A missing or stale result for any named boundary prevents that boundary's completion; mocks and sandbox results remain labeled and cannot establish live settlement.",
+        "sha256": "a6edef6010f030503d79cba6e87841f5aafa0dc5377cb4c780ddd2e50f87c83f"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "52278a7fad0d5c002aa73e7930361ec89d6c905059bcb2eaf424917452889573",
+      "plan_whole_section_sha256": "fcf986629498fa855495851f55c97830423f076ffe1d212e716b6f6b894d5755",
+      "current_requirement_ids": [
+        "BP-FINANCE-VERIFICATION-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0279",
+        "finding": "The new finance-verification control abbreviates the source's explicit adverse-case inventory. Its six named examples are not a complete criterion inventory for this source obligation.",
+        "additional_acceptance": "The finance evidence matrix separately names and exercises decimal rounding and multiple currencies; stale enrollment/policy; reused references; under-, over- and unallocated value; callback canonicalization, replay and callback-before-initiation; timeout, late success and provider outage; dispute/reversal; document-version reconciliation; relationship revocation and offline duplicate replay. A missing or stale result for any named boundary prevents that boundary's completion; mocks and sandbox results remain labeled and cannot establish live settlement.",
+        "id": "B257-F06",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      }
+    },
+    {
+      "candidate_id": "BP-CAND-0291",
+      "original_finding_id": "B257-F07",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "Both the main case and original email-disclosure acceptance now distinguish current authorization at capability issuance/renewal, bounded direct-capability expiry, and the declared proxy byte-transfer boundary. They no longer promise immediate recall of disclosed or already-capability-authorized bytes.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0455",
+          "baseline_sha256": "92ba0c51fba9b01a9ab954e8ae5d289f4347ec6ee75471c0a1f0afca6bb1fa9c",
+          "text_sha256": "92ba0c51fba9b01a9ab954e8ae5d289f4347ec6ee75471c0a1f0afca6bb1fa9c",
+          "text": "- Email subjects/previews and attachments follow the same rule; sensitive detail\n  uses a current-authority one-purpose BrightPath document read.\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 132527,
+          "current_byte_end": 132673,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0291",
+        "text": "Email subjects/previews and attachments contain no sensitive learner detail. New linked-document capability issuance and renewal revalidate current resource authority; existing direct-byte capabilities retain only the approved bounded expiry, or the admitted proxy cutoff, without claiming recall of already disclosed bytes. Forwarded email subjects, previews and attachments reveal no sensitive learner detail. New document capability issuance and renewal fail after relationship revocation; an already issued direct capability remains usable only to its approved expiry, while a proxy stops at its declared request/range/chunk boundary. Neither path claims recall of disclosed bytes.",
+        "sha256": "c6be6c47464c2d2633aaf660ce4905d4e8fe1a6c6ffa6fc3b7dadadabfc85030"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0291",
+        "text": "Email subjects/previews and attachments contain no sensitive learner detail. New linked-document capability issuance and renewal revalidate current resource authority; existing direct-byte capabilities retain only the approved bounded expiry, or the admitted proxy cutoff, without claiming recall of already disclosed bytes. Forwarded email subjects, previews and attachments reveal no sensitive learner detail. New document capability issuance and renewal fail after relationship revocation; an already issued direct capability remains usable only to its approved expiry, while a proxy stops at its declared request/range/chunk boundary. Neither path claims recall of disclosed bytes.",
+        "sha256": "c6be6c47464c2d2633aaf660ce4905d4e8fe1a6c6ffa6fc3b7dadadabfc85030"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "d220b04e19ef1fefcd045f1d47f203b26b77e9ff2a443e0faa11084920a30aa5",
+      "plan_whole_section_sha256": "b36af456c04c4eb45bca04643141d5e973b60e8e4c1669a8f9bbfc304b383cf0",
+      "current_requirement_ids": [
+        "BP-COMMS-EMAIL-DISCLOSURE-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0291",
+        "finding": "BP-COMMS-EMAIL-DISCLOSURE-AC-001 still implies every link open immediately checks current authority; the scenario correctly distinguishes direct capability expiry from proxy cutoff. Update the base AC too.",
+        "additional_acceptance": "Forwarded email subjects, previews and attachments reveal no sensitive learner detail. New document capability issuance and renewal fail after relationship revocation; an already issued direct capability remains usable only to its approved expiry, while a proxy stops at its declared request/range/chunk boundary. Neither path claims recall of disclosed bytes.",
+        "id": "B257-F07",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      },
+      "reviewed_corrected_base_acceptance_lines": [
+        {
+          "path": "docs/product/PRODUCT_SPEC.md",
+          "anchor": "BP-COMMS-EMAIL-DISCLOSURE-AC-001",
+          "text": "BP-COMMS-EMAIL-DISCLOSURE-AC-001: Forwarded email subjects, previews and attachments reveal no sensitive learner detail. New document capability issuance and renewal fail after relationship revocation; an already issued direct capability remains usable only to its approved expiry, while a proxy stops at its declared request/range/chunk boundary. Neither path claims recall of disclosed bytes.",
+          "sha256": "7432860b84714a2646d622f768fe443bfba948bb23a2dfa0d8d5fe90e24e5e8d"
+        }
+      ]
+    },
+    {
+      "candidate_id": "BP-CAND-0307",
+      "original_finding_id": "B257-F08",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "The corrected base and scenario require an unadmitted payment settlement to remain unavailable on either transport. Separately admitted settlement requires connectivity and reconciliation; online reachability no longer implies admission.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0477",
+          "baseline_sha256": "61fa72338b08bfc4b724a5e4933cefd1450f2f0c0296f90c1b2620a1c008806b",
+          "text_sha256": "61fa72338b08bfc4b724a5e4933cefd1450f2f0c0296f90c1b2620a1c008806b",
+          "text": "| Flutter | Offline-first only for named daily journeys that have passed release admission |\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 137453,
+          "current_byte_end": 137547,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0307",
+        "text": "Flutter installation cannot enable every offline route. Attendance may operate within its separately admitted profile evidence; unadmitted payment settlement remains unavailable, and separately admitted settlement requires connectivity. An unadmitted payment-settlement operation is unavailable online and offline. A separately admitted settlement operation requires connectivity and authoritative reconciliation; installing Flutter cannot activate it or any other unadmitted offline journey.",
+        "sha256": "433fab6519fbaffeafad04be81bf786bb340e24d76144f348eef129bb1046c21"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0307",
+        "text": "Flutter installation cannot enable every offline route. Attendance may operate within its separately admitted profile evidence; unadmitted payment settlement remains unavailable, and separately admitted settlement requires connectivity. An unadmitted payment-settlement operation is unavailable online and offline. A separately admitted settlement operation requires connectivity and authoritative reconciliation; installing Flutter cannot activate it or any other unadmitted offline journey.",
+        "sha256": "433fab6519fbaffeafad04be81bf786bb340e24d76144f348eef129bb1046c21"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "276bfe51877a44c8c8671d5e276b8b4be41eb558c1a64ed4bf8c5a19aeada568",
+      "plan_whole_section_sha256": "b3fb60f9970a2b94d8161c7dbd515732d1be1e0866e7d4b29d4625ae1d370cc0",
+      "current_requirement_ids": [
+        "BP-NATIVE-OFFLINE-BOUNDARY-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0307",
+        "finding": "BP-NATIVE-OFFLINE-BOUNDARY-AC-001 says an unadmitted payment operation is online-only, contradicting the corrected scenario: unadmitted is unavailable on every surface.",
+        "additional_acceptance": "An unadmitted payment-settlement operation is unavailable online and offline. A separately admitted settlement operation requires connectivity and authoritative reconciliation; installing Flutter cannot activate it or any other unadmitted offline journey.",
+        "id": "B257-F08",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      },
+      "reviewed_corrected_base_acceptance_lines": [
+        {
+          "path": "docs/product/PRODUCT_SPEC.md",
+          "anchor": "BP-NATIVE-OFFLINE-BOUNDARY-AC-001",
+          "text": "BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route; attendance supported by exact profile evidence works. An unadmitted payment-settlement operation is unavailable online and offline. A separately admitted settlement operation requires connectivity and authoritative reconciliation; installing Flutter cannot activate it or any other unadmitted offline journey.",
+          "sha256": "96e890a145f68e41d4290b314e62ce7f7735bbf6fa27d1c3424a9dcd6c1b77f1"
+        }
+      ]
+    },
+    {
+      "candidate_id": "BP-CAND-0331",
+      "original_finding_id": "B257-F09",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "The criterion explicitly retains the complete source-specific offline evidence inventory and refuses substitution of generic two-device/process-kill success. The repeated strengthening paragraph identified in the initial amendment snapshot has been removed in the final retained observation; the single complete paragraph preserves every reviewed obligation.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0514",
+          "baseline_sha256": "2347a9db5b051d447dc69643158fb02d7706709790bd97fed6078b976329d800",
+          "text_sha256": "2347a9db5b051d447dc69643158fb02d7706709790bd97fed6078b976329d800",
+          "text": "`BP-OFFLINE-AC-001` and `API-SYNC-AC-001` through\n`API-SYNC-AC-006` require fresh-process tests for cursor pagination and\ntombstones, crash before/after send, replay and dependency order, long\ndisconnect, capacity pressure, local migration/corruption, clock skew, two\ndevices, tenant switch, logout, role/relationship/profile revocation, conflict,\nindeterminate provider effect and full resync on representative low-end\ndevices. Mutation proof must show that a timestamp cursor, missing partition,\ndiscard-on-conflict path or duplicate semantic operation fails.\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 147066,
+          "current_byte_end": 147629,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0331",
+        "text": "Real boundary mutations for timestamp cursors, missing partitions, discard-on-conflict and duplicate operation identity fail; controlled two-device/process-kill cases preserve declared RPO and recovery. The offline evidence matrix separately exercises cursor tombstones and full resync; dependency order and long disconnect; capacity pressure, schema migration, corruption and clock skew; tenant switch, logout and role/relationship/profile revocation; and indeterminate provider effects on the named low-end device envelope. Missing results cannot be replaced by a generic two-device or process-kill PASS.",
+        "sha256": "c4649d74980aaf04b016ec49563b9c2062274c0fba8acc87b0bc45df4bfe7609"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0331",
+        "text": "Real boundary mutations for timestamp cursors, missing partitions, discard-on-conflict and duplicate operation identity fail; controlled two-device/process-kill cases preserve declared RPO and recovery. The offline evidence matrix separately exercises cursor tombstones and full resync; dependency order and long disconnect; capacity pressure, schema migration, corruption and clock skew; tenant switch, logout and role/relationship/profile revocation; and indeterminate provider effects on the named low-end device envelope. Missing results cannot be replaced by a generic two-device or process-kill PASS.",
+        "sha256": "c4649d74980aaf04b016ec49563b9c2062274c0fba8acc87b0bc45df4bfe7609"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "e13b3816a7d976d093d9340714e8f5e42173cd4bdf5d6e0e264f5ae8957907c9",
+      "plan_whole_section_sha256": "29611cf00cef7a5c9ace0944a1e75a90915438fefe6cdec02a8207efeecf48ba",
+      "current_requirement_ids": [
+        "BP-OFFLINE-VERIFICATION-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0331",
+        "finding": "The verification control reduces an explicit named recovery inventory to four mutations and two-device/process-kill examples, omitting required evidence allocation for the remaining source boundaries.",
+        "additional_acceptance": "The offline evidence matrix separately exercises cursor tombstones and full resync; dependency order and long disconnect; capacity pressure, schema migration, corruption and clock skew; tenant switch, logout and role/relationship/profile revocation; and indeterminate provider effects on the named low-end device envelope. Missing results cannot be replaced by a generic two-device or process-kill PASS.",
+        "id": "B257-F09",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      }
+    },
+    {
+      "candidate_id": "BP-CAND-0405",
+      "original_finding_id": "B257-F10",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "The acceptance, signal and recovery now describe generation, verification and issuance state/age against frozen source identity. No upload-quarantine state can establish a generated document issue; interrupted work retains its source and generation identity and corrected issuance is linked.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0633",
+          "baseline_sha256": "5d20c836247fd2b367fad3171e201111919675a391b2cbe02adc412a31263949",
+          "text_sha256": "5d20c836247fd2b367fad3171e201111919675a391b2cbe02adc412a31263949",
+          "text": "Documents such as reports, receipts and transcripts are backend-generated,\nversioned/content-addressed projections of authoritative sources. Client PDF\ngeneration is never the issuance authority.\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 185084,
+          "current_byte_end": 185281,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0405",
+        "text": "Change a source result during report generation; issue either one complete source-bound version or a typed conflict, never mixed-source bytes. Interrupt generation before verification and correct the frozen source afterward: the job exposes its generation/verification/issuance state and age, issues no partial or mixed-source document, and recovers by retrying the same frozen generation or producing a linked corrected issue. No scan/quarantine status establishes issuance.",
+        "sha256": "00910ecca11a12354cfa8fd3713a95752f1c762412aae75eda81d83022a79a13"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0405",
+        "text": "Change a source result during report generation; issue either one complete source-bound version or a typed conflict, never mixed-source bytes. Interrupt generation before verification and correct the frozen source afterward: the job exposes its generation/verification/issuance state and age, issues no partial or mixed-source document, and recovers by retrying the same frozen generation or producing a linked corrected issue. No scan/quarantine status establishes issuance.",
+        "sha256": "00910ecca11a12354cfa8fd3713a95752f1c762412aae75eda81d83022a79a13"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "c36d19a766b64f43efaa559cb85ee96d9d2e450ce48d036caf11be76cc66dff7",
+      "plan_whole_section_sha256": "e769ef3881332917213a1d443ee7d8b12b92a001a3f1d0da89d7a9677a1f0923",
+      "current_requirement_ids": [
+        "BP-BLUEPRINT-0405-001",
+        "BP-EXPORT-GENERATE-001",
+        "BP-EXPORT-RETRIEVE-001",
+        "BP-EXPORT-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0405",
+        "finding": "The source-specific plan still monitors quarantine/scan state and recovers unknown uploaded bytes for a generated-document operation explicitly separated from ingest. Its accepted decision and scenario require source-freeze/verify/issue instead.",
+        "additional_acceptance": "Interrupt generation before verification and correct the frozen source afterward: the job exposes its generation/verification/issuance state and age, issues no partial or mixed-source document, and recovers by retrying the same frozen generation or producing a linked corrected issue. No scan/quarantine status establishes issuance.",
+        "replacement_signal": "generation_state_age, source_snapshot_mismatch, verification_failure, issuance_reconciliation_age and retrieval_denied, without document content.",
+        "replacement_recovery": "Retain the frozen source, generation identity and any issued artifact; stop incomplete issuance, reconcile the original job, and reissue a linked corrected artifact under current recipient authority. Do not invent an upload quarantine ceremony.",
+        "id": "B257-F10",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      },
+      "reviewed_signal": "generation_state_age, source_snapshot_mismatch, verification_failure, issuance_reconciliation_age and retrieval_denied, without document content.",
+      "reviewed_recovery": "Retain the frozen source, generation identity and any issued artifact; stop incomplete issuance, reconcile the original job, and reissue a linked corrected artifact under current recipient authority. Do not invent an upload quarantine ceremony."
+    },
+    {
+      "candidate_id": "BP-CAND-0431",
+      "original_finding_id": "B257-F11",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "Mandatory audit-write failure is now a definite refusal/rollback for the reversible transaction. An irreversible external effect needs durable pre-attempt identity; only an uncertain external outcome enters reconciliation. The existing audit-atomicity requirement is linked, closing the previous blanket indeterminate-state loophole.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0675",
+          "baseline_sha256": "91235a2ed11f384197d6474c49bdc0efdbb8005a1648b9f18f9761789b2b31c2",
+          "text_sha256": "91235a2ed11f384197d6474c49bdc0efdbb8005a1648b9f18f9761789b2b31c2",
+          "text": "Each security/business decision defines whether audit is transactionally\nrequired. For mandatory audit, business state and an append-only audit/outbox\nrecord commit atomically; audit persistence failure prevents commit or produces\none explicit indeterminate/recovery state—it cannot silently lose evidence.\nProvider effects reserve durable audit plus distinct intent/server-effect\nidentity before initiation and reconcile after unknown outcomes.\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 197264,
+          "current_byte_end": 197713,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0431",
+        "text": "For a reversible internal mutation whose audit is mandatory, injected audit-write failure rolls back the entire business/audit/outbox/idempotency transaction; an indeterminate label cannot excuse a committed unaudited mutation. Separately, an external effect requires a durable pre-attempt fact before initiation; response loss after a possible effect retains that original identity and restricted reconciliation without fabricating rollback.",
+        "sha256": "9f626bb08182e0d5aaac4cb1f97699da48bb90ebb2f05bd7324a16376c082ee2"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0431",
+        "text": "For a reversible internal mutation whose audit is mandatory, injected audit-write failure rolls back the entire business/audit/outbox/idempotency transaction; an indeterminate label cannot excuse a committed unaudited mutation. Separately, an external effect requires a durable pre-attempt fact before initiation; response loss after a possible effect retains that original identity and restricted reconciliation without fabricating rollback.",
+        "sha256": "9f626bb08182e0d5aaac4cb1f97699da48bb90ebb2f05bd7324a16376c082ee2"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "eb5f9490a4cd475c28e601177a592fab6aa06e146f081cddf75ee37446485ae2",
+      "plan_whole_section_sha256": "2aed8dafb6c74344bdef7fbf4bfbcdb767b762567576d0f3696da3b63d0255db",
+      "current_requirement_ids": [
+        "BP-AUDIT-WRITE-001",
+        "BP-AUDIT-ATOMICITY-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0431",
+        "finding": "The scenario permits rollback OR an indeterminate state after audit failure without separating reversible internal mutations from already-possible irreversible effects. The referenced BP-AUDIT-ATOMICITY-001 requires rollback for the former.",
+        "additional_acceptance": "For a reversible internal mutation whose audit is mandatory, injected audit-write failure rolls back the entire business/audit/outbox/idempotency transaction; an indeterminate label cannot excuse a committed unaudited mutation. Separately, an external effect requires a durable pre-attempt fact before initiation; response loss after a possible effect retains that original identity and restricted reconciliation without fabricating rollback.",
+        "id": "B257-F11",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      }
+    },
+    {
+      "candidate_id": "BP-CAND-0479",
+      "original_finding_id": "B257-F12",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "The main case and explicit existing message-edit, retract, moderation and evidence-preservation references cover the distinct controlled transitions. Versioned current views and preserved protected evidence are separate from an ordinary report and its presentation priority; no unprivileged emergency or adjudication authority is created.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0753",
+          "baseline_sha256": "1ea19365b0f5d7378958d07a5346315b63e16205c62b2f39e2f9adfe4de9797a",
+          "text_sha256": "1ea19365b0f5d7378958d07a5346315b63e16205c62b2f39e2f9adfe4de9797a",
+          "text": "Blocking/reporting/moderation/safeguarding states preserve authorized evidence.\nEdit/retract never rewrites another participant's history without an explicit\ncontract. Emergency initiation/cancellation/audience/escalation is a separately\nactivated authority; ordinary priority cannot enter it.\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 221536,
+          "current_byte_end": 221831,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0479",
+        "text": "Mark a message high priority and attempt emergency broadcast or safeguarding disclosure; ordinary priority and role labels grant neither authority. An authorized edit or retraction appends the permitted view change while minimum held evidence and prior lawful history remain intact. A reporter or ordinary sender cannot moderate, restore or destroy evidence by changing message priority; each effect requires its separate current capability.",
+        "sha256": "1965b992eca141237d517653eb6584e4c41d34cd07bb15c035af7e35029f8a2a"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0479",
+        "text": "Mark a message high priority and attempt emergency broadcast or safeguarding disclosure; ordinary priority and role labels grant neither authority. An authorized edit or retraction appends the permitted view change while minimum held evidence and prior lawful history remain intact. A reporter or ordinary sender cannot moderate, restore or destroy evidence by changing message priority; each effect requires its separate current capability.",
+        "sha256": "1965b992eca141237d517653eb6584e4c41d34cd07bb15c035af7e35029f8a2a"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "1457f376eee528400eaee42fca24e444278f04ce1b595697314fc14324cd8c35",
+      "plan_whole_section_sha256": "2ec7547e9c1b01e6078def8cd8366904895491603f4602e6422457c0e17a337e",
+      "current_requirement_ids": [
+        "BP-COMMS-BLOCK-001",
+        "BP-COMMS-REPORT-001",
+        "BP-COMMS-EMERGENCY-001",
+        "BP-MESSAGE-EDIT-001",
+        "BP-MESSAGE-RETRACT-001",
+        "BP-COMMS-MODERATE-001",
+        "BP-COMMS-EVIDENCE-PRESERVE-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0479",
+        "finding": "The source repeats edit/retract/moderation/evidence-preservation outcomes, but this candidate links only block/report/emergency. Existing independent lifecycle owners should be linked rather than treating a report as authority to edit or moderate.",
+        "required_link_additions": [
+          "BP-MESSAGE-EDIT-001",
+          "BP-MESSAGE-RETRACT-001",
+          "BP-COMMS-MODERATE-001",
+          "BP-COMMS-EVIDENCE-PRESERVE-001"
+        ],
+        "additional_acceptance": "An authorized edit or retraction appends the permitted view change while minimum held evidence and prior lawful history remain intact. A reporter or ordinary sender cannot moderate, restore or destroy evidence by changing message priority; each effect requires its separate current capability.",
+        "id": "B257-F12",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      }
+    },
+    {
+      "candidate_id": "BP-CAND-0480",
+      "original_finding_id": "B257-F13",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "An explicit file-cleanup owner now covers rejected/expired object cleanup and purge eligibility. Holds/references block deletion, while duplicate cleanup workers or a lost response reconcile the same object rather than deleting another object or inventing successful cleanup.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0755",
+          "baseline_sha256": "313874bd5a1c8fcb7a9816327e6578c9af115bcf774986d04c98f938972e741a",
+          "text_sha256": "313874bd5a1c8fcb7a9816327e6578c9af115bcf774986d04c98f938972e741a",
+          "text": "A private user ingest follows `RESERVED → TRANSFER_IN_PROGRESS →\nSTORED_UNCONFIRMED → QUARANTINED → SCAN_PENDING → USABLE`, with explicit\n`REJECTED`, `EXPIRED`, `CLEANUP_PENDING` and `PURGED` recovery states. Only the\nexact reserved bytes cross the one-purpose capability. NestJS confirmation\nverifies the exact reservation, object/version, byte count, detected type/\nsignature and digest, then moves only to `QUARANTINED`; it never scans, marks\nusable, publishes or attaches. A separately authorized scan chooses the approved\npolicy and produces the conclusive `USABLE`/`REJECTED` result. A separately\nauthorized attach may link only the exact `USABLE` object. A provider upload or\nconfirmation is not publication.\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 221868,
+          "current_byte_end": 222595,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0480",
+        "text": "Walk every file edge and attempt RESERVED-to-USABLE or QUARANTINED-to-attached shortcuts; confirmation, scan and attachment remain separately authorized transitions. Expire an abandoned reservation and reject a scanned upload: each enters its declared cleanup path. Active references or legal hold deny purge; duplicate workers and lost provider responses reconcile the same exact object without false purge or deletion of another object.",
+        "sha256": "362c7e578da2b748043dd748ca2e3eafbbd7a9bed8d4fd5228913f026d73ba74"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0480",
+        "text": "Walk every file edge and attempt RESERVED-to-USABLE or QUARANTINED-to-attached shortcuts; confirmation, scan and attachment remain separately authorized transitions. Expire an abandoned reservation and reject a scanned upload: each enters its declared cleanup path. Active references or legal hold deny purge; duplicate workers and lost provider responses reconcile the same exact object without false purge or deletion of another object.",
+        "sha256": "362c7e578da2b748043dd748ca2e3eafbbd7a9bed8d4fd5228913f026d73ba74"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "030888a2af20796dc885ffb70ad5eabb08a09f508085c2cd16d8062d4ec65178",
+      "plan_whole_section_sha256": "dfad23cc8b4e9be3144baf71760555ad9fa6dce82132ac75833874b175431e23",
+      "current_requirement_ids": [
+        "BP-FILE-RESERVE-001",
+        "BP-FILE-TRANSFER-001",
+        "BP-FILE-CONFIRM-001",
+        "BP-FILE-SCAN-001",
+        "BP-FILE-ATTACH-001",
+        "BP-FILE-CLEANUP-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0480",
+        "finding": "The source explicitly requires rejected/expired/cleanup/purged recovery states, but the linked lifecycle ends at attachment. Reuse the existing cleanup owner.",
+        "required_link_additions": [
+          "BP-FILE-CLEANUP-001"
+        ],
+        "additional_acceptance": "Expire an abandoned reservation and reject a scanned upload: each enters its declared cleanup path. Active references or legal hold deny purge; duplicate workers and lost provider responses reconcile the same exact object without false purge or deletion of another object.",
+        "id": "B257-F13",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      }
+    },
+    {
+      "candidate_id": "BP-CAND-0482",
+      "original_finding_id": "B257-F14",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "Generated-document acceptance, signals and recovery now use source freeze, generation/verification/issue states and immutable issue history. They do not treat upload scan/quarantine events as document issuance or silently replace the source under a retry.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0757",
+          "baseline_sha256": "f2b2f59bf2e44a39d12f5e6d30096c5be7b4b4a8d43e0c17dacbf3ac1db4aaa5",
+          "text_sha256": "f2b2f59bf2e44a39d12f5e6d30096c5be7b4b4a8d43e0c17dacbf3ac1db4aaa5",
+          "text": "Server-generated documents follow requested → source_frozen → generating →\nverified → issued, with correction/reissue linkage and retrieval expiry. Client\nPDF output is never issuance authority.\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 222975,
+          "current_byte_end": 223179,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0482",
+        "text": "Request an official document from a partial client dataset or unverified generation state; issuance fails until the complete frozen source artifact is verified. A stuck source-frozen or generating document raises an owned generation/issuance-age signal; recovery retains that exact source and generation identity, prevents incomplete issuance and produces either the original verified artifact or a linked corrected issue without requiring upload quarantine.",
+        "sha256": "87b96bd56ad8485090b5e4b743834707ff95738b5d59578fec58966ff3efabbc"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0482",
+        "text": "Request an official document from a partial client dataset or unverified generation state; issuance fails until the complete frozen source artifact is verified. A stuck source-frozen or generating document raises an owned generation/issuance-age signal; recovery retains that exact source and generation identity, prevents incomplete issuance and produces either the original verified artifact or a linked corrected issue without requiring upload quarantine.",
+        "sha256": "87b96bd56ad8485090b5e4b743834707ff95738b5d59578fec58966ff3efabbc"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "898097a2f9e48c444f859518eb464068e7470ebed25a9ec1f5c31b8a3e2b2679",
+      "plan_whole_section_sha256": "7ae43f48a7a72f12cc2324f2e7ef00824c0ea846ea989d9ce548fb720f5e1db8",
+      "current_requirement_ids": [
+        "BP-EXPORT-GENERATE-001",
+        "BP-EXPORT-RETRIEVE-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0482",
+        "finding": "The source-specific signal still uses quarantine_age for generated document issuance and its recovery speaks of reservations, omitting the actual frozen-source/verified/issued transition.",
+        "additional_acceptance": "A stuck source-frozen or generating document raises an owned generation/issuance-age signal; recovery retains that exact source and generation identity, prevents incomplete issuance and produces either the original verified artifact or a linked corrected issue without requiring upload quarantine.",
+        "replacement_signal": "document_generation_age, document_verification_failure, issue_source_mismatch and retrieval_expiry, by safe operation identity.",
+        "replacement_recovery": "Reconcile the source-bound generation and issued artifact; cancel or resume incomplete generation explicitly, retain immutable issuance history and obtain current recipient authority for retrieval or linked reissue.",
+        "id": "B257-F14",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      },
+      "reviewed_signal": "document_generation_age, document_verification_failure, issue_source_mismatch and retrieval_expiry, by safe operation identity.",
+      "reviewed_recovery": "Reconcile the source-bound generation and issued artifact; cancel or resume incomplete generation explicitly, retain immutable issuance history and obtain current recipient authority for retrieval or linked reissue."
+    },
+    {
+      "candidate_id": "BP-CAND-0503",
+      "original_finding_id": "B257-F15",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "The family boundary is now classified CONTROL_PREREQUISITE in both the register and specification. It is a non-activating map of separately owned operations; a missing atomic mapping refuses completion instead of making the family label an executable capability. New tertiary proposals in the surrounding carrier were excluded from this judgment.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0811",
+          "baseline_sha256": "3f8e5107615839bdc16ffa7ec6b57c57f0d6df98a00fa0337e5b7e545f875bf8",
+          "text_sha256": "3f8e5107615839bdc16ffa7ec6b57c57f0d6df98a00fa0337e5b7e545f875bf8",
+          "text": "_This chapter preserves the nonterminal `BP-TERTIARY-REGISTRATION-001`\ncandidate without absorbing already independent outcomes. Calendar, course,\ncredit/competency, registration, capacity and waitlist policy belong to that\ncandidate; timetable, attendance, progression and examination behavior remain\nindependently traceable to `BP-TIMETABLE-001`, `BP-ATTENDANCE-001`,\n`BP-PROGRESSION-001` and `BP-TERTIARY-EXAMS-001`. Every policy is versioned per\napproved institution/programme authority. Examples below do not become\nuniversal rules or release evidence._\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 237779,
+          "current_byte_end": 238339,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0503",
+        "text": "Approve registration while timetable, progression or examinations remain unapproved; each separate family/operation keeps its trace and independent activation boundary. Removing the independent timetable, attendance, progression or examination mapping from a registration proposal prevents that proposal from claiming coverage for the omitted outcome. This classification control emits no registration, timetable, attendance, progression or examination effect.",
+        "sha256": "7f77a0b7f9f7828d466e72c8eaad235d80a2d68a28e20351227371cb2ae93fda"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0503",
+        "text": "Approve registration while timetable, progression or examinations remain unapproved; each separate family/operation keeps its trace and independent activation boundary. Removing the independent timetable, attendance, progression or examination mapping from a registration proposal prevents that proposal from claiming coverage for the omitted outcome. This classification control emits no registration, timetable, attendance, progression or examination effect.",
+        "sha256": "7f77a0b7f9f7828d466e72c8eaad235d80a2d68a28e20351227371cb2ae93fda"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "f5293978b7fc10b4054421621a8b84000554be45d820eaf85c01ae1311e1fc22",
+      "plan_whole_section_sha256": "63934630af63ac207eb3684c83b5db80a14605dfe811e1b01dfdc9f425bec4b5",
+      "current_requirement_ids": [
+        "BP-BLUEPRINT-0503-001",
+        "BP-TERTIARY-PROGRAMME-VERSION-001",
+        "BP-TERTIARY-COURSE-VERSION-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0503",
+        "finding": "The requirement is classified ATOMIC_REQUIREMENT although its sole outcome is preserving independent family mappings; it supplies no executable registration action. It should remain a control prerequisite, with operations owned by the separate atomic rows.",
+        "required_classification": "CONTROL_PREREQUISITE",
+        "additional_acceptance": "Removing the independent timetable, attendance, progression or examination mapping from a registration proposal prevents that proposal from claiming coverage for the omitted outcome. This classification control emits no registration, timetable, attendance, progression or examination effect.",
+        "id": "B257-F15",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      },
+      "current_original_requirement_record": {
+        "schema_version": "1",
+        "profile_id": "FULL_SCOPE_PROPOSAL_UNAPPROVED",
+        "record_kind": "CONTROL_PREREQUISITE",
+        "requirement_id": "BP-BLUEPRINT-0503-001",
+        "acceptance_ids": "BP-BLUEPRINT-0503-AC-001",
+        "parent_id": "NONE",
+        "source_class": "BLUEPRINT_DERIVED_PENDING_RECONCILIATION",
+        "source_refs": "BLUEPRINT.md§19|BLUEPRINT.md#BP-CAND-0503",
+        "disposition": "PENDING_OWNER_DECISION",
+        "BP_GLOBAL_AC_001": "PENDING",
+        "BP_GLOBAL_AC_002": "PENDING",
+        "BP_GLOBAL_AC_003": "PENDING",
+        "BP_GLOBAL_AC_004": "PENDING",
+        "BP_GLOBAL_AC_005": "PENDING",
+        "BP_GLOBAL_AC_006": "PENDING",
+        "BP_GLOBAL_AC_007": "PENDING",
+        "BP_GLOBAL_AC_008": "PENDING",
+        "BP_GLOBAL_AC_009": "PENDING",
+        "BP_GLOBAL_AC_010": "PENDING",
+        "BP_GLOBAL_AC_011": "PENDING",
+        "BP_GLOBAL_AC_012": "PENDING",
+        "BP_GLOBAL_AC_013": "APPLIES"
+      }
+    },
+    {
+      "candidate_id": "BP-CAND-0510",
+      "original_finding_id": "B257-F16",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "The source-specific case distinguishes coordinator offering creation from lecturer assignment, preserving separate qualification/workload authorization, exact school/period context, capacity and physical-safety constraints, and provider activation prerequisites. Illustrative workload values or coordinator titles do not create default policy or authority.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0830",
+          "baseline_sha256": "ec51185e16749962ebf3f8c01c1d79abefc6fafae8ee9fe3ef7a416392ff9e48",
+          "text_sha256": "ec51185e16749962ebf3f8c01c1d79abefc6fafae8ee9fe3ef7a416392ff9e48",
+          "text": "- A profile-authorized academic coordinator creates an offering from the exact\n  catalogue/programme/period version\n- Staff assignments require a live school/programme capability and effective\n  workload/qualification rule; department title alone is not authority\n- Capacity distinguishes physical, instructional, safety and approved override\n  limits and is changed through a versioned transition\n- Schedule uses the institution timezone/calendar plus stable location/resource\n  identities\n- Delivery mode and any external learning/video provider are independently\n  enabled\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 242938,
+          "current_byte_end": 243515,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0510",
+        "text": "A current academic coordinator with offering-create authority can publish the exact catalogue/programme/period offering without personally holding a teaching assignment. Each assigned lecturer separately satisfies current school/programme qualification and workload rules. A department title alone, stale assignment, invalid capacity override or unadmitted delivery provider refuses only the affected transition before publication. No override may exceed physical safety capacity.",
+        "sha256": "a31bba8f04953f885731ebbd7683857817dd758da8834876fee4aec569d4b456"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0510",
+        "text": "A current academic coordinator with offering-create authority can publish the exact catalogue/programme/period offering without personally holding a teaching assignment. Each assigned lecturer separately satisfies current school/programme qualification and workload rules. A department title alone, stale assignment, invalid capacity override or unadmitted delivery provider refuses only the affected transition before publication. No override may exceed physical safety capacity.",
+        "sha256": "a31bba8f04953f885731ebbd7683857817dd758da8834876fee4aec569d4b456"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "13af57db68fe47ce41e05e181b125f3b332009eba15b7a07350ac720add02f95",
+      "plan_whole_section_sha256": "03095ad4eeb932f1273f017d4c13ea3c00de84eeda569f0a9c067d1f5c5d8cba",
+      "current_requirement_ids": [
+        "BP-BLUEPRINT-0510-001",
+        "BP-TERTIARY-CATALOGUE-PUBLISH-001",
+        "BP-TERTIARY-OFFERING-BROWSE-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0510",
+        "finding": "The only criterion says creating an offering without teaching authority fails, which conflates the authorized academic coordinator who creates the offering with the separately qualified assigned teacher. It also lacks a valid offering-creation case.",
+        "additional_acceptance": "A current academic coordinator with offering-create authority can publish the exact catalogue/programme/period offering without personally holding a teaching assignment. Each assigned lecturer separately satisfies current school/programme qualification and workload rules. A department title alone, stale assignment, invalid capacity override or unadmitted delivery provider refuses only the affected transition before publication.",
+        "id": "B257-F16",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      }
+    },
+    {
+      "candidate_id": "BP-CAND-0511",
+      "original_finding_id": "B257-F17",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "The workload projection now requires course count, credit and contact-hour totals with exact effective source/rule versions, correction/history behavior and scope-denial cases. Batches17/18 resolve the follow-up ownership objection: BP-REPORT-VIEW-001 owns BP-BLUEPRINT-0511-REPORT-AC-001 in the register, specification and phase plan; BP-BLUEPRINT-0511-001 remains the workload-rule/concurrency control.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0832",
+          "baseline_sha256": "cd0bc5d97291826f003cbcd6a67ba65eaf13e8d3c1c68d546c35c2cbb7f8a9bc",
+          "text_sha256": "cd0bc5d97291826f003cbcd6a67ba65eaf13e8d3c1c68d546c35c2cbb7f8a9bc",
+          "text": "An approved profile may project lecturer teaching load from the authoritative\noffering, assignment and workload-rule versions. This is a target capability,\nnot a claim that the current implementation tracks or enforces it:\n\n- Total courses assigned\n- Total credit hours teaching\n- Contact hours per week\n- Enforces the approved effective-dated workload policy (four courses or twelve\n  credits are examples only), including concurrent assignments and overrides\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 243551,
+          "current_byte_end": 244013,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0511",
+        "text": "Race lecturer assignments at a workload limit; enforce the effective rule across assignments and require a versioned authorized override rather than example four-course limits. For a lecturer with several effective assignments, the authorized workload projection reports exact course count, teaching-credit total and weekly contact-hour total with their rule/source versions. End or correct an assignment and verify the current projection changes without rewriting historical workload; another school or unauthorized viewer sees neither rows nor totals.",
+        "sha256": "b6151440b5e643addc2658f65d637480dc88bdb994055f27d50c1f700644fbac"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0511",
+        "text": "Race lecturer assignments at a workload limit; enforce the effective rule across assignments and require a versioned authorized override rather than example four-course limits. For a lecturer with several effective assignments, the authorized workload projection reports exact course count, teaching-credit total and weekly contact-hour total with their rule/source versions. End or correct an assignment and verify the current projection changes without rewriting historical workload; another school or unauthorized viewer sees neither rows nor totals.",
+        "sha256": "b6151440b5e643addc2658f65d637480dc88bdb994055f27d50c1f700644fbac"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "2e3a812675ecdebc1a79d284d9e483df85697437cf33a026ab4cfb9db5aa5e9f",
+      "plan_whole_section_sha256": "c92ff62da24158e796910ad1dac2492782c8afa8caf909ea008da87626264017",
+      "current_requirement_ids": [
+        "BP-BLUEPRINT-0511-001",
+        "BP-REPORT-VIEW-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0511",
+        "finding": "The workload rule/race is tested, but the source also requires an authorized projection of course count, credit hours and weekly contact hours from exact offering/assignment versions.",
+        "additional_acceptance": "For a lecturer with several effective assignments, the authorized workload projection reports exact course count, teaching-credit total and weekly contact-hour total with their rule/source versions. End or correct an assignment and verify the current projection changes without rewriting historical workload; another school or unauthorized viewer sees neither rows nor totals.",
+        "id": "B257-F17",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      },
+      "current_original_requirement_record": {
+        "schema_version": "1",
+        "profile_id": "FULL_SCOPE_PROPOSAL_UNAPPROVED",
+        "record_kind": "CONTROL_PREREQUISITE",
+        "requirement_id": "BP-BLUEPRINT-0511-001",
+        "acceptance_ids": "BP-BLUEPRINT-0511-AC-001",
+        "parent_id": "NONE",
+        "source_class": "BLUEPRINT_DERIVED_PENDING_RECONCILIATION",
+        "source_refs": "BLUEPRINT.md§19|BLUEPRINT.md#BP-CAND-0511",
+        "disposition": "PENDING_OWNER_DECISION",
+        "BP_GLOBAL_AC_001": "PENDING",
+        "BP_GLOBAL_AC_002": "PENDING",
+        "BP_GLOBAL_AC_003": "PENDING",
+        "BP_GLOBAL_AC_004": "PENDING",
+        "BP_GLOBAL_AC_005": "PENDING",
+        "BP_GLOBAL_AC_006": "PENDING",
+        "BP_GLOBAL_AC_007": "PENDING",
+        "BP_GLOBAL_AC_008": "PENDING",
+        "BP_GLOBAL_AC_009": "PENDING",
+        "BP_GLOBAL_AC_010": "PENDING",
+        "BP_GLOBAL_AC_011": "PENDING",
+        "BP_GLOBAL_AC_012": "PENDING",
+        "BP_GLOBAL_AC_013": "APPLIES"
+      },
+      "resolved_followup": {
+        "objection": "The positive workload read originally had only a CONTROL_PREREQUISITE owner.",
+        "batches": [
+          17,
+          18
+        ],
+        "owner_register_record": {
+          "schema_version": "1",
+          "profile_id": "PILOT_TEMPLATE_UNAPPROVED",
+          "record_kind": "ATOMIC_REQUIREMENT",
+          "requirement_id": "BP-REPORT-VIEW-001",
+          "acceptance_ids": "BP-REPORT-VIEW-AC-001|BP-BLUEPRINT-0082-R02-AC-001|BP-BLUEPRINT-0088-R01-AC-001|BP-BLUEPRINT-0501-FRESH013-AC-001|BP-BLUEPRINT-0511-REPORT-AC-001",
+          "parent_id": "BP-REPORTING-001",
+          "source_class": "BLUEPRINT_DERIVED_PENDING_RECONCILIATION",
+          "source_refs": "BLUEPRINT.md§14.6|BLUEPRINT.md§15.7-15.8|BLUEPRINT.md#BP-CAND-0511",
+          "disposition": "PENDING_OWNER_DECISION",
+          "BP_GLOBAL_AC_001": "APPLIES",
+          "BP_GLOBAL_AC_002": "APPLIES",
+          "BP_GLOBAL_AC_003": "APPLIES",
+          "BP_GLOBAL_AC_004": "APPLIES",
+          "BP_GLOBAL_AC_005": "PENDING",
+          "BP_GLOBAL_AC_006": "PENDING",
+          "BP_GLOBAL_AC_007": "APPLIES",
+          "BP_GLOBAL_AC_008": "APPLIES",
+          "BP_GLOBAL_AC_009": "APPLIES",
+          "BP_GLOBAL_AC_010": "APPLIES",
+          "BP_GLOBAL_AC_011": "APPLIES",
+          "BP_GLOBAL_AC_012": "APPLIES",
+          "BP_GLOBAL_AC_013": "APPLIES"
+        },
+        "spec_acceptance": {
+          "path": "docs/product/PRODUCT_SPEC.md",
+          "anchor": "BP-BLUEPRINT-0511-REPORT-AC-001",
+          "text": "BP-BLUEPRINT-0511-REPORT-AC-001 (owner BP-REPORT-VIEW-001): For a lecturer with several effective assignments, the authorized workload projection reports exact course count, teaching-credit total and weekly contact-hour total with their rule/source versions. End or correct an assignment and verify the current projection changes without rewriting historical workload; another school or unauthorized viewer sees neither rows nor totals.",
+          "sha256": "51a8803a445d8985afd06aedcf4a748583a62edf292b44df9ddb48adbf37fd0f"
+        },
+        "phase_criterion": {
+          "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+          "anchor": "PLAN-CRITERION::BP-REPORT-VIEW-001::BP-BLUEPRINT-0511-REPORT-AC-001",
+          "text": "## PLAN-CRITERION::BP-REPORT-VIEW-001::BP-BLUEPRINT-0511-REPORT-AC-001\n\nCriterion owner: BP-REPORT-VIEW-001; source criterion ID BP-BLUEPRINT-0511-REPORT-AC-001. Scenarios: BP-CAND-0511. Each phase requires its own evidence and cannot close another phase.\nCriterion: For a lecturer with several effective assignments, the authorized workload projection reports exact course count, teaching-credit total and weekly contact-hour total with their rule/source versions. End or correct an assignment and verify the current projection changes without rewriting historical workload; another school or unauthorized viewer sees neither rows nor totals.",
+          "sha256": "f6e7fef27049afe61fbf42a555eac09f02ec24fc99070b621a68b94e3f9ce9d1"
+        },
+        "verdict": "ADDRESSED_BY_EXISTING_ATOMIC_REPORT_READ_OWNER"
+      }
+    },
+    {
+      "candidate_id": "BP-CAND-0512",
+      "original_finding_id": "B257-F18",
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "The added positive case models two published sections, policy-selected learner choice versus authorized placement, exact section identity, replay and changed policy/capacity refusal. Existing BP-BLUEPRINT-0507-001 and BP-BLUEPRINT-0508-ADD-001/-SWAP-001 are now explicitly linked for actual allocation effects. The newly authored draft/browse proposals were excluded from this independent judgment.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0834",
+          "baseline_sha256": "8bb9abbeb7d36a05aa41b7919683fa40df2ce4c27ca4ae8c6af28a0db8c5e6de",
+          "text_sha256": "8bb9abbeb7d36a05aa41b7919683fa40df2ce4c27ca4ae8c6af28a0db8c5e6de",
+          "text": "An approved offering model may publish multiple sections:\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 244061,
+          "current_byte_end": 244120,
+          "baseline_offsets_not_reused": true
+        },
+        {
+          "span_id": "BP-SPAN-0836",
+          "baseline_sha256": "52526021453eb76544f138c55edc906986aa3ed0e1c4585dac95f26b29a51e37",
+          "text_sha256": "52526021453eb76544f138c55edc906986aa3ed0e1c4585dac95f26b29a51e37",
+          "text": "The example learner selects a section only when the programme permits learner\nchoice; allocation, cohort assignment and administrator placement are separate\npolicy options.\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 244262,
+          "current_byte_end": 244436,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0512",
+        "text": "Request learner section choice for a profile requiring administrator placement; deny that transition and preserve the configured allocation path. Publish two valid sections of one offering. Under an explicitly configured learner-choice policy, the authorized learner selects one available section and receives its exact versioned result; duplicate response loss does not allocate twice. Under a separate cohort/admin-placement policy, only its authorized allocation actor can place the learner, and changing the policy or capacity before commit causes a typed refusal/conflict.",
+        "sha256": "6a44ee3c7d393a8dc388efe41e8d46281a1aed88f3591520e8bb8fe39c49e87d"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0512",
+        "text": "Request learner section choice for a profile requiring administrator placement; deny that transition and preserve the configured allocation path. Publish two valid sections of one offering. Under an explicitly configured learner-choice policy, the authorized learner selects one available section and receives its exact versioned result; duplicate response loss does not allocate twice. Under a separate cohort/admin-placement policy, only its authorized allocation actor can place the learner, and changing the policy or capacity before commit causes a typed refusal/conflict.",
+        "sha256": "6a44ee3c7d393a8dc388efe41e8d46281a1aed88f3591520e8bb8fe39c49e87d"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "e8c6b8761520f53a2315675a295751133a01a5b57356675d7360947d34baea8b",
+      "plan_whole_section_sha256": "fb95fa5313870e7da70e3e29fc5e50df653c597dd258629d1becf9b64006c1f1",
+      "current_requirement_ids": [
+        "BP-BLUEPRINT-0512-001",
+        "BP-TERTIARY-OFFERING-BROWSE-001",
+        "BP-TERTIARY-REGISTRATION-DRAFT-001",
+        "BP-BLUEPRINT-0507-001",
+        "BP-BLUEPRINT-0508-ADD-001",
+        "BP-BLUEPRINT-0508-SWAP-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false,
+      "original_finding": {
+        "candidate": "BP-CAND-0512",
+        "finding": "A negative learner-choice case alone does not establish the source capability to publish multiple sections and choose or allocate under distinct policies.",
+        "additional_acceptance": "Publish two valid sections of one offering. Under an explicitly configured learner-choice policy, the authorized learner selects one available section and receives its exact versioned result; duplicate response loss does not allocate twice. Under a separate cohort/admin-placement policy, only its authorized allocation actor can place the learner, and changing the policy or capacity before commit causes a typed refusal/conflict.",
+        "id": "B257-F18",
+        "status": "BASELINE_CORRECTION_REQUIRED",
+        "reconciliation_class": "AUTHORABLE_SPECIFICATION_GAP"
+      },
+      "current_original_requirement_record": {
+        "schema_version": "1",
+        "profile_id": "FULL_SCOPE_PROPOSAL_UNAPPROVED",
+        "record_kind": "CONTROL_PREREQUISITE",
+        "requirement_id": "BP-BLUEPRINT-0512-001",
+        "acceptance_ids": "BP-BLUEPRINT-0512-AC-001",
+        "parent_id": "NONE",
+        "source_class": "BLUEPRINT_DERIVED_PENDING_RECONCILIATION",
+        "source_refs": "BLUEPRINT.md§19|BLUEPRINT.md#BP-CAND-0512",
+        "disposition": "PENDING_OWNER_DECISION",
+        "BP_GLOBAL_AC_001": "PENDING",
+        "BP_GLOBAL_AC_002": "PENDING",
+        "BP_GLOBAL_AC_003": "PENDING",
+        "BP_GLOBAL_AC_004": "PENDING",
+        "BP_GLOBAL_AC_005": "PENDING",
+        "BP_GLOBAL_AC_006": "PENDING",
+        "BP_GLOBAL_AC_007": "PENDING",
+        "BP_GLOBAL_AC_008": "PENDING",
+        "BP_GLOBAL_AC_009": "PENDING",
+        "BP_GLOBAL_AC_010": "PENDING",
+        "BP_GLOBAL_AC_011": "PENDING",
+        "BP_GLOBAL_AC_012": "PENDING",
+        "BP_GLOBAL_AC_013": "APPLIES"
+      }
+    },
+    {
+      "candidate_id": "BP-CAND-0504",
+      "original_finding_id": null,
+      "verdict": "AMENDMENT_ADDRESSES_REPORTED_SPECIFICATION_OMISSION",
+      "assessment": "The calendar case now explicitly covers registration/add/drop, mid-period break, examinations and result-publication intervals within the selected effective period model and school timezone. It validates ordering according to that model, retains prior versions and does not infer default institutional labels or make calendar configuration publish academic results.",
+      "bound_source_obligations": [
+        {
+          "span_id": "BP-SPAN-0813",
+          "baseline_sha256": "84f7ab081d1837304c8f95fd3692cb19a2450c06a09f1743b79e372d8543ddf4",
+          "text_sha256": "84f7ab081d1837304c8f95fd3692cb19a2450c06a09f1743b79e372d8543ddf4",
+          "text": "An institution selects an effective-dated academic-period model. Terms,\nsemesters, trimesters, blocks and other structures are candidate models; this\nBlueprint does not claim current implementation support. K-12 versus tertiary\ntaxonomy does not select one automatically.\n\n",
+          "unchanged_exact_text_in_current_blueprint": true,
+          "current_byte_start": 238401,
+          "current_byte_end": 238674,
+          "baseline_offsets_not_reused": true
+        }
+      ],
+      "reviewed_main_acceptance": {
+        "path": "docs/product/PRODUCT_SPEC.md",
+        "anchor": "Scenario BP-CAND-0504",
+        "text": "Switch a profile from semesters to blocks across an effective date; existing historical periods retain their model and future periods use the approved version. An approved period version retains its registration/add/drop, mid-period-break, exam and result-publication intervals in the school timezone. Reject invalid ordering under the selected model, preserve prior versions, and infer no dates from semester/trimester labels. Publishing a calendar date does not itself publish results or bypass result approval.",
+        "sha256": "7d299b6fa901b9bddc9188b8349b71de367f4c04b6341cf635da4264bfcf9a98"
+      },
+      "reviewed_source_plan_criterion": {
+        "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "anchor": "SOURCE-BP-CAND-0504",
+        "text": "Switch a profile from semesters to blocks across an effective date; existing historical periods retain their model and future periods use the approved version. An approved period version retains its registration/add/drop, mid-period-break, exam and result-publication intervals in the school timezone. Reject invalid ordering under the selected model, preserve prior versions, and infer no dates from semester/trimester labels. Publishing a calendar date does not itself publish results or bypass result approval.",
+        "sha256": "7d299b6fa901b9bddc9188b8349b71de367f4c04b6341cf635da4264bfcf9a98"
+      },
+      "main_criterion_matches_source_plan": true,
+      "scenario_whole_section_sha256": "e8a95d6830e6e64c85f0e7ffe572949ece099c6f45eac255039b3dd0685fa549",
+      "plan_whole_section_sha256": "af0667207db8fda151e6734c4c23d742f64001f6c67837d0117ea882cdadd444",
+      "current_requirement_ids": [
+        "BP-BLUEPRINT-0504-001"
+      ],
+      "current_requirement_ids_resolve": true,
+      "independent_judgment_excludes_own_additional_tertiary_and_professional_clauses": true,
+      "implementation_or_release_evidence_claim": false
+    }
+  ],
+  "nonblocking_notes": [],
+  "authority": {
+    "canonical_approval": false,
+    "canonical_capture_receipt": false,
+    "canonical_dispositions_changed_by_reviewer": false,
+    "implemented_or_released": false,
+    "policy_or_provider_values_selected": false,
+    "future_specification_acceptance_distinct_from_activation": true,
+    "pending_profile_applicability_and_external_empirical_facts_remain_explicit": true
+  },
+  "remaining_limitations": [
+    "The report judges specified future outcomes, not current product behavior or evidence completion.",
+    "Source hashes pin this exact observation; subsequent source edits are not silently covered.",
+    "Canonical complete source/trace reconciliation, independent fresh-process review and accepted disposition remain separate obligations.",
+    "Conditional policy/provider and empirical prerequisites need not be falsely resolved to specify a future requirement; they remain activation/evidence obligations."
+  ],
+  "resolved_editorial_notes": [
+    {
+      "candidate_id": "BP-CAND-0331",
+      "description": "Initial amendment snapshot contained the same offline-evidence strengthening paragraph twice. Final pinned scenario contains it once and retains the full reviewed criterion; main acceptance still exactly matches the source-plan criterion.",
+      "status": "RESOLVED_IN_FINAL_OBSERVATION"
+    }
+  ],
+  "observation_delta": "Between the initial retained amendment snapshot and the final pinned source files, the 19 reviewed main acceptance strings were identical except the removal of the duplicate 0331 paragraph. The separately reviewed 0511 report-read owner and AC were added in batches17/18. Other newly authored clauses in the whole files are excluded from this amendment-only judgment."
+}

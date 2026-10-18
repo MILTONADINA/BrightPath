@@ -11,7 +11,11 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import WarningIcon from "@mui/icons-material/Warning";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import { useAuth } from "@/contexts/AuthContext";
-import { COST_METRICS_AVAILABLE, fetchCostMetrics } from "@/lib/api/admin";
+import {
+  COST_METRICS_AVAILABLE,
+  fetchCostMetrics,
+  type CostMetricsData,
+} from "@/lib/api/admin";
 import { EmptyState } from "@/components/states/EmptyState";
 import {
   Card,
@@ -24,70 +28,29 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Box } from "@mui/material";
 import { CostMetricCard } from "./CostMetricCard";
+import { formatCurrency } from "@/lib/utils";
 
-interface CostMetrics {
-  apiRequests: { current: number; estimated: number; limit: number | null };
-  databaseSize: { current: number; estimated: number; limit: number | null };
-  storage: { current: number; estimated: number; limit: number | null };
-  realtimeConnections: { current: number; estimated: number; limit: number | null };
-  estimatedMonthlyCost: number;
-  costBreakdown: { database: number; storage: number; api: number; realtime: number };
-}
+// Supabase publishes the infrastructure price book used below in USD. Keep
+// that provider denomination explicit; these are not tenant-ledger amounts.
+const SUPABASE_BILLING_CURRENCY = "USD" as const;
 
-// Supabase pricing (as of 2025 - adjust based on actual plan)
-const PRICING = {
-  pro: {
-    base: 25,
-    database: { included: 8 * 1024, overage: 0.125 },
-    storage: { included: 100 * 1024, overage: 0.021 },
-    api: { included: 500000, overage: 0.0001 },
-    realtime: { included: 200, overage: 0.1 },
-  },
-  team: {
-    base: 599,
-    database: { included: 50 * 1024, overage: 0.125 },
-    storage: { included: 500 * 1024, overage: 0.021 },
-    api: { included: 5000000, overage: 0.0001 },
-    realtime: { included: 500, overage: 0.1 },
-  },
-};
-
-function _calculateCost(
-  plan: "pro" | "team",
-  metrics: Omit<CostMetrics, "estimatedMonthlyCost" | "costBreakdown">
-): { total: number; breakdown: CostMetrics["costBreakdown"] } {
-  const pricing = PRICING[plan];
-  const breakdown = { database: 0, storage: 0, api: 0, realtime: 0 };
-
-  const dbOverage = Math.max(0, metrics.databaseSize.estimated - pricing.database.included);
-  breakdown.database = dbOverage * pricing.database.overage;
-
-  const storageOverage = Math.max(0, metrics.storage.estimated - pricing.storage.included);
-  breakdown.storage = storageOverage * pricing.storage.overage;
-
-  const apiOverage = Math.max(0, metrics.apiRequests.estimated - pricing.api.included);
-  breakdown.api = apiOverage * pricing.api.overage;
-
-  const realtimeOverage = Math.max(0, metrics.realtimeConnections.estimated - pricing.realtime.included);
-  breakdown.realtime = realtimeOverage * pricing.realtime.overage;
-
-  const total = pricing.base + breakdown.database + breakdown.storage + breakdown.api + breakdown.realtime;
-  return { total, breakdown };
-}
+// A hard-coded Supabase price book ("as of 2025") and a `_calculateCost()`
+// that turned it into a monthly total used to live here. Nothing called it —
+// the panel renders `estimatedMonthlyCost` / `costBreakdown` off the
+// GET /admin/cost-metrics response (see CostMetrics above), so the cost
+// arithmetic belongs to the backend that owns the plan a tenant is on. Kept as
+// dead client-side code it was a second, silently-drifting source of truth for
+// provider pricing; removed rather than re-wired for that reason.
 
 export function CostMonitoringDashboard() {
   const { profile } = useAuth();
 
-  const { data: metrics, isLoading, error } = useQuery<CostMetrics>({
+  const { data: metrics, isLoading, error } = useQuery<CostMetricsData>({
     queryKey: ["cost-metrics", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
-      const data = await fetchCostMetrics();
-      return data as CostMetrics;
+      return fetchCostMetrics();
     },
-    // The GET /admin/cost-metrics backend route is not built yet, so the query
-    // stays disabled (COST_METRICS_AVAILABLE === false) to avoid a guaranteed
-    // 404 and the destructive error alert below. Renders a "coming soon" state.
     enabled: COST_METRICS_AVAILABLE && !!profile?.tenant_id,
     refetchInterval: 5 * 60 * 1000,
   });
@@ -145,24 +108,24 @@ export function CostMonitoringDashboard() {
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '2.25rem', fontWeight: 700 }}>
-            ${metrics.estimatedMonthlyCost.toFixed(2)}
+            {formatCurrency(metrics.estimatedMonthlyCost, SUPABASE_BILLING_CURRENCY)}
           </Box>
           <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Database:</span>
-              <span>${metrics.costBreakdown.database.toFixed(2)}</span>
+              <span>{formatCurrency(metrics.costBreakdown.database, SUPABASE_BILLING_CURRENCY)}</span>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Storage:</span>
-              <span>${metrics.costBreakdown.storage.toFixed(2)}</span>
+              <span>{formatCurrency(metrics.costBreakdown.storage, SUPABASE_BILLING_CURRENCY)}</span>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>API Requests:</span>
-              <span>${metrics.costBreakdown.api.toFixed(2)}</span>
+              <span>{formatCurrency(metrics.costBreakdown.api, SUPABASE_BILLING_CURRENCY)}</span>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Realtime:</span>
-              <span>${metrics.costBreakdown.realtime.toFixed(2)}</span>
+              <span>{formatCurrency(metrics.costBreakdown.realtime, SUPABASE_BILLING_CURRENCY)}</span>
             </Box>
           </Box>
         </CardContent>

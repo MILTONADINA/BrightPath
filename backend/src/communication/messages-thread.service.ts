@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { participantMessageWhere } from './messages-thread.helper';
 
 /**
  * MessagesThreadService — read/delete/thread operations split from MessagesService.
@@ -13,27 +14,12 @@ import { PrismaService } from '../prisma/prisma.service';
 export class MessagesThreadService {
   constructor(private prisma: PrismaService) {}
 
-  /** Prisma filter limiting a message lookup to the caller's own messages. */
-  private participantWhere(userId: string) {
-    return {
-      OR: [
-        { sender_id: userId },
-        // A deleted delivery no longer makes the caller a participant.
-        {
-          message_recipients: {
-            some: { recipient_id: userId, deleted_at: null },
-          },
-        },
-      ],
-    };
-  }
-
   async markAsRead(messageId: string, userId: string, tenantId: string) {
     const message = await this.prisma.messages.findFirst({
       where: {
         id: messageId,
         tenant_id: tenantId,
-        ...this.participantWhere(userId),
+        ...participantMessageWhere(userId, tenantId),
       },
     });
     if (!message) {
@@ -44,6 +30,7 @@ export class MessagesThreadService {
       where: {
         message_id: messageId,
         recipient_id: userId,
+        tenant_id: tenantId,
         read_at: null,
       },
       data: { read_at: new Date() },
@@ -61,7 +48,7 @@ export class MessagesThreadService {
       where: {
         id: messageId,
         tenant_id: tenantId,
-        ...this.participantWhere(userId),
+        ...participantMessageWhere(userId, tenantId),
       },
     });
     if (!message) {
@@ -72,6 +59,7 @@ export class MessagesThreadService {
       where: {
         message_id: messageId,
         recipient_id: userId,
+        tenant_id: tenantId,
         read_at: { not: null },
       },
       data: { read_at: null },
@@ -88,7 +76,7 @@ export class MessagesThreadService {
       where: {
         id: messageId,
         tenant_id: tenantId,
-        ...this.participantWhere(userId),
+        ...participantMessageWhere(userId, tenantId),
       },
     });
     if (!message) {
@@ -99,7 +87,11 @@ export class MessagesThreadService {
 
     if (message.sender_id === userId) {
       await this.prisma.message_recipients.updateMany({
-        where: { message_id: messageId, deleted_at: null },
+        where: {
+          message_id: messageId,
+          tenant_id: tenantId,
+          deleted_at: null,
+        },
         data: { deleted_at: now },
       });
       return { success: true, deletedFor: 'all' };
@@ -109,6 +101,7 @@ export class MessagesThreadService {
       where: {
         message_id: messageId,
         recipient_id: userId,
+        tenant_id: tenantId,
         deleted_at: null,
       },
       data: { deleted_at: now },
@@ -128,12 +121,13 @@ export class MessagesThreadService {
       where: {
         id: parentMessageId,
         tenant_id: tenantId,
-        ...this.participantWhere(userId),
+        ...participantMessageWhere(userId, tenantId),
+        users: { tenant_id: tenantId },
       },
       include: {
         users: { select: { first_name: true, last_name: true, email: true } },
         message_recipients: {
-          where: { deleted_at: null },
+          where: { tenant_id: tenantId, deleted_at: null },
           include: {
             // Recipient contact details are never part of a message response.
             users: {
@@ -153,7 +147,8 @@ export class MessagesThreadService {
     const replyWhere = {
       parent_message_id: parentMessageId,
       tenant_id: tenantId,
-      ...this.participantWhere(userId),
+      ...participantMessageWhere(userId, tenantId),
+      users: { tenant_id: tenantId },
     };
 
     const replies = await this.prisma.messages.findMany({
@@ -161,7 +156,7 @@ export class MessagesThreadService {
       include: {
         users: { select: { first_name: true, last_name: true, email: true } },
         message_recipients: {
-          where: { deleted_at: null },
+          where: { tenant_id: tenantId, deleted_at: null },
           include: {
             // Recipient contact details are never part of a message response.
             users: {

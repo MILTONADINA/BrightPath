@@ -1,12 +1,19 @@
+import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
 import { FinanceGatewaySettingsController } from './finance-gateway-settings.controller';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { FinanceGatewaysService } from './finance-gateways.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const tenantWideScope = { tenantWide: true, organizationIds: [] };
+const req = {
+  user: { sub: 'u-1' },
+  organizationScope: tenantWideScope,
+} as unknown as RoleScopedRequest;
 
 describe('FinanceGatewaySettingsController', () => {
   let controller: FinanceGatewaySettingsController;
@@ -34,11 +41,26 @@ describe('FinanceGatewaySettingsController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(MobileMoneyEntitlementGuard)
+      .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(FinanceGatewaySettingsController);
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  it('gates every explicit M-Pesa settings route', () => {
+    for (const method of ['getMpesa', 'setMpesa', 'testMpesa'] as const) {
+      const guards =
+        (Reflect.getMetadata(
+          GUARDS_METADATA,
+          FinanceGatewaySettingsController.prototype[method],
+        ) as Array<{ name?: string }> | undefined) ?? [];
+      expect(guards.map((guard) => guard.name)).toContain(
+        'MobileMoneyEntitlementGuard',
+      );
+    }
+  });
 
   it('mpesa get/set/test delegate with the gateway key', async () => {
     await controller.getMpesa(req);
@@ -63,10 +85,19 @@ describe('FinanceGatewaySettingsController', () => {
   });
 
   it('configure delegates by gateway id', async () => {
-    await controller.configure(req, 'g-1', { apiKey: 'x' });
+    // The body is a validated DTO now, so the delegated payload is the
+    // whitelisted credential set — not whatever arbitrary keys arrived.
+    await controller.configure(req, 'g-1', { api_key: 'dummy-key' });
     expect(svc.configureGateway).toHaveBeenCalledWith('u-1', 'g-1', {
-      apiKey: 'x',
+      api_key: 'dummy-key',
     });
+  });
+
+  it('configure refuses an empty body instead of erasing stored credentials', () => {
+    expect(() => controller.configure(req, 'g-1', {})).toThrow(
+      BadRequestException,
+    );
+    expect(svc.configureGateway).not.toHaveBeenCalled();
   });
 
   it('toggle delegates the enabled flag to the gateways service', async () => {
@@ -75,7 +106,27 @@ describe('FinanceGatewaySettingsController', () => {
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.getMpesa({ user: {} } as unknown as Request);
+    await controller.getMpesa({
+      user: {},
+      organizationScope: tenantWideScope,
+    } as unknown as RoleScopedRequest);
     expect(svc.get).toHaveBeenCalledWith('', 'mpesa');
+  });
+
+  it('rejects school-scoped changes to tenant-global gateway settings', () => {
+    expect(() =>
+      controller.toggle(
+        {
+          user: { sub: 'u-1' },
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['school-a'],
+          },
+        } as unknown as RoleScopedRequest,
+        'g-1',
+        { enabled: true },
+      ),
+    ).toThrow('tenant-wide finance role');
+    expect(rows.toggle).not.toHaveBeenCalled();
   });
 });

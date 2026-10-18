@@ -33,6 +33,7 @@ import { StudentsTableSkeleton } from "@/components/students/StudentsTableSkelet
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useStudentsSearch } from './useStudentsSearch';
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 const Students = () => {
   const navigate = useNavigate();
@@ -46,20 +47,17 @@ const Students = () => {
     studentName: string;
   }>({ open: false, studentId: "", studentName: "" });
 
-  // Handle query params from Admin Dashboard quick actions
   useEffect(() => {
     const action = searchParams.get("action");
     if (action === "new") {
       setIsAddDialogOpen(true);
-      // Clear the action param after handling
       setSearchParams({});
     }
   }, [searchParams, setSearchParams]);
 
-  // useStudents resolves to the students ARRAY directly; search filters locally
   const { students, isLoading, error } = useStudentsSearch(searchQuery);
   const visibleStudents = statusFilter === "all" ? (students ?? []) : (students ?? []).filter((s) => s.current_status === statusFilter);
-  const { data: stats } = useStudentStats();
+  const { data: stats, error: statsError, refetch: refetchStats } = useStudentStats();
   const updateStatusMutation = useUpdateStudentStatus();
   const { exportStudents, exportToCSV } = useExport();
 
@@ -73,6 +71,9 @@ const Students = () => {
     { label: "Suspended", value: stats?.suspended || 0, muiColor: "error.main" },
     { label: "New This Month", value: stats?.newThisMonth || 0, muiColor: "secondary.main" },
   ];
+
+  // INV-TRUTH-001: failed student statistics are unavailable, not four zero KPIs.
+  if (statsError) return <ErrorState error={statsError} retry={() => { void refetchStats(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 4, sm: 3 } }}>

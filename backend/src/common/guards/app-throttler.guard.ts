@@ -44,13 +44,8 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     return super.canActivate(context);
   }
 
-  protected getTracker(req: Record<string, unknown>): Promise<string> {
-    const headers = (req.headers ?? {}) as Record<string, unknown>;
-    const authorization =
-      typeof headers.authorization === 'string'
-        ? headers.authorization
-        : undefined;
-    const userId = resolveAuthenticatedUserId(authorization);
-    return Promise.resolve(userId ?? (req.ip as string));
+  protected async getTracker(req: Record<string, unknown>): Promise<string> {
+    const userId = await resolveAuthenticatedUserId(req);
+    return userId ?? (req.ip as string);
   }
 }

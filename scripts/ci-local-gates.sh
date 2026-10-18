@@ -1272,7 +1272,7 @@ else
 fi
 
 hr; echo "[28] Canonical backend verification receipt is fail-closed and current."
-echo "     INV-CONTRACT-030: the exact-GET health-probe throttling exemption is proven by"
+echo "     INV-CONTRACT-033: the exact-GET health-probe throttling exemption is proven by"
 echo "     app-throttler.guard.spec.ts, which runs only in the canonical backend run (not here)."
 # Uses a fake Docker binary and temporary Git repositories. It proves live
 # environment values cannot reach the canonical container and that HEAD,
@@ -1645,7 +1645,12 @@ echo "     INV-SEC-021: API and health endpoints require HTTPS; application"
 echo "     callbacks, custom trust/socket factories, cleartext/debug trust"
 echo "     exceptions, and pre-ADR pin activation remain mechanically absent."
 node_test_floor 'Flutter transport-trust mutation proof' \
-  scripts/check-flutter-transport-trust.test.mjs 21
+  scripts/check-flutter-transport-trust.test.mjs 24
+[ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-050: the runner-placement rule fails a workflow that"
+echo "     walks zero jobs (floor 1), so an emptied workflow proves nothing."
+node_test_floor 'privileged runner-placement rule zero-job floor' \
+  scripts/privileged-runner-rule.test.mjs 2
 [ $? -ne 0 ] && fail=1
 node scripts/check-flutter-transport-trust.mjs --selftest \
   && node scripts/check-flutter-transport-trust.mjs

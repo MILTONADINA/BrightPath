@@ -1,4 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import type { ExecutionContext } from '@nestjs/common';
+import { lastValueFrom, of } from 'rxjs';
+import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { LibraryService } from './library.service';
 import { LibraryBooksService } from './library-books.service';
 import { LibraryCirculationService } from './library-circulation.service';
@@ -3527,6 +3530,36 @@ describe('Library D4 joined journey', () => {
       expect(
         (await service.findReservations(TENANT, LIBRARIAN_S2)).data,
       ).toEqual([]);
+    });
+
+    it('keeps the reservations and titles lists flat through the global ResponseInterceptor', async () => {
+      const title = await newTitle();
+      const copy = await newCopy(title.id, 'E-001');
+      await hold(learner, 'COPY', copy.id);
+      const wire = async (page: object) =>
+        lastValueFrom(
+          new ResponseInterceptor<object>().intercept(
+            {
+              switchToHttp: () => ({
+                getRequest: () => ({}),
+                getResponse: () => ({}),
+              }),
+            } as ExecutionContext,
+            { handle: () => of(page) },
+          ),
+        );
+      const reservations = await wire(
+        await service.findReservations(TENANT, LIBRARIAN),
+      );
+      expect(reservations).toMatchObject({
+        success: true,
+        data: [expect.objectContaining({ target_kind: 'COPY' })],
+      });
+      const titles = await wire(await service.listTitles(librarian, {} as any));
+      expect(titles).toMatchObject({
+        success: true,
+        data: [expect.objectContaining({ id: title.id })],
+      });
     });
 
     it('pages the claims by keyset and reports completeness (max 100, FR-002)', async () => {

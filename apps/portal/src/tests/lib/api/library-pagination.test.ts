@@ -34,7 +34,7 @@ describe('library callers consume numbered pages', () => {
   });
 
   it('refuses a response without authoritative continuation metadata', async () => {
-    get.mockResolvedValue({ data: [] });
+    get.mockResolvedValue(wire({ data: [] }));
     await expect(fetchLibraryRows('/library/books')).rejects.toThrow('omitted authoritative page metadata');
   });
 

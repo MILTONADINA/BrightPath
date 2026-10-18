@@ -2824,7 +2824,7 @@ LANE-MERGE item, not a property this gate claims today.
 reconciliation), with mutation proofs in
 `scripts/release-authority/operation-catalogue.test.mjs`, whose gate-path tests
 run `main(['--check'])` and `--write --bootstrap` on a committed scratch copy of
-the real inputs (gate `[59]`); strict runtime parsing and lookup in
+the real inputs (gate `[61]`); strict runtime parsing and lookup in
 `backend/src/release-authority/operation-catalogue.spec.ts`; and restricted
 refusal of an uncatalogued handler in
 `backend/src/release-authority/release-envelope.service.spec.ts` and
@@ -3969,7 +3969,7 @@ message-hint authoritative-refetch cases in
 `apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
 the complete Flutter suite is executed by gate `[40]`.
 
-### INV-CONTRACT-029 — Identifier and error declarations MUST be keyed by the operation catalogue
+### INV-CONTRACT-030 — Identifier and error declarations MUST be keyed by the operation catalogue
 
 **Applies to:** backend release-authority registry, idempotency and
 reconciliation contracts, release profile admission, and generated clients

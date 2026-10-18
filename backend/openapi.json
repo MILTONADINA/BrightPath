@@ -257,6 +257,15 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid discovery cursor or query"
+          },
+          "401": {
+            "description": "No authenticated principal"
+          },
+          "403": {
+            "description": "An authentication guard refused the principal (for example MFA or a forced password change is outstanding)"
+          },
           "503": {
             "description": "No release authority admits this request (RELEASE_AUTHORITY_UNAVAILABLE)"
           }
@@ -6227,6 +6236,21 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Body failed validation, or the password was rejected"
+          },
+          "401": {
+            "description": "No valid session cookie, link or credential"
+          },
+          "403": {
+            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
+          },
+          "429": {
+            "description": "Throttled, or password verification is locked"
+          },
+          "503": {
+            "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
         "summary": "Email/password sign-in issuing the opaque cookie",
@@ -6271,6 +6295,18 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "No valid session cookie, link or credential"
+          },
+          "403": {
+            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
+          },
+          "429": {
+            "description": "Throttled, or password verification is locked"
+          },
+          "503": {
+            "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
         "summary": "Live principal and CSRF value for the cookie",
@@ -6315,6 +6351,18 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "No valid session cookie, link or credential"
+          },
+          "403": {
+            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
+          },
+          "429": {
+            "description": "Throttled, or password verification is locked"
+          },
+          "503": {
+            "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
         "summary": "CSRF value bound to the presented cookie",
@@ -6359,6 +6407,18 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "No valid session cookie, link or credential"
+          },
+          "403": {
+            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
+          },
+          "429": {
+            "description": "Throttled, or password verification is locked"
+          },
+          "503": {
+            "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
         "summary": "Rotate the session and provider credentials",
@@ -6374,6 +6434,18 @@
         "responses": {
           "204": {
             "description": ""
+          },
+          "401": {
+            "description": "No valid session cookie, link or credential"
+          },
+          "403": {
+            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
+          },
+          "429": {
+            "description": "Throttled, or password verification is locked"
+          },
+          "503": {
+            "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
         "summary": "Revoke this session and clear the cookie",
@@ -6428,6 +6500,18 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Body failed validation, or the password was rejected"
+          },
+          "403": {
+            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
+          },
+          "429": {
+            "description": "Throttled, or password verification is locked"
+          },
+          "503": {
+            "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
         "summary": "Request a single-use password-recovery link",
@@ -6456,6 +6540,21 @@
         "responses": {
           "204": {
             "description": ""
+          },
+          "400": {
+            "description": "Body failed validation, or the password was rejected"
+          },
+          "401": {
+            "description": "No valid session cookie, link or credential"
+          },
+          "403": {
+            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
+          },
+          "429": {
+            "description": "Throttled, or password verification is locked"
+          },
+          "503": {
+            "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
         "summary": "Redeem a recovery link and choose a new password",
@@ -6487,6 +6586,21 @@
         "responses": {
           "204": {
             "description": ""
+          },
+          "400": {
+            "description": "Body failed validation, or the password was rejected"
+          },
+          "401": {
+            "description": "No valid session cookie, link or credential"
+          },
+          "403": {
+            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
+          },
+          "429": {
+            "description": "Throttled, or password verification is locked"
+          },
+          "503": {
+            "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
         "summary": "Redeem an account-setup link and set the first password",
@@ -6547,6 +6661,21 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Body failed validation, or the password was rejected"
+          },
+          "401": {
+            "description": "No valid session cookie, link or credential"
+          },
+          "403": {
+            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
+          },
+          "429": {
+            "description": "Throttled, or password verification is locked"
+          },
+          "503": {
+            "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
         "summary": "Step-up: re-authenticate with the current password",
@@ -6606,6 +6735,21 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Body failed validation, or the password was rejected"
+          },
+          "401": {
+            "description": "No valid session cookie, link or credential"
+          },
+          "403": {
+            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
+          },
+          "429": {
+            "description": "Throttled, or password verification is locked"
+          },
+          "503": {
+            "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
         "summary": "Change the password (also clears a forced change) and replace the session",
@@ -53898,6 +54042,21 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Body failed validation, or the password was rejected"
+          },
+          "401": {
+            "description": "No valid session cookie, link or credential"
+          },
+          "403": {
+            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
+          },
+          "429": {
+            "description": "Throttled, or password verification is locked"
+          },
+          "503": {
+            "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
         "summary": "Preview a pending invitation by its token",
@@ -53927,6 +54086,24 @@
         "responses": {
           "204": {
             "description": ""
+          },
+          "400": {
+            "description": "Body failed validation, or the password was rejected"
+          },
+          "401": {
+            "description": "No valid session cookie, link or credential"
+          },
+          "403": {
+            "description": "Request refused by the web-session policy (Origin, Fetch Metadata or CSRF) or the invitation is unavailable"
+          },
+          "409": {
+            "description": "The account already exists for this invitation"
+          },
+          "429": {
+            "description": "Throttled, or password verification is locked"
+          },
+          "503": {
+            "description": "Sign-in is disabled, or the identity provider or store is unavailable"
           }
         },
         "summary": "Create the invited account with the chosen password and accept the invitation",
@@ -59006,6 +59183,9 @@
           "200": {
             "description": "Material publish status updated"
           },
+          "401": {
+            "description": "Caller identity incomplete"
+          },
           "404": {
             "description": "Course material not found"
           }
@@ -59071,6 +59251,9 @@
         "responses": {
           "200": {
             "description": "Signed download URL returned"
+          },
+          "401": {
+            "description": "Caller identity incomplete"
           },
           "404": {
             "description": "Course material file not found"
@@ -62018,6 +62201,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Caller identity incomplete"
           },
           "409": {
             "description": "FILE.NOT_READY (retry) or FILE.ALREADY_ATTACHED"

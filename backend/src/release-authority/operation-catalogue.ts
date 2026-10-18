@@ -94,7 +94,6 @@ const COUNT_KEYS: Record<OperationKind, string> = {
   QUEUE_JOB: 'queue',
   STARTUP_EFFECT: 'startup',
 };
-const THROTTLES = new Set(['GLOBAL', 'SKIPPED', 'CUSTOM', null]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -110,39 +109,74 @@ function isStringArray(value: unknown): value is string[] {
   );
 }
 
+function isKind(value: unknown): value is OperationKind {
+  return OPERATION_KINDS.some((kind) => kind === value);
+}
+
+function isAuthClass(value: unknown): value is AuthenticationClass {
+  return AUTHENTICATION_CLASSES.some((auth) => auth === value);
+}
+
+function throttleOf(value: unknown): CatalogueEntry['throttle'] | undefined {
+  if (value === null) return null;
+  if (value === 'GLOBAL' || value === 'SKIPPED' || value === 'CUSTOM') {
+    return value;
+  }
+  return undefined;
+}
+
+function bindingsOf(value: unknown): Array<readonly [string, string]> | null {
+  if (!Array.isArray(value) || value.length === 0) return null;
+  const pairs: Array<readonly [string, string]> = [];
+  for (const binding of value) {
+    if (!isStringArray(binding) || binding.length !== 2) return null;
+    pairs.push([binding[0], binding[1]]);
+  }
+  return pairs;
+}
+
 function parseEntry(value: unknown): CatalogueEntry {
   if (!isRecord(value) || !exactKeys(value, ENTRY_KEYS)) {
     throw new OperationCatalogueError('an entry has missing or unknown fields');
   }
-  const kind = value.kind as OperationKind;
-  if (!OPERATION_KINDS.includes(kind)) {
-    throw new OperationCatalogueError(`unknown kind ${String(value.kind)}`);
+  const { kind, auth, id } = value;
+  if (!isKind(kind)) {
+    throw new OperationCatalogueError(`unknown kind ${String(kind)}`);
   }
-  if (!AUTHENTICATION_CLASSES.includes(value.auth as AuthenticationClass)) {
-    throw new OperationCatalogueError(`unknown class ${String(value.auth)}`);
+  if (!isAuthClass(auth)) {
+    throw new OperationCatalogueError(`unknown class ${String(auth)}`);
   }
-  if (typeof value.id !== 'string' || !ID_SHAPES[kind].test(value.id)) {
+  if (typeof id !== 'string' || !ID_SHAPES[kind].test(id)) {
     throw new OperationCatalogueError(`identifier does not match ${kind}`);
   }
-  const bindings = value.bindings;
-  if (
-    !Array.isArray(bindings) ||
-    bindings.length === 0 ||
-    !bindings.every((binding) => isStringArray(binding) && binding.length === 2)
-  ) {
-    throw new OperationCatalogueError(`${value.id} has malformed bindings`);
+  const bindings = bindingsOf(value.bindings);
+  if (bindings === null) {
+    throw new OperationCatalogueError(`${id} has malformed bindings`);
   }
+  const { source, handler, published, guards, children } = value;
+  const throttle = throttleOf(value.throttle);
   if (
-    typeof value.source !== 'string' ||
-    (value.handler !== null && typeof value.handler !== 'string') ||
-    typeof value.published !== 'boolean' ||
-    !isStringArray(value.guards) ||
-    !isStringArray(value.children) ||
-    !THROTTLES.has(value.throttle as string | null)
+    typeof source !== 'string' ||
+    (handler !== null && typeof handler !== 'string') ||
+    typeof published !== 'boolean' ||
+    !isStringArray(guards) ||
+    !isStringArray(children) ||
+    throttle === undefined
   ) {
-    throw new OperationCatalogueError(`${value.id} has a malformed field`);
+    throw new OperationCatalogueError(`${id} has a malformed field`);
   }
-  return value as unknown as CatalogueEntry;
+  return {
+    id,
+    kind,
+    auth,
+    bindings,
+    source,
+    handler,
+    published,
+    guards,
+    throttle,
+    children,
+  };
 }
 
 /** Parse and validate catalogue JSON; throws OperationCatalogueError. */

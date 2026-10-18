@@ -975,6 +975,8 @@ else
 fi
 
 hr; echo "[21] Web surfaces build from this tree and their real suites pass."
+# INV-SEC-032: the telemetry gate, initializer, CSP and notice tests are part
+# of the complete portal Vitest corpus run below.
 # The old include was rooted at src/tests/, so colocated tests under hooks/ and
 # lib/ existed but no runner could see them. Compare Vitest's actual discovery
 # to the filesystem inventory first; this fails if the include narrows again.
@@ -1278,6 +1280,9 @@ else
 fi
 
 hr; echo "[28] Canonical backend verification receipt is fail-closed and current."
+# INV-SEC-030 and INV-SEC-031: the identity-ceremony and provider-neutral mail
+# specs named by those clauses run inside the canonical backend battery this
+# receipt binds to; the receipt is the gate for them.
 # Uses a fake Docker binary and temporary Git repositories. It proves live
 # environment values cannot reach the canonical container and that HEAD,
 # staged/unstaged tracked changes, missing Jest summaries, low coverage, and a
@@ -1663,7 +1668,7 @@ node scripts/check-flutter-transport-trust.mjs --selftest \
   && node scripts/check-flutter-transport-trust.mjs
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[59] Every executable entry point has exactly one fresh catalogue entry."
+hr; echo "[61] Every executable entry point has exactly one fresh catalogue entry."
 echo "     INV-AUTHZ-031: Nest handlers, Edge entrypoints, Vercel crons, queue"
 echo "     jobs and startup provider effects are inventoried from source and"
 echo "     cross-checked against OpenAPI; a missing, duplicate, orphan, hidden"

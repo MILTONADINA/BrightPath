@@ -19,14 +19,20 @@ export interface RenderedMail {
 
 const MAX_FIELD = 100;
 
+/** C0 controls, DEL and the Unicode line/paragraph separators. */
+function isLineOrControlCharacter(code: number): boolean {
+  return code <= 0x1f || code === 0x7f || code === 0x2028 || code === 0x2029;
+}
+
 /** Header- and markup-safe single-line text: no control characters, bounded. */
 export function plainField(
   value: string | null | undefined,
   fallback: string,
 ): string {
-  const cleaned = (value ?? '')
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ')
+  const cleaned = Array.from(value ?? '', (ch) =>
+    isLineOrControlCharacter(ch.charCodeAt(0)) ? ' ' : ch,
+  )
+    .join('')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, MAX_FIELD);

@@ -3,7 +3,7 @@ import type { OperationCatalogue } from '../operation-catalogue';
 import type { OperationContract } from './operation-contracts';
 
 /**
- * INV-CONTRACT-029 — the five disjoint identifier namespaces of ADR-007 §1 and
+ * INV-CONTRACT-030 — the five disjoint identifier namespaces of ADR-007 §1 and
  * BP-IDENTIFIER-CONTRACT-001. Branded types make substitution a compile error;
  * the validators make it a runtime refusal at a client boundary.
  *

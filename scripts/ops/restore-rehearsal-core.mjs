@@ -322,8 +322,11 @@ export function parseArgs(argv, env = {}) {
   }
   if (raw.receipt !== undefined) options.receipt = raw.receipt;
   if (raw.operator !== undefined) {
-    // eslint-disable-next-line no-control-regex
-    if (raw.operator.length > 80 || /[\u0000-\u001f\u007f]/.test(raw.operator)) {
+    const hasControl = [...raw.operator].some((ch) => {
+      const code = ch.charCodeAt(0);
+      return code <= 0x1f || code === 0x7f;
+    });
+    if (raw.operator.length > 80 || hasControl) {
       errors.push(badValue('--operator', 'at most 80 printable characters'));
     } else options.operator = raw.operator;
   }

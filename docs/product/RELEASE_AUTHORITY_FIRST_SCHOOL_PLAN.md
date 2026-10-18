@@ -200,12 +200,12 @@ A1, A2 and A4. §4.1 adds 25–55 if the owner keeps the literal reading.
 
 | Commit | What landed | Clause |
 | --- | --- | --- |
-| `1f53600c1` | Generator, gate `[59]` and the committed catalogue (1,819 nodes then; 1,820 with discovery). All 1,728 published handlers match OpenAPI exactly | INV-AUTHZ-031 |
-| `1905c3a98` | Identifier taxonomy, error registry (3 emitted codes then), empty operation-contract registry | INV-CONTRACT-029 |
+| `1f53600c1` | Generator, gate `[61]` and the committed catalogue (1,819 nodes then; 1,820 with discovery). All 1,728 published handlers match OpenAPI exactly | INV-AUTHZ-031 |
+| `1905c3a98` | Identifier taxonomy, error registry (3 emitted codes then), empty operation-contract registry | INV-CONTRACT-030 |
 | `c867d495a` | Activation lock, boot-policy and quorum verifier, manifest admission, state machine, selector, production sources, stage-one envelope wired into `ReleaseAdmissionGuard`, readiness-check rules | INV-AUTHZ-032 |
 | `5cc3b6274` | `GET /api/v1/release/discovery` with the generation recheck; OpenAPI regenerated | INV-AUTHZ-033 |
 | `b19bfe8a7` | Review fix: append-only issued-ID ledger. `--check` now fails an identifier that disappears without retirement, and any ledger or retired entry dropped since HEAD or a committed version. `--bootstrap` is refused once a catalogue was ever committed | INV-AUTHZ-031 |
-| `0f862b846` | Review fixes. Admission uses a closed (kind, authentication) allowlist, so the auth-hook callback is refused. Signers sign a fixed 117-byte digest statement. Stage one admits only `PUBLICATION` scope, and discovery lists only that. Envelope failures are the registered 503. The readiness rule ties an open lock to stage two. The error registry gains the three unregistered idempotency codes, plus an emitter scanner | INV-AUTHZ-032, INV-AUTHZ-033, INV-CONTRACT-029 |
+| `0f862b846` | Review fixes. Admission uses a closed (kind, authentication) allowlist, so the auth-hook callback is refused. Signers sign a fixed 117-byte digest statement. Stage one admits only `PUBLICATION` scope, and discovery lists only that. Envelope failures are the registered 503. The readiness rule ties an open lock to stage two. The error registry gains the three unregistered idempotency codes, plus an emitter scanner | INV-AUTHZ-032, INV-AUTHZ-033, INV-CONTRACT-030 |
 
 Each clause has mutation proofs: the mutated rule fails its suite, and
 restoring it passes. In a deployed runtime, behavior is unchanged: every
@@ -256,7 +256,7 @@ Known limits:
   `STAGED` manifest is live, and before stage two only a `PUBLICATION`
   classification lets stage one admit it (§6).
 - **Ledger merge rule.** Once commit `b19bfe8a7` lands, any branch that adds or
-  renames a handler fails gate `[59]` until it runs `--write`, which appends
+  renames a handler fails gate `[61]` until it runs `--write`, which appends
   the new identifiers, and retires the removed ones. Two branches that add
   identifiers conflict in `issued-operation-ids.json`. Resolve that conflict by
   union, never by dropping an entry. A full-history check flags a dropped
@@ -371,7 +371,7 @@ reconciliation semantics for the money or idempotent writes the profile enables.
   startup effect) exists without a catalogue entry, and the freshness gate still
   passes.
 - An identifier disappears without retirement, or a ledger or retired entry is
-  dropped since HEAD or a committed version, and gate `[59]` still passes.
+  dropped since HEAD or a committed version, and gate `[61]` still passes.
 - A profile enabling an `UNCLASSIFIED`, Edge, provider or undeclared effectful
   operation is admitted, or one whose (kind, authentication) pair is outside
   the allowlist.

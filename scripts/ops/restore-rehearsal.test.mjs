@@ -341,9 +341,9 @@ describe('arguments', () => {
     assert.match(workflow, /"\$TABLES" -lt 100/, 'the workflow floor changed: update DEFAULTS.minTables and the doc together');
   });
 
-  test('the default image is the production Postgres build recorded by the Supabase CLI link', () => {
-    const recorded = readFileSync(join(REPO, 'supabase/.temp/postgres-version'), 'utf8').trim();
-    assert.equal(DEFAULTS.image.endsWith(`:${recorded}`), true, `default image must track supabase/.temp/postgres-version (${recorded})`);
+  test('the default image is the production Postgres build recorded in supabase/production-postgres-version', () => {
+    const recorded = readFileSync(join(REPO, 'supabase/production-postgres-version'), 'utf8').trim();
+    assert.equal(DEFAULTS.image.endsWith(`:${recorded}`), true, `default image must track supabase/production-postgres-version (${recorded})`);
   });
 
   test('a .gpg file selects gpg; --decrypt-with takes the filter after --', () => {

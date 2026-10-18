@@ -6,8 +6,8 @@ import {
   operationContractProblems,
 } from './operation-contracts';
 
-/** INV-CONTRACT-029: per-operation declarations keyed by the catalogue. */
-describe('operation contract registry (INV-CONTRACT-029)', () => {
+/** INV-CONTRACT-030: per-operation declarations keyed by the catalogue. */
+describe('operation contract registry (INV-CONTRACT-030)', () => {
   const catalogue = operationCatalogue();
   const read: OperationContract = {
     effect: { kind: 'NONE' },

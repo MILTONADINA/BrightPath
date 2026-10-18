@@ -10,8 +10,8 @@ import {
 } from './identifiers';
 import type { OperationContract } from './operation-contracts';
 
-/** INV-CONTRACT-029: five disjoint identifier namespaces (ADR-007 §1). */
-describe('identifier taxonomy (INV-CONTRACT-029)', () => {
+/** INV-CONTRACT-030: five disjoint identifier namespaces (ADR-007 §1). */
+describe('identifier taxonomy (INV-CONTRACT-030)', () => {
   const catalogue = operationCatalogue();
   const operationId = 'http.HealthController.getHealth';
   const intent = '3f1c2b7a-8d4e-4c1a-9b2f-0a1b2c3d4e5f';

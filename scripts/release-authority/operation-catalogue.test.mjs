@@ -4,7 +4,7 @@
 // fixtures. Each hostile mutation must produce at least one problem; the
 // healthy fixture must produce none. The "gate path" tests at the end run the
 // gate itself, main(['--check']), on a committed scratch copy of the real
-// inputs, so the retirement and ledger rules are proven where gate [59] runs
+// inputs, so the retirement and ledger rules are proven where gate [61] runs
 // them, not only as functions.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

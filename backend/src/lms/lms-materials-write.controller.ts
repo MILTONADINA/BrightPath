@@ -21,6 +21,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requireCallerIdentity } from '../auth/require-caller-identity.helper';
 import { FilesStorageService } from '../files/files-storage.service';
 import { UpdateMaterialPublishDto } from './dto/update-material-publish.dto';
 import {
@@ -63,17 +64,18 @@ export class LmsMaterialsWriteController {
   @ApiOperation({ summary: 'Publish or unpublish a course material' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Material publish status updated' })
+  @ApiResponse({ status: 401, description: 'Caller identity incomplete' })
   @ApiResponse({ status: 404, description: 'Course material not found' })
   async setPublishStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateMaterialPublishDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const { tenantId, userId } = requireCallerIdentity(req);
     const material = await authorizeLmsMaterialTarget(this.prisma, {
       materialId: id,
       tenantId,
-      userId: req.user?.sub ?? '',
+      userId,
       authorizedRoleRows: req.authorizedRoleRows ?? [],
       requireOwner: true,
     });
@@ -106,16 +108,18 @@ export class LmsMaterialsWriteController {
   @ApiOperation({ summary: 'Get a signed download URL for a course material' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Signed download URL returned' })
+  @ApiResponse({ status: 401, description: 'Caller identity incomplete' })
   @ApiResponse({ status: 404, description: 'Course material file not found' })
   @ApiResponse({ status: 409, description: 'FILE.NOT_READY — retry shortly' })
   async getDownloadUrl(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ): Promise<{ url: string }> {
+    const { tenantId, userId } = requireCallerIdentity(req);
     const material = await authorizeLmsMaterialRead(this.prisma, {
       materialId: id,
-      tenantId: req.user?.tenant_id ?? '',
-      userId: req.user?.sub ?? '',
+      tenantId,
+      userId,
       userRoles: req.userRoles ?? [],
       authorizedRoleRows: req.authorizedRoleRows ?? [],
     });

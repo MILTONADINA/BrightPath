@@ -30,10 +30,10 @@ import {
 } from './profile-manifest-operations';
 
 /**
- * INV-AUTHZ-032 / INV-CONTRACT-029 / RELEASE-AUTH-AC-001, AC-003, AC-005:
+ * INV-AUTHZ-032 / INV-CONTRACT-030 / RELEASE-AUTH-AC-001, AC-003, AC-005:
  * signed manifest admission refuses every malformed or unauthorized input.
  */
-describe('profile manifest admission (INV-AUTHZ-032, INV-CONTRACT-029)', () => {
+describe('profile manifest admission (INV-AUTHZ-032, INV-CONTRACT-030)', () => {
   const catalogue = operationCatalogue();
   const approver = fixtureKey('approver-one');
   const policy = verifiedPolicy([approver]);

@@ -1,5 +1,5 @@
 /**
- * INV-CONTRACT-029 — the typed error registry (BP-ERROR-CONTRACT-001,
+ * INV-CONTRACT-030 — the typed error registry (BP-ERROR-CONTRACT-001,
  * SECURITY_SPEC §4). Each code binds its HTTP status, outcome class, retry
  * policy, reconciliation requirement, disclosure policy and allowlisted safe
  * details. Clients switch on these semantics, never on prose messages.

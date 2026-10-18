@@ -15,7 +15,7 @@ import {
 } from './registry/operation-contracts';
 
 /**
- * INV-AUTHZ-032 / INV-CONTRACT-029 — the operation-set rules of profile
+ * INV-AUTHZ-032 / INV-CONTRACT-030 — the operation-set rules of profile
  * admission (ADR-007 §3/§4). Only an HTTP route or a schedule whose route is
  * also enabled can be enabled, and only with a reviewed classification and a
  * reviewed operation contract. Edge, queue and startup nodes have no

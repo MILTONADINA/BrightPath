@@ -6,7 +6,7 @@ import {
 } from './error-registry';
 
 /**
- * INV-CONTRACT-029 — per-operation identifier, effect and error declarations
+ * INV-CONTRACT-030 — per-operation identifier, effect and error declarations
  * keyed by `catalogue_operation_id` (BP-IDENTIFIER-CONTRACT-001, ADR-007 §1).
  *
  * The registry is deliberately empty: a declaration is product semantics that

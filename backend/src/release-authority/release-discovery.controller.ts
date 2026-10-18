@@ -1,10 +1,13 @@
 import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
   ApiServiceUnavailableResponse,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
@@ -37,6 +40,12 @@ export class ReleaseDiscoveryController {
       'List the operations the selected release profile enables (navigation hint only)',
   })
   @ApiOkResponse({ type: ReleaseDiscoveryResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid discovery cursor or query' })
+  @ApiUnauthorizedResponse({ description: 'No authenticated principal' })
+  @ApiForbiddenResponse({
+    description:
+      'An authentication guard refused the principal (for example MFA or a forced password change is outstanding)',
+  })
   @ApiServiceUnavailableResponse({
     description:
       'No release authority admits this request (RELEASE_AUTHORITY_UNAVAILABLE)',

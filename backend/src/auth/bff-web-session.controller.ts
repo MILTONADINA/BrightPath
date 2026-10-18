@@ -18,6 +18,7 @@ import type { Request, Response } from 'express';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { AllowPasswordChange } from './allow-password-change.decorator';
 import { AllowWithoutMfa } from './allow-without-mfa.decorator';
+import { ApiBffErrors } from './bff-error-responses.decorator';
 import { BffTransition } from './bff-transition.decorator';
 import { BffWebSessionService } from './bff-web-session.service';
 import { Public } from './public.decorator';
@@ -45,6 +46,7 @@ export class BffWebSessionController {
   @Post('login')
   @HttpCode(200)
   @Throttle({ long: { ttl: 60000, limit: 5 } })
+  @ApiBffErrors(400, 401, 403, 429, 503)
   @ApiOperation({ summary: 'Email/password sign-in issuing the opaque cookie' })
   @ApiOkResponse({ type: BffWebSessionResponseDto })
   login(
@@ -59,6 +61,7 @@ export class BffWebSessionController {
   @AllowWithoutMfa()
   @AllowPasswordChange()
   @Throttle({ long: { ttl: 60000, limit: 60 } })
+  @ApiBffErrors(401, 403, 429, 503)
   @ApiOperation({ summary: 'Live principal and CSRF value for the cookie' })
   @ApiOkResponse({ type: BffWebSessionResponseDto })
   current(
@@ -70,6 +73,7 @@ export class BffWebSessionController {
 
   @Get('csrf')
   @Throttle({ long: { ttl: 60000, limit: 30 } })
+  @ApiBffErrors(401, 403, 429, 503)
   @ApiOperation({ summary: 'CSRF value bound to the presented cookie' })
   @ApiOkResponse({ type: BffCsrfResponseDto })
   csrf(
@@ -82,6 +86,7 @@ export class BffWebSessionController {
   @Post('refresh')
   @HttpCode(200)
   @Throttle({ long: { ttl: 60000, limit: 20 } })
+  @ApiBffErrors(401, 403, 429, 503)
   @ApiOperation({ summary: 'Rotate the session and provider credentials' })
   @ApiOkResponse({ type: BffWebSessionResponseDto })
   refresh(
@@ -94,6 +99,7 @@ export class BffWebSessionController {
   @Post('logout')
   @HttpCode(204)
   @Throttle({ long: { ttl: 60000, limit: 20 } })
+  @ApiBffErrors(401, 403, 429, 503)
   @ApiOperation({ summary: 'Revoke this session and clear the cookie' })
   @ApiNoContentResponse()
   logout(

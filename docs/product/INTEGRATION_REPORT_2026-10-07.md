@@ -56,7 +56,7 @@ check; the first adds INV-VERIFY-059 and a stray `PLATFORM_INVARIANTS_SPEC.md.or
 | 1 | `feature/deps-security` (`d061fd5f7`) | 21 | 45 | 35 | 10 | lock refresh in both lockfiles, INV-SEC-029, the E2E target resolver and live-identifier scan |
 | 2 | `feature/d3-session-bff` (`13370e76d`) | 17 | 93 | 89 | 4 | BFF web-session endpoints and runtime, cookie intake, portal transport (INV-SEC-026 to -028) |
 | 3 | `feature/d3-file-lifecycle` (`973851514`) | 28 | 203 | 199 | 4 | resource-relationship file reads, quarantine lifecycle and migration, opaque ids, evidence binding (INV-AUTHZ-029/030, INV-STORAGE-004 to -007) |
-| 4 | `feature/release-authority` (`6162813bb`) | 12 | 52 | 45 | 7 | operation catalogue and ledger, release envelope, discovery, error registry (INV-AUTHZ-031 to -033, INV-CONTRACT-029) |
+| 4 | `feature/release-authority` (`6162813bb`) | 12 | 52 | 45 | 7 | operation catalogue and ledger, release envelope, discovery, error registry (INV-AUTHZ-031 to -033, INV-CONTRACT-030) |
 | 5 | `feature/release-profile` (`91176a963`) | 10 | 44 | 42 | 2 | D3/D6 posture, draft first-school profile, owner packets, marketing claims (INV-TRUTH-027) |
 | 6 | `feature/release-profile-review` (`a7470f2ad`) | 14 (10 are lane 5's) | 47 | 45 | 2 | independent subset review of the profile and its decision packets |
 | 7 | `feature/ops-readiness` (`2f34090db`) | 20 | 39 | 31 | 8 | restore-rehearsal tool, runbooks, cutover and staging design, pending governance edits |
@@ -152,7 +152,7 @@ an entry from `RETIRED_OPERATION_IDS` (F1), so that edit cannot be walked back.
 | deps-security | INV-SEC-029 | none |
 | d3-session-bff | INV-SEC-026, -027, -028 | none |
 | d3-file-lifecycle | INV-AUTHZ-029, -030; INV-STORAGE-004, -005, -006, -007 | none |
-| release-authority | INV-AUTHZ-031, -032, -033; INV-CONTRACT-029 | none |
+| release-authority | INV-AUTHZ-031, -032, -033; INV-CONTRACT-030 | none |
 | release-profile / -review | INV-TRUTH-027 (and a D6 note on INV-VERIFY-056) | none |
 | ops-readiness | none in the spec; INV-VERIFY-060 and gate [61] are pending edits | none |
 

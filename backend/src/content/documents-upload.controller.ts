@@ -19,6 +19,7 @@ import { CreateDocumentDto } from './dto/create-document.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireCallerUserId } from '../auth/require-caller-identity.helper';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { DocumentResponseDto } from './dto/document-response.dto';
 
@@ -50,12 +51,13 @@ export class DocumentsUploadController {
   @Roles(...WRITE_ROLES)
   @ApiOperation({ summary: 'Create a document from an uploaded file' })
   @ApiCreatedResponse({ type: DocumentResponseDto })
+  @ApiResponse({ status: 401, description: 'Caller identity incomplete' })
   @ApiResponse({
     status: 409,
     description: 'FILE.NOT_READY (retry) or FILE.ALREADY_ATTACHED',
   })
   @ApiResponse({ status: 422, description: 'FILE.REJECTED' })
   create(@Body() dto: CreateDocumentDto, @Req() req: AuthenticatedRequest) {
-    return this.service.create(req.user?.sub ?? '', dto);
+    return this.service.create(requireCallerUserId(req), dto);
   }
 }

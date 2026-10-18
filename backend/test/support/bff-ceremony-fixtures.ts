@@ -21,6 +21,10 @@ import type {
   CeremonyPasswordOutcome,
 } from '../../src/auth/bff-ceremony-identity.helper';
 import { BffHttpPolicy } from '../../src/auth/bff-http-policy.helper';
+import { BffProviderExchange } from '../../src/auth/bff-provider-exchange.helper';
+import { BffSessionAuthenticator } from '../../src/auth/bff-session-authenticator';
+import { BffSessionLifecycle } from '../../src/auth/bff-session-lifecycle.helper';
+import { BffSessionStore } from '../../src/auth/bff-session.store';
 import {
   BffSessionCrypto,
   type BffCeremonyPurpose,
@@ -321,16 +325,47 @@ export interface CeremonyHarness {
   policy: BffHttpPolicy;
   clock: { now: number };
   /** Provider password grant + sign-out double (the exchange). */
-  provider: {
-    passwords: Map<string, string>;
-    signedOut: string[];
-    unavailable: boolean;
-    sub: string;
-    grants: string[];
+  provider: ProviderDouble;
+  lifecycle: {
+    passwordLogin: jest.SpiedFunction<BffSessionLifecycle['passwordLogin']>;
   };
-  lifecycle: { passwordLogin: jest.Mock };
-  authenticator: { authenticateWithMaterial: jest.Mock };
+  authenticator: {
+    authenticateWithMaterial: jest.SpiedFunction<
+      BffSessionAuthenticator['authenticateWithMaterial']
+    >;
+  };
   strategy: { validateProviderAccessToken: jest.Mock };
+}
+
+/** The real exchange type with its network calls replaced by an in-memory directory. */
+class ProviderDouble extends BffProviderExchange {
+  readonly passwords = new Map<string, string>([
+    ['teacher@school.example', OLD_PASSWORD],
+  ]);
+  readonly signedOut: string[] = [];
+  readonly grants: string[] = [];
+  unavailable = false;
+
+  constructor(readonly sub: string) {
+    super(PORTAL_ORIGIN, 'throwaway-api-key', 1000);
+  }
+
+  override password(email: string, password: string) {
+    this.grants.push(email);
+    if (this.unavailable)
+      return Promise.reject(new Error('Identity provider is unavailable'));
+    if (this.passwords.get(email) !== password)
+      return Promise.reject(new UnauthorizedException('Authentication failed'));
+    return Promise.resolve({
+      accessToken: `throwaway-access-${randomUUID()}`,
+      refreshToken: 'throwaway-refresh',
+    });
+  }
+
+  override signOut(accessToken: string): Promise<void> {
+    this.signedOut.push(accessToken);
+    return Promise.resolve();
+  }
 }
 
 /** Everything the ceremony helpers and routes depend on, in memory. */
@@ -403,45 +438,42 @@ export function makeCeremonyHarness(
       return Promise.resolve(1);
     },
   };
-  const provider = {
-    passwords: new Map<string, string>([
-      ['teacher@school.example', OLD_PASSWORD],
-    ]),
-    signedOut: [] as string[],
-    unavailable: false,
-    sub: USER_ID,
-    grants: [] as string[],
-    password(email: string, password: string) {
-      provider.grants.push(email);
-      if (provider.unavailable)
-        return Promise.reject(new Error('Identity provider is unavailable'));
-      if (provider.passwords.get(email) !== password)
-        return Promise.reject(
-          new UnauthorizedException('Authentication failed'),
-        );
-      const accessToken = `throwaway-access-${randomUUID()}`;
-      return Promise.resolve({
-        accessToken,
-        refreshToken: 'throwaway-refresh',
-      });
+  const provider = new ProviderDouble(USER_ID);
+  const strategy = { validateProviderAccessToken: jest.fn() };
+  strategy.validateProviderAccessToken.mockImplementation(() =>
+    Promise.resolve({ userId: provider.sub }),
+  );
+  const db = { $queryRaw: jest.fn() };
+  const sessionStore = new BffSessionStore(db, crypto);
+  const authenticator = new BffSessionAuthenticator(sessionStore, strategy);
+  const lifecycle = new BffSessionLifecycle(
+    db,
+    sessionStore,
+    provider,
+    strategy,
+    authenticator,
+    {
+      idleMs: 60_000,
+      absoluteMs: 3_600_000,
+      loginAttemptMs: 5_000,
+      refreshAttemptMs: 5_000,
     },
-    signOut(accessToken: string): Promise<void> {
-      provider.signedOut.push(accessToken);
-      return Promise.resolve();
-    },
-  };
-  const lifecycle = { passwordLogin: jest.fn() };
-  const authenticator = { authenticateWithMaterial: jest.fn() };
-  const strategy = {
-    validateProviderAccessToken: jest.fn(() =>
-      Promise.resolve({ userId: provider.sub }),
-    ),
-  };
-  const components = {
+  );
+  const authenticateWithMaterial = jest
+    .spyOn(authenticator, 'authenticateWithMaterial')
+    .mockImplementation(() =>
+      Promise.reject(new Error('authenticateWithMaterial not stubbed')),
+    );
+  const passwordLogin = jest
+    .spyOn(lifecycle, 'passwordLogin')
+    .mockImplementation(() =>
+      Promise.reject(new Error('passwordLogin not stubbed')),
+    );
+  const components: BffCeremonyComponents = {
     config: { ...CEREMONY_CONFIG, ...overrides.config },
     web: {
       policy,
-      store: {},
+      store: sessionStore,
       lifecycle,
       authenticator,
       crypto,
@@ -453,7 +485,7 @@ export function makeCeremonyHarness(
     admin,
     effects,
     strategy,
-  } as unknown as BffCeremonyComponents;
+  };
   return {
     components,
     store,
@@ -466,8 +498,8 @@ export function makeCeremonyHarness(
     policy,
     clock,
     provider,
-    lifecycle,
-    authenticator,
+    lifecycle: { passwordLogin },
+    authenticator: { authenticateWithMaterial },
     strategy,
   };
 }

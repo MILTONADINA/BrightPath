@@ -7,8 +7,8 @@ import {
   isRegisteredErrorCode,
 } from './error-registry';
 
-/** INV-CONTRACT-029: one typed error registry (SECURITY_SPEC §4). */
-describe('error registry (INV-CONTRACT-029)', () => {
+/** INV-CONTRACT-030: one typed error registry (SECURITY_SPEC §4). */
+describe('error registry (INV-CONTRACT-030)', () => {
   // The canonical battery mounts only backend/, so resolve emitters from it.
   const backendRoot = join(__dirname, '..', '..', '..');
   // Widened so `emittedBy` may be compared with RESERVED.

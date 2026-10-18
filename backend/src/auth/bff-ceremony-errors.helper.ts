@@ -7,7 +7,9 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { applyDecorators } from '@nestjs/common';
 import { ApiExtension } from '@nestjs/swagger';
+import { ApiBffErrors } from './bff-error-responses.decorator';
 import { PasswordPolicy } from './password-policy';
 
 /**
@@ -60,8 +62,33 @@ export const CEREMONY_ROUTE_ERRORS = Object.freeze({
   ],
 });
 
+const CODE_STATUS: Readonly<Record<string, number>> = Object.freeze({
+  [C.linkInvalid]: 401,
+  [C.unavailable]: 503,
+  [C.passwordRejected]: 400,
+  [C.passwordIndeterminate]: 503,
+  [C.currentPasswordInvalid]: 401,
+  [C.verificationLocked]: 429,
+  [C.accountExists]: 409,
+  [C.invitationUnavailable]: 403,
+});
+
+/**
+ * Publishes the stable codes (`x-ceremony-error-codes`) and the HTTP statuses
+ * they travel on. Every ceremony route can also answer 400 (body validation),
+ * 403 (origin policy), 429 (throttle) and 503 (runtime disabled).
+ */
 export const ApiCeremonyErrors = (route: keyof typeof CEREMONY_ROUTE_ERRORS) =>
-  ApiExtension('x-ceremony-error-codes', [...CEREMONY_ROUTE_ERRORS[route]]);
+  applyDecorators(
+    ApiExtension('x-ceremony-error-codes', [...CEREMONY_ROUTE_ERRORS[route]]),
+    ApiBffErrors(
+      400,
+      403,
+      429,
+      503,
+      ...CEREMONY_ROUTE_ERRORS[route].map((code) => CODE_STATUS[code]),
+    ),
+  );
 
 export const linkInvalid = () =>
   new UnauthorizedException({

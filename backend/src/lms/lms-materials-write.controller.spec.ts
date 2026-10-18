@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, UnauthorizedException } from '@nestjs/common';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { LmsMaterialsWriteController } from './lms-materials-write.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { FilesStorageService } from '../files/files-storage.service';
@@ -116,14 +117,22 @@ describe('LmsMaterialsWriteController', () => {
       expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();
     });
 
-    it('scopes lookup to empty tenant when user absent', async () => {
-      prisma.course_materials.findFirst.mockResolvedValue(null);
-      await expect(
-        controller.setPublishStatus('m1', { isPublished: true }, {} as any),
-      ).rejects.toBeInstanceOf(NotFoundException);
-      expect(prisma.course_materials.findFirst).toHaveBeenCalledWith({
-        where: { id: 'm1', tenant_id: '' },
-      });
+    it('401s without touching Prisma when the caller identity is incomplete', async () => {
+      const incomplete = [
+        {} as RoleScopedRequest,
+        { user: { sub: 'u1' } } as RoleScopedRequest,
+        { user: { tenant_id: 't1' } } as RoleScopedRequest,
+      ];
+      for (const bad of incomplete) {
+        await expect(
+          controller.setPublishStatus('m1', { isPublished: true }, bad),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+        await expect(
+          controller.getDownloadUrl('m1', bad),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+      }
+      expect(prisma.course_materials.findFirst).not.toHaveBeenCalled();
+      expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();
     });
   });
 

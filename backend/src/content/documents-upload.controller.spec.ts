@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ValidationPipe } from '@nestjs/common';
+import { UnauthorizedException, ValidationPipe } from '@nestjs/common';
 import { DocumentsUploadController } from './documents-upload.controller';
 import { DocumentsUploadService } from './documents-upload.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -37,9 +37,11 @@ describe('DocumentsUploadController', () => {
     expect(service.create).toHaveBeenCalledWith('u1', dto);
   });
 
-  it('passes an empty user id when no JWT user is present', async () => {
-    await controller.create(dto, {} as AuthenticatedRequest);
-    expect(service.create).toHaveBeenCalledWith('', dto);
+  it('401s without calling the service when no JWT subject is present', () => {
+    expect(() => controller.create(dto, {} as AuthenticatedRequest)).toThrow(
+      UnauthorizedException,
+    );
+    expect(service.create).not.toHaveBeenCalled();
   });
 
   it('INV-STORAGE-006: the retired upload-file route is gone', () => {

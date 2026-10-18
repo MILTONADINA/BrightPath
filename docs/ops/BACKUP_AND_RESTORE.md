@@ -455,7 +455,7 @@ node scripts/ops/restore-rehearsal.mjs --selftest        # fabricated data, gpg-
 
 The self-test builds a synthetic database in the production-matching image
 (`public.ecr.aws/supabase/postgres:17.6.1.054`, the build recorded in
-`supabase/.temp/postgres-version`), dumps it with the exact flags of the
+`supabase/production-postgres-version`, a tracked copy of the CLI link's recorded build; the link state itself is untracked), dumps it with the exact flags of the
 nightly workflow, encrypts it with a random passphrase, restores it into a second
 container and verifies it. It should print `PASS` in a few seconds. If the
 image is missing, pull it yourself or pass `--pull`.
@@ -778,7 +778,7 @@ guard it disabled unobservable) by removing the redundancy.
 | M20 | Data directory not on tmpfs | no data on the host disk | a clean restore passes, delivers every byte, isolates the target and cleans up | killed; restored run green |
 | M21 | psql receives no stdin | every byte is restored | a clean restore passes, delivers every byte, isolates the target and cleans up | killed; restored run green |
 | M22 | Default byte floor lowered to 1024 | parity with the nightly workflow | defaults carry the production floors of the nightly workflow | killed; restored run green |
-| M23 | Default image tag changed | parity with supabase/.temp/postgres-version | the default image is the production Postgres build recorded by the Supabase CLI link | killed; restored run green |
+| M23 | Default image tag changed | parity with supabase/production-postgres-version | the default image is the production Postgres build recorded in that file | killed; restored run green |
 | M24 | SIGINT and SIGTERM handlers removed | a signal removes the container and exits 130 | SIGINT stops the rehearsal, removes the container and exits 130 | killed; restored run green |
 | M25 | gpg started with `--passphrase <value>` instead of `--passphrase-fd 3` | no passphrase in argv | gpg gets the passphrase on fd 3 only, and gpg and a decrypt filter get an allowlisted environment | killed; restored run green |
 | M26 | gpg receives the caller's whole environment | environment allowlist (gpg) | gpg gets the passphrase on fd 3 only, and gpg and a decrypt filter get an allowlisted environment | killed; restored run green |

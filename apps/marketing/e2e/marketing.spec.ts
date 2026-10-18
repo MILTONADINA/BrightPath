@@ -7,8 +7,6 @@ import {
 } from '../src/lib/constants';
 import { findUnsupportedClaims } from '../src/lib/public-claims';
 
-/** INV-TRUTH-028 named exclusion: legal texts that counsel reconciles (LB-08). */
-const LEGAL_EXCLUSIONS = new Set(['/privacy', '/terms']);
 
 /** Every App Router page route under `dir`; route groups add no segment. */
 function appRoutes(dir: string, base = ''): string[] {
@@ -366,9 +364,7 @@ test.describe('Marketing Site — E2E', () => {
     const body = await page.textContent('body');
     expect(body).toContain('Privacy');
     expect(body).toContain('BrightPath');
-    await expect(
-      page.getByText(/Native mobile applications are planned but not currently available/),
-    ).toBeVisible();
+    await expect(page.getByText(/awaiting review by qualified legal counsel/)).toBeVisible();
   });
 
   test('terms page loads', async ({ page }) => {
@@ -377,12 +373,7 @@ test.describe('Marketing Site — E2E', () => {
     const body = await page.textContent('body');
     expect(body).toContain('Terms');
     expect(body).toContain('BrightPath');
-    await expect(
-      page.getByText(/No formal service-level agreement or uptime guarantee is provided/),
-    ).toBeVisible();
-    await expect(
-      page.getByText(/offline daily workflows are planned but not currently available/),
-    ).toBeVisible();
+    await expect(page.getByText(/awaiting review by qualified legal counsel/)).toBeVisible();
   });
 
   test('no brightpath.school references on any page', async ({ page }) => {
@@ -399,8 +390,8 @@ test.describe('Marketing Site — E2E', () => {
   // profile (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md) does not
   // enable. The closed vocabulary and its per-class controls live in
   // src/lib/public-claims.ts and public-claims.test.ts. Every app route is read
-  // except /privacy and /terms, the named exclusion whose legal text waits on
-  // counsel (docs/product/owner-decisions/LB-08-LEGAL-PRIVACY.md). Gate [21]
+  // including /privacy and /terms, which are placeholders until counsel writes
+  // them (docs/product/owner-decisions/LB-08-LEGAL-PRIVACY.md). Gate [21]
   // requires this exact title to pass; rename it there too.
   test('public pages make no claim the draft release profile does not support', async ({ page }) => {
     const routes = appRoutes(join(__dirname, '..', 'src', 'app'));
@@ -409,7 +400,7 @@ test.describe('Marketing Site — E2E', () => {
       expect.arrayContaining(['/', '/features', '/pricing', '/contact', '/privacy', '/terms']),
     );
     const checked = [
-      ...routes.filter((route) => !LEGAL_EXCLUSIONS.has(route)).map((route) => ({ route, status: 200 })),
+      ...routes.map((route) => ({ route, status: 200 })),
       { route: '/public-claims-not-found', status: 404 },
     ];
     for (const { route, status } of checked) {

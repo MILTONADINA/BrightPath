@@ -142,3 +142,16 @@ describe('INV-TRUTH-028 public-claim vocabulary', () => {
     assert.deepEqual([...AFRICAN_COUNTRY_NAMES].sort(), [...portalNames].sort());
   });
 });
+
+describe('INV-TRUTH-028 legal pages (LB-08)', () => {
+  // Counsel has not rewritten the privacy and terms text, so the pages must be a
+  // neutral placeholder: no legal assertion and nothing the draft profile lacks.
+  for (const page of ['privacy', 'terms']) {
+    it(`${page} page is a placeholder that makes no unsupported claim`, () => {
+      const source = readFileSync(resolve(process.cwd(), `src/app/${page}/page.tsx`), 'utf8');
+      assert.deepEqual(findUnsupportedClaims(source), [], `${page} page source`);
+      assert.match(source, /awaiting review by qualified legal counsel/);
+      assert.ok(source.split('\n').length < 80, `${page} page must not carry the old legal body`);
+    });
+  }
+});

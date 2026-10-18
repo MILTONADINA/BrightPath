@@ -86,8 +86,20 @@ import 'package:brightpath_api/src/model/bank_transfer_dto.dart';
 import 'package:brightpath_api/src/model/batch_check_consents_dto.dart';
 import 'package:brightpath_api/src/model/batch_promote_dto.dart';
 import 'package:brightpath_api/src/model/batch_withdraw_enrollment_dto.dart';
+import 'package:brightpath_api/src/model/bff_accepted_response_dto.dart';
+import 'package:brightpath_api/src/model/bff_ceremony_controller_change_password200_response.dart';
+import 'package:brightpath_api/src/model/bff_ceremony_controller_reauth200_response.dart';
+import 'package:brightpath_api/src/model/bff_ceremony_controller_request_recovery202_response.dart';
+import 'package:brightpath_api/src/model/bff_credential_redemption_dto.dart';
 import 'package:brightpath_api/src/model/bff_csrf_response_dto.dart';
+import 'package:brightpath_api/src/model/bff_invitation_accept_dto.dart';
+import 'package:brightpath_api/src/model/bff_invitation_preview_dto.dart';
+import 'package:brightpath_api/src/model/bff_password_change_dto.dart';
+import 'package:brightpath_api/src/model/bff_password_change_response_dto.dart';
 import 'package:brightpath_api/src/model/bff_password_login_dto.dart';
+import 'package:brightpath_api/src/model/bff_reauth_dto.dart';
+import 'package:brightpath_api/src/model/bff_reauth_response_dto.dart';
+import 'package:brightpath_api/src/model/bff_recovery_request_dto.dart';
 import 'package:brightpath_api/src/model/bff_web_principal_dto.dart';
 import 'package:brightpath_api/src/model/bff_web_session_controller_csrf200_response.dart';
 import 'package:brightpath_api/src/model/bff_web_session_controller_login200_response.dart';
@@ -473,6 +485,7 @@ import 'package:brightpath_api/src/model/initialize_org_dto.dart';
 import 'package:brightpath_api/src/model/initiate_mpesa_payment_dto.dart';
 import 'package:brightpath_api/src/model/initiate_subscription_mpesa_payment_dto.dart';
 import 'package:brightpath_api/src/model/initiate_subscription_stripe_payment_dto.dart';
+import 'package:brightpath_api/src/model/invitation_ceremony_controller_preview200_response.dart';
 import 'package:brightpath_api/src/model/invitation_lookup_error_response_dto.dart';
 import 'package:brightpath_api/src/model/invitation_preview_response_dto.dart';
 import 'package:brightpath_api/src/model/invite_principal_dto.dart';
@@ -1068,8 +1081,20 @@ part 'serializers.g.dart';
   BatchCheckConsentsDto,
   BatchPromoteDto,
   BatchWithdrawEnrollmentDto,
+  BffAcceptedResponseDto,
+  BffCeremonyControllerChangePassword200Response,
+  BffCeremonyControllerReauth200Response,
+  BffCeremonyControllerRequestRecovery202Response,
+  BffCredentialRedemptionDto,
   BffCsrfResponseDto,
+  BffInvitationAcceptDto,
+  BffInvitationPreviewDto,
+  BffPasswordChangeDto,
+  BffPasswordChangeResponseDto,
   BffPasswordLoginDto,
+  BffReauthDto,
+  BffReauthResponseDto,
+  BffRecoveryRequestDto,
   BffWebPrincipalDto,
   BffWebSessionControllerCsrf200Response,
   BffWebSessionControllerLogin200Response,
@@ -1455,6 +1480,7 @@ part 'serializers.g.dart';
   InitiateMpesaPaymentDto,
   InitiateSubscriptionMpesaPaymentDto,
   InitiateSubscriptionStripePaymentDto,
+  InvitationCeremonyControllerPreview200Response,
   InvitationLookupErrorResponseDto,
   InvitationPreviewResponseDto,
   InvitePrincipalDto,

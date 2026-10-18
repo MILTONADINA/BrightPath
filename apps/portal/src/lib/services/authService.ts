@@ -6,6 +6,8 @@
 import { supabase } from "@/lib/auth/supabase-client";
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backend-api-client";
+import { isBffWebSessionMode } from "@/lib/auth/web-session/mode";
+import { changeWebSessionPassword } from "@/lib/auth/web-session/password-change";
 
 /**
  * Get the current authenticated user
@@ -115,6 +117,10 @@ export async function changePassword(
   if (!currentPassword) {
     throw new Error("Current password is required");
   }
+
+  // INV-SEC-030: a web session proves the current password to ONE NestJS
+  // transition; no browser provider session is created or rotated.
+  if (isBffWebSessionMode()) return changeWebSessionPassword(currentPassword, newPassword);
 
   const user = await requireCurrentUser();
   if (!user.email) {

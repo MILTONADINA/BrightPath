@@ -17,6 +17,12 @@ export interface BffWebSessionComponents {
   store: BffSessionStore;
   lifecycle: BffSessionLifecycle;
   authenticator: BffSessionAuthenticator;
+  /** INV-SEC-030: the same key versions derive ceremony token and mailbox digests. */
+  crypto: BffSessionCrypto;
+  /** INV-SEC-030: password verification for step-up and credential change. */
+  provider: BffProviderExchange;
+  /** The exact configured portal origin; every ceremony link and challenge binds to it. */
+  portalOrigin: string;
 }
 
 /**
@@ -47,15 +53,16 @@ export class BffWebSessionRuntime {
     );
     const store = new BffSessionStore(db, crypto);
     const authenticator = new BffSessionAuthenticator(store, strategy);
+    const provider = new BffProviderExchange(
+      config.provider.origin,
+      config.provider.apiKey,
+      config.provider.timeoutMs,
+      transport,
+    );
     const lifecycle = new BffSessionLifecycle(
       db,
       store,
-      new BffProviderExchange(
-        config.provider.origin,
-        config.provider.apiKey,
-        config.provider.timeoutMs,
-        transport,
-      ),
+      provider,
       strategy,
       authenticator,
       config.lifetimes,
@@ -70,6 +77,9 @@ export class BffWebSessionRuntime {
       store,
       lifecycle,
       authenticator,
+      crypto,
+      provider,
+      portalOrigin: config.portalOrigin,
     });
   }
 

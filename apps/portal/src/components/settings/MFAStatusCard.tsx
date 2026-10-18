@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMFASettings } from '@/hooks/useMFASettings';
+import { isBffWebSessionMode } from '@/lib/auth/web-session/mode';
 
 export function MFAStatusCard() {
   const navigate = useNavigate();
@@ -75,7 +76,9 @@ export function MFAStatusCard() {
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 {isActive
                   ? `Verified ${settings?.method ?? 'authenticator'} factor`
-                  : 'Enrollment and removal are completed through the verified MFA workflow.'}
+                  : isBffWebSessionMode()
+                    ? 'Two-factor changes are not available on the web yet.'
+                    : 'Enrollment and removal are completed through the verified MFA workflow.'}
               </Box>
             </>
           )}

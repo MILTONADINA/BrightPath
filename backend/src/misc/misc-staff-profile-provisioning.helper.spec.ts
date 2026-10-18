@@ -35,7 +35,7 @@ function makeSupabase(inviteResult: unknown) {
   return {
     auth: {
       admin: {
-        inviteUserByEmail: jest.fn().mockResolvedValue(inviteResult),
+        createUser: jest.fn().mockResolvedValue(inviteResult),
         deleteUser: jest
           .fn()
           .mockResolvedValue({ data: { user: null }, error: null }),
@@ -45,6 +45,7 @@ function makeSupabase(inviteResult: unknown) {
 }
 
 const dto = { full_name: 'Amina Otieno', email: 'amina@school.ke' } as any;
+const setup = { issueAndSend: jest.fn().mockResolvedValue('SENT') };
 
 describe('provisionImportedStaffProfile', () => {
   afterEach(() => jest.useRealTimers());
@@ -66,6 +67,7 @@ describe('provisionImportedStaffProfile', () => {
         supabase,
         'u1',
         dto,
+        setup,
       ).catch((e: unknown) => e);
 
       expect(thrown).toBeInstanceOf(BadRequestException);
@@ -94,6 +96,7 @@ describe('provisionImportedStaffProfile', () => {
         supabase,
         'u1',
         dto,
+        setup,
       ).catch((e: unknown) => e);
 
       const body = JSON.stringify(
@@ -113,7 +116,7 @@ describe('provisionImportedStaffProfile', () => {
         data: { user: { id: 'new-user' } },
         error: null,
       });
-      await provisionImportedStaffProfile(prisma, supabase, 'u1', dto);
+      await provisionImportedStaffProfile(prisma, supabase, 'u1', dto, setup);
       return prisma.staff.create.mock.calls[0][0].data.hire_date;
     };
 
@@ -142,6 +145,7 @@ describe('provisionImportedStaffProfile', () => {
       supabase,
       'u1',
       dto,
+      setup,
     );
 
     expect(result).toEqual(
@@ -153,5 +157,54 @@ describe('provisionImportedStaffProfile', () => {
       }),
     );
     expect(prisma.user_roles.create).toHaveBeenCalled();
+  });
+
+  it('INV-SEC-031 — creates the identity without provider mail and reports the setup link honestly', async () => {
+    const prisma = makePrisma();
+    const supabase = makeSupabase({
+      data: { user: { id: 'new-user' } },
+      error: null,
+    });
+    setup.issueAndSend.mockClear();
+
+    const sent = await provisionImportedStaffProfile(
+      prisma,
+      supabase,
+      'u1',
+      dto,
+      setup,
+    );
+
+    // No inviteUserByEmail exists on the double: provider mail is impossible.
+    expect(supabase.auth.admin.createUser).toHaveBeenCalledWith({
+      email: 'amina@school.ke',
+      email_confirm: false,
+      user_metadata: {
+        full_name: 'Amina Otieno',
+        tenant_id: 't1',
+        role: 'teacher',
+      },
+    });
+    // The link is issued only after the profile rows are committed.
+    expect(prisma.staff.create.mock.invocationCallOrder[0]).toBeLessThan(
+      setup.issueAndSend.mock.invocationCallOrder[0],
+    );
+    expect(setup.issueAndSend).toHaveBeenCalledWith({
+      userId: 'new-user',
+      email: 'amina@school.ke',
+      role: 'teacher',
+      recipientName: 'Amina Otieno',
+    });
+    expect(sent.setup_email_sent).toBe(true);
+
+    setup.issueAndSend.mockResolvedValueOnce('UNDELIVERABLE');
+    const unsent = await provisionImportedStaffProfile(
+      makePrisma(),
+      makeSupabase({ data: { user: { id: 'new-user' } }, error: null }),
+      'u1',
+      dto,
+      setup,
+    );
+    expect(unsent.setup_email_sent).toBe(false);
   });
 });

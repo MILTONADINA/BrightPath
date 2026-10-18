@@ -43,6 +43,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/school-admin/signup` | SchoolAdminSignup.tsx | **PRT** | desktop-heavy | School admin signup with org setup |
 | `/resume-signup` | ResumeSignup.tsx | **SHR** | either | Resume interrupted signup |
 | `/reset-password` | ResetPassword.tsx | **SHR** | either | Password reset |
+| `/set-password` | SetPassword.tsx | **SHR** | either | Account-setup link: first password through one single-use NestJS transition (INV-SEC-030) |
 | `/verify-email` | (redirect) | **SHR** | either | Email verification |
 | `/auth/callback` | AuthCallback.tsx | **SHR** | either | OAuth callback handler |
 | `/accept-invitation` | AcceptInvitation.tsx | **SHR** | either | Staff/user invitation acceptance |

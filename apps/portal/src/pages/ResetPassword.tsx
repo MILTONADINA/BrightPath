@@ -11,6 +11,8 @@ import { useToast } from "@/hooks/useToast";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { createPasswordSchema } from "@/lib/passwordPolicy";
 import Box from "@mui/material/Box";
+import { isBffWebSessionMode } from "@/lib/auth/web-session/mode";
+import { PasswordLinkPage } from "./PasswordLinkPage";
 
 const resetPasswordSchema = createPasswordSchema({
   minLength: 12,
@@ -18,7 +20,7 @@ const resetPasswordSchema = createPasswordSchema({
   preventUserInfo: false,
 });
 
-export default function ResetPassword() {
+function LegacyResetPassword() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [newPassword, setNewPassword] = useState("");
@@ -185,4 +187,13 @@ export default function ResetPassword() {
       </Card>
     </Box>
   );
+}
+
+/**
+ * INV-SEC-030: in web-session mode a recovery link is a single-use NestJS
+ * transition (no browser provider session may exist, so the provider's own
+ * recovery session is never used). Legacy mode keeps the provider flow.
+ */
+export default function ResetPassword() {
+  return isBffWebSessionMode() ? <PasswordLinkPage kind="recovery" /> : <LegacyResetPassword />;
 }

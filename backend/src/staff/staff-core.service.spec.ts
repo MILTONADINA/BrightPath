@@ -26,24 +26,26 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
   } as never;
-  const inviteUserByEmail = jest.fn();
+  const createUser = jest.fn();
   const deleteUser = jest.fn();
   const listUsers = jest.fn();
   const supabase = {
     auth: {
       admin: {
-        inviteUserByEmail,
+        createUser,
         deleteUser,
         listUsers,
       },
     },
   } as never;
   const auditLog = jest.fn();
+  const accountSetup = { issueAndSend: jest.fn() };
   const svc = new StaffCoreService(
     prisma,
     supabase,
     { log: auditLog } as never,
     {} as never,
+    accountSetup as never,
   );
   const dto = {
     email: 'a@b.c',
@@ -54,7 +56,9 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
 
   beforeEach(() => {
     $transaction.mockReset();
-    inviteUserByEmail.mockReset();
+    createUser.mockReset();
+    accountSetup.issueAndSend.mockReset();
+    accountSetup.issueAndSend.mockResolvedValue('SENT');
     deleteUser.mockReset();
     listUsers.mockReset();
     (prisma as any).profiles.findUnique.mockReset();
@@ -68,7 +72,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     (prisma as any).security_audit_events.updateMany.mockResolvedValue({
       count: 1,
     });
-    inviteUserByEmail.mockResolvedValue({
+    createUser.mockResolvedValue({
       data: { user: { id: 'u1' } },
       error: null,
     });
@@ -124,14 +128,20 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       select: { role: true, organization_id: true },
       distinct: ['role', 'organization_id'],
     });
-    expect(inviteUserByEmail).toHaveBeenCalledWith('a@b.c', {
-      data: {
+    expect(createUser).toHaveBeenCalledWith({
+      email: 'a@b.c',
+      email_confirm: false,
+      user_metadata: {
         full_name: 'A B',
         tenant_id: 'tenant-1',
         role: 'teacher',
         provisioning_attempt_id: expect.any(String),
       },
     });
+    // INV-SEC-031: the setup link goes out through the one mail operation.
+    expect(accountSetup.issueAndSend).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'a@b.c', role: 'teacher' }),
+    );
     expect(profileUpsert).toHaveBeenCalledWith(
       expect.objectContaining({
         create: expect.objectContaining({
@@ -233,11 +243,11 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     ).rejects.toBeInstanceOf(NotFoundException);
     expect((prisma as any).profiles.findUnique).not.toHaveBeenCalled();
     expect((prisma as any).user_roles.findMany).not.toHaveBeenCalled();
-    expect(inviteUserByEmail).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
   });
 
   it('does not start database writes when Supabase resolves an auth error', async () => {
-    inviteUserByEmail.mockResolvedValue({
+    createUser.mockResolvedValue({
       data: { user: null },
       error: { message: 'email exists' },
     });
@@ -250,7 +260,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
   });
 
   it('does not treat a malformed Supabase response as auth success', async () => {
-    inviteUserByEmail.mockResolvedValue({
+    createUser.mockResolvedValue({
       data: { user: { id: 'u1' } },
       error: undefined,
     });
@@ -275,7 +285,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       select: { role: true, organization_id: true },
       distinct: ['role', 'organization_id'],
     });
-    expect(inviteUserByEmail).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
     expect($transaction).not.toHaveBeenCalled();
   });
 
@@ -346,7 +356,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     await expect(
       svc.create(dto, 'creator-1', 'tenant-1'),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(inviteUserByEmail).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
     expect((prisma as any).user_roles.findMany).not.toHaveBeenCalled();
   });
 
@@ -361,7 +371,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       svc.create(dto, 'creator-1', 'tenant-1'),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect((prisma as any).organizations.findFirst).not.toHaveBeenCalled();
-    expect(inviteUserByEmail).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
   });
 
   it('does not derive an organization from a creator profile in another tenant', async () => {
@@ -375,7 +385,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       svc.create(dto, 'creator-1', 'tenant-1'),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect((prisma as any).organizations.findFirst).not.toHaveBeenCalled();
-    expect(inviteUserByEmail).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
   });
 
   it('returns the durable cleanup identity when auth rollback is unconfirmed', async () => {
@@ -400,7 +410,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
   });
 
   it('does not bind fallback staff-number randomness into retry intent', async () => {
-    inviteUserByEmail.mockRejectedValueOnce(new Error('invite response lost'));
+    createUser.mockRejectedValueOnce(new Error('invite response lost'));
     const first = await svc
       .create(dto, 'creator-1', 'tenant-1', 'stable-staff-operation')
       .catch((caught: unknown) => caught);
@@ -428,7 +438,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         stage: 'auth_dispatching',
       }),
     );
-    expect(inviteUserByEmail).toHaveBeenCalledTimes(1);
+    expect(createUser).toHaveBeenCalledTimes(1);
   });
 
   it('replays a completed provisioning receipt without inviting twice', async () => {
@@ -465,7 +475,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     await expect(
       svc.create(stableDto, 'creator-1', 'tenant-1', 'staff-operation-replay'),
     ).resolves.toEqual({ id: 'staff-replay' });
-    expect(inviteUserByEmail).toHaveBeenCalledTimes(1);
+    expect(createUser).toHaveBeenCalledTimes(1);
     expect($transaction).toHaveBeenCalledTimes(1);
   });
 
@@ -524,6 +534,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       supabase,
       { log: auditLog } as never,
       { getStats } as never,
+      accountSetup as never,
     );
 
     await expect(

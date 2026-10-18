@@ -19,7 +19,7 @@ const DEBUG = import.meta.env.VITE_POSTHOG_DEBUG === 'true';
 
 let initialized = false;
 
-const SENSITIVE_ROUTE = /^\/(accept-invitation|reset-password|auth\/callback)(?:\/|$)/;
+const SENSITIVE_ROUTE = /^\/(accept-invitation|reset-password|set-password|auth\/callback)(?:\/|$)/;
 const SECRET_VALUE = /([?&#]|\b)(token|code|access_token|refresh_token|code_verifier)=([^&#\s]+)/gi;
 
 export function redactAnalyticsUrl(value: string): string {

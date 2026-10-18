@@ -6,6 +6,7 @@
 import React, { Suspense } from "react";
 import { RouteObject, Navigate } from "react-router-dom";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { RefusedInWebSession } from "@/components/auth/RefusedInWebSession";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Eagerly loaded public pages
@@ -24,6 +25,7 @@ const SchoolAdminSignup = lazyWithRetry(() => import("@/pages/SchoolAdminSignup"
 // NewSignupFlow removed — /signup now redirects to /school-admin/signup
 const ResumeSignup = lazyWithRetry(() => import("@/pages/ResumeSignup"), "ResumeSignup");
 const ResetPassword = lazyWithRetry(() => import("@/pages/ResetPassword"), "ResetPassword");
+const SetPassword = lazyWithRetry(() => import("@/pages/SetPassword"), "SetPassword");
 const AuthCallback = lazyWithRetry(() => import("@/pages/AuthCallback"), "AuthCallback");
 const SetupRequired = lazyWithRetry(() => import("@/pages/SetupRequired"), "SetupRequired");
 const Setup = lazyWithRetry(() => import("@/pages/Setup"), "Setup");
@@ -133,7 +135,7 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
       element: (
         <PublicPageLayout>
           <Suspense fallback={<LoadingSpinner />}>
-            <SchoolAdminSignup />
+            <RefusedInWebSession ceremony="signup"><SchoolAdminSignup /></RefusedInWebSession>
           </Suspense>
         </PublicPageLayout>
       ),
@@ -143,7 +145,7 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
       element: (
         <PublicPageLayout>
           <Suspense fallback={<LoadingSpinner />}>
-            <ResumeSignup />
+            <RefusedInWebSession ceremony="signup"><ResumeSignup /></RefusedInWebSession>
           </Suspense>
         </PublicPageLayout>
       ),
@@ -159,11 +161,21 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
       ),
     },
     {
+      path: "/set-password",
+      element: (
+        <PublicPageLayout>
+          <Suspense fallback={<LoadingSpinner />}>
+            <SetPassword />
+          </Suspense>
+        </PublicPageLayout>
+      ),
+    },
+    {
       path: "/auth/callback",
       element: (
         <PublicPageLayout>
           <Suspense fallback={<LoadingSpinner />}>
-            <AuthCallback />
+            <RefusedInWebSession ceremony="oauth"><AuthCallback /></RefusedInWebSession>
           </Suspense>
         </PublicPageLayout>
       ),

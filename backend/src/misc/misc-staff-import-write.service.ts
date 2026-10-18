@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { SupabaseClient } from '@supabase/supabase-js';
+import { AccountSetupService } from '../auth/account-setup.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { createStaffRecordRow } from './misc-staff-record.helper';
 import { resolveStaffImportTenant } from './misc-staff-import-tenant.helper';
@@ -35,6 +36,7 @@ export class MiscStaffImportWriteService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject('SUPABASE_CLIENT') private readonly supabase: SupabaseClient,
+    private readonly accountSetup: AccountSetupService,
   ) {}
 
   async createProfile(userId: string, dto: StaffImportProfileDto) {
@@ -43,6 +45,7 @@ export class MiscStaffImportWriteService {
       this.supabase,
       userId,
       dto,
+      this.accountSetup,
     );
   }
 

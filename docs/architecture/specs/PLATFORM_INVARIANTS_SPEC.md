@@ -6155,7 +6155,10 @@ provider access token and logout uses only the revocation-only historical
 locator; every other route, including `@Public()` routes, keeps ordinary
 intake. Each transition MUST still enforce exact configured Origin, Fetch
 Metadata and, for unsafe requests with a usable cookie, the session-bound
-CSRF header, and MUST refuse any `Authorization` header. Login MUST resolve the
+CSRF header, and MUST refuse any `Authorization` header. The same marker also
+carries the single-use link ceremonies of INV-SEC-030 (recovery, account setup,
+invitation acceptance), which authenticate by a link, not a cookie, and apply the
+same ceremony policy. Login MUST resolve the
 identity privately before capturing its durable attempt epoch, perform provider
 I/O outside database transactions, match the verified subject to that attempt,
 and never replay ambiguous refresh material. The runtime MUST be built only
@@ -6323,7 +6326,27 @@ is final; a refused principal read is final at once and settles signed-out,
 while an outage keeps the current state. Every
 transition request MUST be same-origin (`credentials: 'same-origin'`),
 uncached (`cache: 'no-store'`) and MUST NOT follow redirects. Both deployment configs
-MUST rewrite `/api` to the backend before the SPA fallback. With the mode
+MUST rewrite `/api` to the backend before the SPA fallback. The portal screens
+for the INV-SEC-030 ceremonies MUST use those transitions in this mode. A link
+ceremony (recovery request, recovery and account-setup redemption, invitation
+preview and acceptance) MUST be sent without the cookie (`credentials: 'omit'`),
+with its single-use token only in the JSON body. The emailed token MUST be read
+from the URL fragment (an invitation also from the legacy query), shape-checked,
+and removed from the address bar and the history entry when it is read; it MUST
+be kept only in memory and dropped when the ceremony ends or the page is left,
+and its route MUST be on the analytics sensitive-route list. A cookie ceremony
+(step-up, password change) MUST carry the session-bound CSRF value, MUST be
+retried at most once after a CSRF refusal and once after an expired access
+credential, and MUST NOT be retried after a coded 401 (a wrong current
+password), so one guess spends the account's attempt budget once. A replacement
+session returned by a password change MUST be adopted into the in-memory store
+and announced to the other tabs. Every other ceremony a web session does not
+offer (signup, OAuth, MFA enrolment changes, passkey registration,
+impersonation) MUST be answered by one fixed explanation instead of an
+attempted request, and the backend's `WEB_SESSION_CEREMONY_UNAVAILABLE`
+refusal MUST surface as one typed error with fixed copy. Every outcome the
+person sees MUST be fixed copy that names no token, account or provider, and a
+refused link MUST read the same whatever made it unusable. With the mode
 unselected the legacy transport is unchanged.
 
 **Falsified by:** a web-session request carrying `Authorization` or an unsafe
@@ -6344,6 +6367,13 @@ reload after access expiry that notifies signed-out while the cookie is live
 (which flushed the shared offline queue and read stores until this clause was
 amended), including while another tab's refresh holds the session
 REFRESHING; a transition fetch that may be cached or follows a redirect;
+an emailed token read from a query string for a recovery or setup link, or left
+in the address bar or history after it is read; a link ceremony sent with the
+cookie or a CSRF value; a wrong current password that is retried; an outcome
+that shows server wording other than the invitation message, or tells apart why
+a link failed; a portal route, field, token shape or error code that drifts from
+the published contract; a screen that attempts a refused ceremony or shows its
+raw provider error;
 a 503 that leads to a Supabase sign-in; a local sign-out presented as complete
 while the server session may remain; or an SPA rewrite that precedes `/api`.
 
@@ -6364,7 +6394,20 @@ in behind an HttpOnly cookie that JavaScript cannot clear.
 `apps/portal/src/tests/lib/auth/web-session/web-session-auth-ui.test.tsx` (the
 real `/auth` screen inside the real AuthProvider),
 `apps/portal/src/tests/components/ProtectedRoute.test.tsx` (production-build
-verification gate over a parsed web-session projection)
+verification gate over a parsed web-session projection),
+`apps/portal/src/tests/lib/auth/web-session/web-session-ceremonies.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-ceremony-service.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-ceremony-link.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-ceremony-copy.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-ceremony-contract.test.ts`
+(the portal against the published OpenAPI document and the backend's error
+codes), `apps/portal/src/tests/lib/auth/web-session/web-session-password-flows.test.tsx`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-refused-ceremonies.test.tsx`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-store-adopt.test.ts`,
+`apps/portal/src/tests/pages/PasswordLinkPage.web-session.test.tsx`,
+`apps/portal/src/tests/pages/AcceptInvitation.web-session.test.tsx`,
+`apps/portal/src/tests/hooks/useCeremonyToken.test.tsx`,
+`apps/portal/src/tests/lib/posthog.test.ts`
 and `apps/portal/src/tests/runtime/vercel-api-routing.test.ts`, executed by the
 portal suites of gate `[21]`. These are jsdom unit canaries against a fake
 transition backend; real-browser canaries, Vercel proxying and Set-Cookie
@@ -6372,16 +6415,21 @@ preservation remain separate evidence.
 
 **Limits:** Web-session mode covers email/password sign-in from the `/auth`
 screen and `AuthContext.signIn` (the `/signin` path redirects to `/auth`), the
-principal read, refresh, cross-tab rotation and sign-out. Signup, OAuth,
-password recovery (including the `/auth` screen's reset form), invitation
-acceptance, impersonation, reauthentication (including the settings password
-change, which re-verifies the current password through the provider client, and
-operations gated on a recent reauthentication, since a web-session login records
-none), the email-verification gate's resend, MFA, passkeys, onboarding flows,
-offline replay and the Realtime event stream are refused or unavailable in this
-mode until their own ADR-005 ceremonies exist. The forced-password-change prompt
-posts to the backend over the cookie transport, but its effect on the
-BFF-held provider session is unproven. The REFRESHING re-read backoff is bounded
+principal read, refresh, cross-tab rotation and sign-out, plus the INV-SEC-030
+ceremonies: the `/auth` screen's password-reset request, the recovery and
+account-setup link pages, invitation acceptance, the forced and the voluntary
+password change and step-up re-authentication. These are jsdom unit canaries
+against a fake ceremony service and a fake fetch, never browser evidence; the
+backend half is proved on real PostgreSQL by INV-SEC-030, and the contract
+between them is pinned by the published OpenAPI document. Signup, OAuth, MFA
+enrolment changes, passkey registration and impersonation stay refused with a
+fixed explanation until the owner approves them (OWNER-IDENTITY-001). The
+email-verification gate offers no resend and points to the recovery link. Other
+`auth.updateUser` calls (profile metadata during onboarding), offline replay and
+the Realtime event stream remain refused or unavailable in this mode until
+their own ADR-005 ceremonies exist. A recovery link opened in a browser whose
+build is NOT in web-session mode is served by the legacy provider page and will
+not redeem. The REFRESHING re-read backoff is bounded
 at 250, 500, 1000, 2000 and 4000 ms (about 7.75 s): a rotation whose provider
 call outlasts it, or a revoked session, settles signed-out at its end, and a
 peer notice (sent only after a completed rotation or login) is read once.
@@ -6467,6 +6515,189 @@ defaults and CI compile fallbacks, the tracked root `.env`, and two historical
 sprint scripts. This clause does not decide the native no-default policy, it does
 not rotate any account credential, and it does not remove the shared test-account
 password that fourteen backend and root tooling scripts still commit.
+
+### INV-SEC-030 — Identity ceremonies MUST be single-use, time-bounded, origin-bound NestJS transitions
+
+**Applies to:** the portal web-session identity ceremonies beyond the five
+session transitions (ADR-005, AUTH-WEB-AC-006): password recovery, account
+setup, invitation acceptance, password change (forced and voluntary) and
+step-up re-authentication; their server-owned configuration, challenge storage
+and routes; and the cookie-principal refusal of every other route that plants a
+credential or a persistent second factor
+
+**Normative:** Every ceremony is disabled unless `BFF_CEREMONIES_ENABLED` is
+exactly `true`. An enabled configuration is built only from bounded, frozen
+server values with no lifetime, limit or origin default, requires the BFF session
+runtime, and refuses to start on any invalid value; while disabled every
+ceremony route answers 503. A recovery or account-setup credential is a 256-bit
+random token whose only stored form is a keyed digest bound to its purpose; the
+token travels only in the fragment of a link the transactional-mail operation
+builds from the configured portal origin and never appears in an HTTP response,
+log, error, URL path or query. Redemption MUST apply the exact-Origin, Fetch
+Metadata, JSON-only, no-`Authorization` ceremony policy before any storage
+access, and a presented cookie is never authority. A challenge is redeemable
+once: one database compare-and-swap, evaluated against database time when the
+row lock is granted, claims only an ISSUED, unexpired challenge of that exact
+purpose whose recorded issuing origin equals the configured origin; every refusal
+(unknown, malformed, expired, consumed, superseded, wrong purpose, wrong origin)
+answers identically, and a claim is never reclaimed. Newer issuance supersedes
+the user's still-unused challenges of that purpose, a completed credential change
+supersedes all of the user's other unused challenges, and issuance is budgeted
+per account and window. A challenge binds to one user and to the keyed digest of
+the mailbox it was delivered to, so a mailbox change voids it. Redemption MUST
+run the local password policy before the claim, end every portal and native
+session of the user before the provider credential changes, give the claim back
+only when the provider definitively refused the password (up to a configured
+attempt cap) and fail the challenge permanently on any other provider outcome;
+it issues no session and clears a forced-change flag. A recovery request MUST
+answer identically for every mailbox, issue nothing for an unknown, ambiguous,
+disabled or over-budget account, and be unavailable only as a deployment fact
+(no mail provider), never an account fact. Invitation acceptance is single-use
+through the invitation row's own status compare-and-swap and time-bounded by its
+expiry; its capability travels only in the JSON body; the server creates the
+account already confirmed and bound to the invited mailbox with a server-only
+marker, a retry resumes only an account that very invitation created and only
+for the password that account holds, an account that existed beforehand is
+never taken over, and an account created for a failed acceptance is removed.
+Password change and step-up are cookie-authenticated, metered per principal, and
+MUST verify the current password through the provider password grant for the
+session's OWN address, counting the attempt in a per-account budget before the
+provider is asked and validating then ending the throwaway provider session
+without adopting it. Step-up records its proof on the cookie session's own
+provider session id. Password change MUST change the provider credential, then
+end every portal and native session, and only then mint the replacement session
+by a fresh exchange under the new principal epoch, so neither a provider that
+revokes its sessions nor one that does not can leave an old credential alive or
+strand the caller. A cookie principal MUST NOT reach any route of the refused
+registry (`web-session-refused.registry.ts`): impersonation, passkey
+registration, MFA enrolment changes and the superseded password-acknowledgement
+route are denied after cookie validation and before any read, native Bearer
+clients are unaffected, and the verification routes are not listed. The ceremony
+store reaches its pending routines only through `requireAppliedSchema`, so an
+unapplied migration is an actionable 503 naming it and any other database error
+stays opaque. Each ceremony route publishes the stable error codes it can answer
+in the OpenAPI document (`x-ceremony-error-codes`), derived from the constants
+its exceptions use, and the published set equals the set of codes the
+ceremonies can answer.
+
+**Falsified by:** a second redemption of one token that also succeeds; a claim
+that tests expiry with the application clock, omits the purpose or origin
+predicate, or reclaims a claimed row; a token, digest-free secret or link in a
+response, log, error or stored column; a recovery request whose status or body
+differs for an unknown mailbox, or that mints a link for a disabled account or
+past the budget; a redemption that changes the credential before ending sessions,
+gives a claim back after an ambiguous provider outcome, or issues a session; a
+mailbox change that leaves the old link valid; a concurrent double acceptance that
+overwrites the winner's password; an invitation that adopts an account it did not
+create; a password change or step-up that skips the current-password proof, adopts
+the throwaway provider session, or records its proof on any session but the
+caller's; a replacement session minted before the old ones are ended; a registry
+route that a cookie principal reaches; a ceremony error code that is answered
+but not published (or published for no route); or a database error detail in a
+response.
+
+**Why:** ADR-005 requires recovery, invitation and the credential ceremonies to be
+single-use, time-bounded and origin-bound, yet the portal performed them through
+browser Supabase calls that the web-session mode (rightly) refuses, and the one
+backend route that cleared a forced change set a new password with no proof of the
+old one. Doing them as database-backed NestJS transitions makes the races a
+proved, repeatable property of one compare-and-swap rather than of a provider's
+configuration, and the registry keeps script in the portal origin from planting a
+persistent credential through the cookie it cannot read.
+
+**Enforced by:** `backend/src/auth/bff-ceremony.store.spec.ts`,
+`backend/src/auth/bff-ceremony-redeem.helper.spec.ts`,
+`backend/src/auth/bff-ceremony-recovery.helper.spec.ts`,
+`backend/src/auth/bff-ceremony-credential.helper.spec.ts`,
+`backend/src/auth/bff-ceremony-identity.helper.spec.ts`,
+`backend/src/auth/bff-ceremony.runtime.spec.ts`,
+`backend/src/auth/bff-ceremony.http.spec.ts`,
+`backend/src/auth/bff-ceremony-config.helper.spec.ts`,
+`backend/src/auth/account-setup.service.spec.ts`,
+`backend/src/auth/bff-session-crypto.helper.spec.ts`,
+`backend/src/auth/bff-provider-exchange.helper.spec.ts`,
+`backend/src/auth/web-session-refused.registry.spec.ts`,
+`backend/src/auth/bff-request-intake.refusal.spec.ts`,
+`backend/src/auth/bff-ceremony-errors.helper.spec.ts`,
+`backend/src/onboarding/invitation-ceremony.service.spec.ts` and
+`backend/src/onboarding/invitation-ceremony.http.spec.ts`, collected by the
+backend Jest suite and the canonical backend battery of gate `[28]`. The portal
+checks its routes, bodies, token shapes and error-code mapping against the
+published document in
+`apps/portal/src/tests/lib/auth/web-session/web-session-ceremony-contract.test.ts`. On real
+PostgreSQL 17, `backend/src/auth/bff-ceremony.postgres.integration.spec.ts`
+drives the routes through two independent application instances over the
+canonical applied schema, including concurrent double redemption, an expiry race
+held on a row lock, origin and purpose confusion, supersession, mailbox swap and
+rate limits, and is executed and floored by gate `[17]`.
+
+**Limits:** Anti-enumeration TIMING of the recovery request, the throttle budgets
+behind a shared school NAT and the `/api` rewrite's client-address forwarding are
+unmeasured and need joined endpoint and provider evidence before activation. The
+lifetimes, budgets and attempt cap are safety rails, not approved values
+(OWNER-INVITE-001 and OWNER-IDENTITY-001 are open). Backend-native MFA
+verification still works over the cookie; its enrolment changes are refused until
+OWNER-IDENTITY-001 decides them. Expired-challenge purging, OAuth, signup,
+impersonation, MFA elevation through the provider and AUTH-WEB-AC-009 detection
+signals are separate work. Invitation tokens are still stored in plaintext by the
+invitation issue path (OWNER-INVITE-001 option A hashes them).
+
+### INV-SEC-031 — Account-setup, invitation and recovery mail MUST go through one provider-neutral operation that is disabled by default
+
+**Applies to:** the single transactional-mail operation (`TransactionalMailService`),
+its provider port, adapters, templates and configuration, and every caller that
+delivers account-setup, invitation, password-recovery or password-changed mail
+
+**Normative:** All such mail MUST be composed and sent by the one NestJS operation
+behind the provider port. No flow MAY deliver it through the Edge
+`send-invitation-email` function, a provider-sent invitation (`inviteUserByEmail`),
+a provider recovery link relayed by another function, or a provider SDK called
+directly by a domain service. The provider is `disabled` unless
+`TRANSACTIONAL_MAIL_PROVIDER` names another provider explicitly; a disabled
+provider sends nothing and simulates nothing, and callers MUST report non-delivery
+honestly (never a sent flag) and MUST NOT issue a link they cannot deliver. The
+`capture` adapter MUST be refused in any production or hosted runtime, and the
+`resend` adapter MUST require an explicit sender and credential and MUST NOT
+report the legacy development simulation as delivery. Every emailed link MUST be
+built by the operation from the exact configured portal origin (never
+`FRONTEND_URL` or any fallback) and a fixed route, with the token only in the URL
+fragment. The operation MUST accept exactly one recipient mailbox, escape every
+interpolated field, keep the subject to one line, and answer SENT, DISABLED or
+FAILED without ever throwing; neither it nor an adapter MAY log or return a body,
+link, token or recipient. Every adapter MUST pass the shared conformance suite
+before it can be selected.
+
+**Falsified by:** an invitation or setup mail sent by any path other than the
+operation; a disabled provider that reports `notification_sent: true`, simulates
+delivery or mints a link; the capture adapter selectable in production; a link
+built from `FRONTEND_URL`, a query-string token or a client-supplied URL; a
+recipient list, a header-injected address or unescaped markup that reaches a
+provider; a provider failure that throws into a caller or whose message reaches a
+log; or an adapter that fails the shared conformance suite.
+
+**Why:** Three delivery paths existed (a contained Edge function, the hosted
+provider's own invitation mail, and the backend Resend sender), each with a
+different failure semantics, link origin and logging, and none behind a provider
+decision the owner has not yet taken. One operation behind a port, default
+disabled, lets every flow be proved once and lets the provider be chosen later
+without touching a caller.
+
+**Enforced by:** `backend/src/transactional-mail/transactional-mail.service.spec.ts`,
+`backend/src/transactional-mail/transactional-mail.templates.spec.ts`,
+`backend/src/transactional-mail/transactional-mail.config.spec.ts`,
+`backend/src/transactional-mail/adapters/mail-adapters.spec.ts` (which runs the
+shared adapter conformance suite, `describeTransactionalMailAdapterContract`),
+`backend/src/common/provisioning-saga.helper.spec.ts`,
+`backend/src/onboarding/onboarding.service.spec.ts` and
+`backend/src/onboarding/invitations-management.service.spec.ts`, collected by the
+backend Jest suite and the canonical backend battery of gate `[28]`.
+
+**Limits:** No real provider is selected: the sending domain, SMTP for the hosted
+identity provider and the provider itself are owner decisions
+(`docs/product/owner-decisions/LB-17-TRANSACTIONAL-EMAIL.md`). The Edge function
+`send-invitation-email` still exists in source, contained and uncalled; deleting it
+needs the generated function configuration and the release catalogue. Email
+verification codes, OTP mail and bulk or finance mail are outside this operation.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

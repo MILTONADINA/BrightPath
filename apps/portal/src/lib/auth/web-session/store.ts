@@ -218,6 +218,15 @@ export class WebSessionStore {
     return this.#settle(await this.#rereadAfterRefusal());
   }
 
+  /**
+   * Adopt the replacement session a server-side credential change returned.
+   * The response already set the new HttpOnly cookie; peers re-read it.
+   */
+  adopt(session: WebSession): void {
+    this.#set('signed-in', session);
+    this.#post('rotated');
+  }
+
   getCsrfToken(): Promise<string | null> {
     return this.#session ? Promise.resolve(this.#session.csrfToken) : this.#probe();
   }

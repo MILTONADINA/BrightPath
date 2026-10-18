@@ -4,6 +4,7 @@ import MailIcon from "@mui/icons-material/Mail";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { useAuth } from "@/contexts/AuthContext";
 import { resendVerificationEmail } from "@/lib/auth/authService";
+import { isBffWebSessionMode } from "@/lib/auth/web-session/mode";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
@@ -11,7 +12,10 @@ import { getErrorMessage } from "@/lib/error-utils";
 import { prodConsole } from "@/lib/production-logger";
 
 export function EmailVerificationGate() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
+  // INV-SEC-030: no verification mail exists for a web session; the recovery
+  // link (which proves the mailbox) verifies the address and sets a password.
+  const webSession = isBffWebSessionMode();
   const [isResending, setIsResending] = useState(false);
   const [countdown, setCountdown] = useState(0);
 
@@ -43,6 +47,10 @@ export function EmailVerificationGate() {
     window.location.reload();
   };
 
+  const handleSignOut = () => {
+    void signOut().then(() => window.location.assign("/auth"));
+  };
+
   return (
     <Box sx={{  minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 ,  bgcolor: 'background.default'  }}>
       <Card sx={{ width: '100%', maxWidth: 'md' }}>
@@ -52,40 +60,56 @@ export function EmailVerificationGate() {
           </Box>
           <CardTitle>Verify Your Email</CardTitle>
           <CardDescription>
-            We've sent a verification link to <strong>{user?.email}</strong>
+            {webSession ? (
+              <>The email address <strong>{user?.email}</strong> has not been verified yet</>
+            ) : (
+              <>We've sent a verification link to <strong>{user?.email}</strong></>
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{  display: 'flex', flexDirection: 'column', gap: 1 ,  fontSize: '0.875rem', color: 'text.secondary', textAlign: 'center'  }}>
-            <p>Please check your email and click the verification link to continue.</p>
-            <p>After verifying, click the refresh button below.</p>
+            {webSession ? (
+              <p>Sign out, then choose Forgot password on the sign-in page. The link we email you verifies this address and lets you choose a password.</p>
+            ) : (
+              <>
+                <p>Please check your email and click the verification link to continue.</p>
+                <p>After verifying, click the refresh button below.</p>
+              </>
+            )}
           </Box>
 
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Button
-              onClick={handleRefresh}
-              sx={{ width: '100%' }}
-              variant="default"
-            >
-              <RefreshIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              I've Verified - Refresh
+          {webSession ? (
+            <Button onClick={handleSignOut} sx={{ width: '100%' }} variant="default">
+              Sign out
             </Button>
+          ) : (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Button
+                onClick={handleRefresh}
+                sx={{ width: '100%' }}
+                variant="default"
+              >
+                <RefreshIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                I've Verified - Refresh
+              </Button>
 
-            <Button
-              onClick={() => { void handleResendEmail(); }}
-              sx={{ width: '100%' }}
-              variant="outline"
-              disabled={isResending || countdown > 0}
-            >
-              {countdown > 0 ? (
-                `Resend in ${countdown}s`
-              ) : isResending ? (
-                "Sending..."
-              ) : (
-                "Resend Verification Email"
-              )}
-            </Button>
-          </Box>
+              <Button
+                onClick={() => { void handleResendEmail(); }}
+                sx={{ width: '100%' }}
+                variant="outline"
+                disabled={isResending || countdown > 0}
+              >
+                {countdown > 0 ? (
+                  `Resend in ${countdown}s`
+                ) : isResending ? (
+                  "Sending..."
+                ) : (
+                  "Resend Verification Email"
+                )}
+              </Button>
+            </Box>
+          )}
 
           <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', textAlign: 'center' }}>
             Check your spam folder if you don't see the email.

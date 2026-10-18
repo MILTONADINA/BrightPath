@@ -174,7 +174,11 @@ describe('OnboardingInvitationAcceptanceService', () => {
           accepted_at: expect.any(Date),
         },
       });
-      expect(mockPrisma.profiles.create).toHaveBeenCalled();
+      // INV-CONTRACT-008: the create must not RETURN profiles.school_id, a
+      // column the applied schema dropped, or every new acceptance fails.
+      expect(mockPrisma.profiles.create).toHaveBeenCalledWith(
+        expect.objectContaining({ select: { id: true } }),
+      );
       expect(mockPrisma.user_roles.create).toHaveBeenCalled();
     });
 

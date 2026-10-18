@@ -67,6 +67,8 @@ describe('PostHog integration', () => {
     it.each([
       '/accept-invitation?token=TAGGED_INVITE_SECRET',
       '/reset-password#access_token=TAGGED_RESET_SECRET',
+      '/reset-password#token=TAGGED_RECOVERY_SECRET',
+      '/set-password#token=TAGGED_SETUP_SECRET',
       '/auth/callback?code=TAGGED_OAUTH_SECRET',
     ])('drops automatic payloads on capability route %s', (url) => {
       const event = {

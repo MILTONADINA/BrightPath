@@ -100,6 +100,41 @@ export class BffProviderExchange {
     return this.exchange('refresh_token', { refresh_token: refreshToken });
   }
 
+  /**
+   * Best-effort end of a THROWAWAY provider session (the password grant that
+   * only proved a password for step-up or credential change). It never throws:
+   * the caller discards the credentials either way, and an unended session can
+   * only expire. No SDK state, redirects or retries.
+   */
+  async signOut(accessToken: string): Promise<void> {
+    if (!boundedString(accessToken, MAX_TOKEN)) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.#timeoutMs);
+    try {
+      const response = await this.#fetch(
+        `${this.#origin}/auth/v1/logout?scope=local`,
+        {
+          method: 'POST',
+          redirect: 'error',
+          credentials: 'omit',
+          cache: 'no-store',
+          signal: controller.signal,
+          headers: {
+            apikey: this.#apiKey,
+            Authorization: `Bearer ${accessToken}`,
+            Accept: 'application/json',
+          },
+        },
+      );
+      await response.body?.cancel().catch(() => undefined);
+    } catch {
+      // Intentionally silent: nothing here may carry a credential or provider text.
+    } finally {
+      controller.abort();
+      clearTimeout(timer);
+    }
+  }
+
   private async exchange(
     grant: 'password' | 'refresh_token',
     body: Record<string, string>,

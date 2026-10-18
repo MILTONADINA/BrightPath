@@ -15,6 +15,8 @@ import { useToast } from "@/hooks/useToast";
 import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import { supabase } from "@/lib/auth/supabase-client";
+import { isBffWebSessionMode } from "@/lib/auth/web-session/mode";
+import { CeremonyUnavailableNotice } from "./CeremonyUnavailable";
 import type { User } from "@supabase/supabase-js";
 import {
   getEnabledOAuthProviders,
@@ -40,6 +42,16 @@ export function SocialLoginButtons({ user }: SocialLoginButtonsProps) {
 
   // Honest UI: no configured providers → render nothing (email auth only).
   if (providers.length === 0) return null;
+
+  // INV-SEC-028: no OAuth ceremony exists for a web session, so say so instead
+  // of offering a button that can only fail.
+  if (isBffWebSessionMode()) {
+    return (
+      <Box sx={{ mb: 2.5 }}>
+        <CeremonyUnavailableNotice ceremony="oauth" />
+      </Box>
+    );
+  }
 
   const handleSocialSignup = async (provider: OAuthProvider) => {
     setSocialLoginLoading(provider);

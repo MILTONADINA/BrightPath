@@ -6,6 +6,9 @@
 import { supabase } from "@/lib/auth/supabase-client"; // auth only
 import { backendApi } from "@/lib/api/backendApi";
 import { updateLastReauth, isReauthRequired } from "./usernameAuth";
+import { isBffWebSessionMode } from "./web-session/mode";
+import { CeremonyFailureError } from "./web-session/ceremony-copy";
+import { reauthenticateWebSession } from "./web-session/password-change";
 
 export interface ReauthResult {
   required: boolean;
@@ -55,29 +58,43 @@ export async function performReauth(
       };
     }
 
-    // Get user email from auth user (email is available on the auth user object)
-    const email = user.email;
+    if (isBffWebSessionMode()) {
+      // INV-SEC-030: one NestJS transition proves the password and records the
+      // proof on THIS session; the browser never signs in again.
+      try {
+        await reauthenticateWebSession(password);
+      } catch (reauthError: unknown) {
+        return {
+          required: true,
+          success: false,
+          error: reauthError instanceof CeremonyFailureError ? reauthError.message : 'Invalid password'
+        };
+      }
+    } else {
+      // Get user email from auth user (email is available on the auth user object)
+      const email = user.email;
 
-    if (!email) {
-      return {
-        required: true,
-        success: false,
-        error: 'User email not found'
-      };
-    }
+      if (!email) {
+        return {
+          required: true,
+          success: false,
+          error: 'User email not found'
+        };
+      }
 
-    // Verify password by attempting sign in (auth call - allowed)
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
+      // Verify password by attempting sign in (auth call - allowed)
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
 
-    if (signInError) {
-      return {
-        required: true,
-        success: false,
-        error: 'Invalid password'
-      };
+      if (signInError) {
+        return {
+          required: true,
+          success: false,
+          error: 'Invalid password'
+        };
+      }
     }
 
     // Update last reauth timestamp

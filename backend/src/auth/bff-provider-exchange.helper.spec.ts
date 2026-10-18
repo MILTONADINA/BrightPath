@@ -263,3 +263,66 @@ describe('BFF provider exchange through a disposable local HTTP transport fixtur
     },
   );
 });
+
+describe('INV-SEC-030 throwaway provider session sign-out', () => {
+  const transport = jest.fn<typeof fetch>();
+  const exchange = new BffProviderExchange(origin, key, 1000, transport);
+  beforeEach(() => transport.mockReset());
+
+  it('ends exactly the presented session locally, without redirects, cookies or SDK state', async () => {
+    transport.mockResolvedValue(new Response(null, { status: 204 }));
+    await expect(exchange.signOut('throwaway-access')).resolves.toBeUndefined();
+    expect(transport).toHaveBeenCalledTimes(1);
+    const [url, init] = transport.mock.calls[0];
+    expect(String(url)).toBe(`${origin}/auth/v1/logout?scope=local`);
+    expect(init).toMatchObject({
+      method: 'POST',
+      redirect: 'error',
+      credentials: 'omit',
+      cache: 'no-store',
+      headers: {
+        apikey: key,
+        Authorization: 'Bearer throwaway-access',
+        Accept: 'application/json',
+      },
+    });
+  });
+
+  it('never throws and never reaches the network for an unusable token', async () => {
+    for (const bad of ['', 'x'.repeat(16385), '\ud800'])
+      await expect(exchange.signOut(bad)).resolves.toBeUndefined();
+    expect(transport).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'a provider error status',
+      () => new Response('private-provider-error', { status: 500 }),
+    ],
+    ['a transport failure', () => Promise.reject(new Error('socket hang up'))],
+  ])(
+    'swallows %s without surfacing any provider text',
+    async (_name, answer) => {
+      transport.mockImplementation(() => Promise.resolve().then(answer));
+      await expect(
+        exchange.signOut('throwaway-access'),
+      ).resolves.toBeUndefined();
+    },
+  );
+
+  it('aborts a stalled call within the bounded timeout', async () => {
+    const quick = new BffProviderExchange(origin, key, 20, transport);
+    let signal: AbortSignal | null | undefined;
+    transport.mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          signal = init?.signal;
+          init?.signal?.addEventListener('abort', () =>
+            reject(new Error('aborted')),
+          );
+        }),
+    );
+    await expect(quick.signOut('throwaway-access')).resolves.toBeUndefined();
+    expect(signal?.aborted).toBe(true);
+  });
+});

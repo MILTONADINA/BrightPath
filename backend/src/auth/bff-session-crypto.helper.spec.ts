@@ -249,3 +249,106 @@ describe('ADR-005 BFF credential custody', () => {
     expect(() => new BffSessionCrypto('missing', [first])).toThrow(refused);
   });
 });
+
+describe('INV-SEC-030 ceremony token and mailbox digests', () => {
+  const first = key();
+  const second = key('k2');
+  const crypto = new BffSessionCrypto(first.id, [first]);
+  const refusedMessage = 'BFF credential custody refused';
+
+  it('creates a 256-bit token and stores only a keyed, purpose-bound digest', () => {
+    const one = crypto.createCeremonyToken('recovery');
+    const two = crypto.createCeremonyToken('recovery');
+    expect(one.token).toMatch(/^k1\.[A-Za-z0-9_-]{43}$/);
+    expect(one.token).not.toBe(two.token);
+    const expected = createHmac('sha256', first.handleKey)
+      .update('brightpath-bff-ceremony-token-v1\0recovery\0k1\0')
+      .update(Buffer.from(one.token.split('.')[1], 'base64url'))
+      .digest('hex');
+    expect(one.digest).toBe(`k1.${expected}`);
+    expect(one.digest).not.toContain(one.token.split('.')[1]);
+    expect(crypto.digestCeremonyToken('recovery', one.token)).toBe(one.digest);
+  });
+
+  it('keeps purposes, sessions and tokens in separate digest domains', () => {
+    const { token, digest } = crypto.createCeremonyToken('recovery');
+    // The same token is useless for another purpose...
+    expect(crypto.digestCeremonyToken('account_setup', token)).not.toBe(digest);
+    // ...and a ceremony token can never digest to a session handle's hash.
+    expect(crypto.digestHandle(token)).not.toBe(digest);
+    const handle = crypto.createHandle();
+    expect(crypto.digestCeremonyToken('recovery', handle.handle)).not.toBe(
+      handle.digest,
+    );
+    expect(() => crypto.digestCeremonyToken('login' as never, token)).toThrow(
+      refusedMessage,
+    );
+  });
+
+  it('refuses malformed, oversized or unretained-key tokens without detail', () => {
+    for (const bad of [
+      '',
+      'k1',
+      'k1.short',
+      `k1.${'A'.repeat(43)}.extra`,
+      `k9.${'A'.repeat(43)}`,
+      `k1.${'A'.repeat(70)}`,
+      undefined as unknown as string,
+    ])
+      expect(() => crypto.digestCeremonyToken('recovery', bad)).toThrow(
+        refusedMessage,
+      );
+  });
+
+  it('rotates: old tokens stay verifiable while retained and die with their key', () => {
+    const old = crypto.createCeremonyToken('account_setup');
+    const rotated = new BffSessionCrypto('k2', [first, second]);
+    expect(rotated.createCeremonyToken('account_setup').token).toMatch(/^k2\./);
+    expect(rotated.digestCeremonyToken('account_setup', old.token)).toBe(
+      old.digest,
+    );
+    const retired = new BffSessionCrypto('k2', [second]);
+    expect(() =>
+      retired.digestCeremonyToken('account_setup', old.token),
+    ).toThrow(refusedMessage);
+  });
+
+  it('binds a mailbox without storing it and normalizes only case and padding', () => {
+    const digest = crypto.mailboxDigest('Teacher@School.Example');
+    expect(digest).toMatch(/^k1\.[0-9a-f]{64}$/);
+    expect(digest).not.toContain('teacher');
+    expect(crypto.mailboxDigest('  teacher@school.example ')).toBe(digest);
+    expect(crypto.mailboxDigest('other@school.example')).not.toBe(digest);
+    expect(crypto.mailboxMatches(digest, 'TEACHER@school.example')).toBe(true);
+    expect(crypto.mailboxMatches(digest, 'other@school.example')).toBe(false);
+  });
+
+  it('verifies an older mailbox digest with its own key and fails closed otherwise', () => {
+    const stored = crypto.mailboxDigest('teacher@school.example');
+    const rotated = new BffSessionCrypto('k2', [first, second]);
+    expect(rotated.mailboxMatches(stored, 'teacher@school.example')).toBe(true);
+    expect(rotated.mailboxDigest('teacher@school.example')).toMatch(/^k2\./);
+    const retired = new BffSessionCrypto('k2', [second]);
+    expect(retired.mailboxMatches(stored, 'teacher@school.example')).toBe(
+      false,
+    );
+    for (const garbage of [
+      '',
+      'k1',
+      'k1.zz',
+      `k1.${'0'.repeat(63)}`,
+      undefined,
+    ])
+      expect(
+        crypto.mailboxMatches(
+          garbage as unknown as string,
+          'teacher@school.example',
+        ),
+      ).toBe(false);
+    expect(() => crypto.mailboxDigest('')).toThrow(refusedMessage);
+    expect(() => crypto.mailboxDigest('x'.repeat(321))).toThrow(refusedMessage);
+    expect(() => crypto.mailboxDigest('teacher@school.example', 'k9')).toThrow(
+      refusedMessage,
+    );
+  });
+});

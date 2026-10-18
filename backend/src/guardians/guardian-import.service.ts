@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
+import { AccountSetupService } from '../auth/account-setup.service';
 import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
 import { rollbackProvisionedAuthUser } from '../common/auth-user-rollback.helper';
 import { normalizeAdmissionNumber } from '../students/student-admission-number.helper';
@@ -24,6 +25,7 @@ export class GuardianImportService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject('SUPABASE_CLIENT') private readonly supabase: SupabaseClient,
+    private readonly accountSetup: AccountSetupService,
   ) {}
 
   async importLink(
@@ -98,6 +100,7 @@ export class GuardianImportService {
               tenant_id: tenantId,
               role: 'parent',
             },
+            this.accountSetup,
           );
           freshAuthId = identity.user.id;
           delivery = identity.delivery;

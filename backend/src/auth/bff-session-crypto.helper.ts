@@ -3,7 +3,15 @@ import {
   createDecipheriv,
   createHmac,
   randomBytes,
+  timingSafeEqual,
 } from 'node:crypto';
+
+/** INV-SEC-030: the challenge purposes; a token is valid for exactly one. */
+export type BffCeremonyPurpose = 'recovery' | 'account_setup';
+const CEREMONY_PURPOSES: ReadonlySet<string> = new Set([
+  'recovery',
+  'account_setup',
+]);
 
 export interface BffKeyVersion {
   id: string;
@@ -163,6 +171,78 @@ export class BffSessionCrypto {
     return createHmac('sha256', this.#keys.get(id)!.handleKey)
       .update(JSON.stringify(['brightpath-bff-csrf-v1', origin, handle]))
       .digest('base64url');
+  }
+
+  /**
+   * INV-SEC-030: a 256-bit single-use identity-ceremony token and its keyed,
+   * purpose-bound digest. Only the digest is ever stored. The domain label and
+   * purpose make a ceremony token useless as a session handle, a CSRF value or
+   * a token of another purpose, even under the same key version.
+   */
+  createCeremonyToken(purpose: BffCeremonyPurpose): {
+    token: string;
+    digest: string;
+  } {
+    const token = `${this.#active}.${randomBytes(32).toString('base64url')}`;
+    return { token, digest: this.digestCeremonyToken(purpose, token) };
+  }
+
+  digestCeremonyToken(purpose: BffCeremonyPurpose, token: string): string {
+    if (
+      typeof token !== 'string' ||
+      token.length > 76 ||
+      !CEREMONY_PURPOSES.has(purpose)
+    )
+      return refuse();
+    const parts = token.split('.');
+    if (parts.length !== 2) return refuse();
+    const [id, encoded] = parts;
+    const key = this.#keys.get(id);
+    if (!key) return refuse();
+    return `${id}.${createHmac('sha256', key.handleKey)
+      .update('brightpath-bff-ceremony-token-v1\0')
+      .update(purpose)
+      .update('\0')
+      .update(id)
+      .update('\0')
+      .update(decode(encoded, 32))
+      .digest('hex')}`;
+  }
+
+  /**
+   * Keyed digest of a normalized mailbox: binds a challenge to the address it
+   * was delivered to without storing the address. `keyId` selects a retained
+   * version when verifying an older digest; it defaults to the active key.
+   */
+  mailboxDigest(email: string, keyId: string = this.#active): string {
+    const key = this.#keys.get(keyId);
+    if (
+      !key ||
+      typeof email !== 'string' ||
+      email.length === 0 ||
+      email.length > 320
+    )
+      return refuse();
+    return `${keyId}.${createHmac('sha256', key.handleKey)
+      .update('brightpath-bff-ceremony-mailbox-v1\0')
+      .update(keyId)
+      .update('\0')
+      .update(email.trim().toLowerCase())
+      .digest('hex')}`;
+  }
+
+  /** Constant-time check of a stored mailbox digest against a live address. */
+  mailboxMatches(stored: string, email: string): boolean {
+    try {
+      const keyId = String(stored).split('.')[0];
+      const expected = Buffer.from(this.mailboxDigest(email, keyId));
+      const actual = Buffer.from(String(stored));
+      return (
+        expected.length === actual.length && timingSafeEqual(expected, actual)
+      );
+    } catch {
+      return false;
+    }
   }
 
   encrypt(pair: BffProviderCredentials, binding: BffCredentialBinding): string {

@@ -8,6 +8,7 @@ import { OnboardingService } from './onboarding.service';
 import { OnboardingOtpService } from './onboarding-otp.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
+import { TransactionalMailService } from '../transactional-mail/transactional-mail.service';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { ConfigService } from '@nestjs/config';
 
@@ -50,8 +51,13 @@ describe('OnboardingService', () => {
     },
   };
 
+  // OTP codes still use the legacy sender; invitations use the one operation.
   const mockEmailService = {
     sendEmail: jest.fn(),
+  };
+
+  const mockMail = {
+    sendInvitation: jest.fn(),
   };
 
   const mockConfigService = {
@@ -76,6 +82,10 @@ describe('OnboardingService', () => {
         {
           provide: EmailService,
           useValue: mockEmailService,
+        },
+        {
+          provide: TransactionalMailService,
+          useValue: mockMail,
         },
         {
           provide: RateLimitService,
@@ -121,7 +131,7 @@ describe('OnboardingService', () => {
       mockPrismaService.user_invitations_v2.create.mockResolvedValue(
         invitation,
       );
-      mockEmailService.sendEmail.mockResolvedValue({ success: true });
+      mockMail.sendInvitation.mockResolvedValue('SENT');
 
       const result = await service.createInvitation('tenant-1', 'admin-1', {
         email: 'teacher@school.edu',
@@ -133,16 +143,15 @@ describe('OnboardingService', () => {
       expect(result.notification_sent).toBe(true);
       expect(result).not.toHaveProperty('invitation');
       expect(result).not.toHaveProperty('tempPassword');
-      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
-        expect.objectContaining({
-          html: expect.stringContaining(
-            'https://app.brightpath.edu/accept-invitation?token=',
-          ),
-        }),
-      );
-      const emailHtml = mockEmailService.sendEmail.mock.calls[0][0].html;
-      expect(emailHtml).toContain('create your password');
-      expect(emailHtml).not.toContain('Temporary Password');
+      // INV-SEC-031: one transactional-mail operation; the link and its HTML
+      // are composed there, from the configured portal origin only.
+      expect(mockMail.sendInvitation).toHaveBeenCalledWith({
+        to: 'teacher@school.edu',
+        token: expect.stringMatching(/^[0-9a-f]{64}$/),
+        expiresAt: expect.any(Date),
+        role: 'org_admin',
+        recipientName: 'teacher',
+      });
       expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -179,7 +188,7 @@ describe('OnboardingService', () => {
       mockPrismaService.user_invitations_v2.create.mockResolvedValue({
         id: 'inv-legacy',
       });
-      mockEmailService.sendEmail.mockResolvedValue({ success: true });
+      mockMail.sendInvitation.mockResolvedValue('SENT');
 
       await service.createInvitation('tenant-1', 'admin-1', {
         email: 'legacy@school.edu',
@@ -215,7 +224,7 @@ describe('OnboardingService', () => {
       expect(
         mockPrismaService.user_invitations_v2.create,
       ).not.toHaveBeenCalled();
-      expect(mockEmailService.sendEmail).not.toHaveBeenCalled();
+      expect(mockMail.sendInvitation).not.toHaveBeenCalled();
     });
 
     it('fails closed when the inviter organization is outside the JWT tenant', async () => {
@@ -242,6 +251,31 @@ describe('OnboardingService', () => {
       ).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['DISABLED', 'EMAIL_NOT_CONFIGURED'],
+      ['FAILED', 'EMAIL_DELIVERY_FAILED'],
+    ] as const)(
+      'reports an undelivered link honestly when the operation answers %s',
+      async (delivery, notificationError) => {
+        mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
+        mockPrismaService.user_invitations_v2.create.mockResolvedValue({
+          id: 'inv-undelivered',
+        });
+        mockMail.sendInvitation.mockResolvedValue(delivery);
+
+        const result = await service.createInvitation('tenant-1', 'admin-1', {
+          email: 'teacher@school.edu',
+          role: 'org_admin',
+        });
+
+        // The invitation exists and can still be shared by the administrator;
+        // the response never claims a delivery that did not happen.
+        expect(result.success).toBe(true);
+        expect(result.notification_sent).toBe(false);
+        expect(result.notification_error).toBe(notificationError);
+      },
+    );
+
     it('should throw BadRequestException when role is missing', async () => {
       await expect(
         service.createInvitation('tenant-1', 'admin-1', {
@@ -260,7 +294,7 @@ describe('OnboardingService', () => {
         } as any),
       ).rejects.toThrow('Missing required field: email');
 
-      expect(mockEmailService.sendEmail).not.toHaveBeenCalled();
+      expect(mockMail.sendInvitation).not.toHaveBeenCalled();
       expect(
         mockPrismaService.user_invitations_v2.create,
       ).not.toHaveBeenCalled();
@@ -272,7 +306,7 @@ describe('OnboardingService', () => {
         id: 'inv-supplied',
         invitation_token: 'token-supplied',
       });
-      mockEmailService.sendEmail.mockResolvedValue({ success: true });
+      mockMail.sendInvitation.mockResolvedValue('SENT');
 
       const result = await service.createInvitation('tenant-1', 'admin-1', {
         email: 'teacher@school.edu',
@@ -281,10 +315,8 @@ describe('OnboardingService', () => {
       } as any);
 
       expect(result).not.toHaveProperty('tempPassword');
-      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
-        expect.objectContaining({
-          html: expect.not.stringContaining('SuppliedTemp1!'),
-        }),
+      expect(JSON.stringify(mockMail.sendInvitation.mock.calls)).not.toContain(
+        'SuppliedTemp1!',
       );
     });
 
@@ -343,7 +375,7 @@ describe('OnboardingService', () => {
       mockPrismaService.user_invitations_v2.create.mockResolvedValue({
         id: 'inv-1',
       });
-      mockEmailService.sendEmail.mockResolvedValue({ success: true });
+      mockMail.sendInvitation.mockResolvedValue('SENT');
 
       await service.createInvitation('tenant-1', 'admin-1', {
         email: 'TEACHER@SCHOOL.EDU',
@@ -527,7 +559,7 @@ describe('OnboardingService', () => {
         status: 'pending',
         expires_at: new Date(Date.now() + 86400000),
       });
-      mockEmailService.sendEmail.mockResolvedValue({ success: true });
+      mockMail.sendInvitation.mockResolvedValue('SENT');
 
       const result = await service.createInvitation('t1', 'user-1', {
         email: 'test@school.com',
@@ -538,7 +570,7 @@ describe('OnboardingService', () => {
       expect(result).toBeDefined();
       expect(result.success).toBe(true);
       expect(result.notification_sent).toBe(true);
-      expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(1);
+      expect(mockMail.sendInvitation).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -550,7 +582,7 @@ describe('OnboardingService', () => {
       mockPrismaService.user_invitations_v2.create.mockResolvedValue({
         id: 'inv-2',
       });
-      mockEmailService.sendEmail.mockResolvedValue({ success: true });
+      mockMail.sendInvitation.mockResolvedValue('SENT');
 
       try {
         await service.createInvitation('tenant-1', 'admin-1', {
@@ -569,7 +601,7 @@ describe('OnboardingService', () => {
       mockPrismaService.user_invitations_v2.create.mockResolvedValue({
         id: 'inv-3',
       });
-      mockEmailService.sendEmail.mockResolvedValue({ success: true });
+      mockMail.sendInvitation.mockResolvedValue('SENT');
 
       try {
         await service.createInvitation('tenant-1', 'admin-1', {
@@ -587,7 +619,7 @@ describe('OnboardingService', () => {
       mockPrismaService.user_invitations_v2.create.mockResolvedValue({
         id: 'inv-4',
       });
-      mockEmailService.sendEmail.mockResolvedValue({ success: true });
+      mockMail.sendInvitation.mockResolvedValue('SENT');
 
       try {
         await service.createInvitation('tenant-1', 'admin-1', {
@@ -613,7 +645,7 @@ describe('OnboardingService', () => {
       expect(
         mockPrismaService.verification_codes.create,
       ).not.toHaveBeenCalled();
-      expect(mockEmailService.sendEmail).not.toHaveBeenCalled();
+      expect(mockMail.sendInvitation).not.toHaveBeenCalled();
     });
   });
 
@@ -635,7 +667,7 @@ describe('OnboardingService', () => {
       mockPrismaService.user_invitations_v2.create.mockResolvedValue({
         id: 'inv-x',
       });
-      mockEmailService.sendEmail.mockResolvedValue({ success: true });
+      mockMail.sendInvitation.mockResolvedValue('SENT');
     });
 
     it('rejects an ADMIN inviter minting an owner invitation (escalation)', async () => {

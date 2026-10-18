@@ -6382,6 +6382,245 @@
         ]
       }
     },
+    "/api/v1/auth/web-session/recovery/request": {
+      "post": {
+        "operationId": "BffCeremonyController_requestRecovery",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BffRecoveryRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BffAcceptedResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request a single-use password-recovery link",
+        "tags": [
+          "Auth"
+        ],
+        "x-ceremony-error-codes": [
+          "CEREMONY_UNAVAILABLE"
+        ]
+      }
+    },
+    "/api/v1/auth/web-session/recovery/complete": {
+      "post": {
+        "operationId": "BffCeremonyController_completeRecovery",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BffCredentialRedemptionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Redeem a recovery link and choose a new password",
+        "tags": [
+          "Auth"
+        ],
+        "x-ceremony-error-codes": [
+          "CEREMONY_LINK_INVALID",
+          "CEREMONY_UNAVAILABLE",
+          "PASSWORD_UPDATE_REJECTED",
+          "PASSWORD_UPDATE_INDETERMINATE"
+        ]
+      }
+    },
+    "/api/v1/auth/web-session/setup/complete": {
+      "post": {
+        "operationId": "BffCeremonyController_completeSetup",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BffCredentialRedemptionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Redeem an account-setup link and set the first password",
+        "tags": [
+          "Auth"
+        ],
+        "x-ceremony-error-codes": [
+          "CEREMONY_LINK_INVALID",
+          "CEREMONY_UNAVAILABLE",
+          "PASSWORD_UPDATE_REJECTED",
+          "PASSWORD_UPDATE_INDETERMINATE"
+        ]
+      }
+    },
+    "/api/v1/auth/web-session/reauth": {
+      "post": {
+        "operationId": "BffCeremonyController_reauth",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BffReauthDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BffReauthResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Step-up: re-authenticate with the current password",
+        "tags": [
+          "Auth"
+        ],
+        "x-ceremony-error-codes": [
+          "CURRENT_PASSWORD_INVALID",
+          "PASSWORD_VERIFICATION_LOCKED",
+          "CEREMONY_UNAVAILABLE"
+        ]
+      }
+    },
+    "/api/v1/auth/web-session/password/change": {
+      "post": {
+        "operationId": "BffCeremonyController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BffPasswordChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BffPasswordChangeResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change the password (also clears a forced change) and replace the session",
+        "tags": [
+          "Auth"
+        ],
+        "x-ceremony-error-codes": [
+          "CURRENT_PASSWORD_INVALID",
+          "PASSWORD_VERIFICATION_LOCKED",
+          "PASSWORD_UPDATE_REJECTED",
+          "PASSWORD_UPDATE_INDETERMINATE",
+          "CEREMONY_UNAVAILABLE"
+        ]
+      }
+    },
     "/api/v1/users/me/profile": {
       "get": {
         "operationId": "UsersController_getMyProfile",
@@ -53613,6 +53852,97 @@
         ]
       }
     },
+    "/api/v1/auth/web-session/invitation/preview": {
+      "post": {
+        "operationId": "InvitationCeremonyController_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BffInvitationPreviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/InvitationPreviewResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview a pending invitation by its token",
+        "tags": [
+          "Onboarding"
+        ],
+        "x-ceremony-error-codes": [
+          "CEREMONY_LINK_INVALID",
+          "CEREMONY_UNAVAILABLE"
+        ]
+      }
+    },
+    "/api/v1/auth/web-session/invitation/accept": {
+      "post": {
+        "operationId": "InvitationCeremonyController_accept",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BffInvitationAcceptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Create the invited account with the chosen password and accept the invitation",
+        "tags": [
+          "Onboarding"
+        ],
+        "x-ceremony-error-codes": [
+          "CEREMONY_LINK_INVALID",
+          "ACCOUNT_EXISTS",
+          "INVITATION_UNAVAILABLE",
+          "CURRENT_PASSWORD_INVALID",
+          "PASSWORD_UPDATE_REJECTED",
+          "CEREMONY_UNAVAILABLE"
+        ]
+      }
+    },
     "/api/v1/integrations/credentials": {
       "post": {
         "operationId": "IntegrationsController_saveCredentials",
@@ -67185,6 +67515,126 @@
         },
         "required": [
           "csrfToken"
+        ]
+      },
+      "BffRecoveryRequestDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "example": "teacher@school.example"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "BffAcceptedResponseDto": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "description": "Always true: the request was accepted, whether or not an account exists"
+          }
+        },
+        "required": [
+          "accepted"
+        ]
+      },
+      "BffCredentialRedemptionDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Single-use token from the emailed link fragment (never a path or query)",
+            "pattern": "^[A-Za-z0-9_-]{1,32}\\.[A-Za-z0-9_-]{43}$",
+            "maxLength": 76
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "format": "password"
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ]
+      },
+      "BffReauthDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "format": "password"
+          }
+        },
+        "required": [
+          "password"
+        ]
+      },
+      "BffReauthResponseDto": {
+        "type": "object",
+        "properties": {
+          "reauthenticatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validForSeconds": {
+            "type": "number",
+            "description": "Seconds the fresh re-authentication satisfies gated operations"
+          }
+        },
+        "required": [
+          "reauthenticatedAt",
+          "validForSeconds"
+        ]
+      },
+      "BffPasswordChangeDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "format": "password"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "format": "password"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "BffPasswordChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "passwordChanged": {
+            "type": "boolean"
+          },
+          "session": {
+            "nullable": true,
+            "description": "The replacement session, or null when the password changed but the portal must sign in again",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BffWebSessionResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "passwordChanged",
+          "session"
         ]
       },
       "UpdateProfileDto": {
@@ -88760,6 +89210,39 @@
         },
         "required": [
           "success"
+        ]
+      },
+      "BffInvitationPreviewDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "^[A-Za-z0-9_-]{16,255}$"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "BffInvitationAcceptDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "^[A-Za-z0-9_-]{16,255}$"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "format": "password"
+          }
+        },
+        "required": [
+          "token",
+          "password"
         ]
       },
       "SaveCredentialsDto": {

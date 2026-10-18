@@ -7,6 +7,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AccountSetupService } from '../auth/account-setup.service';
 import { AuditService } from '../audit/audit.service';
 import { Prisma } from '@prisma/client';
 import { SupabaseClient } from '@supabase/supabase-js';
@@ -32,6 +33,7 @@ export class StaffCoreService {
     @Inject('SUPABASE_CLIENT') private supabase: SupabaseClient,
     @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
     private crudService: StaffCoreCrudService,
+    private readonly accountSetup: AccountSetupService,
   ) {}
 
   async create(
@@ -93,6 +95,7 @@ export class StaffCoreService {
         tenant_id: tenantId,
         role: createStaffDto.role,
       },
+      this.accountSetup,
     );
     const userId = identity.user.id;
     // Completion mutates the in-memory saga after its UPDATE succeeds inside

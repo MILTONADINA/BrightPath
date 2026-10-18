@@ -15,6 +15,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useMFASettings } from "@/hooks/useMFASettings";
+import { CeremonyUnavailableNotice } from "@/components/auth/CeremonyUnavailable";
+import { isBffWebSessionMode } from "@/lib/auth/web-session/mode";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -42,6 +44,9 @@ export default function MFASettingsPage() {
     isVerifying,
     isDisabling,
   } = useMFASettings();
+  // INV-SEC-030: starting, removing or replacing a second factor is refused for
+  // a web session (verification of an enrolled factor still works).
+  const enrolmentRefused = isBffWebSessionMode();
   const [code, setCode] = useState("");
   const [disableOpen, setDisableOpen] = useState(false);
   const [disableCode, setDisableCode] = useState("");
@@ -132,9 +137,14 @@ export default function MFASettingsPage() {
             <CardDescription>Use Google Authenticator or similar</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={handleSetup} disabled={settings?.enabled || !isSuccess} sx={{ width: '100%' }}>
+            <Button onClick={handleSetup} disabled={settings?.enabled || !isSuccess || enrolmentRefused} sx={{ width: '100%' }}>
               {settings?.enabled ? "Currently Active" : "Setup TOTP"}
             </Button>
+            {enrolmentRefused && (
+              <Box sx={{ mt: 2 }}>
+                <CeremonyUnavailableNotice ceremony="mfa" />
+              </Box>
+            )}
           </CardContent>
         </Card>
       </Box>
@@ -202,7 +212,7 @@ export default function MFASettingsPage() {
                 <Button onClick={handleVerifySession} disabled={code.length !== 6}>Verify current session</Button>
               </Box>
             )}
-            {settings.enabled && (
+            {settings.enabled && !enrolmentRefused && (
               <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
                 <Button variant="destructive" onClick={() => setDisableOpen(true)} sx={{ flex: 1 }}>Disable MFA</Button>
               </Box>

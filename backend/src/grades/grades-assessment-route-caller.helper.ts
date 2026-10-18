@@ -2,6 +2,8 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { UserRole } from '../auth/roles.decorator';
 import { type AssessmentReadCaller } from '../assessments/assessment-read.helper';
 
+export { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
+
 export const GRADES_ASSESSMENT_READ_ROLES = [
   UserRole.TEACHER,
   UserRole.ADMIN,

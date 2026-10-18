@@ -54,11 +54,9 @@ describe('assertAssessmentsAcceptGradeWrites', () => {
   });
 
   it('rejects a requested assessment absent from the locked live set', async () => {
-    const prisma = {
-      $queryRaw: jest.fn().mockResolvedValue([]),
-    } as unknown as PrismaService;
+    const tx = { $queryRaw: jest.fn().mockResolvedValue([]) };
     await expect(
-      assertAssessmentsAcceptGradeWrites(prisma as never, 'tenant-1', [
+      assertAssessmentsAcceptGradeWrites(tx as never, 'tenant-1', [
         { assessmentId: 'deleted-assessment', marksObtained: 40 },
       ]),
     ).rejects.toBeInstanceOf(NotFoundException);

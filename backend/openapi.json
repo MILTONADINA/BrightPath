@@ -26031,6 +26031,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -26074,6 +26077,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -26103,6 +26109,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -26140,6 +26149,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -26165,6 +26177,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Assessment deleted successfully"
+          },
           "400": {
             "description": "Bad request - assessment already has grades"
           },
@@ -26202,6 +26217,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -26241,6 +26259,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -44480,6 +44501,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -44612,6 +44636,9 @@
           },
           "404": {
             "description": "Assessment not found"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -44730,6 +44757,9 @@
           },
           "404": {
             "description": "Assessment not found"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -44781,6 +44811,9 @@
           },
           "404": {
             "description": "Assessment not found"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [

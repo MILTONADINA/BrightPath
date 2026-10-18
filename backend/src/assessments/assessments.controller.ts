@@ -105,7 +105,6 @@ export class AssessmentsController {
   @Delete(':id')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Delete an assessment' })
-  @ApiResponse({ status: 200, description: 'Assessment deleted successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })

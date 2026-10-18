@@ -6,8 +6,19 @@ import { ApiResponse } from '@nestjs/swagger';
  * the delete guard (400 when grades exist, 409 on a concurrent grade write)
  * and the soft-delete migration gate (503 until the migration is applied).
  */
+export const ApiAssessmentUnavailable = () =>
+  ApiResponse({
+    status: 503,
+    description:
+      'Service unavailable - assessment soft-delete migration pending',
+  });
+
 export const ApiAssessmentDeleteErrors = () =>
   applyDecorators(
+    ApiResponse({
+      status: 200,
+      description: 'Assessment deleted successfully',
+    }),
     ApiResponse({
       status: 400,
       description: 'Bad request - assessment already has grades',
@@ -16,9 +27,5 @@ export const ApiAssessmentDeleteErrors = () =>
       status: 409,
       description: 'Conflict - grades were recorded while deleting',
     }),
-    ApiResponse({
-      status: 503,
-      description:
-        'Service unavailable - assessment soft-delete migration pending',
-    }),
+    ApiAssessmentUnavailable(),
   );

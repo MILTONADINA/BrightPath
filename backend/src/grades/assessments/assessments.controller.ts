@@ -24,12 +24,13 @@ import {
   assessmentRouteCaller,
   authorizedAssessmentRoles,
   GRADES_ASSESSMENT_READ_ROLES,
+  ApiAssessmentUnavailable,
 } from '../grades-assessment-route-caller.helper';
-
 import { ApiAssessmentDeleteErrors } from '../../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('Grade Assessments')
 @ApiBearerAuth('supabase-jwt')
+@ApiAssessmentUnavailable()
 @Controller('grades/assessments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesAssessmentsController {

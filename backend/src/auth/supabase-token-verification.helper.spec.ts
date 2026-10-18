@@ -1,4 +1,4 @@
-import { generateKeyPairSync } from 'node:crypto';
+import { createSign, generateKeyPairSync } from 'node:crypto';
 import { sign, type SignOptions } from 'jsonwebtoken';
 import { UnauthorizedException } from '@nestjs/common';
 import {
@@ -189,6 +189,69 @@ describe('shared Supabase verification', () => {
       verifySupabaseToken(esToken(), settings),
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
+  it.each([{}, { crv: 'P-256' }])(
+    'rejects a real RSA JWK served for an ES256 header %j',
+    async (extra) => {
+      fetchMock.mockResolvedValue(
+        response([
+          {
+            ...rsa.publicKey.export({ format: 'jwk' }),
+            kid: 'key-1',
+            ...extra,
+          },
+        ]),
+      );
+      await expect(
+        verifySupabaseToken(esToken(), settings),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(settings.jwks.get('key-1', 'ES256')).rejects.toThrow(
+        'Untrusted key',
+      );
+    },
+  );
+  it('rejects a real EC JWK served for an RS256 header', async () => {
+    const { alg: _alg, use: _use, ...bareEcJwk } = jwk;
+    fetchMock.mockResolvedValue(response([bareEcJwk]));
+    const token = sign(claims, rsa.privateKey, {
+      ...options,
+      algorithm: 'RS256',
+      keyid: 'key-1',
+    });
+    await expect(verifySupabaseToken(token, settings)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    await expect(settings.jwks.get('key-1', 'RS256')).rejects.toThrow(
+      'Untrusted key',
+    );
+  });
+  it('rejects an RSA key smaller than 2048 bits', async () => {
+    const small = generateKeyPairSync('rsa', { modulusLength: 1024 });
+    fetchMock.mockResolvedValue(
+      response([
+        { ...small.publicKey.export({ format: 'jwk' }), kid: 'small-1' },
+      ]),
+    );
+    const encode = (value: object) =>
+      Buffer.from(JSON.stringify(value)).toString('base64url');
+    const signingInput = `${encode({ alg: 'RS256', typ: 'JWT', kid: 'small-1' })}.${encode(
+      {
+        ...claims,
+        aud: options.audience,
+        iss: issuer,
+        exp: Math.floor(Date.now() / 1000) + 300,
+      },
+    )}`;
+    const token = `${signingInput}.${createSign('RSA-SHA256')
+      .update(signingInput)
+      .sign(small.privateKey)
+      .toString('base64url')}`;
+    await expect(verifySupabaseToken(token, settings)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    await expect(settings.jwks.get('small-1', 'RS256')).rejects.toThrow(
+      'RSA key too small',
+    );
+  });
   it('rejects a token signed with a different EC private key', async () => {
     const other = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
     const token = sign(claims, other.privateKey, {
@@ -273,6 +336,24 @@ describe('shared Supabase verification', () => {
           );
         }),
     );
+    const check = expect(
+      verifySupabaseToken(esToken(), settings),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    await jest.advanceTimersByTimeAsync(JWKS_TIMEOUT_MS);
+    await check;
+    expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  });
+  it('aborts a JWKS whose headers arrive but whose body stalls', async () => {
+    fetchMock.mockImplementation((_url, init) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          init?.signal?.addEventListener('abort', () =>
+            controller.error(new Error('aborted')),
+          );
+        },
+      });
+      return Promise.resolve(new Response(body));
+    });
     const check = expect(
       verifySupabaseToken(esToken(), settings),
     ).rejects.toBeInstanceOf(UnauthorizedException);

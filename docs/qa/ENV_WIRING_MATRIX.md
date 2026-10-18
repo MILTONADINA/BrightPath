@@ -31,6 +31,7 @@
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Anon key | `supabase.service.ts` | ✅ | ✅ | ✅ |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service role JWT | `supabase.service.ts` | ✅ | ✅ | ✅ |
 | `SUPABASE_JWT_SECRET` | JWT signing secret (optional; legacy HS256 only, asymmetric tokens use JWKS) | Auth verification | ✅ | ✅ | ✅ |
+| `EVENT_FEED_CURSOR_SECRET` | Event-feed cursor encryption secret; required only when `SUPABASE_JWT_SECRET` is unset (the JWT secret takes precedence when both are set) | App Joi validation, event feed | ⚠️ Conditional | ⚠️ Conditional | ✅ |
 | `DATABASE_URL` | PostgreSQL with pgbouncer | Prisma client | ✅ | ✅ | ✅ |
 | `DIRECT_URL` | Direct PostgreSQL | Prisma migrations | ✅ | ✅ | ✅ |
 | `REDIS_ENABLED` | `false` | Redis service | ⚠️ Optional | ⚠️ Optional | ✅ |

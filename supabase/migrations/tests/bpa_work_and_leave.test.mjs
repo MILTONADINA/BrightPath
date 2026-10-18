@@ -223,6 +223,50 @@ function insert(table, cols) {
   return `INSERT INTO public.${table} (${names.join(", ")}) VALUES (${values.join(", ")})`;
 }
 
+// A head is created with its version 1 in one transaction, as the backend does:
+// the deferred head check refuses a head whose named version is missing at commit.
+async function createAssessmentWithVersionOne(database, head) {
+  const criteria = next();
+  await database.exec(
+    insert("performance_criteria_versions", {
+      id: criteria,
+      tenant_id: T,
+      organization_id: O1,
+      version: 1,
+      effective_from: "2026-01-01",
+      criteria: '[{"code":"C1","label":"Planning"}]',
+      published_by: MGR,
+      intent_id: next(),
+      request_digest: "d",
+    }),
+  );
+  const headSql = insert("performance_assessments", {
+    id: head,
+    tenant_id: T,
+    organization_id: O1,
+    staff_id: S1,
+    subject_user_id: U1,
+  });
+  const versionSql = insert("performance_assessment_versions", {
+    tenant_id: T,
+    organization_id: O1,
+    assessment_id: head,
+    staff_id: S1,
+    subject_user_id: U1,
+    version: 1,
+    criteria_version_id: criteria,
+    assessor_user_id: MGR,
+    purpose: "PERFORMANCE_REVIEW",
+    ratings: '{"C1":3}',
+    reasons: "Three lesson observations",
+    conflict_check: '{"passed":true}',
+    intent_id: next(),
+    request_digest: "d",
+  });
+  await database.exec(`BEGIN; ${headSql}; ${versionSql}; COMMIT;`);
+  return headSql;
+}
+
 function literal(value) {
   if (value === null || value === undefined) return "NULL";
   if (typeof value === "number") return String(value);
@@ -747,20 +791,18 @@ test("#BPA-43 payroll admits a leave decision only while its request still stand
 test("#BPA-43 payroll admits only the approved CURRENT timesheet version, in minutes up to a full period", async () => {
   await withMigrated(async (database) => {
     const sheet = next();
-    await database.exec(
-      insert("timesheets", {
-        id: sheet,
-        tenant_id: T,
-        organization_id: O1,
-        staff_id: S1,
-        period_start: "2026-03-02",
-        period_end: "2026-03-31",
-        current_version: 1,
-        created_by: MGR,
-        intent_id: next(),
-        request_digest: "d",
-      }),
-    );
+    const headSql = insert("timesheets", {
+      id: sheet,
+      tenant_id: T,
+      organization_id: O1,
+      staff_id: S1,
+      period_start: "2026-03-02",
+      period_end: "2026-03-31",
+      current_version: 1,
+      created_by: MGR,
+      intent_id: next(),
+      request_digest: "d",
+    });
     const version = (v, state, extra = {}) => {
       const id = next();
       return {
@@ -786,7 +828,8 @@ test("#BPA-43 payroll admits only the approved CURRENT timesheet version, in min
     const approval = { approved_by: MGR, approved_at: "2026-04-01T09:00:00Z" };
     const draft = version(1, "DRAFT");
     const approved = version(2, "APPROVED", approval);
-    await database.exec(draft.sql);
+    // a head is created with its version 1 in one transaction, as the backend does
+    await database.exec(`BEGIN; ${headSql}; ${draft.sql}; COMMIT;`);
     await database.exec(approved.sql);
     const timesheetInput = (source, quantity = 10560) =>
       payroll({
@@ -1086,15 +1129,13 @@ test("#BPA-43 assessments and ledger entries cannot be tied to pay, discipline o
       "23514",
     );
     const head = next();
-    await database.exec(
-      insert("performance_assessments", {
-        id: head,
-        tenant_id: T,
-        organization_id: O1,
-        staff_id: S1,
-        subject_user_id: U1,
-      }),
-    );
+    const headSql = insert("performance_assessments", {
+      id: head,
+      tenant_id: T,
+      organization_id: O1,
+      staff_id: S1,
+      subject_user_id: U1,
+    });
     const assessed = (assessor) =>
       insert("performance_assessment_versions", {
         id: next(),
@@ -1115,7 +1156,9 @@ test("#BPA-43 assessments and ledger entries cannot be tied to pay, discipline o
       });
     // the assessor is never the subject
     await refused(database, assessed(U1), "23514");
-    await database.exec(assessed(MGR));
+    // a head with no version row is refused at commit; with its version 1 it is accepted
+    await refused(database, headSql, "23000");
+    await database.exec(`BEGIN; ${headSql}; ${assessed(MGR)}; COMMIT;`);
     await refused(
       database,
       `UPDATE public.performance_assessment_versions SET reasons = 'rewritten' WHERE assessment_id = '${head}'`,
@@ -1195,15 +1238,7 @@ test("#BPA-43 a child row is pinned to its parent's tenant: no id-only foreign k
         VALUES ('${ST}', '${T2}', '${OT}', '${next()}', 'active');
     `);
     const head = next();
-    await database.exec(
-      insert("performance_assessments", {
-        id: head,
-        tenant_id: T,
-        organization_id: O1,
-        staff_id: S1,
-        subject_user_id: U1,
-      }),
-    );
+    await createAssessmentWithVersionOne(database, head);
     const response = (tenant, org, staff) =>
       insert("performance_responses", {
         tenant_id: tenant,
@@ -1307,7 +1342,7 @@ test("#BPA-43 a child is pinned to its parent's leaf and employee, not only its 
 test("#BPA-43 a mutable head moves only forward by one onto an existing version, and is never deleted", async () => {
   await withMigrated(async (database) => {
     const sheet = next();
-    await database.exec(
+    const sheetHead = (extra = {}) =>
       insert("timesheets", {
         id: sheet,
         tenant_id: T,
@@ -1319,8 +1354,8 @@ test("#BPA-43 a mutable head moves only forward by one onto an existing version,
         created_by: MGR,
         intent_id: next(),
         request_digest: "d",
-      }),
-    );
+        ...extra,
+      });
     const sheetVersion = (v) =>
       insert("timesheet_versions", {
         tenant_id: T,
@@ -1336,7 +1371,10 @@ test("#BPA-43 a mutable head moves only forward by one onto an existing version,
         intent_id: next(),
         request_digest: "d",
       });
-    await database.exec(sheetVersion(1));
+    // a new head naming a version that does not exist is refused at commit
+    await refused(database, sheetHead({ current_version: 7 }), "23000");
+    await refused(database, sheetHead(), "23000");
+    await database.exec(`BEGIN; ${sheetHead()}; ${sheetVersion(1)}; COMMIT;`);
     await refused(database, `UPDATE public.timesheets SET current_version = 3 WHERE id = '${sheet}'`, "23000");
     await refused(database, `UPDATE public.timesheets SET current_version = 2 WHERE id = '${sheet}'`, "23000");
     await refused(database, `UPDATE public.timesheets SET staff_id = '${S2}' WHERE id = '${sheet}'`, "23000");
@@ -1348,14 +1386,19 @@ test("#BPA-43 a mutable head moves only forward by one onto an existing version,
     assert.equal(await scalar(database, `SELECT current_version FROM public.timesheets WHERE id = '${sheet}'`), 2);
 
     const head = next();
-    await database.exec(
+    await createAssessmentWithVersionOne(database, head);
+    // a new head naming a version that does not exist is refused at commit
+    await refused(
+      database,
       insert("performance_assessments", {
-        id: head,
+        id: next(),
         tenant_id: T,
         organization_id: O1,
         staff_id: S1,
         subject_user_id: U1,
+        current_version: 7,
       }),
+      "23000",
     );
     await refused(database, `UPDATE public.performance_assessments SET current_version = 5 WHERE id = '${head}'`, "23000");
     await refused(database, `DELETE FROM public.performance_assessments WHERE id = '${head}'`, "23000");

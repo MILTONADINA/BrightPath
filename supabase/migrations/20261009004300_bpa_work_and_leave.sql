@@ -1004,7 +1004,7 @@ CREATE TRIGGER timesheets_head_guard
   FOR EACH ROW EXECUTE FUNCTION public.wl_head_advance_guard();
 DROP TRIGGER IF EXISTS timesheets_head_version_exists ON public.timesheets;
 CREATE CONSTRAINT TRIGGER timesheets_head_version_exists
-  AFTER UPDATE ON public.timesheets
+  AFTER INSERT OR UPDATE ON public.timesheets
   DEFERRABLE INITIALLY DEFERRED
   FOR EACH ROW EXECUTE FUNCTION public.wl_head_version_exists_guard();
 DROP TRIGGER IF EXISTS performance_assessments_head_guard ON public.performance_assessments;
@@ -1013,7 +1013,7 @@ CREATE TRIGGER performance_assessments_head_guard
   FOR EACH ROW EXECUTE FUNCTION public.wl_head_advance_guard();
 DROP TRIGGER IF EXISTS performance_assessments_head_version_exists ON public.performance_assessments;
 CREATE CONSTRAINT TRIGGER performance_assessments_head_version_exists
-  AFTER UPDATE ON public.performance_assessments
+  AFTER INSERT OR UPDATE ON public.performance_assessments
   DEFERRABLE INITIALLY DEFERRED
   FOR EACH ROW EXECUTE FUNCTION public.wl_head_version_exists_guard();
 

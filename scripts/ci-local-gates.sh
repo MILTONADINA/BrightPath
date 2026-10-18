@@ -397,7 +397,7 @@ echo "     nothing reports 0 findings, which reads as compliance."
 echo "    These rules are named in CLAUDE.md and as check S4 in VERIFICATION.md"
 echo "    but nothing ran them: the CI semgrep job passes only registry rulesets"
 echo "    and ends in '|| true'. Skips cleanly if semgrep is not installed."
-echo "    INV-SEC-026: the raw-SQL sink rules are ratcheted here against the main"
+echo "    INV-SEC-033: the raw-SQL sink rules are ratcheted here against the main"
 echo "    zero baseline; every dynamic Prisma.raw identifier is runtime-guarded."
 sh scripts/semgrep-invariants-ratchet.sh --selftest && bash scripts/semgrep-invariants-ratchet.sh
 [ $? -ne 0 ] && fail=1

@@ -7,7 +7,7 @@ import { sameCurrencySql } from '../finance/finance-analytics-scope.helper';
 import { mergeJsonbColumn } from './jsonb-merge.util';
 import { assertSafeIdentifier } from './safe-sql-identifier.helper';
 
-// INV-SEC-026: every raw-SQL identifier call site must route through the one
+// INV-SEC-033: every raw-SQL identifier call site must route through the one
 // shared guard. These specs fail if a call site stops consulting it.
 jest.mock('./safe-sql-identifier.helper', () => {
   const actual = jest.requireActual<

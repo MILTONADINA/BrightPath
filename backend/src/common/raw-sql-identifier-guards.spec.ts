@@ -17,7 +17,7 @@ import { addAuthorizedEventAttendees } from '../misc/misc-event-subresource-auth
 import { mergeJsonbColumn } from './jsonb-merge.util';
 import { assertSafeIdentifier } from './safe-sql-identifier.helper';
 
-// INV-SEC-026: each raw-SQL call site below must consult the shared guard with
+// INV-SEC-033: each raw-SQL call site below must consult the shared guard with
 // its closed allow-list. Reverting a site to a bare interpolation (or dropping
 // the allow-list) makes the matching spec fail.
 jest.mock('./safe-sql-identifier.helper', () => {

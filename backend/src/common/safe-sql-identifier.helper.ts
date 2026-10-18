@@ -1,5 +1,5 @@
 /**
- * INV-SEC-026: the ONE runtime guard for SQL identifiers (table, column,
+ * INV-SEC-033: the ONE runtime guard for SQL identifiers (table, column,
  * alias, lock mode) that are spliced into a statement through `Prisma.raw`.
  * Values travel as bound parameters; identifiers cannot, so they must pass
  * this guard first. It is a shape check (plain identifier, never quoted or

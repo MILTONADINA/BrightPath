@@ -5539,7 +5539,49 @@ serialization, crash-atomic custody and account-change/clear fencing remain
 open requirements in the native custody review; this repair is not full native
 session conformance.
 
-### INV-SEC-026 — Raw SQL text MUST be literal or an asserted identifier
+### INV-SEC-026 — Supabase token algorithms MUST bind to disjoint trusted key sources
+
+**Applies to:** every backend Supabase user-token verification path, including
+native Passport, BFF provider credentials and pre-controller global guards.
+
+**Normative:** All paths MUST use one shared verifier. The untrusted token
+header MUST select exactly one closed algorithm: ES256 with an exact JWKS kid
+bound to an EC P-256 public key; RS256 with an exact JWKS kid bound to an RSA
+public key of at least 2048 bits; or HS256 only with an explicitly configured
+legacy shared secret. JWK algorithm/use/key-operation metadata, when present,
+MUST permit that verification. Public keys MUST NEVER be used as HMAC secrets.
+The required project issuer, authenticated audience, expiry and existing
+path-specific session claims MUST remain enforced for every algorithm.
+JWKS discovery MUST derive only from the configured project origin, disallow
+redirects, bound fetch duration and share an expiring in-memory cache with
+single-flight, rate-limited refresh on missing kids and failures, and MUST read
+at most a fixed byte cap of JWKS body (declared length and streamed total).
+A bearer MUST be verified once per request, with the outcome shared by every
+global guard and the Passport strategy; "no bearer" MUST be distinguished from
+"bearer present but unverifiable", and policy guards MUST refuse the latter.
+Unsupported
+algorithms, absent/unknown asymmetric kids, unavailable required keys and
+expired caches without successful refresh MUST fail authentication closed.
+Startup MUST refuse configuration lacking a usable issuer/discovery origin.
+
+**Falsified by:** a token-selected URL being fetched; a public-key-byte HMAC
+forgery being accepted; a valid signature with an unknown kid passing; any
+former path keeping independent verification; expired keys being trusted after
+a discovery failure; random kids causing more than one fetch per interval; an oversized JWKS body
+being buffered; or a guard skipping its policy for a bearer that a later guard
+authenticates.
+
+**Why:** Local Auth and hosted Supabase signing-key transitions issue ES256
+access tokens that an HS256-only backend rejects. Supporting asymmetric keys
+without explicit binding risks algorithm confusion or attacker-driven fetches.
+
+**Enforced by:** `backend/src/auth/supabase-token-verification.helper.spec.ts`,
+`backend/src/auth/supabase-token-call-sites.spec.ts`,
+`backend/src/auth/request-bearer-single-decision.spec.ts`,
+`backend/src/auth/supabase-verification-config.helper.spec.ts`, and
+`backend/src/auth/supabase.strategy.spec.ts`.
+
+### INV-SEC-033 — Raw SQL text MUST be literal or an asserted identifier
 
 **Applies to:** backend (`backend/src`, excluding specs)
 
@@ -5571,6 +5613,7 @@ rules in `.claude/semgrep/brightpath-invariants.yml` under the fingerprint
 ratchet `scripts/semgrep-invariants-ratchet.sh` (gate `[8]`), with positive and
 negative canaries and mutation proofs in
 `scripts/test_brightpath_semgrep_rules.py` (gate `[30]`).
+
 
 ## INV-VERIFY — the integrity of the checks themselves
 

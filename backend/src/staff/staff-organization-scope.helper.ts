@@ -1,7 +1,7 @@
 import {
   type ActorOrganizationScope,
   assertScopeCoversOrganization,
-  organizationRecordScopeWhere,
+  requiredOrganizationRecordScopeWhere,
 } from '../common/organization-scope.helper';
 import { Prisma } from '@prisma/client';
 
@@ -55,11 +55,14 @@ export function staffOrganizationScopeWhere(
       'the requested staff school',
     );
   }
+  // staff.organization_id is REQUIRED: no NULL branch. The scope goes under
+  // AND so it composes with (never overwrites) a requested `organization_id`.
+  const scoped = requiredOrganizationRecordScopeWhere(scope);
   return {
     ...(requestedOrganizationId
       ? { organization_id: requestedOrganizationId }
       : {}),
-    ...organizationRecordScopeWhere(scope),
+    ...(Object.keys(scoped).length > 0 ? { AND: [scoped] } : {}),
   };
 }
 

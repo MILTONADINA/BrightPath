@@ -168,3 +168,56 @@ describe('getHomeRoute (real useCapabilities)', () => {
     );
   });
 });
+
+describe('previously unowned registered routes', () => {
+  const ADMIN_PAGES = ['/admin/enrollments', '/admin/student-import', '/admin/system-notifications'];
+  const ADMIN_OWNERS = ['admin', 'school_admin'];
+
+  // Owners of /admin/enrollment, /students bulk import and the admin system pages
+  // are the same two roles in roles-admin.ts.
+  it.each(ADMIN_PAGES.flatMap((path) => ADMIN_OWNERS.map((role) => [role, path])))(
+    '%s can reach %s',
+    (role, path) => {
+      expect(renderFor([role]).result.current.canAccessRoute(path)).toBe(true);
+    },
+  );
+
+  it.each(ADMIN_PAGES.flatMap((path) => ['teacher', 'principal', 'student'].map((role) => [role, path])))(
+    '%s cannot reach %s',
+    (role, path) => {
+      expect(renderFor([role]).result.current.canAccessRoute(path)).toBe(false);
+    },
+  );
+
+  // Mirrors backend grades-verification.controller.ts: verify-hod (HOD, ADMIN,
+  // PRINCIPAL, DEPUTY_PRINCIPAL), verify-exam-officer (EXAM_OFFICER, ADMIN,
+  // PRINCIPAL), release/reject (ADMIN, PRINCIPAL, HOD). school_admin aliases admin.
+  it.each(['admin', 'school_admin', 'principal', 'deputy_principal', 'hod', 'exam_officer'])(
+    '%s can reach /grading/verification',
+    (role) => {
+      expect(renderFor([role]).result.current.canAccessRoute('/grading/verification')).toBe(true);
+    },
+  );
+
+  it.each(['teacher', 'student', 'parent', 'finance'])(
+    '%s cannot reach /grading/verification',
+    (role) => {
+      expect(renderFor([role]).result.current.canAccessRoute('/grading/verification')).toBe(false);
+    },
+  );
+
+  it('does not widen /grading/verification into the rest of /grading', () => {
+    expect(renderFor(['hod']).result.current.canAccessRoute('/grading/rubrics')).toBe(false);
+  });
+
+  it.each(['admin', 'teacher', 'student', 'parent', 'finance', 'some_unmapped_role'])(
+    '/notifications is universal: %s can reach it',
+    (role) => {
+      expect(renderFor([role]).result.current.canAccessRoute('/notifications')).toBe(true);
+    },
+  );
+
+  it('universal /notifications does not open sibling prefixes', () => {
+    expect(renderFor(['student']).result.current.canAccessRoute('/notifications-admin')).toBe(false);
+  });
+});

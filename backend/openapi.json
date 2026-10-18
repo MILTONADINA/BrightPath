@@ -12558,7 +12558,7 @@
             "name": "status",
             "required": false,
             "in": "query",
-            "description": "Filter by status (comma-separated, e.g. pending,processing)",
+            "description": "Filter by status (comma-separated, e.g. pending,completed)",
             "schema": {
               "type": "string"
             }

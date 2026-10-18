@@ -11,13 +11,8 @@ const SCHOOL_B = '44444444-4444-4444-8444-444444444444';
 const BOOK = '55555555-5555-4555-8555-555555555555';
 const STUDENT = '66666666-6666-4666-8666-666666666666';
 
-const bookScope = {
-  AND: [
-    {
-      OR: [{ organization_id: { in: [SCHOOL_A] } }, { organization_id: null }],
-    },
-  ],
-};
+// library_books.organization_id is REQUIRED: no `organization_id: null` branch.
+const bookScope = { organization_id: { in: [SCHOOL_A] } };
 
 const roleRows = () => ({
   findMany: jest
@@ -112,7 +107,8 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     });
     expect(
       borrowingsCount.mock.calls.every(
-        ([arg]) => arg.where.library_books?.AND != null,
+        ([arg]) =>
+          JSON.stringify(arg.where.library_books) === JSON.stringify(bookScope),
       ),
     ).toBe(true);
     expect(finesAggregate).toHaveBeenCalledWith(

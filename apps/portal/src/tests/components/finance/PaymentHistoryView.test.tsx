@@ -140,4 +140,15 @@ describe('PaymentHistoryView', () => {
     expect(getByText('Showing 1 of 1 transactions')).toBeTruthy();
     expect(getByRole('button', { name: /Export CSV/i })).not.toBeDisabled();
   });
+
+  it('offers only status filters the backend export DTO accepts', () => {
+    const { getAllByRole, getByRole, queryByRole } = wrap(<PaymentHistoryView />);
+
+    const comboboxes = getAllByRole('combobox');
+    fireEvent.mouseDown(comboboxes[comboboxes.length - 1]);
+
+    expect(getByRole('option', { name: 'Pending' })).toBeTruthy();
+    expect(getByRole('option', { name: 'Completed' })).toBeTruthy();
+    expect(queryByRole('option', { name: 'Processing' })).toBeNull();
+  });
 });

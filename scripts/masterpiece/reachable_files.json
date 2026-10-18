@@ -4562,6 +4562,7 @@
 "backend/src/platform/platform-admin.controller.ts",
 "backend/src/platform/platform-audit-jobs.service.ts",
 "backend/src/platform/platform-audit-pagination.helper.ts",
+"backend/src/platform/platform-audit-tenant.helper.ts",
 "backend/src/platform/platform-audit.helper.ts",
 "backend/src/platform/platform-billing.service.ts",
 "backend/src/platform/platform-bulk.controller.ts",

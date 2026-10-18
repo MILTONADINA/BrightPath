@@ -76,7 +76,7 @@ check('detector flags ${?} reads, set -o errexit re-enable and non-capture || fo
 // capture still fails closed (the step exits non-zero), it only loses the failure output. Remove
 // this exception with that update.
 const TRUST_ROOT_EXCEPTIONS = new Set(['pr-spec-contract.yml']);
-const all = readdirSync(dir).filter((f) => f.endsWith('.yml'));
+const all = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f));
 const files = all.filter((f) => !TRUST_ROOT_EXCEPTIONS.has(f));
 
 for (const f of files) {

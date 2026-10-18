@@ -476,7 +476,7 @@ def _trusted_json_sha256(value, engine, *, canonical=False):
         raise graph.GraphError("GE JSON hashing requires the reviewed Node identity")
     _assert_node_bytes(node["path"], node)
     script = ("const fs=require('node:fs'),crypto=require('node:crypto');"
-              "const value=JSON.parse(fs.readFileSync(0,'utf8'));"
+              "const value=JSON.parse(fs.readFileSync(0).toString('utf8'));"
               "function canonical(v){if(Array.isArray(v))return v.map(canonical);"
               "if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v)"
               ".sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>[k,canonical(v)]));return v;}"
@@ -1945,7 +1945,7 @@ def _plan_content_sha256(raw, runtime_identity, *, directory, manifest_name):
         raise graph.GraphError("full-plan hashing requires the reviewed Node identity")
     _assert_node_bytes(node["path"], node)
     script = ("const fs=require('node:fs'),crypto=require('node:crypto');"
-              "const plan=JSON.parse(fs.readFileSync(0,'utf8'));"
+              "const plan=JSON.parse(fs.readFileSync(0).toString('utf8'));"
               "if(!plan||typeof plan!=='object'||Array.isArray(plan))process.exit(2);"
               "process.stdout.write(crypto.createHash('sha256').update(JSON.stringify(plan)).digest('hex'));")
     result = subprocess.run([node["path"], "--eval", script], input=raw,

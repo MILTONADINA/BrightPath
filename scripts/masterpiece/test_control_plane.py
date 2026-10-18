@@ -18,6 +18,7 @@ import tempfile
 import unittest
 import stat
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 
@@ -3643,22 +3644,26 @@ class ControlPlaneTests(unittest.TestCase):
             control.validate_reconciliation(fixture.wrapper, fixture.root)
 
     def test_roll_forward_survives_shared_temp_dir_churn(self) -> None:
-        """Another process creating/removing files in the shared temp dir must
-        not trip the staging root's parent-identity check."""
+        """RetainedTreeCapture records the staging root's parent identity
+        (mtime/ctime/nlink...) and _validate_reconciliation_transition
+        re-asserts it strictly after reading the tree. Another process
+        creating/removing an entry in the shared temp dir inside that window
+        must not trip it. The churn is injected deterministically into a call
+        made between the capture and the assertion; it only fails if the
+        staging root's parent is the shared temp dir."""
         fixture = TransitionFixture(self.base)
-        real_atomic_bytes = control.atomic_bytes
+        real_captured_tree_file = control._captured_tree_file
+        shared = Path(tempfile.gettempdir())
         churned: list[int] = []
 
-        def churn_then_write(path: Path | str, value: bytes) -> None:
-            shared = Path(tempfile.gettempdir())
-            for _ in range(3):
-                foreign = shared / f"foreign-process-{len(churned)}.tmp"
-                foreign.write_text("other process\n")
-                foreign.unlink()
-                churned.append(1)
-            real_atomic_bytes(path, value)
+        def churn_then_read(*args: Any, **kwargs: Any) -> Any:
+            foreign = shared / f"foreign-process-{len(churned)}.tmp"
+            foreign.write_text("other process\n")
+            foreign.unlink()
+            churned.append(1)
+            return real_captured_tree_file(*args, **kwargs)
 
-        with mock.patch.object(control, "atomic_bytes", churn_then_write):
+        with mock.patch.object(control, "_captured_tree_file", churn_then_read):
             wrapper = fixture.roll_forward()
 
         self.assertTrue(churned)

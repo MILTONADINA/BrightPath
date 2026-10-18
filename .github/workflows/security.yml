@@ -6,6 +6,12 @@ on:
     - cron: '0 4 * * 1'  # Weekly Monday 4 AM UTC
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Only PR runs share a group (and supersede each other); every push, schedule or dispatch
+  # run gets its own group, so none is ever cancelled or dropped from the pending slot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Threshold rationale (2026-07-25): this job used to end every audit step in
   # `|| true` — it could not fail. Now it GATES on CRITICAL vulnerabilities in
@@ -18,7 +24,7 @@ jobs:
   # issues no PR can fix. Ratchet --audit-level up to high once upstream
   # releases land and the report steps go quiet.
   dependency-audit:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6
@@ -37,7 +43,7 @@ jobs:
         run: cd backend && npm audit --workspaces=false --include-workspace-root=false --omit=dev --audit-level=critical
 
   sast-semgrep:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     container:
       # Keep parser behavior aligned with the checked-in scan-error baseline.
       image: returntocorp/semgrep:1.172.0
@@ -166,7 +172,7 @@ jobs:
     # gitleaks-action fails on the pulls/:number/commits call. Main-branch
     # scheduled scans remain the authoritative gate.
     if: github.actor != 'dependabot[bot]'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     # Explicit permission grant so gitleaks-action can list PR commits on
     # PRs authored by humans (even PRs created against dependabot branches).
     permissions:

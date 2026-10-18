@@ -221,9 +221,10 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
   // - /help, /terms, /privacy — informational pages
   // - /setup-required — setup instructions
   // - /dashboard — generic landing (role-specific content handled inside)
+  // - /subscription-required — billing state shown on a 402 subscription denial
   // - /security/mfa — mandatory MFA setup must remain reachable before MFA is enabled
   const currentPath = location.pathname;
-  const universalPaths = ["/onboarding", "/profile", "/help", "/terms", "/privacy", "/setup-required", "/dashboard", "/security/mfa", ...UNIVERSAL_AUTHENTICATED_ROUTES];
+  const universalPaths = ["/onboarding", "/profile", "/help", "/terms", "/privacy", "/setup-required", "/dashboard", "/security/mfa", "/subscription-required", ...UNIVERSAL_AUTHENTICATED_ROUTES];
   const isUniversalPath = universalPaths.some((path) =>
     currentPath === path || currentPath.startsWith(path + "/")
   );

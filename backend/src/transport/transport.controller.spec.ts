@@ -269,6 +269,41 @@ describe('TransportController', () => {
     });
   });
 
+  describe('findVehicle — driver-only caller', () => {
+    const driverReq = () =>
+      transportRequest({
+        user: { tenant_id: 'tenant-1', sub: 'd1' },
+        authorizedRoles: ['driver'],
+      });
+    const assigned = (vehicleId: string) =>
+      mockPrisma.driver_vehicle_assignments.findMany.mockResolvedValueOnce([
+        {
+          id: 'a1',
+          vehicle_id: vehicleId,
+          route_id: null,
+          created_at: new Date('2026-01-01T00:00:00Z'),
+        },
+      ]);
+
+    it('reads a vehicle the driver is assigned to', async () => {
+      assigned('v1');
+      await controller.findVehicle('v1', driverReq());
+      expect(mockTransportService.findVehicleById).toHaveBeenCalledWith(
+        'v1',
+        'tenant-1',
+        'd1',
+      );
+    });
+
+    it('refuses a vehicle outside the driver assignment before any read', async () => {
+      assigned('other-vehicle');
+      await expect(controller.findVehicle('v1', driverReq())).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mockTransportService.findVehicleById).not.toHaveBeenCalled();
+    });
+  });
+
   describe('updateVehicle', () => {
     it('should call service with id, tenant_id, and data', () => {
       const data = { capacity: 60 } as any;

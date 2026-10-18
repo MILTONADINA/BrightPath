@@ -92,11 +92,6 @@ export const TransportDriverAssignmentResponse = (
     TransportForbiddenResponse('tenant_required'),
   );
 
-/** POST add / PATCH update of a route stop: the stop row. */
-export const TransportRouteStopResponse = (
-  status: 200 | 201,
-): MethodDecorator => ApiResponse({ status, type: TransportRouteStopRowDto });
-
 /** POST add / PATCH update of a route stop: the stop row, or the 400/404 for the route or stop. */
 export const RouteStopResponse = (
   status: 200 | 201,

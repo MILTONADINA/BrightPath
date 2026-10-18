@@ -211,6 +211,22 @@ describe('TransportRoutesService', () => {
     });
   });
 
+  describe('findAssignedRoutePage', () => {
+    it('pages only the supplied route ids inside the tenant', async () => {
+      mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
+      mockPrismaService.transport_routes.count.mockResolvedValueOnce(0);
+
+      await service.findAssignedRoutePage('tenant-1', ['r-1'], { limit: 5 });
+
+      expect(
+        mockPrismaService.transport_routes.findMany.mock.calls[0][0],
+      ).toMatchObject({
+        where: { tenant_id: 'tenant-1', id: { in: ['r-1'] } },
+        take: 6,
+      });
+    });
+  });
+
   describe('findRouteById', () => {
     it('returns the route when it belongs to the tenant', async () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue({

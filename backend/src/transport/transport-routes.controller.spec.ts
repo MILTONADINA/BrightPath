@@ -214,6 +214,43 @@ describe('TransportRoutesController', () => {
     });
   });
 
+  describe('findRoute — driver-only caller', () => {
+    const driverReq = () =>
+      transportRequest({
+        user: { tenant_id: 'tenant-1', sub: 'd1' },
+        userRoles: ['driver'],
+        authorizedRoles: ['driver'],
+      });
+    const assigned = (routeId: string) =>
+      mockPrisma.driver_vehicle_assignments.findMany.mockResolvedValueOnce([
+        {
+          id: 'a1',
+          vehicle_id: 'v1',
+          route_id: routeId,
+          created_at: new Date('2026-01-01T00:00:00Z'),
+        },
+      ]);
+
+    it('reads a route the driver is assigned to', async () => {
+      assigned('r1');
+      await controller.findRoute('r1', driverReq());
+      expect(mockTransportService.findRouteById).toHaveBeenCalledWith(
+        'r1',
+        'tenant-1',
+        false,
+        'd1',
+      );
+    });
+
+    it('refuses a route outside the driver assignment before any read', async () => {
+      assigned('other-route');
+      await expect(controller.findRoute('r1', driverReq())).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mockTransportService.findRouteById).not.toHaveBeenCalled();
+    });
+  });
+
   describe('updateRoute', () => {
     it('should call service with id, tenant_id, and data', () => {
       const data = { name: 'Updated Route' } as any;

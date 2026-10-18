@@ -362,6 +362,42 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
+  it('lets an unexpected trip-access failure surface instead of masking it as a missing incident', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    await service.record('u-driver', {
+      id: uid(1),
+      trip_id: TRIP,
+      kind: 'delay',
+      captured_at: at,
+    });
+    const failure = new Error('database unavailable');
+    db.transport_vehicles.findFirst.mockRejectedValueOnce(failure);
+    await expect(
+      service.escalate('u-officer-2', uid(1), {
+        intent_id: uid(60),
+        authority_class: 'school_leadership',
+        reason: 'Needs leadership',
+      }),
+    ).rejects.toBe(failure);
+    expect(db.escalations).toHaveLength(0);
+  });
+
+  it('ignores a cursor that decodes to a non-object JSON value', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.transport_incidents.findMany.mockResolvedValue([]);
+    for (const payload of ['null', '"text"', '7']) {
+      await service.list('u-officer', {
+        after: Buffer.from(payload, 'utf8').toString('base64url'),
+      });
+    }
+    for (const call of db.transport_incidents.findMany.mock.calls) {
+      expect(call[0].where.OR).toBeUndefined();
+    }
+    expect(db.transport_incidents.findMany).toHaveBeenCalledTimes(3);
+  });
+
   it('lists minimum fields only, officers by school and drivers by their own reports', async () => {
     const db = makeDb();
     const service = serviceFor(db);

@@ -1467,6 +1467,57 @@ describe('BPA-TRANSPORT D3', () => {
     },
   );
 
+  it('replays the retained receipt when the same intent loses a unique race to itself', async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    const service = assigner(db);
+    await assign(service, uid(1508), { consentRef: 'same' });
+    db.$transaction.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('unique', {
+        code: 'P2002',
+        clientVersion: 'test',
+        meta: { code: '23505' },
+      }),
+    );
+    await expect(
+      assign(service, uid(1508), { consentRef: 'same' }),
+    ).resolves.toMatchObject({ replayed: true });
+    expect(db.intents).toHaveLength(1);
+    expect(db.assignments).toHaveLength(1);
+  });
+
+  it('retains a new intent that lost the unique-seat race by re-entering the decision', async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    const service = assigner(db);
+    await assign(service, uid(1504), { consentRef: 'same' });
+    db.$transaction.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('unique', {
+        code: 'P2002',
+        clientVersion: 'test',
+        meta: { code: '23505' },
+      }),
+    );
+    await expect(
+      assign(service, uid(1504), { consentRef: 'same', intentId: uid(9504) }),
+    ).resolves.toMatchObject({ replayed: expect.any(Boolean) });
+    expect(db.intents).toHaveLength(2);
+    expect(db.assignments).toHaveLength(1);
+  });
+
+  it('refuses a trip seat when the learner row is gone by the time the lock is taken', async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    const real = db.$queryRaw.getMockImplementation();
+    db.$queryRaw.mockImplementation(
+      async (query: { values: string[]; strings: string[] }) =>
+        query.strings.join('?').includes('public.students')
+          ? []
+          : real?.(query),
+    );
+    await expect(assign(assigner(db), uid(1507))).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(db.assignments).toHaveLength(0);
+  });
+
   it('retries a raw-query serialization failure from a contended student lock', async () => {
     const db = makeDb({ capacity: 3, seatsTaken: 0 });
     db.$transaction.mockRejectedValueOnce(

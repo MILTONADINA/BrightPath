@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TransportFuelService } from './transport-fuel.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -109,6 +109,22 @@ describe('TransportFuelService', () => {
           cost: '2.00',
         }),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.fuel_logs.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses with 400 when the vehicle vanishes between the scope check and the write', async () => {
+      withTenant();
+      prisma.transport_vehicles.findFirst
+        .mockResolvedValueOnce({ organization_id: 'org-1' })
+        .mockResolvedValueOnce(null);
+      await expect(
+        service.create('u1', {
+          vehicle_id: 'v1',
+          date: '2026-07-14',
+          liters: 1,
+          cost: '2.00',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
       expect(prisma.fuel_logs.create).not.toHaveBeenCalled();
     });
 

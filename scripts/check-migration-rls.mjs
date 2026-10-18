@@ -31,7 +31,7 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.
-const BASELINE_CEILING = 23;
+const BASELINE_CEILING = 0;
 const CLASSES = Object.freeze([
   'GLOBAL_REFERENCE',
   'IDENTITY_CONTROL_PLANE',

@@ -100122,7 +100122,8 @@
           "uploadedBy": {
             "type": "string",
             "description": "User who uploaded the file",
-            "example": "user-uuid-123"
+            "example": "user-uuid-123",
+            "nullable": true
           },
           "createdAt": {
             "type": "string",

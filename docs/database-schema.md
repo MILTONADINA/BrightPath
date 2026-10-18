@@ -306,7 +306,9 @@ decision by `library.fine.decide-appeal`. The legacy fines remain readable throu
 (a RESERVED copy whose only active reservation has lapsed counts as available until
 the sweep records its release); no counter exists. The legacy `available_copies` is
 written only by the legacy borrow/return routes, which are refused for a tenant that
-has switched on the `library.custody` flag.
+has switched on the `library.custody` flag; the custody loan/return routes
+(`POST /library/loans`, `POST /library/loans/:id/return`) are refused until it is
+switched on, so exactly one circulation system is writable per tenant.
 
 **Loss correction and custody.** A loss review changes custody only through the same
 compare-and-set every transition uses. A `LOST` report corrected to `DAMAGED` with no

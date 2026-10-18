@@ -57292,7 +57292,7 @@
             "description": "SMS settings returned"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
             "description": "Forbidden"
@@ -57329,7 +57329,7 @@
             "description": "Validation failed"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
             "description": "Forbidden"
@@ -57355,7 +57355,7 @@
             "description": "M-Pesa settings returned"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
             "description": "Forbidden"
@@ -57392,7 +57392,7 @@
             "description": "Validation failed"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
             "description": "Forbidden"
@@ -57418,7 +57418,7 @@
             "description": "WhatsApp settings returned"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
             "description": "Forbidden"
@@ -57455,7 +57455,7 @@
             "description": "Validation failed"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
             "description": "Forbidden"
@@ -57479,19 +57479,8 @@
         "responses": {
           "200": {
             "description": "List of country presets"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
         "summary": "List all country presets (public)",
         "tags": [
           "Settings"
@@ -57515,19 +57504,8 @@
         "responses": {
           "200": {
             "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
         "summary": "Detailed preset for a single country (public)",
         "tags": [
           "Settings"
@@ -57539,9 +57517,6 @@
         "operationId": "SettingsIntegrationsExtController_roleDescriptions",
         "parameters": [],
         "responses": {
-          "200": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -57565,9 +57540,6 @@
         "operationId": "SettingsIntegrationsExtController_findEmailSettings",
         "parameters": [],
         "responses": {
-          "200": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -57599,9 +57571,6 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -57635,9 +57604,6 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -57661,9 +57627,6 @@
         "operationId": "SettingsIntegrationsExtController_findSsoSettings",
         "parameters": [],
         "responses": {
-          "200": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -57695,9 +57658,6 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -60378,12 +60338,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         },
         "summary": "Look up an invitation by token",

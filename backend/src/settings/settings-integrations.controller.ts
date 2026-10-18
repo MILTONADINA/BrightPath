@@ -21,9 +21,6 @@ import { Public } from '../auth/public.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Settings')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('settings')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SettingsIntegrationsController {
@@ -31,6 +28,9 @@ export class SettingsIntegrationsController {
 
   // ========== SMS SETTINGS ==========
 
+  @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @Get('integrations/sms')
   @ApiOperation({ summary: 'Get SMS integration settings' })
   @ApiResponse({ status: 200, description: 'SMS settings returned' })
@@ -41,6 +41,9 @@ export class SettingsIntegrationsController {
     return this.settingsService.findSmsSettings(tenantId);
   }
 
+  @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @Post('integrations/sms')
   @ApiOperation({ summary: 'Create or update SMS integration settings' })
   @ApiResponse({ status: 201, description: 'SMS settings saved' })
@@ -54,6 +57,9 @@ export class SettingsIntegrationsController {
 
   // ========== MPESA SETTINGS ==========
 
+  @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @Get('integrations/mpesa')
   @ApiOperation({ summary: 'Get M-Pesa integration settings' })
   @ApiResponse({ status: 200, description: 'M-Pesa settings returned' })
@@ -64,6 +70,9 @@ export class SettingsIntegrationsController {
     return this.settingsService.findMpesaSettings(tenantId);
   }
 
+  @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @Post('integrations/mpesa')
   @ApiOperation({ summary: 'Create or update M-Pesa integration settings' })
   @ApiResponse({ status: 201, description: 'M-Pesa settings saved' })
@@ -80,6 +89,9 @@ export class SettingsIntegrationsController {
 
   // ========== WHATSAPP SETTINGS ==========
 
+  @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @Get('integrations/whatsapp')
   @ApiOperation({ summary: 'Get WhatsApp integration settings' })
   @ApiResponse({ status: 200, description: 'WhatsApp settings returned' })
@@ -90,6 +102,9 @@ export class SettingsIntegrationsController {
     return this.settingsService.findWhatsappSettings(tenantId);
   }
 
+  @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @Post('integrations/whatsapp')
   @ApiOperation({ summary: 'Create or update WhatsApp integration settings' })
   @ApiResponse({ status: 201, description: 'WhatsApp settings saved' })

@@ -47,8 +47,6 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Onboarding')
 @ApiExtraModels(InvitationPreviewResponseDto, InvitationLookupErrorResponseDto)
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('onboarding')
 @SkipSubscription()
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -60,6 +58,8 @@ export class OnboardingInvitationsController {
 
   @Post('invitations')
   @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @ApiOperation({ summary: 'Create an invitation for a new user' })
   @ApiCreatedResponse({ type: CreateInvitationResponseDto })
   @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
@@ -97,6 +97,8 @@ export class OnboardingInvitationsController {
   @Post('invitation/accept')
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @ApiOkResponse({ type: AcceptInvitationResponseDto })
   @SkipRoles()
   @ApiOperation({ summary: 'Accept an invitation' })

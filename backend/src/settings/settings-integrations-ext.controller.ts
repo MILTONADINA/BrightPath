@@ -46,9 +46,6 @@ const REFERENCE_ROLES = [
 
 /** Country preset detail, role reference, and Email/SSO integration settings. */
 @ApiTags('Settings')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('settings')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SettingsIntegrationsExtController {
@@ -67,6 +64,9 @@ export class SettingsIntegrationsExtController {
     return this.service.findCountryById(id);
   }
 
+  @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @Get('role-descriptions')
   @Roles(...REFERENCE_ROLES)
   @ApiOperation({ summary: 'Role hierarchy reference documentation' })
@@ -74,6 +74,9 @@ export class SettingsIntegrationsExtController {
     return this.service.roleDescriptions();
   }
 
+  @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @Get('integrations/email')
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Get email/SMTP integration settings' })
@@ -81,6 +84,9 @@ export class SettingsIntegrationsExtController {
     return this.service.findEmailSettings(this.tenant(req));
   }
 
+  @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @Post('integrations/email')
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Create or update email/SMTP integration settings' })
@@ -91,6 +97,9 @@ export class SettingsIntegrationsExtController {
     return this.service.upsertEmailSettings(this.tenant(req), dto);
   }
 
+  @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @Post('integrations/email/test')
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Validate an SMTP configuration (no mail is sent)' })
@@ -98,6 +107,9 @@ export class SettingsIntegrationsExtController {
     return this.service.testEmailConnection(dto);
   }
 
+  @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @Get('integrations/sso')
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Get SSO (OAuth/SAML) integration settings' })
@@ -105,6 +117,9 @@ export class SettingsIntegrationsExtController {
     return this.service.findSsoSettings(this.tenant(req));
   }
 
+  @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @Post('integrations/sso')
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Create or update SSO integration settings' })

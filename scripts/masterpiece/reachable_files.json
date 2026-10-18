@@ -4997,6 +4997,7 @@
 "backend/src/transport/dto/list-transport-drivers-query.dto.ts",
 "backend/src/transport/dto/list-transport-vehicles-query.dto.ts",
 "backend/src/transport/dto/transport-driver-response.dto.ts",
+"backend/src/transport/dto/transport-fleet-response.dto.ts",
 "backend/src/transport/dto/transport-money-response.dto.ts",
 "backend/src/transport/dto/transport-read-response.dto.ts",
 "backend/src/transport/dto/transport-route-list-query.dto.ts",

@@ -192,7 +192,8 @@ describe('INV-TRUTH-028 legal pages (LB-08)', () => {
     it(`${page} page is a placeholder that makes no unsupported claim`, () => {
       const source = readFileSync(resolve(process.cwd(), `src/app/${page}/page.tsx`), 'utf8');
       assert.deepEqual(findUnsupportedClaims(source), [], `${page} page source`);
-      assert.match(source, /awaiting review by qualified legal counsel/);
+      assert.match(source, /This page is being updated; contact us at the address listed on the contact page\./);
+      assert.doesNotMatch(source, /awaiting review|not yet published/i);
       assert.match(source, /robots:\s*\{\s*index:\s*false/, `${page} placeholder must be noindex`);
       assert.ok(source.split('\n').length < 80, `${page} page must not carry the old legal body`);
     });

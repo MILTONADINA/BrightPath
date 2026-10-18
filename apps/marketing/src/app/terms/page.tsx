@@ -9,7 +9,7 @@ export const metadata = {
   // Placeholder until counsel writes the text (LB-08): keep it out of search results.
   robots: { index: false, follow: false },
   title: 'Terms of Service — BrightPath',
-  description: 'The BrightPath terms of service is being prepared and is not yet published.',
+  description: 'This page is being updated.',
 };
 
 export default function TermsPage() {
@@ -19,7 +19,7 @@ export default function TermsPage() {
         Terms of Service
       </Typography>
       <Typography variant="body1" color="text.secondary">
-        The BrightPath terms of service is awaiting review by qualified legal counsel and is not yet published. Please contact us through the contact page with any question in the meantime.
+        This page is being updated; contact us at the address listed on the contact page.
       </Typography>
     </Container>
   );

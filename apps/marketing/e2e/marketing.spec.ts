@@ -217,7 +217,7 @@ test.describe('Marketing Site — E2E', () => {
     const body = await page.textContent('body');
     expect(body).toContain('Privacy');
     expect(body).toContain('BrightPath');
-    await expect(page.getByText(/awaiting review by qualified legal counsel/)).toBeVisible();
+    await expect(page.getByText(/This page is being updated; contact us at the address listed on the contact page\./)).toBeVisible();
   });
 
   test('terms page loads', async ({ page }) => {
@@ -226,7 +226,7 @@ test.describe('Marketing Site — E2E', () => {
     const body = await page.textContent('body');
     expect(body).toContain('Terms');
     expect(body).toContain('BrightPath');
-    await expect(page.getByText(/awaiting review by qualified legal counsel/)).toBeVisible();
+    await expect(page.getByText(/This page is being updated; contact us at the address listed on the contact page\./)).toBeVisible();
   });
 
   test('no brightpath.school references on any page', async ({ page }) => {

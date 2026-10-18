@@ -7,6 +7,7 @@ import {
 import {
   TransportConflictReason,
   TransportConflictResponse,
+  TransportUnavailableResponse,
 } from './transport-conflict-response.swagger';
 import {
   TransportRouteDetailResponseDto,
@@ -70,5 +71,6 @@ export function TransportIntentCreatedResponse(
   return applyDecorators(
     ApiCreatedResponse({ type }),
     TransportIntentConflictResponse(...others),
+    TransportUnavailableResponse(),
   );
 }

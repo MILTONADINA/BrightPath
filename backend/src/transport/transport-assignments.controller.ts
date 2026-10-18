@@ -38,7 +38,10 @@ import { TRANSPORT_OPERATION_ROLES } from './transport-read-organization-scope.h
 import { TRANSPORT_OPERATOR_ROLES } from './transport.helper';
 import { requireTenantId } from './transport-require-tenant.helper';
 import { TransportIntentCreatedResponse } from './transport-read-response.swagger';
-import { TransportConflictResponse } from './transport-conflict-response.swagger';
+import {
+  TransportConflictResponse,
+  TransportForbiddenResponse,
+} from './transport-conflict-response.swagger';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -119,6 +122,7 @@ export class TransportAssignmentsController {
       'Records who, to which authority class, when and why. The server makes no outbound call.',
   })
   @TransportIntentCreatedResponse(EscalationResponseDto)
+  @TransportForbiddenResponse('actor_not_authorized')
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   escalateIncident(
     @Req() req: AuthenticatedRequest,

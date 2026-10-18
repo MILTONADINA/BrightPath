@@ -1,6 +1,15 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiConflictResponse, ApiOkResponse } from '@nestjs/swagger';
-import { TRANSPORT_REFUSALS } from '../common/graph-transport-policy-helper';
+import {
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiServiceUnavailableResponse,
+} from '@nestjs/swagger';
+import {
+  TRANSPORT_OUTAGE,
+  TRANSPORT_REFUSALS,
+} from '../common/graph-transport-policy-helper';
 import { REFUSAL_MESSAGES } from './transport-core.helper';
 
 /** The refusals that answer 409 (the 403/404 ones are not conflicts). */
@@ -14,6 +23,10 @@ export type TransportConflictRefusal =
   | 'handover_not_open'
   | 'route_not_published'
   | 'custody_open';
+
+/** The refusals that answer 403 (a typed reason, never a bare Forbidden). */
+export type TransportForbiddenRefusal =
+  'consent_required' | 'handover_unverified' | 'actor_not_authorized';
 
 /** Conflicts that carry no refusal code (a bare 409 or a typed non-refusal). */
 export const TRANSPORT_CONFLICTS = {
@@ -64,4 +77,30 @@ export function TransportDeleteResponse(
     ApiOkResponse({ description }),
     TransportConflictResponse(blocker),
   );
+}
+
+/** 403 with one line per typed refusal code the handler can answer. */
+export function TransportForbiddenResponse(
+  ...reasons: TransportForbiddenRefusal[]
+): MethodDecorator {
+  return ApiForbiddenResponse({
+    description: reasons
+      .map((r) => `${TRANSPORT_REFUSALS[r].code}: ${REFUSAL_MESSAGES[r]}`)
+      .join('; '),
+  });
+}
+
+/** 503 for a write the server could not confirm, or whose migration is not applied; nothing is recorded. */
+export function TransportUnavailableResponse(): MethodDecorator {
+  return ApiServiceUnavailableResponse({
+    description: `${TRANSPORT_OUTAGE.code}: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied`,
+  });
+}
+
+/** 400 when a route-path assignment finds the route full (the trip path answers 409). */
+export function TransportRouteFullResponse(): MethodDecorator {
+  return ApiBadRequestResponse({
+    description:
+      'Transport route is at full capacity (route path; the trip path answers 409 TRANSPORT.CAPACITY.EXCEEDED), or the request failed validation',
+  });
 }

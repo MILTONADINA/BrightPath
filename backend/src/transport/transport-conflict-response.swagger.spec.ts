@@ -12,17 +12,21 @@ const API_RESPONSE = 'swagger/apiResponse';
 
 type Responses = Record<string, { description?: string }>;
 
-const conflictOf = (
+const responseOf = (
   controller: { prototype: object },
   method: string,
+  status: string,
 ): string | undefined => {
   const handler = (controller.prototype as Record<string, unknown>)[method];
   const responses: Responses | undefined = Reflect.getMetadata(
     API_RESPONSE,
     handler as object,
   );
-  return responses?.['409']?.description;
+  return responses?.[status]?.description;
 };
+
+const conflictOf = (controller: { prototype: object }, method: string) =>
+  responseOf(controller, method, '409');
 
 describe('transport handlers document every 409 they can answer', () => {
   const cases: Array<[string, { prototype: object }, string, string[]]> = [
@@ -137,5 +141,58 @@ describe('transport handlers document every 409 they can answer', () => {
     ]) {
       expect(codes).toContain(code);
     }
+  });
+});
+
+describe('transport handlers document their 403, 503 and route-full 400', () => {
+  const T = TransportTripsController;
+  const A = TransportAssignmentsController;
+  const S = TransportStudentAssignmentsController;
+  const cases: Array<
+    [string, { prototype: object }, string, string, string[]]
+  > = [
+    [
+      'assign 403',
+      S,
+      'assignStudent',
+      '403',
+      ['TRANSPORT.CONSENT.REQUIRED', 'TRANSPORT.ACTOR.NOT_AUTHORIZED'],
+    ],
+    [
+      'assign 503',
+      S,
+      'assignStudent',
+      '503',
+      ['TRANSPORT.OUTAGE.MANUAL_PROCEDURE'],
+    ],
+    ['assign 400', S, 'assignStudent', '400', ['route', 'full capacity']],
+    ['end seat 503', S, 'endTripAssignment', '503', ['TRANSPORT.OUTAGE']],
+    ['trip create 503', T, 'create', '503', ['TRANSPORT.OUTAGE']],
+    ['board 503', T, 'board', '503', ['TRANSPORT.OUTAGE']],
+    ['alight 403', T, 'alight', '403', ['TRANSPORT.HANDOVER.UNVERIFIED']],
+    ['alight 503', T, 'alight', '503', ['TRANSPORT.OUTAGE']],
+    [
+      'resolve 403',
+      T,
+      'resolveHandover',
+      '403',
+      ['TRANSPORT.ACTOR.NOT_AUTHORIZED', 'TRANSPORT.HANDOVER.UNVERIFIED'],
+    ],
+    ['resolve 503', T, 'resolveHandover', '503', ['TRANSPORT.OUTAGE']],
+    ['incident 503', A, 'recordIncident', '503', ['TRANSPORT.OUTAGE']],
+    [
+      'escalation 403',
+      A,
+      'escalateIncident',
+      '403',
+      ['TRANSPORT.ACTOR.NOT_AUTHORIZED'],
+    ],
+    ['escalation 503', A, 'escalateIncident', '503', ['TRANSPORT.OUTAGE']],
+  ];
+
+  it.each(cases)('%s', (_name, controller, method, status, parts) => {
+    const description = responseOf(controller, method, status);
+    expect(description).toBeDefined();
+    for (const part of parts) expect(description).toContain(part);
   });
 });

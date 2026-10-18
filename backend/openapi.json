@@ -29515,6 +29515,9 @@
           },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -29653,8 +29656,14 @@
               }
             }
           },
+          "403": {
+            "description": "TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person."
+          },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -29716,8 +29725,17 @@
               }
             }
           },
+          "400": {
+            "description": "Transport route is at full capacity (route path; the trip path answers 409 TRANSPORT.CAPACITY.EXCEEDED), or the request failed validation"
+          },
+          "403": {
+            "description": "TRANSPORT.CONSENT.REQUIRED: Guardian custody and consent are required for this assignment.; TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person."
+          },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.CAPACITY.EXCEEDED: This trip has no free seat.; TRANSPORT.VEHICLE.RECORDS_INCOMPLETE: The vehicle records are incomplete.; TRANSPORT.ROUTE.NOT_PUBLISHED: The route has no published version.; a concurrent change won the race and bounded retries ran out; nothing was written, retry the request"
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -29884,6 +29902,9 @@
           },
           "409": {
             "description": "TRANSPORT.CUSTODY.OPEN: This learner is on board; record the handover before ending the seat."
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -30106,6 +30127,9 @@
           },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; the vehicle status is not schedulable"
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -30324,6 +30348,9 @@
           },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.TRIP.WRONG: This learner is not assigned to this trip.; TRANSPORT.AUTHORITY.STALE: The pickup authority is not current."
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -30394,8 +30421,14 @@
               }
             }
           },
+          "403": {
+            "description": "TRANSPORT.HANDOVER.UNVERIFIED: The recipient could not be verified for release."
+          },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.TRIP.WRONG: This learner is not assigned to this trip.; TRANSPORT.CUSTODY.NOT_BOARDED: This learner has not been recorded as boarded.; TRANSPORT.HANDOVER.UNCERTAIN_OPEN: An uncertain handover is open and needs a named human resolution.; TRANSPORT.AUTHORITY.STALE: The pickup authority is not current."
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -30534,8 +30567,14 @@
               }
             }
           },
+          "403": {
+            "description": "TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person.; TRANSPORT.HANDOVER.UNVERIFIED: The recipient could not be verified for release."
+          },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.HANDOVER.NOT_OPEN: There is no open uncertain handover to resolve."
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [

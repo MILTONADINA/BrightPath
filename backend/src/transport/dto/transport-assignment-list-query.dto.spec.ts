@@ -28,6 +28,11 @@ describe('AssignmentListQueryDto', () => {
     expect(await errorsFor({ limit: '0' })).toEqual(['limit']);
   });
 
+  it('rejects a page above 100000 and accepts exactly 100000', async () => {
+    expect(await errorsFor({ page: '100001' })).toEqual(['page']);
+    expect(await errorsFor({ page: '100000' })).toEqual([]);
+  });
+
   it('rejects a non-numeric page and page 0', async () => {
     expect(await errorsFor({ page: 'abc' })).toEqual(['page']);
     expect(await errorsFor({ page: '0' })).toEqual(['page']);

@@ -1919,5 +1919,16 @@ hr; echo "[35] Every tree-walking gate asserts it scanned something."
 node scripts/check-gate-floors.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[60] Migrations rebuild the schema from empty and match Prisma (INV-DATA-001)."
+# First the Docker-free specs: the drift diff (every mutation kind incl. @ignore) and
+# the replay script's fail-closed paths (dead daemon, failed stop, empty/partial log).
+node --test --test-reporter=tap scripts/prisma-schema-drift.test.mjs scripts/prisma-schema-drift-attrs.test.mjs scripts/check-migration-replay.test.mjs scripts/migration-replay-known-lists.test.mjs
+[ $? -ne 0 ] && fail=1
+# Then the real replay. Needs a running Docker daemon + backend deps. A dead daemon
+# exits 2 and FAILS the gate: an empty replay log must never read as green. Leaves
+# the local stack stopped.
+bash scripts/check-migration-replay.sh --selftest
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

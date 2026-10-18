@@ -14,7 +14,7 @@ on:
 jobs:
   zap-scan:
     name: OWASP ZAP Baseline Scan
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

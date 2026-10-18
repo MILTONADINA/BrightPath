@@ -18,10 +18,16 @@ on:
       - '.github/workflows/schema-validation.yml'
 
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Only PR runs share a group (and supersede each other); every push, schedule or dispatch
+  # run gets its own group, so none is ever cancelled or dropped from the pending slot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate-schema:
     name: Validate DB Schema Consistency
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
 
     steps:
       - name: Checkout
@@ -63,6 +69,7 @@ jobs:
 
   advisor-gate:
     name: Supabase advisor regression gate
+    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
     runs-on: ubuntu-latest
     # Only runs when SUPABASE_ACCESS_TOKEN is configured. Skipped on
     # forks / unconfigured runners so contributors don't see false

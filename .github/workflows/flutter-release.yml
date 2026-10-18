@@ -25,6 +25,7 @@ on:
 jobs:
   build-android:
     name: Build Android AAB + APK
+    # Stays GitHub-hosted: Android SDK build-tools (aapt2) have no linux-arm64 build.
     runs-on: ubuntu-latest
     defaults:
       run:

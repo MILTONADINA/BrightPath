@@ -2,55 +2,87 @@
 // Source-level bootstrap check for the INV-VERIFY-050 required CI context.
 // Live ruleset, App, and protected-branch state belong to the scheduled verifier.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { privilegedRunnerProblems } from './privileged-runner-rule.mjs';
 import { clauseFieldValues, clauseStructureProblems, parseClauses } from './spec-clause-grammar.mjs';
 
 const GATE_PATH = '.github/workflows/gate-integrity.yml';
 const QUALITY_PATH = '.github/workflows/code-quality-gates.yml';
 const VERIFIER_PATH = '.github/workflows/branch-protection-check.yml';
 const PR_WORKFLOW_PATH = '.github/workflows/pr-spec-contract.yml';
+const WORKFLOW_DIR = '.github/workflows';
 const ROOT_PATH = '.github/branch-governance-root.json';
 const SPEC_PATH = 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md';
+// Required jobs run on the declared runner variable, which defaults to
+// GitHub-hosted `ubuntu-latest`. Anything else (a hard-coded label, another
+// variable, a different fallback) is rejected.
+const RUNNER_EXPRESSION = '${{ fromJSON(vars.BP_LINUX_RUNNER || \'"ubuntu-latest"\') }}';
+// One ruby process parses a whole batch: a process per workflow made the
+// bootstrap check and its spec exceed the proof's 120s timeout.
 const YAML_PARSER = String.raw`
 require 'json'
 require 'psych'
-begin
-  value = Psych.safe_load(STDIN.read, permitted_classes: [], permitted_symbols: [], aliases: false)
-  STDOUT.write(JSON.generate(value))
-rescue => error
-  STDERR.write(error.message)
-  exit 1
+sources = JSON.parse(STDIN.read)
+results = sources.map do |source|
+  begin
+    { 'ok' => true, 'value' => Psych.safe_load(source, permitted_classes: [], permitted_symbols: [], aliases: false) }
+  rescue => error
+    { 'ok' => false, 'error' => error.message }
+  end
 end
+STDOUT.write(JSON.generate(results))
 `;
 
-function parseYaml(source) {
-  const result = spawnSync('ruby', ['-e', YAML_PARSER], {
-    input: source, encoding: 'utf8', timeout: 5000, maxBuffer: 2 ** 22,
-  });
-  if (result.error || result.status !== 0) {
-    throw new Error(`workflow YAML could not be parsed: ${result.error?.message ?? result.stderr}`);
+// Parsed documents by exact source text, as JSON; a source is parsed once.
+const parseCache = new Map();
+
+function parseBatch(sources) {
+  const missing = [...new Set(sources)].filter((source) => !parseCache.has(source));
+  if (missing.length) {
+    const result = spawnSync('ruby', ['-e', YAML_PARSER], {
+      input: JSON.stringify(missing), encoding: 'utf8', timeout: 60000, maxBuffer: 2 ** 26,
+    });
+    if (result.error || result.status !== 0) {
+      throw new Error(`workflow YAML could not be parsed: ${result.error?.message ?? result.stderr}`);
+    }
+    const parsed = JSON.parse(result.stdout);
+    missing.forEach((source, index) => parseCache.set(source, parsed[index]));
   }
-  return JSON.parse(result.stdout);
+  return sources.map((source) => {
+    const entry = parseCache.get(source);
+    if (!entry.ok) return { error: new Error(`workflow YAML could not be parsed: ${entry.error}`) };
+    return { value: JSON.parse(JSON.stringify(entry.value)) };
+  });
 }
 
 function same(left, right) {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec, exists = existsSync }) {
+export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec, workflows = [], exists = existsSync }) {
   const errors = [];
   let workflow;
   let qualityWorkflow;
   let liveVerifier;
   let attestor;
   let manifest;
-  try { workflow = parseYaml(gate); } catch (error) { errors.push(error.message); }
-  try { qualityWorkflow = parseYaml(quality); } catch (error) { errors.push(error.message); }
-  try { liveVerifier = parseYaml(verifier); } catch (error) { errors.push(error.message); }
-  try { attestor = parseYaml(prWorkflow); } catch (error) { errors.push(error.message); }
+  const parsed = parseBatch([gate, quality, verifier, prWorkflow, ...workflows.map((item) => item.source)]);
+  [workflow, qualityWorkflow, liveVerifier, attestor] = parsed.slice(0, 4).map((item) => item.value);
+  for (const item of parsed.slice(0, 4)) if (item.error) errors.push(item.error.message);
   try { manifest = JSON.parse(root); } catch { errors.push('governance root is not valid JSON'); }
   if (errors.length) return errors;
+
+  // Secret-bearing or privileged jobs may never use the self-hosted runner.
+  const parsedWorkflows = new Map();
+  workflows.forEach(({ path }, index) => {
+    const item = parsed[4 + index];
+    if (item.error) errors.push(`${path}: ${item.error.message}`);
+    else parsedWorkflows.set(path, item.value);
+  });
+  for (const [path, document] of parsedWorkflows) {
+    errors.push(...privilegedRunnerProblems(path, document, parsedWorkflows));
+  }
 
   // Psych uses YAML 1.1 and reads unquoted `on` as boolean true; JSON then
   // serializes that mapping key as "true". GitHub Actions reads it as `on`.
@@ -63,7 +95,7 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
   const jobs = workflow?.jobs;
   const job = jobs?.['gate-integrity'];
   if (!jobs || !same(Object.keys(jobs), ['gate-integrity']) ||
-      job?.name !== 'Enforcement machinery' || job?.['runs-on'] !== 'ubuntu-latest') {
+      job?.name !== 'Enforcement machinery' || job?.['runs-on'] !== RUNNER_EXPRESSION) {
     errors.push('the required Enforcement machinery job is missing or renamed');
   }
   for (const key of ['if', 'needs', 'strategy', 'environment', 'continue-on-error']) {
@@ -95,7 +127,7 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
     errors.push('code-quality-gates must run on every pull request and on main pushes');
   }
   const qualityJob = qualityWorkflow?.jobs?.['openapi-freshness'];
-  if (qualityJob?.name !== 'OpenAPI spec freshness' || qualityJob?.['runs-on'] !== 'ubuntu-latest') {
+  if (qualityJob?.name !== 'OpenAPI spec freshness' || qualityJob?.['runs-on'] !== RUNNER_EXPRESSION) {
     errors.push('required OpenAPI spec freshness job is missing or renamed');
   }
   for (const key of ['if', 'needs', 'strategy', 'environment', 'continue-on-error']) {
@@ -170,6 +202,8 @@ export function checkCurrentSources() {
     prWorkflow: readFileSync(PR_WORKFLOW_PATH, 'utf8'),
     root: readFileSync(ROOT_PATH, 'utf8'),
     spec: readFileSync(SPEC_PATH, 'utf8'),
+    workflows: readdirSync(WORKFLOW_DIR).filter((name) => /\.ya?ml$/.test(name)).sort()
+      .map((name) => ({ path: `${WORKFLOW_DIR}/${name}`, source: readFileSync(`${WORKFLOW_DIR}/${name}`, 'utf8') })),
   });
 }
 

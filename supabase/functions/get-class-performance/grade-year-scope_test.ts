@@ -50,3 +50,16 @@ Deno.test("INV-CONTRACT-031: assessment details exclude tombstoned assessments",
   const block = queryBlock(source, "assessments");
   assert(block.includes('.is("deleted_at", null)'));
 });
+
+Deno.test("INV-CONTRACT-031: grades query inner-joins live assessments", async () => {
+  const source = await readSource();
+  const block = queryBlock(source, "grades");
+  assert(
+    /assessments!inner\(\s*id\s*\)/.test(block),
+    "grades must inner-join assessments so tombstoned assessments drop their grades from aggregation",
+  );
+  assert(
+    block.includes('.is("assessments.deleted_at", null)'),
+    "grades must filter assessments.deleted_at, not only the enrichment lookup",
+  );
+});

@@ -1676,7 +1676,7 @@ const SELFTEST = [
         }
       `);
       const migration = readFileSync(
-        'supabase/migrations/20261016090000_assessment_soft_delete.sql',
+        'supabase/migrations/20261018020000_assessment_soft_delete.sql',
         'utf8',
       );
       const classified = classifyDependencies({
@@ -1900,7 +1900,7 @@ const SELFTEST = [
       const files = readdirSync(PENDING_DIR);
       return (
         names.length >= 12 &&
-        names.includes('20261016090000_assessment_soft_delete.sql') &&
+        names.includes('20261018020000_assessment_soft_delete.sql') &&
         missingPendingMigrations(names, files).length === 0 &&
         missingPendingMigrations([...names, '29990101000000_bogus.sql'], files)
           .join(',') === '29990101000000_bogus.sql' &&

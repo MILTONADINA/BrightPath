@@ -145,7 +145,7 @@ describe('assessment delete precondition (soft-delete read boundary)', () => {
     );
     await expect(result).rejects.toBeInstanceOf(PendingMigrationException);
     await expect(result).rejects.toThrow(
-      /20261016090000_assessment_soft_delete\.sql/,
+      /20261018020000_assessment_soft_delete\.sql/,
     );
     expect(db.updateMany).not.toHaveBeenCalled();
   });

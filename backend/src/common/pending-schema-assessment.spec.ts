@@ -6,7 +6,7 @@ import { PENDING_MIGRATION } from './pending-schema.helper';
 describe('ASSESSMENT_SOFT_DELETE pending migration', () => {
   it('names the exact migration file the 503 tells operators to apply', () => {
     expect(PENDING_MIGRATION.ASSESSMENT_SOFT_DELETE).toBe(
-      '20261016090000_assessment_soft_delete.sql',
+      '20261018020000_assessment_soft_delete.sql',
     );
   });
 });

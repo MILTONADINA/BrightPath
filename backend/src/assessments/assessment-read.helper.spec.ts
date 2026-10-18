@@ -641,7 +641,7 @@ describe('assessment-read.helper — soft-delete schema not applied', () => {
 
     await expect(result).rejects.toBeInstanceOf(ServiceUnavailableException);
     await expect(result).rejects.toThrow(
-      '20261016090000_assessment_soft_delete.sql',
+      '20261018020000_assessment_soft_delete.sql',
     );
   });
 

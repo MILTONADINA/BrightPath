@@ -1919,6 +1919,56 @@ describe('r26 the write is bound to the school the caller was authorised for', (
   });
 });
 
+describe('r27 a school-less request resolves to the authorised school or nothing is written', () => {
+  it('a decision and a cancellation do not land when the staff member transferred after authorisation', async () => {
+    const w = createWorld();
+    await seed(w);
+    const head = (await file(w)) as Row;
+    stored(w, head.id).organization_id = null;
+    (w.rows('staff').find((s) => s.id === S1) as Row).organization_id = O2;
+
+    await refused(
+      () =>
+        w.prisma.$transaction((tx: never) =>
+          decideLeaveRequestTx(tx, w.ledger, {
+            tenantId: T,
+            organizationId: O1,
+            requestId: String(head.id),
+            deciderUserId: HOD,
+            requesterUserId: U1,
+            decision: 'APPROVED',
+            expectedVersion: 1,
+            halfDaysAllowed: false,
+            intentId: intent(),
+            digest: 'd',
+          }),
+        ),
+      409,
+      WL_CODES.LEAVE_STALE_VERSION,
+    );
+    await refused(
+      () =>
+        w.prisma.$transaction((tx: never) =>
+          cancelLeaveRequestTx(tx, w.ledger, {
+            tenantId: T,
+            organizationId: O1,
+            requestId: String(head.id),
+            actorUserId: HOD,
+            requesterUserId: U1,
+            today: '2026-03-09',
+            intentId: intent(),
+            digest: 'd',
+          }),
+        ),
+      409,
+      WL_CODES.LEAVE_TERMINAL,
+    );
+
+    expect(stored(w, head.id)).toMatchObject({ status: 'pending', version: 1 });
+    expect(ledger(w, 'DEBIT')).toEqual([]);
+  });
+});
+
 /** r124 query and validation regressions retained under the actor-aware facade. */
 describe('r124 LeaveService scoped query and validation regressions', () => {
   it('findAllRequests keeps the alias and exact tenant, school and status predicates', async () => {

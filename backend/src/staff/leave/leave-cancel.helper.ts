@@ -110,6 +110,30 @@ function assertAuthorisedLeaf(
 }
 
 /**
+ * The school the write lands under is the one the caller was authorised for.
+ * A request with no school yet resolves to its staff member's current school
+ * inside the transaction; if that is not the authorised school (a transfer
+ * since authorisation) nothing is written.
+ */
+async function resolveAuthorisedLeaf(
+  tx: Tx,
+  head: Head,
+  authorised: string,
+  code: typeof WL_CODES.LEAVE_STALE_VERSION | typeof WL_CODES.LEAVE_TERMINAL,
+): Promise<string> {
+  const resolved = await organizationOf(tx, head);
+  if (resolved !== authorised) {
+    throw new WorkLeaveException(
+      code,
+      409,
+      'The request changed after you opened it.',
+      { current_version: head.version },
+    );
+  }
+  return resolved;
+}
+
+/**
  * A request that names a decider (the confidential-evidence rule) is decided,
  * or cancelled on the school's behalf, only by that person. An HR role of the
  * leaf may stand in when the designated decider cannot act; that is an explicit
@@ -210,7 +234,12 @@ export async function decideLeaveRequestTx(
     );
   }
   assertAuthorisedLeaf(head, i.organizationId, WL_CODES.LEAVE_STALE_VERSION);
-  const organizationId = await organizationOf(tx, head);
+  const organizationId = await resolveAuthorisedLeaf(
+    tx,
+    head,
+    i.organizationId,
+    WL_CODES.LEAVE_STALE_VERSION,
+  );
   await ledger.lock(tx, i.tenantId, head.staff_id, head.leave_type);
   const balance = await ledger.balance(
     tx,
@@ -379,7 +408,12 @@ export async function cancelLeaveRequestTx(
     state: head.status ?? LeaveStatus.PENDING,
     decided_days: head.decided_days?.toFixed(2) ?? null,
   });
-  const organizationId = await organizationOf(tx, head);
+  const organizationId = await resolveAuthorisedLeaf(
+    tx,
+    head,
+    i.organizationId,
+    WL_CODES.LEAVE_TERMINAL,
+  );
   if (plan.refund)
     await ledger.lock(tx, i.tenantId, head.staff_id, head.leave_type);
   const now = new Date();

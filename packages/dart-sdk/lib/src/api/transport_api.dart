@@ -3106,11 +3106,12 @@ class TransportApi {
     );
   }
 
-  /// List trips (most recent first)
+  /// List trips (most recent first, paged: page 2.. until a short page)
   ///
   ///
   /// Parameters:
   /// * [limit]
+  /// * [page]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -3123,6 +3124,7 @@ class TransportApi {
   Future<Response<TransportTripsControllerList200Response>>
   transportTripsControllerList({
     num? limit = 20,
+    num? page = 1,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3150,6 +3152,8 @@ class TransportApi {
           limit,
           const FullType(num),
         ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(

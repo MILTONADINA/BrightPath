@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -61,7 +60,7 @@ abstract class TransportTripDto
   String get status;
 
   @BuiltValueField(wireName: r'passengers')
-  JsonObject? get passengers;
+  int? get passengers;
 
   @BuiltValueField(wireName: r'notes')
   String? get notes;
@@ -162,7 +161,7 @@ class _$TransportTripDtoSerializer
       yield r'passengers';
       yield serializers.serialize(
         object.passengers,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(int),
       );
     }
     if (object.notes != null) {
@@ -287,8 +286,8 @@ class _$TransportTripDtoSerializer
         case r'passengers':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.passengers = valueDes;
           break;

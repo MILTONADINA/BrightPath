@@ -11,10 +11,18 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { ApiOperation, ApiParam } from '@nestjs/swagger';
 import { LibraryPageResponse } from './library-page.swagger';
-import { SharedResourceResponseDto } from './dto/library-resource-response.dto';
-import { LibraryApi } from './library-money.swagger';
+import {
+  ResourcePermissionResponseDto,
+  ResourceUsageLogResponseDto,
+  SharedResourceResponseDto,
+} from './dto/library-resource-response.dto';
+import {
+  LibraryApi,
+  LibraryOperation,
+  LibraryResourceNotFound,
+} from './library-money.swagger';
 import { LibraryResourcesService } from './library-resources.service';
 import {
   CreateSharedResourceDto,
@@ -27,6 +35,15 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
+const RESOURCE_MANAGERS = [
+  UserRole.ADMIN,
+  UserRole.SCHOOL_ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.OWNER,
+  UserRole.HOD,
+  UserRole.TEACHER,
+];
+
 /**
  * LibraryResourcesController — shared-library resource publish / permission /
  * usage routes. Tenant is resolved from the JWT, never from the request.
@@ -38,14 +55,7 @@ export class LibraryResourcesController {
   constructor(private readonly resourcesService: LibraryResourcesService) {}
 
   @Get()
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.OWNER,
-    UserRole.HOD,
-    UserRole.TEACHER,
-  )
+  @Roles(...RESOURCE_MANAGERS)
   @ApiOperation({ summary: 'List shared resources in the caller tenant' })
   @LibraryPageResponse(SharedResourceResponseDto)
   list(
@@ -57,16 +67,8 @@ export class LibraryResourcesController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.OWNER,
-    UserRole.HOD,
-    UserRole.TEACHER,
-  )
-  @ApiOperation({ summary: 'Create a shared resource' })
-  @ApiResponse({ status: 201, description: 'Shared resource created' })
+  @Roles(...RESOURCE_MANAGERS)
+  @LibraryOperation('Create a shared resource', SharedResourceResponseDto)
   create(
     @Body() dto: CreateSharedResourceDto,
     @Req() req: AuthenticatedRequest,
@@ -76,17 +78,12 @@ export class LibraryResourcesController {
 
   @Post('permissions')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.OWNER,
-    UserRole.HOD,
-    UserRole.TEACHER,
+  @Roles(...RESOURCE_MANAGERS)
+  @LibraryOperation(
+    'Grant access to a shared resource',
+    ResourcePermissionResponseDto,
   )
-  @ApiOperation({ summary: 'Grant access to a shared resource' })
-  @ApiResponse({ status: 201, description: 'Permission granted' })
-  @ApiResponse({ status: 404, description: 'Shared resource not found' })
+  @LibraryResourceNotFound()
   grantPermission(
     @Body() dto: GrantResourcePermissionDto,
     @Req() req: AuthenticatedRequest,
@@ -96,18 +93,14 @@ export class LibraryResourcesController {
 
   @Post(':resourceId/publish')
   @HttpCode(HttpStatus.OK)
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.OWNER,
-    UserRole.HOD,
-    UserRole.TEACHER,
+  @Roles(...RESOURCE_MANAGERS)
+  @LibraryOperation(
+    'Publish a shared resource',
+    SharedResourceResponseDto,
+    'ok',
   )
-  @ApiOperation({ summary: 'Publish a shared resource' })
   @ApiParam({ name: 'resourceId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Shared resource published' })
-  @ApiResponse({ status: 404, description: 'Shared resource not found' })
+  @LibraryResourceNotFound()
   publish(
     @Param('resourceId', ParseUUIDPipe) resourceId: string,
     @Req() req: AuthenticatedRequest,
@@ -126,10 +119,12 @@ export class LibraryResourcesController {
     UserRole.TEACHER,
     UserRole.STUDENT,
   )
-  @ApiOperation({ summary: 'Log usage of a shared resource' })
+  @LibraryOperation(
+    'Log usage of a shared resource',
+    ResourceUsageLogResponseDto,
+  )
   @ApiParam({ name: 'resourceId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Usage logged' })
-  @ApiResponse({ status: 404, description: 'Shared resource not found' })
+  @LibraryResourceNotFound()
   logUsage(
     @Param('resourceId', ParseUUIDPipe) resourceId: string,
     @Body() dto: LogResourceUsageDto,

@@ -65,6 +65,14 @@ export function LibraryOperation(
   );
 }
 
+/** The shared-resource 404: documented with the same error body as the class-level refusal. */
+export function LibraryResourceNotFound(): MethodDecorator {
+  return ApiNotFoundResponse({
+    description: 'Shared resource not found',
+    type: LibraryErrorResponseDto,
+  });
+}
+
 export function LibraryReturnResponse(): MethodDecorator {
   return applyDecorators(
     ApiOperation({ summary: 'Return a borrowed book' }),

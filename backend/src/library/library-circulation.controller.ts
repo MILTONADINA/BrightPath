@@ -12,7 +12,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { ApiOperation, ApiParam } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -35,6 +35,7 @@ import { libraryActor } from './library.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import {
   LibraryApi,
+  LibraryOperation,
   LibraryRoute,
   LibraryReturnResponse,
 } from './library-money.swagger';
@@ -45,8 +46,7 @@ export class LibraryCirculationController {
   constructor(private readonly libraryService: LibraryService) {}
   @Post('borrow')
   @LegacyCirculationRoute()
-  @ApiOperation({ summary: 'Issue a book to a borrower' })
-  @ApiResponse({ status: 201, description: 'Book issued' })
+  @LibraryOperation('Issue a book to a borrower', R.LibraryBorrowingResponseDto)
   borrowBook(@Body() data: BorrowBookDto, @Req() req: Request) {
     return this.libraryService.borrowBook({
       ...data,

@@ -27481,7 +27481,36 @@
         },
         "responses": {
           "201": {
-            "description": "Book created"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryBookResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request",
@@ -27766,7 +27795,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryBookResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request",
@@ -27864,7 +27922,36 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryBookResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request",
@@ -27952,7 +28039,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryBookDeleteResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request",
@@ -28791,7 +28907,36 @@
         },
         "responses": {
           "201": {
-            "description": "Book issued"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryBorrowingResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request",
@@ -31220,7 +31365,36 @@
         },
         "responses": {
           "201": {
-            "description": "Shared resource created"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SharedResourceResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request",
@@ -31310,7 +31484,36 @@
         },
         "responses": {
           "201": {
-            "description": "Permission granted"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResourcePermissionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request",
@@ -31343,7 +31546,14 @@
             }
           },
           "404": {
-            "description": "Shared resource not found"
+            "description": "Shared resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
             "description": "Conflicts with the current state of the record",
@@ -31393,7 +31603,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Shared resource published"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SharedResourceResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request",
@@ -31426,7 +31665,14 @@
             }
           },
           "404": {
-            "description": "Shared resource not found"
+            "description": "Shared resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
             "description": "Conflicts with the current state of the record",
@@ -31486,7 +31732,36 @@
         },
         "responses": {
           "201": {
-            "description": "Usage logged"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResourceUsageLogResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request",
@@ -31519,7 +31794,14 @@
             }
           },
           "404": {
-            "description": "Shared resource not found"
+            "description": "Shared resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           },
           "409": {
             "description": "Conflicts with the current state of the record",
@@ -80134,6 +80416,19 @@
           }
         }
       },
+      "LibraryBookDeleteResponseDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
       "LibraryStatsResponseDto": {
         "type": "object",
         "properties": {
@@ -80550,104 +80845,6 @@
           "dueDate"
         ]
       },
-      "LibraryReturnResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "book_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "borrower_type": {
-            "type": "string",
-            "enum": [
-              "student",
-              "staff"
-            ]
-          },
-          "borrower_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "borrowed_date": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "due_date": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "returned_date": {
-            "type": "string",
-            "nullable": true
-          },
-          "status": {
-            "type": "string"
-          },
-          "condition_at_return": {
-            "type": "string",
-            "nullable": true
-          },
-          "fine_paid": {
-            "type": "boolean"
-          },
-          "notes": {
-            "type": "string",
-            "nullable": true
-          },
-          "issued_by": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "returned_to": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "library_books": {
-            "$ref": "#/components/schemas/LibraryBookResponseDto"
-          },
-          "fineAmount": {
-            "type": "string",
-            "pattern": "^\\d+\\.\\d{2}$",
-            "description": "Exact fine assessed by this return operation"
-          }
-        },
-        "required": [
-          "id",
-          "tenant_id",
-          "book_id",
-          "borrower_type",
-          "borrower_id",
-          "borrowed_date",
-          "due_date",
-          "returned_date",
-          "status",
-          "condition_at_return",
-          "fine_paid",
-          "notes",
-          "issued_by",
-          "returned_to",
-          "created_at",
-          "updated_at",
-          "fineAmount"
-        ]
-      },
       "LibraryBorrowingResponseDto": {
         "type": "object",
         "properties": {
@@ -80745,6 +80942,104 @@
           "returned_to",
           "created_at",
           "updated_at"
+        ]
+      },
+      "LibraryReturnResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "book_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "borrower_type": {
+            "type": "string",
+            "enum": [
+              "student",
+              "staff"
+            ]
+          },
+          "borrower_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "borrowed_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "returned_date": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "condition_at_return": {
+            "type": "string",
+            "nullable": true
+          },
+          "fine_paid": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "issued_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "returned_to": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "library_books": {
+            "$ref": "#/components/schemas/LibraryBookResponseDto"
+          },
+          "fineAmount": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{2}$",
+            "description": "Exact fine assessed by this return operation"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "book_id",
+          "borrower_type",
+          "borrower_id",
+          "borrowed_date",
+          "due_date",
+          "returned_date",
+          "status",
+          "condition_at_return",
+          "fine_paid",
+          "notes",
+          "issued_by",
+          "returned_to",
+          "created_at",
+          "updated_at",
+          "fineAmount"
         ]
       },
       "CommitLibraryLoanDto": {
@@ -81981,6 +82276,73 @@
           "access_level"
         ]
       },
+      "ResourcePermissionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "resource_type": {
+            "type": "string"
+          },
+          "resource_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "permission": {
+            "type": "string"
+          },
+          "granted_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "role_id",
+          "user_id",
+          "resource_type",
+          "resource_id",
+          "permission",
+          "granted_by",
+          "expires_at",
+          "created_at",
+          "updated_at"
+        ]
+      },
       "LogResourceUsageDto": {
         "type": "object",
         "properties": {
@@ -82002,6 +82364,50 @@
             "description": "Free-form telemetry metadata"
           }
         }
+      },
+      "ResourceUsageLogResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resource_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "action": {
+            "type": "string",
+            "nullable": true
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "resource_id",
+          "user_id",
+          "action",
+          "metadata",
+          "created_at"
+        ]
       },
       "CreateFeatureFlagDto": {
         "type": "object",

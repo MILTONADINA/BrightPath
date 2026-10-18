@@ -13,7 +13,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { ApiOperation, ApiParam } from '@nestjs/swagger';
 import { Request } from 'express';
 import { requireTenantId } from '../common/require-tenant-id';
 import { LibraryService } from './library.service';
@@ -28,11 +28,13 @@ import {
   ReviseLibraryTitleDto,
   UpdateBookDto,
 } from './dto/library.dto';
+import { LibraryBookDeleteResponseDto } from './dto/library-book-delete-response.dto';
 import * as R from './dto/library-money-response.dto';
 import { LIB_CAP } from './library-organization-scope.helper';
 import { libraryActor } from './library.helper';
 import {
   LibraryApi,
+  LibraryOperation,
   LibraryRoute,
   LibraryStatsResponse,
 } from './library-money.swagger';
@@ -48,8 +50,7 @@ export class LibraryController {
 
   @Post('books')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({ summary: 'Add a new book to the library' })
-  @ApiResponse({ status: 201, description: 'Book created' })
+  @LibraryOperation('Add a new book to the library', R.LibraryBookResponseDto)
   async createBook(@Body() data: CreateBookDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.libraryService.createBook(
@@ -82,14 +83,14 @@ export class LibraryController {
   }
   @Get('books/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
-  @ApiOperation({ summary: 'Get book details by ID' })
+  @LibraryOperation('Get book details by ID', R.LibraryBookResponseDto, 'ok')
   @ApiParam({ name: 'id', format: 'uuid' })
   findBook(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.libraryService.findBookById(id, ...who(req));
   }
   @Patch('books/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({ summary: 'Update a book' })
+  @LibraryOperation('Update a book', R.LibraryBookResponseDto, 'ok')
   @ApiParam({ name: 'id', format: 'uuid' })
   updateBook(
     @Param('id', ParseUUIDPipe) id: string,
@@ -100,7 +101,11 @@ export class LibraryController {
   }
   @Delete('books/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({ summary: 'Delete a book from the library' })
+  @LibraryOperation(
+    'Delete a book from the library',
+    LibraryBookDeleteResponseDto,
+    'ok',
+  )
   @ApiParam({ name: 'id', format: 'uuid' })
   deleteBook(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.libraryService.deleteBook(id, ...who(req));

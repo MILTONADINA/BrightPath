@@ -615,6 +615,7 @@ describe('LibraryCirculationService', () => {
       expect(prisma.library_reservations.groupBy).toHaveBeenCalledWith({
         by: ['tenant_id'],
         where: {
+          organization_id: { not: null },
           target_kind: { not: null },
           status: 'active',
           expiry_date: { lte: NOW },
@@ -643,6 +644,7 @@ describe('LibraryCirculationService', () => {
           expect(prisma.library_reservations.findMany).toHaveBeenCalledWith({
             where: {
               tenant_id,
+              organization_id: { not: null },
               target_kind: { not: null },
               status: 'active',
               expiry_date: { lte: NOW },

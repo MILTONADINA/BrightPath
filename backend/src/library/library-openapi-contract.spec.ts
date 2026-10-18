@@ -120,4 +120,26 @@ describe('BPA-LIBRARY OpenAPI contract', () => {
       'hasMore',
     ]);
   });
+
+  it('documents a JSON schema on every success and every 404 of every route', () => {
+    const bare: string[] = [];
+    const wrongNotFound: string[] = [];
+    for (const { path, method, op } of operations) {
+      for (const [status, response] of Object.entries<any>(op.responses)) {
+        if (/^2\d\d$/.test(status) && status !== '204') {
+          if (!response.content?.['application/json']?.schema) {
+            bare.push(`${method} ${path} ${status}`);
+          }
+        }
+        if (status === '404') {
+          const schema = response.content?.['application/json']?.schema;
+          if (schema?.$ref !== '#/components/schemas/LibraryErrorResponseDto') {
+            wrongNotFound.push(`${method} ${path}`);
+          }
+        }
+      }
+    }
+    expect(bare).toEqual([]);
+    expect(wrongNotFound).toEqual([]);
+  });
 });

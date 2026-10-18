@@ -100,6 +100,9 @@ async function expireTenantReservations(
   const due = await prisma.library_reservations.findMany({
     where: {
       tenant_id: tenantId,
+      // A legacy hold with no school cannot be released under a school
+      // predicate; it must not abort the whole tenant's sweep every run.
+      organization_id: { not: null },
       target_kind: { not: null },
       status: 'active',
       expiry_date: { lte: now },
@@ -161,6 +164,7 @@ export function expireLibraryReservations(
     const tenants = await prisma.library_reservations.groupBy({
       by: ['tenant_id'],
       where: {
+        organization_id: { not: null },
         target_kind: { not: null },
         status: 'active',
         expiry_date: { lte: now },

@@ -4,13 +4,15 @@ import {
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
-import type { Reflector } from '@nestjs/core';
+import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { Test } from '@nestjs/testing';
 import { sign } from 'jsonwebtoken';
 import {
   resolveAuthenticatedTenantId,
   resolveAuthenticatedUserId,
 } from '../common/guards/subscription-tenant-resolver';
-import type { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { MfaPolicyGuard } from './mfa-policy.guard';
 import { MustChangePasswordGuard } from './must-change-password.guard';
 import { supabaseJwksCache } from './supabase-jwks.helper';
@@ -56,24 +58,22 @@ describe('one bearer verification per request', () => {
     $queryRaw: jest.fn(),
     $transaction: jest.fn(),
   };
-  const asPrisma = prisma as unknown as PrismaService;
-
-  const reflector = {
-    getAllAndOverride: jest.fn().mockReturnValue(false),
-  } as unknown as Reflector;
+  // Typed resolution through Nest's container: no casts, real Reflector.
+  let asPrisma: PrismaService;
+  const reflector = new Reflector();
 
   const requestWith = (authorization: string) => ({
     headers: { authorization },
   });
   const ctx = (req: object): ExecutionContext =>
-    ({
-      switchToHttp: () => ({ getRequest: () => req }),
-      getHandler: () => undefined,
-      getClass: () => undefined,
-    }) as unknown as ExecutionContext;
+    new ExecutionContextHost([req], class Target {}, () => undefined);
 
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks();
+    const moduleRef = await Test.createTestingModule({
+      providers: [{ provide: PrismaService, useValue: prisma }],
+    }).compile();
+    asPrisma = moduleRef.get(PrismaService);
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     // A unique issuer per test gives each test its own JWKS cache.

@@ -30,7 +30,7 @@
 | `VITE_SUPABASE_URL` | Supabase URL | `supabase.service.ts` | ✅ | ✅ | ✅ |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Anon key | `supabase.service.ts` | ✅ | ✅ | ✅ |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service role JWT | `supabase.service.ts` | ✅ | ✅ | ✅ |
-| `SUPABASE_JWT_SECRET` | JWT signing secret | Auth verification | ✅ | ✅ | ✅ |
+| `SUPABASE_JWT_SECRET` | JWT signing secret (optional; legacy HS256 only, asymmetric tokens use JWKS) | Auth verification | ✅ | ✅ | ✅ |
 | `DATABASE_URL` | PostgreSQL with pgbouncer | Prisma client | ✅ | ✅ | ✅ |
 | `DIRECT_URL` | Direct PostgreSQL | Prisma migrations | ✅ | ✅ | ✅ |
 | `REDIS_ENABLED` | `false` | Redis service | ⚠️ Optional | ⚠️ Optional | ✅ |

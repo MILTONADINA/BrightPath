@@ -156,7 +156,7 @@ export class CreateVehicleDto {
   notes?: string;
 
   @ApiPropertyOptional(EVIDENCE_PROPERTY_DOC)
-  @IsOptional()
+  @ValidateIf((o: CreateVehicleDto) => o.evidence !== undefined)
   @IsArray()
   @ArrayMaxSize(VEHICLE_EVIDENCE_MAX_ITEMS)
   @ValidateNested({ each: true })
@@ -238,7 +238,7 @@ export class UpdateVehicleDto {
   notes?: string;
 
   @ApiPropertyOptional(EVIDENCE_PROPERTY_DOC)
-  @IsOptional()
+  @ValidateIf((o: UpdateVehicleDto) => o.evidence !== undefined)
   @IsArray()
   @ArrayMaxSize(VEHICLE_EVIDENCE_MAX_ITEMS)
   @ValidateNested({ each: true })

@@ -6,7 +6,8 @@ on:
 jobs:
   deploy:
     name: Deploy to Staging Environment
-    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
+    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
+    runs-on: ubuntu-latest
     environment: staging
     outputs:
       deployment_url: ${{ steps.vercel_deploy.outputs['preview-url'] }}

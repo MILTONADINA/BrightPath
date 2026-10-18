@@ -26,7 +26,8 @@ concurrency:
 jobs:
   e2e-backend:
     name: Backend E2E Tests
-    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
+    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
+    runs-on: ubuntu-latest
 
     services:
       postgres:

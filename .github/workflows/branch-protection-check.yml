@@ -17,7 +17,8 @@ permissions:
 
 jobs:
   check-protection:
-    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
+    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
+    runs-on: ubuntu-latest
     # BRANCH_GOVERNANCE_TOKEN is an environment secret. The environment's
     # custom deployment policy admits only main, so a head-authored workflow
     # cannot request the Administration-capable credential.

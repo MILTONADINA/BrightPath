@@ -98,7 +98,13 @@ Those two jobs MUST reject job or step conditionals and `continue-on-error`
 masks. Those two jobs MUST run on the declared runner variable, exactly
 `${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}`, which defaults to
 GitHub-hosted `ubuntu-latest` when `BP_LINUX_RUNNER` is unset; a hard-coded
-label or any other expression MUST be rejected. Full semantic allowlisting of every required job is still needed before final governance
+label or any other expression MUST be rejected. No secret-bearing or privileged
+job may run on the shared self-hosted runner: a job that declares `environment:`,
+lives in a `pull_request_target` workflow, lives in a `deploy-*`,
+`backup-database`, `branch-protection-check` or `pr-spec-contract` workflow, or
+references `secrets.X` other than `GITHUB_TOKEN` MUST declare `runs-on` as exactly
+`ubuntu-latest` (GitHub-hosted `macos-latest` is also admitted); the source check
+rejects every other value, including `BP_LINUX_RUNNER`. Full semantic allowlisting of every required job is still needed before final governance
 admission.
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned

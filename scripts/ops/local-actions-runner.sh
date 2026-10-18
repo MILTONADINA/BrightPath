@@ -1,95 +1,183 @@
 #!/usr/bin/env bash
-# Manage the local self-hosted GitHub Actions runners (labels: self-hosted, Linux,
-# ARM64, bp-local) that serve BrightPath CI while GitHub-hosted minutes are
-# exhausted. See docs/ops/LOCAL_ACTIONS_RUNNER.md.
+# Manage the local, EPHEMERAL self-hosted GitHub Actions runners (labels:
+# self-hosted, Linux, ARM64, bp-local) that serve non-privileged BrightPath CI.
+# See docs/ops/LOCAL_ACTIONS_RUNNER.md.
 #
-#   local-actions-runner.sh start       start (or create) runner 1
-#   local-actions-runner.sh stop        stop every bp-runner-* container
-#   local-actions-runner.sh status      containers plus GitHub-side runner state
-#   local-actions-runner.sh add <n>     create and register runner bp-local-<n>
-#   local-actions-runner.sh remove <n>  stop, deregister and delete runner <n>
+#   local-actions-runner.sh start [n]   build the image if needed, start n slots (default 1)
+#   local-actions-runner.sh stop        stop supervisors and runner containers, deregister
+#   local-actions-runner.sh status      supervisors, containers, GitHub-side runner state
 #
+# Each slot is a host-side supervisor loop. Per iteration it mints a registration
+# token, runs ONE job in a fresh container (docker run --rm, EPHEMERAL=1), removes
+# the per-job workdir, and loops. Errors back off exponentially (5s .. 300s).
+#
+# Env overrides: BP_RUNNER_MEMORY (default 10g), BP_RUNNER_CPUS (default 6).
 # Needs: docker (running) and an authenticated `gh` with admin on the repo.
 # The registration token is minted inline, passed to docker through the
 # environment (never argv), and never printed or written to a file.
 set -euo pipefail
 
 REPO="MILTONADINA/BrightPath"
-IMAGE="myoung34/github-runner@sha256:1b947d2475cc6f4c3edf0e91dd879b091857e41a311be917016243479bb34101" # 2.337.0-ubuntu-noble
-WORKDIR="/private/tmp/bp-runner/work"
+BASE="/private/tmp/bp-runner"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CONTEXT="${HERE}/runner"
+MEMORY="${BP_RUNNER_MEMORY:-10g}"
+CPUS="${BP_RUNNER_CPUS:-6}"
+BACKOFF_MIN=5
+BACKOFF_MAX=300
 
-usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
+usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
 
-valid_n() { [[ "${1:-}" =~ ^[1-9][0-9]*$ ]] || { echo "runner number must be a positive integer" >&2; exit 2; }; }
+# Image tag = git short sha (blob hash) of the Dockerfile, so edits rebuild.
+image_tag() {
+  local sha
+  sha="$(git hash-object "${CONTEXT}/Dockerfile")"
+  echo "bp-actions-runner:${sha:0:10}"
+}
+
+ensure_image() {
+  local tag
+  tag="$(image_tag)"
+  if ! docker image inspect "$tag" >/dev/null 2>&1; then
+    echo "building ${tag}"
+    docker build -t "$tag" "$CONTEXT"
+  fi
+}
+
 container() { echo "bp-runner-$1"; }
-# Runner 1 keeps the volume name it was first created with.
-volume() { if [ "$1" = 1 ]; then echo "bp-runner-config"; else echo "bp-runner-config-$1"; fi; }
-exists() { docker container inspect "$(container "$1")" >/dev/null 2>&1; }
+pidfile() { echo "${BASE}/supervisor-$1.pid"; }
 
-create() {
-  local n="$1"
-  mkdir -p "$WORKDIR"
-  # Token lives only in this command's environment.
-  RUNNER_TOKEN="$(gh api -X POST "repos/${REPO}/actions/runners/registration-token" --jq .token)" \
-  docker run -d \
-    --name "$(container "$n")" \
-    --restart unless-stopped \
-    --network host \
-    --cpus 6 \
-    --memory 6g \
-    -e RUNNER_TOKEN \
-    -e REPO_URL="https://github.com/${REPO}" \
-    -e RUNNER_SCOPE=repo \
-    -e RUNNER_NAME="bp-local-${n}" \
-    -e LABELS=bp-local \
-    -e RUNNER_WORKDIR="$WORKDIR" \
-    -e CONFIGURED_ACTIONS_RUNNER_FILES_DIR=/runner/data \
-    -e DISABLE_AUTOMATIC_DEREGISTRATION=true \
-    -v /var/run/docker.sock:/var/run/docker.sock \
-    -v "${WORKDIR}:${WORKDIR}" \
-    -v "$(volume "$n"):/runner/data" \
-    "$IMAGE" >/dev/null
-  echo "created $(container "$n") (runner bp-local-${n})"
+supervisor_pid() {
+  local f pid
+  f="$(pidfile "$1")"
+  [ -f "$f" ] || return 1
+  pid="$(cat "$f")"
+  kill -0 "$pid" 2>/dev/null || return 1
+  echo "$pid"
 }
 
-start_one() {
-  local n="$1"
-  if exists "$n"; then docker start "$(container "$n")" >/dev/null && echo "started $(container "$n")"
-  else create "$n"; fi
+next_backoff() { echo $(($1 * 2 > BACKOFF_MAX ? BACKOFF_MAX : $1 * 2)); }
+
+# One slot: register, run one job, clean up, repeat.
+supervise() {
+  local slot="$1" tag backoff="$BACKOFF_MIN" token jobdir began child status
+  local stopping=0
+  tag="$(image_tag)"
+  on_term() {
+    stopping=1
+    docker stop -t 60 "$(container "$slot")" >/dev/null 2>&1 || true
+  }
+  trap on_term TERM INT
+  while [ "$stopping" = 0 ]; do
+    jobdir="${BASE}/${slot}/$(uuidgen | tr '[:upper:]' '[:lower:]')"
+    mkdir -p "$jobdir"
+    if ! token="$(gh api -X POST "repos/${REPO}/actions/runners/registration-token" --jq .token 2>/dev/null)" \
+        || [ -z "$token" ]; then
+      echo "slot ${slot}: could not mint a registration token; retry in ${backoff}s" >&2
+      find "$jobdir" -delete
+      sleep "$backoff" & wait $! || true
+      backoff="$(next_backoff "$backoff")"
+      continue
+    fi
+    began="$(date +%s)"
+    # Token lives only in this command's environment.
+    RUNNER_TOKEN="$token" docker run --rm \
+      --name "$(container "$slot")" \
+      --network host \
+      --cpus "$CPUS" \
+      --memory "$MEMORY" \
+      -e EPHEMERAL=1 \
+      -e RUNNER_TOKEN \
+      -e REPO_URL="https://github.com/${REPO}" \
+      -e RUNNER_SCOPE=repo \
+      -e RUNNER_NAME="bp-local-${slot}" \
+      -e LABELS=bp-local \
+      -e RUNNER_WORKDIR="$jobdir" \
+      -v /var/run/docker.sock:/var/run/docker.sock \
+      -v "${jobdir}:${jobdir}" \
+      "$tag" >/dev/null 2>&1 &
+    child=$!
+    token=""
+    status=0
+    wait "$child" || status=$?
+    find "$jobdir" -delete 2>/dev/null || true
+    if [ "$stopping" = 1 ]; then break; fi
+    if [ "$status" != 0 ] && [ $(($(date +%s) - began)) -lt 30 ]; then
+      echo "slot ${slot}: container exited ${status} after <30s; retry in ${backoff}s" >&2
+      sleep "$backoff" & wait $! || true
+      backoff="$(next_backoff "$backoff")"
+    else
+      backoff="$BACKOFF_MIN"
+      sleep 1
+    fi
+  done
 }
 
-runner_id() {
+start_slot() {
+  local slot="$1" pid
+  if pid="$(supervisor_pid "$slot")"; then echo "slot ${slot} already supervised (pid ${pid})"; return; fi
+  mkdir -p "${BASE}/${slot}"
+  nohup "$0" supervise "$slot" >>"${BASE}/supervisor-${slot}.log" 2>&1 &
+  echo $! >"$(pidfile "$slot")"
+  echo "started slot ${slot} (runner bp-local-${slot}, pid $!, ${CPUS} cpus, ${MEMORY})"
+}
+
+stop_all() {
+  local f slot pid name id any=0 names
+  for f in "${BASE}"/supervisor-*.pid; do
+    [ -e "$f" ] || continue
+    slot="${f##*supervisor-}"; slot="${slot%.pid}"
+    if pid="$(supervisor_pid "$slot")"; then
+      any=1
+      kill -TERM "$pid" 2>/dev/null || true
+      while kill -0 "$pid" 2>/dev/null; do sleep 1; done
+      echo "stopped slot ${slot}"
+    fi
+    find "$f" -delete
+  done
+  # Containers left over without a supervisor (a graceful stop deregisters the runner).
+  names="$(docker ps --filter 'name=^bp-runner-' --format '{{.Names}}')"
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    any=1
+    docker stop -t 60 "$name" >/dev/null && echo "stopped ${name}"
+  done <<<"$names"
+  # Belt and braces: drop any bp-local-* runner still listed as offline.
+  while IFS= read -r id; do
+    [ -n "$id" ] || continue
+    gh api -X DELETE "repos/${REPO}/actions/runners/${id}" && echo "deregistered stale runner ${id}"
+  done < <(gh api "repos/${REPO}/actions/runners" --paginate \
+    --jq '.runners[] | select((.name | startswith("bp-local-")) and .status == "offline") | .id')
+  [ "$any" = 1 ] || echo "no runner supervisor or container was running"
+}
+
+status_all() {
+  local f slot pid
+  for f in "${BASE}"/supervisor-*.pid; do
+    [ -e "$f" ] || continue
+    slot="${f##*supervisor-}"; slot="${slot%.pid}"
+    if pid="$(supervisor_pid "$slot")"; then echo "slot ${slot}: supervisor pid ${pid}"
+    else echo "slot ${slot}: supervisor not running (stale pid file)"; fi
+  done
+  docker ps -a --filter 'name=^bp-runner-' --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}'
+  echo
   gh api "repos/${REPO}/actions/runners" --paginate \
-    --jq ".runners[] | select(.name == \"bp-local-$1\") | .id"
+    --jq '.runners[] | "\(.name)\t\(.status)\tbusy=\(.busy)\t\([.labels[].name] | join(","))"'
 }
 
 cmd="${1:-}"
 case "$cmd" in
-  start) start_one 1 ;;
-  stop)
-    names="$(docker ps --filter 'name=^bp-runner-' --format '{{.Names}}')"
-    if [ -n "$names" ]; then
-      # shellcheck disable=SC2086 # one name per line, intentionally word-split
-      docker stop $names
-    else
-      echo "no bp-runner-* container is running"
-    fi ;;
-  status)
-    docker ps -a --filter 'name=^bp-runner-' --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}'
-    echo
-    gh api "repos/${REPO}/actions/runners" --paginate \
-      --jq '.runners[] | "\(.name)\t\(.status)\tbusy=\(.busy)\t\([.labels[].name] | join(","))"' ;;
-  add)
-    valid_n "${2:-}"
-    if exists "$2"; then echo "$(container "$2") already exists; use start" >&2; exit 1; fi
-    create "$2" ;;
-  remove)
-    valid_n "${2:-}"
-    id="$(runner_id "$2")"
-    if exists "$2"; then docker rm -f "$(container "$2")" >/dev/null; fi
-    docker volume rm "$(volume "$2")" >/dev/null 2>&1 || true
-    if [ -n "$id" ]; then gh api -X DELETE "repos/${REPO}/actions/runners/${id}"; fi
-    echo "removed runner bp-local-$2" ;;
+  start)
+    n="${2:-1}"
+    [[ "$n" =~ ^[1-9][0-9]*$ ]] || { echo "slot count must be a positive integer" >&2; exit 2; }
+    mkdir -p "$BASE"
+    ensure_image
+    for ((i = 1; i <= n; i++)); do start_slot "$i"; done ;;
+  supervise)
+    [[ "${2:-}" =~ ^[1-9][0-9]*$ ]] || exit 2
+    supervise "$2" ;;
+  stop) stop_all ;;
+  status) status_all ;;
   -h|--help|help) usage 0 ;;
   *) usage ;;
 esac

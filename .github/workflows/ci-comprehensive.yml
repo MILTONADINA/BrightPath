@@ -155,7 +155,7 @@ jobs:
   # runners.
   test:
     needs: setup
-    # Stays GitHub-hosted: each vitest shard peaks at ~7-9 GB, above the 6 GB local runner limit.
+    # Stays GitHub-hosted: each vitest shard peaks at ~7-9 GB, too close to the 10 GB local runner limit (Docker VM is ~12 GB).
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:

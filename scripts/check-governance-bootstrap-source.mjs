@@ -2,14 +2,16 @@
 // Source-level bootstrap check for the INV-VERIFY-050 required CI context.
 // Live ruleset, App, and protected-branch state belong to the scheduled verifier.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { privilegedRunnerProblems } from './privileged-runner-rule.mjs';
 import { clauseFieldValues, clauseStructureProblems, parseClauses } from './spec-clause-grammar.mjs';
 
 const GATE_PATH = '.github/workflows/gate-integrity.yml';
 const QUALITY_PATH = '.github/workflows/code-quality-gates.yml';
 const VERIFIER_PATH = '.github/workflows/branch-protection-check.yml';
 const PR_WORKFLOW_PATH = '.github/workflows/pr-spec-contract.yml';
+const WORKFLOW_DIR = '.github/workflows';
 const ROOT_PATH = '.github/branch-governance-root.json';
 const SPEC_PATH = 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md';
 // Required jobs run on the declared runner variable, which defaults to
@@ -42,7 +44,7 @@ function same(left, right) {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec, exists = existsSync }) {
+export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec, workflows = [], exists = existsSync }) {
   const errors = [];
   let workflow;
   let qualityWorkflow;
@@ -55,6 +57,13 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
   try { attestor = parseYaml(prWorkflow); } catch (error) { errors.push(error.message); }
   try { manifest = JSON.parse(root); } catch { errors.push('governance root is not valid JSON'); }
   if (errors.length) return errors;
+
+  // Secret-bearing or privileged jobs may never use the self-hosted runner.
+  for (const { path, source } of workflows) {
+    try { errors.push(...privilegedRunnerProblems(path, parseYaml(source))); } catch (error) {
+      errors.push(`${path}: ${error.message}`);
+    }
+  }
 
   // Psych uses YAML 1.1 and reads unquoted `on` as boolean true; JSON then
   // serializes that mapping key as "true". GitHub Actions reads it as `on`.
@@ -174,6 +183,8 @@ export function checkCurrentSources() {
     prWorkflow: readFileSync(PR_WORKFLOW_PATH, 'utf8'),
     root: readFileSync(ROOT_PATH, 'utf8'),
     spec: readFileSync(SPEC_PATH, 'utf8'),
+    workflows: readdirSync(WORKFLOW_DIR).filter((name) => /\.ya?ml$/.test(name)).sort()
+      .map((name) => ({ path: `${WORKFLOW_DIR}/${name}`, source: readFileSync(`${WORKFLOW_DIR}/${name}`, 'utf8') })),
   });
 }
 

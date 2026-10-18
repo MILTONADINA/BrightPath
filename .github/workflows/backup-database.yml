@@ -10,7 +10,8 @@ on:
 jobs:
   backup:
     name: Backup Supabase PostgreSQL
-    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
+    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
+    runs-on: ubuntu-latest
 
     steps:
       - name: Install PostgreSQL client 17 (matches the Supabase server)

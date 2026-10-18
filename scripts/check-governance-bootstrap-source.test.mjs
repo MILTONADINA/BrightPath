@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { sourceProblems } from './check-governance-bootstrap-source.mjs';
@@ -95,4 +95,53 @@ test('a passing process with no test summary cannot satisfy the proof floor', ()
 test('a partial two-cycle graph proof cannot satisfy the required gate', () => {
   assert.match(graphSummaryProblems('', 0), /passed=0\/6/);
   assert.match(graphSummaryProblems('PASS: two complete release\/reconciliation cycles\n', 0), /passed=1\/6/);
+});
+
+const ON_VARIABLE = RUNNER_EXPRESSION;
+const jobYaml = (extra, runsOn = ON_VARIABLE, header = 'on: push') => `name: x
+${header}
+jobs:
+  build:
+    name: Build
+    runs-on: ${runsOn}
+${extra}    steps:
+      - run: echo hi
+`;
+const withWorkflow = (name, source) => ({ workflows: [{ path: `.github/workflows/${name}.yml`, source }] });
+
+test('every current workflow keeps secret-bearing and privileged jobs off the variable runner', () => {
+  const names = readdirSync('.github/workflows').filter((name) => /\.ya?ml$/.test(name));
+  const workflows = names.map((name) => ({
+    path: `.github/workflows/${name}`, source: readFileSync(`.github/workflows/${name}`, 'utf8'),
+  }));
+  assert.ok(workflows.length > 0);
+  assert.deepEqual(sourceProblems({ ...current, workflows }), []);
+});
+
+test('a pull_request_target job on the runner variable is refused', () => {
+  reject(withWorkflow('triage', jobYaml('', ON_VARIABLE, 'on:\n  pull_request_target:')),
+    /triage\.yml job build runs in a pull_request_target workflow/);
+});
+
+test('an environment job on the runner variable is refused', () => {
+  reject(withWorkflow('release', jobYaml('    environment: production\n')),
+    /release\.yml job build declares environment/);
+});
+
+test('a secrets.X job on the runner variable is refused', () => {
+  reject(withWorkflow('notify', jobYaml('    env:\n      TOKEN: ${{ secrets.SLACK_WEBHOOK }}\n')),
+    /notify\.yml job build references secrets\.SLACK_WEBHOOK/);
+});
+
+test('privileged workflow names on the runner variable are refused', () => {
+  for (const name of ['deploy-staging', 'backup-database', 'branch-protection-check', 'pr-spec-contract']) {
+    reject(withWorkflow(name, jobYaml('')), new RegExp(`${name}\\.yml job build is in privileged workflow`));
+  }
+});
+
+test('privileged jobs on a self-hosted label array are refused, GITHUB_TOKEN and hosted runners are allowed', () => {
+  reject(withWorkflow('notify', jobYaml('    environment: x\n', '[self-hosted, bp-local]')), /not GitHub-hosted/);
+  const ok = (name, source) => assert.deepEqual(sourceProblems({ ...current, ...withWorkflow(name, source) }), []);
+  ok('notify', jobYaml('    environment: x\n', 'ubuntu-latest'));
+  ok('plain', jobYaml('    env:\n      T: ${{ secrets.GITHUB_TOKEN }}\n'));
 });

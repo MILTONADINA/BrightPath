@@ -1,4 +1,10 @@
-import { IsString, IsOptional, IsEmail, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsEmail,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateSchoolDto {
@@ -34,4 +40,24 @@ export class CreateSchoolDto {
   @IsString()
   @MaxLength(50)
   type?: string;
+
+  @ApiPropertyOptional({ description: 'Institution level' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  level?: string;
+
+  @ApiPropertyOptional({ description: 'City, county, or region' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  city?: string;
+
+  @ApiPropertyOptional({
+    description: 'Supported ISO 3166-1 alpha-2 country preset identifier',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Z]{2}$/)
+  country?: string;
 }

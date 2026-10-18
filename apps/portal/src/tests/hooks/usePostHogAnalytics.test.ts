@@ -99,9 +99,9 @@ describe('usePostHogAnalytics', () => {
 
   it('trackPaymentCreated calls trackEvent with correct args', () => {
     const { result } = renderHook(() => usePostHogAnalytics());
-    result.current.trackPaymentCreated({ amount: 500, currency: 'KES', gateway: 'mpesa' });
+    result.current.trackPaymentCreated({ amount: '500.00', currency: 'KES', gateway: 'mpesa' });
     expect(trackEvent).toHaveBeenCalledWith('payment_created', {
-      amount: 500,
+      amount: '500.00',
       currency: 'KES',
       gateway: 'mpesa',
     });

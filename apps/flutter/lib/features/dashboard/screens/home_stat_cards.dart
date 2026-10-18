@@ -42,12 +42,13 @@ List<HomeStat> buildHomeStats(Map<String, dynamic> stats) {
       icon: Icons.badge,
       color: const Color(0xFFC62828),
     ),
-    HomeStat(
-      title: 'Attendance',
-      value: '${stats['attendanceRate'] ?? 0}%',
-      icon: Icons.event_available,
-      color: const Color(0xFF6A1B9A),
-    ),
+    if (stats['attendanceRate'] != null)
+      HomeStat(
+        title: 'Attendance',
+        value: '${stats['attendanceRate']}%',
+        icon: Icons.event_available,
+        color: const Color(0xFF6A1B9A),
+      ),
     // The backend omits collectionRate for callers without a finance-capable
     // role — rendering "0%" for them looked like a real (alarming) figure.
     // Only show the tile when the value is actually present.

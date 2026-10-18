@@ -83,6 +83,7 @@ export class DisciplinaryStatsService {
       incidentsBySeverity,
       incidentsByType,
       activeSanctions,
+      totalSanctions,
       pendingHearings,
       recentIncidents,
     ] = await Promise.all([
@@ -105,6 +106,12 @@ export class DisciplinaryStatsService {
         where: {
           tenant_id: tenantId,
           status: 'active',
+          behavior_incidents: { deleted_at: null },
+        },
+      }),
+      this.prisma.disciplinary_sanctions.count({
+        where: {
+          tenant_id: tenantId,
           behavior_incidents: { deleted_at: null },
         },
       }),
@@ -139,6 +146,7 @@ export class DisciplinaryStatsService {
       incidentsBySeverity,
       incidentsByType,
       activeSanctions,
+      totalSanctions,
       pendingHearings,
       recentIncidents,
     };

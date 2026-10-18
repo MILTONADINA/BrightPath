@@ -3,7 +3,7 @@
  * Uses Intl API for locale-aware formatting of dates, numbers, and currency
  */
 
-import { useAuth } from "@/contexts/AuthContext";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { useMemo } from "react";
 
 export interface FormattingOptions {
@@ -16,15 +16,13 @@ export interface FormattingOptions {
  * Get user's locale preferences
  */
 export function useFormattingOptions(): FormattingOptions {
-  const { profile } = useAuth();
+  const { locale, currency } = useTenantConfig();
 
   return useMemo(() => {
-    const locale = profile?.locale || navigator.language || 'en-US';
-    const timezone = profile?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const currency = profile?.currency || 'KES';
-
-    return { locale, timezone, currency };
-  }, [profile]);
+    // INV-CONTRACT-004: /users/me/profile emits none of these fields; the
+    // detailed tenant-config endpoint is their canonical wire payload.
+    return { locale: locale.code, timezone: locale.timezone, currency: currency.code };
+  }, [currency.code, locale.code, locale.timezone]);
 }
 
 /**
@@ -67,12 +65,13 @@ export function formatCurrency(
   options: Intl.NumberFormatOptions & { locale?: string; currency?: string } = {}
 ): string {
   const locale = options.locale || navigator.language || 'en-US';
-  const currency = options.currency || 'KES';
+  const currency = options.currency?.trim().toUpperCase();
+  if (!currency) return 'Currency unavailable';
 
   return new Intl.NumberFormat(locale, {
+    ...options,
     style: 'currency',
     currency,
-    ...options,
   }).format(value);
 }
 
@@ -127,4 +126,3 @@ export function useFormatting() {
     currency: options.currency,
   };
 }
-

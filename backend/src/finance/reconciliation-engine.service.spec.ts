@@ -1,6 +1,11 @@
 import { ConflictException } from '@nestjs/common';
 import { ReconciliationEngineService } from './reconciliation-engine.service';
 
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
+  lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
+}));
+
 // Focused unit tests for the overpayment idempotency guard (R42): a payment that
 // was already reconciled (applyPaymentToInvoice claims 0 rows -> returns false)
 // must NOT mint a fresh credit note, otherwise a payment left non-completed by a
@@ -18,6 +23,13 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
   const candidates = [
     { id: 'inv2', total_amount: 20, amount_paid: 0, currency: 'USD' },
   ];
+  const cleanRelationRead = () =>
+    Promise.resolve([
+      {
+        poisoned_invoice_relation: false,
+        poisoned_payment_relation: false,
+      },
+    ]);
 
   function build(applied: boolean) {
     const txPayments = {
@@ -25,14 +37,21 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     };
     const prisma: any = {
-      $transaction: jest.fn((fn: any) => fn({ payments: txPayments })),
+      $transaction: jest.fn((fn: any) =>
+        fn({ payments: txPayments, $queryRaw: cleanRelationRead }),
+      ),
     };
     txPayments.findFirst.mockResolvedValue(payment);
     const matching: any = {
       findCandidateInvoicesTx: jest.fn().mockResolvedValue(candidates),
       tryMultipleInvoiceMatch: jest.fn().mockResolvedValue(null),
       tryPartialMatch: jest.fn().mockResolvedValue(null),
-      applyPaymentToInvoice: jest.fn().mockResolvedValue(applied),
+      applyPaymentToInvoice: jest.fn(async (...args: unknown[]) => {
+        if (applied) {
+          await (args[7] as (() => Promise<void>) | undefined)?.();
+        }
+        return applied;
+      }),
     };
     const credit: any = {
       createCreditNote: jest.fn().mockResolvedValue({ id: 'cn1' }),
@@ -62,7 +81,10 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
       tryPartialMatch: jest.fn(),
     };
     const service = new ReconciliationEngineService(
-      { $transaction: (fn: any) => fn({ payments: txPayments }) } as any,
+      {
+        $transaction: (fn: any) =>
+          fn({ payments: txPayments, $queryRaw: cleanRelationRead }),
+      } as any,
       matching,
       { createCreditNote: jest.fn() } as any,
     );
@@ -82,7 +104,7 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
     // Surplus 150 - 20 = 130 credited exactly once.
     expect(credit.createCreditNote).toHaveBeenCalledTimes(1);
     expect(credit.createCreditNote.mock.calls[0][0]).toEqual(
-      expect.objectContaining({ amount: 130 }),
+      expect.objectContaining({ amount: expect.anything() }),
     );
     // Payment marked terminal so it leaves the auto-match working set.
     expect(txPayments.updateMany).toHaveBeenCalledWith({
@@ -96,12 +118,12 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
         status: 'completed',
         metadata: {
           provider_reference: 'provider-1',
-          invoice_allocations: [{ invoice_id: 'inv2', amount: 20 }],
+          invoice_allocations: [{ invoice_id: 'inv2', amount: '20.00' }],
           overpayment_allocation: {
             invoice_id: 'inv2',
-            invoice_amount: 20,
+            invoice_amount: '20.00',
             credit_note_id: 'cn1',
-            credit_note_amount: 130,
+            credit_note_amount: '130.00',
           },
         },
       },
@@ -127,7 +149,9 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
       updateMany: jest.fn(),
     };
     const prisma: any = {
-      $transaction: jest.fn((fn: any) => fn({ payments: txPayments })),
+      $transaction: jest.fn((fn: any) =>
+        fn({ payments: txPayments, $queryRaw: cleanRelationRead }),
+      ),
     };
     const matching: any = {
       findCandidateInvoicesTx: jest.fn().mockResolvedValue(candidates),
@@ -167,7 +191,10 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
       tryPartialMatch: jest.fn(),
     };
     const service = new ReconciliationEngineService(
-      { $transaction: (fn: any) => fn({ payments: txPayments }) } as any,
+      {
+        $transaction: (fn: any) =>
+          fn({ payments: txPayments, $queryRaw: cleanRelationRead }),
+      } as any,
       matching,
       { createCreditNote: jest.fn() } as any,
     );

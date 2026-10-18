@@ -9,11 +9,23 @@ import {
   type GpaRecordRow,
   type StudentGpaResult,
 } from './grades-academic.helper';
-import { calculateLetterGrade, loadGradeRanges } from './grades-scale.helper';
+import {
+  calculateLetterGrade,
+  loadGradeRanges,
+  maxScalePoints,
+} from './grades-scale.helper';
 import {
   currentStudentGradeWhere,
   learnerGradeVisibilityWhere,
 } from './grades-learner-visibility.helper';
+import {
+  exhaustIdCursorPages,
+  loadCompleteGpaRows,
+} from './grades-complete-read.helper';
+import {
+  resolveCurrentStudentId,
+  resolveProfileTenantId,
+} from './grades-current-student.helper';
 
 const PASS_MARK = 50;
 
@@ -25,30 +37,32 @@ const PASS_MARK = 50;
 export class GradesAcademicStandingService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   private async programGpas(
     userId: string,
     studentId: string,
     onlyActive: boolean,
   ): Promise<GpaRecordRow[]> {
-    const tenantId = await this.tenant(userId);
+    const tenantId = await resolveProfileTenantId(this.prisma, userId);
     if (!tenantId) return [];
-    const rows = await this.prisma.student_program_enrollments.findMany({
-      where: {
-        tenant_id: tenantId,
-        student_id: studentId,
-        ...(onlyActive ? { status: 'active' } : {}),
-      },
-      select: { id: true, cumulative_gpa: true, total_credits_earned: true },
-      take: 1000,
-    });
+    // INV-TRUTH-004: gpaRecords promises every program record; exhaust pages
+    // before mapping standings instead of presenting 1000 as a complete set.
+    const rows = await exhaustIdCursorPages((page) =>
+      this.prisma.student_program_enrollments.findMany({
+        // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
+        where: {
+          tenant_id: tenantId,
+          student_id: studentId,
+          ...(onlyActive ? { status: 'active' } : {}),
+        },
+        select: { id: true, cumulative_gpa: true, total_credits_earned: true },
+        ...page,
+      }),
+    );
+    // Standing bands are fractions of the tenant's scale, so the scale maximum
+    // has to be loaded before any of them can be applied.
+    const scaleMax = maxScalePoints(
+      await loadGradeRanges(this.prisma, tenantId),
+    );
     return rows.map((r) => {
       const gpa = round2(Number(r.cumulative_gpa ?? 0));
       const credits = r.total_credits_earned ?? 0;
@@ -58,7 +72,7 @@ export class GradesAcademicStandingService {
         gpa,
         credits,
         credits_earned: credits,
-        academic_standing: standingFromGpa(gpa),
+        academic_standing: standingFromGpa(gpa, scaleMax),
       };
     });
   }
@@ -66,6 +80,14 @@ export class GradesAcademicStandingService {
   /** All stored program GPA records for the student. */
   gpaRecords(userId: string, studentId: string): Promise<GpaRecordRow[]> {
     return this.programGpas(userId, studentId, false);
+  }
+
+  async myGpaRecords(userId: string): Promise<GpaRecordRow[]> {
+    return this.programGpas(
+      userId,
+      await resolveCurrentStudentId(this.prisma, userId),
+      false,
+    );
   }
 
   /** Only the student's active-program GPA records (current standing). */
@@ -85,23 +107,15 @@ export class GradesAcademicStandingService {
       total_credits: 0,
       total_grade_points: 0,
     };
-    const tenantId = await this.tenant(userId);
+    const tenantId = await resolveProfileTenantId(this.prisma, userId);
     if (!tenantId) return empty;
-    const rows = await this.prisma.student_course_enrollments.findMany({
-      where: {
-        tenant_id: tenantId,
-        student_id: studentId,
-        grade: { not: null },
-      },
-      select: {
-        grade: true,
-        credits_earned: true,
-        semester_id: true,
-        courses: { select: { credit_hours: true } },
-      },
-      take: 1000,
-    });
-    const summary = calculateGpaSummary(rows, dto.termId);
+    // INV-TRUTH-004: loadCompleteGpaRows follows every page before reduction.
+    const rows = await loadCompleteGpaRows(this.prisma, tenantId, studentId);
+    const summary = calculateGpaSummary(
+      rows,
+      dto.termId,
+      await loadGradeRanges(this.prisma, tenantId),
+    );
     return {
       student_id: studentId,
       cumulative_gpa: summary.cumulativeGpa,
@@ -124,7 +138,7 @@ export class GradesAcademicStandingService {
       totalSubjects: 0,
       passedSubjects: 0,
     };
-    const tenantId = await this.tenant(userId);
+    const tenantId = await resolveProfileTenantId(this.prisma, userId);
     if (!tenantId) return empty;
     const where = {
       deleted_at: null,

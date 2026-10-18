@@ -5,6 +5,9 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
+import { fetchAllRows } from '../pagination';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 // ============================================================================
 // CHILD FEES PAGE
@@ -12,7 +15,10 @@ import { backendApi } from '../backendApi';
 
 export interface ChildFeeWithType {
   id: string;
-  amount: number;
+  amount: string;
+  amount_paid: string;
+  balance: string;
+  currency: string;
   due_date: string | null;
   status: string;
   description: string | null;
@@ -26,17 +32,19 @@ export async function fetchChildFeesDetails(
   studentId: string,
   _tenantId?: string
 ): Promise<ChildFeeWithType[]> {
-  const { data } = await backendApi.get<ChildFeeWithType[]>(
-    `/finance/students/${studentId}/fees/detailed`
-  );
-  return data;
+  return fetchAllRows<ChildFeeWithType>((after) =>
+    backendApi.get<ChildFeeWithType[]>(
+      `/finance/students/${studentId}/fees/detailed`,
+      { params: { limit: 100, ...(after ? { after } : {}) } },
+    ),
+  { resource: 'Detailed child fee history' });
 }
 
 export interface ChildInvoice {
   id: string;
   invoice_number: string;
-  total_amount: number;
-  paid_amount: number;
+  total_amount: string;
+  paid_amount: string;
   status: string;
   due_date: string | null;
   created_at: string;
@@ -56,23 +64,25 @@ export async function fetchChildInvoices(
   // total_amount / amount_paid (Decimal -> JSON string); the portal reads
   // total_amount / paid_amount. Map at the boundary so Paid/balance render the
   // real values instead of 0 (R25-02 sibling).
-  const { data } = await backendApi.get<
-    Array<Omit<ChildInvoice, 'total_amount' | 'paid_amount'> & {
-      total_amount?: number | string | null;
-      amount_paid?: number | string | null;
-      paid_amount?: number | string | null;
-    }>
-  >(`/finance/students/${studentId}/invoices`);
-  return (data || []).map(({ amount_paid, ...inv }) => ({
+  type RawRow = Omit<ChildInvoice, 'total_amount' | 'paid_amount'> & {
+    total_amount?: string | null;
+    amount_paid?: string | null;
+    paid_amount?: string | null;
+  };
+  const rows = await fetchAllStudentInvoiceRows<RawRow>(studentId);
+  return rows.map(({ amount_paid, ...inv }) => ({
     ...inv,
-    total_amount: Number(inv.total_amount) || 0,
-    paid_amount: Number(amount_paid ?? inv.paid_amount) || 0,
+    total_amount: toExactMoneyString(inv.total_amount ?? '0', 'invoice total'),
+    paid_amount: toExactMoneyString(
+      amount_paid ?? inv.paid_amount ?? '0',
+      'invoice paid amount',
+    ),
   }));
 }
 
 export interface ChildPayment {
   id: string;
-  amount: number;
+  amount: string;
   payment_method: string | null;
   payment_reference: string | null;
   status: string;
@@ -108,8 +118,10 @@ export interface CurrentTerm {
  * Fetch current term
  */
 export async function fetchCurrentTerm(_tenantId?: string): Promise<CurrentTerm | null> {
-  const { data } = await backendApi.get<CurrentTerm | null>('/academic/terms/current');
-  return data;
+  const { data } = await backendApi.get<Array<CurrentTerm & { is_current?: boolean }>>(
+    '/academic/terms',
+  );
+  return data.find((term) => term.is_current === true) ?? null;
 }
 
 // ============================================================================

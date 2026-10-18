@@ -12,9 +12,15 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useMessaging } from "@/hooks/useMessaging";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function MessageOptInSettings() {
-  const { optIns, updateOptIn, isUpdating } = useMessaging();
+  const { optIns, optInsError, refetchOptIns, updateOptIn, isUpdating } = useMessaging();
+
+  // INV-TRUTH-001: a consent-read outage must not render every persisted
+  // preference as switched off.
+  if (optInsError) return <ErrorState error={optInsError} title="Failed to load messaging preferences"
+    retry={() => void refetchOptIns()} />;
 
   const channelConfig = {
     sms: {

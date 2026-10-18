@@ -35,6 +35,17 @@ class _RecordingQueue {
     if (t != null) throw t;
     calls.add(operation);
   }
+
+  Future<void> complete(String operationId) async {
+    calls.removeWhere((operation) => operation.id == operationId);
+  }
+
+  Future<void> commit(String operationId) async {
+    final index = calls.indexWhere((operation) => operation.id == operationId);
+    if (index >= 0) {
+      calls[index] = calls[index].copyWith(status: SyncStatus.committed);
+    }
+  }
 }
 
 /// The actionable guidance the real SyncQueueManager throws at the 500 cap.
@@ -62,12 +73,16 @@ RoundSaveService _buildService({
   required _RecordingQueue queue,
   required bool isOnline,
   String? tenantId = 'tenant-1',
+  String? userId = 'guard-a',
 }) {
   return RoundSaveService.withDeps(
     apiPost: api.call,
     isOnline: () => isOnline,
     enqueueSync: queue.enqueue,
     tenantIdProvider: () => tenantId,
+    userIdProvider: () => userId,
+    completeSync: queue.complete,
+    commitSync: queue.commit,
   );
 }
 
@@ -127,10 +142,12 @@ void main() {
       expect(body['checkpoint'], 'Main Gate');
       expect(body['status'], 'clear');
       expect(body['notes'], 'All quiet');
+      expect(body.containsKey('round_time'), isFalse);
       // tenant_id + officer_id are server-derived — never sent.
       expect(body.containsKey('tenant_id'), isFalse);
       expect(body.containsKey('officer_id'), isFalse);
-      expect(queue.calls, isEmpty);
+      expect(queue.calls, hasLength(1));
+      expect(queue.calls.single.status, SyncStatus.committed);
     });
 
     test('omits empty notes from the body', () async {
@@ -173,6 +190,7 @@ void main() {
       final op = queue.calls.single;
       expect(op.table, 'security_rounds');
       expect(op.tenantId, 'tenant-1');
+      expect(op.userId, 'guard-a');
       expect(op.type, SyncOperationType.create);
       // data must match SyncPushSecurityRoundDto exactly (snake_case).
       expect(op.data['id'], isNotNull);
@@ -185,7 +203,7 @@ void main() {
       expect(op.data.containsKey('officer_id'), isFalse);
     });
 
-    test('uses empty string when tenant id is null', () async {
+    test('a missing owner fails closed without an unowned queue row', () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final service = _buildService(
@@ -195,9 +213,11 @@ void main() {
         tenantId: null,
       );
 
-      await service.saveRound(checkpoint: 'Main Gate', status: 'clear');
+      final result =
+          await service.saveRound(checkpoint: 'Main Gate', status: 'clear');
 
-      expect(queue.calls.single.tenantId, '');
+      expect(result.success, isFalse);
+      expect(queue.calls, isEmpty);
     });
   });
 
@@ -206,6 +226,72 @@ void main() {
   // ---------------------------------------------------------------------------
   group('RoundSaveService.saveRound — connectivity drop → offline fallback',
       () {
+    test('[R101 time regression] preserves the pre-request patrol occurrence',
+        () async {
+      var clock = DateTime.parse('2026-08-14T20:59:58.000Z');
+      final api = _ApiPostRecorder()..throwOnCall = _connectionError();
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: true);
+
+      final result = await service.saveRound(
+        checkpoint: 'Boundary checkpoint',
+        status: 'issue',
+        now: () {
+          final sampled = clock;
+          clock = DateTime.parse('2026-08-15T00:00:12.000Z');
+          return sampled;
+        },
+      );
+
+      expect(result.success, isTrue);
+      expect(result.savedOffline, isTrue);
+      expect(api.calls, hasLength(1));
+      expect(api.calls.single.body.containsKey('round_time'), isFalse);
+      expect(queue.calls, hasLength(1));
+      expect(queue.calls.single.data['round_time'], '2026-08-14T20:59:58.000Z');
+      expect(queue.calls.single.data['checkpoint'], 'Boundary checkpoint');
+    });
+
+    test('[R101 dispose regression] fallback never re-reads disposed identity',
+        () async {
+      var disposed = false;
+      var tenantReads = 0;
+      var userReads = 0;
+      final queue = _RecordingQueue();
+      final service = RoundSaveService.withDeps(
+        apiPost: (_, __) async {
+          disposed = true;
+          throw _connectionError();
+        },
+        isOnline: () => true,
+        enqueueSync: queue.enqueue,
+        tenantIdProvider: () {
+          tenantReads++;
+          if (disposed) throw StateError('disposed tenant read');
+          return 'tenant-before-dispose';
+        },
+        userIdProvider: () {
+          userReads++;
+          if (disposed) throw StateError('disposed user read');
+          return 'guard-before-dispose';
+        },
+      );
+
+      final result = await service.saveRound(
+        checkpoint: 'Tagged checkpoint',
+        status: 'issue',
+      );
+
+      expect(result.success, isTrue);
+      expect(result.savedOffline, isTrue);
+      expect(tenantReads, 1);
+      expect(userReads, 1);
+      expect(queue.calls, hasLength(1));
+      expect(queue.calls.single.tenantId, 'tenant-before-dispose');
+      expect(queue.calls.single.userId, 'guard-before-dispose');
+      expect(queue.calls.single.data['checkpoint'], 'Tagged checkpoint');
+    });
+
     test('falls back to queue when the API call is a connectivity error',
         () async {
       final api = _ApiPostRecorder()..throwOnCall = _connectionError();
@@ -241,12 +327,15 @@ void main() {
       final queuedId = queue.calls.single.data['id'];
       expect(postedId, isNotNull);
       expect(queuedId, isNotNull);
-      expect(queuedId, postedId,
-          reason: 'a committed-but-lost POST must replay under the same id',);
+      expect(
+        queuedId,
+        postedId,
+        reason: 'a committed-but-lost POST must replay under the same id',
+      );
       expect(queue.calls.single.entityId, postedId);
     });
 
-    test('returns failure when both the connectivity drop and the queue fail',
+    test('returns the durable-write failure before attempting the network',
         () async {
       final api = _ApiPostRecorder()..throwOnCall = _connectionError();
       final queue = _RecordingQueue()..throwOnEnqueue = Exception('disk full');
@@ -258,8 +347,8 @@ void main() {
       );
 
       expect(result.success, isFalse);
-      // A non-StateError enqueue failure surfaces the connectivity error.
-      expect(result.errorMessage, contains('no network'));
+      expect(result.errorMessage, contains('disk full'));
+      expect(api.calls, isEmpty);
     });
 
     test('surfaces the queue-full guidance instead of the connectivity error',

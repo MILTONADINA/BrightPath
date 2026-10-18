@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { prodConsole } from "@/lib/production-logger";
+import { fetchAllPlatformTenantRows } from "@/lib/api/platform/tenant-pages";
 
 export type Tenant = {
   id: string;
@@ -39,18 +40,13 @@ export function useTenants() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: tenants, isLoading, error } = useQuery({
+  const { data: tenants, isLoading, error, refetch } = useQuery({
     queryKey: ["tenants"],
     queryFn: async () => {
       // Use backend API for tenant management (platform admin only)
       try {
-        const response = await backendApi.get('/platform/tenants');
-        const body = response.data as unknown;
-        // backendApi unwraps {success,data}; paginated endpoints nest {data,meta}
-        const list = Array.isArray(body)
-          ? body
-          : ((body as { data?: PlatformTenantProjection[] })?.data ?? []);
-        return (list as PlatformTenantProjection[]).map((tenant) => ({
+        const list = await fetchAllPlatformTenantRows<PlatformTenantProjection>();
+        return list.map((tenant) => ({
           ...tenant,
           subdomain: tenant.domain,
           custom_domain: tenant.domain,
@@ -99,7 +95,7 @@ export function useTenants() {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tenants"] });
+      void queryClient.invalidateQueries({ queryKey: ["tenants"] });
       toast({
         title: "Success",
         description: "Tenant created successfully",
@@ -146,7 +142,7 @@ export function useTenants() {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tenants"] });
+      void queryClient.invalidateQueries({ queryKey: ["tenants"] });
       toast({
         title: "Success",
         description: "Tenant updated successfully",
@@ -163,7 +159,7 @@ export function useTenants() {
 
   const deleteTenant = useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!profile?.id) throw new Error("Not authenticated");
 
       // Authorization check - platform admin only
       await requirePermission(profile.id, "delete", "tenants", id);
@@ -181,7 +177,7 @@ export function useTenants() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tenants"] });
+      void queryClient.invalidateQueries({ queryKey: ["tenants"] });
       toast({
         title: "Success",
         description: "Tenant deleted successfully",
@@ -200,6 +196,7 @@ export function useTenants() {
     tenants,
     isLoading,
     error,
+    refetch,
     createTenant,
     updateTenant,
     deleteTenant,

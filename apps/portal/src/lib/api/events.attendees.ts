@@ -11,7 +11,7 @@
 import { backendApi } from './backendApi';
 
 /** Raw `event_attendees` row from GET /calendar/events/:eventId/attendees. */
-interface RawEventAttendee {
+export interface RawEventAttendee {
   id: string;
   event_id: string;
   user_id: string | null;
@@ -19,6 +19,7 @@ interface RawEventAttendee {
   response_status: string | null;
   attended: boolean;
   created_at: string;
+  profile?: { full_name?: string | null; email?: string | null } | null;
 }
 
 /** Shape the Event Attendees page renders for each attendee. */
@@ -26,8 +27,8 @@ export interface EventAttendeeView {
   id: string;
   event_id: string;
   user_id: string | null;
-  name: string;
-  email: string;
+  name: string | null;
+  email: string | null;
   rsvp_status: 'attending' | 'declined' | 'maybe' | 'pending';
   attended: boolean;
   created_at: string;
@@ -41,6 +42,48 @@ export interface EventStatistics {
   checkedIn: number;
 }
 
+interface EventAttendeePage {
+  data: RawEventAttendee[];
+  meta: { page: number; limit: number; total: number; hasMore: boolean };
+  statistics: EventStatistics;
+}
+
+const MAX_EVENT_ATTENDEES = 10_000;
+
+async function fetchEventAttendeePage(
+  eventId: string,
+  page: number,
+  limit: number,
+): Promise<EventAttendeePage> {
+  const { data } = await backendApi.get<EventAttendeePage>(
+    `/calendar/events/${eventId}/attendees`,
+    { params: { page, limit } },
+  );
+  if (!data?.meta || !Array.isArray(data.data) || !data.statistics) {
+    throw new Error('Event attendee page contract is unavailable');
+  }
+  return data;
+}
+
+export async function fetchAllRawEventAttendees(eventId: string): Promise<RawEventAttendee[]> {
+  const rows: RawEventAttendee[] = [];
+  let page = 1;
+  while (rows.length < MAX_EVENT_ATTENDEES) {
+    const envelope = await fetchEventAttendeePage(eventId, page, 100);
+    if (envelope.meta.total > MAX_EVENT_ATTENDEES) {
+      throw new Error('Event attendee roster exceeds the safe materialisation limit');
+    }
+    rows.push(...envelope.data);
+    if (!envelope.meta.hasMore) {
+      if (rows.length !== envelope.meta.total) throw new Error('Event attendee roster is incomplete');
+      return rows;
+    }
+    if (envelope.data.length === 0) throw new Error('Event attendee pagination did not advance');
+    page += 1;
+  }
+  throw new Error('Event attendee roster exceeds the safe materialisation limit');
+}
+
 /** Normalize the backend `response_status` enum to the page vocabulary. */
 function normalizeRsvpStatus(
   status: string | null | undefined
@@ -52,17 +95,15 @@ function normalizeRsvpStatus(
 }
 
 /**
- * Map a raw `event_attendees` row to the page view shape. The backend row
- * carries no joined profile, so name falls back to the user id / type rather
- * than rendering a blank cell.
+ * Map canonical profile identity without presenting a UUID as a person's name.
  */
 function mapAttendee(row: RawEventAttendee): EventAttendeeView {
   return {
     id: row.id,
     event_id: row.event_id,
     user_id: row.user_id,
-    name: row.user_id ?? row.attendee_type ?? 'Unknown',
-    email: '',
+    name: row.profile?.full_name?.trim() || null,
+    email: row.profile?.email?.trim() || null,
     rsvp_status: normalizeRsvpStatus(row.response_status),
     attended: row.attended ?? false,
     created_at: row.created_at,
@@ -75,10 +116,7 @@ function mapAttendee(row: RawEventAttendee): EventAttendeeView {
 export async function fetchEventAttendees(
   eventId: string
 ): Promise<EventAttendeeView[]> {
-  const { data } = await backendApi.get<RawEventAttendee[]>(
-    `/calendar/events/${eventId}/attendees`
-  );
-  return (data ?? []).map(mapAttendee);
+  return (await fetchAllRawEventAttendees(eventId)).map(mapAttendee);
 }
 
 /**
@@ -91,11 +129,5 @@ export async function fetchEventAttendees(
 export async function getEventStatistics(
   eventId: string
 ): Promise<EventStatistics> {
-  const attendees = await fetchEventAttendees(eventId);
-  return {
-    totalInvited: attendees.length,
-    attending: attendees.filter((a) => a.rsvp_status === 'attending').length,
-    declined: attendees.filter((a) => a.rsvp_status === 'declined').length,
-    checkedIn: attendees.filter((a) => a.attended).length,
-  };
+  return (await fetchEventAttendeePage(eventId, 1, 1)).statistics;
 }

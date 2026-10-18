@@ -12,7 +12,9 @@ export function useInitiateAirtelPayment() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ invoiceId, phoneNumber, amount, currency = "UGX" }: { invoiceId: string; phoneNumber: string; amount: number; currency?: string }) => {
+    // INV-MONEY-002: MobileMoneyInitiateDto.amount is @IsExactMoney — an exact
+    // decimal string, never a JSON number.
+    mutationFn: async ({ invoiceId, phoneNumber, amount }: { invoiceId: string; phoneNumber: string; amount: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "payments");
       // reference is the idempotency key the backend persists as
@@ -20,14 +22,25 @@ export function useInitiateAirtelPayment() {
       // webhook — must be present (DTO @IsNotEmpty) and stably unique.
       const reference = `airtel-${invoiceId}-${crypto.randomUUID()}`;
       const result = await financialApi.initiateAirtelPayment(invoiceId, phoneNumber, amount, reference);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "airtel_payment.initiated", entityType: "payment", details: { invoiceId, amount, phoneNumber: phoneNumber.slice(-4), currency } });
+      // The backend derives settlement currency from the invoice. Do not stamp
+      // a client default into the audit record and contradict the real charge.
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "airtel_payment.initiated", entityType: "payment", details: { invoiceId, amount, phoneNumber: phoneNumber.slice(-4) } });
       return result;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["payments"] });
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      if (data?.success) toast.success("Airtel Money payment request sent! Please check your phone.");
-      else if (data?.error) toast.error(data.error);
+      void queryClient.invalidateQueries({ queryKey: ["payments"] });
+      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      if (data?.success) {
+        toast.success("Airtel Money payment request sent! Please check your phone.");
+      } else {
+        // The backend answers 200 with `{ success: false, error_message }` on a
+        // domain failure ("Gateway not configured", "Invalid amount", "Payment
+        // already pending for invoice"), by design — so react-query's onError
+        // never runs. This branch read `data.error`, a field the envelope has
+        // never carried, and an UNCONDITIONAL else is what makes a missing or
+        // renamed message impossible to swallow.
+        toast.error(data?.error_message ?? "Payment request failed. Please try again.");
+      }
     },
     onError: (error: unknown) => {
       const errorMessage = getErrorMessage(error);

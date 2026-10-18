@@ -1,6 +1,12 @@
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
+/** Prisma delegate surface this guard needs — satisfied by both the service and a tx. */
+type DepartmentGuardClient = Pick<
+  PrismaService,
+  'staff_departments' | 'hod_assignments' | 'department_delegations'
+>;
+
 /**
  * R11-07 cascade guard for department hard-deletes.
  *
@@ -25,8 +31,13 @@ import { PrismaService } from '../prisma/prisma.service';
  * Extracted as a typedef-DI helper to keep departments.service.ts under the
  * 200-line backend-service god-file limit.
  */
+/**
+ * Accepts a TransactionClient as well as PrismaService: the caller runs this
+ * inside deleteParentWithLockedGuard, and a guard that reads outside that
+ * transaction cannot see the lock it depends on.
+ */
 export async function assertNoDepartmentDependents(
-  prisma: PrismaService,
+  prisma: DepartmentGuardClient,
   departmentId: string,
   tenantId: string,
 ): Promise<void> {

@@ -1,51 +1,38 @@
-import { useState } from "react";
-import Box from "@mui/material/Box";
-import CircularProgress from "@mui/material/CircularProgress";
-import InfoIcon from "@mui/icons-material/Info";
-import SecurityIcon from "@mui/icons-material/Security";
-import VisibilityIcon from "@mui/icons-material/Visibility";
-import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
-import VpnKeyIcon from "@mui/icons-material/VpnKey";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { useState } from 'react';
+import Box from '@mui/material/Box';
+import CircularProgress from '@mui/material/CircularProgress';
+import InfoIcon from '@mui/icons-material/Info';
+import SecurityIcon from '@mui/icons-material/Security';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
+import VpnKeyIcon from '@mui/icons-material/VpnKey';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 
-import { useToast } from "@/hooks/useToast";
-import { useAuth } from "@/contexts/AuthContext";
-import { useMFA } from "@/hooks/useMFA";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import type { OnboardingStepProps } from "@/types/onboarding";
-import { registerPasskey, isWebAuthnSupported } from "@/lib/auth/passkey";
-
-const passwordSchema = z.object({
-  password: z.string().min(12, "Password must be at least 12 characters")
-    .regex(/[A-Z]/, "Must contain at least one uppercase letter")
-    .regex(/[a-z]/, "Must contain at least one lowercase letter")
-    .regex(/[0-9]/, "Must contain at least one number"),
-  confirmPassword: z.string(),
-  enableMFA: z.boolean(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
-});
-
-type PasswordForm = z.infer<typeof passwordSchema>;
+import { useToast } from '@/hooks/useToast';
+import { useMFA } from '@/hooks/useMFA';
+import { supabase } from '@/lib/auth/supabase-client';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import type { OnboardingStepProps } from '@/types/onboarding';
+import { identityPasswordSchema, type PasswordForm } from './identity-password-schema';
+import { MFAEnrollmentCompletion } from './MFAEnrollmentCompletion';
+import type { MFAMethod } from '@/lib/api/sessions';
+import { useIdentityPasskey } from './useIdentityPasskey';
 
 export function IdentityStep({ onNext }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [authMethod, setAuthMethod] = useState<"password" | "passkey">("password");
-  const [isSettingUpPasskey, setIsSettingUpPasskey] = useState(false);
+  const [authMethod, setAuthMethod] = useState<'password' | 'passkey'>('password');
+  const [pendingMFA, setPendingMFA] = useState<MFAMethod | null>(null);
   const { toast } = useToast();
-  const { user, profile } = useAuth();
-  const { setupMFAAsync } = useMFA();
+  const { setupMFAAsync, verifyMFAAsync, removeMFAAsync, isVerifying, isRemoving } = useMFA();
+  const { setupPasskey, isSettingUpPasskey, isPasskeySupported } = useIdentityPasskey(onNext);
 
   const {
     register,
@@ -54,67 +41,13 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
     setValue,
     formState: { errors },
   } = useForm<PasswordForm>({
-    resolver: zodResolver(passwordSchema),
+    resolver: zodResolver(identityPasswordSchema),
     defaultValues: {
       enableMFA: false,
     },
   });
 
-  const enableMFA = watch("enableMFA");
-
-  const setupPasskey = async () => {
-    if (!isWebAuthnSupported()) {
-      toast({
-        title: "Not Supported",
-        description: "Passkey authentication is not supported in this browser. Please use a modern browser with biometric support.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (!user || !profile) {
-      toast({
-        title: "Authentication Required",
-        description: "Please ensure you are logged in before setting up a passkey",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setIsSettingUpPasskey(true);
-    try {
-      const result = await registerPasskey(
-        user.id,
-        profile.full_name || user.email || "User",
-        profile.full_name || user.email || "User"
-      );
-
-      if (result.success) {
-        toast({
-          title: "Passkey Set Up Successfully",
-          description: "You can now use biometric authentication to sign in",
-        });
-        // Continue to next step
-        setTimeout(() => {
-          onNext();
-        }, 1000);
-      } else {
-        toast({
-          title: "Failed to Set Up Passkey",
-          description: result.error || "An error occurred while setting up your passkey",
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to set up passkey",
-        variant: "destructive",
-      });
-    } finally {
-      setIsSettingUpPasskey(false);
-    }
-  };
+  const enableMFA = watch('enableMFA');
 
   const onSubmit = async (data: PasswordForm) => {
     setIsSaving(true);
@@ -123,25 +56,49 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
       const { error } = await supabase.auth.updateUser({ password: data.password });
       if (error) throw error;
       // Enroll real MFA now instead of pretending it happens "later".
-      if (data.enableMFA) await setupMFAAsync({ method: "totp" });
+      if (data.enableMFA) {
+        const enrollment = await setupMFAAsync({ method: 'totp' });
+        if (!enrollment.secret || !enrollment.qrCode || !enrollment.backupCodes?.length) {
+          throw new Error('MFA enrollment response was incomplete');
+        }
+        setPendingMFA(enrollment);
+        return;
+      }
 
       toast({
-        title: "Success",
-        description: data.enableMFA
-          ? "Password updated. Finish MFA setup in security settings."
-          : "Password set successfully",
+        title: 'Success',
+        description: 'Password set successfully',
       });
       onNext();
     } catch (error: unknown) {
       toast({
-        title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to set up authentication",
-        variant: "destructive",
+        title: 'Error',
+        description:
+          (error instanceof Error ? error.message : String(error)) ||
+          'Failed to set up authentication',
+        variant: 'destructive',
       });
     } finally {
       setIsSaving(false);
     }
   };
+
+  if (pendingMFA) {
+    return (
+      <MFAEnrollmentCompletion
+        enrollment={pendingMFA}
+        busy={isVerifying || isRemoving}
+        onVerify={async (code) => {
+          await verifyMFAAsync({ id: pendingMFA.id, code });
+          onNext();
+        }}
+        onCancel={async () => {
+          await removeMFAAsync(pendingMFA.id);
+          setPendingMFA(null);
+        }}
+      />
+    );
+  }
 
   return (
     <Card sx={{ maxWidth: 'md', mx: 'auto' }}>
@@ -152,18 +109,23 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Tabs value={authMethod} onValueChange={(v) => setAuthMethod(v as "password" | "passkey")}>
+        <Tabs value={authMethod} onValueChange={(v) => setAuthMethod(v as 'password' | 'passkey')}>
           <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
             <TabsTrigger value="password">Password</TabsTrigger>
             <TabsTrigger value="passkey">Passkey</TabsTrigger>
           </TabsList>
 
           <TabsContent value="password" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box
+              component="form"
+              onSubmit={(e) => { void handleSubmit(onSubmit)(e); }}
+              sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+            >
               <Alert>
                 <InfoIcon sx={{ height: 16, width: 16 }} />
                 <AlertDescription sx={{ fontSize: '0.75rem' }}>
-                  Password must be at least 12 characters with uppercase, lowercase, and numbers
+                  Password must be at least 12 characters with uppercase, lowercase, a number, and a
+                  special character
                 </AlertDescription>
               </Alert>
 
@@ -172,8 +134,8 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
                 <Box sx={{ position: 'relative' }}>
                   <Input
                     id="password"
-                    type={showPassword ? "text" : "password"}
-                    {...register("password")}
+                    type={showPassword ? 'text' : 'password'}
+                    {...register('password')}
                     aria-invalid={!!errors.password}
                   />
                   <Button
@@ -182,7 +144,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
                     size="icon"
                     sx={{ position: 'absolute', right: 0, top: 0 }}
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? (
                       <VisibilityOffIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
@@ -209,8 +171,8 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
                 <Label htmlFor="confirmPassword">Confirm Password *</Label>
                 <Input
                   id="confirmPassword"
-                  type={showPassword ? "text" : "password"}
-                  {...register("confirmPassword")}
+                  type={showPassword ? 'text' : 'password'}
+                  {...register('confirmPassword')}
                   aria-invalid={!!errors.confirmPassword}
                 />
                 {errors.confirmPassword && (
@@ -229,7 +191,9 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
 
               <Card>
                 <CardContent sx={{ pt: 3 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box
+                    sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+                  >
                     <Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <SecurityIcon sx={{ height: 16, width: 16 }} />
@@ -242,7 +206,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
                     <Switch
                       id="mfa"
                       checked={enableMFA}
-                      onCheckedChange={(checked) => setValue("enableMFA", checked)}
+                      onCheckedChange={(checked) => setValue('enableMFA', checked)}
                     />
                   </Box>
                 </CardContent>
@@ -251,7 +215,9 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
               {enableMFA && (
                 <Alert>
                   <SecurityIcon sx={{ height: 16, width: 16 }} />
-                  <AlertDescription sx={{ fontSize: '0.75rem' }}>An authenticator (TOTP) method will be enrolled now; verify it from your security settings to activate it.</AlertDescription>
+                  <AlertDescription sx={{ fontSize: '0.75rem' }}>
+                    You will save recovery codes and verify your authenticator before continuing.
+                  </AlertDescription>
                 </Alert>
               )}
 
@@ -272,8 +238,8 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
             </Alert>
 
             <Button
-              onClick={setupPasskey}
-              disabled={isSettingUpPasskey || !isWebAuthnSupported()}
+              onClick={() => { void setupPasskey(); }}
+              disabled={isSettingUpPasskey || !isPasskeySupported}
               sx={{ width: '100%' }}
             >
               {isSettingUpPasskey ? (
@@ -289,7 +255,10 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
               )}
             </Button>
 
-            <Box component="p" sx={{ fontSize: '0.75rem', textAlign: 'center', color: 'text.secondary' }}>
+            <Box
+              component="p"
+              sx={{ fontSize: '0.75rem', textAlign: 'center', color: 'text.secondary' }}
+            >
               Requires compatible device with biometric authentication
             </Box>
           </TabsContent>

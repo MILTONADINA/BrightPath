@@ -10,7 +10,12 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => false, isLoading: false }),
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1' },
+    roles: [],
+    hasRole: () => false,
+    isLoading: false,
+  }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -23,28 +28,48 @@ vi.mock('@/hooks/useEnrollments', () => ({
   useCreateEnrollment: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
-const academicYearsState: { data: any[] } = {
-  data: [{ id: 'yr1', name: '2024/2025', is_current: true, start_date: '2024-01-01' }],
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
+
+const academicYearsState: {
+  data: any[];
+  isLoading: boolean;
+  error: Error | null;
+  refetch: ReturnType<typeof vi.fn>;
+} = {
+  data: [],
+  isLoading: false,
+  error: null,
+  refetch: vi.fn(),
+};
+const classSectionsState: {
+  data: any[];
+  isLoading: boolean;
+  error: Error | null;
+  refetch: ReturnType<typeof vi.fn>;
+} = {
+  data: [],
+  isLoading: false,
+  error: null,
+  refetch: vi.fn(),
 };
 
 vi.mock('@/hooks/useAcademicData', () => ({
-  useAcademicYears: () => ({ data: academicYearsState.data }),
-  useClassSections: () => ({
-    data: [
-      { id: 'sec1', name: 'Form 1A', programs: { name: 'Primary' } },
-      { id: 'sec2', name: 'Form 2B', programs: null },
-    ],
-  }),
+  useAcademicYears: () => academicYearsState,
+  useClassSections: () => classSectionsState,
 }));
 
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, onClick, disabled, type, ...props }: any) => (
-    <button onClick={onClick} disabled={disabled} type={type} {...props}>{children}</button>
+    <button onClick={onClick} disabled={disabled} type={type} {...props}>
+      {children}
+    </button>
   ),
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  Dialog: ({ children, open }: any) => (open ? <div data-testid="dialog">{children}</div> : null),
   DialogContent: ({ children }: any) => <div>{children}</div>,
   DialogHeader: ({ children }: any) => <div>{children}</div>,
   DialogTitle: ({ children }: any) => <h2>{children}</h2>,
@@ -58,7 +83,9 @@ vi.mock('@/components/ui/label', () => ({
 
 vi.mock('@/components/ui/select', () => ({
   Select: ({ children, value, onValueChange }: any) => (
-    <div data-value={value} data-testid="select">{children}</div>
+    <div data-value={value} data-testid="select">
+      {children}
+    </div>
   ),
   SelectTrigger: ({ children }: any) => <div>{children}</div>,
   SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
@@ -68,7 +95,14 @@ vi.mock('@/components/ui/select', () => ({
 
 vi.mock('@/components/ui/input', () => ({
   Input: ({ id, value, onChange, type, ...props }: any) => (
-    <input data-testid={`input-${id}`} id={id} value={value} onChange={onChange} type={type} {...props} />
+    <input
+      data-testid={`input-${id}`}
+      id={id}
+      value={value}
+      onChange={onChange}
+      type={type}
+      {...props}
+    />
   ),
 }));
 
@@ -76,7 +110,11 @@ import { EnrollStudentDialog } from '@/components/students/EnrollStudentDialog';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
-  render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
 
 const defaultProps = {
   open: true,
@@ -91,11 +129,50 @@ describe('EnrollStudentDialog', () => {
     academicYearsState.data = [
       { id: 'yr1', name: '2024/2025', is_current: true, start_date: '2024-01-01' },
     ];
+    academicYearsState.isLoading = false;
+    academicYearsState.error = null;
+    academicYearsState.refetch.mockClear();
+    classSectionsState.data = [
+      { id: 'sec1', name: 'Form 1A', programs: { name: 'Primary' } },
+      { id: 'sec2', name: 'Form 2B', programs: null },
+    ];
+    classSectionsState.isLoading = false;
+    classSectionsState.error = null;
+    classSectionsState.refetch.mockClear();
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('defaults enrollment @db.Date from the tenant calendar day', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T10:30:00.000Z'));
+    wrap(<EnrollStudentDialog {...defaultProps} />);
+    expect((screen.getByTestId('input-enrollment_date') as HTMLInputElement).value).toBe(
+      '2026-08-22'
+    );
+  });
+
+  it('distinguishes a rejected prerequisite read from a fulfilled empty list', () => {
+    academicYearsState.data = [];
+    academicYearsState.error = new Error('offline');
+    const failed = wrap(<EnrollStudentDialog {...defaultProps} />);
+    expect(screen.getByText('Enrollment options unavailable')).toBeTruthy();
+    expect(screen.queryByText(/No academic years found/)).toBeNull();
+    failed.unmount();
+
+    academicYearsState.error = null;
+    wrap(<EnrollStudentDialog {...defaultProps} />);
+    expect(screen.getByText(/No academic years found/)).toBeTruthy();
+    expect(screen.queryByText('Enrollment options unavailable')).toBeNull();
+  });
 
   const getSubmitButton = () =>
-    screen.getAllByText('Enroll Student').map((n) => n.closest('button')).find((b) => b?.type === 'submit') as HTMLButtonElement;
+    screen
+      .getAllByText('Enroll Student')
+      .map((n) => n.closest('button'))
+      .find((b) => b?.type === 'submit') as HTMLButtonElement;
 
   it('renders dialog when open=true', () => {
     wrap(<EnrollStudentDialog {...defaultProps} />);

@@ -1,13 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
 import { HealthProfileService } from './health-profile.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
+import { STUDENT_MEDICAL_RECORD_APPLIED_SELECT } from '../medical-records/student-medical-record-applied.select';
 
 describe('HealthProfileService', () => {
   let service: HealthProfileService;
+  const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
 
   const prisma = {
-    profiles: { findUnique: jest.fn() },
+    students: { findFirst: jest.fn() },
     clinic_visits: { findMany: jest.fn() },
     immunization_records: { findMany: jest.fn() },
     student_medical_records: { findFirst: jest.fn() },
@@ -24,25 +27,30 @@ describe('HealthProfileService', () => {
     }).compile();
     service = module.get(HealthProfileService);
     jest.clearAllMocks();
+    prisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
     prisma.clinic_visits.findMany.mockResolvedValue([]);
     prisma.immunization_records.findMany.mockResolvedValue([]);
     prisma.student_medical_records.findFirst.mockResolvedValue(null);
   });
 
-  it('returns honest empty profile when the caller has no tenant', async () => {
-    prisma.profiles.findUnique.mockResolvedValue(null);
-    const result = await service.getProfile('user-1', 'stu-1');
-    expect(result).toEqual({
-      clinicVisits: [],
-      immunizations: [],
-      medicalRecord: null,
-    });
+  it('fails before every PHI query when the target student is outside scope', async () => {
+    prisma.students.findFirst.mockResolvedValue(null);
+    await expect(
+      service.getProfile('ten-1', 'stu-1', {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.clinic_visits.findMany).not.toHaveBeenCalled();
+    expect(prisma.student_medical_records.findFirst).not.toHaveBeenCalled();
   });
 
   it('tenant-scopes every query and soft-delete-filters clinic visits', async () => {
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
-    await service.getProfile('user-1', 'stu-1');
+    await service.getProfile('ten-1', 'stu-1', TENANT_WIDE);
+    expect(prisma.students.findFirst).toHaveBeenCalledWith({
+      where: { id: 'stu-1', tenant_id: 'ten-1', deleted_at: null },
+      select: { id: true },
+    });
     expect(prisma.clinic_visits.findMany).toHaveBeenCalledWith({
       where: { tenant_id: 'ten-1', student_id: 'stu-1', deleted_at: null },
       orderBy: { visit_date: 'desc' },
@@ -55,11 +63,11 @@ describe('HealthProfileService', () => {
     });
     expect(prisma.student_medical_records.findFirst).toHaveBeenCalledWith({
       where: { tenant_id: 'ten-1', student_id: 'stu-1' },
+      select: STUDENT_MEDICAL_RECORD_APPLIED_SELECT,
     });
   });
 
   it('maps clinic visits, converting Decimals and defaulting return_to_class', async () => {
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
     prisma.clinic_visits.findMany.mockResolvedValue([
       {
         id: 'v1',
@@ -83,14 +91,13 @@ describe('HealthProfileService', () => {
         updated_at: new Date('2026-01-01'),
       },
     ]);
-    const result = await service.getProfile('user-1', 'stu-1');
+    const result = await service.getProfile('ten-1', 'stu-1', TENANT_WIDE);
     expect(result.clinicVisits[0].temperature).toBe(37.5);
     expect(result.clinicVisits[0].weight).toBe(42.3);
     expect(result.clinicVisits[0].return_to_class).toBe(true);
   });
 
   it('keeps null Decimals null on clinic visits', async () => {
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
     prisma.clinic_visits.findMany.mockResolvedValue([
       {
         id: 'v2',
@@ -114,14 +121,13 @@ describe('HealthProfileService', () => {
         updated_at: new Date(),
       },
     ]);
-    const result = await service.getProfile('user-1', 'stu-1');
+    const result = await service.getProfile('ten-1', 'stu-1', TENANT_WIDE);
     expect(result.clinicVisits[0].temperature).toBeNull();
     expect(result.clinicVisits[0].weight).toBeNull();
     expect(result.clinicVisits[0].return_to_class).toBe(false);
   });
 
   it('decrypts encrypted medical-record fields and skips empty ones', async () => {
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
     prisma.student_medical_records.findFirst.mockResolvedValue({
       id: 'm1',
       student_id: 'stu-1',
@@ -130,9 +136,9 @@ describe('HealthProfileService', () => {
       known_allergies: '',
       current_medications: null,
       genotype: 'ENC_AA',
-      medical_conditions: 'asthma',
+      medical_conditions: 'bpplain:v0:s:asthma',
     });
-    const result = await service.getProfile('user-1', 'stu-1');
+    const result = await service.getProfile('ten-1', 'stu-1', TENANT_WIDE);
     expect(encryption.decrypt).toHaveBeenCalledWith('ENC_A');
     expect(encryption.decrypt).toHaveBeenCalledWith('ENC_AA');
     expect(result.medicalRecord).toMatchObject({
@@ -145,7 +151,6 @@ describe('HealthProfileService', () => {
   });
 
   it('leaves legacy unencrypted medical values as-is when decrypt throws', async () => {
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
     encryption.decrypt.mockImplementationOnce(() => {
       throw new Error('bad ciphertext');
     });
@@ -153,15 +158,14 @@ describe('HealthProfileService', () => {
       id: 'm2',
       student_id: 'stu-1',
       tenant_id: 'ten-1',
-      blood_group: 'legacy-plain',
+      blood_group: 'bpplain:v0:s:legacy-plain',
     });
-    const result = await service.getProfile('user-1', 'stu-1');
+    const result = await service.getProfile('ten-1', 'stu-1', TENANT_WIDE);
     expect(result.medicalRecord).toMatchObject({ blood_group: 'legacy-plain' });
   });
 
   it('returns null medicalRecord when none exists', async () => {
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
-    const result = await service.getProfile('user-1', 'stu-1');
+    const result = await service.getProfile('ten-1', 'stu-1', TENANT_WIDE);
     expect(result.medicalRecord).toBeNull();
   });
 });

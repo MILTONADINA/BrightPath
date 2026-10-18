@@ -1,5 +1,7 @@
+import { Logger } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { sanitizeImportError } from '../common/errors/sanitize-import-error';
 import { GradesCrudService } from './grades-crud.service';
 import { assessments as Assessment } from '@prisma/client';
 
@@ -83,6 +85,36 @@ export interface ImportResult {
   imported_count: number;
   error_count: number;
   errors: Array<{ row: number; message: string }>;
+}
+
+const importLogger = new Logger('GradesAssessmentImport');
+
+/**
+ * Import every row without leaking database/provider text through the 201 body.
+ * Kept here with the row validator/upsert helper so the service only owns
+ * orchestration and stays below its enforced 200-line cap.
+ */
+export async function importAssessmentGradeRows(
+  gradesCrud: GradesCrudService,
+  rows: ImportRow[],
+  ctx: ImportContext,
+): Promise<ImportResult> {
+  let imported = 0;
+  const errors: Array<{ row: number; message: string }> = [];
+
+  for (const row of rows) {
+    try {
+      await upsertImportedGrade(gradesCrud, row, ctx);
+      imported++;
+    } catch (error: unknown) {
+      const rowNumber = imported + errors.length + 1;
+      errors.push({
+        row: rowNumber,
+        message: sanitizeImportError(importLogger, error, rowNumber),
+      });
+    }
+  }
+  return buildImportResult(imported, errors, rows.length);
 }
 
 /**

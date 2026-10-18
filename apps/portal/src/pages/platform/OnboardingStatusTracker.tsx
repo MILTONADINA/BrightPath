@@ -17,26 +17,22 @@ import { Progress } from "@/components/ui/progress";
 import Tooltip from "@mui/material/Tooltip";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow } from "date-fns";
-import { useOnboardingStatus } from "@/hooks/usePlatform";
+import { useTenantOnboardingStatus } from "@/hooks/useOrganization";
 
 import Box from "@mui/material/Box";
 
-const _ONBOARDING_STEPS = [
-  { id: "profile", name: "Complete Profile" },
-  { id: "add_staff", name: "Add Staff Members" },
-  { id: "add_students", name: "Add Students" },
-  { id: "configure_classes", name: "Configure Classes" },
-  { id: "setup_billing", name: "Setup Billing" },
-  { id: "first_login", name: "First Admin Login" },
-];
-
 export default function OnboardingStatusTracker() {
-  // Use hook instead of inline query
-  const { data: onboardingData, isLoading, error, } = useOnboardingStatus();
+  // INV-TRUTH-003 / INV-CONTRACT-004: the legacy platform client read an
+  // always-empty stub with an invented array shape. Consume the real cursor
+  // page and only read fields the organization endpoint actually emits.
+  const { data: onboardingPage, isLoading, error } = useTenantOnboardingStatus();
+  const rows = onboardingPage?.items ?? [];
 
-  const completeCount = onboardingData?.filter(t => t.status === "complete").length || 0;
-  const inProgressCount = onboardingData?.filter(t => t.status === "in_progress").length || 0;
-  const stalledCount = onboardingData?.filter(t => t.status === "stalled").length || 0;
+  // INV-TRUTH-004: category counts cover only this capped page, so their
+  // labels explicitly say "shown"; only the endpoint's total is tenant-wide.
+  const completeCount = rows.filter(t => t.status === "complete").length;
+  const inProgressCount = rows.filter(t => t.status === "in_progress").length;
+  const stalledCount = rows.filter(t => t.status === "stalled").length;
 
   if (isLoading) {
     return (
@@ -76,12 +72,12 @@ export default function OnboardingStatusTracker() {
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Tenants</CardTitle>
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{onboardingData?.length || 0}</Box>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{onboardingPage?.total ?? 0}</Box>
             </CardContent>
           </Card>
           <Card>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Complete</CardTitle>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Complete shown</CardTitle>
               <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
@@ -90,7 +86,7 @@ export default function OnboardingStatusTracker() {
           </Card>
           <Card>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>In Progress</CardTitle>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>In progress shown</CardTitle>
               <PendingIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
             </CardHeader>
             <CardContent>
@@ -99,7 +95,7 @@ export default function OnboardingStatusTracker() {
           </Card>
           <Card>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Stalled</CardTitle>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Stalled shown</CardTitle>
               <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
             </CardHeader>
             <CardContent>
@@ -112,7 +108,7 @@ export default function OnboardingStatusTracker() {
         <Card>
           <CardHeader>
             <CardTitle>Tenant Onboarding</CardTitle>
-            <CardDescription>Setup progress for each tenant</CardDescription>
+            <CardDescription>Showing {rows.length} of {onboardingPage?.total ?? 0} newest tenants</CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
@@ -127,7 +123,7 @@ export default function OnboardingStatusTracker() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {onboardingData?.map((tenant) => (
+                {rows.map((tenant) => (
                   <TableRow key={tenant.tenant_id}>
                     <TableCell sx={{ fontWeight: 500 }}>{tenant.tenant_name}</TableCell>
                     <TableCell>
@@ -137,17 +133,9 @@ export default function OnboardingStatusTracker() {
                       </Box>
                     </TableCell>
                     <TableCell>
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                        {tenant.steps.map((step) => (
-                          <Badge
-                            key={step.id}
-                            variant={step.completed ? "default" : "outline"}
-                            className={`text-xs ${!step.completed ? "opacity-50" : ""}`}
-                          >
-                            {step.completed ? "✓" : "○"} {step.name.split(" ")[0]}
-                          </Badge>
-                        ))}
-                      </Box>
+                      <Badge variant="outline">
+                        {tenant.completed_steps.length} / {tenant.total_steps}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       <Badge

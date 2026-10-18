@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,18 +10,21 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Vice Chancellor' }, roles: [{ role: 'vc' }], hasRole: () => true, isLoading: false, user: { id: 'u1', email: 'vc@university.edu' }, tenantId: 't1' })
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Vice Chancellor' }, roles: [{ role: 'vc' }], hasRole: () => true, isLoading: false, user: { id: 'u1', email: 'vc@university.edu' }, tenantId: 't1', getCurrentTenantId: () => 't1' })
 }));
 
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
 
+const vcState = vi.hoisted(() => ({ error: null as Error | null, faculties: [{ id: 'faculty-1', name: 'Science', code: 'SCI', is_active: true }] }));
+const vcQuery = (data: unknown) => ({ data, isLoading: false, error: vcState.error, refetch: vi.fn() });
 vi.mock('@/hooks/useUniversity', () => ({
-  useVCStats: () => ({ data: { students: 5000, staff: 200, faculties: 6, departments: 25, programs: 40, courses: 150 }, isLoading: false }),
-  useVCFaculties: () => ({ data: [], isLoading: false }),
-  useVCAnnouncements: () => ({ data: [] }),
+  useVCStats: () => vcQuery({ students: 5000, staff: 200, faculties: 6, departments: 25, programs: 40, courses: 150 }),
+  useVCFaculties: () => vcQuery(vcState.faculties),
+  useVCAnnouncements: () => vcQuery([]),
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ title }: any) => <div>{title}</div> }));
 
 vi.mock('date-fns', () => ({
   format: (_date: Date, _fmt: string) => '2026-01-01'
@@ -66,9 +69,19 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('VCDashboard', () => {
+  beforeEach(() => { vcState.error = null; });
+
   it('renders without crashing', () => {
     const { container } = wrap(<VCDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders any failed dependency instead of authoritative empty dashboard data', () => {
+    vcState.error = new Error('VC API offline');
+    wrap(<VCDashboard />);
+    expect(screen.getByText('Failed to load vice chancellor dashboard')).toBeTruthy();
+    expect(screen.queryByText('Vice Chancellor Dashboard')).toBeNull();
+    expect(screen.queryByText('No recent announcements')).toBeNull();
   });
 
   it('renders Vice Chancellor Dashboard heading', () => {
@@ -87,9 +100,9 @@ describe('VCDashboard', () => {
     expect(getByTestId('tabs')).toBeTruthy();
   });
 
-  it('shows no faculties empty state when no faculties', () => {
+  it('offers a real faculty-directory action for each overview row', () => {
     const { getByText } = wrap(<VCDashboard />);
-    expect(getByText('No faculties configured yet')).toBeTruthy();
+    expect(getByText('View directory').tagName).toBe('BUTTON');
   });
 
   it('shows no announcements empty state when no announcements', () => {

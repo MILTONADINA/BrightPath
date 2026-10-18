@@ -15,9 +15,22 @@ import { useCommunicationTemplates } from "@/hooks/useCommunicationTemplates";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import { Box } from "@mui/material";
+import type { MessageApproval } from "@/types/communication";
+import { ErrorState } from "@/components/shared/ErrorState";
+
+type ApprovalWithEvidence = MessageApproval & {
+  reason?: string | null;
+  expires_at?: string | null;
+  communication?: {
+    subject?: string | null;
+    body?: string | null;
+    recipients?: Array<{ count?: number | null }>;
+  } | null;
+  requested_by_profile?: { full_name?: string | null } | null;
+};
 
 export function ApprovalQueue() {
-  const { pendingApprovals, reviewApproval, isReviewing } = useCommunicationTemplates();
+  const { pendingApprovals, isLoading, error, refetch, reviewApproval, isReviewing } = useCommunicationTemplates();
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = React.useState("");
 
@@ -42,6 +55,9 @@ export function ApprovalQueue() {
     setRejectionReason("");
   };
 
+  if (isLoading) return <Box sx={{ textAlign: "center", py: 4 }}>Loading approvals...</Box>;
+  // INV-TRUTH-001: a failed approval read cannot become the reassuring "all reviewed" state.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
   if (pendingApprovals.length === 0) {
     return (
       <Card>
@@ -58,7 +74,8 @@ export function ApprovalQueue() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      {pendingApprovals.map((approval) => (
+      {(pendingApprovals as ApprovalWithEvidence[]).map((approval) => {
+        return (
         <Card key={approval.id}>
           <CardHeader>
             <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
@@ -74,10 +91,38 @@ export function ApprovalQueue() {
             </Box>
           </CardHeader>
           <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ borderRadius: 2, border: 1, borderColor: 'divider', p: 2, bgcolor: 'action.selected' }}>
-              <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>Message ID:</Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', fontFamily: 'monospace' }}>
-                {approval.message_id}
+            <Box sx={{ borderRadius: 2, border: 1, borderColor: 'divider', p: 2, bgcolor: 'action.selected', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', fontWeight: 600, color: 'text.secondary' }}>Subject</Box>
+                <Box component="p" sx={{ fontSize: '1rem', fontWeight: 600 }}>
+                  {approval.communication?.subject?.trim() || "Untitled message"}
+                </Box>
+              </Box>
+              <Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', fontWeight: 600, color: 'text.secondary' }}>Message</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                  {approval.communication?.body?.trim() || "No message body was supplied."}
+                </Box>
+              </Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                  <Box component="span" sx={{ fontWeight: 600 }}>Requested by:</Box>{' '}
+                  {approval.requested_by_profile?.full_name?.trim() || "Unknown requester"}
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                  <Box component="span" sx={{ fontWeight: 600 }}>Audience:</Box>{' '}
+                  Resolved at send time
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                  <Box component="span" sx={{ fontWeight: 600 }}>Reason:</Box>{' '}
+                  {approval.reason?.trim() || "No reason supplied"}
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                  <Box component="span" sx={{ fontWeight: 600 }}>Expires:</Box>{' '}
+                  {approval.expires_at
+                    ? formatDistanceToNow(new Date(approval.expires_at), { addSuffix: true })
+                    : "No expiry"}
+                </Box>
               </Box>
             </Box>
 
@@ -134,7 +179,8 @@ export function ApprovalQueue() {
             )}
           </CardContent>
         </Card>
-      ))}
+        );
+      })}
     </Box>
   );
 }

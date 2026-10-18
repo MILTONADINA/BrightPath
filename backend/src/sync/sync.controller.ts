@@ -19,6 +19,11 @@ import { Roles } from '../auth/roles.decorator';
 import { SYNC_WRITE_ROLES } from '../auth/app-roles';
 import { ALLOWED_SYNC_TABLES, SyncableTable } from './sync-helper.service';
 import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
+import {
+  definedSyncPushPayload,
+  SyncPushRecordDto,
+} from './dto/sync-push-record.dto';
+import { ApiSyncPushBody } from './sync-push-body.decorator';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -54,6 +59,7 @@ export class SyncController {
    */
   @Post(':table')
   @ApiOperation({ summary: 'Push offline sync data for a table (PWA)' })
+  @ApiSyncPushBody()
   @ApiResponse({ status: 201, description: 'Sync data pushed' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -61,10 +67,9 @@ export class SyncController {
   async syncTable(
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
-    // Loose body type on purpose: the global ValidationPipe (whitelist +
-    // forbidNonWhitelisted) would strip every field not on a DTO, so the
-    // per-table whitelist DTO is applied inside SyncUpsertService instead.
-    @Body() data: Record<string, unknown>,
+    // The aggregate DTO powers the global whitelist; SyncUpsertService then
+    // applies the selected table's stricter required-field DTO.
+    @Body() data: SyncPushRecordDto,
   ): Promise<SyncUpsertResult> {
     return this.handleSyncPush(req, table, data);
   }
@@ -72,7 +77,7 @@ export class SyncController {
   private async handleSyncPush(
     req: AuthenticatedRequest,
     table: string,
-    data: Record<string, unknown>,
+    data: SyncPushRecordDto,
   ): Promise<SyncUpsertResult> {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
@@ -89,7 +94,7 @@ export class SyncController {
     // non-2xx as a retryable failure, never silently dropping the write).
     return this.upsertService.upsert(
       table as SyncableTable,
-      data,
+      definedSyncPushPayload(data),
       req.user.sub,
       tenantId,
       req.userRoles,

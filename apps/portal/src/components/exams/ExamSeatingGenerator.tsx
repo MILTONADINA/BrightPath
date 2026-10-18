@@ -1,6 +1,6 @@
 /**
  * Exam Seating Management Component
- * 
+ *
  * Automatic seating arrangement generation and management
  */
 
@@ -27,7 +27,9 @@ interface Room {
 }
 
 export function ExamSeatingGenerator({ examTimetableEntryId, studentIds }: { examTimetableEntryId: string; studentIds: string[] }) {
-    const [rooms, setRooms] = useState<Room[]>([{ id: '1', name: 'Hall A', capacity: 100, rows: 10, columns: 10 }]);
+    // INV-TRUTH-005 — a plausible seeded hall reaches mutateAsync and becomes
+    // persisted seating even though the exam officer never configured a room.
+    const [rooms, setRooms] = useState<Room[]>([]);
     const [dialogOpen, setDialogOpen] = useState(false);
 
     const generateMutation = useGenerateExamSeating();
@@ -65,7 +67,7 @@ export function ExamSeatingGenerator({ examTimetableEntryId, studentIds }: { exa
                                 <ShuffleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                 Configure Rooms
                             </Button>
-                            <Button size="sm" onClick={handleGenerate} disabled={remainingSeats < 0}>
+                            <Button size="sm" onClick={() => { void handleGenerate(); }} disabled={rooms.length === 0 || remainingSeats < 0}>
                                 Generate Seating
                             </Button>
                         </Box>
@@ -89,14 +91,20 @@ export function ExamSeatingGenerator({ examTimetableEntryId, studentIds }: { exa
                         </Box>
                     </Box>
 
-                    {remainingSeats < 0 && (
+                    {rooms.length === 0 ? (
+                        <Box sx={{ bgcolor: 'action.hover', border: 1, borderColor: 'divider', borderRadius: 2, p: 2, mb: 2 }}>
+                            <Box component="p" sx={{ color: 'text.secondary', fontWeight: 500 }}>
+                                No examination rooms configured. Configure at least one room before generating seating.
+                            </Box>
+                        </Box>
+                    ) : remainingSeats < 0 ? (
                         <Box sx={{ bgcolor: 'error.light', border: 1, borderColor: 'error.light', borderRadius: 2, p: 2, mb: 2 }}>
                             <Box component="p" sx={{ color: 'error.main', fontWeight: 500 }}>⚠️ Insufficient capacity!</Box>
                             <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                                 You need {Math.abs(remainingSeats)} more seats. Please add more rooms or increase room capacity.
                             </Box>
                         </Box>
-                    )}
+                    ) : null}
 
                     {seating && seating.length > 0 ? (
                         <Tabs defaultValue={seating[0]?.room || 'preview'}>

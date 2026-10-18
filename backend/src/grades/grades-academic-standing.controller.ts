@@ -32,6 +32,7 @@ const READ_ROLES = [
   UserRole.PRINCIPAL,
   UserRole.HOD,
   UserRole.REGISTRAR,
+  UserRole.DIRECTOR_OF_STUDIES,
   UserRole.PARENT,
   UserRole.STUDENT,
 ] as const;
@@ -52,6 +53,13 @@ const WRITE_ROLES = [
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesAcademicStandingController {
   constructor(private readonly service: GradesAcademicStandingService) {}
+
+  @Get('me/gpa')
+  @Roles(UserRole.STUDENT)
+  @ApiOperation({ summary: "The authenticated student's stored GPA records" })
+  myGpaRecords(@Req() req: AuthenticatedRequest) {
+    return this.service.myGpaRecords(req.user.sub);
+  }
 
   @Get('students/:studentId/gpa')
   @Roles(...READ_ROLES)
@@ -99,7 +107,7 @@ export class GradesAcademicStandingController {
     @Query() query: TermFilterQueryDto,
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
-    if (isLearnerOnly(req.userRoles)) {
+    if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
       return this.service.performance(
         req.user.sub,
         studentId,

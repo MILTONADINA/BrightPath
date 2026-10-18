@@ -7,10 +7,10 @@ import {
 } from '@nestjs/swagger';
 import { BackupService } from './backup.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { Request } from 'express';
 import { RestoreBackupDto } from './dto/restore-backup.dto';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 @ApiTags('Backup')
 @ApiBearerAuth('supabase-jwt')
@@ -26,7 +26,8 @@ export class BackupController {
     status: 200,
     description: 'Backup status with last backup time and estimated size',
   })
-  getStatus(@Req() req: Request) {
+  getStatus(@Req() req: RoleScopedRequest) {
+    assertTenantWideOrganizationScope(req.organizationScope);
     const tenantId = req.user?.tenant_id ?? '';
     return this.backupService.getStatus(tenantId);
   }
@@ -34,7 +35,8 @@ export class BackupController {
   @Post('export')
   @ApiOperation({ summary: 'Export all tenant data as JSON' })
   @ApiResponse({ status: 201, description: 'Exported tenant data' })
-  exportData(@Req() req: Request) {
+  exportData(@Req() req: RoleScopedRequest) {
+    assertTenantWideOrganizationScope(req.organizationScope);
     const tenantId = req.user?.tenant_id ?? '';
     return this.backupService.exportData(tenantId);
   }
@@ -43,7 +45,8 @@ export class BackupController {
   @ApiOperation({ summary: 'Restore tenant data from a JSON backup' })
   @ApiResponse({ status: 201, description: 'Data restored successfully' })
   @ApiResponse({ status: 400, description: 'Invalid backup format' })
-  restoreData(@Body() dto: RestoreBackupDto, @Req() req: Request) {
+  restoreData(@Body() dto: RestoreBackupDto, @Req() req: RoleScopedRequest) {
+    assertTenantWideOrganizationScope(req.organizationScope);
     const tenantId = req.user?.tenant_id ?? '';
     return this.backupService.restoreData(tenantId, dto);
   }

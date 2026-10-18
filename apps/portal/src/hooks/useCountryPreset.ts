@@ -1,6 +1,7 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import * as tenantApi from "@/lib/api/tenant";
 import { useToast } from "@/hooks/useToast";
+import { exactMoneyDisplayNumber } from "@/lib/exact-money";
 
 // Re-export types from API
 export type { DetailedCountryPreset } from "@/lib/api/tenant";
@@ -8,11 +9,17 @@ export type { DetailedCountryPreset } from "@/lib/api/tenant";
 export function useCountryPreset(tenantId?: string) {
   const [preset, setPreset] = useState<tenantApi.DetailedCountryPreset | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<unknown>(null);
   const { toast } = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
 
   const loadCountryPreset = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
     try {
       if (!tenantId) {
+        setPreset(null);
         setIsLoading(false);
         return;
       }
@@ -21,6 +28,7 @@ export function useCountryPreset(tenantId?: string) {
       const countryPresetId = await tenantApi.getTenantCountryPresetId(tenantId);
 
       if (!countryPresetId) {
+        setPreset(null);
         setIsLoading(false);
         return;
       }
@@ -28,20 +36,13 @@ export function useCountryPreset(tenantId?: string) {
       // Get country preset details
       const presetData = await tenantApi.fetchDetailedCountryPreset(countryPresetId);
 
-      if (!presetData) {
-        import("@/lib/production-logger").then(({ prodConsole }) => {
-          prodConsole.warn("Country preset not found for tenant");
-        });
-        return;
-      }
-
       setPreset(presetData);
     } catch (error: unknown) {
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.error("Error loading country preset:", error);
-      });
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error loading country preset:", error);
       const message = error instanceof Error ? error.message : "Unknown error";
-      toast({
+      setError(error);
+      toastRef.current({
         title: "Error loading country settings",
         description: message,
         variant: "destructive",
@@ -49,14 +50,16 @@ export function useCountryPreset(tenantId?: string) {
     } finally {
       setIsLoading(false);
     }
-  }, [tenantId, toast]);
+  }, [tenantId]);
 
   useEffect(() => {
-    loadCountryPreset();
+    void loadCountryPreset(); // void: loadCountryPreset catches, logs and toasts its own errors
   }, [loadCountryPreset]);
 
-  const formatCurrency = (amount: number): string => {
-    if (!preset?.currency) return amount.toString();
+  const formatCurrency = (amount: unknown): string => {
+    const displayAmount = exactMoneyDisplayNumber(amount);
+    if (displayAmount === null) return "Amount unavailable";
+    if (!preset?.currency) return displayAmount.toString();
 
     const currencyCode = preset.currency;
 
@@ -64,9 +67,9 @@ export function useCountryPreset(tenantId?: string) {
       return new Intl.NumberFormat("en-" + (preset.country_code || (preset.id?.length === 2 ? preset.id : "US")), {
         style: "currency",
         currency: currencyCode,
-      }).format(amount);
+      }).format(displayAmount);
     } catch {
-      return `${currencyCode} ${amount.toLocaleString()}`;
+      return `${currencyCode} ${displayAmount.toLocaleString()}`;
     }
   };
 
@@ -91,20 +94,21 @@ export function useCountryPreset(tenantId?: string) {
   };
 
   const getGradeScales = () => {
-    return preset?.education?.gradeScales || [];
+    return [];
   };
 
   const getEducationLevels = () => {
-    return preset?.education?.levels || [];
+    return [];
   };
 
   const getExamBoards = () => {
-    return preset?.education?.examBoards || [];
+    return [];
   };
 
   return {
     preset,
     isLoading,
+    error,
     formatCurrency,
     formatPhone,
     formatDate,
@@ -112,5 +116,6 @@ export function useCountryPreset(tenantId?: string) {
     getEducationLevels,
     getExamBoards,
     reload: loadCountryPreset,
+    refetch: loadCountryPreset,
   };
 }

@@ -1,12 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
-import { Request } from 'express';
 import { FinanceGatewayConfigController } from './finance-gateway-config.controller';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const tenantWideScope = { tenantWide: true, organizationIds: [] };
+const req = {
+  user: { sub: 'u-1' },
+  organizationScope: tenantWideScope,
+} as unknown as RoleScopedRequest;
 
 describe('FinanceGatewayConfigController', () => {
   let controller: FinanceGatewayConfigController;
@@ -27,11 +33,22 @@ describe('FinanceGatewayConfigController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(MobileMoneyEntitlementGuard)
+      .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(FinanceGatewayConfigController);
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  it('wires the provider-aware mobile-money guard on generic config routes', () => {
+    const guards =
+      (Reflect.getMetadata(GUARDS_METADATA, FinanceGatewayConfigController) as
+        Array<{ name?: string }> | undefined) ?? [];
+    expect(guards.map((guard) => guard.name)).toContain(
+      'MobileMoneyEntitlementGuard',
+    );
+  });
 
   it('GET delegates to the service with the normalized provider', async () => {
     await controller.getGateway(req, 'Stripe');
@@ -77,7 +94,30 @@ describe('FinanceGatewayConfigController', () => {
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.getGateway({ user: {} } as unknown as Request, 'mpesa');
+    await controller.getGateway(
+      {
+        user: {},
+        organizationScope: tenantWideScope,
+      } as unknown as RoleScopedRequest,
+      'mpesa',
+    );
     expect(svc.get).toHaveBeenCalledWith('', 'mpesa');
+  });
+
+  it('rejects school-scoped changes to tenant-global gateway settings', () => {
+    expect(() =>
+      controller.setGateway(
+        {
+          user: { sub: 'u-1' },
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['school-a'],
+          },
+        } as unknown as RoleScopedRequest,
+        'stripe',
+        { is_enabled: true },
+      ),
+    ).toThrow('tenant-wide finance role');
+    expect(svc.upsert).not.toHaveBeenCalled();
   });
 });

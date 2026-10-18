@@ -16,14 +16,76 @@
 // revoke = UPDATE revoked_at on the active row; re-grant = INSERT a new row.
 // => opted out  ⟺  has ≥1 revoked row AND no row with revoked_at IS NULL.
 
+import { formatPhoneNumber } from "../send-whatsapp/phone-format.ts";
+
 export interface ConsentRow {
   user_id: string;
   revoked_at: string | null;
 }
 
+export type PhoneConsentResult =
+  | { ok: true; allowed: string[]; blocked: string[] }
+  | { ok: false; reason: "missing_tenant" | "lookup_failed" };
+
 interface MessageOptInRow {
   user_id: string;
   is_opted_in: boolean | null;
+}
+
+const PROFILE_MATCH_BATCH = 20;
+
+function digitEquivalentFilters(
+  canonicalPhones: string[],
+  callingCode: string | null,
+): string[] {
+  const variants = new Set<string>();
+  for (const canonical of canonicalPhones) {
+    variants.add(canonical);
+    if (callingCode && canonical.startsWith(callingCode)) {
+      const national = canonical.slice(callingCode.length);
+      if (national) variants.add(`0${national}`);
+    }
+  }
+  // Only digits enter this PostgREST expression. `%` between every digit finds
+  // equivalent stored formatting (spaces, parentheses, hyphens) without
+  // trusting the broad match: every returned value is normalized and compared
+  // exactly below before it can confer consent identity.
+  return [...variants].map((digits) => `phone.like.%${[...digits].join("%")}%`);
+}
+
+async function findEquivalentProfiles(
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
+  tenantId: string,
+  canonicalPhones: string[],
+  callingCode: string | null,
+): Promise<
+  | { ok: true; rows: Array<{ id: string; phone: string }> }
+  | { ok: false }
+> {
+  const filters = digitEquivalentFilters(canonicalPhones, callingCode);
+  const byId = new Map<string, { id: string; phone: string }>();
+  for (let offset = 0; offset < filters.length; offset += PROFILE_MATCH_BATCH) {
+    const result = await supabase
+      .from("profiles")
+      .select("id, phone", { count: "exact" })
+      .eq("tenant_id", tenantId)
+      .or(filters.slice(offset, offset + PROFILE_MATCH_BATCH).join(","));
+    if (result.error || !Array.isArray(result.data)) return { ok: false };
+    // PostgREST's max_rows may truncate data while still returning the exact
+    // count. A truncated identity set is not permission to override consent.
+    if (typeof result.count === "number" && result.count > result.data.length) {
+      return { ok: false };
+    }
+    for (const row of result.data) {
+      if (
+        row && typeof row.id === "string" && typeof row.phone === "string"
+      ) {
+        byId.set(row.id, row);
+      }
+    }
+  }
+  return { ok: true, rows: [...byId.values()] };
 }
 
 /** Pure decision: which user_ids are explicitly opted out. */
@@ -50,25 +112,44 @@ export async function filterOptedOutPhones(
   tenantId: string | undefined | null,
   phones: string[],
   consentType: "sms" | "whatsapp",
-): Promise<{ allowed: string[]; blocked: string[] }> {
+  defaultCallingCode: string | null,
+): Promise<PhoneConsentResult> {
   if (phones.length === 0) {
-    return { allowed: [], blocked: [] };
+    return { ok: true, allowed: [], blocked: [] };
   }
   if (!tenantId) {
-    return { allowed: [], blocked: phones };
+    return { ok: false, reason: "missing_tenant" };
   }
   try {
-    const { data: profiles, error: pErr } = await supabase
-      .from("profiles")
-      .select("id, phone")
-      .eq("tenant_id", tenantId)
-      .in("phone", phones);
-    if (pErr) {
-      console.error("[consent-optout] profile lookup failed:", pErr);
-      return { allowed: [], blocked: phones };
+    const canonicalByInput = new Map<string, string>();
+    for (const phone of phones) {
+      const canonical = formatPhoneNumber(phone, defaultCallingCode);
+      if (canonical) canonicalByInput.set(phone, canonical);
     }
-    if (!profiles?.length) {
-      return { allowed: phones, blocked: [] };
+    const canonicalPhones = [...new Set(canonicalByInput.values())];
+    if (canonicalPhones.length === 0) {
+      return { ok: true, allowed: phones, blocked: [] };
+    }
+    const profileResult = await findEquivalentProfiles(
+      supabase,
+      tenantId,
+      canonicalPhones,
+      defaultCallingCode,
+    );
+    if (!profileResult.ok) {
+      console.error("[consent-optout] profile lookup failed");
+      // A failed SELECT is not evidence that every recipient opted out. Return
+      // an unavailable decision so the HTTP entry can retry instead of
+      // recording a fabricated opt-out and permanently dropping the message.
+      return { ok: false, reason: "lookup_failed" };
+    }
+    const targetPhones = new Set(canonicalPhones);
+    const profiles = profileResult.rows.filter((profile) => {
+      const canonical = formatPhoneNumber(profile.phone, defaultCallingCode);
+      return canonical !== null && targetPhones.has(canonical);
+    });
+    if (profiles.length === 0) {
+      return { ok: true, allowed: phones, blocked: [] };
     }
 
     const userIds = [...new Set(profiles.map((p: { id: string }) => p.id))];
@@ -92,7 +173,7 @@ export async function filterOptedOutPhones(
         "[consent-optout] consent lookup failed:",
         consentResult.error ?? preferenceResult.error,
       );
-      return { allowed: [], blocked: phones };
+      return { ok: false, reason: "lookup_failed" };
     }
 
     const optedOut = computeOptedOutUserIds(
@@ -101,19 +182,22 @@ export async function filterOptedOutPhones(
     for (const row of (preferenceResult.data ?? []) as MessageOptInRow[]) {
       if (row.is_opted_in === false) optedOut.add(row.user_id);
     }
-    const blockedPhones = new Set(
-      (profiles as Array<{ id: string; phone: string | null }>)
-        .filter((p) => p.phone && optedOut.has(p.id))
-        .map((p) => p.phone as string),
+    const blockedCanonicalPhones = new Set(
+      profiles
+        .filter((profile) => optedOut.has(profile.id))
+        .map((profile) => formatPhoneNumber(profile.phone, defaultCallingCode))
+        .filter((phone): phone is string => phone !== null),
     );
     const allowed: string[] = [];
     const blocked: string[] = [];
     for (const ph of phones) {
-      (blockedPhones.has(ph) ? blocked : allowed).push(ph);
+      const canonical = canonicalByInput.get(ph);
+      (canonical && blockedCanonicalPhones.has(canonical) ? blocked : allowed)
+        .push(ph);
     }
-    return { allowed, blocked };
+    return { ok: true, allowed, blocked };
   } catch (e) {
     console.error("[consent-optout] unexpected failure (failing closed):", e);
-    return { allowed: [], blocked: phones };
+    return { ok: false, reason: "lookup_failed" };
   }
 }

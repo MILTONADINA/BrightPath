@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { fetchCoursesWithRelations, deleteCourse, updateCourse } from "@/lib/api/classes";
+import { fetchCoursePageWithRelations, deleteCourse, updateCourse } from "@/lib/api/classes";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -28,6 +28,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Box } from "@mui/material";
+import { CoursePageControls } from "./CoursePageControls";
 
 interface CourseRow {
   id: string;
@@ -47,36 +48,29 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
   const [viewCourse, setViewCourse] = useState<CourseRow | null>(null);
   const [editCourse, setEditCourse] = useState<CourseRow | null>(null);
   const [editForm, setEditForm] = useState<{ code: string; name: string; credits: string }>({ code: "", name: "", credits: "" });
-  
-  const { data: allCourses, isLoading, error } = useQuery({
-    queryKey: ["courses", profile?.tenant_id],
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [searchQuery]);
+
+  const { data: coursePage, isLoading, error } = useQuery({
+    queryKey: ["course-page", profile?.tenant_id, searchQuery.trim(), page],
     queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      return await fetchCoursesWithRelations();
+      if (!profile?.tenant_id) throw new Error("Not authenticated");
+      return fetchCoursePageWithRelations({
+        search: searchQuery.trim() || undefined, page, limit: 25,
+      });
     },
     enabled: !!profile?.tenant_id,
     retry: 1,
   });
 
-  // The backend /academic/courses ignores the `search` param, so filter the
-  // fetched list client-side (mirrors CourseMaterialsTable) on code/name/program.
-  const courses = (allCourses || []).filter((c) => {
-    const q = searchQuery?.toLowerCase().trim();
-    if (!q) return true;
-    const program = c.program as { program_name?: string; name?: string } | undefined;
-    return (
-      String(c.code ?? "").toLowerCase().includes(q) ||
-      String(c.name ?? "").toLowerCase().includes(q) ||
-      String(program?.program_name ?? program?.name ?? "").toLowerCase().includes(q)
-    );
-  });
+  const courses = coursePage?.data ?? [];
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       await deleteCourse(id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["courses"] });
+      void queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course deleted successfully");
     },
     onError: () => {
@@ -89,7 +83,7 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
       await updateCourse(input.id, { code: input.code, name: input.name, credits: input.credits });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["courses"] });
+      void queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course updated successfully");
       setEditCourse(null);
     },
@@ -188,6 +182,10 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
       </Table>
       </Box>
     </Box>
+    <CoursePageControls
+      page={page} total={coursePage?.meta.total ?? 0}
+      hasMore={coursePage?.meta.hasMore ?? false} onPageChange={setPage}
+    />
 
     {/* View Course Dialog */}
     <Dialog open={!!viewCourse} onOpenChange={(open) => { if (!open) setViewCourse(null); }}>

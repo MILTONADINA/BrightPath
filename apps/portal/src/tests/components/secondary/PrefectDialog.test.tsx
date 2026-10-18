@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -60,7 +60,7 @@ vi.mock('@/components/ui/dialog', () => ({
 vi.mock('lucide-react', () => ({ default: () => <svg /> }));
 
 import PrefectDialog from '@/components/secondary/PrefectDialog';
-import { EMPTY_PREFECT_FORM, HOUSES, type PrefectFormData } from '@/components/secondary/PrefectDialog.types';
+import { emptyPrefectForm, HOUSES, type PrefectFormData } from '@/components/secondary/PrefectDialog.types';
 
 const mockStudents = [
   { id: 's1', first_name: 'Alice', last_name: 'Kamau' },
@@ -70,7 +70,7 @@ const mockStudents = [
 const defaultProps = {
   open: true,
   onOpenChange: vi.fn(),
-  formData: { ...EMPTY_PREFECT_FORM } as PrefectFormData,
+  formData: emptyPrefectForm('2026-08-21') as PrefectFormData,
   onFormChange: vi.fn(),
   onSubmit: vi.fn(),
   isPending: false,
@@ -146,7 +146,7 @@ describe('PrefectDialog', () => {
   });
 
   it('shows Appointing... when isPending is true', () => {
-    const formData = { ...EMPTY_PREFECT_FORM, student_id: 's1', position: 'Head Boy' };
+    const formData = { ...emptyPrefectForm('2026-08-21'), student_id: 's1', position: 'Head Boy' };
     wrap(<PrefectDialog {...defaultProps} formData={formData} isPending={true} />);
     expect(screen.getByText('Appointing...')).toBeTruthy();
   });
@@ -166,7 +166,7 @@ describe('PrefectDialog', () => {
   });
 
   it('renders Eagles option when category is house', () => {
-    const formData = { ...EMPTY_PREFECT_FORM, category: 'house' as const };
+    const formData = { ...emptyPrefectForm('2026-08-21'), category: 'house' as const };
     wrap(<PrefectDialog {...defaultProps} formData={formData} />);
     expect(screen.getByText('Eagles')).toBeTruthy();
   });
@@ -175,7 +175,10 @@ describe('PrefectDialog', () => {
     expect(HOUSES).toContain('Eagles');
   });
 
-  it('exports EMPTY_PREFECT_FORM with school category', () => {
-    expect(EMPTY_PREFECT_FORM.category).toBe('school');
+  it('builds an empty school-category form with the caller tenant day', () => {
+    expect(emptyPrefectForm('2026-08-22')).toMatchObject({
+      category: 'school',
+      appointed_date: '2026-08-22',
+    });
   });
 });

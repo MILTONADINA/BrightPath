@@ -17,11 +17,11 @@ describe('VerifyReceiptStatusDto.status whitelist (R4-18)', () => {
 
   it.each([
     'verified',
-    'rejected',
-    'flagged',
     'pending',
     'completed',
     'failed',
+    'rejected',
+    'flagged',
   ])('accepts the canonical status %s', async (status) => {
     expect(await statusErrors(status)).toBe(false);
   });

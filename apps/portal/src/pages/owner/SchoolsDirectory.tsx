@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { DataTable } from "@/components/shared/DataTable";
 import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
@@ -24,7 +25,7 @@ const SchoolsDirectory = () => {
   const navigate = useNavigate();
   const {
     searchQuery, setSearchQuery,
-    schoolsList, schoolsLoading,
+    schoolsList, schoolsLoading, schoolsError, refetchSchools,
     isAddDialogOpen, setIsAddDialogOpen,
     isEditDialogOpen, setIsEditDialogOpen,
     isSuspendDialogOpen, setIsSuspendDialogOpen,
@@ -63,7 +64,7 @@ const SchoolsDirectory = () => {
             variant="link"
             size="sm"
             sx={{ height: 'auto', p: 0 }}
-            onClick={() => navigate(`/owner/assign-principals?school=${school.id}`)}
+            onClick={() => { void navigate(`/owner/assign-principals?school=${school.id}`); /* void: router navigation does not reject unhandled */ }}
           >
             Assign Principal
           </Button>
@@ -131,6 +132,10 @@ const SchoolsDirectory = () => {
         <LoadingSpinner />
       </Box>
     );
+  }
+
+  if (schoolsError) {
+    return <ErrorState error={schoolsError} retry={refetchSchools} />;
   }
 
   const schoolFormFields = (idPrefix: string) => (

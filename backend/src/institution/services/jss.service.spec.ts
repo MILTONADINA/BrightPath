@@ -5,12 +5,22 @@ import { JssAssessmentsService } from './jss-assessments.service';
 import { JssClubsService } from './jss-clubs.service';
 import { JssClubMembershipService } from './jss-club-membership.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  JSS_PRACTICAL_SCORE_DETAIL_SELECT,
+  JSS_PRACTICAL_SCORE_LIVE_SELECT,
+} from './jss-score-write.helper';
 
 describe('JssService', () => {
   let service: JssService;
   const tenantId = 'tenant-1';
   const userId = 'user-1';
   const profileWithTenant = { id: userId, tenant_id: tenantId };
+  const careerTeacherRows = [{ role: 'teacher', organization_id: null }];
+
+  const sqlText = (value: unknown): string => {
+    const sql = value as { strings?: readonly string[] };
+    return sql.strings?.join(' ') ?? String(value);
+  };
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
@@ -32,6 +42,8 @@ describe('JssService', () => {
     career_exploration_activities: { findMany: jest.fn(), create: jest.fn() },
     student_clubs: {
       findMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
+      groupBy: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -44,6 +56,9 @@ describe('JssService', () => {
       create: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
+      // leaveClub SOFT-deletes (is_active:false + left_date) so the club's
+      // participation history survives the student leaving.
+      updateMany: jest.fn(),
       // R72: deleteClub blocks when members exist; default 0 → delete proceeds.
       count: jest.fn().mockResolvedValue(0),
     },
@@ -76,6 +91,15 @@ describe('JssService', () => {
     // R92: createClub dedup defaults to "no prior row" so existing create-path
     // tests are unaffected; tests that need a hit override this.
     mockPrisma.student_clubs.findFirst.mockResolvedValue(null);
+    // Self-service writes resolve profiles.id -> students.id. Individual
+    // authorization tests override this with a miss or a predicate-aware mock.
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 'own-student' });
+    // Direct service tests do not pass RolesGuard's scope object. Exercise the
+    // safe fallback with an explicit tenant-wide ADMIN grant unless a test
+    // overrides the caller's role rows.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
   });
 
   it('should be defined', () => {
@@ -137,6 +161,39 @@ describe('JssService', () => {
         where: expect.objectContaining({ tenant_id: tenantId }),
       }),
     );
+  });
+
+  it('pages and searches the authoritative club directory with aggregate totals', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.student_clubs.findMany.mockResolvedValue([
+      { id: 'club-101', name: 'Robotics' },
+    ]);
+    mockPrisma.student_clubs.count.mockResolvedValue(1);
+    mockPrisma.student_clubs.groupBy.mockResolvedValue([
+      { category: 'tech', _count: { _all: 101 } },
+    ] as never);
+
+    const result = await service.getClubs(userId, 'tech', 2, 100, 'robot');
+
+    expect(mockPrisma.student_clubs.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skip: 100,
+        take: 100,
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        where: expect.objectContaining({
+          tenant_id: tenantId,
+          category: 'tech',
+        }),
+      }),
+    );
+    expect(result).toMatchObject({
+      data: [{ id: 'club-101' }],
+      meta: {
+        total: 1,
+        page: 2,
+        summary: { total: 101, byCategory: { tech: 101 } },
+      },
+    });
   });
 
   // PII clamp: the club list reaches STUDENT callers. The patron (staff) must
@@ -254,6 +311,27 @@ describe('JssService', () => {
       await service.recordScore(userId, scoreData);
       expect(mockPrisma.jss_practical_scores.upsert).toHaveBeenCalled();
     });
+
+    it('serializes first-score ownership and rejects a teacher who lost the create race', async () => {
+      setupTenant();
+      mockPrisma.jss_practical_scores.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ graded_by: 'race-winner-teacher' });
+
+      await expect(service.recordScore(userId, scoreData)).rejects.toThrow(
+        ForbiddenException,
+      );
+
+      expect(mockPrisma.jss_practical_scores.findFirst).toHaveBeenCalledTimes(
+        2,
+      );
+      expect(mockPrisma.$queryRaw).toHaveBeenCalled();
+      const lockQuery = mockPrisma.$queryRaw.mock.calls.at(-1)?.[0];
+      expect(Array.from(lockQuery ?? []).join(' ')).toContain(
+        'pg_advisory_xact_lock',
+      );
+      expect(mockPrisma.jss_practical_scores.upsert).not.toHaveBeenCalled();
+    });
   });
 
   it('getScores: student projection is a narrow name-only select (no PII)', async () => {
@@ -261,7 +339,7 @@ describe('JssService', () => {
     mockPrisma.jss_practical_scores.findMany.mockResolvedValue([]);
     await service.getScores(userId);
     const arg = mockPrisma.jss_practical_scores.findMany.mock.calls[0][0];
-    const students = arg.include.students;
+    const students = arg.select.students;
     // Whole-row include leak gone; scores UI renders only the student name.
     expect(students.include).toBeUndefined();
     expect(students.select).toEqual({
@@ -285,7 +363,7 @@ describe('JssService', () => {
     mockPrisma.jss_practical_scores.findMany.mockResolvedValue([]);
     await service.getScores(userId);
     const arg = mockPrisma.jss_practical_scores.findMany.mock.calls[0][0];
-    const profilesInc = arg.include.profiles;
+    const profilesInc = arg.select.profiles;
     // STUDENT/PARENT reach this endpoint — the grader profile must expose ONLY
     // id + full_name, never the staff member's email/phone/consents.
     expect(profilesInc).toEqual({ select: { id: true, full_name: true } });
@@ -313,6 +391,9 @@ describe('JssService', () => {
       id: 'club-1',
       tenant_id: tenantId,
     });
+    // deleteClub now takes SELECT ... FOR UPDATE on the club before counting
+    // memberships, so the lock must return the row; [] means "vanished" -> 404.
+    mockPrisma.$queryRaw.mockResolvedValueOnce([{ id: 'club-1' }]);
     mockPrisma.club_memberships.count.mockResolvedValueOnce(0);
     mockPrisma.student_clubs.deleteMany.mockResolvedValue({ count: 1 });
     await service.deleteClub(userId, 'club-1');
@@ -330,6 +411,7 @@ describe('JssService', () => {
       id: 'club-1',
       tenant_id: tenantId,
     });
+    mockPrisma.$queryRaw.mockResolvedValueOnce([{ id: 'club-1' }]);
     mockPrisma.club_memberships.count.mockResolvedValueOnce(3);
     await expect(service.deleteClub(userId, 'club-1')).rejects.toBeInstanceOf(
       ConflictException,
@@ -419,7 +501,7 @@ describe('JssService', () => {
 
       expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
         where: { id: 'foreign-staff', tenant_id: tenantId, deleted_at: null },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
       expect(mockPrisma.student_clubs.create).not.toHaveBeenCalled();
     });
@@ -444,6 +526,9 @@ describe('JssService', () => {
       } as any);
 
       expect(result).toEqual(existing);
+      expect(mockPrisma.$transaction).toHaveBeenCalledWith(
+        expect.any(Function),
+      );
       expect(mockPrisma.student_clubs.findFirst).toHaveBeenCalledWith({
         where: {
           tenant_id: tenantId,
@@ -474,7 +559,7 @@ describe('JssService', () => {
 
       expect(result.name).toBe('Updated Club');
       expect(mockPrisma.student_clubs.update).toHaveBeenCalledWith({
-        where: { id: 'club-1' },
+        where: { id: 'club-1', tenant_id: tenantId },
         data: expect.objectContaining({
           name: 'Updated Club',
           updated_at: expect.any(Date),
@@ -520,7 +605,7 @@ describe('JssService', () => {
 
       expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
         where: { id: 'foreign-staff', tenant_id: tenantId, deleted_at: null },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
       expect(mockPrisma.student_clubs.update).not.toHaveBeenCalled();
     });
@@ -554,8 +639,9 @@ describe('JssService', () => {
       ).rejects.toThrow('Already a member');
     });
 
-    it('defaults student_id to userId when not provided', async () => {
+    it('resolves a STUDENT caller to their own student row when student_id is omitted', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
       mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
       mockPrisma.students.findFirst.mockResolvedValue({ id: userId });
       mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
@@ -566,6 +652,19 @@ describe('JssService', () => {
       expect(mockPrisma.club_memberships.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ student_id: userId }),
       });
+    });
+
+    it('requires a STAFF caller to name the student explicitly', async () => {
+      // A staff caller has no own student row, so silently defaulting to their
+      // user id would enroll the wrong subject — it must fail loudly instead.
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
+
+      await expect(
+        service.joinClub(userId, { club_id: 'club-1' } as any),
+      ).rejects.toThrow('student_id is required for staff callers');
+      expect(mockPrisma.club_memberships.create).not.toHaveBeenCalled();
     });
 
     it('rejects a club_id from another tenant (IDOR)', async () => {
@@ -582,6 +681,7 @@ describe('JssService', () => {
 
       expect(mockPrisma.student_clubs.findFirst).toHaveBeenCalledWith({
         where: { id: 'foreign-club', tenant_id: tenantId },
+        select: { id: true, organization_id: true, max_members: true },
       });
       expect(mockPrisma.club_memberships.create).not.toHaveBeenCalled();
     });
@@ -623,20 +723,24 @@ describe('JssService', () => {
           club_id: 'club-1',
           student_id: 'stu-1',
           tenant_id: tenantId,
+          // Only ACTIVE memberships block a re-join; a student who left may
+          // rejoin without tripping the duplicate guard.
+          is_active: { not: false },
         },
       });
     });
   });
 
   describe('leaveClub', () => {
-    it('deletes membership when found', async () => {
+    it('soft-deletes the membership when found, retaining history', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       mockPrisma.club_memberships.findFirst.mockResolvedValue({
         id: 'mem-1',
         tenant_id: tenantId,
+        student_clubs: { organization_id: null },
       });
-      mockPrisma.club_memberships.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrisma.club_memberships.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.leaveClub(userId, {
         club_id: 'club-1',
@@ -644,9 +748,12 @@ describe('JssService', () => {
       } as any);
 
       expect(result.count).toBe(1);
-      expect(mockPrisma.club_memberships.deleteMany).toHaveBeenCalledWith({
+      expect(mockPrisma.club_memberships.updateMany).toHaveBeenCalledWith({
         where: { id: 'mem-1', tenant_id: tenantId },
+        data: { is_active: false, left_date: expect.any(Date) },
       });
+      // The row must survive: club participation is academic history.
+      expect(mockPrisma.club_memberships.deleteMany).not.toHaveBeenCalled();
     });
 
     it('throws NotFoundException when membership not found', async () => {
@@ -662,20 +769,24 @@ describe('JssService', () => {
       ).rejects.toThrow('Membership not found');
     });
 
-    it('defaults student_id to userId when not provided', async () => {
+    it('resolves a STUDENT caller to their own student row when student_id is omitted', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
       mockPrisma.students.findFirst.mockResolvedValue({ id: userId });
       mockPrisma.club_memberships.findFirst.mockResolvedValue({
         id: 'mem-2',
         tenant_id: tenantId,
+        student_clubs: { organization_id: null },
       });
-      mockPrisma.club_memberships.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrisma.club_memberships.updateMany.mockResolvedValue({ count: 1 });
 
       await service.leaveClub(userId, { club_id: 'club-1' } as any);
 
-      expect(mockPrisma.club_memberships.findFirst).toHaveBeenCalledWith({
-        where: expect.objectContaining({ student_id: userId }),
-      });
+      expect(mockPrisma.club_memberships.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: userId }),
+        }),
+      );
     });
   });
 
@@ -953,7 +1064,12 @@ describe('JssService', () => {
           teacher_comments: 'Good work',
           graded_by: userId,
         }),
+        select: JSS_PRACTICAL_SCORE_LIVE_SELECT,
       });
+      expect(
+        (mockPrisma.jss_practical_scores as any).upsert.mock.calls[0][0].select
+          .created_at,
+      ).toBeUndefined();
     });
 
     it('defaults feedback to null when not provided', async () => {
@@ -1066,6 +1182,13 @@ describe('JssService', () => {
           }),
         }),
       );
+      expect(
+        mockPrisma.jss_practical_scores.findMany.mock.calls[0][0].select,
+      ).toEqual(JSS_PRACTICAL_SCORE_DETAIL_SELECT);
+      expect(
+        mockPrisma.jss_practical_scores.findMany.mock.calls[0][0].select
+          .created_at,
+      ).toBeUndefined();
     });
   });
 
@@ -1126,11 +1249,15 @@ describe('JssService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       (mockPrisma as any).$executeRaw = jest.fn().mockResolvedValue(1);
 
-      const result = await service.recordCareerInterest(userId, {
-        interest: 'Engineering',
-        notes: 'Very interested',
-        student_id: 'stu-1',
-      } as any);
+      const result = await service.recordCareerInterest(
+        userId,
+        {
+          interest: 'Engineering',
+          notes: 'Very interested',
+          student_id: 'stu-1',
+        } as any,
+        careerTeacherRows,
+      );
 
       expect(result).toEqual({ success: true });
     });
@@ -1141,9 +1268,13 @@ describe('JssService', () => {
         .fn()
         .mockRejectedValue(new Error('relation does not exist'));
 
-      const result = await service.recordCareerInterest(userId, {
-        interest: 'Medicine',
-      } as any);
+      const result = await service.recordCareerInterest(
+        userId,
+        {
+          interest: 'Medicine',
+        } as any,
+        careerTeacherRows,
+      );
 
       expect(result).toEqual({
         success: false,
@@ -1151,23 +1282,108 @@ describe('JssService', () => {
       });
     });
 
-    // R7-17 sibling regression: the ON CONFLICT DO UPDATE must be tenant-scoped
-    // so a tenant-A caller passing a tenant-B student_id cannot overwrite B's
-    // career-interest notes via the conflict-update branch (raw SQL → no RLS).
-    it('tenant-scopes the ON CONFLICT DO UPDATE branch', async () => {
+    // R113-04 regression: this test used to assert
+    // `ON CONFLICT (student_id, career_field) DO UPDATE` — it enshrined the
+    // bug. `career_field` and `created_at` exist on no version of
+    // student_career_interests (baseline migration.sql:5890-5900 has
+    // career_cluster / recorded_at, and `career_field` appears in no .sql file),
+    // so every save raised 42703 and was swallowed. Assert the REAL columns,
+    // and that no ON CONFLICT arbiter is used at all — there is no unique index
+    // on (student_id, career_cluster) for one to name.
+    it('writes the real columns and uses no phantom ON CONFLICT arbiter', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       const execMock = jest.fn().mockResolvedValue(1);
       (mockPrisma as any).$executeRaw = execMock;
 
-      await service.recordCareerInterest(userId, {
-        interest: 'Engineering',
-        student_id: 'stu-1',
-      } as any);
+      await service.recordCareerInterest(
+        userId,
+        {
+          interest: 'Engineering',
+          student_id: 'stu-1',
+        } as any,
+        careerTeacherRows,
+      );
 
-      const sqlSegments: string[] = execMock.mock.calls[0][0];
-      const sql = sqlSegments.join(' ');
-      expect(sql).toContain('ON CONFLICT (student_id, career_field) DO UPDATE');
-      expect(sql).toContain('WHERE student_career_interests.tenant_id =');
+      const sql = sqlText(execMock.mock.calls[0][0]);
+      expect(sql).toContain('career_cluster');
+      expect(sql).not.toContain('career_field');
+      expect(sql).not.toContain('created_at');
+      expect(sql).not.toContain('updated_at');
+      expect(sql).not.toContain('ON CONFLICT');
+    });
+
+    // R7-17 sibling regression, preserved through the rewrite: the UPDATE half
+    // of the upsert must stay tenant-scoped so a tenant-A caller passing a
+    // tenant-B student_id cannot overwrite B's notes (raw SQL → no RLS).
+    it('tenant-scopes the UPDATE half of the upsert', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      const execMock = jest.fn().mockResolvedValue(1);
+      (mockPrisma as any).$executeRaw = execMock;
+
+      await service.recordCareerInterest(
+        userId,
+        {
+          interest: 'Engineering',
+          student_id: 'stu-1',
+        } as any,
+        careerTeacherRows,
+      );
+
+      const sql = sqlText(execMock.mock.calls[0][0]);
+      expect(sql).toContain('UPDATE student_career_interests');
+      expect(sql).toContain('WHERE tenant_id =');
+      expect(sql).toContain('AND career_cluster =');
+      // A matched row means the INSERT half must NOT also run.
+      expect(execMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('inserts with career_cluster/recorded_at when no row matched', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      const execMock = jest
+        .fn()
+        .mockResolvedValueOnce(0) // UPDATE matched nothing
+        .mockResolvedValueOnce(1); // guarded INSERT succeeded
+      (mockPrisma as any).$executeRaw = execMock;
+
+      const result = await service.recordCareerInterest(
+        userId,
+        {
+          interest: 'Engineering',
+          student_id: 'stu-1',
+        } as any,
+        careerTeacherRows,
+      );
+
+      expect(result).toEqual({ success: true });
+      expect(execMock).toHaveBeenCalledTimes(2);
+      const insertSql = sqlText(execMock.mock.calls[1][0]);
+      expect(insertSql).toContain('INSERT INTO student_career_interests');
+      expect(insertSql).toContain('career_cluster');
+      expect(insertSql).toContain('recorded_at');
+      expect(insertSql).not.toContain('career_field');
+    });
+
+    // The other half of the finding: a blanket catch laundered 42703 into a
+    // {success:false} envelope, so the write's TOTAL failure looked like a
+    // deployment quirk. Only an absent relation may soft-fail now.
+    it('rethrows a phantom-column (42703) failure instead of soft-failing', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      (mockPrisma as any).$executeRaw = jest.fn().mockRejectedValue(
+        Object.assign(new Error('db error'), {
+          code: 'P2010',
+          meta: { code: '42703' },
+        }),
+      );
+
+      await expect(
+        service.recordCareerInterest(
+          userId,
+          {
+            interest: 'Engineering',
+          } as any,
+          careerTeacherRows,
+        ),
+      ).rejects.toThrow('db error');
     });
 
     it('throws ForbiddenException when profile has no tenant', async () => {
@@ -1187,18 +1403,67 @@ describe('JssService', () => {
     it('queries student_career_interests scoped to tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.$queryRaw.mockResolvedValueOnce([
-        { id: 'ci-1', career_field: 'Engineering' },
+        { id: 'ci-1', career_cluster: 'Engineering' },
       ]);
-      const result = await service.getCareerInterests('user-1', 'stu-1');
+      const result = await service.getCareerInterests(
+        'user-1',
+        'stu-1',
+        careerTeacherRows,
+      );
       expect(mockPrisma.$queryRaw).toHaveBeenCalled();
-      expect(result).toEqual([{ id: 'ci-1', career_field: 'Engineering' }]);
+      expect(result).toEqual([{ id: 'ci-1', career_cluster: 'Engineering' }]);
     });
 
-    it('degrades to [] when the optional table is absent', async () => {
+    // R113-04: the read ordered by `created_at`, which this table does not
+    // have, so every read 42703'd into an empty list — the student's saved
+    // interests were invisible AND the failure was invisible.
+    it('orders by recorded_at, the column that exists (both scopes)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrisma.$queryRaw.mockRejectedValueOnce(new Error('no such table'));
-      const result = await service.getCareerInterests('user-1');
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      await service.getCareerInterests('user-1', 'stu-1', careerTeacherRows);
+      await service.getCareerInterests('user-1', undefined, careerTeacherRows);
+
+      // Assert the loop HAS a subject before looping over it: if the service
+      // short-circuited and never queried, a bare for-of would pass while
+      // proving nothing about the SQL.
+      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(2);
+      const sqls = mockPrisma.$queryRaw.mock.calls.map((call) =>
+        sqlText(call[0]),
+      );
+      expect(sqls).toHaveLength(2);
+      for (const sql of sqls) {
+        expect(sql).toContain('ORDER BY sci.recorded_at DESC');
+        expect(sql).not.toContain('created_at');
+      }
+    });
+
+    it('degrades to [] when the relation itself is absent', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.$queryRaw.mockRejectedValueOnce(
+        new Error(
+          'db error: ERROR: relation "student_career_interests" does not exist',
+        ),
+      );
+      const result = await service.getCareerInterests(
+        'user-1',
+        undefined,
+        careerTeacherRows,
+      );
       expect(result).toEqual([]);
+    });
+
+    it('rethrows a phantom-column (42703) read failure', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.$queryRaw.mockRejectedValueOnce(
+        Object.assign(new Error('db error'), {
+          code: 'P2010',
+          meta: { code: '42703' },
+        }),
+      );
+      await expect(
+        service.getCareerInterests('user-1', undefined, careerTeacherRows),
+      ).rejects.toThrow('db error');
     });
 
     it('throws ForbiddenException without tenant', async () => {
@@ -1213,9 +1478,22 @@ describe('JssService', () => {
   });
 
   describe('getSubjectPathways', () => {
-    it('returns empty array (stubbed)', () => {
-      const result = service.getSubjectPathways('user-1');
-      expect(result).toEqual([]);
+    it('returns tenant-scoped configured pathways with authoritative paging', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([{ id: 'pathway-1', name: 'STEM' }])
+        .mockResolvedValueOnce([{ total: 1n }]);
+
+      const result = await service.getSubjectPathways('user-1', 1, 100);
+
+      expect(result).toMatchObject({
+        success: true,
+        data: [{ id: 'pathway-1', name: 'STEM' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      });
+      const sql = Array.from(mockPrisma.$queryRaw.mock.calls[0][0]).join(' ');
+      expect(sql).toContain('subject_pathways');
+      expect(mockPrisma.$queryRaw.mock.calls[0].slice(1)).toContain(tenantId);
     });
   });
 
@@ -1275,14 +1553,47 @@ describe('JssService', () => {
     });
   });
 
-  describe('recordCareerInterest — defaults student_id to userId', () => {
-    it('should use userId as student_id when not provided in data', async () => {
+  describe('recordCareerInterest — student target resolution', () => {
+    it('resolves the caller profile to students.id when omitted', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       (mockPrisma as any).$executeRaw = jest.fn().mockResolvedValue(1);
-      const result = await service.recordCareerInterest(userId, {
-        interest: 'Engineering',
-      } as any);
+      const result = await service.recordCareerInterest(
+        userId,
+        {
+          interest: 'Engineering',
+        } as any,
+        careerTeacherRows,
+      );
       expect(result.success).toBe(true);
+      expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+        where: {
+          profile_id: userId,
+          tenant_id: tenantId,
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      expect(
+        (mockPrisma.$executeRaw.mock.calls[0][0] as { values: unknown[] })
+          .values,
+      ).toContain('own-student');
+    });
+
+    it('rejects a foreign supplied students.id before raw SQL', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.recordCareerInterest(
+          userId,
+          {
+            interest: 'Engineering',
+            student_id: 'foreign-student',
+          } as any,
+          careerTeacherRows,
+        ),
+      ).rejects.toThrow('not found');
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
     });
   });
 
@@ -1316,9 +1627,13 @@ describe('JssService', () => {
       mockPrisma.$executeRaw.mockRejectedValue(
         new Error('relation does not exist'),
       );
-      const result = await service.recordCareerInterest('user-1', {
-        interest: 'Engineering',
-      } as any);
+      const result = await service.recordCareerInterest(
+        'user-1',
+        {
+          interest: 'Engineering',
+        } as any,
+        careerTeacherRows,
+      );
       expect(result.success).toBe(false);
     });
   });
@@ -1361,6 +1676,181 @@ describe('JssService', () => {
       await expect(
         service.leaveClub('user-1', { club_id: 'c1' } as any),
       ).rejects.toThrow();
+    });
+  });
+
+  describe('club organization scope (R123 c28:14/c29:1)', () => {
+    const schoolAScope = {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    };
+
+    it('filters club rows and category totals to route-authorized schools', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        ...profileWithTenant,
+        organization_id: 'school-a',
+      });
+      mockPrisma.student_clubs.findMany.mockResolvedValue([]);
+      mockPrisma.student_clubs.count.mockResolvedValue(0);
+      mockPrisma.student_clubs.groupBy.mockResolvedValue([]);
+
+      await service.getClubs(
+        userId,
+        undefined,
+        1,
+        100,
+        undefined,
+        schoolAScope,
+      );
+
+      const expectedOrganizationWhere = {
+        AND: [
+          {
+            OR: [
+              { organization_id: { in: ['school-a'] } },
+              { organization_id: null },
+            ],
+          },
+        ],
+      };
+      expect(mockPrisma.student_clubs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: tenantId, ...expectedOrganizationWhere },
+        }),
+      );
+      expect(mockPrisma.student_clubs.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: tenantId, ...expectedOrganizationWhere },
+        }),
+      );
+    });
+
+    it('denies update and delete for another school before either mutation', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({
+        id: 'club-b',
+        organization_id: 'school-b',
+      });
+
+      await expect(
+        service.updateClub(
+          userId,
+          'club-b',
+          { name: 'Seized' } as any,
+          schoolAScope,
+        ),
+      ).rejects.toThrow('Club not found');
+      await expect(
+        service.deleteClub(userId, 'club-b', schoolAScope),
+      ).rejects.toThrow('Club not found');
+      expect(mockPrisma.student_clubs.update).not.toHaveBeenCalled();
+      expect(mockPrisma.student_clubs.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('keeps legacy tenant-content clubs visible to a school-scoped editor', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({
+        id: 'legacy-club',
+        organization_id: null,
+      });
+      mockPrisma.student_clubs.update.mockResolvedValue({ id: 'legacy-club' });
+
+      await expect(
+        service.updateClub(
+          userId,
+          'legacy-club',
+          { name: 'Shared' } as any,
+          schoolAScope,
+        ),
+      ).resolves.toEqual({ id: 'legacy-club' });
+    });
+
+    it('creates in the one authorizing school, not an unrelated profile school', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        ...profileWithTenant,
+        organization_id: 'school-b',
+      });
+      mockPrisma.student_clubs.findFirst.mockResolvedValue(null);
+      mockPrisma.student_clubs.create.mockResolvedValue({ id: 'club-a' });
+
+      await service.createClub(
+        userId,
+        { name: 'School A Club' } as any,
+        schoolAScope,
+      );
+
+      expect(mockPrisma.student_clubs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ organization_id: 'school-a' }),
+      });
+    });
+
+    it('rejects a patron whose live staff row belongs to another school', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({
+        id: 'club-a',
+        organization_id: 'school-a',
+      });
+      mockPrisma.staff.findFirst.mockResolvedValue({
+        id: 'staff-b',
+        organization_id: 'school-b',
+      });
+
+      await expect(
+        service.updateClub(
+          userId,
+          'club-a',
+          { patron_id: 'staff-b' } as any,
+          schoolAScope,
+        ),
+      ).rejects.toThrow('Club patron not found');
+      expect(mockPrisma.student_clubs.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a membership that would bridge two schools', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({
+        id: 'club-a',
+        organization_id: 'school-a',
+        max_members: null,
+      });
+      mockPrisma.students.findFirst.mockResolvedValue({
+        id: 'student-b',
+        organization_id: 'school-b',
+      });
+
+      await expect(
+        service.joinClub(
+          userId,
+          { club_id: 'club-a', student_id: 'student-b' } as any,
+          schoolAScope,
+        ),
+      ).rejects.toThrow('Club or student not found');
+      expect(mockPrisma.club_memberships.create).not.toHaveBeenCalled();
+    });
+
+    it('scopes membership PII through both student and club organizations', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.club_memberships.findMany.mockResolvedValue([]);
+
+      await service.getClubMemberships(
+        userId,
+        undefined,
+        undefined,
+        schoolAScope,
+      );
+
+      const where = mockPrisma.club_memberships.findMany.mock.calls[0][0].where;
+      expect(where.tenant_id).toBe(tenantId);
+      expect(where.AND).toEqual(
+        expect.arrayContaining([
+          {
+            students: {
+              is: { organization_id: { in: ['school-a'] } },
+            },
+          },
+          expect.objectContaining({ student_clubs: expect.any(Object) }),
+        ]),
+      );
     });
   });
 

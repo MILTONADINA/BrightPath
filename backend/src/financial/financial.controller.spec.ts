@@ -5,6 +5,8 @@ import { FinancialService } from './financial.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { MobileMoneyEntitlementGuard } from '../finance/mobile-money-entitlement.guard';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 
 describe('FinancialController', () => {
   let controller: FinancialController;
@@ -36,6 +38,8 @@ describe('FinancialController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: jest.fn().mockReturnValue(true) })
+      .overrideGuard(MobileMoneyEntitlementGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     controller = module.get<FinancialController>(FinancialController);
@@ -62,7 +66,14 @@ describe('FinancialController', () => {
     expect(controller).toBeDefined();
   });
 
-  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+  const SCHOOL_SCOPE = {
+    tenantWide: false,
+    organizationIds: ['school-1'],
+  };
+  const req: any = {
+    user: { sub: 'u1', tenant_id: 't1' },
+    organizationScope: SCHOOL_SCOPE,
+  };
 
   describe('createFeeStructure', () => {
     it('should delegate to service', async () => {
@@ -77,6 +88,7 @@ describe('FinancialController', () => {
       expect(mockFinancialService.createFeeStructure).toHaveBeenCalledWith(
         't1',
         expect.any(Object),
+        SCHOOL_SCOPE,
       );
       expect(result).toEqual({ id: 'fs1' });
     });
@@ -96,6 +108,7 @@ describe('FinancialController', () => {
       // R42-01: scoped by the JWT tenant_id, not the user sub.
       expect(mockFinancialService.findAllFeeStructures).toHaveBeenCalledWith(
         't1',
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -115,6 +128,17 @@ describe('FinancialController', () => {
   });
 
   describe('initiateMpesaPayment', () => {
+    it('gates the legacy M-Pesa initiation route', () => {
+      const guards =
+        (Reflect.getMetadata(
+          GUARDS_METADATA,
+          FinancialController.prototype.initiateMpesaPayment,
+        ) as Array<{ name?: string }> | undefined) ?? [];
+      expect(guards.map((guard) => guard.name)).toContain(
+        'MobileMoneyEntitlementGuard',
+      );
+    });
+
     it('should initiate M-Pesa STK push', async () => {
       mockFinancialService.initiateMpesaPayment = jest
         .fn()
@@ -125,6 +149,50 @@ describe('FinancialController', () => {
         amount: 1000,
       } as any);
       expect(mockFinancialService.initiateMpesaPayment).toHaveBeenCalled();
+    });
+
+    it('passes only route-authorized roles to the family ownership check', async () => {
+      mockFinancialService.initiateMpesaPayment = jest.fn();
+      const mixedRoleParent = {
+        user: { sub: 'parent-1', tenant_id: 't1' },
+        userRoles: ['parent', 'nurse'],
+        authorizedRoles: ['parent'],
+      } as any;
+
+      await controller.initiateMpesaPayment(mixedRoleParent, {
+        invoice_id: 'inv-1',
+        phone_number: '+254700000000',
+        amount: 1000,
+      });
+
+      expect(mockFinancialService.initiateMpesaPayment).toHaveBeenCalledWith(
+        't1',
+        'parent-1',
+        expect.any(Object),
+        ['parent'],
+      );
+    });
+
+    it('retains bursar scope when bursar actually authorized the route', async () => {
+      mockFinancialService.initiateMpesaPayment = jest.fn();
+      const bursar = {
+        user: { sub: 'bursar-1', tenant_id: 't1' },
+        userRoles: ['parent', 'bursar'],
+        authorizedRoles: ['parent', 'bursar'],
+      } as any;
+
+      await controller.initiateMpesaPayment(bursar, {
+        invoice_id: 'inv-1',
+        phone_number: '+254700000000',
+        amount: 1000,
+      });
+
+      expect(mockFinancialService.initiateMpesaPayment).toHaveBeenCalledWith(
+        't1',
+        'bursar-1',
+        expect.any(Object),
+        ['parent', 'bursar'],
+      );
     });
   });
 
@@ -140,6 +208,7 @@ describe('FinancialController', () => {
         't1',
         'cr1',
         'u1',
+        SCHOOL_SCOPE,
       );
     });
 
@@ -155,6 +224,7 @@ describe('FinancialController', () => {
       expect(mockFinancialService.checkMpesaStatus).toHaveBeenCalledWith(
         't1',
         'cr1',
+        undefined,
         undefined,
       );
     });
@@ -172,6 +242,7 @@ describe('FinancialController', () => {
         't1',
         'cr1',
         'parent-1',
+        undefined,
       );
     });
   });
@@ -202,37 +273,94 @@ describe('FinancialController', () => {
     });
   });
   describe('updateFeeStructure', () => {
-    it('should call service', () => {
+    it('forwards the CALLER tenant, never one from the request body', () => {
+      mockFinancialService.updateFeeStructure = jest.fn().mockResolvedValue({});
+      controller.updateFeeStructure(
+        {
+          user: { sub: 'u1', tenant_id: 't1' },
+          organizationScope: SCHOOL_SCOPE,
+        } as any,
+        'fs1',
+        { tenant_id: 'other-tenant', name: 'Term 2' } as any,
+      );
+      // Prisma bypasses RLS, so the tenant this argument carries is the only
+      // isolation on the update. It must come from the JWT, not the payload.
+      expect(mockFinancialService.updateFeeStructure).toHaveBeenCalledWith(
+        't1',
+        'fs1',
+        expect.objectContaining({ name: 'Term 2' }),
+        SCHOOL_SCOPE,
+      );
+    });
+
+    it('falls back to an EMPTY tenant rather than a wildcard when the JWT has none', () => {
       mockFinancialService.updateFeeStructure = jest.fn().mockResolvedValue({});
       controller.updateFeeStructure(
         { user: { sub: 'u1' } } as any,
         'fs1',
         {} as any,
       );
+      expect(mockFinancialService.updateFeeStructure).toHaveBeenCalledWith(
+        '',
+        'fs1',
+        expect.anything(),
+        undefined,
+      );
     });
   });
   describe('deleteFeeStructure', () => {
-    it('should call service', () => {
+    it('forwards the caller tenant and the path id', () => {
       mockFinancialService.deleteFeeStructure = jest.fn().mockResolvedValue({});
-      controller.deleteFeeStructure({ user: { sub: 'u1' } } as any, 'fs1');
+      controller.deleteFeeStructure(
+        {
+          user: { sub: 'u1', tenant_id: 't1' },
+          organizationScope: SCHOOL_SCOPE,
+        } as any,
+        'fs1',
+      );
+      expect(mockFinancialService.deleteFeeStructure).toHaveBeenCalledWith(
+        't1',
+        'fs1',
+        SCHOOL_SCOPE,
+      );
     });
   });
   describe('getReceipt', () => {
-    it('should call service', () => {
+    it('clamps a PARENT caller to their own children (R55-01)', () => {
       mockFinancialService.getReceipt = jest.fn().mockResolvedValue({});
-      controller.getReceipt({ user: { sub: 'u1' } } as any, 'p1');
+      controller.getReceipt(
+        {
+          user: { sub: 'u1', tenant_id: 't1' },
+          userRoles: ['parent'],
+          organizationScope: SCHOOL_SCOPE,
+        } as any,
+        'p1',
+      );
+      // :id is a PAYMENT id, so without the parent scope any parent could read
+      // another family's receipt by enumerating ids.
+      expect(mockFinancialService.getReceipt).toHaveBeenCalledWith(
+        't1',
+        'p1',
+        'u1',
+        SCHOOL_SCOPE,
+      );
     });
 
     it('staff caller passes undefined parent scope (sees all)', () => {
       mockFinancialService.getReceipt = jest.fn().mockResolvedValue({});
       controller.getReceipt(
-        { user: { sub: 'u1', tenant_id: 't1' }, userRoles: ['bursar'] } as any,
+        {
+          user: { sub: 'u1', tenant_id: 't1' },
+          userRoles: ['bursar'],
+          organizationScope: SCHOOL_SCOPE,
+        } as any,
         'p1',
       );
       expect(mockFinancialService.getReceipt).toHaveBeenCalledWith(
         't1',
         'p1',
         undefined,
+        SCHOOL_SCOPE,
       );
     });
 
@@ -249,6 +377,7 @@ describe('FinancialController', () => {
         't1',
         'p1',
         'parent-1',
+        undefined,
       );
     });
   });
@@ -307,6 +436,7 @@ describe('FinancialController', () => {
         't1',
         'u1',
         expect.any(Object),
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -321,6 +451,7 @@ describe('FinancialController', () => {
       expect(mockFinancialService.findAllPayments).toHaveBeenCalledWith(
         't1',
         {},
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -334,7 +465,10 @@ describe('FinancialController', () => {
         .fn()
         .mockResolvedValue({ total: 1000 });
       await controller.getFeeStats(req);
-      expect(mockFinancialService.getFeeStats).toHaveBeenCalledWith('t1');
+      expect(mockFinancialService.getFeeStats).toHaveBeenCalledWith(
+        't1',
+        SCHOOL_SCOPE,
+      );
     });
   });
 
@@ -373,6 +507,7 @@ describe('FinancialController', () => {
         't1',
         'checkout-1',
         'u1',
+        SCHOOL_SCOPE,
       );
     });
 
@@ -387,6 +522,7 @@ describe('FinancialController', () => {
         '',
         'checkout-1',
         'u1',
+        undefined,
       );
     });
 
@@ -400,6 +536,7 @@ describe('FinancialController', () => {
         '',
         'checkout-1',
         'u1',
+        undefined,
       );
     });
   });

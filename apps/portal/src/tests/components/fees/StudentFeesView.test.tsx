@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,11 +9,11 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -44,6 +44,18 @@ vi.mock('@/components/fees/RecordPaymentDialog', () => ({
   RecordPaymentDialog: (props: any) => <div data-testid="RecordPaymentDialog">{props.children || 'RecordPaymentDialog'}</div>
 }));
 
+vi.mock('@/lib/api/students', () => ({
+  fetchStudentIdByProfile: async () => ({ id: 'student-1' }),
+  fetchStudentInvoices: async () => [{
+    id: 'inv-1', invoice_number: 'INV-1', total_amount: 10000, paid_amount: 4000,
+    currency: 'NGN', status: 'pending', due_date: '2026-09-01', invoice_items: [],
+  }],
+  fetchPaymentsForInvoices: async () => [{
+    id: 'pay-1', amount: 4000, currency: 'NGN', payment_reference: 'REF-1',
+    payment_method: 'cash', payment_date: '2026-08-01', status: 'completed',
+  }],
+}));
+
 import { StudentFeesView } from '@/components/fees/StudentFeesView';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -55,5 +67,20 @@ describe('StudentFeesView', () => {
   it('renders StudentFeesView without crashing', () => {
     const { container } = wrap(<StudentFeesView />);
     expect(container).toBeTruthy();
+  });
+
+  it('uses invoice and payment row currencies for totals and details', async () => {
+    wrap(<StudentFeesView />);
+    const dueCard = (await screen.findByText('Total Due')).closest('[data-testid="card"]');
+    const paidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
+    expect(dueCard).toHaveTextContent('₦ 6,000');
+    expect(paidCard).toHaveTextContent('₦ 4,000');
+
+    const invoiceRow = screen.getByText('Invoice #INV-1').parentElement?.parentElement?.parentElement;
+    expect(invoiceRow).toHaveTextContent('₦ 10,000');
+    expect(invoiceRow).toHaveTextContent('₦ 6,000');
+    const paymentRow = screen.getByText('REF-1').parentElement?.parentElement?.parentElement;
+    expect(paymentRow).toHaveTextContent('₦ 4,000');
+    expect(screen.queryByText(/KES 10,000/)).toBeNull();
   });
 });

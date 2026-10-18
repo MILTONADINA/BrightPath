@@ -6,6 +6,8 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -14,6 +16,9 @@ import { ImportLogDto } from './dto/import-log.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { PrismaService } from '../prisma/prisma.service';
+import { QUEUE_NAMES } from '../queues/queue.constants';
+import { importAuditFromPayload } from '../queues/import-job-result';
 
 /**
  * Records the outcome of a bulk import (staff/students) as an audit_logs row so
@@ -25,7 +30,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 @Controller('data')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DataImportLogController {
-  constructor(private readonly auditService: AuditService) {}
+  constructor(
+    private readonly auditService: AuditService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   @Post('import/log')
   @HttpCode(HttpStatus.CREATED)
@@ -35,17 +43,39 @@ export class DataImportLogController {
   })
   async logImport(@Body() dto: ImportLogDto, @Req() req: Request) {
     const caller = req.user as { sub?: string; tenant_id?: string } | undefined;
+    const tenantId = caller?.tenant_id ?? '';
+    const job = await this.prisma.job_queue.findFirst({
+      where: {
+        id: dto.job_id,
+        tenant_id: tenantId,
+        queue: QUEUE_NAMES.IMPORT,
+        status: 'completed',
+      },
+      select: { id: true, payload: true },
+    });
+    if (!job) throw new NotFoundException('Completed import job not found');
+    let canonical: ReturnType<typeof importAuditFromPayload>;
+    try {
+      canonical = importAuditFromPayload(job.payload);
+    } catch (error) {
+      throw new UnprocessableEntityException(
+        'Completed import job has no valid server result',
+        { cause: error },
+      );
+    }
+    const { success, failed } = canonical.result;
     return this.auditService.record({
-      tenantId: caller?.tenant_id ?? '',
+      tenantId,
       userId: caller?.sub,
-      action: `import_${dto.import_type}`,
+      action: `import_${canonical.importType}`,
       resourceType: 'import',
+      resourceId: job.id,
       changes: {
-        import_type: dto.import_type,
-        file_name: dto.file_name,
-        records_total: dto.records_total,
-        records_success: dto.records_success,
-        records_failed: dto.records_failed,
+        import_type: canonical.importType,
+        file_name: canonical.fileName,
+        records_total: success + failed,
+        records_success: success,
+        records_failed: failed,
       },
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],

@@ -10,6 +10,7 @@ describe('PrincipalService', () => {
     staff: { count: jest.fn() },
     students: { count: jest.fn() },
     user_roles: { count: jest.fn() },
+    notifications: { findMany: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -106,12 +107,43 @@ describe('PrincipalService', () => {
   });
 
   describe('systemAlerts', () => {
-    it('returns [] when tenant is empty', () => {
-      expect(service.systemAlerts('')).toEqual([]);
+    it('returns [] when tenant is empty', async () => {
+      await expect(service.systemAlerts('', 'principal-1')).resolves.toEqual(
+        [],
+      );
     });
 
-    it('returns [] (no system_alerts table) for a real tenant', () => {
-      expect(service.systemAlerts('t-1')).toEqual([]);
+    it('returns unread system notifications for the exact tenant and recipient', async () => {
+      mockPrisma.notifications.findMany.mockResolvedValue([
+        {
+          body: 'Configure backups',
+          link_url: '/settings/backups',
+          metadata: { notification_type: 'warning' },
+        },
+        { body: 'Maintenance complete', link_url: null, metadata: null },
+      ]);
+      await expect(service.systemAlerts('t-1', 'principal-1')).resolves.toEqual(
+        [
+          {
+            type: 'warning',
+            message: 'Configure backups',
+            action: '/settings/backups',
+          },
+          { type: 'info', message: 'Maintenance complete' },
+        ],
+      );
+      expect(mockPrisma.notifications.findMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't-1',
+          recipient_id: 'principal-1',
+          type: 'system',
+          read_at: null,
+          deleted_at: null,
+        },
+        select: { body: true, link_url: true, metadata: true },
+        orderBy: { created_at: 'desc' },
+        take: 100,
+      });
     });
   });
 });

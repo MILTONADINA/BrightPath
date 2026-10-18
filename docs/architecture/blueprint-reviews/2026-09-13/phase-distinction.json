@@ -1,0 +1,160 @@
+{
+  "kind": "INDEPENDENT_PHASE_DISTINCTION_PROPOSAL_REVIEW",
+  "reviewer_id": "final-setup-review",
+  "created_at_utc": "2026-09-13T18:33:57.631684+00:00",
+  "proposal_path": "/private/tmp/brightpath-phase-distinction-proposal.json",
+  "proposal_sha256": "9ed81cd03fa744bc68d49c0228a28c9957516aa063a452034cd8f06c86f0b472",
+  "source_sha256": {
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md": "cbfd803d638ca1a512a2a2d1de62f8e23d4049a39a523626c29c937111df85f6",
+    "docs/architecture/ENGINEERING_GRAPH.md": "64c3643340ae472f08afd35095f65f242763d60c6e4a7f79fcf1e0fb4a3abfed",
+    "docs/architecture/MASTERPIECE_WORKFLOW.md": "52ee5c45e4411c8083400dcec81e27df566f1f01fe5154e8679b4f25d533a5c6",
+    "docs/product/SHIPPING_SCOPE_DECISION.md": "d3ada9260d7b5af07a983f7b4d0d774df94b64b1be0bf455dbcbbfbc4ae142b0",
+    "docs/product/PRODUCT_SPEC.md": "4621f066b0876a8412ecc2edb278852b15f2c391609c8c8355e775b4de675947",
+    "docs/architecture/BLUEPRINT_RECONCILIATION.md": "13556b5a9a72e1584a26027a44d283f289a1e87d385e6c68a1e25725377dde96"
+  },
+  "scope": "Eight proposed documentation blocks only, compared with current INV-VERIFY-056, initial capture, Blueprint ACCEPTED/IMPLEMENTED semantics, general engineering completion states and recorded delegation. No row disposition, capture, matrix, code or runtime review.",
+  "verdict": "ACCEPT_SUBJECT_TO_ONE_EXACT_TERMINOLOGY_CORRECTION",
+  "changes": [
+    {
+      "block": 1,
+      "path": "docs/product/PRODUCT_SPEC.md",
+      "before_sha256": "3da38a78ddf19d47a31b4432071a4a35683cdd94e45c8dd6a2dfbdec872e7c60",
+      "after_sha256": "22f383bf9876695625cd833d82ebd08ac9965430411108c1ecc3c47a1ffaf477",
+      "verdict": "ACCEPT",
+      "rationale": "Supports a structurally COMPLETE, terminal source/trace seed with independent_review null as genuine capture input. This neither captures a review nor admits its digest, the canonical matrix, baseline or anchor. Complete source trace and actual reviewed outcome remain mandatory."
+    },
+    {
+      "block": 2,
+      "path": "docs/product/PRODUCT_SPEC.md",
+      "before_sha256": "8aa0efd6fb18b09a8373980b37bcf5a957ae4142700c41381c629df4fdae8e8e",
+      "after_sha256": "0f07ae01e6474703662792a192f875e8b8aac5bf3d5f3f2b10988972f290f145",
+      "verdict": "ACCEPT",
+      "rationale": "PENDING continues to block the named profile approval/activation and leaves each applicability/evidence cell open. Accepting a future requirement that demands missing evidence is distinguished from selecting a security design, authority root, provider or policy value."
+    },
+    {
+      "block": 3,
+      "path": "docs/product/PRODUCT_SPEC.md",
+      "before_sha256": "483aaad656fa220c6e667e4d0a57b73b6d2931e27ad7ffbfa13df7c8a3fbe8f1",
+      "after_sha256": "a8bb026c7c5fa4b94c3f0a5bf62063ed4f1510dca1798a675049df265b30c737",
+      "verdict": "ACCEPT",
+      "rationale": "ROADMAP_CANDIDATE retains the explicitly unapproved pilot hypothesis and every original discovery, measurement, competent-owner and before-approval prerequisite. It cannot justify implementation or a benefit claim. Full shipping scope is not reduced."
+    },
+    {
+      "block": 4,
+      "path": "docs/product/PRODUCT_SPEC.md",
+      "before_sha256": "09fc8d1c28be746946287b35b6881f6535c1e4150b5b4641ec3a93f6d7b1d687",
+      "after_sha256": "2cce6e6ede3aa8a592e730856895784147a14a4b5aebcadc2de2779c65d6e1d0",
+      "verdict": "ACCEPT",
+      "rationale": "A requirement-specific decision plus independent review may accept a future specification within the actual engineering delegation. A family label or delegation alone does not approve rows, a controlled baseline, TCB, audit conformance, monitoring collection or activation."
+    },
+    {
+      "block": 5,
+      "path": "docs/product/PRODUCT_SPEC.md",
+      "before_sha256": "fba838ccac3f529f8e2bf73be4ffa78bb35884dee1c09abcf6e1fb1bd5bde11e",
+      "after_sha256": "dce10f771a7947fd91fdecb42504f5a234da01d813ed9f3168bf3e2287eb98be",
+      "verdict": "ACCEPT",
+      "rationale": "Replacing a universal PENDING summary with individual register/decision references permits truthful row-specific disposition. Route, approved-profile and implementation claims remain excluded; actual record decisions are still required."
+    },
+    {
+      "block": 6,
+      "path": "docs/product/PRODUCT_SPEC.md",
+      "before_sha256": "aaf70ebd40f483db2826f79df8683cf4c833af25107aa9b13cf22a2818324df9",
+      "after_sha256": "be95f827a8203c638569f6079e006287b3aadc151f87ed654213c19d1dd9ca78",
+      "verdict": "ACCEPT",
+      "rationale": "Separate academic operation identity and parent non-activation remain mandatory. Specification acceptance creates neither an operation allowlist nor profile authority."
+    },
+    {
+      "block": 7,
+      "path": "docs/product/PRODUCT_SPEC.md",
+      "before_sha256": "a461d45827eb8cae21b838b99f62dcaa14b9c531ebd6d428c4b34ca86a8378c6",
+      "after_sha256": "3bc9620c1f1733ab6eea92635bfc107254f46f8a196b1077c326ed4132ec7b0f",
+      "verdict": "ACCEPT",
+      "rationale": "Finance operation boundaries remain independent. Specification acceptance cannot implicitly enable provider initiation, refund, debt action, tax, accounting export or subscription collection."
+    },
+    {
+      "block": 8,
+      "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md",
+      "before_sha256": "869cf49a35d9276707eafbaa6c8431fd0dad4e22e805232f85e58698dc1ee15d",
+      "after_sha256": "9b7defccfe587fdfde40675adeb9930970ce92616a670cb435781a7f5d6124ee",
+      "verdict": "ACCEPT_WITH_REQUIRED_TERMINOLOGY_CORRECTION",
+      "rationale": "Separating structural accepted-specification trace from implementation RED/GREEN proof resolves the initial-capture circularity. IMPLEMENTED must be qualified as the Blueprint disposition to avoid redefining the global engineering state, which permits verification still open."
+    }
+  ],
+  "required_correction": {
+    "block": 8,
+    "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md",
+    "replace": "An\n`IMPLEMENTED` claim additionally requires independent intended-boundary proof,",
+    "with": "A Blueprint\n`IMPLEMENTED` disposition additionally requires independent intended-boundary proof,",
+    "corrected_entire_after": "This ledger is complete only when every blueprint byte is represented by an\naddressable segment, every normative candidate has exactly one reviewed\nspecification disposition, and every accepted requirement has its full current\noutcome, criterion, decision, implementation-boundary, independent-review,\nproduction-signal and recovery trace. `COMPLETE` with `independent_review: null`\nis only the structurally complete seed required by `INV-VERIFY-056`; it remains\nunadmitted and must not be described as canonically reconciled.\n\n`ACCEPTED` records a future specification, not implemented behavior. A Blueprint\n`IMPLEMENTED` disposition additionally requires independent intended-boundary proof,\nincluding the linked tests demonstrating both RED and GREEN. All canonical\nimplementation, convergence and unchanged-repeat requirements remain intact.\nGenuine graph-owned initial capture followed by the exhaustive calibrated\nmatrix and cross-unit synthesis with no objections or limitations is still\nrequired before reconciliation is canonically admitted or can establish an\nanchor. Unresolved profile applicability, competent policy, measured thresholds\nand activation authority remain explicit dependent gates, never inferred from\nstructural completion or a peer review.",
+    "corrected_after_sha256": "8ea14f61ff2c2d896d00391dbe0d02538bcfbc4a526452b7b381a686a664f2d1",
+    "reason": "MASTERPIECE_WORKFLOW Blueprint IMPLEMENTED disposition demands independent implementation proof; its general engineering IMPLEMENTED state means code written with verification potentially open. Explicit Blueprint qualification preserves both existing contracts."
+  },
+  "normative_refs": [
+    {
+      "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "first_line": 8247,
+      "last_line": 8299,
+      "sha256": "4f3d644604bd6863f4750fa9502b7f0601470efa9dd6addc9bab8ddf0eb86bbd",
+      "reviewed_text": "### INV-VERIFY-056 — Blueprint reconciliation MUST be complete before convergence freezes\n\n**Applies to:** `BLUEPRINT.md`, its reconciliation ledger and machine manifest,\nfresh-sweep anchor readiness, frozen anchor evidence, repeat validation, and\nevery `CODE-CONVERGED`, `RELEASE-READY`, or `PRODUCTION-COMPLETE` claim\n\n**Normative:** The exact `BLUEPRINT.md` bytes MUST be content-addressed and\npartitioned deterministically at top-level chapter boundaries and, where a\nchapter exceeds 48,000 bytes, at UTF-8-safe newline boundaries. The ordered\nsegments and the ordered spans inside each segment MUST reconstruct every byte\nexactly once with no gap or overlap. Every span MUST be classified. Every\nnormative span MUST map to exactly one stable blueprint candidate, and every\ncandidate MUST map back only to its declared normative spans. Every classified\nspan MUST state a substantive classification rationale, and the independent\nreview MUST confirm the exact span digest, classification, candidate mapping,\nand rationale. Treating substantive product text as `CONTEXT`, `EXAMPLE`, or a\ndated sketch without that independently captured confirmation is incomplete.\n\nThe initial review/capture import MUST preserve the two-stage protocol: an\nalready structurally complete, terminal candidate receives a genuine independent\nfresh-process seed review; separate calibrated canonical matrix replay alone\nauthorizes the exact external review-evidence digest. The graph-owned capture\ntask MUST depend on every actual generated chapter task without duplicating\ncandidate allocations or depending on its parent. It MUST bind actual ownership,\npreparer/reviewer separation, current complete source/trace, nonce, executable\nand closed process policy. Exact raw output, successful parent-captured exit,\nordered confirmations/challenges and terminal replay are required before a\nprospective import can enter separate scope review/execution. Failed, partial\nor duplicate process history MUST remain retained; no automatic retry, naked\nCOMPLETE flip, caller-supplied fresh_process flag, local completion or synthetic\nfixture grants anchor authority. Enforced by graph_blueprint_capture.py and\nits fixed test_graph_blueprint_capture.py cases; the canonical matrix and\ncurrent full-clean-source authority remain unchanged.\n\nBefore a fresh zero may be anchor-eligible, every candidate MUST have a reviewed\nterminal disposition. `CANDIDATE`, `CONFLICT`, an unclassified\nspan, a stale source/segment/span digest, an incomplete requirement-to-recovery\nchain, or a missing/stale independent-review receipt MUST make anchor readiness\nfalse and MUST make anchor freeze fail closed; no boolean or omitted \"anchor\nscope\" field may hide a nonterminal candidate. `SUPERSEDED` MUST identify its\ncontent-addressed successor. `OUT_OF_SCOPE` and `N/A` MUST identify a specific\nreason and a decision receipt whose signature has been verified against the\npinned authorized-owner key registry; a repository hash or claimed owner name\nalone does not authenticate authority, and exclusions MUST remain anchor-\nblocking until that verifier is available. `ACCEPTED` and `IMPLEMENTED` MUST\nretain content-addressed targets for the stable requirement, acceptance\ncriteria, architecture decision, implementation boundary, independent\nevidence, production signal, and recovery links; each declared identifier MUST\nexist in the exact target bytes. Every content-addressed auxiliary file relied\non by validation—including the human ledger, trace targets, successor and owner\nreceipts, independent-review evidence, and the raw review capture—MUST be\nretained with the frozen anchor and supplied to self-contained replay. A digest\nwithout its exact retained bytes is not replay evidence.\n"
+    },
+    {
+      "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "first_line": 8310,
+      "last_line": 8350,
+      "sha256": "975dedabc704a133cc08f4f40ec1ea531f5f54d96d8f617042113fe6cba3d069",
+      "reviewed_text": "shard MUST bind its tool/executable identity, process nonce, canonical input,\nstructured result, raw event capture, and monotonic attempt records, and its\nreviewer identity MUST differ from the manifest preparer. A separate captured\nsynthesis process MUST receive only the complete, validated shard-result\ninventory and MUST challenge cross-span and cross-candidate contradictions; it\ncannot repair, omit, or silently reinterpret a shard objection. The trusted\ncontrol plane—not a repository assertion or a caller-supplied set of trusted\ndigests—MUST reconstruct the matrix, validate all process receipts, and derive\nthe final approval mechanically.\n\nThe matrix MUST challenge conflicting authorities, hidden assumptions, stale\nclaims, falsifiability and traceability, adverse/degraded/recovery paths,\narchitecture and delivery-plan completeness, and the temptation to treat the\ncurrent implementation as intended behaviour. Its reviewer calibration MUST\nreject at least a substantive requirement laundered as context and a terminal\ncandidate with a contradictory or incomplete trace, while accepting a clean\nnegative control through the same path. Any objection, unresolved limitation,\nmissing unit, failed calibration, partial/failed process, invalid synthesis, or\nsource movement MUST block the anchor. The machine gate proves byte coverage,\ncontent identity, required evidence shape, independently replayed review\nprovenance, and reviewer/preparer separation; it MUST NOT claim that syntax or\nmodel attestation alone proves product truth.\n\nThe canonical human ledger and machine manifest MUST bind each other's status:\nthe manifest records the exact ledger digest and the ledger carries exactly one\nmachine-readable `INCOMPLETE` or `COMPLETE` marker. Their statuses MUST agree,\nand the ledger binding MUST be part of the reviewed manifest subject and frozen\nsource evidence.\n\nThe mutable learning phase MAY retain an explicitly `INCOMPLETE` manifest so\nthat reconciliation can proceed honestly; structural validation MUST still\nenforce current source identity, deterministic reconstruction, and schema\nintegrity. Such a manifest is never anchor-eligible. The exact complete manifest\nand independent-review evidence MUST be copied into frozen anchor evidence and\nrevalidated for every repeat. Byte coverage by a general detector is not a\nsubstitute for requirement extraction and reviewed disposition.\n\n**Falsified by:** freezing while the human ledger says reconciliation is\nincomplete; accepting a stale blueprint hash; assigning the blueprint to an\nunrelated catch-all audit lens and treating `findings: []` as disposition proof;\nomitting bytes between adjacent segments or spans; labeling all bytes context\n"
+    },
+    {
+      "path": "docs/architecture/ENGINEERING_GRAPH.md",
+      "first_line": 1812,
+      "last_line": 1856,
+      "sha256": "ad60068614f7e245e847762bad6d8d71859c77e5cbe004f3e7db28a4b8dd441e",
+      "reviewed_text": "### Initial Blueprint review capture (INV-VERIFY-052/056)\n\nBP-REVIEW-CAPTURE is a separate engineering task below all actual generated\nchapter reconciliation tasks, never another candidate allocation or product\ntask. Its parent is BLUEPRINT-RECONCILIATION; it depends on the chapter tasks,\nnot the parent. Keep every existing candidate/requirement/AC allocation exact.\nIts documentation ceiling is the existing manifest, ledger and regenerated task\ncatalogue plus exactly docs/architecture/evidence/BLUEPRINT_REVIEW.json and\ndocs/architecture/evidence/BLUEPRINT_REVIEW.capture.json. Chapter paths do not\nexpand. Preparation requires an already structurally COMPLETE candidate with\nterminal dispositions, full current trace and no existing independent review;\ncapture cannot relabel an incomplete ledger or invent owner decisions.\n\nThe initial genuine independent review is operator-attested within the existing\nlocal same-uid TCB. Preparation binds actual graph selection, owner/head/sequence,\nfull workspace/source/control identities, preparer, distinct reviewer, a fresh\nnonce, all ordered spans/challenges and the canonical pinned detector contract.\nThe fixed Codex process uses the canonical sealed executable/Auth/environment,\nread-only sandbox and bounded capture facility. Only the exact source-only\nsubject is copied into its private cwd; no application environment or caller\ncommand is accepted. The complete file inventory is bounded to 4096 files and\n64 MiB, with the existing 2 MiB per-file capsule ceiling. Never truncate evidence\nto fit. Model review remains a real semantic obligation; copied files or an\noperator-supplied fresh_process boolean cannot prove review occurred.\n\nA durable immutable intent precedes the subprocess. Successful exit, unchanged\nsource/executable/subject, exact event-to-artifact matching, response identity,\ncomplete ordered span confirmations/challenges and no findings/limitations are\nrequired. Failed/partial/duplicate execution and refusal history remain retained;\nno automatic retry exists. A parent interruption without terminal evidence fences\nnew capture until separately reviewed quiescence/recovery is available. A new\nexplicit owner checkpoint does not clear that fence.\n\nImport replays the actual parent capture and emits only exact prospective\nafter-images. The pinned generator uses its self-contained validation API to\nderive the new catalogue without writing a scratch repository. A separate scope\nrequest/review/execution remains mandatory and replays retained capture provenance.\nGeneric scope-propose cannot mint this task's import. Completion additionally\nrequires exact delivered files, fixed BR-CAPTURE-001..004 cases and independent\ngraph completion review; it never approves Blueprint semantics. Initial review\nand capture remain external outputs in blueprint_review.derive_subject. Only a\nseparate calibrated canonical matrix replay may authorize their exact evidence\ndigest for anchor validation. A seed conclusion or local completion is not that\ndigest, signature, matrix evidence or an anchor.\n\n"
+    },
+    {
+      "path": "docs/architecture/MASTERPIECE_WORKFLOW.md",
+      "first_line": 50,
+      "last_line": 90,
+      "sha256": "529eac3ee8078a9d670ce95ce97ab9811b5bf7023c3638d23781b49558de2842",
+      "reviewed_text": "\nLikewise, a specification is a versioned, falsifiable control hypothesis—not\nscripture. An `APPROVED` label does not make it internally consistent, current,\nsafe, feasible, or aligned with the intended user outcome. Before it drives\nimplementation, its material claims must be reconciled against explicit owner\ndecisions, observed workflows, applicable constraints, architecture and data\nboundaries, adverse cases, and authoritative external behaviour. New evidence\nthat invalidates a clause returns the work to the earliest affected phase and\nrepairs the clause before tests or code are made green against it.\n\n### Blueprint reconciliation contract\n\n[`BLUEPRINT.md`](../../BLUEPRINT.md) is a required product/domain design input,\nnot a monolithic authority that can silently override newer evidence. It mixes\nvaluable user, workflow, data, African-context, and operational intent with\nimplementation choices recorded in March 2026. Every blueprint requirement\nused for new work MUST therefore receive an explicit disposition in\n[`BLUEPRINT_RECONCILIATION.md`](BLUEPRINT_RECONCILIATION.md):\n\n- `ACCEPTED` — assign a stable requirement and acceptance-criterion ID, then\n  complete the full requirement-to-recovery traceability chain;\n- `IMPLEMENTED` — retain the same chain and prove the current implementation\n  independently rather than trusting a blueprint or code claim;\n- `SUPERSEDED` — cite the newer approved requirement or accepted ADR and keep\n  the original statement as historical decision evidence;\n- `CONFLICT` — stop at the earliest affected lifecycle phase until the\n  responsible engineer resolves the material product or architecture choice;\n- `OUT_OF_SCOPE` or `N/A` — record a specific reason and approver; or\n- `CANDIDATE` — remain visibly open and ineligible for a production-complete\n  claim.\n\nExamples and technology sketches in the blueprint are not tests. Tests derive\nfrom the approved acceptance criteria and must prove observable behaviour at\nthe relevant boundary. No blueprint segment may disappear because it was\ninconvenient, stale, duplicated, or larger than one model context window.\nBefore a complete reconciliation can establish a zero anchor, a dedicated\nbounded fresh-process review matrix—not the general code sweep—must receive the\nexact source spans, candidates, and trace evidence, then pass a separate\ncross-unit synthesis review. The control plane derives approval only from an\nexhaustive calibrated matrix with no objections or limitations. The exact\nmatrix and replay contract is normative under `INV-VERIFY-056`.\n"
+    },
+    {
+      "path": "docs/architecture/MASTERPIECE_WORKFLOW.md",
+      "first_line": 353,
+      "last_line": 367,
+      "sha256": "f1e33c92f3d7094b57c42897cfd6bf8576fe8d0ccf5969abb2ca320641c6c384",
+      "reviewed_text": "## Completion states\n\n- **IMPLEMENTED:** code was written; verification may still be open.\n- **VERIFIED:** the applicable acceptance evidence is green on the exact tree.\n- **CODE-CONVERGED:** the frozen zero anchor plus two qualifying unchanged\n  repeats are valid.\n- **RELEASE-READY:** the exact artifact, migration, configuration, recovery,\n  security, and operational evidence are ready for promotion.\n- **PRODUCTION-COMPLETE:** the artifact is deployed, critical journeys and SLO\n  signals are healthy through the observation window, and follow-ups are owned.\n- **FIXED-NOT-LIVE:** repository work is verified but a declared production\n  owner action remains. It is never called deployed or closed.\n\n\"Masterpiece\" without a qualifier means **PRODUCTION-COMPLETE**. The\nmasterpiece sweep counter proves **CODE-CONVERGED** only; it cannot manufacture\n"
+    },
+    {
+      "path": "docs/product/SHIPPING_SCOPE_DECISION.md",
+      "first_line": 1,
+      "last_line": 67,
+      "sha256": "d3ada9260d7b5af07a983f7b4d0d774df94b64b1be0bf455dbcbbfbc4ae142b0",
+      "reviewed_text": "# Shipping scope and engineering sequence\n\n## Recorded owner direction — 2026-09-05\n\nThe owner explicitly authorized independent review, confirmed that shipping\nmust cover all countries and institutions and all workflows, and delegated\nthe order of work to the CTO/engineering lead. In this repository's product\ncontext, the country scope is all 54 African countries and the institution\nscope includes pre-primary, primary, secondary, university, college,\npolytechnic and TVET. The complete Blueprint remains required input; no\nworkflow family may be dropped because it was assigned a later work tranche.\n\nThis records a conversation decision, not a cryptographic approval receipt,\nan independent review verdict, or evidence that the product already works.\nIt supersedes the narrow first-pilot shipping proposal and the requirement to\nchoose one pilot country/institution before engineering may proceed. It does\nnot authorize production access, deployment, destructive changes or fabricated\nlegal, institution-policy, provider, translation or runtime evidence.\n\n## Full scope, ordered execution\n\nEngineering tranches are dependency order, not separate definitions of done.\nControlled test cohorts and staged technical rollout do not reduce shipping\nscope. A disabled operation contains current risk; it does not satisfy the\nworkflow behind it or remove that workflow from the audit.\n\n| Order | Work | Evidence needed to advance |\n| --- | --- | --- |\n| 1 | Independently review and repair the audit/proof harness; complete takeover evidence reconciliation | Exact-source review, defect reproductions and regression/mutation evidence; qualifying admission remains separate |\n| 2 | Reconcile every Blueprint requirement into atomic outcomes and acceptance criteria; enumerate country, institution and workflow applicability | Exhaustive source-span accounting and reviewed traceability; unknown rules remain visible, not silently defaulted |\n| 3 | Implement shared tenancy/school scope, identity/session/capabilities, exact-money primitives, API projections, offline intent, file custody, events and recovery | Cross-surface positive/negative, authorization, concurrency, interruption and recovery tests against the specified contracts |\n| 4 | Complete the end-to-end institution lifecycle: setup, admissions/enrolment, academic configuration, attendance, assessment/results, communication, finance and reporting | Working vertical journeys with applicable country/institution variants and no unsupported shortcuts between atomic operations |\n| 5 | Complete every specialist family: departments, HR/payroll, tertiary registration/exams/transcripts/research, TVET, LMS, alumni, conduct, assets and integrations | Atomic specifications and tests for every family, including specialist policy and provider evidence; family names alone prove nothing |\n| 6 | Validate the complete country/institution/workflow matrix across all delivery surfaces and target operating conditions | Authoritative versioned country/policy/provider sources, reviewed localization, device/network evidence, compatibility, security, accessibility and recovery checks |\n| 7 | Settle the source and verification contract; centrally verify, establish the zero anchor and run two qualifying unchanged repeats | Complete independent reconciliation/review, exact-tree battery and durable anchor/repeat receipts; no contract changes within the repeats |\n| 8 | Prepare and perform authorized release/production aftercare | Exact artifacts, configuration, migration/restore rehearsals, operational ownership and real production observations; owner actions remain explicit |\n\nCountry and institution variation must be designed and researched from tranche\n2 onward, not bolted on after a single-country implementation. Later matrix\nvalidation confirms that early design; it does not excuse missing variants.\nCountry enumeration is not proof of country support, and one institution's\ngrading, safeguarding, payroll or retention rules are not universal defaults.\n\nThe owner's subsequent two-week target and accelerated execution are recorded\nin [`DELIVERY_PLAN.md`](DELIVERY_PLAN.md). Independent product reconciliation and\nreview run alongside harness repairs; this dependency order must not serialize\nwork that can safely proceed independently. The target is not a scope reduction\nor an unsupported promise of shipping readiness.\n\n## Decisions versus evidence\n\nThe engineer chooses work order, organizes independent reviews, resolves facts\navailable from the repository and authoritative sources, and proposes reviewed\ntechnical designs within the granted role. Missing evidence triggers bounded\nresearch, implementation or verification work—not a repeated request to choose\na smaller shipping scope.\n\nAn actual unresolved business/safety policy, legal interpretation, institution\nrule, credential/signing custody or irreversible action still needs its\ncompetent authority. Such a dependency is named precisely; it must not turn\nevery engineering requirement into a blanket owner-approval blocker.\n\nThe current requirement register is an incomplete legacy pilot-labelled draft,\nnot the exhaustive full-scope matrix. Its rows are not bulk-approved by this\ndecision. Expand and reconcile it without losing IDs, evidence obligations,\nspecialist families or any Blueprint span. No full-scope readiness claim is\nvalid while required matrix cells, atomic criteria or evidence remain missing.\n"
+    }
+  ],
+  "preserved_obligations": [
+    "Exact byte/span/candidate reconstruction and substantive dispositions",
+    "Actual complete requirement-to-recovery trace and real scoped peer review",
+    "Ledger/manifest status agreement; null initial independent_review is unadmitted input",
+    "Genuine graph-owned fresh-process capture, ownership/preparer-reviewer separation, retained failed/partial history and separate scope review/execution",
+    "Exhaustive calibrated canonical matrix and synthesis without objections or limitations before admission/anchor",
+    "Intended-boundary RED/GREEN proof for claimed implemented Blueprint behavior and normal verification/convergence/release gates",
+    "Per-profile PENDING applicability and unresolved competent policy/security/provider evidence remain dependent blockers",
+    "Pilot hypothesis remains unapproved with original before-approval discovery, measurement and competent-owner evidence"
+  ],
+  "not_approved": [
+    "No blanket per-row product approval",
+    "No canonical Blueprint admission or captured review claimed",
+    "No matrix evidence or anchor authority",
+    "No runtime correctness or implementation assertion",
+    "No profile activation, provider/TCB admission, collection authorization or external policy fact"
+  ],
+  "actions_performed": [
+    "Read exact proposal and current beforeimages",
+    "Read named normative source passages",
+    "Write this private attributed review artifact"
+  ],
+  "tests_run": false,
+  "repository_files_modified": false
+}

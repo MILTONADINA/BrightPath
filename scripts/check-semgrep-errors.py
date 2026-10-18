@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# INV-VERIFY-038-SHRINK-ONLY: identity growth/equality/shrink are exercised by
+# scripts/tests/semgrep-gates-regression.sh.
 """Ratchet Semgrep scan errors without treating known parser debt as clean."""
 
 from __future__ import annotations
@@ -10,6 +12,8 @@ import json
 from pathlib import Path, PurePosixPath
 import re
 import sys
+
+from shrink_only_ratchet import publish_prepared, read_existing_snapshot
 
 
 ALGORITHM = "sha256-v3:type-path-rule-message-sorted-all-spans-with-context"
@@ -172,10 +176,10 @@ def load_report(path: Path) -> list[object]:
     return errors
 
 
-def load_baseline(path: Path) -> Counter[str]:
+def parse_baseline(contents: bytes, path: Path) -> Counter[str]:
     try:
-        manifest = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
+        manifest = json.loads(contents.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise ValueError(f"cannot read Semgrep error baseline: {error}") from error
     if (
         not isinstance(manifest, dict)
@@ -205,7 +209,7 @@ def load_baseline(path: Path) -> Counter[str]:
     return baseline
 
 
-def write_baseline(path: Path, entries: list[dict[str, object]]) -> None:
+def serialize_baseline(entries: list[dict[str, object]]) -> str:
     counts = Counter(str(entry["fingerprint"]) for entry in entries)
     metadata = {str(entry["fingerprint"]): entry for entry in entries}
     manifest_entries = []
@@ -213,7 +217,7 @@ def write_baseline(path: Path, entries: list[dict[str, object]]) -> None:
         entry = dict(metadata[fingerprint])
         entry["count"] = counts[fingerprint]
         manifest_entries.append(entry)
-    path.write_text(
+    return (
         json.dumps(
             {
                 "version": MANIFEST_VERSION,
@@ -224,17 +228,16 @@ def write_baseline(path: Path, entries: list[dict[str, object]]) -> None:
             indent=2,
             sort_keys=True,
         )
-        + "\n",
-        encoding="utf-8",
+        + "\n"
     )
 
 
 def main() -> int:
     if len(sys.argv) not in (3, 4) or (
-        len(sys.argv) == 4 and sys.argv[3] != "--update"
+        len(sys.argv) == 4 and sys.argv[3] not in ("--update", "--propose")
     ):
         print(
-            f"usage: {sys.argv[0]} REPORT BASELINE [--update]",
+            f"usage: {sys.argv[0]} REPORT BASELINE [--update|--propose]",
             file=sys.stderr,
         )
         return 2
@@ -243,14 +246,12 @@ def main() -> int:
     try:
         entries = [identity(error) for error in load_report(report_path)]
         current = Counter(str(entry["fingerprint"]) for entry in entries)
-        if len(sys.argv) == 4:
-            write_baseline(baseline_path, entries)
-            print(
-                f"Semgrep error baseline updated: {sum(current.values())} error(s)"
-            )
+        if len(sys.argv) == 4 and sys.argv[3] == "--propose":
+            sys.stdout.write(serialize_baseline(entries))
             return 0
-        baseline = load_baseline(baseline_path)
-    except ValueError as error:
+        baseline_snapshot = read_existing_snapshot(baseline_path)
+        baseline = parse_baseline(baseline_snapshot.contents, baseline_path)
+    except (OSError, ValueError) as error:
         print(f"FAIL: {error}", file=sys.stderr)
         return 1
 
@@ -278,7 +279,27 @@ def main() -> int:
             )
         return 1
 
-    if baseline - current:
+    improvement = baseline - current
+    if len(sys.argv) == 4:
+        if not improvement:
+            print(
+                f"Semgrep error baseline unchanged: {sum(current.values())} error(s)"
+            )
+            return 0
+        try:
+            publish_prepared(
+                baseline_snapshot,
+                serialize_baseline(entries).encode("utf-8"),
+            )
+        except (OSError, ValueError) as error:
+            print(f"FAIL: cannot atomically tighten Semgrep error baseline: {error}", file=sys.stderr)
+            return 1
+        print(
+            f"Semgrep error baseline tightened: {sum(current.values())} error(s)"
+        )
+        return 0
+
+    if improvement:
         print(
             "PASS (parser debt improved — tighten with: "
             f"python3 {sys.argv[0]} {report_path} {baseline_path} --update)"

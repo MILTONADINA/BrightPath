@@ -3,6 +3,7 @@
  * Requires phone verification for sensitive actions
  */
 
+import { prodConsole } from "@/lib/production-logger";
 import { useState, useEffect, useCallback } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import SecurityIcon from "@mui/icons-material/Security";
@@ -49,7 +50,6 @@ export function StepUpVerification({
         setStep("send");
       }
     } catch (error) {
-      const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error checking verification:", error);
       setStep("send");
     } finally {
@@ -59,7 +59,7 @@ export function StepUpVerification({
 
   useEffect(() => {
     if (open && user) {
-      checkVerificationStatus();
+      void checkVerificationStatus();
     }
   }, [open, user, checkVerificationStatus]);
 
@@ -88,7 +88,6 @@ export function StepUpVerification({
         throw new Error(result.error || "Failed to send OTP");
       }
     } catch (error) {
-      const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error sending OTP:", error);
       toast({
         title: "Error",
@@ -120,7 +119,6 @@ export function StepUpVerification({
         throw new Error(result.error || "Invalid code");
       }
     } catch (error) {
-      const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error verifying OTP:", error);
       toast({
         title: "Verification failed",
@@ -160,7 +158,7 @@ export function StepUpVerification({
               We'll send a verification code to your phone number for security.
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'row', gap: 1 }}>
-              <Button onClick={handleSendOTP} disabled={isLoading}>
+              <Button onClick={() => { void handleSendOTP(); }} disabled={isLoading}>
                 {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
                 Send Verification Code
               </Button>
@@ -190,7 +188,7 @@ export function StepUpVerification({
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'row', gap: 1 }}>
               <Button
-                onClick={handleVerifyOTP}
+                onClick={() => { void handleVerifyOTP(); }}
                 disabled={isLoading || otpCode.length !== 6}
               >
                 {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}

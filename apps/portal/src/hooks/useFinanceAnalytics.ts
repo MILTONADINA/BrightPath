@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import {
+  fetchMRR,
   fetchMonthlyRevenueTrend,
   fetchPaymentAnalytics,
+  type MRRData,
   type MonthlyRevenueTrend,
   type PaymentAnalytics,
 } from "@/lib/api/financial";
@@ -37,6 +39,17 @@ export function usePaymentAnalyticsSummary() {
       if (!profile?.tenant_id) return null;
       return fetchPaymentAnalytics();
     },
+    enabled: !!profile?.tenant_id,
+  });
+}
+
+/** Completed-payment totals for the current and previous calendar months. */
+export function useMonthlyCollectedRevenue() {
+  const { profile } = useAuth();
+
+  return useQuery<MRRData>({
+    queryKey: ["monthly-collected-revenue", profile?.tenant_id],
+    queryFn: fetchMRR,
     enabled: !!profile?.tenant_id,
   });
 }

@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useAllEnrollments } from "@/hooks/useEnrollments";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
 
@@ -95,7 +95,7 @@ export default function EnrollmentsDashboard() {
               <TableBody>
                 {typedEnrollments.slice(0, 20).map((e) => (
                   <TableRow key={e.id}>
-                    <TableCell>{e.enrollment_date ? format(new Date(e.enrollment_date), "MMM d, yyyy") : "-"}</TableCell>
+                    <TableCell>{e.enrollment_date ? formatDbDate(e.enrollment_date, "MMM d, yyyy") : "-"}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{e.students?.profiles?.full_name || e.students?.admission_number || e.student_id}</TableCell>
                     <TableCell>{e.class_sections?.name || "-"}</TableCell>
                     <TableCell>{e.academic_years?.name || "-"}</TableCell>

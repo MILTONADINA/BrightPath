@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -116,8 +116,8 @@ describe('BillingDashboard', () => {
       ...hookState.value,
       stats: {
         amountsByCurrency: [
-          { currency: 'KES', totalRevenue: 1000, thisMonthRevenue: 0, pendingAmount: 250 },
-          { currency: 'USD', totalRevenue: 25.5, thisMonthRevenue: 25.5, pendingAmount: 0 },
+          { currency: 'KES', totalRevenue: '1000.00', thisMonthRevenue: '0.00', pendingAmount: '250.00' },
+          { currency: 'USD', totalRevenue: '25.50', thisMonthRevenue: '25.50', pendingAmount: '0.00' },
         ],
         overdueInvoices: 0,
         totalInvoices: 2,

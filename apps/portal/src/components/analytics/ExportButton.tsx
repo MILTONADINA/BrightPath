@@ -68,20 +68,20 @@ export function ExportButton({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => handleExport("csv")}>
+        <DropdownMenuItem onClick={() => { void handleExport("csv"); }}>
           <TableChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Export as CSV
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => handleExport("excel")}>
+        <DropdownMenuItem onClick={() => { void handleExport("excel"); }}>
           <TableChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Export as Excel
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => handleExport("pdf")}>
+        <DropdownMenuItem onClick={() => { void handleExport("pdf"); }}>
           <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Export as PDF
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => handleExport("json")}>
+        <DropdownMenuItem onClick={() => { void handleExport("json"); }}>
           <InsertDriveFileIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Export as JSON
         </DropdownMenuItem>

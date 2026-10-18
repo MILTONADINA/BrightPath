@@ -29,7 +29,10 @@ class _RecordingSyncService extends SyncService {
       : super(api: _StubApiClient(), queue: queue);
 
   @override
-  Future<int> processQueue({bool force = false}) async {
+  Future<int> processQueue({
+    bool force = false,
+    bool connectivityRestored = false,
+  }) async {
     processQueueCalled = true;
     forceRequested = force;
     return 0;

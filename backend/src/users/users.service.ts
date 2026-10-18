@@ -10,11 +10,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UsersProfileService } from './users-profile.service';
-import {
-  assertActorCanDeprovision,
-  deprovisionProfile,
-} from './users-deprovision.helper';
+import { deprovisionProfile } from './users-deprovision.helper';
 import { updateForcedPassword } from './users-password-change.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { profileOrganizationAuthorityWhere } from './users-profile-organization-scope.helper';
 
 /**
  * PII clamp for admin/directory reads of profiles. Drops `phone` and
@@ -25,7 +24,6 @@ import { updateForcedPassword } from './users-password-change.helper';
 const PROFILE_DIRECTORY_SELECT = {
   id: true,
   tenant_id: true,
-  school_id: true,
   organization_id: true,
   full_name: true,
   email: true,
@@ -48,13 +46,18 @@ export class UsersService {
     @Inject('SUPABASE_CLIENT') private readonly supabase: SupabaseClient,
   ) {}
 
-  // ============================================
-  // TENANT OWNERSHIP VERIFICATION
-  // ============================================
-
-  private async verifyProfileOwnership(id: string, tenantId: string) {
+  private async verifyProfileOwnership(
+    id: string,
+    tenantId: string,
+    scope?: ActorOrganizationScope,
+  ) {
     const profile = await this.prisma.profiles.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...profileOrganizationAuthorityWhere(scope),
+      },
+      select: { id: true },
     });
     if (!profile) {
       throw new NotFoundException('Profile not found');
@@ -62,14 +65,12 @@ export class UsersService {
     return profile;
   }
 
-  // ============================================
-  // ADMIN USER MANAGEMENT (tenant-scoped)
-  // ============================================
-
   async create(tenantId: string, data: Prisma.profilesUncheckedCreateInput) {
     try {
+      const { school_id: _pendingSchoolId, ...appliedData } = data;
       return await this.prisma.profiles.create({
-        data: { ...data, tenant_id: tenantId },
+        data: { ...appliedData, tenant_id: tenantId },
+        select: PROFILE_DIRECTORY_SELECT,
       });
     } catch (err) {
       // profiles.id is a non-defaulted FK to the auth user, so a caller-supplied
@@ -91,17 +92,24 @@ export class UsersService {
     }
   }
 
-  async findAll(tenantId: string) {
+  async findAll(tenantId: string, scope?: ActorOrganizationScope) {
     return this.prisma.profiles.findMany({
-      where: { tenant_id: tenantId },
+      where: {
+        tenant_id: tenantId,
+        ...profileOrganizationAuthorityWhere(scope),
+      },
       select: PROFILE_DIRECTORY_SELECT,
       take: 100,
     });
   }
 
-  async findOne(tenantId: string, id: string) {
+  async findOne(tenantId: string, id: string, scope?: ActorOrganizationScope) {
     const profile = await this.prisma.profiles.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...profileOrganizationAuthorityWhere(scope),
+      },
       select: PROFILE_DIRECTORY_SELECT,
     });
     if (!profile) {
@@ -117,18 +125,33 @@ export class UsersService {
     });
   }
 
-  async update(tenantId: string, id: string, data: Prisma.profilesUpdateInput) {
-    await this.verifyProfileOwnership(id, tenantId);
-    return this.prisma.profiles.update({ where: { id }, data });
+  async update(
+    tenantId: string,
+    id: string,
+    data: Prisma.profilesUpdateInput,
+    scope?: ActorOrganizationScope,
+  ) {
+    await this.verifyProfileOwnership(id, tenantId, scope);
+    const { school_id: _pendingSchoolId, ...appliedData } =
+      data as Prisma.profilesUncheckedUpdateInput;
+    return this.prisma.profiles.update({
+      where: { id },
+      data: appliedData,
+      select: PROFILE_DIRECTORY_SELECT,
+    });
   }
 
-  async remove(tenantId: string, id: string, actorUserId: string) {
-    await this.verifyProfileOwnership(id, tenantId);
-    await assertActorCanDeprovision(this.prisma, tenantId, actorUserId, id);
+  async remove(
+    tenantId: string,
+    id: string,
+    actorUserId: string,
+    scope?: ActorOrganizationScope,
+  ) {
+    await this.verifyProfileOwnership(id, tenantId, scope);
     // Archive + revoke roles + end sessions (see users-deprovision.helper.ts):
     // a hard profile delete left the auth user, their user_roles and their live
     // sessions intact, so a "deleted" user kept authenticating with their roles.
-    return deprovisionProfile(this.prisma, tenantId, id);
+    return deprovisionProfile(this.prisma, tenantId, id, actorUserId);
   }
 
   // ── Delegated to UsersProfileService ──
@@ -168,7 +191,7 @@ export class UsersService {
     });
   }
 
-  getProfilesWithRoles(tenantId: string) {
-    return this.profileService.getProfilesWithRoles(tenantId);
+  getProfilesWithRoles(tenantId: string, scope?: ActorOrganizationScope) {
+    return this.profileService.getProfilesWithRoles(tenantId, scope);
   }
 }

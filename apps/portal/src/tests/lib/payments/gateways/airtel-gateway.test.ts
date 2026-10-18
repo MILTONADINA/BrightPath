@@ -79,7 +79,8 @@ describe('AirtelMoneyGateway', () => {
         expect.objectContaining({
           reference: 'INV-002',
           phoneNumber: '256712000000',
-          amount: 2000,
+          // INV-MONEY-002: AirtelInitiateDto.amount is @IsExactMoney.
+          amount: '2000.00',
           currency: 'UGX',
           invoiceId: 'i2',
         }),

@@ -13,8 +13,10 @@ export interface ParsedCourseUnit {
   unit_code: string;
   unit_name: string;
   credits?: number;
+  creditsRaw?: string;
   description?: string;
   order_number?: number;
+  orderNumberRaw?: string;
 }
 
 export interface ImportResult {
@@ -22,6 +24,16 @@ export interface ImportResult {
   successful: number;
   failed: number;
   errors: ValidationError[];
+}
+
+export function mapCourseUnitImportErrors(
+  errors: ValidationError[],
+  parsedData: ParsedCourseUnit[],
+): ValidationError[] {
+  return errors.map((error) => ({
+    ...error,
+    row: parsedData[error.row - 1]?.row ?? error.row,
+  }));
 }
 
 export function validateRow(row: ParsedCourseUnit): ValidationError[] {
@@ -51,21 +63,27 @@ export function validateRow(row: ParsedCourseUnit): ValidationError[] {
     });
   }
 
-  if (row.credits && (isNaN(row.credits) || row.credits < 0)) {
+  if (
+    row.creditsRaw &&
+    (!Number.isInteger(row.credits) || (row.credits ?? -1) < 0)
+  ) {
     errors.push({
       row: row.row,
       field: "credits",
       message: "Credits must be a positive number",
-      value: String(row.credits),
+      value: row.creditsRaw,
     });
   }
 
-  if (row.order_number && (isNaN(row.order_number) || row.order_number < 1)) {
+  if (
+    row.orderNumberRaw &&
+    (!Number.isInteger(row.order_number) || (row.order_number ?? 0) < 1)
+  ) {
     errors.push({
       row: row.row,
       field: "order_number",
       message: "Order number must be a positive integer",
-      value: String(row.order_number),
+      value: row.orderNumberRaw,
     });
   }
 
@@ -91,9 +109,15 @@ export function parseCSV(text: string): ParsedCourseUnit[] {
     headers.forEach((header, i) => {
       const value = values[i];
       if (header === "credits" || header === "order_number") {
-        const numValue = value ? parseInt(value) : undefined;
-        if (header === "credits") row.credits = numValue;
-        if (header === "order_number") row.order_number = numValue;
+        const numValue = value ? Number(value) : undefined;
+        if (header === "credits") {
+          row.creditsRaw = value;
+          row.credits = numValue;
+        }
+        if (header === "order_number") {
+          row.orderNumberRaw = value;
+          row.order_number = numValue;
+        }
       } else if (header in row) {
         (row as Record<string, string | number | undefined>)[header] =
           value || "";
@@ -137,12 +161,12 @@ export async function parseExcel(
     if (rowData.description !== undefined)
       row.description = String(rowData.description).trim();
     if (rowData.credits !== undefined) {
-      const credits = parseInt(String(rowData.credits));
-      row.credits = isNaN(credits) ? undefined : credits;
+      row.creditsRaw = String(rowData.credits).trim();
+      row.credits = row.creditsRaw ? Number(row.creditsRaw) : undefined;
     }
     if (rowData.order_number !== undefined) {
-      const orderNum = parseInt(String(rowData.order_number));
-      row.order_number = isNaN(orderNum) ? undefined : orderNum;
+      row.orderNumberRaw = String(rowData.order_number).trim();
+      row.order_number = row.orderNumberRaw ? Number(row.orderNumberRaw) : undefined;
     }
 
     return row;

@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import BusinessIcon from "@mui/icons-material/Business";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CircularProgress from "@mui/material/CircularProgress";
-import InfoIcon from "@mui/icons-material/Info";
+import BusinessIcon from '@mui/icons-material/Business';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import CircularProgress from '@mui/material/CircularProgress';
+import InfoIcon from '@mui/icons-material/Info';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,28 +12,44 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useBankAccountSettings, useSaveBankAccountSettings } from '@/hooks/useIntegrations';
-import { Box } from "@mui/material";
+import { Box } from '@mui/material';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 interface BankAccountIntegrationProps {
   onComplete?: () => void;
   correlationId?: string;
 }
 
-export function BankAccountIntegration({ onComplete, _correlationId }: BankAccountIntegrationProps) {
+export function BankAccountIntegration({
+  onComplete,
+  _correlationId,
+}: BankAccountIntegrationProps) {
   const { profile } = useAuth();
-  const { data: existingSettings } = useBankAccountSettings(profile?.tenant_id);
+  const {
+    data: existingSettings,
+    isLoading: settingsLoading,
+    isSuccess: settingsLoaded,
+    error: settingsError,
+    refetch: refetchSettings,
+  } = useBankAccountSettings(profile?.tenant_id);
   const saveSettings = useSaveBankAccountSettings();
-  
+
   const [formData, setFormData] = useState({
     bankName: '',
     accountName: '',
     accountNumber: '',
     swiftCode: '',
     branchName: '',
+    currency: '',
     paymentInstructions: '',
   });
-  
+
   const [hasExisting, setHasExisting] = useState(false);
+  // Id of the account already on file. "Update Bank Details" must UPDATE that
+  // row — without carrying the id the save inserted a SECOND primary account and
+  // left the stale one active, so the payer-facing transfer dialog kept handing
+  // parents the obsolete details.
+  const [existingAccountId, setExistingAccountId] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (existingSettings) {
@@ -43,31 +59,39 @@ export function BankAccountIntegration({ onComplete, _correlationId }: BankAccou
         accountNumber: existingSettings.account_number || '',
         swiftCode: existingSettings.swift_code || '',
         branchName: existingSettings.branch_name || '',
+        currency: existingSettings.currency || '',
         paymentInstructions: existingSettings.payment_instructions || '',
       });
+      setExistingAccountId(existingSettings.id);
       setHasExisting(true);
     }
   }, [existingSettings]);
 
   const handleSave = async () => {
-    if (!formData.bankName || !formData.accountName || !formData.accountNumber) {
+    if (!settingsLoaded) return;
+    if (
+      !formData.bankName ||
+      !formData.accountName ||
+      !formData.accountNumber ||
+      !/^[A-Z]{3}$/.test(formData.currency)
+    ) {
       toast.error('Please fill in all required fields');
       return;
     }
 
     try {
       await saveSettings.mutateAsync({
+        id: existingAccountId,
         bank_name: formData.bankName,
         account_name: formData.accountName,
         account_number: formData.accountNumber,
         swift_code: formData.swiftCode || undefined,
         branch_name: formData.branchName || undefined,
         payment_instructions: formData.paymentInstructions || undefined,
-        currency: 'KES',
-        country_code: 'KE',
+        currency: formData.currency,
         is_active: true,
         is_default: true,
-        tenant_id: profile?.tenant_id // Pass tenant context explicitly if needed by API
+        tenant_id: profile?.tenant_id, // Pass tenant context explicitly if needed by API
       });
       onComplete?.();
     } catch {
@@ -76,6 +100,21 @@ export function BankAccountIntegration({ onComplete, _correlationId }: BankAccou
   };
 
   const isSubmitting = saveSettings.isPending;
+
+  if (settingsLoading) {
+    return <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>;
+  }
+  if (settingsError) {
+    return (
+      <ErrorState
+        error={settingsError}
+        title="Bank account details unavailable"
+        message="The existing account could not be checked. Saving is disabled to prevent a duplicate account."
+        retry={() => void refetchSettings()}
+      />
+    );
+  }
+  if (!settingsLoaded) return null;
 
   return (
     <Card>
@@ -92,7 +131,8 @@ export function BankAccountIntegration({ onComplete, _correlationId }: BankAccou
         <Alert>
           <InfoIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
-            When users select bank transfer, they'll receive these details via email along with a unique reference number.
+            When users select bank transfer, they'll receive these details via email along with a
+            unique reference number.
           </AlertDescription>
         </Alert>
 
@@ -149,6 +189,22 @@ export function BankAccountIntegration({ onComplete, _correlationId }: BankAccou
         </Box>
 
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Label htmlFor="account-currency">Account Currency *</Label>
+          <Input
+            id="account-currency"
+            placeholder="e.g., KES, NGN, USD"
+            value={formData.currency}
+            maxLength={3}
+            onChange={(e) =>
+              setFormData({
+                ...formData,
+                currency: e.target.value.toUpperCase().replace(/[^A-Z]/g, ''),
+              })
+            }
+          />
+        </Box>
+
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="payment-instructions">Payment Instructions (Optional)</Label>
           <Textarea
             id="payment-instructions"
@@ -158,30 +214,36 @@ export function BankAccountIntegration({ onComplete, _correlationId }: BankAccou
             rows={3}
           />
           <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-            Default: "Your payment will be verified within 1-2 business days after we receive the transfer."
+            Default: "Your payment will be verified within 1-2 business days after we receive the
+            transfer."
           </Box>
         </Box>
 
         {hasExisting && (
           <Alert>
             <CheckCircleIcon sx={{ height: 16, width: 16 }} />
-            <AlertDescription>Bank account already configured. You can update the details above.</AlertDescription>
+            <AlertDescription>
+              Bank account already configured. You can update the details above.
+            </AlertDescription>
           </Alert>
         )}
 
-        <Button onClick={handleSave} disabled={isSubmitting} sx={{ width: '100%' }}>
+        <Button onClick={() => { void handleSave(); }} disabled={isSubmitting} sx={{ width: '100%' }}>
           {isSubmitting ? (
             <>
               <CircularProgress size={16} sx={{ mr: 1 }} />
               Saving...
             </>
+          ) : hasExisting ? (
+            'Update Bank Details'
           ) : (
-            hasExisting ? 'Update Bank Details' : 'Save Bank Details'
+            'Save Bank Details'
           )}
         </Button>
 
         <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-          * Required fields. This information will be sent to customers who choose bank transfer payment.
+          * Required fields. This information will be sent to customers who choose bank transfer
+          payment.
         </Box>
       </CardContent>
     </Card>

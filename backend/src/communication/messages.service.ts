@@ -31,11 +31,12 @@ export class MessagesService {
 
     const sender = await this.prisma.profiles.findUnique({
       where: { id: senderId },
+      select: { id: true, tenant_id: true },
     });
     if (!sender?.tenant_id)
       throw new ForbiddenException('Sender has no tenant assigned');
 
-    return this.prisma.$transaction(async (tx) => {
+    const message = await this.prisma.$transaction(async (tx) => {
       const message = await tx.messages.create({
         data: {
           tenant_id: sender.tenant_id!,
@@ -79,6 +80,7 @@ export class MessagesService {
 
       return message;
     });
+    return message;
   }
 
   async findAll(
@@ -101,7 +103,11 @@ export class MessagesService {
   }
 
   async findOne(id: string, userId: string, tenantId: string) {
-    const where: Prisma.messagesWhereInput = { id, tenant_id: tenantId };
+    const where: Prisma.messagesWhereInput = {
+      id,
+      tenant_id: tenantId,
+      users: { tenant_id: tenantId },
+    };
 
     const message = await this.prisma.messages.findFirst({
       where,

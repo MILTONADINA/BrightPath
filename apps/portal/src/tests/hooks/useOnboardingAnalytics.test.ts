@@ -40,7 +40,6 @@ import {
   useOnboardingFunnelData,
   useTrackOnboardingEvent,
   useEngagementMetrics,
-  useActiveUserMetrics,
 } from '@/hooks/useOnboardingAnalytics';
 
 const mockedGetFunnel = analyticsApi.getOnboardingFunnelData as ReturnType<typeof vi.fn>;
@@ -129,7 +128,7 @@ describe('useOnboardingAnalytics hooks', () => {
 
   describe('useEngagementMetrics', () => {
     it('fetches engagement metrics with default 30 days', async () => {
-      const metricsData = [{ date: '2025-06-01', active_users: 50 }];
+      const metricsData = { logins: 50, assignmentSubmissions: 12, period: '30d' };
       mockedFetchEngagement.mockResolvedValueOnce(metricsData);
 
       const { result } = renderHook(
@@ -143,7 +142,7 @@ describe('useOnboardingAnalytics hooks', () => {
     });
 
     it('fetches with custom days', async () => {
-      mockedFetchEngagement.mockResolvedValueOnce([]);
+      mockedFetchEngagement.mockResolvedValueOnce({ logins: 1, assignmentSubmissions: 2, period: '30d' });
 
       const { result } = renderHook(
         () => useEngagementMetrics(7),
@@ -155,35 +154,4 @@ describe('useOnboardingAnalytics hooks', () => {
     });
   });
 
-  describe('useActiveUserMetrics', () => {
-    it('returns zeros when no engagement data', () => {
-      mockedFetchEngagement.mockResolvedValueOnce(undefined);
-
-      const { result } = renderHook(
-        () => useActiveUserMetrics(),
-        { wrapper: createWrapper() }
-      );
-
-      // Before data loads, should return zeros
-      expect(result.current).toEqual({ dau: 0, wau: 0, mau: 0 });
-    });
-
-    it('returns structure with dau, wau, mau properties', () => {
-      // useActiveUserMetrics returns an object with DAU/WAU/MAU
-      // When no data is loaded, all values are 0
-      mockedFetchEngagement.mockResolvedValue([]);
-
-      const { result } = renderHook(
-        () => useActiveUserMetrics(),
-        { wrapper: createWrapper() }
-      );
-
-      expect(result.current).toHaveProperty('dau');
-      expect(result.current).toHaveProperty('wau');
-      expect(result.current).toHaveProperty('mau');
-      expect(typeof result.current.dau).toBe('number');
-      expect(typeof result.current.wau).toBe('number');
-      expect(typeof result.current.mau).toBe('number');
-    });
-  });
 });

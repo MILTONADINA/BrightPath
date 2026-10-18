@@ -7,13 +7,23 @@ describe('SettingsIntegrationsExtService', () => {
   let service: SettingsIntegrationsExtService;
 
   const prisma = {
-    profiles: { findUnique: jest.fn() },
     country_presets: { findUnique: jest.fn() },
     integration_settings: {
       findFirst: jest.fn(),
-      create: jest.fn().mockResolvedValue({}),
-      update: jest.fn().mockResolvedValue({}),
+      create: jest.fn().mockImplementation(async ({ data }) => ({
+        id: 'created-integration-tag',
+        ...data,
+        created_at: null,
+        updated_at: null,
+      })),
+      update: jest.fn().mockImplementation(async ({ where, data }) => ({
+        id: where.id,
+        ...data,
+        created_at: null,
+      })),
     },
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $transaction: jest.fn(),
   };
 
   // encrypt wraps as ENC(...); decrypt unwraps, throwing on anything else so the
@@ -27,6 +37,10 @@ describe('SettingsIntegrationsExtService', () => {
   };
 
   beforeEach(async () => {
+    prisma.integration_settings.findFirst.mockReset();
+    prisma.$executeRaw.mockReset().mockResolvedValue(1);
+    prisma.$transaction.mockReset();
+    prisma.$transaction.mockImplementation((callback) => callback(prisma));
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SettingsIntegrationsExtService,
@@ -38,10 +52,6 @@ describe('SettingsIntegrationsExtService', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
-
-  const withTenant = () =>
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-  const noTenant = () => prisma.profiles.findUnique.mockResolvedValue(null);
 
   describe('findCountryById', () => {
     it('returns null when the country is unknown', async () => {
@@ -107,27 +117,23 @@ describe('SettingsIntegrationsExtService', () => {
 
   describe('email settings — empty-state', () => {
     it('findEmailSettings returns null with no tenant', async () => {
-      noTenant();
-      expect(await service.findEmailSettings('u1')).toBeNull();
+      expect(await service.findEmailSettings('')).toBeNull();
     });
 
     it('upsertEmailSettings returns null with no tenant', async () => {
-      noTenant();
       expect(
-        await service.upsertEmailSettings('u1', { provider: 'smtp' }),
+        await service.upsertEmailSettings('', { provider: 'smtp' }),
       ).toBeNull();
     });
 
     it('findEmailSettings returns null when no row exists', async () => {
-      withTenant();
       prisma.integration_settings.findFirst.mockResolvedValue(null);
-      expect(await service.findEmailSettings('u1')).toBeNull();
+      expect(await service.findEmailSettings('t-1')).toBeNull();
     });
   });
 
   describe('findEmailSettings mapping', () => {
     it('strips smtp_password, flags is_configured, scopes by tenant', async () => {
-      withTenant();
       prisma.integration_settings.findFirst.mockResolvedValue({
         id: 'e1',
         provider: 'smtp',
@@ -136,7 +142,7 @@ describe('SettingsIntegrationsExtService', () => {
         created_at: null,
         updated_at: null,
       });
-      const out: any = await service.findEmailSettings('u1');
+      const out: any = await service.findEmailSettings('t-1');
       expect(prisma.integration_settings.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 't-1', integration_type: 'email' },
@@ -152,7 +158,6 @@ describe('SettingsIntegrationsExtService', () => {
     // infrastructure error, not as an empty config the next save would flush over
     // the live SMTP password.
     it('R78: FAILS LOUDLY on undecryptable config (never reports it as unconfigured)', async () => {
-      withTenant();
       prisma.integration_settings.findFirst.mockResolvedValue({
         id: 'e1',
         provider: 'smtp',
@@ -161,7 +166,7 @@ describe('SettingsIntegrationsExtService', () => {
         created_at: null,
         updated_at: null,
       });
-      await expect(service.findEmailSettings('u1')).rejects.toThrow(
+      await expect(service.findEmailSettings('t-1')).rejects.toThrow(
         /could not be decrypted/i,
       );
     });
@@ -169,7 +174,6 @@ describe('SettingsIntegrationsExtService', () => {
 
   describe('upsertEmailSettings', () => {
     it('creates a new row when none exists', async () => {
-      withTenant();
       prisma.integration_settings.findFirst
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce({
@@ -180,7 +184,7 @@ describe('SettingsIntegrationsExtService', () => {
           created_at: null,
           updated_at: null,
         });
-      await service.upsertEmailSettings('u1', {
+      await service.upsertEmailSettings('t-1', {
         provider: 'smtp',
         smtp_host: 'h',
         is_enabled: true,
@@ -198,7 +202,6 @@ describe('SettingsIntegrationsExtService', () => {
     });
 
     it('updates and preserves the stored password when re-saved blank', async () => {
-      withTenant();
       prisma.integration_settings.findFirst
         .mockResolvedValueOnce({
           id: 'e1',
@@ -216,7 +219,7 @@ describe('SettingsIntegrationsExtService', () => {
           created_at: null,
           updated_at: null,
         });
-      await service.upsertEmailSettings('u1', {
+      await service.upsertEmailSettings('t-1', {
         provider: 'smtp',
         smtp_host: 'new',
         is_enabled: true,
@@ -264,25 +267,21 @@ describe('SettingsIntegrationsExtService', () => {
 
   describe('sso settings', () => {
     it('findSsoSettings returns null with no tenant', async () => {
-      noTenant();
-      expect(await service.findSsoSettings('u1')).toBeNull();
+      expect(await service.findSsoSettings('')).toBeNull();
     });
 
     it('upsertSsoSettings returns null with no tenant', async () => {
-      noTenant();
       expect(
-        await service.upsertSsoSettings('u1', { provider_type: 'oauth' }),
+        await service.upsertSsoSettings('', { provider_type: 'oauth' }),
       ).toBeNull();
     });
 
     it('findSsoSettings returns null when no row exists', async () => {
-      withTenant();
       prisma.integration_settings.findFirst.mockResolvedValue(null);
-      expect(await service.findSsoSettings('u1')).toBeNull();
+      expect(await service.findSsoSettings('t-1')).toBeNull();
     });
 
     it('exposes provider_type, strips client_secret', async () => {
-      withTenant();
       prisma.integration_settings.findFirst.mockResolvedValue({
         id: 's1',
         provider: 'oauth',
@@ -292,7 +291,7 @@ describe('SettingsIntegrationsExtService', () => {
         created_at: null,
         updated_at: null,
       });
-      const out: any = await service.findSsoSettings('u1');
+      const out: any = await service.findSsoSettings('t-1');
       expect(out.provider_type).toBe('oauth');
       expect(out.provider).toBe('google');
       expect(out.client_id).toBe('cid');
@@ -301,7 +300,6 @@ describe('SettingsIntegrationsExtService', () => {
     });
 
     it('creates an SSO row storing provider_type in the provider column', async () => {
-      withTenant();
       prisma.integration_settings.findFirst
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce({
@@ -312,7 +310,7 @@ describe('SettingsIntegrationsExtService', () => {
           created_at: null,
           updated_at: null,
         });
-      await service.upsertSsoSettings('u1', {
+      await service.upsertSsoSettings('t-1', {
         provider_type: 'saml',
         entity_id: 'ent',
       });
@@ -328,7 +326,6 @@ describe('SettingsIntegrationsExtService', () => {
     });
 
     it('updates an existing SSO row', async () => {
-      withTenant();
       prisma.integration_settings.findFirst
         .mockResolvedValueOnce({
           id: 's1',
@@ -346,7 +343,7 @@ describe('SettingsIntegrationsExtService', () => {
           created_at: null,
           updated_at: null,
         });
-      await service.upsertSsoSettings('u1', {
+      await service.upsertSsoSettings('t-1', {
         provider_type: 'oauth',
         client_id: 'new',
         is_enabled: true,

@@ -24,6 +24,7 @@ import {
 import { format } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface MessagesTableProps {
   searchQuery: string;
@@ -49,13 +50,15 @@ export default function MessagesTable({
     hasMore,
     nextPage,
     previousPage,
+    error,
+    refetch,
   } = useMessages({
     type: messageType,
     search: searchQuery
   });
 
   const handleViewMessage = useCallback((messageId: string) => {
-    navigate(`/messages/${messageId}`);
+    void navigate(`/messages/${messageId}`); // void: navigate does not reject
   }, [navigate]);
 
   const handleDeleteClick = useCallback((messageId: string) => {
@@ -65,10 +68,12 @@ export default function MessagesTable({
 
   const confirmDelete = useCallback(async () => {
     if (!pendingDeleteId) return;
-    
+
     setIsDeleting(true);
     try {
       await deleteMessage(pendingDeleteId);
+    } catch {
+      // useMessages' delete mutation onError already reports the failure via toast.
     } finally {
       setIsDeleting(false);
       setDeleteDialogOpen(false);
@@ -84,6 +89,10 @@ export default function MessagesTable({
   if (isLoading) {
     return <Box sx={{ textAlign: 'center', py: 4 }}>Loading messages...</Box>;
   }
+
+  // INV-TRUTH-001: an inbox/sent read outage is not a genuine empty message
+  // table; surface the shared query's failure and let the viewer retry it.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
 
   // Helper to determine if a message is read
   const isMessageRead = (message: Message) => {
@@ -235,7 +244,7 @@ export default function MessagesTable({
             </Button>
             <Button
               variant="destructive"
-              onClick={confirmDelete}
+              onClick={() => { void confirmDelete(); }}
               disabled={isDeleting}
             >
               {isDeleting ? "Deleting..." : "Delete Message"}

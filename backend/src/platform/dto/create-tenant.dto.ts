@@ -6,6 +6,7 @@ import {
   MaxLength,
   Length,
 } from 'class-validator';
+import { IsCanonicalCurrencyCode } from '../../common/canonical-currency.decorator';
 
 /**
  * Body for POST /platform/tenants (platform-admin only). The slug is derived
@@ -47,8 +48,7 @@ export class CreateTenantDto {
 
   @ApiPropertyOptional({ description: 'Currency code', maxLength: 3 })
   @IsOptional()
-  @IsString()
-  @MaxLength(3)
+  @IsCanonicalCurrencyCode()
   currency?: string;
 
   @ApiPropertyOptional({ description: 'Subscription tier', maxLength: 50 })

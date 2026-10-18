@@ -890,6 +890,12 @@ describe('Teacher API', () => {
       const res = await fetchExamSlots('t1');
       expect(res).toEqual([{ id: 'es2', start_time: '08:00', end_time: '10:00' }]);
     });
+
+    it('propagates a failed read instead of reporting an empty timetable (INV-TRUTH-001)', async () => {
+      const failure = new Error('database unavailable');
+      mockGet.mockRejectedValue(failure);
+      await expect(fetchExamSlots('t1')).rejects.toBe(failure);
+    });
   });
 
   describe('saveExamSlot', () => {

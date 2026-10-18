@@ -2,7 +2,7 @@
  * Tests for pricing constants
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, expectTypeOf } from 'vitest';
 import {
   STANDALONE_BASE_PRICES,
   GROUP_BASE_PRICES,
@@ -17,6 +17,7 @@ import {
   type PlanType,
   type PlanTier,
 } from '@/lib/pricing/constants';
+import { compareExactMoney, multiplyExactMoneyByInteger } from '@/lib/exact-money';
 
 describe('STANDALONE_BASE_PRICES', () => {
   it('has basic, pro, and enterprise tiers', () => {
@@ -26,20 +27,20 @@ describe('STANDALONE_BASE_PRICES', () => {
   });
 
   it('prices are in ascending order (basic < pro < enterprise)', () => {
-    expect(STANDALONE_BASE_PRICES.basic).toBeLessThan(STANDALONE_BASE_PRICES.pro);
-    expect(STANDALONE_BASE_PRICES.pro).toBeLessThan(STANDALONE_BASE_PRICES.enterprise);
+    expect(compareExactMoney(STANDALONE_BASE_PRICES.basic, STANDALONE_BASE_PRICES.pro)).toBe(-1);
+    expect(compareExactMoney(STANDALONE_BASE_PRICES.pro, STANDALONE_BASE_PRICES.enterprise)).toBe(-1);
   });
 
   it('basic price is 30000', () => {
-    expect(STANDALONE_BASE_PRICES.basic).toBe(30000);
+    expect(STANDALONE_BASE_PRICES.basic).toBe('30000.00');
   });
 
   it('pro price is 50000', () => {
-    expect(STANDALONE_BASE_PRICES.pro).toBe(50000);
+    expect(STANDALONE_BASE_PRICES.pro).toBe('50000.00');
   });
 
   it('enterprise price is 90000', () => {
-    expect(STANDALONE_BASE_PRICES.enterprise).toBe(90000);
+    expect(STANDALONE_BASE_PRICES.enterprise).toBe('90000.00');
   });
 });
 
@@ -51,23 +52,23 @@ describe('GROUP_BASE_PRICES', () => {
   });
 
   it('prices are in ascending order', () => {
-    expect(GROUP_BASE_PRICES.basic).toBeLessThan(GROUP_BASE_PRICES.pro);
-    expect(GROUP_BASE_PRICES.pro).toBeLessThan(GROUP_BASE_PRICES.enterprise);
+    expect(compareExactMoney(GROUP_BASE_PRICES.basic, GROUP_BASE_PRICES.pro)).toBe(-1);
+    expect(compareExactMoney(GROUP_BASE_PRICES.pro, GROUP_BASE_PRICES.enterprise)).toBe(-1);
   });
 
   it('group basic and pro prices are 3x standalone', () => {
     // basic: 30000 * 3 = 90000 ✓, pro: 50000 * 3 = 150000 ✓
     // enterprise is independently set to 250000 (not exactly 3x 90000=270000)
-    expect(GROUP_BASE_PRICES.basic).toBe(STANDALONE_BASE_PRICES.basic * 3);
-    expect(GROUP_BASE_PRICES.pro).toBe(STANDALONE_BASE_PRICES.pro * 3);
+    expect(GROUP_BASE_PRICES.basic).toBe(multiplyExactMoneyByInteger(STANDALONE_BASE_PRICES.basic, 3));
+    expect(GROUP_BASE_PRICES.pro).toBe(multiplyExactMoneyByInteger(STANDALONE_BASE_PRICES.pro, 3));
   });
 
   it('basic price is 90000', () => {
-    expect(GROUP_BASE_PRICES.basic).toBe(90000);
+    expect(GROUP_BASE_PRICES.basic).toBe('90000.00');
   });
 
   it('enterprise price is 250000', () => {
-    expect(GROUP_BASE_PRICES.enterprise).toBe(250000);
+    expect(GROUP_BASE_PRICES.enterprise).toBe('250000.00');
   });
 });
 
@@ -89,8 +90,8 @@ describe('STANDALONE_FEATURE_PRICING', () => {
       expect(feature).toHaveProperty('name');
       expect(feature).toHaveProperty('price');
       expect(typeof feature.name).toBe('string');
-      expect(typeof feature.price).toBe('number');
-      expect(feature.price).toBeGreaterThan(0);
+      expect(typeof feature.price).toBe('string');
+      expect(compareExactMoney(feature.price, '0.00')).toBe(1);
     });
   });
 
@@ -101,11 +102,11 @@ describe('STANDALONE_FEATURE_PRICING', () => {
   });
 
   it('advanced_analytics price is 5000', () => {
-    expect(STANDALONE_FEATURE_PRICING.advanced_analytics.price).toBe(5000);
+    expect(STANDALONE_FEATURE_PRICING.advanced_analytics.price).toBe('5000.00');
   });
 
   it('mobile_money price is 3000', () => {
-    expect(STANDALONE_FEATURE_PRICING.mobile_money.price).toBe(3000);
+    expect(STANDALONE_FEATURE_PRICING.mobile_money.price).toBe('3000.00');
   });
 });
 
@@ -119,12 +120,14 @@ describe('GROUP_FEATURE_PRICING', () => {
   it('group prices are 3x standalone prices', () => {
     const standaloneFeatures = Object.keys(STANDALONE_FEATURE_PRICING) as Array<keyof typeof STANDALONE_FEATURE_PRICING>;
     standaloneFeatures.forEach((key) => {
-      expect(GROUP_FEATURE_PRICING[key].price).toBe(STANDALONE_FEATURE_PRICING[key].price * 3);
+      expect(GROUP_FEATURE_PRICING[key].price).toBe(
+        multiplyExactMoneyByInteger(STANDALONE_FEATURE_PRICING[key].price, 3),
+      );
     });
   });
 
   it('advanced_analytics group price is 15000', () => {
-    expect(GROUP_FEATURE_PRICING.advanced_analytics.price).toBe(15000);
+    expect(GROUP_FEATURE_PRICING.advanced_analytics.price).toBe('15000.00');
   });
 });
 
@@ -158,7 +161,7 @@ describe('STANDALONE_PRICING', () => {
   });
 
   it('seats base price is 10000', () => {
-    expect(STANDALONE_PRICING.seats.basePrice).toBe(10000);
+    expect(STANDALONE_PRICING.seats.basePrice).toBe('10000.00');
   });
 });
 
@@ -173,15 +176,19 @@ describe('GROUP_PRICING', () => {
     const { schools } = GROUP_PRICING;
     expect(schools.min).toBe(2);
     expect(schools.max).toBe(100);
-    expect(schools.basePrice).toBe(0); // Schools don't add base price
+    expect(schools.basePrice).toBe('0.00'); // Schools don't add base price
   });
 
   it('group seats base price is 3x standalone', () => {
-    expect(GROUP_PRICING.seats.basePrice).toBe(STANDALONE_PRICING.seats.basePrice * 3);
+    expect(GROUP_PRICING.seats.basePrice).toBe(
+      multiplyExactMoneyByInteger(STANDALONE_PRICING.seats.basePrice, 3),
+    );
   });
 
   it('group storage base price is 3x standalone', () => {
-    expect(GROUP_PRICING.storage.basePrice).toBe(STANDALONE_PRICING.storage.basePrice * 3);
+    expect(GROUP_PRICING.storage.basePrice).toBe(
+      multiplyExactMoneyByInteger(STANDALONE_PRICING.storage.basePrice, 3),
+    );
   });
 });
 
@@ -254,27 +261,21 @@ describe('INSTITUTION_LEVEL_MULTIPLIERS', () => {
   });
 
   it('primary has base multiplier of 1.0', () => {
-    expect(INSTITUTION_LEVEL_MULTIPLIERS.primary).toBe(1.0);
+    expect(INSTITUTION_LEVEL_MULTIPLIERS.primary).toBe('1.0');
   });
 
   it('multipliers increase with institution level', () => {
-    expect(INSTITUTION_LEVEL_MULTIPLIERS.secondary).toBeGreaterThan(
-      INSTITUTION_LEVEL_MULTIPLIERS.primary
-    );
-    expect(INSTITUTION_LEVEL_MULTIPLIERS.tvet).toBeGreaterThan(
-      INSTITUTION_LEVEL_MULTIPLIERS.secondary
-    );
-    expect(INSTITUTION_LEVEL_MULTIPLIERS.university).toBeGreaterThan(
-      INSTITUTION_LEVEL_MULTIPLIERS.tvet
-    );
+    expect(compareExactMoney(INSTITUTION_LEVEL_MULTIPLIERS.secondary, INSTITUTION_LEVEL_MULTIPLIERS.primary)).toBe(1);
+    expect(compareExactMoney(INSTITUTION_LEVEL_MULTIPLIERS.tvet, INSTITUTION_LEVEL_MULTIPLIERS.secondary)).toBe(1);
+    expect(compareExactMoney(INSTITUTION_LEVEL_MULTIPLIERS.university, INSTITUTION_LEVEL_MULTIPLIERS.tvet)).toBe(1);
   });
 
   it('secondary is 1.2', () => {
-    expect(INSTITUTION_LEVEL_MULTIPLIERS.secondary).toBe(1.2);
+    expect(INSTITUTION_LEVEL_MULTIPLIERS.secondary).toBe('1.2');
   });
 
   it('university is 1.5', () => {
-    expect(INSTITUTION_LEVEL_MULTIPLIERS.university).toBe(1.5);
+    expect(INSTITUTION_LEVEL_MULTIPLIERS.university).toBe('1.5');
   });
 });
 
@@ -287,52 +288,49 @@ describe('PRICING_VALIDATION', () => {
   });
 
   it('minDiscountPercent is 0', () => {
-    expect(PRICING_VALIDATION.minDiscountPercent).toBe(0);
+    expect(PRICING_VALIDATION.minDiscountPercent).toBe('0');
   });
 
   it('maxDiscountPercent is 20', () => {
-    expect(PRICING_VALIDATION.maxDiscountPercent).toBe(20);
+    expect(PRICING_VALIDATION.maxDiscountPercent).toBe('20');
   });
 
   it('minPriceStandalone is positive', () => {
-    expect(PRICING_VALIDATION.minPriceStandalone).toBeGreaterThan(0);
+    expect(compareExactMoney(PRICING_VALIDATION.minPriceStandalone, '0.00')).toBe(1);
   });
 
   it('minPriceGroup is greater than minPriceStandalone', () => {
-    expect(PRICING_VALIDATION.minPriceGroup).toBeGreaterThan(
-      PRICING_VALIDATION.minPriceStandalone
-    );
+    expect(compareExactMoney(
+      PRICING_VALIDATION.minPriceGroup,
+      PRICING_VALIDATION.minPriceStandalone,
+    )).toBe(1);
   });
 
   it('minPriceStandalone is 10000', () => {
-    expect(PRICING_VALIDATION.minPriceStandalone).toBe(10000);
+    expect(PRICING_VALIDATION.minPriceStandalone).toBe('10000.00');
   });
 
   it('minPriceGroup is 30000', () => {
-    expect(PRICING_VALIDATION.minPriceGroup).toBe(30000);
+    expect(PRICING_VALIDATION.minPriceGroup).toBe('30000.00');
   });
 });
 
 describe('PlanType type', () => {
   it('standalone is a valid PlanType', () => {
-    const planType: PlanType = 'standalone';
-    expect(planType).toBe('standalone');
+    expectTypeOf('standalone' as const).toMatchTypeOf<PlanType>();
   });
 
   it('group is a valid PlanType', () => {
-    const planType: PlanType = 'group';
-    expect(planType).toBe('group');
+    expectTypeOf('group' as const).toMatchTypeOf<PlanType>();
   });
 });
 
 describe('PlanTier type', () => {
   it('basic is a valid PlanTier', () => {
-    const tier: PlanTier = 'basic';
-    expect(tier).toBe('basic');
+    expectTypeOf('basic' as const).toMatchTypeOf<PlanTier>();
   });
 
   it('enterprise is a valid PlanTier', () => {
-    const tier: PlanTier = 'enterprise';
-    expect(tier).toBe('enterprise');
+    expectTypeOf('enterprise' as const).toMatchTypeOf<PlanTier>();
   });
 });

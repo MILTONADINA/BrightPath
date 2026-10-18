@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AnalyticsMetricsController } from './analytics-metrics.controller';
+import { AnalyticsPlatformMetricsController } from './analytics-platform-metrics.controller';
 import { AnalyticsEngagementController } from './analytics-engagement.controller';
 import { StatsService } from './stats.service';
 import { AttendanceSummaryService } from './attendance-summary.service';
@@ -10,7 +11,9 @@ import { RolesGuard } from '../auth/roles.guard';
 
 describe('AnalyticsMetricsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
-  let controller: AnalyticsMetricsController & AnalyticsEngagementController;
+  let controller: AnalyticsMetricsController &
+    AnalyticsEngagementController &
+    AnalyticsPlatformMetricsController;
 
   const mockStatsService = {
     getDashboardStats: jest.fn(),
@@ -40,10 +43,27 @@ describe('AnalyticsMetricsController', () => {
     userId: 'user-1',
     tenant_id: 'tenant-1',
   };
+  const authorizedRoleRows = [{ role: 'admin', organization_id: null }];
+  const req = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    userRoles: ['admin'],
+    authorizedRoleRows,
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  } as any;
+  const analyticsContext = {
+    tenantId: 'tenant-1',
+    userId: 'user-1',
+    authorizedRoleRows,
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AnalyticsMetricsController, AnalyticsEngagementController],
+      controllers: [
+        AnalyticsMetricsController,
+        AnalyticsEngagementController,
+        AnalyticsPlatformMetricsController,
+      ],
       providers: [
         { provide: StatsService, useValue: mockStatsService },
         {
@@ -64,8 +84,16 @@ describe('AnalyticsMetricsController', () => {
     const engagement = module.get<AnalyticsEngagementController>(
       AnalyticsEngagementController,
     );
-    controller = Object.assign(Object.create(null), base, engagement) as any;
-    for (const ctrl of [base, engagement]) {
+    const platformMetrics = module.get<AnalyticsPlatformMetricsController>(
+      AnalyticsPlatformMetricsController,
+    );
+    controller = Object.assign(
+      Object.create(null),
+      base,
+      engagement,
+      platformMetrics,
+    ) as any;
+    for (const ctrl of [base, engagement, platformMetrics]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {
@@ -86,8 +114,12 @@ describe('AnalyticsMetricsController', () => {
 
   it('getSchoolStats should call getDashboardStats', async () => {
     mockStatsService.getDashboardStats.mockResolvedValue({ students: 100 });
-    await controller.getSchoolStats(mockUser);
-    expect(mockStatsService.getDashboardStats).toHaveBeenCalledWith('user-1');
+    await controller.getSchoolStats(mockUser, req);
+    expect(mockStatsService.getDashboardStats).toHaveBeenCalledWith(
+      'user-1',
+      ['admin'],
+      analyticsContext,
+    );
   });
 
   it('getRecentSignups forwards the pipe-resolved days (default 30)', async () => {
@@ -149,7 +181,7 @@ describe('AnalyticsMetricsController', () => {
   });
 
   it('restricts platform-wide infra metrics to PLATFORM_ADMIN only', () => {
-    const proto = AnalyticsMetricsController.prototype;
+    const proto = AnalyticsPlatformMetricsController.prototype;
     expect(
       Reflect.getMetadata('roles', proto.fetchSystemHealthMetrics),
     ).toEqual(['platform_admin']);
@@ -160,17 +192,31 @@ describe('AnalyticsMetricsController', () => {
 
   it('getNetworkAnalytics should call service', async () => {
     mockStatsService.getNetworkAnalytics.mockResolvedValue({});
-    await controller.getNetworkAnalytics();
-    expect(mockStatsService.getNetworkAnalytics).toHaveBeenCalled();
+    await controller.getNetworkAnalytics(
+      { sub: 'user-1' },
+      '00000000-0000-4000-8000-000000000001',
+      req,
+    );
+    expect(mockStatsService.getNetworkAnalytics).toHaveBeenCalledWith(
+      'user-1',
+      '00000000-0000-4000-8000-000000000001',
+      { tenantId: 'tenant-1', authorizedRoleRows },
+    );
   });
 
   it('getStudentEnrollmentStats should call service', async () => {
     mockStatsService.getStudentEnrollmentStats.mockResolvedValue({});
-    await controller.getStudentEnrollmentStats({
-      userId: 'u1',
-      tenant_id: 't1',
-    } as any);
-    expect(mockStatsService.getStudentEnrollmentStats).toHaveBeenCalled();
+    await controller.getStudentEnrollmentStats(
+      {
+        userId: 'u1',
+        tenant_id: 't1',
+      } as any,
+      req,
+    );
+    expect(mockStatsService.getStudentEnrollmentStats).toHaveBeenCalledWith(
+      't1',
+      analyticsContext,
+    );
   });
 
   it('getOnboardingFunnelData should call service', async () => {
@@ -183,44 +229,72 @@ describe('AnalyticsMetricsController', () => {
   });
 
   it('getAttendanceSummary delegates to AttendanceSummaryService scoped by userId', async () => {
-    mockAttendanceSummaryService.getAttendanceSummary.mockResolvedValue({
-      cards: [],
+    const emptySummary = {
+      totalStudents: 0,
+      overallAttendanceRate: 0,
+      attendanceRateDelta: 0,
+      absentToday: 0,
+      lateArrivals: 0,
+      lateArrivalsDelta: 0,
+      chronicAbsence: 0,
       weeklyTrend: [],
-    });
-    await controller.getAttendanceSummary(mockUser);
+    };
+    mockAttendanceSummaryService.getAttendanceSummary.mockResolvedValue(
+      emptySummary,
+    );
+    const result = await controller.getAttendanceSummary(mockUser, req);
     expect(
       mockAttendanceSummaryService.getAttendanceSummary,
-    ).toHaveBeenCalledWith('user-1');
+    ).toHaveBeenCalledWith('user-1', analyticsContext);
+    expect(result).toEqual(emptySummary);
+  });
+
+  it('getAttendanceSummary propagates a tagged outage through the API boundary', async () => {
+    mockAttendanceSummaryService.getAttendanceSummary.mockRejectedValue(
+      new Error('attendance API unavailable R101'),
+    );
+
+    await expect(
+      controller.getAttendanceSummary(mockUser, req),
+    ).rejects.toThrow('attendance API unavailable R101');
   });
 
   it('getAttendanceByClass should call service with tenant_id', async () => {
     mockStatsService.getAttendanceByClass.mockResolvedValue([]);
-    await controller.getAttendanceByClass(mockUser);
+    await controller.getAttendanceByClass(mockUser, req);
     expect(mockStatsService.getAttendanceByClass).toHaveBeenCalledWith(
       'tenant-1',
+      analyticsContext,
     );
   });
 
   it('getRevenueByPaymentMethod should call service', async () => {
     mockStatsService.getRevenueByPaymentMethod.mockResolvedValue([]);
-    await controller.getRevenueByPaymentMethod(mockUser);
+    await controller.getRevenueByPaymentMethod(mockUser, req);
     expect(mockStatsService.getRevenueByPaymentMethod).toHaveBeenCalledWith(
       'tenant-1',
+      analyticsContext,
     );
   });
 
   it('getTopPerformers should call service', async () => {
     mockStatsService.getTopPerformers.mockResolvedValue([]);
-    await controller.getTopPerformers(mockUser);
-    expect(mockStatsService.getTopPerformers).toHaveBeenCalledWith('tenant-1');
+    await controller.getTopPerformers(mockUser, req);
+    expect(mockStatsService.getTopPerformers).toHaveBeenCalledWith(
+      'tenant-1',
+      analyticsContext,
+    );
   });
 
   it('fetchEngagementMetrics should call service', async () => {
     mockStatsService.fetchEngagementMetrics.mockResolvedValue({});
-    await controller.fetchEngagementMetrics({
-      userId: 'u1',
-      tenant_id: 't1',
-    } as any);
+    await controller.fetchEngagementMetrics(
+      {
+        userId: 'u1',
+        tenant_id: 't1',
+      } as any,
+      req,
+    );
     expect(mockStatsService.fetchEngagementMetrics).toHaveBeenCalled();
   });
 
@@ -267,7 +341,10 @@ describe('AnalyticsMetricsController', () => {
 
   it('getClassComparisons should call service', async () => {
     mockStatsService.getClassComparisons.mockResolvedValue([]);
-    await controller.getClassComparisons(mockUser);
-    expect(mockStatsService.getClassComparisons).toHaveBeenCalledWith('user-1');
+    await controller.getClassComparisons(mockUser, req);
+    expect(mockStatsService.getClassComparisons).toHaveBeenCalledWith(
+      'user-1',
+      analyticsContext,
+    );
   });
 });

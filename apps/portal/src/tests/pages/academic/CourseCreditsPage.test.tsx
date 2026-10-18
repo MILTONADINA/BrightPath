@@ -1,24 +1,27 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { TranscriptRequest } from '@/hooks/useCourseCredits';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+const courseCreditMocks = vi.hoisted(() => ({
+  transcripts: [] as TranscriptRequest[],
+}));
 
 vi.mock('@/hooks/useCourseCredits', () => ({
   useStudentEnrollments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useStudentGPA: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useTranscriptRequests: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useTranscriptRequests: () => ({ data: courseCreditMocks.transcripts, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -69,8 +72,31 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CourseCreditsPage', () => {
+  beforeEach(() => {
+    courseCreditMocks.transcripts = [];
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<CourseCreditsPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders an API-shaped transcript request without inventing money fields', () => {
+    courseCreditMocks.transcripts = [{
+      id: 'request-1',
+      student_id: 'student-1',
+      request_date: '2026-08-21',
+      status: 'pending',
+      transcript_type: 'official',
+      delivery_method: 'email',
+    }];
+
+    const { getByText, queryByText } = wrap(<CourseCreditsPage />);
+
+    expect(getByText('official')).toBeTruthy();
+    expect(getByText('pending')).toBeTruthy();
+    expect(queryByText('Copies')).toBeNull();
+    expect(queryByText('Fee')).toBeNull();
+    expect(queryByText('$0')).toBeNull();
   });
 });

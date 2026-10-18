@@ -50,8 +50,10 @@ export class ConversationsParentTeacherController {
   }
 
   @Get('available-teachers')
-  @ApiOperation({ summary: 'Teachers a parent can message (tenant-scoped)' })
-  @ApiResponse({ status: 200, description: 'Teacher list' })
+  @ApiOperation({
+    summary: 'Relationship-authorized parent/educator recipients',
+  })
+  @ApiResponse({ status: 200, description: 'Recipient list' })
   async availableTeachers(@Request() req: AuthenticatedRequest) {
     return this.service.availableTeachers(req.user.sub);
   }
@@ -70,10 +72,10 @@ export class ConversationsParentTeacherController {
   @ApiOperation({ summary: 'Mark a parent-teacher thread as read' })
   @ApiParam({ name: 'conversationId', format: 'uuid' })
   async markRead(
-    @Param('conversationId', ParseUUIDPipe) _conversationId: string,
+    @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Request() req: AuthenticatedRequest,
   ): Promise<{ success: boolean }> {
-    return this.service.markRead(req.user.sub);
+    return this.service.markRead(req.user.sub, conversationId);
   }
 
   @Post('parent-teacher/:conversationId/close')
@@ -81,9 +83,9 @@ export class ConversationsParentTeacherController {
   @ApiOperation({ summary: 'Close a parent-teacher thread' })
   @ApiParam({ name: 'conversationId', format: 'uuid' })
   async closeConversation(
-    @Param('conversationId', ParseUUIDPipe) _conversationId: string,
+    @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Request() req: AuthenticatedRequest,
   ): Promise<{ success: boolean }> {
-    return this.service.closeConversation(req.user.sub);
+    return this.service.closeConversation(req.user.sub, conversationId);
   }
 }

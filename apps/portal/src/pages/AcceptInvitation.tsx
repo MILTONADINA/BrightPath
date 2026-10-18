@@ -30,9 +30,10 @@ import { APP_ROLES } from "@/lib/rbac-constants";
 const DOMAIN_ONBOARDING_REQUIRED =
   "This role must be provisioned through its domain onboarding endpoint";
 
-const IDENTITY_ONLY_INVITATION_ROLES = new Set<string>([
+const REDEEMABLE_INVITATION_ROLES = new Set<string>([
   APP_ROLES.OWNER,
   APP_ROLES.ORG_ADMIN,
+  APP_ROLES.PRINCIPAL,
 ]);
 
 /** Mirrors backend custom-invitation-role.policy normalization. */
@@ -40,7 +41,7 @@ function normalizeCustomInvitationRole(role: string): string | null {
   const normalized = role.toLowerCase().trim();
   const canonical =
     normalized === APP_ROLES.SCHOOL_OWNER ? APP_ROLES.OWNER : normalized;
-  return IDENTITY_ONLY_INVITATION_ROLES.has(canonical) ? canonical : null;
+  return REDEEMABLE_INVITATION_ROLES.has(canonical) ? canonical : null;
 }
 
 export default function AcceptInvitation() {
@@ -129,7 +130,7 @@ export default function AcceptInvitation() {
       // Redirect based on invitation role
       const redirectPath = resolveRedirectForRole(invitation.role);
       setTimeout(() => {
-        navigate(redirectPath);
+        void navigate(redirectPath); // void: router navigation does not reject unhandled
       }, 1000);
     } catch (err: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
@@ -176,7 +177,7 @@ export default function AcceptInvitation() {
       <AcceptInvitationError
         error={displayError}
         isExpired={isExpired}
-        onNavigate={navigate}
+        onNavigate={(path: string) => { void navigate(path); /* void: router navigation does not reject unhandled */ }}
         title={accountSetupUnavailable ? "Account Setup Unavailable" : undefined}
         showSignIn={!accountSetupUnavailable}
       />
@@ -213,7 +214,7 @@ export default function AcceptInvitation() {
             </div>
           </Box>
 
-          <Box component="form" onSubmit={handleAccept} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={(e) => { void handleAccept(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {error && (
               <Alert variant="destructive" role="alert">
                 <AlertDescription>{error}</AlertDescription>

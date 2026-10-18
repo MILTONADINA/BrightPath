@@ -94,7 +94,7 @@ describe('MiscStaffImportController', () => {
   });
 
   it('assignClassTeacher delegates dto + sub', () => {
-    const dto: any = { className: '1A', teacherId: 't1' };
+    const dto: any = { classSectionId: 'section-1', teacherId: 't1' };
     controller.assignClassTeacher(dto, user);
     expect(write.assignClassTeacher).toHaveBeenCalledWith('u1', dto);
   });

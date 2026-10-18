@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   ASSESSMENT_TYPES,
-  GRADE_RANGES,
   PASS_MARK_DEFAULT,
   ASSESSMENT_STATUS,
 } from '@/lib/constants/grades';
@@ -38,68 +37,6 @@ describe('grades constants', () => {
 
     it('has 7 types', () => {
       expect(ASSESSMENT_TYPES.length).toBe(7);
-    });
-  });
-
-  // ------------------------------------------------------------------ GRADE_RANGES
-  describe('GRADE_RANGES', () => {
-    it('is an array with 5 ranges', () => {
-      expect(GRADE_RANGES.length).toBe(5);
-    });
-
-    it('contains grade A (90-100) labelled Excellent', () => {
-      const gradeA = GRADE_RANGES.find((g) => g.grade === 'A');
-      expect(gradeA).toBeDefined();
-      expect(gradeA?.min).toBe(90);
-      expect(gradeA?.max).toBe(100);
-      expect(gradeA?.label).toBe('Excellent');
-    });
-
-    it('contains grade B (80-89) labelled Good', () => {
-      const gradeB = GRADE_RANGES.find((g) => g.grade === 'B');
-      expect(gradeB).toBeDefined();
-      expect(gradeB?.min).toBe(80);
-      expect(gradeB?.max).toBe(89);
-      expect(gradeB?.label).toBe('Good');
-    });
-
-    it('contains grade C (70-79) labelled Average', () => {
-      const gradeC = GRADE_RANGES.find((g) => g.grade === 'C');
-      expect(gradeC).toBeDefined();
-      expect(gradeC?.min).toBe(70);
-      expect(gradeC?.max).toBe(79);
-    });
-
-    it('contains grade D (60-69) labelled Below Average', () => {
-      const gradeD = GRADE_RANGES.find((g) => g.grade === 'D');
-      expect(gradeD).toBeDefined();
-      expect(gradeD?.min).toBe(60);
-      expect(gradeD?.max).toBe(69);
-    });
-
-    it('contains grade F (0-59) labelled Fail', () => {
-      const gradeF = GRADE_RANGES.find((g) => g.grade === 'F');
-      expect(gradeF).toBeDefined();
-      expect(gradeF?.min).toBe(0);
-      expect(gradeF?.max).toBe(59);
-      expect(gradeF?.label).toBe('Fail');
-    });
-
-    it('every range has min, max, grade, color, label', () => {
-      for (const range of GRADE_RANGES) {
-        expect(typeof range.min).toBe('number');
-        expect(typeof range.max).toBe('number');
-        expect(typeof range.grade).toBe('string');
-        expect(typeof range.color).toBe('string');
-        expect(typeof range.label).toBe('string');
-        expect(range.min).toBeLessThanOrEqual(range.max);
-      }
-    });
-
-    it('ranges are ordered from highest to lowest', () => {
-      for (let i = 1; i < GRADE_RANGES.length; i++) {
-        expect(GRADE_RANGES[i].min).toBeLessThan(GRADE_RANGES[i - 1].min);
-      }
     });
   });
 

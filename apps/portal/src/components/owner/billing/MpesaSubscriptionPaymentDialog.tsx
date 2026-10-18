@@ -7,14 +7,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useState } from "react";
-import { format } from "date-fns";
 import { toast } from "sonner";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
-import { BillingInvoice } from "@/types/common";
+import { initiateSubscriptionMpesaPayment } from "@/lib/api/financial/subscription-payment-initiation";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatSubscriptionMoney } from "@/lib/subscription-currency";
+import { type BillingInvoiceLike, invoiceOutstandingOrNull } from "./billing-invoice-fields";
+
+type CurrencyBillingInvoice = BillingInvoiceLike & {
+  id: string;
+  amount?: string;
+  currency?: string | null;
+};
 
 interface MpesaSubscriptionPaymentDialogProps {
-  invoice: BillingInvoice;
+  invoice: CurrencyBillingInvoice;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -26,38 +33,29 @@ export function MpesaSubscriptionPaymentDialog({
 }: MpesaSubscriptionPaymentDialogProps) {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const balance = invoiceOutstandingOrNull(invoice);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (balance === null) return;
     setIsLoading(true);
-    
+
     try {
       // Format phone number
       let phone = phoneNumber.replace(/\s/g, "");
-      if (phone.startsWith("0")) {
+      if (phone.startsWith("+254")) {
+        phone = phone.substring(1);
+      } else if (phone.startsWith("0")) {
         phone = "254" + phone.substring(1);
       } else if (!phone.startsWith("254")) {
         phone = "254" + phone;
       }
 
-      // The edge function destructures snake_case keys (phone_number,
-      // invoice_id) and derives the charge from the invoice server-side, so a
-      // client-supplied amount is ignored. camelCase keys here would leave
-      // phone_number/invoice_id undefined and always 400.
-      const data = await invokeEdgeFunction<{ success: boolean; error?: string }>(
-        'initiate-mpesa-payment',
-        {
-          invoice_id: invoice.id,
-          phone_number: phone,
-        }
-      );
-
-      if (data?.success) {
-        toast.success("M-Pesa prompt sent! Check your phone.");
-        setTimeout(() => onOpenChange(false), 2000);
-      } else {
-        throw new Error(data?.error || "Failed to initiate payment");
-      }
+      // Nest authorizes the tenant-wide billing role, locks the invoice and
+      // derives its exact outstanding KES balance before contacting Daraja.
+      await initiateSubscriptionMpesaPayment(invoice.id, phone);
+      toast.success("M-Pesa prompt sent! Check your phone.");
+      setTimeout(() => onOpenChange(false), 2000);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Payment failed");
     } finally {
@@ -67,7 +65,7 @@ export function MpesaSubscriptionPaymentDialog({
 
   if (!invoice) return null;
 
-  const balance = invoice.total_amount - (invoice.paid_amount || 0);
+  const formattedBalance = formatSubscriptionMoney(balance, invoice.currency);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -82,7 +80,7 @@ export function MpesaSubscriptionPaymentDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert>
             <InfoIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
@@ -92,17 +90,14 @@ export function MpesaSubscriptionPaymentDialog({
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Invoice</Label>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-              {invoice.invoice_number} - Due {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "N/A"}
+              {invoice.invoice_number} - Due {invoice.due_date ? formatDbDate(invoice.due_date, "MMM d, yyyy") : "N/A"}
             </Box>
           </Box>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Amount to Pay</Label>
             <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {new Intl.NumberFormat("en-KE", {
-                style: "currency",
-                currency: "KES",
-              }).format(balance)}
+              {formattedBalance}
             </Box>
           </Box>
 
@@ -140,7 +135,7 @@ export function MpesaSubscriptionPaymentDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
+            <Button type="submit" disabled={isLoading || balance === null} title={balance === null ? "Invoice amount is unavailable" : undefined}>
               {isLoading ? (
                 <>
                   <CircularProgress size={16} sx={{ mr: 1 }} />

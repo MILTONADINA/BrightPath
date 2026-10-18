@@ -22,6 +22,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 import { SaveTaxConfigDto } from './dto/save-tax-config.dto';
+import { OrganizationTenantRootGuard } from './organization-tenant-root.guard';
 
 /**
  * Owner billing invoice tax-configuration read/write. Tenant is always derived
@@ -32,7 +33,7 @@ import { SaveTaxConfigDto } from './dto/save-tax-config.dto';
 @ApiTags('Organization')
 @ApiBearerAuth('supabase-jwt')
 @Controller('organization/tax-config')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, OrganizationTenantRootGuard)
 export class OrganizationTaxConfigController {
   constructor(private readonly taxConfig: OrganizationTaxConfigService) {}
 

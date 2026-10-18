@@ -1,44 +1,41 @@
 import { useState } from "react";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import { prodConsole } from "@/lib/production-logger";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { FeatureTour } from "@/components/onboarding/FeatureTour";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
 
 export function OnboardingSuccessStep({ onNext }: OnboardingStepProps): JSX.Element {
-  const [enableDemoData, setEnableDemoData] = useState(false);
   const [startTour, setStartTour] = useState(false);
   const navigate = useNavigate();
 
   const handleComplete = async (skipTour = false) => {
-    if (enableDemoData) {
-      // In production, trigger demo data creation
-      prodConsole.log("Creating demo data...");
-    }
+    try {
+      if (!skipTour && startTour) {
+        // Tour will handle navigation
+        return;
+      }
 
-    if (!skipTour && startTour) {
-      // Tour will handle navigation
-      return;
-    }
-
-    // CRITICAL: Call onNext() to mark onboarding as complete (sets completed_at)
-    // The OnboardingFlow component will automatically navigate when completed_at is set
-    // via its useEffect hook, so we don't need to navigate manually here
-    if (onNext) {
-      await onNext();
-      // Wait a moment for the state update to propagate
-      await new Promise(resolve => setTimeout(resolve, 500));
-    } else {
-      // Fallback: if onNext is not provided, navigate manually
-      navigate("/dashboard");
+      // CRITICAL: Call onNext() to mark onboarding as complete (sets completed_at)
+      // The OnboardingFlow component will automatically navigate when completed_at is set
+      // via its useEffect hook, so we don't need to navigate manually here
+      if (onNext) {
+        await onNext();
+        // Wait a moment for the state update to propagate
+        await new Promise(resolve => setTimeout(resolve, 500));
+      } else {
+        // Fallback: if onNext is not provided, navigate manually
+        void navigate("/dashboard"); // void: router navigation does not reject unhandled
+      }
+    } catch (error: unknown) {
+      // useOnboardingState already toasts sync failures; log for diagnostics.
+      prodConsole.error("[OnboardingSuccessStep] Completion failed:", error);
     }
   };
 
@@ -79,32 +76,11 @@ export function OnboardingSuccessStep({ onNext }: OnboardingStepProps): JSX.Elem
             </Box>
           </Box>
 
-          <Card>
-            <CardHeader>
-              <CardTitle sx={{ fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 1 }}>
-                <AutoAwesomeIcon sx={{ height: 16, width: 16 }} />
-                Demo Data (Optional)
-              </CardTitle>
-              <CardDescription>
-                Get started faster with sample students, classes, and courses
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
-                  <Label htmlFor="demoData">Enable Demo Data</Label>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    Creates 20 students, 5 teachers, 3 classes, and 10 courses
-                  </Box>
-                </Box>
-                <Switch
-                  id="demoData"
-                  checked={enableDemoData}
-                  onCheckedChange={setEnableDemoData}
-                />
-              </Box>
-            </CardContent>
-          </Card>
+          <Alert>
+            <AlertDescription>
+              Demo-data provisioning is not available yet. Your new organisation will start empty, and no sample records will be created.
+            </AlertDescription>
+          </Alert>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
@@ -122,7 +98,7 @@ export function OnboardingSuccessStep({ onNext }: OnboardingStepProps): JSX.Elem
                 <PlayArrowIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Take Guided Tour
               </Button>
-              <Button onClick={() => handleComplete(true)} sx={{ width: '100%' }} size="lg">
+              <Button onClick={() => { void handleComplete(true); }} sx={{ width: '100%' }} size="lg">
                 Go to Dashboard
                 <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
               </Button>
@@ -160,7 +136,7 @@ export function OnboardingSuccessStep({ onNext }: OnboardingStepProps): JSX.Elem
               content: "Create invoices, record payments, and track fee collection.",
             },
           ]}
-          onComplete={() => handleComplete(true)}
+          onComplete={() => { void handleComplete(true); }}
           storageKey="onboarding-tour-completed"
         />
       )}

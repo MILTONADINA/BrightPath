@@ -9,11 +9,11 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -58,6 +58,7 @@ vi.mock('@/components/ui/tabs', () => ({
 vi.mock('@/pages/secondary/FormStreamingCombinationsTab', () => ({
   FormStreamingCombinationsTab: (props: any) => <div data-testid="FormStreamingCombinationsTab">{props.children || 'FormStreamingCombinationsTab'}</div>
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 const fetchFormStreamsWithTenant = vi.fn().mockResolvedValue([]);
 const fetchFormRankingHistory = vi.fn().mockResolvedValue([]);
@@ -76,6 +77,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('FormStreaming', () => {
+  it('INV-TRUTH-001: distinguishes a combinations outage from zero combinations', async () => {
+    fetchSubjectCombinations.mockRejectedValueOnce(new Error('offline'));
+    const localQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { findByTestId, queryByText } = render(<QueryClientProvider client={localQc}><MemoryRouter><FormStreaming /></MemoryRouter></QueryClientProvider>);
+    expect(await findByTestId('read-error')).toBeTruthy();
+    expect(queryByText('Subject Combinations')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<FormStreaming />);
     expect(container).toBeTruthy();
@@ -104,5 +113,32 @@ describe('FormStreaming', () => {
     );
     expect(await findByText('East')).toBeTruthy();
     expect(queryByText(/Form 0/)).toBeNull();
+  });
+
+  it('renders the server-resolved class teacher without invented combination labels', async () => {
+    fetchFormStreamsWithTenant.mockResolvedValueOnce([
+      {
+        id: 's-teacher',
+        tenant_id: 't1',
+        academic_year_id: 'y1',
+        form_level: 0,
+        stream_name: 'Form 2 North',
+        class_teacher_id: 'staff-1',
+        class_teacher_name: 'Amina Njeri',
+        is_active: true,
+        created_at: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+    const localQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { findByText, queryByText } = render(
+      <QueryClientProvider client={localQc}><MemoryRouter><FormStreaming /></MemoryRouter></QueryClientProvider>
+    );
+
+    // INV-CONTRACT-004 + INV-TRUTH-002: render the field the endpoint writes;
+    // never turn absent, schema-less combination data into plausible labels.
+    expect(await findByText('Form 2 North')).toBeTruthy();
+    expect(await findByText('Amina Njeri')).toBeTruthy();
+    expect(queryByText('General')).toBeNull();
+    expect(queryByText('mixed')).toBeNull();
   });
 });

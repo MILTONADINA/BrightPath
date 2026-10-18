@@ -5,7 +5,8 @@ import { GradesGradingScaleService } from './grades-grading-scale.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('GradesGradingScaleController + Service', () => {
   let controller: GradesGradingScaleController;
@@ -40,7 +41,86 @@ describe('GradesGradingScaleController + Service', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
+  const req = {
+    user: { tenant_id: 'tenant-1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  } as unknown as RoleScopedRequest;
+
+  describe('getEffectiveScale', () => {
+    // getScale() reads the `system_type: 'letter'` row; every letter the server
+    // WRITES comes from loadGradeRanges(), which reads `is_active + is_default`.
+    // Clients that letter an aggregate must read the same ladder the server
+    // stamps with, or one screen shows two grading systems.
+    it('returns the is_active+is_default row the server stamps letters with', async () => {
+      mockPrisma.grading_systems.findFirst.mockResolvedValueOnce({
+        grade_ranges: [
+          { grade: 'DIST', min_score: 80, max_score: 100, points: 5 },
+          { grade: 'PASS', min_score: 40, max_score: 79, points: 2 },
+        ],
+      });
+
+      const result = await controller.getEffectiveScale(req);
+
+      expect(mockPrisma.grading_systems.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', is_active: true, is_default: true },
+      });
+      expect(result).toEqual([
+        {
+          grade: 'DIST',
+          min_score: 80,
+          max_score: 100,
+          points: 5,
+          description: null,
+          is_active: true,
+        },
+        {
+          grade: 'PASS',
+          min_score: 40,
+          max_score: 79,
+          points: 2,
+          description: null,
+          is_active: true,
+        },
+      ]);
+    });
+
+    it('accepts the camelCase aliases legacy producers persist', async () => {
+      mockPrisma.grading_systems.findFirst.mockResolvedValueOnce({
+        grade_ranges: [{ letter: 'A', minScore: 90, maxScore: 100 }],
+      });
+
+      await expect(controller.getEffectiveScale(req)).resolves.toEqual([
+        {
+          grade: 'A',
+          min_score: 90,
+          max_score: 100,
+          points: 0,
+          description: null,
+          is_active: true,
+        },
+      ]);
+    });
+
+    // A band persisted before the flag existed has no is_active key. Treating
+    // that as inactive would erase the whole ladder for older tenants.
+    it('treats a missing is_active as active and honours an explicit false', async () => {
+      mockPrisma.grading_systems.findFirst.mockResolvedValueOnce({
+        grade_ranges: [
+          { grade: 'A', min_score: 90, max_score: 100 },
+          { grade: 'RETIRED', min_score: 0, max_score: 10, is_active: false },
+        ],
+      });
+
+      const result = await controller.getEffectiveScale(req);
+
+      expect(result.map((b) => b.is_active)).toEqual([true, false]);
+    });
+
+    it('returns [] when the tenant has no active grading system', async () => {
+      mockPrisma.grading_systems.findFirst.mockResolvedValue(null);
+      await expect(controller.getEffectiveScale(req)).resolves.toEqual([]);
+    });
+  });
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
@@ -67,6 +147,24 @@ describe('GradesGradingScaleController + Service', () => {
   });
 
   describe('upsertBand', () => {
+    it('denies school-scoped authority before persisting a tenant-global band', () => {
+      const scopedReq = {
+        user: { sub: 'u-1', tenant_id: 'tenant-1' },
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      } as unknown as RoleScopedRequest;
+
+      expect(() =>
+        controller.upsertBand(
+          { grade: 'A', min_score: 80, max_score: 100 },
+          scopedReq,
+        ),
+      ).toThrow(ForbiddenException);
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
     it('merges a single band via ONE atomic UPDATE scoped to tenant (no read-modify-write)', async () => {
       // Existing row → the atomic UPDATE reports 1 row affected.
       mockPrisma.$executeRaw.mockResolvedValue(1);

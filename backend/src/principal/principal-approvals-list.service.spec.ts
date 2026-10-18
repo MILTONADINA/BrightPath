@@ -7,6 +7,7 @@ describe('PrincipalApprovalsListService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
+    user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
     assessments: { findMany: jest.fn() },
     staff_leave_requests: { findMany: jest.fn() },
     communications: { findMany: jest.fn() },
@@ -26,8 +27,17 @@ describe('PrincipalApprovalsListService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const withTenant = () =>
-    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+  const withTenant = () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({
+      tenant_id: 't-1',
+      organization_id: 'school-a-tag',
+      school_id: 'legacy-school-a-tag',
+    });
+    mockPrisma.user_roles.findFirst.mockResolvedValue(null);
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { organization_id: 'school-a-tag' },
+    ]);
+  };
   const noTenant = () => mockPrisma.profiles.findUnique.mockResolvedValue(null);
 
   it('should be defined', () => {
@@ -35,9 +45,11 @@ describe('PrincipalApprovalsListService', () => {
   });
 
   describe('pendingAssessments', () => {
-    it('returns [] and does not query when the caller has no tenant', async () => {
+    it('fails closed and does not query when the caller has no tenant', async () => {
       noTenant();
-      expect(await service.pendingAssessments('u-1')).toEqual([]);
+      await expect(service.pendingAssessments('u-1')).rejects.toThrow(
+        'Principal approval scope is unavailable',
+      );
       expect(mockPrisma.assessments.findMany).not.toHaveBeenCalled();
     });
 
@@ -55,6 +67,7 @@ describe('PrincipalApprovalsListService', () => {
       const arg = mockPrisma.assessments.findMany.mock.calls[0][0];
       expect(arg.where).toEqual({
         tenant_id: 't-1',
+        classes: { is: { organization_id: { in: ['school-a-tag'] } } },
         is_published: false,
         status: { in: ['pending', 'submitted'] },
       });
@@ -63,9 +76,11 @@ describe('PrincipalApprovalsListService', () => {
   });
 
   describe('pendingLeaveRequests', () => {
-    it('returns [] when the caller has no tenant', async () => {
+    it('fails closed when the caller has no tenant', async () => {
       noTenant();
-      expect(await service.pendingLeaveRequests('u-1')).toEqual([]);
+      await expect(service.pendingLeaveRequests('u-1')).rejects.toThrow(
+        'Principal approval scope is unavailable',
+      );
       expect(mockPrisma.staff_leave_requests.findMany).not.toHaveBeenCalled();
     });
 
@@ -113,7 +128,11 @@ describe('PrincipalApprovalsListService', () => {
       expect(res[2].staff).toBeNull();
       expect(
         mockPrisma.staff_leave_requests.findMany.mock.calls[0][0].where,
-      ).toEqual({ tenant_id: 't-1', status: 'pending' });
+      ).toEqual({
+        tenant_id: 't-1',
+        status: 'pending',
+        staff: { is: { organization_id: { in: ['school-a-tag'] } } },
+      });
     });
 
     it('defaults a null full_name to an empty string', async () => {
@@ -133,17 +152,74 @@ describe('PrincipalApprovalsListService', () => {
       const res = await service.pendingLeaveRequests('u-1');
       expect(res[0].staff).toEqual({ profiles: { full_name: '' } });
     });
+
+    it('uses the server-observed School A role binding and never a client-selected sibling', async () => {
+      withTenant();
+      mockPrisma.assessments.findMany.mockResolvedValue([
+        { id: 'assessment-school-a-tag', name: 'School A tagged', terms: null },
+      ]);
+
+      const rows = await service.pendingAssessments('principal-a-tag');
+
+      expect(rows).not.toHaveLength(0);
+      expect(rows[0].id).toBe('assessment-school-a-tag');
+      expect(mockPrisma.assessments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 't-1',
+            classes: {
+              is: { organization_id: { in: ['school-a-tag'] } },
+            },
+          }),
+        }),
+      );
+    });
+
+    it('preserves tenant-wide approval reads for an explicit organization admin', async () => {
+      withTenant();
+      mockPrisma.user_roles.findFirst
+        .mockReset()
+        .mockResolvedValueOnce({ id: 'tenant-grant-tag' })
+        .mockResolvedValueOnce(null);
+      mockPrisma.user_roles.findMany.mockReset().mockResolvedValue([]);
+      mockPrisma.assessments.findMany.mockResolvedValue([
+        { id: 'network-assessment-tag', name: 'Network tagged', terms: null },
+      ]);
+
+      const rows = await service.pendingAssessments('network-admin-tag');
+
+      expect(rows).not.toHaveLength(0);
+      expect(mockPrisma.assessments.findMany.mock.calls[0][0].where).toEqual({
+        tenant_id: 't-1',
+        is_published: false,
+        status: { in: ['pending', 'submitted'] },
+      });
+    });
   });
 
   describe('recentCommunications', () => {
-    it('returns [] when the caller has no tenant', async () => {
+    it('fails closed when the caller has no tenant', async () => {
       noTenant();
-      expect(await service.recentCommunications('u-1')).toEqual([]);
+      await expect(service.recentCommunications('u-1')).rejects.toThrow(
+        'Principal approval scope is unavailable',
+      );
+      expect(mockPrisma.communications.findMany).not.toHaveBeenCalled();
+    });
+
+    it('omits tenant-only communications for a school-scoped caller', async () => {
+      withTenant();
+
+      await expect(service.recentCommunications('u-1')).resolves.toEqual([]);
       expect(mockPrisma.communications.findMany).not.toHaveBeenCalled();
     });
 
     it('derives channel from type and returns metadata null', async () => {
       withTenant();
+      mockPrisma.user_roles.findFirst
+        .mockReset()
+        .mockResolvedValueOnce({ id: 'tenant-grant-tag' })
+        .mockResolvedValueOnce(null);
+      mockPrisma.user_roles.findMany.mockReset().mockResolvedValue([]);
       const created = new Date('2026-02-02T10:00:00Z');
       mockPrisma.communications.findMany.mockResolvedValue([
         {

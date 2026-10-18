@@ -108,7 +108,7 @@ export function ShareResourceDialog({ open, onOpenChange }: ShareResourceDialogP
         </DialogHeader>
 
         <Form {...form}>
-          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <FormField
               control={form.control}
               name="title"

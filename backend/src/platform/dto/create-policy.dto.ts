@@ -1,12 +1,9 @@
-import { IsString, IsObject, MaxLength } from 'class-validator';
+import { IsString, IsObject, IsUUID, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreatePolicyDto {
-  // organization_id is a real FK (policy_templates.organization_id) but the
-  // service overrides it with the caller's tenant org, so the body value is
-  // discarded — kept a plain string to avoid rejecting placeholder callers.
   @ApiProperty({ description: 'Organization ID the policy belongs to' })
-  @IsString()
+  @IsUUID()
   organization_id!: string;
 
   @ApiProperty({ description: 'Type of policy template' })

@@ -8,6 +8,7 @@ import { PaymentsQueryService } from './payments-query.service';
 import { PaymentsPlansService } from './payments-plans.service';
 import { PaymentInstallmentsService } from './payment-installments.service';
 import { PaymentsWriteService } from './payments-write.service';
+import { PaymentsExportQueryService } from './payments-export-query.service';
 import { FinanceStudentsService } from './finance-students.service';
 import { FinanceController } from '../finance.controller';
 import { BillingController } from './billing.controller';
@@ -18,8 +19,12 @@ import { FinanceInvoicesController } from './finance-invoices.controller';
 import { FinancePaymentsController } from './finance-payments.controller';
 import { FinanceStudentFinanceController } from './finance-student-finance.controller';
 import { FinancePaymentHistoryController } from './finance-payment-history.controller';
+import { FinancePayerPaymentsController } from './finance-payer-payments.controller';
+import { FinancePayerPaymentsService } from './finance-payer-payments.service';
+import { FinanceParentReceiptsController } from './finance-parent-receipts.controller';
 import { FinanceStudentsController } from './finance-students.controller';
 import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
+import { FinanceReconciliationCandidatesController } from './finance-reconciliation-candidates.controller';
 import { FinancePaymentsExtraService } from './finance-payments-extra.service';
 import { FinanceAnalyticsController } from './finance-analytics.controller';
 import { FinanceAnalyticsService } from './finance-analytics.service';
@@ -32,9 +37,15 @@ import { FinanceMessageTemplatesService } from './finance-message-templates.serv
 import { FinanceFeeRemindersController } from './finance-fee-reminders.controller';
 import { FinanceFeeRemindersService } from './finance-fee-reminders.service';
 import { FinanceSubscriptionsController } from './finance-subscriptions.controller';
+import { FinanceSubscriptionReadsController } from './finance-subscription-reads.controller';
 import { FinanceSubscriptionsService } from './finance-subscriptions.service';
+import { FinancePlatformInvoicesController } from './finance-platform-invoices.controller';
+import { FinancePlatformInvoicesService } from './finance-platform-invoices.service';
+import { FinancePlatformInvoiceActionsService } from './finance-platform-invoice-actions.service';
 import { FinanceSubscriptionCatalogService } from './finance-subscription-catalog.service';
+import { FinancePlatformCatalogController } from './finance-platform-catalog.controller';
 import { FinanceDashboardController } from './finance-dashboard.controller';
+import { FinanceStudentFeesController } from './finance-student-fees.controller';
 import { FinanceDashboardService } from './finance-dashboard.service';
 import { FinanceInvoiceOpsController } from './finance-invoice-ops.controller';
 import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
@@ -87,14 +98,28 @@ import { FinancePaymentGatewaysController } from './finance-payment-gateways.con
 import { FinancePaymentGatewaysService } from './finance-payment-gateways.service';
 import { FinanceFeeReminderTriggerController } from './finance-fee-reminder-trigger.controller';
 import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger.service';
+import { EntitlementsModule } from '../entitlements/entitlements.module';
+import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
+import { MobileMoneySettlementController } from './mobile-money-settlement.controller';
+import { MobileMoneySettlementService } from './mobile-money-settlement.service';
+import { StripeSettlementController } from './stripe-settlement.controller';
+import { StripeSettlementService } from './stripe-settlement.service';
+import { ServiceRoleBearerGuard } from '../common/guards/service-role-bearer.guard';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { FinanceStudentRecordGuard } from './finance-student-record.guard';
+import { FinanceQuarantineService } from './finance-quarantine.service';
+import { SubscriptionPaymentInitiationController } from './subscription-payment-initiation.controller';
+import { SubscriptionStripePaymentService } from './subscription-stripe-payment.service';
+import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.service';
 
 @Module({
-  imports: [PrismaModule, CommonModule],
+  imports: [PrismaModule, CommonModule, EntitlementsModule],
   controllers: [
     // MUST precede FinanceInvoices/FinancePayments controllers so its static
     // routes (payments/unreconciled, invoices/unreconciled, …) register ahead
     // of the :id param routes.
     FinancePaymentsExtraController,
+    FinanceReconciliationCandidatesController,
     FinanceInvoiceOpsController,
     // Static sub-routes (invoices/:id/cancel|void|send-reminder, receipts/:id/
     // verify) — registered ahead of FinanceInvoicesController's invoices/:id.
@@ -108,6 +133,8 @@ import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger
     FinancePaymentsController,
     FinanceStudentFinanceController,
     FinancePaymentHistoryController,
+    FinancePayerPaymentsController,
+    FinanceParentReceiptsController,
     FinanceStudentsController,
     FinanceAnalyticsController,
     FinanceHouseholdsController,
@@ -115,8 +142,12 @@ import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger
     FinanceMessageTemplatesController,
     FinanceFeeReminderTriggerController,
     FinanceFeeRemindersController,
+    FinanceSubscriptionReadsController,
     FinanceSubscriptionsController,
+    FinancePlatformInvoicesController,
+    FinancePlatformCatalogController,
     FinanceDashboardController,
+    FinanceStudentFeesController,
     FinancePlatformWritesController,
     FinancePaymentGatewaysController,
     FinanceGatewaySettingsController,
@@ -131,6 +162,9 @@ import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger
     FinanceReportsController,
     FinanceReconciliationController,
     PaymentCleanupCronController,
+    MobileMoneySettlementController,
+    StripeSettlementController,
+    SubscriptionPaymentInitiationController,
   ],
   providers: [
     FeeStructuresService,
@@ -142,6 +176,7 @@ import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger
     PaymentsPlansService,
     PaymentInstallmentsService,
     PaymentsWriteService,
+    PaymentsExportQueryService,
     FinanceStudentsService,
     FinancePaymentsExtraService,
     FinanceAnalyticsService,
@@ -152,6 +187,8 @@ import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger
     FinanceFeeReminderTriggerService,
     FinancePaymentGatewaysService,
     FinanceSubscriptionsService,
+    FinancePlatformInvoicesService,
+    FinancePlatformInvoiceActionsService,
     FinanceSubscriptionCatalogService,
     FinanceDashboardService,
     FinanceInvoiceOpsService,
@@ -165,6 +202,7 @@ import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger
     PaymentsGatewayService,
     FinanceBankService,
     FinancePdfService,
+    FinancePayerPaymentsService,
     FinanceEmailService,
     FinanceProcurementService,
     FinanceOrgMgmtService,
@@ -183,11 +221,21 @@ import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger
     PaymentProviderQueryService,
     BillingRateLimitService,
     CronSecretGuard,
+    MobileMoneyEntitlementGuard,
+    MobileMoneySettlementService,
+    StripeSettlementService,
+    ServiceRoleBearerGuard,
+    SubscriptionCacheService,
+    FinanceStudentRecordGuard,
+    FinanceQuarantineService,
+    SubscriptionStripePaymentService,
+    SubscriptionMpesaPaymentService,
   ],
   exports: [
     FeeStructuresService,
     InvoicesService,
     PaymentsService,
+    FinanceGatewaySettingsService,
     ReconciliationService,
     RefundsService,
   ],

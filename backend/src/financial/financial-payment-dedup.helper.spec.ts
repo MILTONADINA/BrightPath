@@ -4,7 +4,7 @@ describe('lockKeylessPayment', () => {
   const args = {
     invoiceId: 'inv-1',
     studentId: 'stu-1',
-    amount: 40,
+    amount: '40.00',
     paymentMethod: 'cash',
     paymentDate: new Date('2026-04-01T00:00:00.000Z'),
   };
@@ -17,7 +17,7 @@ describe('lockKeylessPayment', () => {
     const sql = executeRaw.mock.calls[0][0];
     expect(sql.strings.join(' ')).toContain('pg_advisory_xact_lock');
     expect(sql.values).toEqual([
-      'financial-payment:["t1","inv-1","stu-1",4000,"cash","2026-04-01"]',
+      'financial-payment:["t1","inv-1","stu-1","40.00","cash","2026-04-01"]',
     ]);
   });
 

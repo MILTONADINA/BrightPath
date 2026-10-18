@@ -45,10 +45,10 @@ import {
   useApproveLeaveRequest,
   useRejectLeaveRequest,
 } from "@/hooks/queries/useStaff";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 import { statusColors, type LeaveRequest } from "./leaveRequestTypes";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export default function StaffLeaveRequests() {
   const [status, setStatus] = useState("pending");
@@ -204,8 +204,8 @@ export default function StaffLeaveRequests() {
                     </TableCell>
                     <TableCell sx={{ textTransform: 'capitalize' }}>{request.leave_type}</TableCell>
                     <TableCell>
-                      {format(new Date(request.start_date), "MMM d")} -{" "}
-                      {format(new Date(request.end_date), "MMM d, yyyy")}
+                      {formatDbDate(request.start_date, "MMM d")} -{" "}
+                      {formatDbDate(request.end_date, "MMM d, yyyy")}
                     </TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {request.reason || "-"}

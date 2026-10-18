@@ -8,11 +8,11 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/financial', () => ({
-  createInvoice: vi.fn().mockResolvedValue({ id: 'inv1', total_amount: 1000 }),
-  recordPayment: vi.fn().mockResolvedValue({ id: 'pay1', amount: 500 }),
+  createInvoice: vi.fn().mockResolvedValue({ id: 'inv1', total_amount: '1000.00' }),
+  recordPayment: vi.fn().mockResolvedValue({ id: 'pay1', amount: '500.00' }),
   fetchStudentInvoices: vi.fn().mockResolvedValue([{ id: 'inv1' }]),
   fetchStudentPayments: vi.fn().mockResolvedValue([{ id: 'pay1' }]),
-  getStudentFinancialSummary: vi.fn().mockResolvedValue({ balance: 500 }),
+  getStudentFinancialSummary: vi.fn().mockResolvedValue({ balance: '500.00' }),
   fetchFeeStructures: vi.fn().mockResolvedValue([{ id: 'fee1' }]),
   createFeeStructure: vi.fn().mockResolvedValue({ id: 'fee1', fee_name: 'Tuition' }),
   updateFeeStructure: vi.fn().mockResolvedValue({ id: 'fee1', fee_name: 'Updated' }),
@@ -134,7 +134,7 @@ describe('useFinancial hooks', () => {
     it('fetches financial summary', async () => {
       const { result } = renderHook(() => useStudentFinancialSummary('s1'), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual({ balance: 500 });
+      expect(result.current.data).toEqual({ balance: '500.00' });
     });
 
     it('is disabled when studentId is empty', () => {
@@ -179,7 +179,7 @@ describe('useFinancial hooks', () => {
       await act(async () => {
         result.current.mutate({
           student_id: 's1',
-          total_amount: 1000,
+          academic_year_id: 'ay1',
           due_date: '2026-06-30',
           items: [],
         } as Parameters<typeof result.current.mutate>[0]);
@@ -217,7 +217,7 @@ describe('useFinancial hooks', () => {
       await act(async () => {
         result.current.mutate({
           student_id: 's1',
-          amount: 500,
+          amount: '500.00',
           invoice_id: 'inv1',
           payment_method: 'cash',
         } as Parameters<typeof result.current.mutate>[0]);

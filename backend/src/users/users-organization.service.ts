@@ -22,10 +22,8 @@ export class UsersOrganizationService {
   async myOrganizationId(userId: string): Promise<MyOrganizationResult> {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
-      select: { organization_id: true, school_id: true },
+      select: { organization_id: true },
     });
-    return {
-      organizationId: profile?.organization_id ?? profile?.school_id ?? null,
-    };
+    return { organizationId: profile?.organization_id ?? null };
   }
 }

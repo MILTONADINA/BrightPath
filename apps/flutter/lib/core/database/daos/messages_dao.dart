@@ -45,8 +45,7 @@ class MessagesDao extends DatabaseAccessor<AppDatabase>
   /// Returns all records that have been mutated locally and need to be
   /// uploaded to the server on the next sync cycle.
   Future<List<CachedMessage>> getLocallyModified() =>
-      (select(cachedMessages)
-            ..where((t) => t.locallyModified.equals(true)))
+      (select(cachedMessages)..where((t) => t.locallyModified.equals(true)))
           .get();
 
   /// Returns all unread messages for a [tenantId].
@@ -60,7 +59,8 @@ class MessagesDao extends DatabaseAccessor<AppDatabase>
     return all.where((message) {
       try {
         final decoded = jsonDecode(message.data) as Map<String, dynamic>;
-        final isRead = decoded['isRead'] ?? decoded['is_read'] ?? decoded['read'];
+        final isRead =
+            decoded['isRead'] ?? decoded['is_read'] ?? decoded['read'];
         if (isRead == null) return true; // assume unread if field is absent
         if (isRead is bool) return !isRead;
         return isRead.toString().toLowerCase() != 'true';
@@ -82,6 +82,25 @@ class MessagesDao extends DatabaseAccessor<AppDatabase>
   Future<void> upsertFromApi(List<CachedMessagesCompanion> records) =>
       batch((b) {
         b.insertAllOnConflictUpdate(cachedMessages, records);
+      });
+
+  /// Atomically replaces one owner/conversation read-model scope. The encoded
+  /// prefix contains tenant, user, and conversation, so pruning cannot cross
+  /// account or thread boundaries.
+  Future<void> replaceHistoryScope(
+    String tenantId,
+    String scopePrefix,
+    List<CachedMessagesCompanion> records,
+  ) =>
+      transaction(() async {
+        await (delete(cachedMessages)
+              ..where(
+                (row) =>
+                    row.tenantId.equals(tenantId) &
+                    row.id.like('$scopePrefix%'),
+              ))
+            .go();
+        await upsertFromApi(records);
       });
 
   /// Marks a single record as locally modified (dirty) and clears [syncedAt]

@@ -28,6 +28,8 @@ import {
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   fetchTermsForCompleteness,
@@ -50,7 +52,10 @@ const CompletenessCheck = () => {
   const [selectedAssessment, setSelectedAssessment] = useState<AssessmentCompletion | null>(null);
   const [missingGrades, setMissingGrades] = useState<MissingGrade[]>([]);
 
-  const { data: terms } = useQuery({
+  // INV-TRUTH-001: a failed terms read silently DISABLES the completeness query
+  // below (no `currentTermId`), which leaves `isLoading` false and every stat at
+  // zero — the same false sign-off by another route. Keep its error.
+  const { data: terms, error: termsError, refetch: refetchTerms } = useQuery({
     queryKey: ["terms", profile?.tenant_id],
     queryFn: () => fetchTermsForCompleteness(profile?.tenant_id || ""),
     enabled: !!profile?.tenant_id,
@@ -70,7 +75,12 @@ const CompletenessCheck = () => {
     enabled: !!profile?.tenant_id,
   });
 
-  const { data: completionData, isLoading } = useQuery({
+  const {
+    data: completionData,
+    isLoading,
+    error: completenessError,
+    refetch: refetchCompleteness,
+  } = useQuery({
     queryKey: ["completeness-data", profile?.tenant_id, selectedTermId, currentTermId],
     queryFn: () => {
       const termId = selectedTermId === "current" ? currentTermId : selectedTermId;
@@ -105,20 +115,48 @@ const CompletenessCheck = () => {
 
   const handleViewMissing = async (item: AssessmentCompletion) => {
     setSelectedAssessment(item);
-    const missing = await fetchMissingGrades(
-      profile?.tenant_id || "",
-      item.assessment_id,
-      item.subject_id,
-      item.class_section_id
-    );
-    setMissingGrades(missing);
-    setMissingGradesOpen(true);
+    // A rejected fetch left `missingGradesOpen` false, so "View Missing" looked
+    // like a dead button (INV-TRUTH-003) and the officer had no idea the lookup
+    // had failed. Report the failure; keep the dialog closed rather than opening
+    // it over a stale/empty list that would read as "all grades entered".
+    try {
+      const missing = await fetchMissingGrades(
+        profile?.tenant_id || "",
+        item.assessment_id,
+        item.subject_id,
+        item.class_section_id
+      );
+      setMissingGrades(missing);
+      setMissingGradesOpen(true);
+    } catch {
+      toast.error("Couldn't load the missing-grade list. Please try again.");
+    }
   };
 
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
+      </Box>
+    );
+  }
+
+  // INV-TRUTH-001: `stats` collapses to {total:0, complete:0, incomplete:0,
+  // avgRate:0} whenever `filteredData` is empty — including when the read FAILED.
+  // "Incomplete: 0 / Average Completion 0%" is the exam officer's sign-off tile,
+  // so an outage must never render it. Distinct error state + retry instead.
+  const readError = completenessError || termsError;
+  if (readError) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader
+          title="Completeness Verification"
+          description="Track grade entry status and identify missing grades"
+        />
+        <ErrorState
+          error={readError}
+          retry={() => { void refetchTerms(); void refetchCompleteness(); }}
+        />
       </Box>
     );
   }
@@ -190,7 +228,7 @@ const CompletenessCheck = () => {
         </Card>
       </Box>
 
-      <CompletenessTable filteredData={filteredData} onViewMissing={handleViewMissing} />
+      <CompletenessTable filteredData={filteredData} onViewMissing={(e) => { void handleViewMissing(e); }} />
 
       {/* Missing Grades Dialog */}
       <Dialog open={missingGradesOpen} onOpenChange={setMissingGradesOpen}>

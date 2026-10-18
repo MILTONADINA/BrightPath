@@ -6,23 +6,27 @@
 import { useState } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
-import ShareIcon from "@mui/icons-material/Share";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
-import PeopleIcon from "@mui/icons-material/People";
 import AddIcon from "@mui/icons-material/Add";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ReferralPartnersTable } from "./ReferralPartnersTable";
+import { ReferralStatsCards } from "./ReferralStatsCards";
+import { ReferralsTable, type ReferralRow } from "./ReferralsTable";
+import { ReferralPayoutDialog, type ReferralPayoutSubmission } from "./ReferralPayoutDialog";
 import { computeReferralStats } from "./referralStats";
+import {
+  formatReferralMoney,
+  normalizeReferralCurrency,
+  recordPartnerPayout,
+  type ReferralPayoutRecord,
+} from "./referralPayout";
 import { useToast } from "@/hooks/useToast";
+import { useAuth } from "@/contexts/AuthContext";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { formatDistanceToNow } from "date-fns";
 import {
   usePlatformSettingsValue,
   useSavePlatformSettingsArrayItem,
@@ -36,49 +40,55 @@ interface Partner {
   email: string;
   referral_code: string;
   commission_rate: number;
+  currency?: string | null;
   total_referrals: number;
   successful_conversions: number;
-  total_earned: number;
-  pending_payout: number;
+  total_earned: string;
+  pending_payout: string;
+  /** Settled payouts, proven by recorded transfer references. */
+  total_paid?: string;
+  payouts?: ReferralPayoutRecord[];
   created_at: string;
   is_active: boolean;
 }
 
-interface Referral {
-  id: string;
-  partner_id: string;
-  partner_name: string;
-  tenant_name: string;
-  status: "pending" | "converted" | "expired";
-  commission_amount: number;
-  created_at: string;
-}
-
 export default function ReferralProgramManager() {
   const { toast, } = useToast();
+  const { profile } = useAuth();
   const [addDialogOpen, setAddDialogOpen] = useState(false);
-  const [newPartner, setNewPartner] = useState({ name: "", email: "", commission_rate: 10 });
+  const [newPartner, setNewPartner] = useState({ name: "", email: "", commission_rate: 10, currency: "" });
+  const [payoutPartnerId, setPayoutPartnerId] = useState<string | null>(null);
+  const [payoutError, setPayoutError] = useState<string | null>(null);
 
   // Use hooks instead of inline Supabase calls
-  const { data: partners, isLoading, error, } = usePlatformSettingsValue<Partner[]>("referral_partners");
-  const { data: referrals, } = usePlatformSettingsValue<Referral[]>("referrals");
+  const { data: partners, isLoading, error: partnersError, refetch: refetchPartners } = usePlatformSettingsValue<Partner[]>("referral_partners");
+  const { data: referrals, isLoading: referralsLoading, error: referralsError, refetch: refetchReferrals } = usePlatformSettingsValue<ReferralRow[]>("referrals");
   const saveMutation = useSavePlatformSettingsArrayItem<Partner>();
 
   const partnersList = partners || [];
   const referralsList = referrals || [];
   const data = computeReferralStats(partnersList, referralsList);
+  const payoutPartner = partnersList.find((p) => p.id === payoutPartnerId) ?? null;
 
   const handleAddPartner = () => {
+    const currency = normalizeReferralCurrency(newPartner.currency);
+    if (!currency) {
+      toast({ title: "Currency required", description: "Enter a three-letter ISO currency code." });
+      return;
+    }
     const newPartnerData: Partner = {
       id: `partner-${Date.now()}`,
       name: newPartner.name,
       email: newPartner.email,
       referral_code: newPartner.name.toUpperCase().replace(/\s/g, "").slice(0, 6) + "2026",
       commission_rate: newPartner.commission_rate,
+      currency,
       total_referrals: 0,
       successful_conversions: 0,
-      total_earned: 0,
-      pending_payout: 0,
+      total_earned: '0.00',
+      pending_payout: '0.00',
+      total_paid: '0.00',
+      payouts: [],
       created_at: new Date().toISOString(),
       is_active: true,
     };
@@ -91,27 +101,50 @@ export default function ReferralProgramManager() {
       onSuccess: () => {
         toast({ title: "Partner added" });
         setAddDialogOpen(false);
-        setNewPartner({ name: "", email: "", commission_rate: 10 });
+        setNewPartner({ name: "", email: "", commission_rate: 10, currency: "" });
       },
     });
   };
 
+  // Opening the dialog is the ONLY thing the Payout button does. There is no
+  // payout provider route, so clicking it must never settle anything on its own
+  // — it previously wrote `pending_payout: 0` and reported "Payout processed"
+  // while no money moved and no settlement record existed.
   const handlePayout = (partnerId: string) => {
-    const partner = partnersList.find(p => p.id === partnerId);
-    if (partner) {
-      saveMutation.mutate({
-        key: "referral_partners",
-        existingItems: partnersList,
-        item: { ...partner, pending_payout: 0 },
-      }, {
-        onSuccess: () => {
-          toast({ title: "Payout processed" });
-        },
-      });
-    }
+    setPayoutError(null);
+    setPayoutPartnerId(partnerId);
   };
 
-  if (isLoading) {
+  const handleConfirmPayout = (submission: ReferralPayoutSubmission) => {
+    if (!payoutPartner) return;
+    const result = recordPartnerPayout(payoutPartner, {
+      amount: submission.amount,
+      reference: submission.reference,
+      method: submission.method,
+      paidAt: new Date().toISOString(),
+      recordedBy: profile?.id ?? "unknown",
+    });
+    if (!result.ok) {
+      setPayoutError(result.error);
+      return;
+    }
+    setPayoutError(null);
+    saveMutation.mutate({
+      key: "referral_partners",
+      existingItems: partnersList,
+      item: result.partner,
+    }, {
+      onSuccess: () => {
+        toast({
+          title: "Payout recorded",
+          description: `${formatReferralMoney(result.settlement.amount, result.settlement.currency)} settled — ref ${result.settlement.reference}`,
+        });
+        setPayoutPartnerId(null);
+      },
+    });
+  };
+
+  if (isLoading || referralsLoading) {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
@@ -122,13 +155,16 @@ export default function ReferralProgramManager() {
   }
 
 
-  // Error state
-  if (error) {
+  // INV-TRUTH-001: partner/referral outages are not zero referrals, revenue,
+  // or commissions, and must not leave an empty list available for writes.
+  const readError = partnersError ?? referralsError;
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchPartners(), refetchReferrals()]); }}
       />
     );
   }
@@ -148,47 +184,7 @@ export default function ReferralProgramManager() {
           </Button>
         </Box>
 
-        {/* Stats */}
-        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
-          <Card>
-            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Partners</CardTitle>
-              <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data?.activePartners}/{data?.totalPartners}</Box>
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Active</Box>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Referrals</CardTitle>
-              <ShareIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data?.totalReferrals}</Box>
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{data?.pendingReferrals} pending</Box>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Paid</CardTitle>
-              <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {data?.totalCommissions.toLocaleString()}</Box>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Payouts</CardTitle>
-              <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>KES {data?.pendingPayouts.toLocaleString()}</Box>
-            </CardContent>
-          </Card>
-        </Box>
+        <ReferralStatsCards stats={data} />
 
         <Tabs defaultValue="partners" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TabsList>
@@ -215,43 +211,22 @@ export default function ReferralProgramManager() {
                 <CardTitle>Referrals</CardTitle>
               </CardHeader>
               <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Referred Tenant</TableHead>
-                      <TableHead>Partner</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Commission</TableHead>
-                      <TableHead>Date</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {referralsList.map((referral) => (
-                      <TableRow key={referral.id}>
-                        <TableCell sx={{ fontWeight: 500 }}>{referral.tenant_name}</TableCell>
-                        <TableCell>{referral.partner_name}</TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              referral.status === "converted" ? "default" :
-                              referral.status === "pending" ? "secondary" : "destructive"
-                            }
-                          >
-                            {referral.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>KES {referral.commission_amount.toLocaleString()}</TableCell>
-                        <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {formatDistanceToNow(new Date(referral.created_at), { addSuffix: true })}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <ReferralsTable referrals={referralsList} />
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
+
+        {payoutPartner ? (
+          <ReferralPayoutDialog
+            partner={payoutPartner}
+            open={!!payoutPartner}
+            onOpenChange={(open) => { if (!open) { setPayoutPartnerId(null); setPayoutError(null); } }}
+            onConfirm={handleConfirmPayout}
+            isSaving={saveMutation.isPending}
+            error={payoutError}
+          />
+        ) : null}
 
         {/* Add Partner Dialog */}
         <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
@@ -285,10 +260,19 @@ export default function ReferralProgramManager() {
                   onChange={(e) => setNewPartner({ ...newPartner, commission_rate: parseInt(e.target.value) || 0 })}
                 />
               </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Label>Commission Currency (ISO)</Label>
+                <Input
+                  value={newPartner.currency}
+                  maxLength={3}
+                  onChange={(e) => setNewPartner({ ...newPartner, currency: e.target.value.toUpperCase() })}
+                  placeholder="USD"
+                />
+              </Box>
             </Box>
             <DialogFooter>
               <Button variant="outline" onClick={() => setAddDialogOpen(false)}>Cancel</Button>
-              <Button onClick={handleAddPartner} disabled={saveMutation.isPending}>
+              <Button onClick={handleAddPartner} disabled={saveMutation.isPending || !normalizeReferralCurrency(newPartner.currency)}>
                 Add Partner
               </Button>
             </DialogFooter>

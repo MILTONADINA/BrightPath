@@ -10,19 +10,20 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { format } from 'date-fns';
-
+import { formatDbDate } from '@/lib/db-calendar-date';
 import {
   useEcdChildrenForReports,
   useTodaysReports,
+  useDailyReportDay,
   useChildReport,
   useSaveDailyReport,
   useSendReportToParent,
   type DailyReportFormData,
 } from '@/hooks/useDailyReports';
-
 import Box from "@mui/material/Box";
-
+import { ErrorState } from '@/components/shared/ErrorState';
 const DailyReports: React.FC = () => {
+  const { today: reportDay } = useDailyReportDay();
   const [selectedChild, setSelectedChild] = useState<string>('');
   const emptyForm: DailyReportFormData = {
     mood: '',
@@ -35,11 +36,11 @@ const DailyReports: React.FC = () => {
   };
   const [reportForm, setReportForm] = useState<DailyReportFormData>(emptyForm);
 
-  const { data: children } = useEcdChildrenForReports();
-  const { data: todaysReports } = useTodaysReports();
-  const { data: existingReport } = useChildReport(selectedChild || undefined);
-  const saveReportMutation = useSaveDailyReport(selectedChild);
-  const sendReportMutation = useSendReportToParent(selectedChild);
+  const { data: children, error: childrenError, refetch: refetchChildren } = useEcdChildrenForReports();
+  const { data: todaysReports, error: reportsError, refetch: refetchReports } = useTodaysReports(reportDay);
+  const { data: existingReport, error: childReportError, refetch: refetchChildReport } = useChildReport(selectedChild || undefined, reportDay);
+  const saveReportMutation = useSaveDailyReport(selectedChild, reportDay);
+  const sendReportMutation = useSendReportToParent(selectedChild, reportDay);
 
   const moods = [
     { value: 'happy', label: '😊 Happy', tint: 'success.light' },
@@ -55,23 +56,20 @@ const DailyReports: React.FC = () => {
     sent: todaysReports?.filter(r => r.sent_to_parent).length || 0
   };
 
-  // Serialize save→send so the row persists before sent_to_parent flips.
   const handleSend = async () => {
     try {
       await saveReportMutation.mutateAsync(reportForm);
       await sendReportMutation.mutateAsync();
     } catch {
-      /* onError toasts surface the failure */
+      /* mutation toasts surface the failure */
     }
   };
-
   const getReportStatus = (childId: string) => {
     const report = todaysReports?.find(r => r.student_id === childId);
     if (!report) return 'pending';
     if (report.sent_to_parent) return 'sent';
     return 'draft';
   };
-
   React.useEffect(() => {
     if (existingReport) {
       setReportForm({
@@ -88,6 +86,8 @@ const DailyReports: React.FC = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingReport, selectedChild]);
+  // INV-TRUTH-001: failed report reads are unavailable, not zero completed/sent reports.
+  if (childrenError || reportsError || childReportError) return <ErrorState error={childrenError || reportsError || childReportError} retry={() => { void refetchChildren(); void refetchReports(); if (selectedChild) void refetchChildReport(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -98,7 +98,8 @@ const DailyReports: React.FC = () => {
               Daily Reports
             </Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
-              Create and send daily reports to parents • {format(new Date(), 'EEEE, MMMM d, yyyy')}
+              {/* INV-TIME-001: this heading labels the same @db.Date report row. */}
+              Create and send daily reports to parents • {formatDbDate(reportDay, 'EEEE, MMMM d, yyyy', '')}
             </Box>
           </div>
         </Box>
@@ -180,13 +181,13 @@ const DailyReports: React.FC = () => {
           <Card sx={{ gridColumn: { lg: 'span 2' } }}>
             <CardHeader>
               <CardTitle>
-                {selectedChild 
+                {selectedChild
                   ? `Report for ${children?.find(c => c.id === selectedChild)?.first_name || 'Child'}`
                   : 'Daily Report'
                 }
               </CardTitle>
               <CardDescription>
-                {existingReport?.sent_to_parent 
+                {existingReport?.sent_to_parent
                   ? 'This report has been sent to the parent'
                   : 'Fill in the details about the child\'s day'
                 }
@@ -256,7 +257,7 @@ const DailyReports: React.FC = () => {
 
                   {/* Actions */}
                   <Box sx={{ display: 'flex', gap: 1, pt: 2 }}>
-                    <Button 
+                    <Button
                       variant="outline"
                       onClick={() => saveReportMutation.mutate(reportForm)}
                       disabled={!reportForm.mood}
@@ -264,7 +265,7 @@ const DailyReports: React.FC = () => {
                       Save Draft
                     </Button>
                     <Button
-                      onClick={handleSend}
+                      onClick={() => { void handleSend(); }}
                       disabled={
                         !reportForm.mood ||
                         existingReport?.sent_to_parent ||

@@ -17,7 +17,7 @@ export function useSharedResources(resourceType?: string) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: resources, isLoading, error } = useQuery({
+  const { data: resources, isLoading, error, refetch } = useQuery({
     queryKey: ["shared-resources", resourceType, profile?.tenant_id],
     queryFn: async () => {
       return libraryApi.fetchSharedResources(resourceType);
@@ -45,8 +45,8 @@ export function useSharedResources(resourceType?: string) {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["shared-resources"] });
       toast({ title: "Resource created", description: "Resource is ready to be shared with other schools." });
+      void queryClient.invalidateQueries({ queryKey: ["shared-resources"] });
     },
     onError: (error: unknown) => {
       toast({ title: "Failed to create resource", description: error instanceof Error ? error.message : 'Failed', variant: "destructive" });
@@ -70,8 +70,8 @@ export function useSharedResources(resourceType?: string) {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["shared-resources"] });
       toast({ title: "Resource published", description: "Other schools in your organization can now access this resource." });
+      void queryClient.invalidateQueries({ queryKey: ["shared-resources"] });
     },
     onError: (error: unknown) => {
       toast({ title: "Failed to publish resource", description: error instanceof Error ? error.message : 'Failed', variant: "destructive" });
@@ -98,8 +98,8 @@ export function useSharedResources(resourceType?: string) {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["resource-permissions"] });
       toast({ title: "Permission granted", description: "The school can now access this resource." });
+      void queryClient.invalidateQueries({ queryKey: ["resource-permissions"] });
     },
     onError: (error: unknown) => {
       toast({ title: "Failed to grant permission", description: error instanceof Error ? error.message : 'Failed', variant: "destructive" });
@@ -114,7 +114,7 @@ export function useSharedResources(resourceType?: string) {
   });
 
   return {
-    resources: resources || [], isLoading, error: (error as Error),
+    resources: resources || [], isLoading, error: (error as Error), refetch,
     createResource: createMutation.mutate, publishResource: publishMutation.mutate,
     grantPermission: grantPermissionMutation.mutate, logUsage: logUsageMutation.mutate,
     isCreating: createMutation.isPending, isPublishing: publishMutation.isPending, isGranting: grantPermissionMutation.isPending,

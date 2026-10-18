@@ -43,7 +43,10 @@ describe('GradesStatsController', () => {
         { termId: 'term1' } as any,
         req,
       );
-      expect(listService.gradeStatsByTerm).toHaveBeenCalledWith('t1', 'term1');
+      expect(listService.gradeStatsByTerm).toHaveBeenCalledWith('t1', 'term1', {
+        userId: 'u1',
+        roles: [],
+      });
       expect(result).toEqual([{ assessment_id: 'a1', entered_count: 3 }]);
     });
 
@@ -55,7 +58,10 @@ describe('GradesStatsController', () => {
           user: {},
         } as any,
       );
-      expect(listService.gradeStatsByTerm).toHaveBeenCalledWith('', 'term1');
+      expect(listService.gradeStatsByTerm).toHaveBeenCalledWith('', 'term1', {
+        userId: undefined,
+        roles: [],
+      });
     });
   });
 });

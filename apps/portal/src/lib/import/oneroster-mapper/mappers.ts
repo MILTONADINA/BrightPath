@@ -48,7 +48,7 @@ export function mapOneRosterUserToStudent(user: OneRosterUser): {
 /**
  * Map OneRoster user to internal staff format
  */
-export function mapOneRosterUserToStaff(user: OneRosterUser): {
+export function mapOneRosterUserToStaff(user: OneRosterUser, tenantDay: string): {
   full_name: string;
   email: string;
   phone: string | null;
@@ -68,7 +68,9 @@ export function mapOneRosterUserToStaff(user: OneRosterUser): {
     role: mapOneRosterRoleToAppRole(user.role),
     external_system_id: user.sourcedId,
     external_source: 'oneroster',
-    hire_date: new Date().toISOString().split('T')[0], // OneRoster doesn't have hire date
+    // OneRoster has no hire day; pure mapping must use the tenant-calendar day
+    // supplied by its caller, never UTC/device state (INV-TIME-001).
+    hire_date: tenantDay,
   };
 }
 
@@ -113,7 +115,7 @@ export function mapOneRosterClassToSection(cls: OneRosterClass): {
 /**
  * Map OneRoster enrollment to internal enrollment format
  */
-export function mapOneRosterEnrollmentToInternal(enrollment: OneRosterEnrollment): {
+export function mapOneRosterEnrollmentToInternal(enrollment: OneRosterEnrollment, tenantDay: string): {
   student_external_id: string;
   class_external_id: string;
   role: string;
@@ -129,7 +131,9 @@ export function mapOneRosterEnrollmentToInternal(enrollment: OneRosterEnrollment
     class_external_id: enrollment.classSourcedId,
     role: enrollment.role,
     is_primary: enrollment.primary === 'true',
-    enrollment_date: enrollment.beginDate || new Date().toISOString().split('T')[0],
+    // `student_enrollments.enrollment_date` is @db.Date (schema + live DDL).
+    // The fallback is therefore caller-resolved tenant time (INV-TIME-001).
+    enrollment_date: enrollment.beginDate || tenantDay,
     end_date: enrollment.endDate || null,
     status: enrollment.status === 'active' ? 'active' : 'inactive',
     external_system_id: enrollment.sourcedId,

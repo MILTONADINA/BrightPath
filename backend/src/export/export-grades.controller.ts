@@ -79,8 +79,8 @@ export class ExportGradesController {
       .select(
         `
         *,
-        assessments:assessments!grades_assessment_id_fkey(name),
-        subjects:subjects!grades_subject_id_fkey(name)
+        assessments:assessments!grades_assessment_id_fkey(name, tenant_id),
+        subjects:subjects!grades_subject_id_fkey(name, tenant_id)
       `,
       )
       .eq('tenant_id', tenantId)
@@ -110,7 +110,15 @@ export class ExportGradesController {
       throw new InternalServerErrorException('Failed to export grades');
     }
 
-    const flattenedGrades = (grades || []).map((g: Record<string, unknown>) => {
+    const tenantGrades = (grades || []).filter((g: Record<string, unknown>) => {
+      const assessment = g.assessments as Record<string, unknown> | undefined;
+      const subject = g.subjects as Record<string, unknown> | undefined;
+      return (
+        (!assessment?.tenant_id || assessment.tenant_id === tenantId) &&
+        (!subject?.tenant_id || subject.tenant_id === tenantId)
+      );
+    });
+    const flattenedGrades = tenantGrades.map((g: Record<string, unknown>) => {
       const subjects = g.subjects as Record<string, unknown> | undefined;
       return {
         subject_name: asString(subjects?.name, 'N/A'),

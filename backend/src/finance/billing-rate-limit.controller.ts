@@ -20,8 +20,9 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { CheckRateLimitDto, RecordUsageDto } from './dto/billing.dto';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { RoleScopedRequest } from '../auth/roles.guard';
 import { BillingRateLimitService } from './billing-rate-limit.service';
+import { requireTenantWideBillingAuthority } from './billing-tenant-wide.guard';
 
 /**
  * Billing Rate Limit Controller (split from BillingController)
@@ -43,22 +44,28 @@ export class BillingRateLimitController {
   @ApiResponse({ status: 200, description: 'Rate limit check result returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async checkRateLimit(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() data: CheckRateLimitDto,
   ) {
-    return this.rateLimitService.checkRateLimit(req.user.tenant_id, data);
+    return this.rateLimitService.checkRateLimit(
+      requireTenantWideBillingAuthority(req),
+      data,
+    );
   }
 
   @Post('usage/record')
   @Roles(UserRole.ADMIN, UserRole.OWNER)
-  @ApiOperation({ summary: 'Record usage after completing an operation' })
+  @ApiOperation({ summary: 'Reserve usage before a billable operation' })
   @ApiResponse({ status: 201, description: 'Usage recorded' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async recordUsage(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() data: RecordUsageDto,
   ) {
-    return this.rateLimitService.recordUsage(req.user.tenant_id, data);
+    return this.rateLimitService.recordUsage(
+      requireTenantWideBillingAuthority(req),
+      data,
+    );
   }
 
   @Get('usage/stats')
@@ -67,9 +74,12 @@ export class BillingRateLimitController {
   @ApiResponse({ status: 200, description: 'Usage stats returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getUsageStats(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query('operation') operation?: string,
   ) {
-    return this.rateLimitService.getUsageStats(req.user.tenant_id, operation);
+    return this.rateLimitService.getUsageStats(
+      requireTenantWideBillingAuthority(req),
+      operation,
+    );
   }
 }

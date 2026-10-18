@@ -13,23 +13,27 @@ part 'complete_action_dto.g.dart';
 /// Properties:
 /// * [notes] - Completion notes
 @BuiltValue()
-abstract class CompleteActionDto implements Built<CompleteActionDto, CompleteActionDtoBuilder> {
+abstract class CompleteActionDto
+    implements Built<CompleteActionDto, CompleteActionDtoBuilder> {
   /// Completion notes
   @BuiltValueField(wireName: r'notes')
   String? get notes;
 
   CompleteActionDto._();
 
-  factory CompleteActionDto([void updates(CompleteActionDtoBuilder b)]) = _$CompleteActionDto;
+  factory CompleteActionDto([void updates(CompleteActionDtoBuilder b)]) =
+      _$CompleteActionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CompleteActionDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CompleteActionDto> get serializer => _$CompleteActionDtoSerializer();
+  static Serializer<CompleteActionDto> get serializer =>
+      _$CompleteActionDtoSerializer();
 }
 
-class _$CompleteActionDtoSerializer implements PrimitiveSerializer<CompleteActionDto> {
+class _$CompleteActionDtoSerializer
+    implements PrimitiveSerializer<CompleteActionDto> {
   @override
   final Iterable<Type> types = const [CompleteActionDto, _$CompleteActionDto];
 
@@ -56,7 +60,11 @@ class _$CompleteActionDtoSerializer implements PrimitiveSerializer<CompleteActio
     CompleteActionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -106,4 +114,3 @@ class _$CompleteActionDtoSerializer implements PrimitiveSerializer<CompleteActio
     return result.build();
   }
 }
-

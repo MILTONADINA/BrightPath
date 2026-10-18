@@ -79,7 +79,7 @@ export default function LocaleSettingsPage() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Date & Time</CardTitle><CardDescription>Configure date and time formats</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Date &amp; Time</CardTitle><CardDescription>Configure date and time formats</CardDescription></CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'grid', gap: 1 }}>
             <Label>Date Format</Label>

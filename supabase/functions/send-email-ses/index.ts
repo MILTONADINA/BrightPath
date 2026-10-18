@@ -1,9 +1,19 @@
 // supabase/functions/send-email-ses/index.ts
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
-import { SESClient, SendEmailCommand } from "npm:@aws-sdk/client-ses";
+import { serve } from "../_shared/release-contained-serve.ts";
+import { SendEmailCommand, SESClient } from "npm:@aws-sdk/client-ses";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
+import {
+  buildDeliveryReplayIdentity,
+  completeDeliveryReplay,
+  DeliveryIdempotencyError,
+  deliveryReplayResponse,
+  requireDeliveryIdempotencyKey,
+  reserveDeliveryReplay,
+} from "../_shared/delivery-idempotency.ts";
+import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
+import { definiteSesRejection } from "../send-email/provider-rejection.ts";
 
 interface EmailRequest {
   to: string[];
@@ -20,7 +30,9 @@ interface EmailRequest {
 serve(async (req) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response(null, {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -33,26 +45,19 @@ serve(async (req) => {
     // Below we (a) reject unauthenticated callers via the shared gate,
     // (b) rate-limit user callers, and (c) only honor a caller-supplied `from`
     // for the trusted service-role caller.
-    const auth = await authorizeSendCaller(req);
+    const auth = await authorizeServiceSendCaller(req);
     if (auth.kind === "error") {
       return new Response(
         JSON.stringify({ success: false, error: auth.error }),
         {
           status: auth.status,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
-    if (auth.kind === "user" && !checkRateLimit(`email-ses:${auth.userId}`)) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Too many requests. Please try again later." }),
-        {
-          status: 429,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
-    }
-
     const body: EmailRequest = await req.json();
 
     // Get AWS credentials from environment
@@ -76,9 +81,7 @@ serve(async (req) => {
     // SECURITY (R16-08): never let a USER caller choose the From address
     // (sender spoofing). Only the trusted service-role caller may override the
     // sender; every other caller is pinned to the server-configured FROM_EMAIL.
-    const fromEmail =
-      (auth.kind === "service" && body.from) ||
-      Deno.env.get("FROM_EMAIL") ||
+    const fromEmail = body.from || Deno.env.get("FROM_EMAIL") ||
       "noreply@brightpath.edu";
 
     // Build email parameters
@@ -99,40 +102,106 @@ serve(async (req) => {
             Data: body.htmlContent,
             Charset: "UTF-8",
           },
-          Text: body.textContent ? {
-            Data: body.textContent,
-            Charset: "UTF-8",
-          } : undefined,
+          Text: body.textContent
+            ? {
+              Data: body.textContent,
+              Charset: "UTF-8",
+            }
+            : undefined,
         },
       },
       ReplyToAddresses: body.replyTo ? [body.replyTo] : undefined,
     });
 
-    // Send email
-    const result = await client.send(command);
+    const requestKey = requireDeliveryIdempotencyKey(req);
+    const replayIdentity = await buildDeliveryReplayIdentity({
+      path: "/send-email-ses",
+      requestKey,
+      payload: { ...body, from: fromEmail, region },
+    });
+    const replayDb = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+    const replay = deliveryReplayResponse(
+      await reserveDeliveryReplay(
+        replayDb,
+        replayIdentity,
+        "/send-email-ses",
+      ),
+    );
+    if (replay) {
+      return new Response(JSON.stringify(replay.body), {
+        status: replay.status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
 
+    // Send email
+    let result;
+    try {
+      result = await client.send(command);
+    } catch (error) {
+      const rejection = definiteSesRejection(error);
+      if (!rejection) throw error;
+      await completeDeliveryReplay(
+        replayDb,
+        replayIdentity,
+        "/send-email-ses",
+        rejection.status,
+        rejection.body,
+      );
+      return new Response(JSON.stringify(rejection.body), {
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+        status: rejection.status,
+      });
+    }
+    const responseBody = {
+      success: true,
+      messageId: result.MessageId,
+    };
+    await completeDeliveryReplay(
+      replayDb,
+      replayIdentity,
+      "/send-email-ses",
+      200,
+      responseBody,
+    );
     return new Response(
-      JSON.stringify({
-        success: true,
-        messageId: result.MessageId,
-      }),
+      JSON.stringify(responseBody),
       {
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
         status: 200,
-      }
+      },
     );
   } catch (error) {
     console.error("[SES] Error sending email:", error);
-
+    const status = error instanceof DeliveryIdempotencyError
+      ? error.status
+      : 500;
     return new Response(
       JSON.stringify({
         success: false,
-        error: "Failed to send email",
+        error: error instanceof DeliveryIdempotencyError && status === 400
+          ? error.message
+          : "Failed to send email",
       }),
       {
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        status: 500,
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+        status,
+      },
     );
   }
 });

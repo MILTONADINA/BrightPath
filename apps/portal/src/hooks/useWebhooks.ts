@@ -13,7 +13,7 @@ export function useWebhooks() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: webhooks, isLoading, error, isError } = useQuery({
+  const { data: webhooks, isLoading, error, isError, refetch } = useQuery({
     queryKey: ["webhooks"],
     queryFn: async () => {
       return communicationApi.fetchWebhookEndpoints();
@@ -51,7 +51,7 @@ export function useWebhooks() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["webhooks"] });
+      void queryClient.invalidateQueries({ queryKey: ["webhooks"] });
       toast({
         title: "Webhook Created",
         description: "Webhook endpoint has been configured",
@@ -88,7 +88,7 @@ export function useWebhooks() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["webhooks"] });
+      void queryClient.invalidateQueries({ queryKey: ["webhooks"] });
       toast({
         title: "Webhook Updated",
         description: "Webhook configuration has been updated",
@@ -125,7 +125,7 @@ export function useWebhooks() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["webhooks"] });
+      void queryClient.invalidateQueries({ queryKey: ["webhooks"] });
       toast({
         title: "Webhook Deleted",
         description: "Webhook endpoint has been removed",
@@ -145,6 +145,9 @@ export function useWebhooks() {
     isLoading,
     error,
     isError,
+    // INV-TRUTH-001: expose retry with the list error so consumers cannot
+    // present a rejected webhook read as zero configured endpoints.
+    refetch,
     createWebhook: createWebhook.mutate,
     updateWebhook: updateWebhook.mutate,
     deleteWebhook: deleteWebhook.mutate,
@@ -152,7 +155,7 @@ export function useWebhooks() {
 }
 
 export function useWebhookDeliveries(webhookId: string) {
-  const { data: deliveries, isLoading, error, isError } = useQuery({
+  const { data: deliveries, isLoading, error, isError, refetch } = useQuery({
     queryKey: ["webhook-deliveries", webhookId],
     queryFn: async () => {
       return communicationApi.fetchWebhookDeliveries(webhookId);
@@ -160,5 +163,5 @@ export function useWebhookDeliveries(webhookId: string) {
     retry: false,
   });
 
-  return { deliveries, isLoading, error, isError };
+  return { deliveries, isLoading, error, isError, refetch };
 }

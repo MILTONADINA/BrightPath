@@ -14,7 +14,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
@@ -48,7 +48,7 @@ export class InstitutionJssCareerController {
   }
 
   @Post('jss/career-exploration')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a career exploration activity' })
   @ApiResponse({
     status: 201,
@@ -83,7 +83,7 @@ export class InstitutionJssCareerController {
     description: 'Parent not linked to this student',
   })
   getCareerInterests(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query('student_id') studentId?: string,
   ) {
     // ParentChildGuard only constrains a student_id that IS supplied; when a
@@ -91,15 +91,18 @@ export class InstitutionJssCareerController {
     // and would return EVERY child's interests tenant-wide. Require a student_id
     // for non-staff callers so that whole-tenant leak is closed.
     requireStudentId(req.authorizedRoles ?? req.userRoles, studentId);
-    return this.jssService.getCareerInterests(req.user.sub, studentId);
+    return this.jssService.getCareerInterests(
+      req.user.sub,
+      studentId,
+      req.authorizedRoleRows,
+    );
   }
 
   @Post('jss/career-interests')
   @Roles(UserRole.STUDENT, UserRole.TEACHER)
-  // Horizontal IDOR guard: the upsert keys on the body student_id and the
-  // service only tenant-scopes it (not ownership), so a STUDENT could overwrite
-  // a peer's interest notes. ParentChildGuard reads req.body.student_id +
-  // enforces isStudentSelf, mirroring the sibling GET (staff pass through).
+  // Preserve the request-level self/child check. The service independently
+  // pairs route-authorizing role rows with the target student's organization,
+  // which also closes mixed-role staff bypasses and guards direct service use.
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Record a career interest' })
   @ApiResponse({
@@ -113,9 +116,13 @@ export class InstitutionJssCareerController {
     description: 'Student may only record their own career interest',
   })
   recordCareerInterest(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() data: RecordCareerInterestDto,
   ) {
-    return this.jssService.recordCareerInterest(req.user.sub, data);
+    return this.jssService.recordCareerInterest(
+      req.user.sub,
+      data,
+      req.authorizedRoleRows,
+    );
   }
 }

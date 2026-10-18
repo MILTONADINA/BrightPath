@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { assertDocumentAccess } from './documents-access';
 import type { AppRole } from '../auth/app-roles';
+import { recordDocumentAccess } from './document-access-log.helper';
 
 /**
  * ContentDocumentsService — backs the document-management endpoints.
@@ -43,23 +44,34 @@ export class ContentDocumentsService {
   ): Promise<{ id: string; deleted: true }> {
     const tenantId = await this.resolveTenantId(userId);
 
-    const doc = await this.prisma.documents.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
-      select: { id: true, access_level: true, uploaded_by: true },
-    });
-    if (!doc) {
-      throw new NotFoundException('Document not found');
-    }
-    // R68: the destructive path must honor the per-document confidentiality tier
-    // — HOD (in @Delete's roles, barred from CONFIDENTIAL_READ_ROLES) must not be
-    // able to soft-delete a confidential doc it cannot even read.
-    assertDocumentAccess(doc, roles, userId);
+    return this.prisma.$transaction(async (tx) => {
+      const doc = await tx.documents.findFirst({
+        where: { id, tenant_id: tenantId, deleted_at: null },
+        select: {
+          id: true,
+          access_level: true,
+          uploaded_by: true,
+          updated_at: true,
+        },
+      });
+      if (!doc) throw new NotFoundException('Document not found');
+      assertDocumentAccess(doc, roles, userId);
 
-    await this.prisma.documents.updateMany({
-      where: { id, tenant_id: tenantId, deleted_at: null },
-      data: { deleted_at: new Date(), updated_at: new Date() },
+      const changed = await tx.documents.updateMany({
+        where: {
+          id,
+          tenant_id: tenantId,
+          deleted_at: null,
+          access_level: doc.access_level,
+          updated_at: doc.updated_at,
+        },
+        data: { deleted_at: new Date(), updated_at: new Date() },
+      });
+      if (changed.count !== 1) {
+        throw new NotFoundException('Document changed; retry the request');
+      }
+      await recordDocumentAccess(tx, tenantId, id, userId, 'deleted');
+      return { id, deleted: true };
     });
-
-    return { id, deleted: true };
   }
 }

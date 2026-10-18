@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { AttendanceRecord, AttendanceStatus } from "@/lib/api/student-portal";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
 
 function getStatusIcon(status: AttendanceStatus) {
@@ -69,7 +69,7 @@ export function ChildAttendanceDetailList({
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                   {getStatusIcon(record.status)}
                   <div>
-                    <Box component="p" sx={{ fontWeight: 500 }}>{format(new Date(record.date), "EEEE, MMMM d, yyyy")}</Box>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{formatDbDate(record.date, "EEEE, MMMM d, yyyy")}</Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                       {record.check_in_time && (
                         <span>Check-in: {record.check_in_time}</span>

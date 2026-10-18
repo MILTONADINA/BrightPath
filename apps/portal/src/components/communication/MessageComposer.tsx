@@ -145,7 +145,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
                   SMS {!smsAccess.allowed && "(Upgrade Required)"}
                 </SelectItem>
                 <SelectItem value="whatsapp" disabled={!whatsappAccess.allowed}>
-                  WhatsApp {!whatsappAccess.allowed && "(Upgrade Required)"}
+                  WhatsApp {!whatsappAccess.allowed && `(${whatsappAccess.reason || "Unavailable"})`}
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -201,7 +201,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
             <AiSuggestionButton
               isGeneratingAI={isGeneratingAI}
               subject={subject}
-              onSuggest={handleAiSuggest}
+              onSuggest={() => { void handleAiSuggest(); }}
             />
           </Box>
 
@@ -222,7 +222,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         </Box>
 
         <Button
-          onClick={handleSend}
+          onClick={() => { void handleSend(); }}
           disabled={isSending || !subject || !body}
           sx={{ width: '100%' }}
         >

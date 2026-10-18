@@ -1,7 +1,6 @@
 import React from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
 import Box from "@mui/material/Box";
 import { useAuth } from '@/contexts/AuthContext';
 import { useStudents } from '@/hooks/queries/useStudents';
@@ -11,6 +10,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { appointPrefect } from '@/lib/api/institution';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
 
 export interface PrefectPositionOption {
   title: string;
@@ -23,8 +24,6 @@ interface PrefectAppointDialogProps {
   academicYearId?: string;
 }
 
-const todayStr = () => format(new Date(), 'yyyy-MM-dd');
-
 export const PrefectAppointDialog: React.FC<PrefectAppointDialogProps> = ({
   open,
   onOpenChange,
@@ -34,16 +33,25 @@ export const PrefectAppointDialog: React.FC<PrefectAppointDialogProps> = ({
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const { data: students, isLoading: studentsLoading } = useStudents({});
+  const { locale, isLoading: configLoading } = useTenantConfig();
 
   const [studentId, setStudentId] = React.useState('');
   const [position, setPosition] = React.useState('');
-  const [appointedDate, setAppointedDate] = React.useState(todayStr());
+  const [appointedDate, setAppointedDate] = React.useState('');
 
-  const reset = () => {
+  // useCallback so the effect can list this instead of omitting it; an inline
+  // definition changes identity every render.
+  const reset = React.useCallback(() => {
     setStudentId('');
     setPosition('');
-    setAppointedDate(todayStr());
-  };
+    setAppointedDate(tenantToday(locale.timezone));
+  }, [locale.timezone]);
+  React.useEffect(() => {
+    if (!open || configLoading) return;
+    // INV-TIME-001: prefect_board.appointed_date is DATE. Refresh it from the
+    // tenant calendar for each dialog opening rather than the viewer's day.
+    reset();
+  }, [configLoading, open, reset]);
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -57,7 +65,7 @@ export const PrefectAppointDialog: React.FC<PrefectAppointDialogProps> = ({
       }),
     onSuccess: () => {
       toast.success('Prefect appointed');
-      queryClient.invalidateQueries({ queryKey: ['prefects'] });
+      void queryClient.invalidateQueries({ queryKey: ['prefects'] });
       onOpenChange(false);
       reset();
     },
@@ -137,7 +145,7 @@ export const PrefectAppointDialog: React.FC<PrefectAppointDialogProps> = ({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={mutation.isPending}>
+          <Button onClick={handleSubmit} disabled={mutation.isPending || configLoading}>
             {mutation.isPending ? 'Appointing...' : 'Appoint Prefect'}
           </Button>
         </DialogFooter>

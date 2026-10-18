@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/time/tenant_clock_provider.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
+import '../domain/dashboard_clock.dart';
 import '../providers/dashboard_profile_provider.dart';
 import '../widgets/teacher_dashboard_widgets.dart';
 import 'dashboard_scaffold.dart';
@@ -20,7 +22,7 @@ class TeacherHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final now = DateTime.now();
+    final now = dashboardSchoolNow(ref.watch(tenantClockProvider));
     final greeting = greetingFor(now);
     final profileAsync = ref.watch(dashboardProfileProvider);
     final name = profileAsync.maybeWhen(

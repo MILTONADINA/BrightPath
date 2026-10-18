@@ -30,6 +30,10 @@ describe('TvetAttachmentsService', () => {
     tenants: {
       findUnique: jest.fn(),
     },
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+      callback(mockPrismaService),
+    ),
   };
 
   beforeEach(async () => {

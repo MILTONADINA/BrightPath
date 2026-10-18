@@ -18,7 +18,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),
@@ -112,6 +112,32 @@ describe('useClasses', () => {
     expect(mockGet).toHaveBeenNthCalledWith(2, '/classes', {
       params: { page: 2, limit: 100 },
     });
+  });
+
+  it('reports an error instead of silently truncating an oversized class selector', async () => {
+    mockGet.mockResolvedValueOnce({
+      data: {
+        data: Array.from({ length: 10_001 }, (_, index) => ({
+          id: `class-${index}`,
+          name: `Class ${index}`,
+          created_at: '',
+          updated_at: '',
+        })),
+        meta: { total: 10_001, page: 1, limit: 100, hasMore: false },
+      },
+    });
+
+    const { result } = renderHook(() => useClasses(), { wrapper });
+
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect(result.current.error).toEqual(
+      expect.objectContaining({
+        name: 'RowMaterializationLimitError',
+        resource: 'Class selector',
+        limit: 10_000,
+      }),
+    );
+    expect(result.current.classes).toEqual([]);
   });
 
   it('createClass is a function', () => {

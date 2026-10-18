@@ -9,13 +9,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useTenants, type Tenant } from "@/hooks/useTenants";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import Box from "@mui/material/Box";
 import { CreateTenantDialog, EditTenantDialog, type TenantFormData } from "./TenantFormDialog";
 
 export default function TenantManagement() {
-  const { tenants, isLoading, createTenant, updateTenant, deleteTenant } = useTenants();
+  const { tenants, isLoading, error, refetch, createTenant, updateTenant, deleteTenant } = useTenants();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -30,9 +31,35 @@ export default function TenantManagement() {
     setSelectedTenant(null);
   };
 
-  const handleCreate = async () => { await createTenant.mutateAsync(formData); setIsCreateDialogOpen(false); resetForm(); };
-  const handleEdit = async () => { if (!selectedTenant) return; await updateTenant.mutateAsync({ id: selectedTenant.id, updates: formData }); setIsEditDialogOpen(false); resetForm(); };
-  const handleDelete = async () => { if (!selectedTenant) return; await deleteTenant.mutateAsync(selectedTenant.id); setIsDeleteDialogOpen(false); setSelectedTenant(null); };
+  const handleCreate = async () => {
+    try {
+      await createTenant.mutateAsync(formData);
+      setIsCreateDialogOpen(false);
+      resetForm();
+    } catch {
+      // useTenants create mutation onError already toasts the failure; keep the dialog open
+    }
+  };
+  const handleEdit = async () => {
+    try {
+      if (!selectedTenant) return;
+      await updateTenant.mutateAsync({ id: selectedTenant.id, updates: formData });
+      setIsEditDialogOpen(false);
+      resetForm();
+    } catch {
+      // useTenants update mutation onError already toasts the failure; keep the dialog open
+    }
+  };
+  const handleDelete = async () => {
+    try {
+      if (!selectedTenant) return;
+      await deleteTenant.mutateAsync(selectedTenant.id);
+      setIsDeleteDialogOpen(false);
+      setSelectedTenant(null);
+    } catch {
+      // useTenants delete mutation onError already toasts the failure; keep the dialog open
+    }
+  };
 
   const openEditDialog = (tenant: Tenant) => {
     setSelectedTenant(tenant);
@@ -41,6 +68,20 @@ export default function TenantManagement() {
   };
 
   const openDeleteDialog = (tenant: Tenant) => { setSelectedTenant(tenant); setIsDeleteDialogOpen(true); };
+
+  // INV-TRUTH-001: a failed platform read is not an empty "All Tenants" table.
+  if (error) {
+    return (
+      <DashboardLayout>
+        <ErrorState
+          error={error}
+          title="Failed to load tenants"
+          message="Tenant data is unavailable. Please try again."
+          retry={() => void refetch()}
+        />
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
@@ -55,7 +96,7 @@ export default function TenantManagement() {
             onOpenChange={setIsCreateDialogOpen}
             formData={formData}
             onChange={setFormData}
-            onCreate={handleCreate}
+            onCreate={() => { void handleCreate(); /* handleCreate catches its own errors */ }}
             isPending={createTenant.isPending}
             trigger={
               <Button onClick={() => setIsCreateDialogOpen(true)} sx={{ minHeight: { sm: '44px' }, flexShrink: 0 }}>
@@ -121,7 +162,7 @@ export default function TenantManagement() {
           </CardContent>
         </Card>
 
-        <EditTenantDialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen} formData={formData} onChange={setFormData} onEdit={handleEdit} isPending={updateTenant.isPending} />
+        <EditTenantDialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen} formData={formData} onChange={setFormData} onEdit={() => { void handleEdit(); /* handleEdit catches its own errors */ }} isPending={updateTenant.isPending} />
 
         <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
           <AlertDialogContent>
@@ -131,7 +172,7 @@ export default function TenantManagement() {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel onClick={() => setIsDeleteDialogOpen(false)} sx={{ minHeight: { sm: '44px' } }}>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete} sx={{ bgcolor: 'error.main', color: 'error.contrastText', minHeight: { sm: '44px' }, '&:hover': { bgcolor: 'error.dark' } }}>
+              <AlertDialogAction onClick={() => { void handleDelete(); /* handleDelete catches its own errors */ }} sx={{ bgcolor: 'error.main', color: 'error.contrastText', minHeight: { sm: '44px' }, '&:hover': { bgcolor: 'error.dark' } }}>
                 {deleteTenant.isPending && <CircularProgress sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 }, animation: 'spin 1s linear infinite' }} />}
                 Delete
               </AlertDialogAction>

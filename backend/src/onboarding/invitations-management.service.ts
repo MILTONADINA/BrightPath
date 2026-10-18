@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { escapeHtml } from '../common/escape-html';
+import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import {
   cancelPendingInvitation,
   extendPendingInvitationForResend,
@@ -35,7 +36,10 @@ export class InvitationsManagementService {
     const tenant = this.assertTenant(tenantId);
     return this.prisma.user_invitations_v2.findMany({
       where: { tenant_id: tenant, ...(status ? { status } : {}) },
-      omit: { invitation_token: true }, // SEC R65: never surface the acceptance credential
+      omit: {
+        ...USER_INVITATIONS_V2_UNAPPLIED_OMIT,
+        invitation_token: true,
+      }, // SEC R65: never surface the acceptance credential
       orderBy: { created_at: 'desc' },
       take: 100,
     });

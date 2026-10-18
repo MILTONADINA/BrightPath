@@ -1,8 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/app_root.dart';
 
 void main() {
-  testWidgets('BrightPath app smoke test', (WidgetTester tester) async {
-    // Smoke test placeholder — full tests added with each feature screen
-    expect(true, isTrue);
+  test('BrightPath root resolves Arabic as right-to-left', () {
+    expect(textDirectionForLocale(const Locale('ar')), TextDirection.rtl);
+    expect(textDirectionForLocale(const Locale('en')), TextDirection.ltr);
   });
 }

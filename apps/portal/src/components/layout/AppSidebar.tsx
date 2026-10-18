@@ -46,7 +46,7 @@ export function AppSidebar() {
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 3, py: 2, borderBottom: 1, borderColor: 'divider' }}>
         <SchoolIcon sx={{ height: 24, width: 24, color: 'primary.main', flexShrink: 0 }} />
-        <Box component="span" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>SchoolHub</Box>
+        <Box component="span" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>BrightPath</Box>
       </Box>
 
       {primaryRole && (

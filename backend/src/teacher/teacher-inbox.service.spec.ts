@@ -107,30 +107,27 @@ describe('TeacherInboxService', () => {
     it('returns [] with no tenant', async () => {
       withTenant(null);
       expect(await service.sentNotifications('u1')).toEqual([]);
+      expect(mockPrisma.message_recipients.findMany).not.toHaveBeenCalled();
       expect(mockPrisma.messages.findMany).not.toHaveBeenCalled();
     });
 
-    it('flattens recipients and derives delivery status from read receipt', async () => {
+    it('maps final recipients and derives delivery status from read receipt', async () => {
       withTenant('t1');
       const sentAt = new Date('2026-02-03T07:00:00.000Z');
-      mockPrisma.messages.findMany.mockResolvedValue([
+      mockPrisma.message_recipients.findMany.mockResolvedValue([
         {
-          subject: 'Reminder',
-          sent_at: sentAt,
-          message_recipients: [
-            {
-              id: 'r1',
-              recipient_id: 'p1',
-              read_at: new Date(),
-              users: { first_name: 'Ada', last_name: 'Lovelace' },
-            },
-            {
-              id: 'r2',
-              recipient_id: 'p2',
-              read_at: null,
-              users: null,
-            },
-          ],
+          id: 'r1',
+          recipient_id: 'p1',
+          read_at: new Date(),
+          users: { first_name: 'Ada', last_name: 'Lovelace' },
+          messages: { subject: 'Reminder', sent_at: sentAt },
+        },
+        {
+          id: 'r2',
+          recipient_id: 'p2',
+          read_at: null,
+          users: null,
+          messages: { subject: 'Reminder', sent_at: sentAt },
         },
       ]);
       const r = await service.sentNotifications('u1');
@@ -152,11 +149,55 @@ describe('TeacherInboxService', () => {
           status: 'sent',
         },
       ]);
-      expect(mockPrisma.messages.findMany).toHaveBeenCalledWith(
+      expect(mockPrisma.message_recipients.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { sender_id: 'u1', tenant_id: 't1' },
+          where: {
+            tenant_id: 't1',
+            deleted_at: null,
+            messages: { sender_id: 'u1', tenant_id: 't1' },
+          },
         }),
       );
+    });
+
+    it('INV-TRUTH-004 exhausts recipients beyond the former nested cap', async () => {
+      withTenant('t1');
+      const sentAt = new Date('2026-02-03T07:00:00.000Z');
+      const recipientRows = Array.from({ length: 501 }, (_, index) => ({
+        id: `r-${String(index).padStart(3, '0')}`,
+        recipient_id: `p-${index}`,
+        read_at: null,
+        users: null,
+        messages: { subject: 'Reminder', sent_at: sentAt },
+      }));
+      mockPrisma.message_recipients.findMany.mockImplementation(
+        async (args: {
+          cursor?: { id: string };
+          skip?: number;
+          take: number;
+        }) => {
+          const cursorIndex = args.cursor
+            ? recipientRows.findIndex((row) => row.id === args.cursor?.id)
+            : 0;
+          const start = args.cursor ? cursorIndex + (args.skip ?? 0) : 0;
+          return recipientRows.slice(start, start + args.take);
+        },
+      );
+      mockPrisma.messages.findMany.mockImplementation(async (args: any) => [
+        {
+          subject: 'Reminder',
+          sent_at: sentAt,
+          message_recipients: recipientRows
+            .slice(0, args.select.message_recipients.take)
+            .map(({ messages: _messages, ...row }) => row),
+        },
+      ]);
+
+      const result = await service.sentNotifications('u1');
+
+      expect(result).toHaveLength(501);
+      expect(result.map((row) => row.recipient_id)).toContain('p-500');
+      expect(mockPrisma.message_recipients.findMany).toHaveBeenCalledTimes(2);
     });
   });
 });

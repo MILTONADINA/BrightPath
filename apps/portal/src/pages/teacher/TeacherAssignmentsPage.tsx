@@ -38,6 +38,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AssignmentStatus } from "@/types/database";
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
 import { AssignmentCard } from "./AssignmentCard";
 
 export default function TeacherAssignments() {
@@ -47,7 +48,7 @@ export default function TeacherAssignments() {
   const [courseFilter, setCourseFilter] = useState<string>("all");
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  const { data: assignments, isLoading } = useTeacherAssignments({
+  const { data: assignments, isLoading, error, refetch } = useTeacherAssignments({
     status: statusFilter === "all" ? undefined : statusFilter,
     courseId: courseFilter === "all" ? undefined : courseFilter,
   });
@@ -69,20 +70,22 @@ export default function TeacherAssignments() {
     closed: assignments?.filter((a) => a.status === "closed").length || 0,
   };
 
-  const handlePublish = async (id: string) => {
-    await publishAssignment.mutateAsync(id);
+  // The assignment mutations' onError handlers already show the failure toast.
+  const handlePublish = (id: string) => {
+    publishAssignment.mutate(id);
   };
 
-  const handleClose = async (id: string) => {
-    await closeAssignment.mutateAsync(id);
+  const handleClose = (id: string) => {
+    closeAssignment.mutate(id);
   };
 
-  const handleDelete = async () => {
-    if (deleteId) {
-      await deleteAssignment.mutateAsync(deleteId);
-      setDeleteId(null);
-    }
+  const handleDelete = () => {
+    if (!deleteId) return;
+    deleteAssignment.mutate(deleteId, { onSuccess: () => { setDeleteId(null); } });
   };
+
+  // INV-TRUTH-001: a failed assignments read is unavailable, not four zero KPIs.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
 
   if (isLoading) {
     return (
@@ -98,7 +101,7 @@ export default function TeacherAssignments() {
         title="Assignments"
         description="Create and manage homework assignments for your classes"
         action={
-          <Button onClick={() => navigate("/teacher/assignments/new")}>
+          <Button onClick={() => { void navigate("/teacher/assignments/new"); }}>
             <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Create Assignment
           </Button>
@@ -185,7 +188,7 @@ export default function TeacherAssignments() {
           <CardContent sx={{ py: 6, textAlign: 'center' }}>
             <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
             <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>No assignments found</Box>
-            <Button onClick={() => navigate("/teacher/assignments/new")}>
+            <Button onClick={() => { void navigate("/teacher/assignments/new"); }}>
               <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Create Your First Assignment
             </Button>

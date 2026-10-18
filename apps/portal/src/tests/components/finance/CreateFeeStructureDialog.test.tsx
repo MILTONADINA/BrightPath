@@ -15,6 +15,7 @@ vi.mock('@/lib/production-logger', () => ({
 
 const mockMutateAsync = vi.fn().mockResolvedValue({ id: 'fs1' });
 let mockIsPending = false;
+const academicYearsRead = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock('@/hooks/useFees', async () => {
   const actual = await vi.importActual('@/hooks/useFees');
   return {
@@ -23,11 +24,13 @@ vi.mock('@/hooks/useFees', async () => {
       mutateAsync: mockMutateAsync,
       get isPending() { return mockIsPending; },
     }),
-    useAcademicYearsDirect: () => ({
-      data: [{ id: 'ay1', name: '2026', is_current: true }],
-    }),
+    useAcademicYearsDirect: () => academicYearsRead.current,
   };
 });
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <button data-testid="years-error" onClick={retry}>{title}</button>,
+}));
 
 vi.mock('@/lib/constants/finance', () => ({
   FEE_CATEGORIES: [
@@ -130,6 +133,9 @@ describe('CreateFeeStructureDialog', () => {
     vi.clearAllMocks();
     mockMutateAsync.mockResolvedValue({ id: 'fs1' });
     mockIsPending = false;
+    academicYearsRead.current = {
+      data: [{ id: 'ay1', name: '2026', is_current: true }], error: null, refetch: vi.fn(),
+    };
   });
 
   it('renders without crashing when open', () => {
@@ -149,6 +155,16 @@ describe('CreateFeeStructureDialog', () => {
     expect(screen.getByText('Create Fee Structure')).toBeInTheDocument();
   });
 
+  it('shows a retryable error instead of the fee form when academic years reject', () => {
+    const refetch = vi.fn();
+    academicYearsRead.current = { data: undefined, error: new Error('offline'), refetch };
+    wrap(<CreateFeeStructureDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByTestId('years-error')).toHaveTextContent('Failed to load academic years');
+    expect(screen.queryByText('Fee Name')).toBeNull();
+    fireEvent.click(screen.getByTestId('years-error'));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
   it('shows description', () => {
     wrap(<CreateFeeStructureDialog open={true} onOpenChange={vi.fn()} />);
     expect(screen.getByText(/Define a new fee type/i)).toBeInTheDocument();
@@ -160,8 +176,8 @@ describe('CreateFeeStructureDialog', () => {
   });
 
   it('shows Amount field', () => {
-    wrap(<CreateFeeStructureDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByText('Amount')).toBeInTheDocument();
+    wrap(<CreateFeeStructureDialog open={true} onOpenChange={vi.fn()} feeCurrency={{ kind: 'single', currency: 'NGN' }} />);
+    expect(screen.getByText('Amount (NGN)')).toBeInTheDocument();
   });
 
   it('shows Category field', () => {
@@ -234,7 +250,10 @@ describe('CreateFeeStructureDialog', () => {
       expect.objectContaining({
         academic_year_id: 'ay1',
         name: 'Term 1 Tuition',
-        amount: 1500,
+        // INV-MONEY-002: the typed text travels as-is. FinanceCreateFeeStructureDto
+        // .amount is @IsExactMoney and 400s on a JSON number, so Number('1500')
+        // here would break every create.
+        amount: '1500',
         billing_frequency: 'per_term',
         is_mandatory: true,
         is_active: true,

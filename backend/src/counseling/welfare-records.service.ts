@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   CreateWelfareRecordDto,
   WelfareStatus,
@@ -10,11 +10,13 @@ import {
   WelfareRow,
   fetchStudentNames,
   toWelfareResponse,
-  assertStudentInTenant,
 } from './counseling.helpers';
+import { assertCounselingStudentInScope } from './counseling-organization-scope.helper';
+import { loadScopedWelfarePage } from './welfare-records-page.helper';
+import type { WelfareRecordsQueryDto } from './dto/welfare-records-query.dto';
 
 /**
- * Student welfare cases — tenant-scoped on top of RLS. `reported_by` /
+ * Student welfare cases — tenant + route-authorizing school scoped. `reported_by` /
  * `resolved_by` are free-text labels from the portal form; authoritative
  * provenance is the audit log. Student identity is joined per query.
  */
@@ -38,8 +40,17 @@ export class WelfareRecordsService {
     return toWelfareResponse(row, map.get(row.student_id) ?? null);
   }
 
-  async create(tenantId: string, dto: CreateWelfareRecordDto) {
-    await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
+  async create(
+    tenantId: string,
+    actorScope: ActorOrganizationScope | undefined,
+    dto: CreateWelfareRecordDto,
+  ) {
+    await assertCounselingStudentInScope(
+      this.prisma,
+      tenantId,
+      dto.student_id,
+      actorScope,
+    );
     const row = await this.prisma.welfare_records.create({
       data: {
         tenant_id: tenantId,
@@ -54,15 +65,26 @@ export class WelfareRecordsService {
     return this.withStudent(row);
   }
 
-  async findAll(tenantId: string, studentId?: string) {
-    const where: Prisma.welfare_recordsWhereInput = { tenant_id: tenantId };
-    if (studentId) where.student_id = studentId;
-    const rows = await this.prisma.welfare_records.findMany({
-      where,
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-    return this.withStudents(tenantId, rows);
+  async findAll(
+    tenantId: string,
+    actorScope: ActorOrganizationScope | undefined,
+    query: WelfareRecordsQueryDto,
+  ) {
+    const page = await loadScopedWelfarePage(
+      this.prisma,
+      tenantId,
+      actorScope,
+      query,
+    );
+    return {
+      data: await this.withStudents(tenantId, page.rows),
+      meta: {
+        total: page.total,
+        limit: page.limit,
+        hasMore: page.hasMore,
+        nextCursor: page.nextCursor,
+      },
+    };
   }
 
   async updateStatus(

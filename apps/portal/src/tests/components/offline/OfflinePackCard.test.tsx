@@ -95,32 +95,34 @@ describe('OfflinePackCard', () => {
     expect(screen.getByText(/Published 2 days ago/)).toBeTruthy();
   });
 
-  it('renders Download Pack button', () => {
+  it('disables download while the backend serves analytics only', () => {
     wrap(<OfflinePackCard pack={mockPack} onDownload={vi.fn()} />);
-    expect(screen.getByText('Download Pack')).toBeTruthy();
+    expect(screen.getByText('Content download unavailable')).toBeTruthy();
+    expect((screen.getByTestId('button') as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('calls onDownload with pack id when button clicked', () => {
+  it('calls onDownload only when a real content download is available', () => {
     const onDownload = vi.fn();
-    wrap(<OfflinePackCard pack={mockPack} onDownload={onDownload} />);
+    wrap(<OfflinePackCard pack={mockPack} onDownload={onDownload} downloadAvailable />);
     fireEvent.click(screen.getByTestId('button'));
     expect(onDownload).toHaveBeenCalledWith('pack1');
   });
 
   it('button is disabled when isDownloading=true', () => {
-    wrap(<OfflinePackCard pack={mockPack} onDownload={vi.fn()} isDownloading />);
+    wrap(<OfflinePackCard pack={mockPack} onDownload={vi.fn()} isDownloading downloadAvailable />);
     const btn = screen.getByTestId('button') as HTMLButtonElement;
     expect(btn.disabled).toBe(true);
   });
 
   it('shows Downloading... text when isDownloading=true', () => {
-    wrap(<OfflinePackCard pack={mockPack} onDownload={vi.fn()} isDownloading />);
+    wrap(<OfflinePackCard pack={mockPack} onDownload={vi.fn()} isDownloading downloadAvailable />);
     expect(screen.getByText('Downloading...')).toBeTruthy();
   });
 
-  it('renders offline note', () => {
+  it('labels a listed pack whose content files are unavailable', () => {
     wrap(<OfflinePackCard pack={mockPack} onDownload={vi.fn()} />);
-    expect(screen.getByText(/Works offline/)).toBeTruthy();
+    expect(screen.getByText(/listed for planning; content files are not yet available/i)).toBeTruthy();
+    expect(screen.queryByText(/Works offline/)).toBeNull();
   });
 
   it('renders single file text correctly', () => {

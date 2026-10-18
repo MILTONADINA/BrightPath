@@ -21,6 +21,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type {
+  AttendanceDraft,
+  AttendanceDraftStatus,
+} from "./attendance-marking-guard";
 
 interface Enrollment {
   student_id: string;
@@ -33,12 +37,13 @@ interface Enrollment {
 
 interface AttendanceTableProps {
   enrollments: Enrollment[];
-  attendance: Record<string, { status: string; remarks: string }>;
-  onStatusChange: (studentId: string, status: string) => void;
+  attendance: AttendanceDraft;
+  onStatusChange: (studentId: string, status: AttendanceDraftStatus) => void;
   onRemarksChange: (studentId: string, remarks: string) => void;
 }
 
 const statusSelectOptions = [
+  { value: "unmarked", label: "Not marked", icon: null },
   { value: "present", label: "Present", icon: <HowToRegIcon sx={{ height: 16, width: 16, color: 'success.main' }} /> },
   { value: "absent", label: "Absent", icon: <PersonOffIcon sx={{ height: 16, width: 16, color: 'error.main' }} /> },
   { value: "late", label: "Late", icon: <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} /> },
@@ -67,7 +72,7 @@ export function AttendanceTable({ enrollments, attendance, onStatusChange, onRem
             <TableBody>
               {enrollments.map((enrollment, index) => {
                 const studentId = enrollment.student_id;
-                const attendanceData = attendance[studentId] || { status: "present", remarks: "" };
+                const attendanceData = attendance[studentId] || { status: "unmarked", remarks: "" };
                 return (
                   <TableRow key={studentId}>
                     <TableCell>{index + 1}</TableCell>
@@ -76,7 +81,7 @@ export function AttendanceTable({ enrollments, attendance, onStatusChange, onRem
                     </TableCell>
                     <TableCell>{enrollment.students?.admission_number}</TableCell>
                     <TableCell>
-                      <Select value={attendanceData.status} onValueChange={(value) => onStatusChange(studentId, value)}>
+                      <Select value={attendanceData.status} onValueChange={(value) => onStatusChange(studentId, value as AttendanceDraftStatus)}>
                         <SelectTrigger sx={{ minHeight: '44px' }}>
                           <SelectValue />
                         </SelectTrigger>
@@ -110,7 +115,7 @@ export function AttendanceTable({ enrollments, attendance, onStatusChange, onRem
         <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 2 }}>
           {enrollments.map((enrollment, index) => {
             const studentId = enrollment.student_id;
-            const ad = attendance[studentId] || { status: "present", remarks: "" };
+            const ad = attendance[studentId] || { status: "unmarked", remarks: "" };
             return (
               <Card key={studentId} sx={{ p: 2 }}>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -123,7 +128,7 @@ export function AttendanceTable({ enrollments, attendance, onStatusChange, onRem
                   </Box>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label sx={{ fontSize: '0.875rem' }}>Status</Label>
-                    <Select value={ad.status} onValueChange={(v) => onStatusChange(studentId, v)}>
+                    <Select value={ad.status} onValueChange={(v) => onStatusChange(studentId, v as AttendanceDraftStatus)}>
                       <SelectTrigger sx={{ minHeight: '48px', width: '100%' }}><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {statusSelectOptions.map((opt) => (

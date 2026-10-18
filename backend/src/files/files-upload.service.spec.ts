@@ -1,7 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FilesUploadService } from './files-upload.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { PrismaService } from '../prisma/prisma.service';
 
+/**
+ * PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: this Prisma delegate models the desired
+ * post-migration contract; it does not prove upload-url works in production.
+ */
 describe('FilesUploadService', () => {
   let service: FilesUploadService;
 
@@ -17,12 +23,17 @@ describe('FilesUploadService', () => {
       },
     }),
   };
+  const createIntent = jest.fn().mockResolvedValue({ id: 'intent-issued' });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FilesUploadService,
         { provide: SupabaseService, useValue: mockSupabaseService },
+        {
+          provide: PrismaService,
+          useValue: { file_upload_intents: { create: createIntent } },
+        },
       ],
     }).compile();
 
@@ -52,7 +63,7 @@ describe('FilesUploadService', () => {
   // =========================================================================
 
   describe('requestUploadUrl', () => {
-    it('should return a presigned upload URL for a valid request', async () => {
+    it('should return a presigned upload URL for a valid request [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const result = await service.requestUploadUrl(
         {
           filename: 'photo.jpg',
@@ -61,11 +72,22 @@ describe('FilesUploadService', () => {
           category: 'avatar' as any,
         },
         'tenant-1',
+        'user-issued-1',
       );
 
       expect(result.uploadUrl).toBe('https://example.com/upload');
       expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+\.jpg$/);
       expect(result.expiresIn).toBe(600);
+      expect(createIntent).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          requested_by: 'user-issued-1',
+          path: result.path,
+          file_name: 'photo.jpg',
+          category: 'avatar',
+          expires_at: expect.any(Date),
+        }),
+      });
     });
 
     it('should reject file exceeding category size limit', async () => {
@@ -78,6 +100,7 @@ describe('FilesUploadService', () => {
             category: 'avatar' as any,
           },
           'tenant-1',
+          'user-issued-1',
         ),
       ).rejects.toThrow(/exceeds/i);
     });
@@ -92,11 +115,12 @@ describe('FilesUploadService', () => {
             category: 'avatar' as any,
           },
           'tenant-1',
+          'user-issued-1',
         ),
       ).rejects.toThrow(/not allowed/i);
     });
 
-    it('should handle files with no extension', async () => {
+    it('should handle files with no extension [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const result = await service.requestUploadUrl(
         {
           filename: 'noext',
@@ -105,6 +129,7 @@ describe('FilesUploadService', () => {
           category: 'avatar' as any,
         },
         'tenant-1',
+        'user-issued-1',
       );
 
       expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+$/);
@@ -112,7 +137,7 @@ describe('FilesUploadService', () => {
       expect(result.path).not.toMatch(/\.$/);
     });
 
-    it('should handle filename ending with a dot (empty extension)', async () => {
+    it('should handle filename ending with a dot (empty extension) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const result = await service.requestUploadUrl(
         {
           filename: 'trailingdot.',
@@ -121,6 +146,7 @@ describe('FilesUploadService', () => {
           category: 'avatar' as any,
         },
         'tenant-1',
+        'user-issued-1',
       );
 
       expect(result.path).not.toMatch(/\.$/);
@@ -147,6 +173,7 @@ describe('FilesUploadService', () => {
             category: 'avatar' as any,
           },
           'tenant-1',
+          'user-issued-1',
         ),
       ).rejects.toThrow(/upload URL/i);
     });

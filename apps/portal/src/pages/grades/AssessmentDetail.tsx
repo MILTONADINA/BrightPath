@@ -10,13 +10,13 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import { useQuery } from "@tanstack/react-query";
-import { fetchAssessmentWithRelations, fetchAssessmentGradeScores } from "@/lib/api/grades";
+import { fetchAssessmentWithRelations } from "@/lib/api/grades";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
 import { toGradeStatus } from "./assessmentDetailTypes";
 
@@ -31,34 +31,6 @@ export default function AssessmentDetail() {
       return fetchAssessmentWithRelations(id);
     },
     enabled: !!id,
-  });
-
-  // Fetch grade statistics
-  const { data: gradeStats } = useQuery({
-    queryKey: ["assessment-grade-stats", id],
-    queryFn: async () => {
-      if (!id) return null;
-
-      const scores = await fetchAssessmentGradeScores(id);
-      if (!scores || scores.length === 0) {
-        return { average: 0, passRate: 0, totalGrades: 0 };
-      }
-
-      const totalGrades = scores.length;
-      const totalScore = scores.reduce((sum, s) => sum + (s.score || 0), 0);
-      const averageScore = totalScore / totalGrades;
-
-      const passingMarks = assessment?.passing_marks || 0;
-      const passedCount = scores.filter((s) => (s.score || 0) >= passingMarks).length;
-      const passRate = (passedCount / totalGrades) * 100;
-
-      return {
-        average: Math.round(averageScore * 10) / 10,
-        passRate: Math.round(passRate * 10) / 10,
-        totalGrades,
-      };
-    },
-    enabled: !!id && !!assessment,
   });
 
   if (isLoading) {
@@ -79,7 +51,13 @@ export default function AssessmentDetail() {
           <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
             {error ? ((error as Error)?.message || "Something went wrong. Please try again.") : "The assessment you're looking for doesn't exist."}
           </Box>
-          <Button onClick={() => (error ? refetch() : navigate("/grades/manager"))}>
+          <Button onClick={() => {
+            if (error) {
+              void refetch(); /* void: TanStack refetch does not reject by default */
+            } else {
+              void navigate("/grades/manager"); /* void: router navigation does not reject unhandled */
+            }
+          }}>
             {!error && <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />}
             {error ? "Retry" : "Back to Grades"}
           </Button>
@@ -89,6 +67,16 @@ export default function AssessmentDetail() {
   }
 
   const gradeCount = (assessment.grade_count as number) || 0;
+  // INV-CONTRACT-006: pass/fail is backend-authoritative. The detail endpoint
+  // aggregates the complete cohort with its canonical max_marks rule; this UI
+  // must not fetch a score page and choose a private passing threshold.
+  const gradeStats = assessment.statistics
+    ? {
+        average: assessment.statistics.average,
+        passRate: assessment.statistics.passRate,
+        totalGrades: assessment.statistics.count,
+      }
+    : null;
 
   return (
     <DashboardLayout>
@@ -98,7 +86,7 @@ export default function AssessmentDetail() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => navigate("/grades/manager")}
+            onClick={() => { void navigate("/grades/manager"); /* void: router navigation does not reject unhandled */ }}
           >
             <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Back
@@ -109,7 +97,7 @@ export default function AssessmentDetail() {
               Assessment details and workflow management
             </Box>
           </Box>
-          <Button onClick={() => navigate(`/teacher/grade-entry/${assessment.id}`)}>
+          <Button onClick={() => { void navigate(`/teacher/grade-entry/${assessment.id}`); /* void: router navigation does not reject unhandled */ }}>
             Enter Grades
           </Button>
         </Box>
@@ -136,7 +124,7 @@ export default function AssessmentDetail() {
                     <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     <Box component="p" sx={{ fontWeight: 500 }}>
                       {assessment.date
-                        ? format(new Date(assessment.date), "MMM d, yyyy")
+                        ? formatDbDate(assessment.date, "MMM d, yyyy")
                         : "Not set"}
                     </Box>
                   </Box>
@@ -214,7 +202,7 @@ export default function AssessmentDetail() {
                     </Box>
                     {gradeStats && gradeStats.totalGrades > 0 && (
                       <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                        Passing mark: {assessment.passing_marks}
+                        Server-calculated across {gradeStats.totalGrades} grades
                       </Box>
                     )}
                   </div>
@@ -240,7 +228,7 @@ export default function AssessmentDetail() {
               )}
               courseId={(assessment.course_id as string) || ""}
               departmentId={undefined}
-              onStatusChange={() => refetch()}
+              onStatusChange={() => { void refetch(); /* void: TanStack refetch does not reject by default */ }}
             />
           </CardContent>
         </Card>

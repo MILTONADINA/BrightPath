@@ -12,13 +12,23 @@ describe('DepartmentsQueryDto', () => {
     });
 
     expect(validateSync(dto)).toHaveLength(0);
-    expect(dto).toEqual({ schoolId, name: 'Mathematics' });
+    expect(dto).toEqual({
+      after: undefined,
+      before: undefined,
+      limit: 25,
+      name: 'Mathematics',
+      page: undefined,
+      schoolId,
+      sort: 'created_at:desc',
+    });
   });
 
   it('allows both filters to be omitted', () => {
-    expect(validateSync(plainToInstance(DepartmentsQueryDto, {}))).toHaveLength(
-      0,
-    );
+    const dto = plainToInstance(DepartmentsQueryDto, {});
+
+    expect(validateSync(dto)).toHaveLength(0);
+    expect(dto.limit).toBe(25);
+    expect(dto.sort).toBe('created_at:desc');
   });
 
   it('rejects malformed school IDs and empty or overlong names', () => {

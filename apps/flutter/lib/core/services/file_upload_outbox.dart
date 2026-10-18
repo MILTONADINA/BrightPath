@@ -47,7 +47,7 @@ class FileUploadOutbox {
       } finally {
         await copied.close();
       }
-      return temporary.rename(destination.path);
+      return await temporary.rename(destination.path);
     } catch (_) {
       if (await temporary.exists()) await temporary.delete();
       rethrow;

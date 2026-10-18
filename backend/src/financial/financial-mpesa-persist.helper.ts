@@ -2,13 +2,18 @@ import { Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { currentPaymentDateForWrite } from '../finance/payment-date-guard';
 import { createPaymentWithReceiptRetry } from './financial-receipt-number.helper';
+import {
+  lockAndAssertInvoiceRelations,
+  lockAndAssertPaymentRelations,
+} from '../finance/finance-exact-relation-guard.helper';
 
 export interface PendingMpesaPayment {
   tenantId: string;
   studentId: string;
-  amount: number;
+  organizationId: string | null;
+  amount: number; // justified: whole-KES safe integer validated before Daraja is contacted.
   invoiceId: string | undefined;
   userId: string;
   /** Daraja CheckoutRequestID — the reconciliation key the webhook looks up. */
@@ -39,29 +44,44 @@ export async function persistPendingMpesaPayment(
   p: PendingMpesaPayment,
 ): Promise<void> {
   try {
-    // payment_date is @db.Date; resolveTenantLocalDate anchors it to the
-    // tenant-local calendar date so an early-morning UTC+ create isn't
-    // truncated one day early by Postgres.
-    const paymentDate = await resolveTenantLocalDate(prisma, p.tenantId);
+    // payment_date is @db.Date; use a Prisma-safe UTC-midnight Date derived
+    // from the tenant-local day so early-morning UTC+ creates stay on that day.
+    const paymentDate = await currentPaymentDateForWrite(prisma, p.tenantId);
     // Bounded P2002-retry: regenerate a colliding receipt_number rather than
     // orphaning a live STK charge on a rare per-tenant collision.
-    await createPaymentWithReceiptRetry(
-      prisma.payments,
-      'MPE',
-      {
-        tenant_id: p.tenantId,
-        student_id: p.studentId,
-        amount: p.amount,
-        payment_method: 'mpesa',
-        payment_date: paymentDate,
-        status: 'pending',
-        payment_reference: p.checkoutRequestId,
-        invoice_id: p.invoiceId,
-        processed_by: p.userId,
-        notes: `MerchantRequestID: ${p.merchantRequestId}`,
-      },
-      { select: { id: true } },
-    );
+    await prisma.$transaction(async (tx) => {
+      if (p.invoiceId) {
+        await lockAndAssertInvoiceRelations(tx, {
+          tenantId: p.tenantId,
+          invoiceId: p.invoiceId,
+          context: 'Accepted M-Pesa invoice',
+        });
+      }
+      const payment = await createPaymentWithReceiptRetry(
+        tx.payments,
+        'MPE',
+        {
+          tenant_id: p.tenantId,
+          student_id: p.studentId,
+          organization_id: p.organizationId,
+          amount: p.amount,
+          currency: 'KES',
+          payment_method: 'mpesa',
+          payment_date: paymentDate,
+          status: 'pending',
+          payment_reference: p.checkoutRequestId,
+          invoice_id: p.invoiceId,
+          processed_by: p.userId,
+          notes: `MerchantRequestID: ${p.merchantRequestId}`,
+        },
+        { select: { id: true } },
+      );
+      await lockAndAssertPaymentRelations(tx, {
+        tenantId: p.tenantId,
+        paymentId: payment.id,
+        context: 'Accepted M-Pesa pending payment',
+      });
+    });
   } catch (e) {
     logger.error(
       `M-Pesa STK push was accepted for invoice ${p.invoiceId ?? '(none)'} ` +

@@ -3,31 +3,28 @@ import { NotFoundException } from '@nestjs/common';
 import { CommunicationDeliveryExtendedService } from './communication-delivery-extended.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+const ACTOR = {
+  userId: 'sender-a',
+  organizationScope: { tenantWide: false, organizationIds: ['school-a'] },
+};
+
 describe('CommunicationDeliveryExtendedService', () => {
   let service: CommunicationDeliveryExtendedService;
   let prisma: {
     broadcast_logs: { findFirst: jest.Mock };
-    communication_recipients: {
-      findMany: jest.Mock;
-      findFirst: jest.Mock;
-      update: jest.Mock;
-    };
-    notifications: { updateMany: jest.Mock };
-    $executeRaw: jest.Mock;
+    communications: { findFirst: jest.Mock };
+    communication_recipients: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
     prisma = {
       broadcast_logs: { findFirst: jest.fn() },
+      communications: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'm-1', type: 'sms' }),
+      },
       communication_recipients: {
         findMany: jest.fn().mockResolvedValue([]),
-        findFirst: jest.fn(),
-        update: jest.fn().mockResolvedValue({}),
       },
-      notifications: { updateMany: jest.fn().mockResolvedValue({ count: 2 }) },
-      // R74: updateStatuses now MERGES metadata via a raw jsonb `||` UPDATE
-      // ($executeRaw returns the affected-row count).
-      $executeRaw: jest.fn().mockResolvedValue(2),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -43,23 +40,41 @@ describe('CommunicationDeliveryExtendedService', () => {
   describe('getBroadcast', () => {
     it('returns a tenant-scoped broadcast', async () => {
       prisma.broadcast_logs.findFirst.mockResolvedValueOnce({ id: 'b-1' });
-      const res = await service.getBroadcast('t-1', 'b-1');
+      const res = await service.getBroadcast('t-1', 'b-1', ACTOR);
       expect(prisma.broadcast_logs.findFirst).toHaveBeenCalledWith({
-        where: { id: 'b-1', tenant_id: 't-1' },
+        where: {
+          id: 'b-1',
+          tenant_id: 't-1',
+          organization_id: { in: ['school-a'] },
+          initiated_by: 'sender-a',
+        },
       });
       expect(res).toEqual({ id: 'b-1' });
     });
 
     it('404s when the broadcast is not in the tenant', async () => {
       prisma.broadcast_logs.findFirst.mockResolvedValueOnce(null);
-      await expect(service.getBroadcast('t-1', 'b-9')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      await expect(
+        service.getBroadcast('t-1', 'b-9', ACTOR),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('does not expose a same-school broadcast initiated by another sender', async () => {
+      prisma.broadcast_logs.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.getBroadcast('t-1', 'other-broadcast', ACTOR),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.broadcast_logs.findFirst.mock.calls[0][0].where).toEqual({
+        id: 'other-broadcast',
+        tenant_id: 't-1',
+        organization_id: { in: ['school-a'] },
+        initiated_by: 'sender-a',
+      });
     });
   });
 
   describe('listRecipients', () => {
-    it('shapes recipient rows and filters by channel', async () => {
+    it('shapes rows and validates channel against the owning communication', async () => {
       prisma.communication_recipients.findMany.mockResolvedValueOnce([
         {
           id: 'r-1',
@@ -71,13 +86,12 @@ describe('CommunicationDeliveryExtendedService', () => {
           read_at: null,
         },
       ]);
-      const res = await service.listRecipients('t-1', 'm-1', 'sms');
+      const res = await service.listRecipients('t-1', 'm-1', ACTOR, 'sms');
       expect(prisma.communication_recipients.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
             tenant_id: 't-1',
             communication_id: 'm-1',
-            recipient_type: 'sms',
           },
         }),
       );
@@ -85,6 +99,11 @@ describe('CommunicationDeliveryExtendedService', () => {
         id: 'r-1',
         recipient_id: 'u-1',
         status: 'sent',
+        metadata: { channel: 'sms' },
+      });
+      expect(prisma.communications.findFirst.mock.calls[0][0]).toMatchObject({
+        where: { id: 'm-1', tenant_id: 't-1', type: 'sms' },
+        select: { id: true, type: true },
       });
     });
 
@@ -100,7 +119,7 @@ describe('CommunicationDeliveryExtendedService', () => {
           read_at: new Date('2026-06-06T10:00:00.000Z'),
         },
       ]);
-      const res = await service.listRecipients('t-1', 'm-2');
+      const res = await service.listRecipients('t-1', 'm-2', ACTOR);
       expect(prisma.communication_recipients.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 't-1', communication_id: 'm-2' },
@@ -112,76 +131,16 @@ describe('CommunicationDeliveryExtendedService', () => {
         sent_at: null,
         delivered_at: '2026-06-06T09:00:00.000Z',
         read_at: '2026-06-06T10:00:00.000Z',
-        metadata: { channel: null },
+        metadata: { channel: 'sms' },
       });
     });
-  });
 
-  describe('retry', () => {
-    it('resets a tenant-owned delivery record to pending', async () => {
-      prisma.communication_recipients.findFirst.mockResolvedValueOnce({
-        id: 'r-1',
-      });
-      const res = await service.retry('t-1', 'r-1');
-      expect(prisma.communication_recipients.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ delivery_status: 'pending' }),
-        }),
-      );
-      expect(res).toEqual({ success: true });
-    });
-
-    it('404s retrying a record outside the tenant', async () => {
-      prisma.communication_recipients.findFirst.mockResolvedValueOnce(null);
-      await expect(service.retry('t-1', 'r-9')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
-    });
-  });
-
-  describe('updateStatuses', () => {
-    it('R74: MERGES metadata (jsonb ||) for tenant-scoped, non-deleted notifications', async () => {
-      const res = await service.updateStatuses('t-1', ['n-1', 'n-2'], {
-        status: 'sent',
-      });
-      // No full-column overwrite via updateMany — a raw merge UPDATE instead.
-      expect(prisma.notifications.updateMany).not.toHaveBeenCalled();
-      const sql = prisma.$executeRaw.mock.calls[0][0] as {
-        strings: string[];
-        values: unknown[];
-      };
-      const text = sql.strings.join('');
-      // COALESCE(metadata,'{}') || <new> preserves existing type/priority/expiry.
-      expect(text).toContain('COALESCE(metadata');
-      expect(text).toContain('||');
-      expect(text).toContain('tenant_id');
-      expect(text).toContain('deleted_at IS NULL');
-      expect(sql.values).toEqual(
-        expect.arrayContaining(['t-1', 'n-1', 'n-2', 'sent']),
-      );
-      expect(res).toEqual({ success: true, updated: 2 });
-    });
-
-    it('no-ops on an empty id list', async () => {
-      const res = await service.updateStatuses('t-1', [], {});
-      expect(prisma.$executeRaw).not.toHaveBeenCalled();
-      expect(res).toEqual({ success: true, updated: 0 });
-    });
-
-    it('R74: omits the status SET when status is not a string, still merges metadata', async () => {
-      await service.updateStatuses('t-1', ['n-1'], { status: 5 });
-      const sql = prisma.$executeRaw.mock.calls[0][0] as {
-        strings: string[];
-        values: unknown[];
-      };
-      // status=5 is not a string → no `status =` SET fragment…
-      expect(sql.strings.join('')).not.toContain('status =');
-      // …but the whole statusData is still merged into metadata as jsonb.
-      expect(
-        sql.values.some(
-          (v) => typeof v === 'string' && v.includes('"status":5'),
-        ),
-      ).toBe(true);
+    it('does not query recipients when the requested channel is not the actual channel', async () => {
+      prisma.communications.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.listRecipients('t-1', 'm-1', ACTOR, 'email'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.communication_recipients.findMany).not.toHaveBeenCalled();
     });
   });
 });

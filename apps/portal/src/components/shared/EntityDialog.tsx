@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@mui/material";
+import { guardAction, guardSubmit } from "./guardAction";
 
 interface EntityDialogProps<TFormValues extends FieldValues> {
   open: boolean;
@@ -48,6 +49,7 @@ export function EntityDialog<TFormValues extends FieldValues = FieldValues>({
     xl: '72rem',
   };
 
+  const submitForm = form.handleSubmit(guardSubmit(onSubmit));
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent sx={{ maxWidth: sizeMaxWidths[size] }}>
@@ -57,7 +59,7 @@ export function EntityDialog<TFormValues extends FieldValues = FieldValues>({
         </DialogHeader>
 
         <Form {...form}>
-          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={(e) => { void submitForm(e); /* guardSubmit reports failures */ }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <ScrollArea sx={{ maxHeight: '60vh', pr: 2 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {children}
@@ -129,7 +131,7 @@ export function ConfirmationDialog({
           <Button
             type="button"
             variant={variant}
-            onClick={onConfirm}
+            onClick={guardAction(onConfirm)}
             disabled={isLoading}
           >
             {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}

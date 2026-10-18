@@ -24,15 +24,33 @@ import type { Class } from "@/hooks/useClasses";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Box } from "@mui/material";
 import { ClassSectionsDialog } from "./ClassSectionsDialog";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function ClassSectionsTab() {
   // Use new hook
-  const { classes, isLoading, createClass, updateClass, deleteClass, isCreating, isUpdating } = useClasses();
+  const { classes, isLoading, error, refetch, createClass, updateClass, deleteClass, isCreating, isUpdating } = useClasses();
 
   // Auxiliary data
   const { data: academicYears } = useAcademicYears();
   const { gradeLevels } = useGradeLevels();
   const { data: staff } = useStaff();
+
+  const staffOptions = staff?.map((teacher) => {
+    const profileName = teacher.profiles?.full_name?.trim();
+    const userName = [teacher.users?.first_name, teacher.users?.last_name]
+      .filter((name): name is string => Boolean(name))
+      .join(" ")
+      .trim();
+
+    return {
+      id: teacher.id,
+      users: {
+        profiles: {
+          full_name: profileName || userName || teacher.users?.email || teacher.staff_number,
+        },
+      },
+    };
+  });
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingClass, setEditingClass] = useState<Class | null>(null);
@@ -133,6 +151,16 @@ export function ClassSectionsTab() {
     return <div>Loading...</div>;
   }
 
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Classes unavailable"
+        retry={() => void refetch()}
+      />
+    );
+  }
+
   return (
     <>
       <Card>
@@ -177,7 +205,7 @@ export function ClassSectionsTab() {
                     <TableCell sx={{ fontWeight: 500 }}>{cls.name}</TableCell>
                     <TableCell>{cls.grade_levels?.name || "N/A"}</TableCell>
                     <TableCell>{cls.capacity || "N/A"}</TableCell>
-                    <TableCell>{cls._count?.student_enrollments || 0}</TableCell>
+                    <TableCell>{cls._count?.student_enrollments ?? "—"}</TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { sm: 0.5 } }}>
                         <Button
@@ -192,7 +220,7 @@ export function ClassSectionsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleDelete(cls.id)}
+                          onClick={() => { void handleDelete(cls.id); /* handleDelete only opens the confirm dialog; the delete runs in confirmDelete, whose errors ConfirmationDialog catches and reports */ }}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
                           aria-label={`Delete ${cls.name}`}
                         >
@@ -216,11 +244,11 @@ export function ClassSectionsTab() {
         formData={formData}
         setFormData={setFormData}
         gradeLevels={gradeLevels}
-        staff={staff}
+        staff={staffOptions}
         academicYears={academicYears}
         isCreating={isCreating}
         isUpdating={isUpdating}
-        onSubmit={handleSubmit}
+        onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}
       />
 
       <ConfirmationDialog

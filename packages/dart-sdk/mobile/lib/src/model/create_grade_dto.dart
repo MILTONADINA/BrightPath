@@ -2,7 +2,12 @@
 // AUTO-GENERATED FILE, DO NOT MODIFY!
 //
 
-// ignore_for_file: unused_element
+// OpenAPI Generator 7.20.0 conservatively imports collection/JSON helpers
+// for schemas that do not always use them. Generated sources stay strict for
+// every behavioral diagnostic while acknowledging those generator-owned
+// imports.
+// ignore_for_file: unused_element, unused_import
+
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 

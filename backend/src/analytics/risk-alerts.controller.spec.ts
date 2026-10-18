@@ -12,7 +12,20 @@ describe('RiskAlertsController', () => {
     dismiss: jest.fn(),
   };
 
-  const user = { sub: 'u1' };
+  const authorizedRoleRows = [{ role: 'admin', organization_id: 'school-a' }];
+  const req = {
+    user: { sub: 'u1', tenant_id: 'tenant-1' },
+    authorizedRoleRows,
+  } as any;
+  const context = {
+    tenantId: 'tenant-1',
+    userId: 'u1',
+    authorizedRoleRows,
+    organizationScope: {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    },
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -31,29 +44,29 @@ describe('RiskAlertsController', () => {
 
   it('acknowledge delegates with the caller sub and alert id', async () => {
     service.acknowledge.mockResolvedValue({ id: 'a1', status: 'acknowledged' });
-    expect(await controller.acknowledge('a1', user)).toEqual({
+    expect(await controller.acknowledge('a1', req)).toEqual({
       id: 'a1',
       status: 'acknowledged',
     });
-    expect(service.acknowledge).toHaveBeenCalledWith('u1', 'a1');
+    expect(service.acknowledge).toHaveBeenCalledWith('u1', 'a1', context);
   });
 
   it('resolve delegates with the caller sub and alert id', async () => {
     service.resolve.mockResolvedValue({ id: 'a1', status: 'resolved' });
     expect(
-      await controller.resolve('a1', { resolution: 'handled' }, user),
+      await controller.resolve('a1', { resolution: 'handled' }, req),
     ).toEqual({ id: 'a1', status: 'resolved' });
-    expect(service.resolve).toHaveBeenCalledWith('u1', 'a1');
+    expect(service.resolve).toHaveBeenCalledWith('u1', 'a1', context);
   });
 
   it('dismiss delegates with the caller sub and alert id', async () => {
     service.dismiss.mockResolvedValue({ id: 'a1', status: 'dismissed' });
     expect(
-      await controller.dismiss('a1', { reason: 'false positive' }, user),
+      await controller.dismiss('a1', { reason: 'false positive' }, req),
     ).toEqual({
       id: 'a1',
       status: 'dismissed',
     });
-    expect(service.dismiss).toHaveBeenCalledWith('u1', 'a1');
+    expect(service.dismiss).toHaveBeenCalledWith('u1', 'a1', context);
   });
 });

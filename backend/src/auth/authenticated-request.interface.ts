@@ -22,6 +22,8 @@ export interface JwtPayload {
   aud?: string;
   /** Role from Supabase (if set) */
   role?: string;
+  /** Supabase-signed authentication methods and their provider timestamps. */
+  amr?: unknown[];
 }
 
 /**
@@ -35,6 +37,12 @@ export interface AuthUser extends JwtPayload {
 
   /** Supabase `session_id` claim — identifies this device session. */
   sessionId?: string | null;
+
+  /** Original authenticated support actor when `sub` is impersonated. */
+  actorSub?: string;
+
+  /** Active server-stored impersonation session backing the effective identity. */
+  impersonationSessionId?: string;
 }
 
 /**

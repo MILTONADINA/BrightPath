@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as ExcelJS from 'exceljs';
 import { jsPDF } from 'jspdf';
-import 'jspdf-autotable';
+import { autoTable } from 'jspdf-autotable';
 import { neutralizeSpreadsheetValue } from './spreadsheet-injection.util';
 
 /**
@@ -74,12 +74,10 @@ export class ExportFormatsService {
     doc.setFontSize(16);
     doc.text(title, 14, 15);
 
-    (
-      doc as unknown as { autoTable: (opts: Record<string, unknown>) => void }
-    ).autoTable({
+    autoTable(doc, {
       startY: 25,
       head: [columns.map((c) => c.header)],
-      body: data.map((row) => columns.map((c) => row[c.dataKey] || '')),
+      body: data.map((row) => columns.map((c) => row[c.dataKey] ?? '')),
       theme: 'grid',
       headStyles: {
         fillColor: [30, 64, 175],
@@ -106,7 +104,16 @@ export class ExportFormatsService {
     // leading TAB/CR) BEFORE CSV-quoting so a malicious cell cannot execute as
     // a formula when the CSV is opened in Excel/LibreOffice/Sheets.
     str = neutralizeSpreadsheetValue(str);
-    if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+    // LF is also a spreadsheet formula trigger once a malformed CSV field is
+    // split into records. Keep the safety prefix inside a correctly quoted
+    // field so neither CR nor LF can create a fresh formula-bearing record.
+    if (str.startsWith('\n')) str = `'${str}`;
+    if (
+      str.includes(',') ||
+      str.includes('"') ||
+      str.includes('\n') ||
+      str.includes('\r')
+    ) {
       return `"${str.replace(/"/g, '""')}"`;
     }
     return str;

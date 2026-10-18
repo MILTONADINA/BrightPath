@@ -15,7 +15,20 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@mui/material";
-import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
+import { formatPlatformPlanPrice } from "@/lib/platform-billing";
+import { localMonthDateRange } from "@/lib/local-date";
+import { formatDbDate } from "@/lib/db-calendar-date";
+
+const planPriceForCycle = (instance: OwnerPlanInstance): string | null => {
+  const cycle = instance.billing_cycle?.toLowerCase();
+  if (cycle === "monthly" || cycle === "month") {
+    return instance.plan_definition?.monthly_price ?? null;
+  }
+  if (cycle === "annual" || cycle === "yearly" || cycle === "year") {
+    return instance.plan_definition?.yearly_price ?? null;
+  }
+  return null;
+};
 
 export function BulkInvoiceGenerationDialog({
   open,
@@ -26,10 +39,7 @@ export function BulkInvoiceGenerationDialog({
 }) {
   const queryClient = useQueryClient();
   const [selectedInstances, setSelectedInstances] = useState<string[]>([]);
-  const [_billingPeriod, _setBillingPeriod] = useState({
-    start: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0],
-    end: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toISOString().split('T')[0],
-  });
+  const [_billingPeriod, _setBillingPeriod] = useState(() => localMonthDateRange());
 
   // Fetch active plan instances
   const { data: planInstances, isLoading } = useQuery({
@@ -39,25 +49,15 @@ export function BulkInvoiceGenerationDialog({
   });
 
   const displayPrice = (instance: OwnerPlanInstance) => {
-    const annual = ["annual", "yearly", "year"].includes(
-      (instance.billing_cycle ?? "").toLowerCase(),
-    );
-    const price = annual
-      ? instance.plan_definition?.yearly_price
-      : instance.plan_definition?.monthly_price;
+    const price = planPriceForCycle(instance);
     if (!price) return "Price unavailable";
-    const numericPrice = Number(price);
-    if (!Number.isFinite(numericPrice)) return "Price unavailable";
-    return new Intl.NumberFormat("en", {
-      style: "currency",
-      currency: PLAN_CATALOG_CURRENCY,
-    }).format(numericPrice);
+    return formatPlatformPlanPrice(price) ?? "Price unavailable";
   };
 
   const generateBulkInvoices = useMutation({
     mutationFn: async () => {
       const results = [];
-      
+
       for (const instanceId of selectedInstances) {
         try {
           const data = await generatePlanInvoice({
@@ -78,16 +78,15 @@ export function BulkInvoiceGenerationDialog({
     onSuccess: (results) => {
       const successCount = results.filter(r => r.success).length;
       const failCount = results.filter(r => !r.success).length;
-      
+
       if (failCount === 0) {
         toast.success(`Successfully generated ${successCount} invoices`);
       } else {
         toast.warning(`Generated ${successCount} invoices, ${failCount} failed`);
       }
-      
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
       onOpenChange(false);
       setSelectedInstances([]);
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to generate invoices: ${error.message}`);
@@ -125,7 +124,9 @@ export function BulkInvoiceGenerationDialog({
             <Box sx={{ fontSize: '0.875rem' }}>
               <Box sx={{ fontWeight: 500 }}>Billing Period</Box>
               <Box sx={{ color: 'text.secondary' }}>
-                {new Date(_billingPeriod.start).toLocaleDateString()} - {new Date(_billingPeriod.end).toLocaleDateString()}
+                {/* INV-TIME-001: these become subscription_invoices @db.Date
+                    fields; an instant conversion shifts their label west of UTC. */}
+                {formatDbDate(_billingPeriod.start, "P")} - {formatDbDate(_billingPeriod.end, "P")}
               </Box>
             </Box>
             <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
@@ -182,8 +183,8 @@ export function BulkInvoiceGenerationDialog({
               sx={{ flex: 1 }}
             >
               {generateBulkInvoices.isPending && <CircularProgress size={16} sx={{ mr: 1 }} />}
-              {generateBulkInvoices.isPending 
-                ? `Generating ${selectedInstances.length} Invoices...` 
+              {generateBulkInvoices.isPending
+                ? `Generating ${selectedInstances.length} Invoices...`
                 : `Generate ${selectedInstances.length} Invoices`}
             </Button>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

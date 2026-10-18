@@ -1,6 +1,11 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertStudentEnrolledInAssignmentClass } from '../assignments/assignment-grade-authz';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 /**
  * Submit-time policy for an LMS assignment, shared shape with the sibling
@@ -20,7 +25,7 @@ import { assertStudentEnrolledInAssignmentClass } from '../assignments/assignmen
  * The four rules enforced, in the same order as the sibling path:
  *   1. assignment must exist IN TENANT              -> 404
  *   2. assignment must be published                 -> 400
- *   3. student must be enrolled in its class        -> 403
+ *   3. student must be enrolled in every rostered audience -> 403
  *   4. late work is refused unless explicitly allowed -> 400
  * and the resulting row status is 'late' (not 'submitted') past due_date, so
  * lms_assignments.late_penalty_percent can actually be applied downstream.
@@ -30,6 +35,8 @@ import { assertStudentEnrolledInAssignmentClass } from '../assignments/assignmen
 export interface LmsSubmitAssignment {
   id: string;
   class_id: string | null;
+  course_id: string | null;
+  course_offering_id: string | null;
   due_date: Date | null;
   is_published: boolean;
   allow_late_submission: boolean | null;
@@ -63,6 +70,8 @@ export async function assertLmsSubmitAllowed(
     select: {
       id: true,
       class_id: true,
+      course_id: true,
+      course_offering_id: true,
       due_date: true,
       is_published: true,
       allow_late_submission: true,
@@ -77,29 +86,53 @@ export async function assertLmsSubmitAllowed(
     throw new BadRequestException('This assignment is not open for submission');
   }
 
-  // 3. Roster binding: without this any student in the tenant could insert a
-  // submission row against any assignment id and pollute another class's roster.
-  //
-  // Only when the assignment IS class-bound. The two submit paths differ here
-  // by DTO contract, not by oversight:
-  //   /assignments  -> create-assignment.dto.ts:55  `class_section_id!: string`
-  //                    (@IsUUID, no @IsOptional) — never null, so the shared
-  //                    helper's `if (!classId) throw Forbidden` is defensive
-  //                    dead code on that path.
-  //   /lms          -> create-lms-assignment.dto.ts:40-42 `@IsOptional()
-  //                    class_id?: string` — a class-less, school-wide LMS
-  //                    assignment is a SUPPORTED configuration.
-  // Applying the shared refusal unconditionally would have made every
-  // published class-less LMS assignment permanently unsubmittable by everyone
-  // (hard 403) — trading a security hole for a broken feature. With no class
-  // there is no roster to bind to, so the check does not apply; the publish
-  // gate and late policy below still do.
+  // 3. Roster binding. LMS assignments may target a class, course, offering,
+  // both a class and course, or no roster at all. Every present audience is
+  // authoritative: absence of class_id must never erase a course audience.
+  // Only a record with none of these keys is intentionally institution-wide.
   if (assignment.class_id) {
     await assertStudentEnrolledInAssignmentClass(prisma, {
       tenantId,
       studentId,
       classId: assignment.class_id,
     });
+  }
+  let courseId = assignment.course_id;
+  if (assignment.course_offering_id) {
+    const offering = await prisma.course_offerings.findFirst({
+      where: {
+        id: assignment.course_offering_id,
+        tenant_id: tenantId,
+      },
+      select: { course_id: true },
+    });
+    if (!offering) {
+      throw new ForbiddenException(
+        'Assignment course offering cannot be authorized',
+      );
+    }
+    if (courseId && courseId !== offering.course_id) {
+      throw new ForbiddenException(
+        'Assignment course audience is inconsistent',
+      );
+    }
+    courseId = offering.course_id;
+  }
+  if (courseId) {
+    const enrollment = await prisma.student_course_enrollments.findFirst({
+      where: {
+        tenant_id: tenantId,
+        student_id: studentId,
+        course_id: courseId,
+        status: { in: ENROLLED_STATUSES },
+      },
+      select: { id: true },
+    });
+    if (!enrollment) {
+      throw new ForbiddenException(
+        'You are not enrolled in this assignment course',
+      );
+    }
   }
 
   // 4. due_date is `DateTime? @db.Timestamptz(6)` on lms_assignments, so it is a

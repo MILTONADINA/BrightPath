@@ -49,10 +49,16 @@ export async function fetchStudentWithEnrollmentsForMaterials(profileId: string)
  */
 export async function fetchEnrolledSubjectsFromTimetable(classIds: string[]) {
   if (classIds.length === 0) return [];
-  const { data } = await backendApi.get('/academic/subjects/by-classes', {
-    params: { classIds: classIds.join(',') },
-  });
-  return data;
+  const responses = await Promise.all(
+    classIds.map((classId) =>
+      backendApi.get<Array<{ id: string }>>(`/classes/${classId}/subjects`),
+    ),
+  );
+  const byId = new Map<string, { id: string }>();
+  for (const response of responses) {
+    for (const subject of response.data) byId.set(subject.id, subject);
+  }
+  return [...byId.values()];
 }
 
 /**

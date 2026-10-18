@@ -1,6 +1,10 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { CreateCalendarEventDto, CheckConflictsDto } from './calendar.dto';
+import {
+  CreateCalendarEventDto,
+  UpdateCalendarEventDto,
+  CheckConflictsDto,
+} from './calendar.dto';
 
 describe('CreateCalendarEventDto', () => {
   it('should pass with valid data', async () => {
@@ -191,10 +195,17 @@ describe('CheckConflictsDto', () => {
   });
 
   // === Branch coverage: optional property arms ===
-  it('validates with metadata provided (L62 arm=0)', () => {
-    const dto = new CreateCalendarEventDto();
-    (dto as any).metadata = { key: 'value' };
-    expect((dto as any).metadata).toBeDefined();
+  it('accepts object metadata on create', async () => {
+    const dto = plainToInstance(CreateCalendarEventDto, {
+      title: 'Metadata event',
+      startDate: '2026-03-25T09:00:00Z',
+      endDate: '2026-03-25T10:00:00Z',
+      metadata: { key: 'value' },
+    });
+    const errors = await validate(dto);
+    expect(
+      errors.filter((error) => error.property === 'metadata'),
+    ).toHaveLength(0);
   });
 
   it('validates without metadata (L62 arm=1)', () => {
@@ -202,10 +213,12 @@ describe('CheckConflictsDto', () => {
     expect((dto as any).metadata).toBeUndefined();
   });
 
-  it('validates with metadata provided (L104 arm=0)', () => {
-    const dto = new CreateCalendarEventDto();
-    (dto as any).metadata = { key: 'value' };
-    expect((dto as any).metadata).toBeDefined();
+  it('rejects scalar metadata on update', async () => {
+    const dto = plainToInstance(UpdateCalendarEventDto, {
+      metadata: 'not-an-object',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((error) => error.property === 'metadata')).toBe(true);
   });
 
   it('validates without metadata (L104 arm=1)', () => {

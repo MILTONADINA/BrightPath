@@ -5,6 +5,7 @@ import { OrganizationFeatureFlagsService } from './organization-feature-flags.se
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('OrganizationFeatureFlagsController', () => {
   let controller: OrganizationFeatureFlagsController;
@@ -85,6 +86,18 @@ describe('OrganizationFeatureFlagsController', () => {
       }),
     ).toThrow(BadRequestException);
   });
+
+  it.each(['createFlag', 'setOverrideByKey', 'toggleById'] as const)(
+    '%s matches the canonical ADMIN/OWNER feature-management policy',
+    (method) => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        OrganizationFeatureFlagsController.prototype[method],
+      );
+      expect(roles).toEqual([UserRole.ADMIN, UserRole.OWNER]);
+      expect(roles).not.toContain(UserRole.PRINCIPAL);
+    },
+  );
 });
 
 describe('OrganizationFeatureFlagsService', () => {

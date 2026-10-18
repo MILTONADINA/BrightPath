@@ -2,8 +2,7 @@
  * Tests for lib/api/course-import.ts
  *
  * The helpers are repointed onto live academic routes (no /imports/course/*
- * controller exists): /auth/context, /academic/programs, /departments,
- * /academic/courses.
+ * controller exists): /auth/context, /academic/programs, /academic/courses.
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -25,10 +24,8 @@ vi.mock('@/lib/api/backendApi', () => ({
 import {
   getCourseImportContext,
   getProgramsForImport,
-  getDepartmentsForCourseImport,
   checkDuplicateCourseCode,
   getProgramByName,
-  getDepartmentByName,
 } from '@/lib/api/course-import';
 
 describe('api/course-import', () => {
@@ -56,41 +53,32 @@ describe('api/course-import', () => {
 
   // ---- Reference Data ----
 
-  it('getProgramsForImport calls GET /academic/programs and maps program_name', async () => {
+  it('getProgramsForImport calls the paginated program route and maps program_name', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        { id: 'p1', program_name: 'Computer Science' },
-        { id: 'p2', program_name: 'Business' },
-      ],
+      data: {
+        data: [
+          { id: 'p1', program_name: 'Computer Science' },
+          { id: 'p2', program_name: 'Business' },
+        ],
+        meta: { total: 2, page: 1, limit: 100, hasMore: false },
+      },
     });
     const result = await getProgramsForImport('t1');
-    expect(mockGet).toHaveBeenCalledWith('/academic/programs');
+    expect(mockGet).toHaveBeenCalledWith('/academic/program-pages', {
+      params: { page: 1, limit: 100 },
+    });
     expect(result).toHaveLength(2);
     expect(result[0]).toEqual({ id: 'p1', name: 'Computer Science' });
   });
 
-  it('getProgramsForImport returns empty array when data is falsy', async () => {
-    mockGet.mockResolvedValue({ data: null });
-    const result = await getProgramsForImport();
-    expect(result).toEqual([]);
-  });
-
-  it('getDepartmentsForCourseImport calls GET /departments', async () => {
+  it('getProgramsForImport returns an empty authoritative page', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        { id: 'd1', name: 'Mathematics' },
-        { id: 'd2', name: 'Sciences' },
-      ],
+      data: {
+        data: [],
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+      },
     });
-    const result = await getDepartmentsForCourseImport('t1');
-    expect(mockGet).toHaveBeenCalledWith('/departments');
-    expect(result).toHaveLength(2);
-    expect(result[1]).toEqual({ id: 'd2', name: 'Sciences' });
-  });
-
-  it('getDepartmentsForCourseImport returns empty array when data is falsy', async () => {
-    mockGet.mockResolvedValue({ data: null });
-    const result = await getDepartmentsForCourseImport();
+    const result = await getProgramsForImport();
     expect(result).toEqual([]);
   });
 
@@ -98,44 +86,72 @@ describe('api/course-import', () => {
 
   it('checkDuplicateCourseCode matches an existing course_code via GET /academic/courses', async () => {
     mockGet.mockResolvedValue({
-      data: [{ id: 'course1', course_code: 'CS101' }],
+      data: {
+        data: [{ id: 'course1', course_code: 'CS101' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      },
     });
     const result = await checkDuplicateCourseCode('cs101');
-    expect(mockGet).toHaveBeenCalledWith('/academic/courses');
+    expect(mockGet).toHaveBeenCalledWith('/academic/courses', {
+      params: { search: 'cs101', page: 1, limit: 100 },
+    });
     expect(result).toEqual({ id: 'course1' });
   });
 
   it('checkDuplicateCourseCode returns null when code is unique', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'c1', course_code: 'OTHER' }] });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{ id: 'c1', course_code: 'OTHER' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      },
+    });
     const result = await checkDuplicateCourseCode('UNIQUE999');
     expect(result).toBeNull();
   });
 
   it('getProgramByName matches program_name via GET /academic/programs', async () => {
     mockGet.mockResolvedValue({
-      data: [{ id: 'prog1', program_name: 'Computer Science' }],
+      data: {
+        data: [{ id: 'prog1', program_name: 'Computer Science' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      },
     });
     const result = await getProgramByName('computer science', 't1');
-    expect(mockGet).toHaveBeenCalledWith('/academic/programs');
+    expect(mockGet).toHaveBeenCalledWith('/academic/program-pages', {
+      params: { page: 1, limit: 100 },
+    });
     expect(result).toEqual({ id: 'prog1' });
   });
 
   it('getProgramByName returns null when program not found', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [],
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+      },
+    });
     const result = await getProgramByName('Nonexistent Program');
     expect(result).toBeNull();
   });
 
-  it('getDepartmentByName matches name via GET /departments', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'dept1', name: 'Mathematics' }] });
-    const result = await getDepartmentByName('mathematics');
-    expect(mockGet).toHaveBeenCalledWith('/departments');
-    expect(result).toEqual({ id: 'dept1' });
-  });
+  it('finds a program that exists only on page two', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'p100', program_name: 'Accounting' }],
+          meta: { total: 101, page: 1, limit: 100, hasMore: true },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'p101', program_name: 'Zoology' }],
+          meta: { total: 101, page: 2, limit: 100, hasMore: false },
+        },
+      });
 
-  it('getDepartmentByName returns null when department not found', async () => {
-    mockGet.mockResolvedValue({ data: [] });
-    const result = await getDepartmentByName('Unknown Department');
-    expect(result).toBeNull();
+    await expect(getProgramByName('Zoology')).resolves.toEqual({ id: 'p101' });
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/academic/program-pages', {
+      params: { page: 2, limit: 100 },
+    });
   });
 });

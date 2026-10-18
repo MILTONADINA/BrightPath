@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useLocation, NavLink } from "react-router-dom";
 import ApartmentIcon from "@mui/icons-material/Apartment";
 import BarChartIcon from "@mui/icons-material/BarChart";
@@ -15,12 +16,12 @@ import SchoolIcon from "@mui/icons-material/School";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Box } from "@mui/material";
+import { Box, type SvgIconProps } from "@mui/material";
 
 const getMenuItems = (): Array<{
   title: string;
   url: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<SvgIconProps>;
   isLogout?: boolean;
 }> => {
   return [
@@ -101,7 +102,11 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
 
 
   const handleLogout = async () => {
-    await signOut();
+    try {
+      await signOut();
+    } catch {
+      toast.error("Failed to sign out");
+    }
   };
 
   return (
@@ -136,7 +141,7 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
             const logoutButton = (
               <Box
                 component="button"
-                onClick={handleLogout}
+                onClick={() => { void handleLogout(); }}
                 sx={{
                   display: 'flex',
                   alignItems: 'center',

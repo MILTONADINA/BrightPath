@@ -8,12 +8,18 @@
 import { describe, it, expect } from 'vitest';
 import {
   mapOneRosterRole,
-  mapOneRosterUserToStudent,
-  mapOneRosterUserToStaff,
+  mapOneRosterUserToStudent as mapStudentForTenantDay,
+  mapOneRosterUserToStaff as mapStaffForTenantDay,
   detectOneRosterFormat,
 } from '@/lib/import/oneroster';
 
 import type { OneRosterUser } from '@/lib/import/oneroster';
+
+const TENANT_DAY = '2031-07-09';
+const mapOneRosterUserToStudent = (user: OneRosterUser) =>
+  mapStudentForTenantDay(user, TENANT_DAY);
+const mapOneRosterUserToStaff = (user: OneRosterUser) =>
+  mapStaffForTenantDay(user, TENANT_DAY);
 
 // Minimal valid OneRosterUser fixture
 function makeUser(overrides: Partial<OneRosterUser> = {}): OneRosterUser {
@@ -137,6 +143,11 @@ describe('lib/import/oneroster.ts', () => {
       const result = mapOneRosterUserToStudent(user) as Record<string, unknown>;
       expect(result.admission_date).toBe('2024-06-15');
     });
+
+    it('uses the caller-supplied tenant day when OneRoster has no modified day', () => {
+      const result = mapOneRosterUserToStudent(makeUser({ dateLastModified: '' })) as Record<string, unknown>;
+      expect(result.admission_date).toBe(TENANT_DAY);
+    });
   });
 
   // ===== mapOneRosterUserToStaff =====
@@ -168,6 +179,13 @@ describe('lib/import/oneroster.ts', () => {
       const user = makeUser({ role: 'teacher', email: 't@s.edu', dateLastModified: '2023-09-01T00:00:00Z' });
       const result = mapOneRosterUserToStaff(user) as Record<string, unknown>;
       expect(result.hire_date).toBe('2023-09-01');
+    });
+
+    it('uses the caller-supplied tenant day when staff has no modified day', () => {
+      const result = mapOneRosterUserToStaff(makeUser({
+        role: 'teacher', email: 't@s.edu', dateLastModified: '',
+      })) as Record<string, unknown>;
+      expect(result.hire_date).toBe(TENANT_DAY);
     });
 
     it('maps sms as phone', () => {

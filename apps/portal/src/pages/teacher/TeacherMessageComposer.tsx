@@ -19,11 +19,12 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MESSAGE_TEMPLATES } from "./hooks/useTeacherMessagesLogic";
 import { MessageComposerSidebar } from "./MessageComposerSidebar";
-import type { RecipientType } from "@/components/teacher/messages/types";
+import type { MessageChannel, RecipientType } from "@/components/teacher/messages/types";
 import type { TeacherMessageComposerProps } from "./TeacherMessageComposer.types";
+import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
 
 export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
-  const { channel, setChannel, recipientType, setRecipientType, selectedClassId, setSelectedClassId, selectedRecipients, setSelectedRecipients, subject, setSubject, body, setBody, selectedTemplate, isSendingMessage, teacherCourses, classParents, allParents, recipientCount, quotaBlocked, aiLoading, handleAISuggest, handleTemplateSelect, handleSend, quotaStatus } = props;
+  const { channel, setChannel, recipientType, setRecipientType, selectedClassId, setSelectedClassId, selectedRecipients, setSelectedRecipients, subject, setSubject, body, setBody, selectedTemplate, isSendingMessage, teacherCourses, classParents, allParents, recipientCount, quotaBlocked, aiLoading, aiAvailable, aiCapabilityLoading, aiCapabilityError, handleAISuggest, handleTemplateSelect, handleSend, quotaStatus } = props;
   return (
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
         {/* Message Composer */}
@@ -41,7 +42,11 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                 <Label>Message Channel</Label>
                 <Select
                   value={channel}
-                  onValueChange={(v) => setChannel(v as MessageChannel)}
+                  onValueChange={(value) => {
+                    if (value === "email" || value === "sms" || value === "whatsapp") {
+                      setChannel(value satisfies MessageChannel);
+                    }
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -59,10 +64,10 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                         SMS
                       </Box>
                     </SelectItem>
-                    <SelectItem value="whatsapp">
+                    <SelectItem value="whatsapp" disabled={!WHATSAPP_CAPABILITY.available}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <ChatBubbleIcon sx={{ height: 16, width: 16 }} />
-                        WhatsApp
+                        WhatsApp {!WHATSAPP_CAPABILITY.available && "(Unavailable)"}
                       </Box>
                     </SelectItem>
                   </SelectContent>
@@ -74,7 +79,11 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                 <Label>Recipients</Label>
                 <Select
                   value={recipientType}
-                  onValueChange={(v) => setRecipientType(v as RecipientType)}
+                  onValueChange={(value) => {
+                    if (value === "all_parents" || value === "class" || value === "individual") {
+                      setRecipientType(value satisfies RecipientType);
+                    }
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -115,11 +124,7 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                     </SelectTrigger>
                     <SelectContent>
                       {teacherCourses?.map(
-                        (course: {
-                          class_id: string;
-                          class_name: string;
-                          subject_name: string;
-                        }) => (
+                        (course) => (
                           <SelectItem
                             key={course.class_id}
                             value={course.class_id}
@@ -144,7 +149,7 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                   <Label>Select Recipients</Label>
                   <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1.5, maxHeight: 192, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
                     {(allParents || []).map(
-                      (parent: { id: string;[key: string]: unknown }) => (
+                      (parent) => (
                         <Box
                           key={parent.id}
                           sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
@@ -222,11 +227,12 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                     variant="outline"
                     size="sm"
                     onClick={handleAISuggest}
-                    disabled={aiLoading || !subject.trim()}
+                    disabled={aiLoading || aiCapabilityLoading || !aiAvailable || !subject.trim()}
+                    title={aiCapabilityError ? "AI availability could not be confirmed" : !aiAvailable ? "AI message suggestions are disabled" : undefined}
                     sx={{ fontSize: '0.75rem' }}
                   >
                     <AutoAwesomeIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
-                    {aiLoading ? "Generating..." : "AI Suggest"}
+                    {aiLoading ? "Generating..." : aiCapabilityLoading ? "Checking AI..." : "AI Suggest"}
                   </Button>
                 </Box>
                 <Textarea

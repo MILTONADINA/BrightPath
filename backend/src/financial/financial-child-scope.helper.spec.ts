@@ -8,12 +8,30 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 describe('financial-child-scope.helper', () => {
   const mockPrisma = {
+    $transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) =>
+      callback(mockPrisma),
+    ),
+    $queryRaw: jest.fn().mockResolvedValue([
+      {
+        poisoned_invoice_relation: false,
+        poisoned_payment_relation: false,
+      },
+    ]),
     payments: { findFirst: jest.fn() },
     student_guardians: { findMany: jest.fn() },
     students: { findMany: jest.fn() },
   } as unknown as PrismaService;
 
   beforeEach(() => {
+    (mockPrisma.$transaction as jest.Mock).mockImplementation(
+      (callback: (tx: unknown) => Promise<unknown>) => callback(mockPrisma),
+    );
+    (mockPrisma.$queryRaw as jest.Mock).mockResolvedValue([
+      {
+        poisoned_invoice_relation: false,
+        poisoned_payment_relation: false,
+      },
+    ]);
     // Default: caller has no OWN student row (the parent case). Per-test
     // overrides supply a self row for the student case.
     (mockPrisma.students.findMany as jest.Mock).mockResolvedValue([]);
@@ -31,10 +49,37 @@ describe('financial-child-scope.helper', () => {
 
       expect(ids).toEqual(['s1', 's2']);
       expect(mockPrisma.student_guardians.findMany).toHaveBeenCalledWith({
-        where: { tenant_id: 't1', guardians: { user_id: 'parent-1' } },
-        select: { student_id: true },
+        where: {
+          tenant_id: 't1',
+          guardians: { user_id: 'parent-1', tenant_id: 't1' },
+        },
+        select: { id: true, student_id: true },
+        orderBy: { id: 'asc' },
         take: 100,
       });
+    });
+
+    it('INV-TRUTH-004 returns every linked child beyond the former cap', async () => {
+      const rows = Array.from({ length: 101 }, (_, index) => ({
+        id: `link-${String(index + 1).padStart(3, '0')}`,
+        student_id: `child-${index + 1}`,
+      }));
+      (mockPrisma.student_guardians.findMany as jest.Mock).mockImplementation(
+        async (args) => (args.cursor ? rows.slice(100) : rows.slice(0, 100)),
+      );
+
+      const ids = await childStudentIds(mockPrisma, 't1', 'parent-1');
+
+      expect(ids).toHaveLength(101);
+      expect(ids).toContain('child-101');
+      expect(mockPrisma.student_guardians.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          cursor: { id: 'link-100' },
+          skip: 1,
+          take: 100,
+        }),
+      );
     });
 
     it('returns [] when a parent has no linked children and no own student row', async () => {
@@ -168,7 +213,7 @@ describe('financial-child-scope.helper', () => {
       );
 
       expect(result).toBeNull();
-      expect(mockPrisma.student_guardians.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.student_guardians.findMany).toHaveBeenCalledTimes(1);
     });
 
     it('returns null when the payment student_id is null under parent scope', async () => {

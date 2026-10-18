@@ -59,6 +59,7 @@ describe('MessagesStatsService', () => {
           recipient_id: 'u1',
           deleted_at: null,
           messages: { tenant_id: 't1' },
+          users: { tenant_id: 't1' },
         },
       });
     });
@@ -72,19 +73,18 @@ describe('MessagesStatsService', () => {
           deleted_at: null,
           read_at: null,
           messages: { tenant_id: 't1' },
+          users: { tenant_id: 't1' },
         },
       });
     });
 
-    it('never scopes recipients by the NULLABLE local tenant_id column', async () => {
+    it('scopes recipients through both owning relations', async () => {
       await service.getStats('u1', 't1');
 
-      // message_recipients.tenant_id is `String?` (schema.prisma:3185) whereas
-      // messages.tenant_id is NOT NULL (schema.prisma:3198). Filtering the
-      // nullable local copy would silently drop legacy NULL-tenant recipient
-      // rows from the caller's OWN counts — i.e. undercount their inbox.
+      // The recipient tenant copy is nullable for legacy rows, but new writes
+      // stamp it; the relation checks are the independent ownership proofs.
       for (const call of prisma.message_recipients.count.mock.calls) {
-        expect(call[0].where).not.toHaveProperty('tenant_id');
+        expect(call[0].where).toHaveProperty('users', { tenant_id: 't1' });
         expect(call[0].where.messages).toEqual({ tenant_id: 't1' });
       }
     });

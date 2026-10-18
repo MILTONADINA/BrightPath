@@ -22,7 +22,8 @@ part 'update_room_dto.g.dart';
 /// * [isActive] - Whether the room is active
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class UpdateRoomDto implements Built<UpdateRoomDto, UpdateRoomDtoBuilder> {
+abstract class UpdateRoomDto
+    implements Built<UpdateRoomDto, UpdateRoomDtoBuilder> {
   /// Room number
   @BuiltValueField(wireName: r'room_number')
   String? get roomNumber;
@@ -65,13 +66,15 @@ abstract class UpdateRoomDto implements Built<UpdateRoomDto, UpdateRoomDtoBuilde
 
   UpdateRoomDto._();
 
-  factory UpdateRoomDto([void updates(UpdateRoomDtoBuilder b)]) = _$UpdateRoomDto;
+  factory UpdateRoomDto([void updates(UpdateRoomDtoBuilder b)]) =
+      _$UpdateRoomDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateRoomDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateRoomDto> get serializer => _$UpdateRoomDtoSerializer();
+  static Serializer<UpdateRoomDto> get serializer =>
+      _$UpdateRoomDtoSerializer();
 }
 
 class _$UpdateRoomDtoSerializer implements PrimitiveSerializer<UpdateRoomDto> {
@@ -164,7 +167,11 @@ class _$UpdateRoomDtoSerializer implements PrimitiveSerializer<UpdateRoomDto> {
     UpdateRoomDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -277,4 +284,3 @@ class _$UpdateRoomDtoSerializer implements PrimitiveSerializer<UpdateRoomDto> {
     return result.build();
   }
 }
-

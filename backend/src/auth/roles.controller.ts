@@ -11,6 +11,7 @@ import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
+import { listUserRolesInActorScope } from './user-role-read-scope.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -50,12 +51,12 @@ export class RolesController {
     // tenant must NOT match all rows — fail closed.
     const tenantId = req.user.tenant_id;
     if (!tenantId) return [];
-    const roles = await this.prisma.user_roles.findMany({
-      where: { user_id: userId, tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-    return roles;
+    return listUserRolesInActorScope(
+      this.prisma,
+      tenantId,
+      req.user.sub,
+      userId,
+    );
   }
 
   /**
@@ -70,10 +71,11 @@ export class RolesController {
   ) {
     const tenantId = req.user.tenant_id;
     if (!tenantId) return [];
-    return this.prisma.user_roles.findMany({
-      where: { user_id: userId, tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+    return listUserRolesInActorScope(
+      this.prisma,
+      tenantId,
+      req.user.sub,
+      userId,
+    );
   }
 }

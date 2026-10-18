@@ -20,7 +20,12 @@ vi.mock('@/hooks/useToast', () => ({
 }));
 
 vi.mock('@/lib/api/onboarding', () => ({
-  updateMyOnboardingState: vi.fn().mockResolvedValue({}),
+  getMyOnboardingState: vi.fn(),
+}));
+
+vi.mock('@/lib/api/tenant', () => ({
+  fetchTenantConfigTable: vi.fn(),
+  updateTenantConfig: vi.fn(),
 }));
 
 vi.mock('@/lib/accessibility/contrast-validator', () => ({
@@ -104,6 +109,8 @@ vi.mock('@/components/onboarding/steps/BrandingPreview', () => ({
 }));
 
 import { BrandingStep } from '@/components/onboarding/steps/BrandingStep';
+import { getMyOnboardingState } from '@/lib/api/onboarding';
+import { fetchTenantConfigTable, updateTenantConfig } from '@/lib/api/tenant';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -118,7 +125,14 @@ const defaultProps = {
 };
 
 describe('BrandingStep', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getMyOnboardingState).mockResolvedValue({ tenant_id: 'tenant-1' } as never);
+    vi.mocked(fetchTenantConfigTable).mockResolvedValue({
+      id: 'row-1', tenant_id: 'tenant-1', language: 'sw', existing_flag: true,
+    } as never);
+    vi.mocked(updateTenantConfig).mockResolvedValue({} as never);
+  });
 
   it('renders without crashing', () => {
     const { container } = wrap(<BrandingStep {...defaultProps} />);
@@ -132,7 +146,7 @@ describe('BrandingStep', () => {
 
   it('shows description text', () => {
     wrap(<BrandingStep {...defaultProps} />);
-    expect(screen.getByText(/Set your school's brand colors/)).toBeTruthy();
+    expect(screen.getByText(/primary and secondary theme colors/)).toBeTruthy();
   });
 
   it('renders primary color field', () => {
@@ -145,9 +159,9 @@ describe('BrandingStep', () => {
     expect(screen.getByTestId('color-field-secondaryColor')).toBeTruthy();
   });
 
-  it('renders accent color field', () => {
+  it('does not offer an unsupported accent color field', () => {
     wrap(<BrandingStep {...defaultProps} />);
-    expect(screen.getByTestId('color-field-accentColor')).toBeTruthy();
+    expect(screen.queryByTestId('color-field-accentColor')).toBeNull();
   });
 
   it('renders BrandingPreview component', () => {
@@ -165,9 +179,9 @@ describe('BrandingStep', () => {
     expect(screen.getByText('Secondary Color')).toBeTruthy();
   });
 
-  it('shows Accent Color label', () => {
+  it('does not label an unsupported Accent Color control', () => {
     wrap(<BrandingStep {...defaultProps} />);
-    expect(screen.getByText('Accent Color')).toBeTruthy();
+    expect(screen.queryByText('Accent Color')).toBeNull();
   });
 
   it('shows Save & Continue button', () => {
@@ -187,7 +201,7 @@ describe('BrandingStep', () => {
     expect(onSkip).toHaveBeenCalledWith('Using default branding');
   });
 
-  it('calls updateMyOnboardingState and onNext on valid submit', async () => {
+  it('writes authoritative tenant colors, preserves unrelated config, and then advances', async () => {
     const onNext = vi.fn();
     wrap(<BrandingStep {...defaultProps} onNext={onNext} />);
     const form = document.querySelector('form');
@@ -195,6 +209,12 @@ describe('BrandingStep', () => {
     fireEvent.submit(form!);
     await waitFor(() => {
       expect(onNext).toHaveBeenCalled();
+    });
+    expect(updateTenantConfig).toHaveBeenCalledWith('tenant-1', {
+      language: 'sw',
+      existing_flag: true,
+      primary_color: '#0066cc',
+      secondary_color: '#4f46e5',
     });
   });
 

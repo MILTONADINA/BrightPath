@@ -3,43 +3,65 @@
  * Provides warning state at 80% and 95% thresholds with visual indicators
  */
 
-import { useMemo } from "react";
-import { useQuota } from "./useQuota";
-import type { QuotaStatus } from "@/lib/entitlements/quotaService";
+import { useMemo } from 'react';
+import { useQuota } from './useQuota';
+import type { QuotaStatus } from '@/lib/entitlements/quotaService';
 
 export interface QuotaWarningState {
   status: QuotaStatus | null;
-  currentUsage: number;
+  currentUsage: number | null;
   limit: number | undefined;
-  percentUsed: number;
+  percentUsed: number | null;
   isAtLimit: boolean;
   isAtWarning95: boolean;
   isAtWarning80: boolean;
   shouldShowWarning: boolean;
-  warningLevel: "none" | "info" | "warning" | "error";
-  remaining: number;
+  warningLevel: 'none' | 'info' | 'warning' | 'error';
+  remaining: number | null;
   resetDate?: string;
+  availability: 'idle' | 'pending' | 'ready' | 'stale' | 'error';
+  error: unknown;
+  retry: () => Promise<void>;
 }
 
-export function useQuotaWarning(
-  counterKey: string,
-  _label?: string
-): QuotaWarningState {
-  const { status, currentUsage } = useQuota(counterKey);
+export function useQuotaWarning(counterKey: string, _label?: string): QuotaWarningState {
+  const quota = useQuota(counterKey);
+  const { status, currentUsage, availability, error, refetch } = quota;
 
   const warningState = useMemo(() => {
+    if (availability === 'error') {
+      return {
+        status: null,
+        currentUsage: null,
+        limit: undefined,
+        percentUsed: null,
+        isAtLimit: false,
+        isAtWarning95: false,
+        isAtWarning80: false,
+        shouldShowWarning: true,
+        warningLevel: 'error' as const,
+        remaining: null,
+        availability,
+        error,
+        retry: refetch,
+      };
+    }
+
     if (!status || status.unlimited) {
       return {
         status,
-        currentUsage: 0,
+        currentUsage,
         limit: undefined,
         percentUsed: 0,
         isAtLimit: false,
         isAtWarning95: false,
         isAtWarning80: false,
         shouldShowWarning: false,
-        warningLevel: "none" as const,
-        remaining: Infinity,
+        warningLevel: 'none' as const,
+        remaining: null,
+        availability,
+        error,
+        retry: refetch,
       };
     }
 
@@ -52,20 +74,16 @@ export function useQuotaWarning(
     const isAtWarning95 = percentUsed >= 95 && !isAtLimit;
     const isAtWarning80 = percentUsed >= 80 && !isAtLimit && !isAtWarning95;
 
-    let warningLevel: "none" | "info" | "warning" | "error" = "none";
+    let warningLevel: 'none' | 'info' | 'warning' | 'error' = 'none';
     if (isAtLimit) {
-      warningLevel = "error";
+      warningLevel = 'error';
     } else if (isAtWarning95) {
-      warningLevel = "warning";
+      warningLevel = 'warning';
     } else if (isAtWarning80) {
-      warningLevel = "info";
+      warningLevel = 'info';
     }
 
     const shouldShowWarning = isAtLimit || isAtWarning95 || isAtWarning80;
-
-    // Calculate reset date (end of current month)
-    const now = new Date();
-    const resetDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString();
 
     return {
       status,
@@ -78,10 +96,12 @@ export function useQuotaWarning(
       shouldShowWarning,
       warningLevel,
       remaining,
-      resetDate,
+      resetDate: status.period_end,
+      availability,
+      error,
+      retry: refetch,
     };
-  }, [status, currentUsage]);
+  }, [availability, currentUsage, error, refetch, status]);
 
   return warningState;
 }
-

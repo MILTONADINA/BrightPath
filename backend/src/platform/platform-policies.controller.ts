@@ -11,13 +11,13 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { Request } from 'express';
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreatePolicyDto } from './dto/create-policy.dto';
 import { UpdatePolicyDto } from './dto/update-policy.dto';
+import { RoleScopedRequest } from '../auth/roles.guard';
 
 /**
  * Policy-template CRUD for `platform`. Split out of PlatformController to honour
@@ -34,18 +34,26 @@ export class PlatformPoliciesController {
   @Get('policies')
   @ApiOperation({ summary: 'Get policy templates' })
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)
-  async getPolicies(@Req() req: Request) {
+  async getPolicies(@Req() req: RoleScopedRequest) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.platformService.getPolicies(tenantId);
+    return this.platformService.getPolicies(tenantId, req.organizationScope);
   }
 
   @Post('policies')
   @ApiOperation({ summary: 'Create a policy' })
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)
-  async createPolicy(@Body() dto: CreatePolicyDto, @Req() req: Request) {
+  async createPolicy(
+    @Body() dto: CreatePolicyDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     const userId = req.user?.sub ?? '';
-    return this.platformService.createPolicy(tenantId, userId, dto);
+    return this.platformService.createPolicy(
+      tenantId,
+      userId,
+      dto,
+      req.organizationScope,
+    );
   }
 
   @Patch('policies/:id')
@@ -54,12 +62,13 @@ export class PlatformPoliciesController {
   async updatePolicy(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePolicyDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     return this.platformService.updatePolicy(
       id,
       req.user?.tenant_id ?? '',
       dto,
+      req.organizationScope,
     );
   }
 
@@ -68,8 +77,12 @@ export class PlatformPoliciesController {
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)
   async deletePolicy(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.platformService.deletePolicy(id, req.user?.tenant_id ?? '');
+    return this.platformService.deletePolicy(
+      id,
+      req.user?.tenant_id ?? '',
+      req.organizationScope,
+    );
   }
 }

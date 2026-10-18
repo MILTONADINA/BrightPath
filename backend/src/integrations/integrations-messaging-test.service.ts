@@ -53,13 +53,12 @@ export class IntegrationsMessagingTestService {
             details: { balance: atResponse.UserData.balance },
           };
         }
-      } catch (err: unknown) {
-        const e = err as { message: string; response?: { data?: unknown } };
-        this.logger.error(
-          `AT SMS connection failed: ${e.message}`,
-          e.response?.data,
-        );
-        return { success: false, error: `Connection failed: ${e.message}` };
+      } catch {
+        this.logger.error('AT SMS connection failed');
+        return {
+          success: false,
+          error: 'Connection failed: unable to reach SMS provider',
+        };
       }
       return { success: false, error: 'Invalid response from provider' };
     }
@@ -82,10 +81,8 @@ export class IntegrationsMessagingTestService {
     let safeAddress: string;
     try {
       safeAddress = await this.resolveSafeSmtpAddress(smtpHost);
-    } catch (err: unknown) {
-      this.logger.warn(
-        `SMTP host rejected (SSRF guard): ${(err as Error).message}`,
-      );
+    } catch {
+      this.logger.warn('SMTP host rejected by SSRF guard');
       return { success: false, error: 'Connection failed: invalid SMTP host' };
     }
     try {
@@ -104,8 +101,8 @@ export class IntegrationsMessagingTestService {
       });
       await transporter.verify();
       return { success: true, message: 'SMTP Connection Verified' };
-    } catch (err: unknown) {
-      this.logger.error(`SMTP connection failed: ${(err as Error).message}`);
+    } catch {
+      this.logger.error('SMTP connection failed');
       return {
         success: false,
         error: 'Connection failed: unable to reach SMTP server',
@@ -154,13 +151,12 @@ export class IntegrationsMessagingTestService {
       if (waResponse?.id === phoneNumberId) {
         return { success: true, message: 'WhatsApp Connection Verified' };
       }
-    } catch (err: unknown) {
-      const e = err as { message: string; response?: { data?: unknown } };
-      this.logger.error(
-        `WhatsApp connection failed: ${e.message}`,
-        e.response?.data,
-      );
-      return { success: false, error: `Connection failed: ${e.message}` };
+    } catch {
+      this.logger.error('WhatsApp connection failed');
+      return {
+        success: false,
+        error: 'Connection failed: unable to reach WhatsApp provider',
+      };
     }
     return { success: false, error: 'Validation failed' };
   }

@@ -4,12 +4,14 @@ import { PlatformService } from './platform.service';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PlatformTenantPrincipalService } from './platform-tenant-principal.service';
 import { PlatformTenantAnalyticsService } from './platform-tenant-analytics.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('PlatformTenantsController', () => {
   let controller: PlatformTenantsController;
   let platform: Record<string, jest.Mock>;
+  let prisma: PrismaService;
   let tenants: Record<string, jest.Mock>;
   let tenantPrincipal: Record<string, jest.Mock>;
   let tenantAnalytics: Record<string, jest.Mock>;
@@ -37,6 +39,16 @@ describe('PlatformTenantsController', () => {
       getTenantCountsByLevel: jest.fn(),
       getSubscriptionPlanCatalog: jest.fn(),
     };
+    prisma = {
+      tenants: {
+        groupBy: jest.fn().mockResolvedValue([
+          { subscription_tier: 'basic', _count: { id: 128 } },
+          { subscription_tier: 'enterprise', _count: { id: 12 } },
+          { subscription_tier: null, _count: { id: 3 } },
+        ]),
+      },
+      tenant_subscription: { count: jest.fn().mockResolvedValue(28) },
+    } as unknown as PrismaService;
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PlatformTenantsController],
@@ -51,6 +63,7 @@ describe('PlatformTenantsController', () => {
           provide: PlatformTenantAnalyticsService,
           useValue: tenantAnalytics,
         },
+        { provide: PrismaService, useValue: prisma },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -65,9 +78,19 @@ describe('PlatformTenantsController', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('getTenants returns the service result', async () => {
-    platform.getTenants.mockResolvedValue([{ id: 'tenant-1' }]);
-    expect(await controller.getTenants()).toEqual([{ id: 'tenant-1' }]);
-    expect(platform.getTenants).toHaveBeenCalledTimes(1);
+    const response = {
+      data: [{ id: 'tenant-1' }],
+      meta: { total: 1, limit: 40, hasMore: false, nextCursor: null },
+    };
+    platform.getTenants.mockResolvedValue(response);
+    expect(
+      await controller.getTenants({ after: 'tenant-cursor', limit: 40 } as any),
+    ).toEqual(response);
+    expect(platform.getTenants).toHaveBeenCalledWith(
+      40,
+      undefined,
+      'tenant-cursor',
+    );
   });
 
   it('getTenantAnalyticsComparison delegates to the analytics service', async () => {
@@ -78,7 +101,7 @@ describe('PlatformTenantsController', () => {
         level: 'k12',
         students: 5,
         staff: 2,
-        revenue: 100,
+        revenue: '100.00',
         engagement: 80,
       },
     ];
@@ -172,33 +195,58 @@ describe('PlatformTenantsController', () => {
     expect(await controller.getAllPlans()).toEqual([{ id: 'plan-1' }]);
   });
 
-  it('upsertSubscriptionPlan forwards plan body', () => {
-    platform.upsertSubscriptionPlan.mockReturnValue({ id: 'plan-1' });
-    const result = controller.upsertSubscriptionPlan({ name: 'Pro' } as any);
-    expect(platform.upsertSubscriptionPlan).toHaveBeenCalledWith({
-      name: 'Pro',
-    });
-    expect(result).toEqual({ id: 'plan-1' });
-  });
-
-  it('getTenantSubscription forwards tenantId', async () => {
-    platform.getTenantSubscription.mockResolvedValue({ plan: 'pro' });
-    const result = await controller.getTenantSubscription('tenant-1');
-    expect(platform.getTenantSubscription).toHaveBeenCalledWith('tenant-1');
-    expect(result).toEqual({ plan: 'pro' });
-  });
-
-  it('upsertTenantSubscription forwards tenantId and dto unchanged', async () => {
-    const dto = { plan_id: 'plan-1', billing_cycle: 'annual' } as any;
-    await controller.upsertTenantSubscription('tenant-1', dto);
-    expect(platform.upsertTenantSubscription).toHaveBeenCalledWith(
-      'tenant-1',
-      dto,
-    );
-  });
+  // The three subscription cases moved to platform-subscriptions.controller
+  // .spec.ts with their endpoints (R101 controller-cap split).
 
   it('propagates service rejections', async () => {
     platform.getTenants.mockRejectedValue(new Error('db down'));
-    await expect(controller.getTenants()).rejects.toThrow('db down');
+    await expect(controller.getTenants({} as any)).rejects.toThrow('db down');
+  });
+
+  // The Subscriptions & Entitlements page used to state its plan mix
+  // (12 / 45 / 128) and renewal pipeline (28) as JSX literals and issued no
+  // request at all, so every deployment showed the same four numbers under
+  // headings that assert measurement.
+  describe('getSubscriptionSummary', () => {
+    it('returns the real tier mix, highest first', async () => {
+      const res = await controller.getSubscriptionSummary();
+      expect(res.planMix).toEqual([
+        { tier: 'basic', count: 128 },
+        { tier: 'enterprise', count: 12 },
+        { tier: 'trial', count: 3 },
+      ]);
+      expect(res.activeTenants).toBe(143);
+    });
+
+    it('counts renewals inside this calendar month only', async () => {
+      await controller.getSubscriptionSummary();
+      const where = (prisma.tenant_subscription.count as jest.Mock).mock
+        .calls[0][0].where;
+      expect(where.current_period_end.gte).toBeInstanceOf(Date);
+      expect(where.current_period_end.lt).toBeInstanceOf(Date);
+      expect(where.current_period_end.lt.getTime()).toBeGreaterThan(
+        where.current_period_end.gte.getTime(),
+      );
+    });
+
+    it('excludes decommissioned tenants from the tier mix', async () => {
+      await controller.getSubscriptionSummary();
+      const where = (prisma.tenants.groupBy as jest.Mock).mock.calls[0][0]
+        .where;
+      // The decommission path writes status/is_active, not subscription_status
+      // — which nothing in the backend writes at all.
+      expect(where.status).toEqual({ not: 'decommissioned' });
+      expect(where.is_active).toEqual({ not: false });
+    });
+
+    it('excludes cancelled subscriptions from both figures', async () => {
+      await controller.getSubscriptionSummary();
+      const renewalWhere = (prisma.tenant_subscription.count as jest.Mock).mock
+        .calls[0][0].where;
+      expect(renewalWhere.status.notIn).toContain('cancelled');
+      const mixWhere = (prisma.tenants.groupBy as jest.Mock).mock.calls[0][0]
+        .where;
+      expect(JSON.stringify(mixWhere)).toContain('cancelled');
+    });
   });
 });

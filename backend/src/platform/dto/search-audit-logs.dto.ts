@@ -1,11 +1,12 @@
 import { IsOptional, IsString } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 /**
  * Query filters for GET /platform/audit-logs/search. All fields are optional;
  * an empty filter set returns the most recent audit entries.
  */
-export class SearchAuditLogsDto {
+export class SearchAuditLogsDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Filter by audit action' })
   @IsOptional()
   @IsString()

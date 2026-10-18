@@ -6,7 +6,11 @@
  */
 
 import { backendApi } from './backendApi';
-import { toCreateEventBody } from './events.mappers';
+import {
+  fromCalendarEventResponse,
+  toCreateEventBody,
+  type CalendarEventResponse,
+} from './events.mappers';
 
 // ============================================================================
 // TYPES
@@ -14,8 +18,8 @@ import { toCreateEventBody } from './events.mappers';
 
 export interface Event {
   id: string;
-  tenant_id: string;
-  organization_id: string;
+  tenant_id?: string;
+  organization_id?: string;
   title: string;
   description?: string | null;
   event_type:
@@ -32,18 +36,18 @@ export interface Event {
   start_time?: string | null;
   end_time?: string | null;
   location?: string | null;
-  is_recurring: boolean;
+  is_recurring?: boolean;
   recurrence_pattern?: string | null;
-  target_audience: 'all' | 'students' | 'parents' | 'staff' | 'specific_grade' | 'specific_class';
+  target_audience?: 'all' | 'students' | 'parents' | 'staff' | 'specific_grade' | 'specific_class';
   target_grade_id?: string | null;
   target_class_id?: string | null;
-  organizer_id: string;
-  requires_rsvp: boolean;
+  organizer_id?: string;
+  requires_rsvp?: boolean;
   max_attendees?: number | null;
-  is_published: boolean;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
+  is_published?: boolean;
+  created_by?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface EventAttendee {
@@ -116,19 +120,19 @@ export async function createEvent(
   input: CreateEventInput,
   _createdBy?: string
 ): Promise<Event> {
-  const { data } = await backendApi.post<Event>(
+  const { data } = await backendApi.post<CalendarEventResponse>(
     '/calendar/events',
     toCreateEventBody(input)
   );
-  return data;
+  return fromCalendarEventResponse(data);
 }
 
 /**
  * Update event
  */
 export async function updateEvent(id: string, input: UpdateEventInput): Promise<Event> {
-  const { data } = await backendApi.put<Event>(`/calendar/events/${id}`, input);
-  return data;
+  const { data } = await backendApi.put<CalendarEventResponse>(`/calendar/events/${id}`, input);
+  return fromCalendarEventResponse(data);
 }
 
 /**
@@ -142,16 +146,16 @@ export async function deleteEvent(id: string): Promise<void> {
  * Fetch events with filters
  */
 export async function fetchEvents(params: EventListParams = {}): Promise<Event[]> {
-  const { data } = await backendApi.get<Event[]>('/calendar/events', { params });
-  return data;
+  const { data } = await backendApi.get<CalendarEventResponse[]>('/calendar/events', { params });
+  return data.map(fromCalendarEventResponse);
 }
 
 /**
  * Fetch event by ID
  */
 export async function fetchEventById(id: string): Promise<Event | null> {
-  const { data } = await backendApi.get<Event | null>(`/calendar/events/${id}`);
-  return data;
+  const { data } = await backendApi.get<CalendarEventResponse | null>(`/calendar/events/${id}`);
+  return data ? fromCalendarEventResponse(data) : null;
 }
 
 // ============================================================================
@@ -193,13 +197,12 @@ export async function markEventAttendance(
  * Fetch upcoming events
  */
 export async function fetchUpcomingEvents(
-  organizationId?: string,
   limit = 10
 ): Promise<Event[]> {
-  const { data } = await backendApi.get<Event[]>('/calendar/events/upcoming', {
-    params: { organizationId, limit },
+  const { data } = await backendApi.get<CalendarEventResponse[]>('/calendar/events/upcoming', {
+    params: { limit },
   });
-  return data;
+  return data.map(fromCalendarEventResponse);
 }
 
 /**
@@ -207,18 +210,17 @@ export async function fetchUpcomingEvents(
  */
 export async function fetchEventsByMonth(
   year: number,
-  month: number,
-  organizationId?: string
+  month: number
 ): Promise<Event[]> {
   const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
   const lastDay = new Date(year, month, 0).getDate();
   const endDate = `${year}-${String(month).padStart(2, '0')}-${String(
     lastDay
   ).padStart(2, '0')}`;
-  const { data } = await backendApi.get<Event[]>('/calendar/events', {
-    params: { startDate, endDate, organizationId },
+  const { data } = await backendApi.get<CalendarEventResponse[]>('/calendar/events', {
+    params: { startDate, endDate },
   });
-  return data;
+  return data.map(fromCalendarEventResponse);
 }
 
 /**
@@ -226,13 +228,12 @@ export async function fetchEventsByMonth(
  */
 export async function fetchEventsForDateRange(
   startDate: string,
-  endDate: string,
-  organizationId?: string
+  endDate: string
 ): Promise<Event[]> {
-  const { data } = await backendApi.get<Event[]>('/calendar/events', {
-    params: { startDate, endDate, organizationId },
+  const { data } = await backendApi.get<CalendarEventResponse[]>('/calendar/events', {
+    params: { startDate, endDate },
   });
-  return data;
+  return data.map(fromCalendarEventResponse);
 }
 
 // ============================================================================

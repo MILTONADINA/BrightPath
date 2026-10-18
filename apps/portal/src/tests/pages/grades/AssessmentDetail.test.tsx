@@ -1,16 +1,16 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({ id: 'a1' }), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 vi.mock('@/lib/api/grades', () => ({
@@ -33,8 +33,10 @@ vi.mock('@/components/grades/GradeWorkflowActions', () => ({
 vi.mock('@/components/shared/LoadingSpinner', () => ({
   LoadingSpinner: ({ children, ...props }: any) => <div data-testid="loadingspinner" {...props}>{children}</div>
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 import AssessmentDetail from '@/pages/grades/AssessmentDetail';
+import { fetchAssessmentWithRelations, fetchAssessmentGradeScores } from '@/lib/api/grades';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -42,6 +44,25 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AssessmentDetail', () => {
+  beforeEach(() => {
+    qc.clear();
+    vi.clearAllMocks();
+  });
+
+  it('INV-CONTRACT-006: renders the backend pass aggregate without fetching a score page', async () => {
+    vi.mocked(fetchAssessmentWithRelations).mockResolvedValueOnce({
+      id: 'a1',
+      name: 'Assessment One',
+      type: 'exam',
+      max_marks: 100,
+      statistics: { count: 30, average: 0, highest: 0, lowest: 0, passRate: 0 },
+    } as never);
+    wrap(<AssessmentDetail />);
+    expect(await screen.findByText('0/100')).toBeTruthy();
+    expect(screen.getByText('0%')).toBeTruthy();
+    expect(screen.getByText('Server-calculated across 30 grades')).toBeTruthy();
+    expect(fetchAssessmentGradeScores).not.toHaveBeenCalled();
+  });
   it('renders without crashing', () => {
     const { container } = wrap(<AssessmentDetail />);
     expect(container).toBeTruthy();

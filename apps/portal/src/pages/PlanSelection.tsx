@@ -14,28 +14,42 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTenantPlan } from "@/hooks/usePlanGating";
 import { usePlanDefinitions, useUpgradePlan } from "@/hooks/usePlanSelection";
-import { formatCurrency } from "@/lib/utils";
+import { formatMoneyWithCurrencySymbol } from "@/lib/currency-code-display";
+import { divideExactMoneyByInteger } from "@/lib/exact-money";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
+import Dialog from "@mui/material/Dialog";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
+import { StripeProvider } from "@/components/payments/StripeProvider";
+import { StripeCardForm } from "@/components/payments/StripeCardForm";
+import { toast } from "sonner";
 
 type BillingCycle = "monthly" | "yearly";
 
 export default function PlanSelection() {
   const navigate = useNavigate();
   const { profile } = useAuth();
-  const { data: currentPlan } = useTenantPlan();
+  const { data: currentPlan, isLoading: currentPlanLoading, error: currentPlanError, refetch: refetchCurrentPlan } = useTenantPlan();
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
 
   // Use hooks instead of inline Supabase calls
-  const { data: plans, isLoading } = usePlanDefinitions();
+  const { data: plans, isLoading: plansLoading, error: plansError, refetch: refetchPlans } = usePlanDefinitions();
   const upgradeMutation = useUpgradePlan(currentPlan?.id);
+  const checkout =
+    upgradeMutation.data?.kind === "checkout" ? upgradeMutation.data : null;
 
-  if (isLoading) {
+  if (currentPlanLoading || plansLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
   }
+
+  const error = currentPlanError || plansError;
+  // INV-TRUTH-001: failed current-plan or plan-definition reads must not expose a false upgrade choice.
+  if (error) return <ErrorState error={error} retry={() => { void Promise.all([refetchCurrentPlan(), refetchPlans()]); }} />;
 
   const currency = profile?.tenant_id ? "KES" : "USD";
 
@@ -74,7 +88,9 @@ export default function PlanSelection() {
       <Box sx={{ display: 'grid', gap: { xs: 4, sm: 3 }, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>
         {plans?.map((plan) => {
           const price =
-            billingCycle === "monthly" ? plan.monthly_price : plan.yearly_price / 12;
+            billingCycle === "monthly"
+              ? plan.monthly_price
+              : divideExactMoneyByInteger(plan.yearly_price, 12) ?? "0.00";
           const isCurrent = currentPlan?.plan_tier === plan.tier;
           const isRecommended = plan.tier === "standard";
 
@@ -97,7 +113,9 @@ export default function PlanSelection() {
                 <CardDescription sx={{ fontSize: { sm: '0.75rem' }, mt: { sm: 0.5 } }}>{plan.description}</CardDescription>
                 <Box sx={{ mt: { xs: 3, sm: 2 } }}>
                   <Box sx={{ fontSize: { xs: '3rem', sm: '1.875rem' }, fontWeight: 700 }}>
-                    {plan.tier === "free" ? "Free" : formatCurrency(price, currency)}
+                    {plan.tier === "free"
+                      ? "Free"
+                      : formatMoneyWithCurrencySymbol(price, currency)}
                   </Box>
                   {plan.tier !== "free" && (
                     <Box sx={{ fontSize: { xs: '1rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
@@ -145,10 +163,39 @@ export default function PlanSelection() {
         <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
           Need a custom plan or managing multiple schools?
         </Box>
-        <Button variant="outline" onClick={() => navigate("/contact")} sx={{ minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}>
+        <Button variant="outline" onClick={() => { void navigate("/contact"); /* void: router navigation does not reject unhandled */ }} sx={{ minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}>
           Contact Sales
         </Button>
       </Box>
+
+      <Dialog
+        open={checkout !== null}
+        onClose={() => upgradeMutation.reset()}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>Complete plan payment</DialogTitle>
+        <DialogContent>
+          {checkout && (
+            <StripeProvider
+              clientSecret={checkout.client_secret}
+              publishableKey={checkout.publishable_key}
+            >
+              <StripeCardForm
+                amount={checkout.amount}
+                currency={checkout.currency}
+                onSuccess={() => {
+                  toast.success(
+                    "Payment received. Your plan activates after server verification.",
+                  );
+                  void navigate("/owner/billing"); // void: router navigation does not reject unhandled
+                }}
+                onError={(message) => toast.error(message)}
+              />
+            </StripeProvider>
+          )}
+        </DialogContent>
+      </Dialog>
     </Box>
   );
 }

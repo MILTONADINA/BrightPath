@@ -15,7 +15,8 @@ part 'record_career_interest_dto.g.dart';
 /// * [interest] - Career interest
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class RecordCareerInterestDto implements Built<RecordCareerInterestDto, RecordCareerInterestDtoBuilder> {
+abstract class RecordCareerInterestDto
+    implements Built<RecordCareerInterestDto, RecordCareerInterestDtoBuilder> {
   /// Student identifier
   @BuiltValueField(wireName: r'student_id')
   String? get studentId;
@@ -30,18 +31,25 @@ abstract class RecordCareerInterestDto implements Built<RecordCareerInterestDto,
 
   RecordCareerInterestDto._();
 
-  factory RecordCareerInterestDto([void updates(RecordCareerInterestDtoBuilder b)]) = _$RecordCareerInterestDto;
+  factory RecordCareerInterestDto([
+    void updates(RecordCareerInterestDtoBuilder b),
+  ]) = _$RecordCareerInterestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordCareerInterestDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RecordCareerInterestDto> get serializer => _$RecordCareerInterestDtoSerializer();
+  static Serializer<RecordCareerInterestDto> get serializer =>
+      _$RecordCareerInterestDtoSerializer();
 }
 
-class _$RecordCareerInterestDtoSerializer implements PrimitiveSerializer<RecordCareerInterestDto> {
+class _$RecordCareerInterestDtoSerializer
+    implements PrimitiveSerializer<RecordCareerInterestDto> {
   @override
-  final Iterable<Type> types = const [RecordCareerInterestDto, _$RecordCareerInterestDto];
+  final Iterable<Type> types = const [
+    RecordCareerInterestDto,
+    _$RecordCareerInterestDto,
+  ];
 
   @override
   final String wireName = r'RecordCareerInterestDto';
@@ -78,7 +86,11 @@ class _$RecordCareerInterestDtoSerializer implements PrimitiveSerializer<RecordC
     RecordCareerInterestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -142,4 +154,3 @@ class _$RecordCareerInterestDtoSerializer implements PrimitiveSerializer<RecordC
     return result.build();
   }
 }
-

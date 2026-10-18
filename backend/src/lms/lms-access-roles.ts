@@ -1,0 +1,41 @@
+import { APP_ROLES, type AppRole } from '../auth/app-roles';
+
+/**
+ * Roles whose advertised workflow includes authoring course/research material.
+ * Route admission is only the first layer: mutations remain tenant-scoped and
+ * `assertCourseMaterialOwner` restricts a non-privileged author to their own
+ * rows.
+ */
+export const LMS_MATERIAL_AUTHOR_ROLES: AppRole[] = [
+  APP_ROLES.ADMIN,
+  APP_ROLES.SCHOOL_ADMIN,
+  APP_ROLES.PRINCIPAL,
+  APP_ROLES.HOD,
+  APP_ROLES.TEACHER,
+  APP_ROLES.PROFESSOR,
+  APP_ROLES.ASSOCIATE_PROFESSOR,
+  APP_ROLES.SENIOR_LECTURER,
+  APP_ROLES.LECTURER,
+  APP_ROLES.ASSISTANT_LECTURER,
+  APP_ROLES.TUTORIAL_ASSISTANT,
+  APP_ROLES.RESEARCH_ASSISTANT,
+];
+
+export const LMS_MATERIAL_READ_ROLES: AppRole[] = [
+  ...LMS_MATERIAL_AUTHOR_ROLES,
+  APP_ROLES.PARENT,
+  APP_ROLES.STUDENT,
+];
+
+export const LMS_ASSIGNMENT_AUTHOR_ROLES: AppRole[] = [
+  APP_ROLES.ADMIN,
+  APP_ROLES.SCHOOL_ADMIN,
+  APP_ROLES.PRINCIPAL,
+  APP_ROLES.HOD,
+  APP_ROLES.TEACHER,
+];
+
+export const LMS_FORUM_AUTHOR_ROLES: AppRole[] = [
+  ...LMS_ASSIGNMENT_AUTHOR_ROLES,
+  APP_ROLES.REGISTRAR,
+];

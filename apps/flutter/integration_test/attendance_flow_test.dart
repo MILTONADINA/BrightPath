@@ -16,12 +16,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/screens/attendance_list_screen.dart';
 import 'package:brightpath/features/attendance/screens/attendance_models.dart';
 
 import 'helpers/fake_secure_storage.dart';
+
+/// A signed-in teacher identity.
+///
+/// AttendanceListScreen's "Today —" header is the TENANT's calendar day: it is
+/// resolved through `tenantClockProvider`, which watches this identity's
+/// timezone rather than the device zone. On a real device the notifier would
+/// carry a live Supabase session; in this harness it would instead reach an
+/// uninitialised `Supabase.instance`, so the identity is faked here.
+class _SignedInTeacher extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        roles: ['teacher'],
+        tenantId: 'tenant-1',
+        tenantTimezone: 'Africa/Nairobi',
+      );
+}
 
 List<AttendanceClassItem> _sampleClasses() => const [
       AttendanceClassItem(
@@ -58,6 +76,7 @@ Widget _buildScreen({required List<AttendanceClassItem> classes}) {
   );
   return ProviderScope(
     overrides: [
+      authProvider.overrideWith(_SignedInTeacher.new),
       apiClientProvider.overrideWithValue(ApiClient(storage: storage)),
       isOnlineProvider.overrideWithValue(true),
       syncStateProvider.overrideWithValue(

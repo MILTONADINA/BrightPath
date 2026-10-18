@@ -10,6 +10,7 @@ import MessageIcon from "@mui/icons-material/Message";
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +23,13 @@ import { useAISettings, useAIMessageDraft, useAIHomeworkCreator, useAITranslatio
 import Box from "@mui/material/Box";
 
 export default function AIToolsPage() {
-  const { isAIEnabled, isLoading: settingsLoading } = useAISettings();
+  const {
+    capabilities,
+    isAIEnabled,
+    isLoading: settingsLoading,
+    error: settingsError,
+    refetch: refetchSettings,
+  } = useAISettings();
   const { suggestMessage, isLoading: msgLoading, suggestion } = useAIMessageDraft();
   const { generateHomework, isLoading: hwLoading, homework } = useAIHomeworkCreator();
   const { translate, isLoading: transLoading, translation } = useAITranslation();
@@ -44,6 +51,17 @@ export default function AIToolsPage() {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress /></Box>;
   }
 
+  if (settingsError || !capabilities) {
+    return (
+      <ErrorState
+        error={settingsError ?? new Error("AI capability status is unavailable")}
+        title="AI tools unavailable"
+        message="BrightPath could not confirm which AI tools your institution has enabled. Retry before using a paid AI action."
+        retry={() => void refetchSettings()}
+      />
+    );
+  }
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="AI Tools" description="AI-powered assistants for education" />
@@ -61,26 +79,33 @@ export default function AIToolsPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Messages</CardTitle>
             <MessageIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{suggestion ? "Ready" : "-"}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{capabilities.messageSuggestions ? (suggestion ? "Ready" : "Enabled") : "Disabled"}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Homework</CardTitle>
             <AssignmentIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{homework ? `${homework.questions?.length || 0} Q` : "-"}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{capabilities.homeworkGeneration ? (homework ? `${homework.questions?.length || 0} Q` : "Enabled") : "Disabled"}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Translation</CardTitle>
             <TranslateIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{translation ? "Done" : "-"}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{capabilities.translation ? (translation ? "Done" : "Enabled") : "Disabled"}</Box></CardContent>
         </Card>
       </Box>
 
-      <Tabs defaultValue="message" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <TabsList><TabsTrigger value="message">Message Draft</TabsTrigger><TabsTrigger value="homework">Homework</TabsTrigger><TabsTrigger value="translate">Translate</TabsTrigger></TabsList>
+      <Tabs
+        defaultValue={capabilities.messageSuggestions
+          ? "message"
+          : capabilities.homeworkGeneration
+            ? "homework"
+            : "translate"}
+        sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+      >
+        <TabsList><TabsTrigger value="message" disabled={!capabilities.messageSuggestions}>Message Draft</TabsTrigger><TabsTrigger value="homework" disabled={!capabilities.homeworkGeneration}>Homework</TabsTrigger><TabsTrigger value="translate" disabled={!capabilities.translation}>Translate</TabsTrigger></TabsList>
 
         <TabsContent value="message">
           <Card>
@@ -101,9 +126,9 @@ export default function AIToolsPage() {
                 </Box>
               </Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Context</Label><Textarea placeholder="Describe what you want to communicate..." value={msgContext} onChange={(e) => setMsgContext(e.target.value)} /></Box>
-              <Button 
-                onClick={() => suggestMessage({ context: msgContext, recipientType: msgRecipient, messageType: msgType })} 
-                disabled={msgLoading || !msgContext}
+              <Button
+                onClick={() => { Promise.resolve(suggestMessage({ context: msgContext, recipientType: msgRecipient, messageType: msgType })).catch(() => { /* useAI* onError already toasts the failure */ }); }}
+                disabled={!capabilities.messageSuggestions || msgLoading || !msgContext}
                 aria-label="Generate message draft"
               >
                 {msgLoading ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <AutoAwesomeIcon sx={{ height: 16, width: 16, mr: 1 }} />} Generate
@@ -128,9 +153,9 @@ export default function AIToolsPage() {
                   </Select>
                 </Box>
               </Box>
-              <Button 
-                onClick={() => generateHomework({ subject: hwSubject, topic: hwTopic, gradeLevel: hwGrade, difficulty: hwDifficulty })} 
-                disabled={hwLoading || !hwSubject || !hwTopic}
+              <Button
+                onClick={() => { Promise.resolve(generateHomework({ subject: hwSubject, topic: hwTopic, gradeLevel: hwGrade, difficulty: hwDifficulty })).catch(() => { /* useAI* onError already toasts the failure */ }); }}
+                disabled={!capabilities.homeworkGeneration || hwLoading || !hwSubject || !hwTopic}
                 aria-label="Generate homework assignment"
               >
                 {hwLoading ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <AssignmentIcon sx={{ height: 16, width: 16, mr: 1 }} />} Generate Homework
@@ -159,9 +184,9 @@ export default function AIToolsPage() {
                 </Box>
               </Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Text</Label><Textarea value={transText} onChange={(e) => setTransText(e.target.value)} placeholder="Enter text to translate..." /></Box>
-              <Button 
-                onClick={() => translate({ text: transText, from: transFrom, to: transTo })} 
-                disabled={transLoading || !transText}
+              <Button
+                onClick={() => { Promise.resolve(translate({ text: transText, from: transFrom, to: transTo })).catch(() => { /* useAI* onError already toasts the failure */ }); }}
+                disabled={!capabilities.translation || transLoading || !transText}
                 aria-label="Translate text"
               >
                 {transLoading ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <TranslateIcon sx={{ height: 16, width: 16, mr: 1 }} />} Translate

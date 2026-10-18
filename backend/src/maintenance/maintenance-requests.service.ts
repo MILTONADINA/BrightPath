@@ -11,8 +11,14 @@ import {
 import {
   CreateMaintenanceRequestDto,
   UpdateMaintenanceRequestDto,
+  ListRequestsQueryDto,
 } from './dto/maintenance.dto';
 import { updateMaintenanceRequestGuarded } from './maintenance-request-update.helper';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
 
 export interface MaintenanceStats {
   pending: number;
@@ -29,8 +35,6 @@ export interface MaintenanceStats {
  */
 @Injectable()
 export class MaintenanceRequestsService {
-  private static readonly MAX_TAKE = 200;
-
   constructor(private readonly prisma: PrismaService) {}
 
   private async tenant(userId: string): Promise<string | null> {
@@ -91,14 +95,23 @@ export class MaintenanceRequestsService {
     return { pending, inProgress, completedThisMonth, urgent };
   }
 
-  async list(userId: string, limit = 30) {
+  async list(userId: string, queryOrLimit: ListRequestsQueryDto | number = {}) {
+    const query =
+      typeof queryOrLimit === 'number' ? { limit: queryOrLimit } : queryOrLimit;
     const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
-    return this.prisma.maintenance_requests.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: Math.min(limit, MaintenanceRequestsService.MAX_TAKE),
-    });
+    const limit = Math.min(Math.max(query.limit ?? 30, 1), 100);
+    if (!tenantId) return toCursorPage([], limit, 0);
+    const where = { tenant_id: tenantId };
+    const [rows, total] = await Promise.all([
+      this.prisma.maintenance_requests.findMany({
+        where,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        ...createdAtCursorArgs(decodeCreatedAtCursor(query.after)),
+      }),
+      this.prisma.maintenance_requests.count({ where }),
+    ]);
+    return toCursorPage(rows, limit, total);
   }
 
   async findOne(userId: string, id: string) {

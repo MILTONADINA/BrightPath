@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect, useMemo } from "react";
+import { attendanceRate } from "@/lib/attendance-rate";
 import ErrorIcon from "@mui/icons-material/Error";
 import PersonIcon from "@mui/icons-material/Person";
 import { useQuery } from "@tanstack/react-query";
@@ -88,7 +89,10 @@ const ChildAttendance = () => {
     const late = attendanceRecords.filter(r => r.status === "late").length;
     const excused = attendanceRecords.filter(r => r.status === "excused").length;
     const total = present + absent + late + excused;
-    const rate = total > 0 ? Math.round(((present + late) / total) * 100) : 0;
+    // `(present + late) / total` here disagreed with the backend's
+    // `present / total`, so the same child's attendance read one percentage on
+    // the parent dashboard and a higher one on this page.
+    const rate = attendanceRate(present, total);
     return { present, absent, late, excused, rate };
   }, [attendanceRecords]);
 
@@ -125,7 +129,7 @@ const ChildAttendance = () => {
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>My Child's Attendance</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>View attendance history and notes</Box>
         </div>
-        <ErrorState error={childrenError} retry={() => refetchChildren()} />
+        <ErrorState error={childrenError} retry={() => void refetchChildren()} />
       </Box>
     );
   }
@@ -175,7 +179,7 @@ const ChildAttendance = () => {
           <AlertDescription>Please select a child to view their attendance.</AlertDescription>
         </Alert>
       ) : attendanceError ? (
-        <ErrorState error={attendanceError} retry={() => refetchAttendance()} />
+        <ErrorState error={attendanceError} retry={() => void refetchAttendance()} />
       ) : (
         <>
           {/* Student Info and Month Selector */}

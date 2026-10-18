@@ -38,20 +38,24 @@ import { createWorkbook, downloadWorkbook } from '@/lib/excel-utils';
 
 const mockSchoolComparison = [
   {
+    school_id: 'sch-a',
+    currency: 'KES',
     school_name: 'Test School A',
     student_count: 500,
     staff_count: 40,
-    total_revenue: 100000,
+    total_revenue: '100000.00',
     collection_rate: 85.5,
     attendance_rate: 92.3,
     avg_gpa: 3.2,
     active_plan: 'Professional',
   },
   {
+    school_id: 'sch-b',
+    currency: 'KES',
     school_name: 'Test School B',
     student_count: 300,
     staff_count: 25,
-    total_revenue: 60000,
+    total_revenue: '60000.00',
     collection_rate: 78.0,
     attendance_rate: 88.1,
     avg_gpa: 2.9,
@@ -63,7 +67,7 @@ const mockAggregatedReport = {
   total_schools: 5,
   total_students: 2000,
   total_staff: 150,
-  total_revenue: 500000,
+  total_revenue: '500000.00',
   avg_collection_rate: 82,
   avg_attendance_rate: 90,
   avg_gpa: 3.1,
@@ -72,8 +76,8 @@ const mockAggregatedReport = {
     { month: 'Feb 2026', count: 95 },
   ],
   revenue_trend: [
-    { month: 'Jan 2026', amount: 80000 },
-    { month: 'Feb 2026', amount: 75000 },
+    { month: 'Jan 2026', amount: '80000.00' },
+    { month: 'Feb 2026', amount: '75000.00' },
   ],
 };
 

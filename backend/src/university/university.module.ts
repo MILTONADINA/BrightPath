@@ -1,14 +1,17 @@
 import { Module } from '@nestjs/common';
 import { UniversityController } from './university.controller';
 import { UniversityFacultyController } from './university-faculty.controller';
+import { UniversityFacultyDirectoryController } from './university-faculty-directory.controller';
 import { UniversityDepartmentsController } from './university-departments.controller';
 import { UniversityDashboardController } from './university-dashboard.controller';
+import { UniversityDVCPendingController } from './university-dvc-pending.controller';
 import { UniversityChairController } from './university-chair.controller';
 import { UniversityChairSectionsController } from './university-chair-sections.controller';
 import { UniversityCoursesReadController } from './university-courses-read.controller';
 import { UniversityWriteController } from './university-write.controller';
 import { UniversityRegistrarController } from './university-registrar.controller';
 import { UniversityExamInvigilatorsReadController } from './university-exam-invigilators-read.controller';
+import { UniversityStructurePagesController } from './university-structure-pages.controller';
 import { UniversityExamInvigilatorsReadService } from './university-exam-invigilators-read.service';
 import { UniversityService } from './university.service';
 import { UniversityChairSectionsService } from './university-chair-sections.service';
@@ -20,6 +23,7 @@ import { UniversityDepartmentsService } from './university-departments.service';
 import { UniversityDepartmentsMutationsService } from './university-departments-mutations.service';
 import { UniversityDashboardService } from './university-dashboard.service';
 import { UniversityRegistrarDashboardService } from './university-registrar-dashboard.service';
+import { UniversityStructurePagesService } from './university-structure-pages.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -27,14 +31,17 @@ import { PrismaModule } from '../prisma/prisma.module';
   controllers: [
     UniversityController,
     UniversityFacultyController,
+    UniversityFacultyDirectoryController,
     UniversityDepartmentsController,
     UniversityDashboardController,
+    UniversityDVCPendingController,
     UniversityChairController,
     UniversityChairSectionsController,
     UniversityCoursesReadController,
     UniversityWriteController,
     UniversityRegistrarController,
     UniversityExamInvigilatorsReadController,
+    UniversityStructurePagesController,
   ],
   providers: [
     UniversityService,
@@ -48,6 +55,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityDashboardService,
     UniversityRegistrarDashboardService,
     UniversityExamInvigilatorsReadService,
+    UniversityStructurePagesService,
   ],
   exports: [UniversityService],
 })

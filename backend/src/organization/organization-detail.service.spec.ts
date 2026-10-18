@@ -11,6 +11,7 @@ describe('OrganizationDetailService', () => {
     schools: { findFirst: jest.fn() },
     students: { findMany: jest.fn() },
     student_guardians: { findMany: jest.fn() },
+    guardians: { findMany: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -22,6 +23,7 @@ describe('OrganizationDetailService', () => {
     }).compile();
 
     service = module.get<OrganizationDetailService>(OrganizationDetailService);
+    mockPrisma.guardians.findMany.mockResolvedValue([]);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -183,45 +185,28 @@ describe('OrganizationDetailService', () => {
 
   // ── getSchoolParents ────────────────────────────────────────────────
   describe('getSchoolParents', () => {
+    const tenantWideScope = { tenantWide: true, organizationIds: [] };
+
     it('returns distinct guardians for a school in the caller tenant', async () => {
       mockPrisma.schools.findFirst.mockResolvedValue({ organization_id: 'o1' });
-      mockPrisma.students.findMany.mockResolvedValue([
-        { id: 'st1' },
-        { id: 'st2' },
-      ]);
-      mockPrisma.student_guardians.findMany.mockResolvedValue([
+      mockPrisma.guardians.findMany.mockResolvedValue([
         {
-          relationship: 'mother',
-          guardians: {
-            id: 'g1',
-            user_id: 'u1',
-            first_name: 'Jane',
-            last_name: 'Doe',
-            email: 'jane@x.com',
-            phone_primary: '0700',
-          },
+          id: 'g1',
+          user_id: 'u1',
+          first_name: 'Jane',
+          last_name: 'Doe',
+          email: 'jane@x.com',
+          phone_primary: '0700',
+          student_guardians: [{ relationship: 'mother' }],
         },
         {
-          relationship: 'father',
-          guardians: {
-            id: 'g1',
-            user_id: 'u1',
-            first_name: 'Jane',
-            last_name: 'Doe',
-            email: 'jane@x.com',
-            phone_primary: '0700',
-          },
-        },
-        {
-          relationship: 'guardian',
-          guardians: {
-            id: 'g2',
-            user_id: null,
-            first_name: 'John',
-            last_name: 'Smith',
-            email: null,
-            phone_primary: '0711',
-          },
+          id: 'g2',
+          user_id: null,
+          first_name: 'John',
+          last_name: 'Smith',
+          email: null,
+          phone_primary: '0711',
+          student_guardians: [{ relationship: 'guardian' }],
         },
       ]);
 
@@ -229,6 +214,7 @@ describe('OrganizationDetailService', () => {
         'user-1',
         'school-1',
         'tenant-1',
+        tenantWideScope,
       );
 
       expect(mockPrisma.schools.findFirst).toHaveBeenCalledWith({
@@ -239,17 +225,19 @@ describe('OrganizationDetailService', () => {
       // HIGH PII clamp: the guardians projection must be a narrow `select`
       // (never a bare `include`) and must EXCLUDE the sensitive columns so
       // national_id / address / occupation / employer / work_phone never load.
-      const linkArgs = mockPrisma.student_guardians.findMany.mock.calls[0][0];
-      expect(linkArgs.include).toBeUndefined();
-      expect(linkArgs.select.guardians.select).toEqual({
-        id: true,
-        user_id: true,
-        first_name: true,
-        last_name: true,
-        email: true,
-        phone_primary: true,
-      });
-      const projected = Object.keys(linkArgs.select.guardians.select);
+      const guardianArgs = mockPrisma.guardians.findMany.mock.calls[0][0];
+      expect(guardianArgs.include).toBeUndefined();
+      expect(guardianArgs.select).toEqual(
+        expect.objectContaining({
+          id: true,
+          user_id: true,
+          first_name: true,
+          last_name: true,
+          email: true,
+          phone_primary: true,
+        }),
+      );
+      const projected = Object.keys(guardianArgs.select);
       for (const banned of [
         'national_id',
         'address',
@@ -290,6 +278,7 @@ describe('OrganizationDetailService', () => {
         'user-1',
         'school-x',
         'tenant-1',
+        tenantWideScope,
       );
 
       expect(result).toEqual([]);
@@ -303,24 +292,99 @@ describe('OrganizationDetailService', () => {
         'user-1',
         'school-1',
         'tenant-1',
+        tenantWideScope,
       );
 
       expect(result).toEqual([]);
       expect(mockPrisma.students.findMany).not.toHaveBeenCalled();
     });
 
-    it('returns [] when the school has no students', async () => {
+    it('returns [] when the school has no linked guardians', async () => {
       mockPrisma.schools.findFirst.mockResolvedValue({ organization_id: 'o1' });
-      mockPrisma.students.findMany.mockResolvedValue([]);
 
       const result = await service.getSchoolParents(
         'user-1',
         'school-1',
         'tenant-1',
+        tenantWideScope,
       );
 
       expect(result).toEqual([]);
-      expect(mockPrisma.student_guardians.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.guardians.findMany).toHaveBeenCalled();
+    });
+
+    it('preserves same-school access and rejects a sibling school', async () => {
+      mockPrisma.schools.findFirst.mockResolvedValue({
+        organization_id: 'school-A',
+      });
+
+      await expect(
+        service.getSchoolParents('user-1', 'school-1', 'tenant-1', {
+          tenantWide: false,
+          organizationIds: ['school-A'],
+        }),
+      ).resolves.toEqual([]);
+      await expect(
+        service.getSchoolParents('user-1', 'school-1', 'tenant-1', {
+          tenantWide: false,
+          organizationIds: ['school-B'],
+        }),
+      ).rejects.toThrow('not scoped to that school');
+    });
+
+    it('INV-TRUTH-004 selects final guardians before applying the cap', async () => {
+      mockPrisma.schools.findFirst.mockResolvedValue({ organization_id: 'o1' });
+      mockPrisma.students.findMany.mockResolvedValue(
+        Array.from({ length: 1000 }, (_, index) => ({
+          id: `student-${index}`,
+        })),
+      );
+      mockPrisma.student_guardians.findMany.mockResolvedValue(
+        Array.from({ length: 1000 }, () => ({
+          relationship: 'parent',
+          guardians: {
+            id: 'same-guardian',
+            user_id: 'same-user',
+            first_name: 'Same',
+            last_name: 'Guardian',
+            email: null,
+            phone_primary: null,
+          },
+        })),
+      );
+      mockPrisma.guardians.findMany.mockResolvedValue([
+        {
+          id: 'guardian-after-cap',
+          user_id: 'late-user',
+          first_name: 'Late',
+          last_name: 'Guardian',
+          email: 'late@example.test',
+          phone_primary: '0700',
+          student_guardians: [{ relationship: 'mother' }],
+        },
+      ]);
+
+      const result = await service.getSchoolParents(
+        'user-1',
+        'school-1',
+        'tenant-1',
+        tenantWideScope,
+      );
+
+      expect(result.map((parent) => parent.id)).toContain('guardian-after-cap');
+      expect(mockPrisma.guardians.findMany.mock.calls[0][0].where).toEqual({
+        tenant_id: 'tenant-1',
+        student_guardians: {
+          some: {
+            tenant_id: 'tenant-1',
+            students: {
+              tenant_id: 'tenant-1',
+              organization_id: 'o1',
+              deleted_at: null,
+            },
+          },
+        },
+      });
     });
 
     it('returns [] when no tenant resolves', async () => {

@@ -14,7 +14,7 @@ import Divider from "@mui/material/Divider";
 import { useToast } from "@/hooks/useToast";
 import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import type { User } from "@supabase/supabase-js";
 import {
   getEnabledOAuthProviders,
@@ -42,18 +42,18 @@ export function SocialLoginButtons({ user }: SocialLoginButtonsProps) {
   if (providers.length === 0) return null;
 
   const handleSocialSignup = async (provider: OAuthProvider) => {
-    if (user) {
-      toast({
-        title: "Already Logged In",
-        description: "You'll be signed out before continuing with OAuth login.",
-        variant: "default",
-      });
-      await supabase.auth.signOut();
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-
     setSocialLoginLoading(provider);
     try {
+      if (user) {
+        toast({
+          title: "Already Logged In",
+          description: "You'll be signed out before continuing with OAuth login.",
+          variant: "default",
+        });
+        const { error: signOutError } = await supabase.auth.signOut();
+        if (signOutError) throw signOutError;
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
@@ -88,7 +88,7 @@ export function SocialLoginButtons({ user }: SocialLoginButtonsProps) {
           <MuiButton
             key={p}
             variant="outlined"
-            onClick={() => handleSocialSignup(p)}
+            onClick={() => { void handleSocialSignup(p); }}
             disabled={socialLoginLoading !== null}
             aria-label={`Sign in with ${OAUTH_PROVIDER_META[p].label}`}
             sx={{ height: 44, textTransform: "none", fontWeight: 500 }}

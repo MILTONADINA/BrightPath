@@ -8,7 +8,22 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertActivePrincipalMember } from '../common/principal-transfer-member.guard';
+import { decidePrincipalTransfer } from './principal-transfer-transition.helper';
+import { authorizeOrganizationTransferReview } from './organization-transfer-authorization.helper';
+
+const APPLIED_TRANSFER_SELECT = {
+  id: true,
+  tenant_id: true,
+  from_principal_id: true,
+  to_principal_id: true,
+  reason: true,
+  effective_date: true,
+  status: true,
+  approved_by: true,
+  approved_at: true,
+  created_at: true,
+  updated_at: true,
+} as const;
 
 /**
  * Caller-tenant principal-transfer-request decisions, backed by the existing
@@ -27,6 +42,8 @@ export class OrganizationTransferWriteService {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
     const request = await this.prisma.principal_transfer_requests.findFirst({
       where: { id: requestId, tenant_id: tenantId },
+      // school_id exists only in a pending migration, not the applied contract.
+      select: APPLIED_TRANSFER_SELECT,
     });
     if (!request) {
       throw new NotFoundException('Transfer request not found');
@@ -37,24 +54,44 @@ export class OrganizationTransferWriteService {
   /**
    * Cancel a still-pending transfer request in the caller's tenant.
    */
-  async cancelTransferRequest(requestId: string, tenantId: string) {
+  async cancelTransferRequest(
+    requestId: string,
+    tenantId: string,
+    reviewerId: string,
+  ) {
     const request = await this.loadOwnRequest(requestId, tenantId);
     if (request.status !== 'pending') {
       throw new BadRequestException(
         'Only pending transfer requests can be cancelled',
       );
     }
+    await authorizeOrganizationTransferReview(
+      this.prisma,
+      tenantId,
+      reviewerId,
+      request.from_principal_id,
+    );
     // TOCTOU: the pending check above is advisory. Atomic compare-and-set keyed
     // on the source state — a concurrent decide/cancel makes count===0 -> 409.
     const claim = await this.prisma.principal_transfer_requests.updateMany({
-      where: { id: requestId, tenant_id: tenantId, status: 'pending' },
+      where: {
+        id: requestId,
+        tenant_id: tenantId,
+        from_principal_id: request.from_principal_id,
+        status: 'pending',
+      },
       data: { status: 'cancelled', updated_at: new Date() },
     });
     if (claim.count === 0) {
       throw new ConflictException('Transfer request is no longer pending');
     }
     return this.prisma.principal_transfer_requests.findFirst({
-      where: { id: requestId, tenant_id: tenantId },
+      where: {
+        id: requestId,
+        tenant_id: tenantId,
+        from_principal_id: request.from_principal_id,
+      },
+      select: APPLIED_TRANSFER_SELECT,
     });
   }
 
@@ -75,83 +112,33 @@ export class OrganizationTransferWriteService {
       );
     }
 
-    const newStatus = approved ? 'approved' : 'rejected';
+    const authorizedAssignment = await authorizeOrganizationTransferReview(
+      this.prisma,
+      tenantId,
+      reviewerId,
+      request.from_principal_id,
+    );
 
-    if (approved) {
-      const sourceRole = await this.prisma.user_roles.findFirst({
-        where: {
-          user_id: request.from_principal_id,
-          role: { contains: 'principal' },
-          tenant_id: tenantId,
-        },
-        select: { id: true },
-      });
-      if (!sourceRole) {
-        throw new BadRequestException(
-          'Source user is not currently a principal of this tenant',
-        );
-      }
-    }
-
-    // TOCTOU: the pending check above is advisory only. Move the real guard
-    // INTO the tx as a compare-and-set keyed on the source state — updateMany
-    // where status:'pending'. count===0 => a concurrent approve/reject already
-    // claimed it between read and write -> 409 (no double role swap). The
-    // user_roles mutation runs ONLY after this single winning claim.
+    let status: 'approved' | 'scheduled' | 'rejected';
     try {
-      await this.prisma.$transaction(async (tx) => {
-        const claim = await tx.principal_transfer_requests.updateMany({
-          where: { id: requestId, tenant_id: tenantId, status: 'pending' },
-          data: {
-            status: newStatus,
-            approved_by: reviewerId,
-            approved_at: new Date(),
-            updated_at: new Date(),
-          },
-        });
-        if (claim.count === 0) {
-          throw new ConflictException(
-            'Transfer request has already been decided',
-          );
-        }
-
-        if (approved) {
-          await assertActivePrincipalMember(
-            tx,
-            tenantId,
-            request.to_principal_id,
-            'Target',
-          );
-          await tx.user_roles.deleteMany({
-            where: {
-              user_id: request.from_principal_id,
-              role: { contains: 'principal' },
-              tenant_id: tenantId,
-            },
-          });
-          await tx.user_roles.create({
-            data: {
-              user_id: request.to_principal_id,
-              role: 'principal',
-              tenant_id: tenantId,
-            },
-          });
-        }
-      });
-    } catch (e) {
-      // A unique-constraint collision (e.g. the target user_role created by a
-      // racing winner) also means we lost the race -> 409, not a 500.
+      status = await decidePrincipalTransfer(
+        this.prisma,
+        { ...request, tenant_id: tenantId },
+        reviewerId,
+        approved,
+        authorizedAssignment,
+      );
+    } catch (error) {
       if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === 'P2002'
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
       ) {
         throw new ConflictException(
           'Transfer request has already been decided',
         );
       }
-      throw e;
+      throw error;
     }
-
-    return { success: true, status: newStatus };
+    return { success: true, status };
   }
 }

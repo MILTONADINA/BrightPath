@@ -85,6 +85,75 @@ describe('official grade output assessment weighting', () => {
     );
   });
 
+  it('includes subjects whose grades fall beyond the former 1000-row cap', async () => {
+    const rows = Array.from({ length: 1001 }, (_, index) => {
+      const isLast = index === 1000;
+      const subjectId = isLast ? 'science' : 'math';
+      return {
+        id: `grade-${index}`,
+        assessment_id: `assessment-${index}`,
+        subject_id: subjectId,
+        marks_obtained: new Prisma.Decimal(100),
+        max_marks: 100,
+        subjects: {
+          id: subjectId,
+          name: isLast ? 'Science' : 'Mathematics',
+          code: isLast ? 'SCI' : 'MAT',
+        },
+        assessments: {
+          id: `assessment-${index}`,
+          name: `Assessment ${index}`,
+          type: 'exam',
+          max_marks: 100,
+          weight: new Prisma.Decimal(1),
+        },
+      };
+    });
+    const findMany = jest.fn(
+      ({
+        cursor,
+        skip = 0,
+        take,
+      }: {
+        cursor?: { id: string };
+        skip?: number;
+        take: number;
+      }) => {
+        const cursorIndex = cursor
+          ? rows.findIndex((row) => row.id === cursor.id)
+          : 0;
+        const start = cursor ? cursorIndex + skip : 0;
+        return Promise.resolve(rows.slice(start, start + take));
+      },
+    );
+    const service = new GradesReportsService(
+      {
+        students: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'student-1',
+            student_enrollments: [],
+          }),
+        },
+        terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term-1' }) },
+        grades: { findMany },
+      } as any,
+      gradingCrud() as any,
+    );
+
+    const result = await service.generateReportCard(
+      'student-1',
+      'term-1',
+      'tenant-1',
+    );
+
+    // INV-TRUTH-004 regression: a complete report cannot lose the last subject.
+    expect(result.summary.subjectsCount).toBe(2);
+    expect(result.subjects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ code: 'SCI' })]),
+    );
+    expect(findMany).toHaveBeenCalledTimes(3);
+  });
+
   it('rounds the exact report-card overall midpoint half-up', async () => {
     const service = new GradesReportsService(
       {

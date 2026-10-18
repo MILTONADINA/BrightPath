@@ -1,229 +1,82 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { EventFeedListener } from '@/lib/api/realtime';
 
-vi.mock('@/lib/production-logger', () => ({
-  prodConsole: { warn: vi.fn(), error: vi.fn(), log: vi.fn() },
+const realtime = vi.hoisted(() => ({
+  listener: undefined as EventFeedListener | undefined,
+  unsubscribe: vi.fn(),
 }));
 
-const { mockGetSession } = vi.hoisted(() => ({
-  mockGetSession: vi.fn().mockResolvedValue({
-    data: { session: { access_token: 'test-token-abc' } },
+vi.mock('@/lib/api/realtime', () => ({
+  subscribeToEventFeed: vi.fn((next: EventFeedListener) => {
+    realtime.listener = next;
+    return { unsubscribe: realtime.unsubscribe, refresh: vi.fn() };
   }),
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    auth: { getSession: mockGetSession },
-  },
-}));
-
-// EventSource mock
-class MockEventSource {
-  static instances: MockEventSource[] = [];
-  url: string;
-  onopen: (() => void) | null = null;
-  onmessage: ((e: { data: string }) => void) | null = null;
-  onerror: (() => void) | null = null;
-  private _closed = false;
-
-  constructor(url: string) {
-    this.url = url;
-    MockEventSource.instances.push(this);
-  }
-
-  close() {
-    this._closed = true;
-  }
-
-  get closed() {
-    return this._closed;
-  }
-
-  triggerOpen() {
-    this.onopen?.();
-  }
-
-  triggerMessage(data: object) {
-    this.onmessage?.({ data: JSON.stringify(data) });
-  }
-
-  triggerError() {
-    this.onerror?.();
-  }
-}
-
-// Replace global EventSource
-(globalThis as unknown as Record<string, unknown>).EventSource = MockEventSource;
-
 import { useRealtimeEvents } from '@/hooks/useRealtimeEvents';
+import { subscribeToEventFeed } from '@/lib/api/realtime';
+
+const event = {
+  id: 'event-1',
+  type: 'new_notification' as const,
+  entity_type: 'notification',
+  entity_id: 'notification-1',
+  payload: { notificationId: 'notification-1' },
+  occurred_at: '2026-09-04T00:00:00.000Z',
+};
 
 describe('useRealtimeEvents', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    MockEventSource.instances = [];
-    mockGetSession.mockResolvedValue({
-      data: { session: { access_token: 'test-token-abc' } },
+    realtime.listener = undefined;
+  });
+
+  it('stays disconnected and does not subscribe when disabled', () => {
+    const { result } = renderHook(() => useRealtimeEvents({ enabled: false }));
+    expect(result.current).toEqual({ connected: false, degraded: false });
+    expect(subscribeToEventFeed).not.toHaveBeenCalled();
+  });
+
+  it('reflects feed health and translates a durable hint for existing consumers', () => {
+    const handler = vi.fn();
+    const { result } = renderHook(() =>
+      useRealtimeEvents({ handlers: { new_notification: handler } }),
+    );
+
+    act(() =>
+      realtime.listener?.onState?.({ connected: false, degraded: true }),
+    );
+    expect(result.current).toEqual({ connected: false, degraded: true });
+    act(() =>
+      realtime.listener?.onState?.({ connected: true, degraded: false }),
+    );
+    act(() => realtime.listener?.onEvent(event));
+    expect(result.current).toEqual({ connected: true, degraded: false });
+    expect(handler).toHaveBeenCalledWith({
+      type: 'new_notification',
+      payload: event.payload,
+      timestamp: event.occurred_at,
+      entityType: 'notification',
+      entityId: 'notification-1',
     });
   });
 
-  describe('initialization', () => {
-    it('returns connected state', async () => {
-      const { result } = renderHook(() => useRealtimeEvents());
-      expect(result.current).toHaveProperty('connected');
-      expect(result.current.connected).toBe(false);
-    });
+  it('uses the latest handler without creating another poller and cleans up', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const rendered = renderHook(
+      ({ handler }) =>
+        useRealtimeEvents({ handlers: { new_notification: handler } }),
+      { initialProps: { handler: first } },
+    );
+    rendered.rerender({ handler: second });
+    act(() => realtime.listener?.onEvent(event));
 
-    it('starts disconnected before session resolves', () => {
-      mockGetSession.mockReturnValue(new Promise(() => {}));
-      const { result } = renderHook(() => useRealtimeEvents());
-      expect(result.current.connected).toBe(false);
-    });
-  });
-
-  describe('enabled flag', () => {
-    it('does not connect when enabled=false', async () => {
-      const { result } = renderHook(() =>
-        useRealtimeEvents({ enabled: false })
-      );
-
-      await act(async () => {});
-      expect(result.current.connected).toBe(false);
-      expect(MockEventSource.instances).toHaveLength(0);
-    });
-
-    it('connects when enabled=true (default)', async () => {
-      const { result: _ } = renderHook(() =>
-        useRealtimeEvents({ enabled: true })
-      );
-
-      await act(async () => {});
-      expect(MockEventSource.instances.length).toBeGreaterThanOrEqual(1);
-    });
-  });
-
-  describe('session handling', () => {
-    it('skips connect when no session token', async () => {
-      mockGetSession.mockResolvedValue({ data: { session: null } });
-
-      const { result } = renderHook(() => useRealtimeEvents());
-      await act(async () => {});
-
-      expect(result.current.connected).toBe(false);
-      expect(MockEventSource.instances).toHaveLength(0);
-    });
-
-    it('uses access_token in EventSource URL', async () => {
-      mockGetSession.mockResolvedValue({
-        data: { session: { access_token: 'my-jwt-token' } },
-      });
-
-      renderHook(() => useRealtimeEvents());
-      await act(async () => {});
-
-      const es = MockEventSource.instances[0];
-      expect(es?.url).toContain('my-jwt-token');
-    });
-  });
-
-  describe('connection state', () => {
-    it('sets connected to true on open', async () => {
-      const { result } = renderHook(() => useRealtimeEvents());
-      await act(async () => {});
-
-      const es = MockEventSource.instances[0];
-      await act(async () => {
-        es?.triggerOpen();
-      });
-
-      expect(result.current.connected).toBe(true);
-    });
-
-    it('sets connected to false on error', async () => {
-      const { result } = renderHook(() => useRealtimeEvents());
-      await act(async () => {});
-
-      const es = MockEventSource.instances[0];
-      await act(async () => {
-        es?.triggerOpen();
-      });
-
-      await act(async () => {
-        es?.triggerError();
-      });
-
-      expect(result.current.connected).toBe(false);
-    });
-  });
-
-  describe('event handlers', () => {
-    it('dispatches new_notification event to handler', async () => {
-      const handler = vi.fn();
-
-      renderHook(() =>
-        useRealtimeEvents({
-          handlers: { new_notification: handler },
-        })
-      );
-
-      await act(async () => {});
-      const es = MockEventSource.instances[0];
-
-      await act(async () => {
-        es?.triggerMessage({
-          type: 'new_notification',
-          payload: { id: 'n1' },
-          timestamp: new Date().toISOString(),
-        });
-      });
-
-      expect(handler).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'new_notification' })
-      );
-    });
-
-    it('skips heartbeat events from handlers', async () => {
-      const handler = vi.fn();
-
-      renderHook(() =>
-        useRealtimeEvents({
-          handlers: { heartbeat: handler },
-        })
-      );
-
-      await act(async () => {});
-      const es = MockEventSource.instances[0];
-
-      await act(async () => {
-        es?.triggerMessage({
-          type: 'heartbeat',
-          timestamp: new Date().toISOString(),
-        });
-      });
-
-      expect(handler).not.toHaveBeenCalled();
-    });
-
-    it('does not crash on malformed JSON message', async () => {
-      renderHook(() => useRealtimeEvents());
-      await act(async () => {});
-
-      const es = MockEventSource.instances[0];
-      // Should not throw
-      expect(() => {
-        es?.onmessage?.({ data: 'NOT_JSON' });
-      }).not.toThrow();
-    });
-  });
-
-  describe('cleanup', () => {
-    it('closes EventSource on unmount', async () => {
-      const { unmount } = renderHook(() => useRealtimeEvents());
-      await act(async () => {});
-
-      const es = MockEventSource.instances[0];
-      unmount();
-
-      expect(es?.closed).toBe(true);
-    });
+    expect(subscribeToEventFeed).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+    rendered.unmount();
+    expect(realtime.unsubscribe).toHaveBeenCalledTimes(1);
   });
 });

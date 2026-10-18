@@ -4,40 +4,18 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-
-// Department write paths extracted from UniversityDepartmentsService
-// for Q-10. Both methods validate the faculty FK + uniqueness on
-// (tenant_id, code) before writing, and shape the returned object
-// the same way controller responses expect.
+import {
+  type UniversityAuthorizationContext,
+  universityOrganizationWhere,
+} from './university-authorization-context.helper';
+import { assertDepartmentChairInOrganization } from './university-department-fk.helper';
 
 @Injectable()
 export class UniversityDepartmentsMutationsService {
   constructor(private prisma: PrismaService) {}
 
-  /**
-   * R14-02: assert a client-supplied chair_id (a global users FK) belongs to
-   * the caller's tenant. A null/undefined chair is allowed (no chair). Throws
-   * NotFoundException on a foreign or missing id so a re-pointed chair can never
-   * leak a foreign tenant's user PII through the eager chair read-join.
-   */
-  private async assertChairInTenant(
-    tenantId: string,
-    chairId?: string | null,
-  ): Promise<void> {
-    if (!chairId) return;
-    const chair = await this.prisma.public_users.findFirst({
-      // R107: deleted_at:null (matching the alumni organizer FK-guard twin) so a
-      // soft-deleted/offboarded user can't be assigned — or resurface via the
-      // eager chair read-join — as an active department chair.
-      where: { id: chairId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (!chair)
-      throw new NotFoundException(`Chair with ID ${chairId} not found`);
-  }
-
   async createDepartment(
-    tenantId: string,
+    context: UniversityAuthorizationContext,
     data: {
       name: string;
       code: string;
@@ -46,20 +24,25 @@ export class UniversityDepartmentsMutationsService {
       chair_id?: string;
     },
   ) {
+    const { tenantId } = context;
     const faculty = await this.prisma.faculties.findFirst({
-      where: { id: data.faculty_id, tenant_id: tenantId },
+      where: {
+        id: data.faculty_id,
+        tenant_id: tenantId,
+        ...universityOrganizationWhere(context),
+      },
+      select: { id: true, organization_id: true },
     });
     if (!faculty)
       throw new NotFoundException(
         `Faculty with ID ${data.faculty_id} not found`,
       );
-    // R14-02: validate the client-supplied chair_id FK belongs to the caller's
-    // tenant before the write. chair_id targets the global users table (which
-    // Prisma reads with the DB role that bypasses RLS), so an unvalidated value
-    // pointed at a foreign tenant's user would leak that user's first/last name
-    // via the eager users_academic_departments_chair_idTousers join in
-    // getDepartments/getDepartmentById.
-    await this.assertChairInTenant(tenantId, data.chair_id);
+    await assertDepartmentChairInOrganization(
+      this.prisma,
+      tenantId,
+      faculty.organization_id,
+      data.chair_id,
+    );
     const existing = await this.prisma.academic_departments.findFirst({
       where: { tenant_id: tenantId, code: data.code.toUpperCase() },
     });
@@ -97,7 +80,7 @@ export class UniversityDepartmentsMutationsService {
   }
 
   async updateDepartment(
-    tenantId: string,
+    context: UniversityAuthorizationContext,
     id: string,
     data: {
       name?: string;
@@ -108,25 +91,43 @@ export class UniversityDepartmentsMutationsService {
       is_active?: boolean;
     },
   ) {
+    const { tenantId } = context;
     const existing = await this.prisma.academic_departments.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        faculties: {
+          tenant_id: tenantId,
+          ...universityOrganizationWhere(context),
+        },
+      },
+      include: { faculties: { select: { organization_id: true } } },
     });
     if (!existing)
       throw new NotFoundException(`Department with ID ${id} not found`);
+    let destinationOrganizationId = existing.faculties.organization_id;
     if (data.faculty_id) {
       const faculty = await this.prisma.faculties.findFirst({
-        where: { id: data.faculty_id, tenant_id: tenantId },
+        where: {
+          id: data.faculty_id,
+          tenant_id: tenantId,
+          ...universityOrganizationWhere(context),
+        },
+        select: { id: true, organization_id: true },
       });
       if (!faculty)
         throw new NotFoundException(
           `Faculty with ID ${data.faculty_id} not found`,
         );
+      destinationOrganizationId = faculty.organization_id;
     }
-    // R14-02: a chair_id re-point on update must validate the NEW value belongs
-    // to the caller's tenant — verifying only the department row's own tenant is
-    // insufficient. A null clears the chair and needs no lookup.
     if (data.chair_id != null)
-      await this.assertChairInTenant(tenantId, data.chair_id);
+      await assertDepartmentChairInOrganization(
+        this.prisma,
+        tenantId,
+        destinationOrganizationId,
+        data.chair_id,
+      );
     if (data.code && data.code.toUpperCase() !== existing.code) {
       const duplicate = await this.prisma.academic_departments.findFirst({
         where: {

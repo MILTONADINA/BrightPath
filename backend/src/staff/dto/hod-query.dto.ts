@@ -1,11 +1,12 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 /**
  * Query params for the HOD-assignment list endpoint.
  * `departmentId` narrows the result to a single department when supplied.
  */
-export class HodAssignmentsQueryDto {
+export class HodAssignmentsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Filter assignments by department id' })
   @IsOptional()
   @IsUUID()

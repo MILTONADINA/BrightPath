@@ -26,25 +26,18 @@ vi.mock('@/hooks/useCourseMaterials', () => ({
   }),
 }));
 
+const academicReads = vi.hoisted(() => ({
+  classes: { data: [] as any[], isLoading: false, error: null as Error | null, refetch: vi.fn() },
+  courses: { data: [] as any[], isLoading: false, error: null as Error | null, refetch: vi.fn() },
+}));
+
 vi.mock('@/hooks/useAcademicData', () => ({
-  useClassSections: () => ({
-    data: [
-      { id: 'cls1', name: 'Form 1A' },
-      { id: 'cls2', name: 'Form 2B' },
-    ],
-  }),
-  useCourses: () => ({
-    data: [
-      { id: 'crs1', name: 'Mathematics' },
-      { id: 'crs2', name: 'Biology' },
-    ],
-  }),
-  useTerms: () => ({
-    data: [
-      { id: 'trm1', name: 'Term 1 2025' },
-      { id: 'trm2', name: 'Term 2 2025' },
-    ],
-  }),
+  useClassSections: () => academicReads.classes,
+  useCourses: () => academicReads.courses,
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <div>{title}<button onClick={retry}>Retry</button></div>,
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -117,7 +110,21 @@ const Wrapper = ({ children }: { children: React.ReactNode }) => (
 );
 
 describe('UploadMaterialDialog', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    academicReads.classes = {
+      data: [{ id: 'cls1', name: 'Form 1A' }, { id: 'cls2', name: 'Form 2B' }],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    };
+    academicReads.courses = {
+      data: [{ id: 'crs1', name: 'Mathematics' }, { id: 'crs2', name: 'Biology' }],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    };
+  });
 
   it('renders nothing when open=false', async () => {
     const { UploadMaterialDialog } = await import('@/components/library/UploadMaterialDialog');
@@ -140,7 +147,7 @@ describe('UploadMaterialDialog', () => {
   it('renders dialog description', async () => {
     const { UploadMaterialDialog } = await import('@/components/library/UploadMaterialDialog');
     render(<Wrapper><UploadMaterialDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
-    expect(screen.getByText(/Upload notes, assignments/i)).toBeDefined();
+    expect(screen.getByText(/Upload documents, media, or other learning materials/i)).toBeDefined();
   });
 
   it('renders file input', async () => {
@@ -197,5 +204,32 @@ describe('UploadMaterialDialog', () => {
     const { UploadMaterialDialog } = await import('@/components/library/UploadMaterialDialog');
     render(<Wrapper><UploadMaterialDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
     expect(screen.getByText(/Publish immediately/i)).toBeDefined();
+  });
+
+  it('offers only the canonical server material categories', async () => {
+    const { UploadMaterialDialog } = await import('@/components/library/UploadMaterialDialog');
+    render(<Wrapper><UploadMaterialDialog open onOpenChange={vi.fn()} /></Wrapper>);
+    const labels = screen.getAllByRole('option').map((option) => option.textContent);
+    expect(labels).toEqual(expect.arrayContaining(['Document', 'Video', 'Audio', 'Link', 'Image', 'Other']));
+    expect(labels).not.toEqual(expect.arrayContaining(['Notes', 'Assignment', 'Resource', 'Syllabus']));
+  });
+
+  it('does not expose a discarded term control and explains the contract', async () => {
+    const { UploadMaterialDialog } = await import('@/components/library/UploadMaterialDialog');
+    render(<Wrapper><UploadMaterialDialog open onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.queryByText(/^Term/)).toBeNull();
+    expect(screen.getByText(/term assignment is not supported/i)).toBeInTheDocument();
+  });
+
+  it('blocks upload and retries when prerequisite lookups fail', async () => {
+    academicReads.classes.error = new Error('classes unavailable');
+    const { UploadMaterialDialog } = await import('@/components/library/UploadMaterialDialog');
+    render(<Wrapper><UploadMaterialDialog open onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByText('Classes and subjects unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No classes configured')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Upload' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(academicReads.classes.refetch).toHaveBeenCalledTimes(1);
+    expect(academicReads.courses.refetch).toHaveBeenCalledTimes(1);
   });
 });

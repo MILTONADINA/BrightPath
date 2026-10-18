@@ -34,7 +34,7 @@
     "waiting_confirmation": "En attente de la confirmation du paiement...",
     "phone_registration_hint": "Assurez-vous que votre numéro de téléphone est enregistré auprès de M-Pesa. Vous recevrez une invite pour saisir votre code PIN M-Pesa.",
     "phone_label": "Numéro de téléphone",
-    "amount_label": "Montant (KES)",
+    "amount_label": "Montant",
     "close": "Fermer",
     "done": "Terminé",
     "try_again": "Réessayer",

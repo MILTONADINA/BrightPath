@@ -14,6 +14,7 @@ import { fetchNotifications } from "@/lib/api/notifications";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { CreateCommunicationDialog } from "@/components/communication/CommunicationDialog";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Box } from "@mui/material";
 
 interface Notification {
@@ -34,7 +35,7 @@ export function NotificationsPanel() {
   const [showReplyDialog, setShowReplyDialog] = useState(false);
   const [replyTo, setReplyTo] = useState<Notification | null>(null);
 
-  const { data: notifications, isLoading } = useQuery({
+  const { data: notifications, isLoading, error, refetch } = useQuery({
     queryKey: ["notifications", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return [];
@@ -74,7 +75,7 @@ export function NotificationsPanel() {
   };
 
   const handleViewAll = () => {
-    navigate("/communication");
+    void navigate("/communication"); // navigate result is handled by the router
   };
 
   if (isLoading) {
@@ -85,7 +86,18 @@ export function NotificationsPanel() {
     );
   }
 
-  if (!notifications || notifications.length === 0) {
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Notifications unavailable"
+        message="We couldn't load your notifications. No empty state is being shown because the notification inventory is unknown."
+        retry={() => void refetch()}
+      />
+    );
+  }
+
+  if (notifications?.length === 0) {
     return (
       <Box sx={{ display: { xs: 'flex', lg: 'flex' }, flexDirection: { xs: 'column', lg: 'column' }, gap: { xs: 4, lg: 2.5 } }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 10, lg: 5 }, textAlign: 'center' }}>

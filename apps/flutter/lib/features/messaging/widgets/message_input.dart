@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../../core/validation/sync_text_constraints.dart';
+import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/image_picker_widget.dart';
 
 /// Text input bar with send button and attachment toggle for conversations.
@@ -51,19 +54,23 @@ class MessageInput extends StatelessWidget {
               iconSize: 22,
               visualDensity: VisualDensity.compact,
               color: attachmentActive ? theme.colorScheme.primary : null,
-              tooltip: attachmentActive ? 'Close' : 'Attach image',
+              tooltip: attachmentActive
+                  ? context.l10n.closeAttachment
+                  : context.l10n.attachImage,
             ),
 
             // Text input
             Expanded(
               child: TextField(
                 controller: controller,
+                maxLength: messageContentMaxLength,
+                maxLengthEnforcement: MaxLengthEnforcement.enforced,
                 maxLines: 4,
                 minLines: 1,
                 textCapitalization: TextCapitalization.sentences,
                 textInputAction: TextInputAction.newline,
                 decoration: InputDecoration(
-                  hintText: 'Type a message...',
+                  hintText: context.l10n.typeMessage,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
                     borderSide: BorderSide.none,
@@ -139,7 +146,7 @@ class AttachmentPanel extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Send a photo',
+            context.l10n.sendPhoto,
             style: theme.textTheme.labelMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -156,7 +163,7 @@ class AttachmentPanel extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Tap the box to choose from your camera or photo library.',
+                  context.l10n.choosePhoto,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

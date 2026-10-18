@@ -53,6 +53,24 @@ describe('ssrf-guard', () => {
     ])('%s -> %s', (ip, blocked) => {
       expect(isBlockedIpv6(ip as string)).toBe(blocked);
     });
+
+    // An address the expander cannot parse must NOT be treated as public — a
+    // permissive fallback here is a straight SSRF bypass.
+    it.each([
+      ['1::2::3'], // two '::' compressions
+      ['1:2:3:4:5:6:7:8::9'], // more hextets than the 8 slots allow
+      ['1:2:3'], // uncompressed but short of 8 hextets
+      ['xyz::1'], // non-hex hextet
+      ['10000::1'], // hextet above 0xffff
+    ])('fails closed on the unparseable literal %s', (ip) => {
+      expect(isBlockedIpv6(ip)).toBe(true);
+    });
+
+    it('still blocks a loopback embedded as an out-of-range dotted quad', () => {
+      // The quad is invalid (300 > 255) so it is NOT folded into two hextets;
+      // the remaining 0-prefixed address must stay blocked, not fall through.
+      expect(isBlockedIpv6('::300.1.2.3')).toBe(true);
+    });
   });
 
   describe('isBlockedAddress', () => {
@@ -86,6 +104,13 @@ describe('ssrf-guard', () => {
       await expect(
         assertSafeFetchUrl('https://127.0.0.1/file.csv'),
       ).rejects.toThrow('private address');
+    });
+
+    it('allows a public IP literal and skips the DNS lookup entirely', async () => {
+      const url = await assertSafeFetchUrl('https://93.184.216.34/file.csv');
+      expect(url.hostname).toBe('93.184.216.34');
+      expect(url.pathname).toBe('/file.csv');
+      expect(mockLookup).not.toHaveBeenCalled();
     });
 
     it('blocks a host that resolves to a private address (DNS rebinding)', async () => {

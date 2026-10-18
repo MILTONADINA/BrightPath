@@ -38,6 +38,16 @@ export function useNotifications(limit: number = 20) {
   });
 }
 
+/** Explicit newest-only collection for compact badges/dropdowns. */
+export function useNotificationPreview(limit = 20) {
+  const { profile } = useAuth();
+  return useQuery({
+    queryKey: ['notifications-preview', profile?.id, limit],
+    queryFn: () => notificationsApi.fetchNotificationPreview(limit),
+    enabled: !!profile?.id,
+  });
+}
+
 export function useUnreadNotificationsCount() {
   const { profile } = useAuth();
 
@@ -61,10 +71,12 @@ export function useMarkNotificationAsRead() {
       return notificationsApi.markAsRead(notificationId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        queryClient.invalidateQueries({
         queryKey: ["notifications_unread_count"],
-      });
+      }),
+      ]);
     },
     onError: (error: Error) => {
       toast.error(`Failed to mark notification as read: ${error.message}`);
@@ -82,10 +94,12 @@ export function useMarkAllNotificationsAsRead() {
       return notificationsApi.markAllAsRead(profile.id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        queryClient.invalidateQueries({
         queryKey: ["notifications_unread_count"],
-      });
+      }),
+      ]);
       toast.success("All notifications marked as read");
     },
     onError: (error: Error) => {
@@ -103,10 +117,12 @@ export function useDeleteNotification() {
       return notificationsApi.deleteNotification(notificationId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        queryClient.invalidateQueries({
         queryKey: ["notifications_unread_count"],
-      });
+      }),
+      ]);
       toast.success("Notification deleted");
     },
     onError: (error: Error) => {

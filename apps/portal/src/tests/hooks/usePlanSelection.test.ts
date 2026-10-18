@@ -10,6 +10,7 @@ import React from 'react';
 const mockFetchPlanDefinitions = vi.fn();
 const mockUpgradeTenantPlan = vi.fn();
 const mockNavigate = vi.fn();
+const mockCreateStripePaymentIntent = vi.fn();
 
 vi.mock('@/lib/api/plans', () => ({
   fetchPlanDefinitions: (...args: unknown[]) => mockFetchPlanDefinitions(...args),
@@ -30,8 +31,14 @@ vi.mock('react-router-dom', () => ({
 vi.mock('sonner', () => ({
   toast: {
     success: vi.fn(),
+    info: vi.fn(),
     error: vi.fn(),
   },
+}));
+
+vi.mock('@/lib/api/financial/subscription-payment-initiation', () => ({
+  createSubscriptionStripeIntent: (...args: unknown[]) =>
+    mockCreateStripePaymentIntent(...args),
 }));
 
 vi.mock('@/lib/audit/auditLogger', () => ({
@@ -53,6 +60,12 @@ describe('usePlanSelection hooks', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockCreateStripePaymentIntent.mockResolvedValue({
+      success: true,
+      payment_intent_id: 'pi_checkout',
+      client_secret: 'secret_checkout',
+      publishable_key: 'pk_test_brightpath',
+    });
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     });
@@ -62,9 +75,9 @@ describe('usePlanSelection hooks', () => {
   describe('usePlanDefinitions', () => {
     it('fetches plan definitions from the API', async () => {
       const definitions = [
-        { id: 'def-1', name: 'Starter', tier: 'starter', monthly_price: 99 },
-        { id: 'def-2', name: 'Pro', tier: 'pro', monthly_price: 299 },
-        { id: 'def-3', name: 'Enterprise', tier: 'enterprise', monthly_price: 999 },
+        { id: 'def-1', name: 'Starter', tier: 'starter', monthly_price: '99.00' },
+        { id: 'def-2', name: 'Pro', tier: 'pro', monthly_price: '299.00' },
+        { id: 'def-3', name: 'Enterprise', tier: 'enterprise', monthly_price: '999.00' },
       ];
       mockFetchPlanDefinitions.mockResolvedValue(definitions);
 
@@ -100,7 +113,10 @@ describe('usePlanSelection hooks', () => {
     // API takes (planId, billingCycle) — the tenant is derived from the JWT.
     it('calls upgradeTenantPlan with the plan UUID and billing cycle', async () => {
       const newPlan = { id: 'plan-new', tier: 'pro' };
-      mockUpgradeTenantPlan.mockResolvedValue(newPlan);
+      mockUpgradeTenantPlan.mockResolvedValue({
+        kind: 'changed',
+        subscription: newPlan,
+      });
 
       const { result } = renderHook(
         () => useUpgradePlan('plan-current'),
@@ -117,7 +133,10 @@ describe('usePlanSelection hooks', () => {
     });
 
     it('shows success toast and navigates to "/" on success', async () => {
-      mockUpgradeTenantPlan.mockResolvedValue({ id: 'plan-new' });
+      mockUpgradeTenantPlan.mockResolvedValue({
+        kind: 'changed',
+        subscription: { id: 'plan-new' },
+      });
 
       const { result } = renderHook(() => useUpgradePlan('plan-current'), { wrapper });
 
@@ -149,7 +168,10 @@ describe('usePlanSelection hooks', () => {
     });
 
     it('logs an audit event after a successful upgrade', async () => {
-      mockUpgradeTenantPlan.mockResolvedValue({ id: 'plan-new' });
+      mockUpgradeTenantPlan.mockResolvedValue({
+        kind: 'changed',
+        subscription: { id: 'plan-new' },
+      });
       const { logAuditEvent } = await import('@/lib/audit/auditLogger');
 
       const { result } = renderHook(() => useUpgradePlan('plan-current'), { wrapper });
@@ -170,7 +192,10 @@ describe('usePlanSelection hooks', () => {
     });
 
     it('works without a currentPlanId (first-time selection)', async () => {
-      mockUpgradeTenantPlan.mockResolvedValue({ id: 'plan-new' });
+      mockUpgradeTenantPlan.mockResolvedValue({
+        kind: 'changed',
+        subscription: { id: 'plan-new' },
+      });
 
       const { result } = renderHook(
         () => useUpgradePlan(undefined),
@@ -187,7 +212,10 @@ describe('usePlanSelection hooks', () => {
     });
 
     it('invalidates tenant-plan and entitlements queries on success', async () => {
-      mockUpgradeTenantPlan.mockResolvedValue({ id: 'plan-new' });
+      mockUpgradeTenantPlan.mockResolvedValue({
+        kind: 'changed',
+        subscription: { id: 'plan-new' },
+      });
       const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
       const { result } = renderHook(() => useUpgradePlan('plan-old'), { wrapper });
@@ -204,6 +232,49 @@ describe('usePlanSelection hooks', () => {
       expect(invalidateSpy).toHaveBeenCalledWith(
         expect.objectContaining({ queryKey: ['entitlements'] })
       );
+    });
+
+    it('turns a paid upgrade quote into provider checkout without claiming activation', async () => {
+      mockUpgradeTenantPlan.mockResolvedValue({
+        kind: 'checkout',
+        invoice_id: 'invoice-checkout-1',
+        amount: '125.00',
+        currency: 'KES',
+      });
+      const { logAuditEvent } = await import('@/lib/audit/auditLogger');
+
+      const { result } = renderHook(() => useUpgradePlan('plan-free'), {
+        wrapper,
+      });
+      await act(async () => {
+        result.current.mutate({
+          planId: 'plan-paid',
+          planTier: 'professional',
+          billingCycle: 'monthly',
+        });
+      });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      expect(mockCreateStripePaymentIntent).toHaveBeenCalledWith(
+        'invoice-checkout-1',
+      );
+      expect(result.current.data).toMatchObject({
+        kind: 'checkout',
+        client_secret: 'secret_checkout',
+        publishable_key: 'pk_test_brightpath',
+      });
+      expect(logAuditEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'plan.checkout_started',
+          entityType: 'subscription_invoice',
+          entityId: 'invoice-checkout-1',
+        }),
+      );
+      expect(toast.info).toHaveBeenCalledWith(
+        'Complete payment to activate this plan',
+      );
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
   });
 });

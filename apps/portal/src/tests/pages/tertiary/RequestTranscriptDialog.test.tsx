@@ -74,7 +74,7 @@ describe('RequestTranscriptDialog', () => {
   });
 
   it('renders dialog content when open', () => {
-    const { getByTestId } = wrap(
+    const { getByTestId, getByText, queryByText } = wrap(
       <RequestTranscriptDialog
         isOpen={true}
         onOpenChange={vi.fn()}
@@ -85,6 +85,8 @@ describe('RequestTranscriptDialog', () => {
       />
     );
     expect(getByTestId('dialog')).toBeTruthy();
+    expect(getByText('Official')).toBeTruthy();
+    expect(queryByText(/KES 500/)).toBeNull();
   });
 
   it('shows submit button with correct label when not pending', () => {

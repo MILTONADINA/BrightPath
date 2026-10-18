@@ -1,32 +1,27 @@
-import { useState, useEffect } from "react";
-import ErrorIcon from "@mui/icons-material/Error";
-import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
-import { z } from "zod";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { backendApi } from "@/lib/backend-api";
-import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "sonner";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { USER_ROLES } from "@/lib/constants/roles";
-import { Box } from "@mui/material";
+import { useState, useEffect } from 'react';
+import ErrorIcon from '@mui/icons-material/Error';
+import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
+import { z } from 'zod';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { backendApi } from '@/lib/backend-api';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { USER_ROLES } from '@/lib/constants/roles';
+import { Box } from '@mui/material';
+import { canonicalRoleNames, canActorManageRole } from './edit-user-role-policy';
 
 interface EditUserRoleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   user: {
     id: string;
+    organization_id?: string | null;
     full_name: string;
     email: string;
     phone?: string;
@@ -34,18 +29,9 @@ interface EditUserRoleDialogProps {
   } | null;
 }
 
-// Validation schema
 const userEditSchema = z.object({
-  full_name: z
-    .string()
-    .trim()
-    .min(2, "Name must be at least 2 characters")
-    .max(100, "Name too long"),
-  email: z
-    .string()
-    .trim()
-    .email("Invalid email address")
-    .max(255, "Email too long"),
+  full_name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name too long'),
+  email: z.string().trim().email('Invalid email address').max(255, 'Email too long'),
   phone: z
     .string()
     .trim()
@@ -53,89 +39,63 @@ const userEditSchema = z.object({
     .refine((value) => {
       if (!value) return true;
       return /^\+?[1-9]\d{1,14}$/.test(value);
-    }, "Invalid phone number format"),
+    }, 'Invalid phone number format'),
 });
 
-// Use canonical USER_ROLES from roles.ts
-
-export function EditUserRoleDialog({
-  open,
-  onOpenChange,
-  user,
-}: EditUserRoleDialogProps) {
-  const { profile } = useAuth();
+export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDialogProps) {
+  const { profile, roles: actorRoles } = useAuth();
   const queryClient = useQueryClient();
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [formData, setFormData] = useState({
-    full_name: "",
-    email: "",
-    phone: "",
+    full_name: '',
+    email: '',
+    phone: '',
   });
-  const [validationErrors, setValidationErrors] = useState<
-    Record<string, string>
-  >({});
-
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   useEffect(() => {
     if (user) {
-      setSelectedRoles(user.user_roles.map((ur) => ur.role));
+      setSelectedRoles(canonicalRoleNames(user.user_roles));
       setFormData({
-        full_name: user.full_name || "",
-        email: user.email || "",
-        phone: user.phone || "",
+        full_name: user.full_name || '',
+        email: user.email || '',
+        phone: user.phone || '',
       });
       setValidationErrors({});
     }
   }, [user]);
-
   const updateUserMutation = useMutation({
-    mutationFn: async ({
-      roles,
-      profileData,
-    }: {
-      roles: string[];
-      profileData: typeof formData;
-    }) => {
-      if (!user || !profile?.tenant_id || !profile?.school_id) {
-        throw new Error("Required information missing");
+    mutationFn: async ({ roles, profileData }: { roles: string[]; profileData: typeof formData }) => {
+      if (!user || !profile?.tenant_id) {
+        throw new Error('Required information missing');
       }
 
-      // Update profile information via API
-      await backendApi.put(`/profiles/${user.id}`, {
+      await backendApi.put(`/user-roles/${user.id}/account`, {
         full_name: profileData.full_name,
         email: profileData.email || undefined,
         phone: profileData.phone || undefined,
-        tenant_id: profile.tenant_id,
-      });
-
-      // Update user roles via API
-      await backendApi.put(`/user-roles/${user.id}`, {
-        roles
+        roles,
+        organization_id: user.organization_id || undefined,
       });
     },
     onSuccess: () => {
-      toast.success("User updated successfully");
-      queryClient.invalidateQueries({ queryKey: ["tenant-users"] });
-      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      toast.success('User updated successfully');
+      void queryClient.invalidateQueries({ queryKey: ['tenant-users'] });
+      void queryClient.invalidateQueries({ queryKey: ['profile'] });
       onOpenChange(false);
     },
     onError: async (error: unknown) => {
-      const errorMessage = (error as Error).message || "Failed to update user";
+      const errorMessage = (error as Error).message || 'Failed to update user';
       toast.error(errorMessage);
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.error("Update user error:", error);
+      const { prodConsole } = await import('@/lib/production-logger');
+      prodConsole.error('Update user error:', error);
     },
   });
-
   const handleToggleRole = (role: string) => {
-    setSelectedRoles((prev) =>
-      prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]
-    );
+    setSelectedRoles((prev) => (prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]));
   };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setValidationErrors({});
-
     // Validate form data
     try {
       userEditSchema.parse(formData);
@@ -146,19 +106,17 @@ export function EditUserRoleDialog({
     } catch (error) {
       if (error instanceof z.ZodError) {
         const errors: Record<string, string> = {};
-        error.errors.forEach((zodError) => {
+        error.issues.forEach((zodError) => {
           if (zodError.path[0]) {
             errors[zodError.path[0].toString()] = zodError.message;
           }
         });
         setValidationErrors(errors);
-        toast.error("Please fix the validation errors");
+        toast.error('Please fix the validation errors');
       }
     }
   };
-
   if (!user) return null;
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
@@ -167,24 +125,23 @@ export function EditUserRoleDialog({
             <ManageAccountsIcon sx={{ height: 20, width: 20 }} />
             Edit User
           </DialogTitle>
-          <DialogDescription>
-            Update user information and role assignments
-          </DialogDescription>
+          <DialogDescription>Update user information and role assignments</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <Box sx={{ py: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
             {Object.keys(validationErrors).length > 0 && (
               <Alert variant="destructive">
                 <ErrorIcon sx={{ height: 16, width: 16 }} />
-                <AlertDescription>
-                  Please fix the errors below before submitting
-                </AlertDescription>
+                <AlertDescription>Please fix the errors below before submitting</AlertDescription>
               </Alert>
             )}
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="full_name">
-                Full Name <Box component="span" sx={{ color: 'error.main' }}>*</Box>
+                Full Name{' '}
+                <Box component="span" sx={{ color: 'error.main' }}>
+                  *
+                </Box>
               </Label>
               <Input
                 id="full_name"
@@ -192,12 +149,20 @@ export function EditUserRoleDialog({
                 onChange={(e) => {
                   setFormData({ ...formData, full_name: e.target.value });
                   if (validationErrors.full_name) {
-                    setValidationErrors({ ...validationErrors, full_name: "" });
+                    setValidationErrors({ ...validationErrors, full_name: '' });
                   }
                 }}
                 placeholder="John Doe"
                 required
-                sx={validationErrors.full_name ? { '& .MuiOutlinedInput-notchedOutline': { borderColor: 'error.main' } } : undefined}
+                sx={
+                  validationErrors.full_name
+                    ? {
+                        '& .MuiOutlinedInput-notchedOutline': {
+                          borderColor: 'error.main',
+                        },
+                      }
+                    : undefined
+                }
               />
               {validationErrors.full_name && (
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
@@ -208,7 +173,10 @@ export function EditUserRoleDialog({
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="email">
-                Email Address <Box component="span" sx={{ color: 'error.main' }}>*</Box>
+                Email Address{' '}
+                <Box component="span" sx={{ color: 'error.main' }}>
+                  *
+                </Box>
               </Label>
               <Input
                 id="email"
@@ -217,12 +185,20 @@ export function EditUserRoleDialog({
                 onChange={(e) => {
                   setFormData({ ...formData, email: e.target.value });
                   if (validationErrors.email) {
-                    setValidationErrors({ ...validationErrors, email: "" });
+                    setValidationErrors({ ...validationErrors, email: '' });
                   }
                 }}
                 placeholder="john@example.com"
                 required
-                sx={validationErrors.email ? { '& .MuiOutlinedInput-notchedOutline': { borderColor: 'error.main' } } : undefined}
+                sx={
+                  validationErrors.email
+                    ? {
+                        '& .MuiOutlinedInput-notchedOutline': {
+                          borderColor: 'error.main',
+                        },
+                      }
+                    : undefined
+                }
               />
               {validationErrors.email && (
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
@@ -240,11 +216,19 @@ export function EditUserRoleDialog({
                 onChange={(e) => {
                   setFormData({ ...formData, phone: e.target.value });
                   if (validationErrors.phone) {
-                    setValidationErrors({ ...validationErrors, phone: "" });
+                    setValidationErrors({ ...validationErrors, phone: '' });
                   }
                 }}
                 placeholder="+254712345678"
-                sx={validationErrors.phone ? { '& .MuiOutlinedInput-notchedOutline': { borderColor: 'error.main' } } : undefined}
+                sx={
+                  validationErrors.phone
+                    ? {
+                        '& .MuiOutlinedInput-notchedOutline': {
+                          borderColor: 'error.main',
+                        },
+                      }
+                    : undefined
+                }
               />
               {validationErrors.phone && (
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
@@ -253,35 +237,58 @@ export function EditUserRoleDialog({
               )}
             </Box>
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 1.5,
+                pt: 2,
+                borderTop: 1,
+                borderColor: 'divider',
+              }}
+            >
               <Label>Assigned Roles</Label>
-              {USER_ROLES.map((role) => (
-                <Box key={role.value} sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
-                  <Checkbox
-                    id={`role-${role.value}`}
-                    checked={selectedRoles.includes(role.value)}
-                    onCheckedChange={() => handleToggleRole(role.value)}
-                  />
-                  <label
-                    htmlFor={`role-${role.value}`}
-                    sx={{ fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer' }}
+              {USER_ROLES.filter((role) => canActorManageRole(actorRoles, role.value) || selectedRoles.includes(role.value)).map((role) => {
+                const canManage = canActorManageRole(actorRoles, role.value);
+                return (
+                  <Box
+                    key={role.value}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      flexDirection: 'row',
+                      gap: 1,
+                    }}
                   >
-                    {role.label}
-                  </label>
-                </Box>
-              ))}
+                    <Checkbox
+                      id={`role-${role.value}`}
+                      checked={selectedRoles.includes(role.value)}
+                      onCheckedChange={() => handleToggleRole(role.value)}
+                      disabled={!canManage}
+                    />
+                    <Box
+                      component="label"
+                      htmlFor={`role-${role.value}`}
+                      sx={{
+                        fontSize: '0.875rem',
+                        fontWeight: 500,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {role.label}
+                      {!canManage ? ' (protected)' : ''}
+                    </Box>
+                  </Box>
+                );
+              })}
             </Box>
           </Box>
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={updateUserMutation.isPending}>
-              {updateUserMutation.isPending ? "Saving..." : "Save Changes"}
+              {updateUserMutation.isPending ? 'Saving...' : 'Save Changes'}
             </Button>
           </DialogFooter>
         </form>

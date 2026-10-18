@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EnrollStudentCourseDto } from './dto/enroll-student-course.dto';
 import { insertEnrollmentIdempotent } from './student-course-enrollment-race.util';
+import { assertStudentCourseStudentScope } from './student-course-enrollment-scope.helper';
+import { STUDENT_COURSE_ENROLLMENT_WRITE_ROLES } from './student-course-enrollment-policy.roles';
 
 /**
  * Subjects Enrollments Service
@@ -28,12 +30,14 @@ export class SubjectsEnrollmentsService {
    *   an existing row may be inactive; re-enrolling must reactivate it, not
    *   silently return the withdrawn row.
    */
-  async enroll(tenantId: string, data: EnrollStudentCourseDto) {
-    const student = await this.prisma.students.findFirst({
-      where: { id: data.studentId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (!student) throw new NotFoundException('Student not found');
+  async enroll(tenantId: string, userId: string, data: EnrollStudentCourseDto) {
+    await assertStudentCourseStudentScope(
+      this.prisma,
+      tenantId,
+      userId,
+      data.studentId,
+      STUDENT_COURSE_ENROLLMENT_WRITE_ROLES,
+    );
 
     const course = await this.prisma.courses.findFirst({
       where: { id: data.courseId, tenant_id: tenantId },

@@ -19,6 +19,7 @@ vi.mock('@/lib/production-logger', () => ({
 
 const mockCreateMutateAsync = vi.fn().mockResolvedValue({});
 const mockUpdateMutateAsync = vi.fn().mockResolvedValue({});
+const academicYearsRead = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 
 vi.mock('@/hooks/useFees', () => ({
   useCreateFeeProfile: () => ({
@@ -29,12 +30,11 @@ vi.mock('@/hooks/useFees', () => ({
     mutateAsync: mockUpdateMutateAsync,
     isPending: false,
   }),
-  useAcademicYearsDirect: () => ({
-    data: [
-      { id: 'ay1', name: '2025/2026', is_current: true },
-      { id: 'ay2', name: '2024/2025', is_current: false },
-    ],
-  }),
+  useAcademicYearsDirect: () => academicYearsRead.current,
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <button data-testid="years-error" onClick={retry}>{title}</button>,
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -92,6 +92,7 @@ const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false
 const defaultProps = {
   open: true,
   onOpenChange: vi.fn(),
+  currencyCode: 'NGN',
 };
 
 const wrap = (ui: React.ReactElement) =>
@@ -104,6 +105,14 @@ const wrap = (ui: React.ReactElement) =>
 describe('CreateFeeProfileDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    academicYearsRead.current = {
+      data: [
+        { id: 'ay1', name: '2025/2026', is_current: true },
+        { id: 'ay2', name: '2024/2025', is_current: false },
+      ],
+      error: null,
+      refetch: vi.fn(),
+    };
   });
 
   it('renders without crashing when open', () => {
@@ -114,6 +123,17 @@ describe('CreateFeeProfileDialog', () => {
   it('shows "Create Fee Profile" title in create mode', () => {
     wrap(<CreateFeeProfileDialog {...defaultProps} />);
     expect(screen.getAllByText('Create Fee Profile').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('shows a retryable error instead of claiming no academic years on rejection', () => {
+    const refetch = vi.fn();
+    academicYearsRead.current = { data: undefined, error: new Error('offline'), refetch };
+    wrap(<CreateFeeProfileDialog {...defaultProps} />);
+    expect(screen.getByTestId('years-error')).toHaveTextContent('Failed to load academic years');
+    expect(screen.queryByText(/No academic years exist yet/)).toBeNull();
+    expect(screen.queryByText('Fee Name *')).toBeNull();
+    fireEvent.click(screen.getByTestId('years-error'));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it('shows "Edit Fee Profile" title in edit mode', () => {
@@ -142,7 +162,7 @@ describe('CreateFeeProfileDialog', () => {
 
   it('shows Amount input', () => {
     wrap(<CreateFeeProfileDialog {...defaultProps} />);
-    expect(screen.getByText('Amount (KES) *')).toBeInTheDocument();
+    expect(screen.getByText('Amount (NGN) *')).toBeInTheDocument();
   });
 
   it('does NOT render a Description field (no such column on fee_structures)', () => {
@@ -225,8 +245,10 @@ describe('CreateFeeProfileDialog', () => {
     expect(payload).toHaveProperty('category', 'tuition');
     expect(payload).toHaveProperty('billing_frequency', 'per_term');
     expect(payload).toHaveProperty('name', 'Lab Fee');
-    // amount is coerced to a real number >= 0.01 (backend @Min(0.01)).
-    expect(payload).toHaveProperty('amount', 2500);
+    // INV-MONEY-002: amount stays the typed decimal STRING (>= 0.01). The backend
+    // DTO is @IsExactMoney, which rejects a JSON number outright.
+    expect(payload).toHaveProperty('amount', '2500');
+    expect(typeof payload.amount).toBe('string');
     // ...and the unknown fields are gone.
     expect(payload).not.toHaveProperty('class_section_id');
     expect(payload).not.toHaveProperty('term_id');

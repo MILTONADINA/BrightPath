@@ -1,8 +1,9 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveTenantOrganizationId } from '../common/organization-tenant-guard';
+import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { assertTimetableFksInTenant } from './timetable-tenant-guard';
 import { CreateTimetableDto } from './dto/timetable.dto';
+import { TIMETABLE_WRITE_ROLES } from './timetable-policy.roles';
 
 /**
  * Build + persist a timetable from the validated CreateTimetableDto.
@@ -20,12 +21,18 @@ export async function createTimetableForTenant(
   prisma: PrismaService,
   dto: CreateTimetableDto,
   tenantId: string,
+  actorUserId: string,
 ) {
   await assertTimetableFksInTenant(prisma, tenantId, {
     academic_year_id: dto.academic_year_id,
     term_id: dto.term_id,
   }); // R9-01-sib
-  const organizationId = await resolveTenantOrganizationId(prisma, tenantId);
+  const organizationId = await resolveActorCapabilityOrganizationId(
+    prisma,
+    tenantId,
+    actorUserId,
+    TIMETABLE_WRITE_ROLES,
+  );
   const data: Prisma.timetablesUncheckedCreateInput = {
     tenant_id: tenantId,
     organization_id: organizationId,

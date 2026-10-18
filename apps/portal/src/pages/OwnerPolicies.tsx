@@ -35,13 +35,14 @@ import { useOrganizations, useOrganizationTenants } from "@/hooks/useNetworkAnal
 import { useOwnerPolicies } from "@/hooks/useOwnerPolicies";
 import Box from "@mui/material/Box";
 import { DistributeTemplateDialog } from "./DistributeTemplateDialog";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 type TemplateType = "grading_scale" | "attendance_rules" | "fee_structure";
 
 export default function OwnerPolicies() {
   const { toast } = useToast();
   useAuth();
-  const { data: organizations } = useOrganizations();
+  const { data: organizations, isLoading: organizationsLoading, error: organizationsError, refetch: refetchOrganizations } = useOrganizations();
   const selectedOrgId = organizations?.[0]?.organization_id;
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -55,12 +56,14 @@ export default function OwnerPolicies() {
     template_data: "{}",
   });
 
-  const { data: tenants } = useOrganizationTenants(selectedOrgId);
+  const { data: tenants, isLoading: tenantsLoading, error: tenantsError, refetch: refetchTenants } = useOrganizationTenants(selectedOrgId);
 
   // Use the hook instead of direct Supabase calls
   const {
     templates,
-    isLoading,
+    isLoading: templatesLoading,
+    error: templatesError,
+    refetch: refetchTemplates,
     createTemplate,
     isCreating,
     distributeTemplate,
@@ -115,13 +118,17 @@ export default function OwnerPolicies() {
     setSelectedTemplate("");
   };
 
-  if (isLoading) {
+  if (organizationsLoading || tenantsLoading || templatesLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
   }
+
+  const error = organizationsError || tenantsError || templatesError;
+  // INV-TRUTH-001: failed organization, tenant, or template reads must not expose an empty writable policy workflow.
+  if (error) return <ErrorState error={error} retry={() => { void Promise.all([refetchOrganizations(), refetchTenants(), refetchTemplates()]); }} />;
 
   return (
     <Box sx={{ px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 }, display: 'flex', flexDirection: 'column', gap: { xs: 4, sm: 3 }, maxWidth: 'lg', mx: 'auto' }}>

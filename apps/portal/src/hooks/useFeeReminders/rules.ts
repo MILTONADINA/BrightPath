@@ -2,13 +2,19 @@
  * Fee Reminders - rules CRUD
  */
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as financialApi from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { FeeReminderRule } from "@/lib/api/financial";
+import {
+  classifyInfiniteFinanceFailure,
+  financeNextPageParam,
+  financeQueryAuthority,
+  useAuthoritativeFinanceContinuation,
+} from "@/hooks/finance-query-state";
 
 /**
  * Mirrors the backend CreateFeeReminderRuleDto exactly. Typing this as the
@@ -23,16 +29,53 @@ export type CreateRuleInput = Omit<
 >;
 
 export function useFeeReminderRules() {
-  const { profile } = useAuth();
+  const { profile, roles, user } = useAuth();
+  const queryClient = useQueryClient();
+  const authority = financeQueryAuthority({ profile, roles, user });
+  const queryKey = ["fee-reminder-rules", authority] as const;
 
-  return useQuery({
-    queryKey: ["fee-reminder-rules", profile?.tenant_id],
-    queryFn: async () => {
+  const query = useInfiniteQuery({
+    queryKey,
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return financialApi.fetchFeeReminderRules(profile.tenant_id);
+      return financialApi.fetchFeeReminderRules({
+        limit: 100,
+        ...(pageParam ? { after: pageParam } : {}),
+      });
     },
+    getNextPageParam: financeNextPageParam,
     enabled: !!profile?.tenant_id,
   });
+  const pages = query.data?.pages;
+  const continuation = useAuthoritativeFinanceContinuation(
+    query,
+    queryClient,
+    queryKey,
+    { generationBound: true },
+  );
+  const failure = classifyInfiniteFinanceFailure({
+    error: query.error,
+    generationBound: true,
+    hasPages: Boolean(pages),
+    isFetchNextPageError: query.isFetchNextPageError,
+  });
+  const snapshotConflict = failure.snapshotConflict || continuation.snapshotConflict;
+  return {
+    ...query,
+    fetchNextPage: continuation.fetchNextPage,
+    refetch: continuation.refetch,
+    data: snapshotConflict ? undefined : pages?.flatMap((page) => page.data),
+    total: snapshotConflict ? undefined : pages?.[0]?.meta.total,
+    activeTotal: snapshotConflict ? undefined : pages?.[0]?.meta.activeTotal,
+    loadMoreError: failure.continuationError ?? continuation.contractError,
+    restartFromFirstPage: continuation.restartFromFirstPage,
+    snapshotConflict,
+    // A failed continuation must not promote retained rows into a whole-page
+    // failure. The caller renders the continuation error beside those rows.
+    isError: failure.suppressQueryError ? false : query.isError,
+    error: failure.suppressQueryError ? null : query.error,
+  };
 }
 
 export function useCreateFeeReminderRule() {
@@ -63,7 +106,7 @@ export function useCreateFeeReminderRule() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
+      void queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
       toast.success("Fee reminder rule created");
     },
     onError: (error: Error) => {
@@ -99,7 +142,7 @@ export function useUpdateFeeReminderRule() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
+      void queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
       toast.success("Fee reminder rule updated");
     },
     onError: (error: Error) => {
@@ -132,7 +175,7 @@ export function useDeleteFeeReminderRule() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
+      void queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
       toast.success("Fee reminder rule deleted");
     },
     onError: (error: Error) => {
@@ -171,7 +214,7 @@ export function useToggleFeeReminderRule() {
       return result;
     },
     onSuccess: (_, { is_active }) => {
-      queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
+      void queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
       toast.success(is_active ? "Rule activated" : "Rule deactivated");
     },
     onError: (error: Error) => {

@@ -17,12 +17,17 @@ export class CalendarAcademicService {
       terms: Array<{ name: string; startDate: Date; endDate: Date }>;
       holidays: Array<{ name: string; startDate: Date; endDate: Date }>;
     },
+    actorUserId?: string,
   ): Promise<CalendarEvent[]> {
     const events: CalendarEvent[] = [];
+    const create = (event: Omit<CalendarEvent, 'id'>) =>
+      actorUserId
+        ? this.eventsService.createEvent(event, actorUserId)
+        : this.eventsService.createEvent(event);
 
     for (const term of academicYear.terms) {
       events.push(
-        await this.eventsService.createEvent({
+        await create({
           tenantId,
           title: term.name,
           description: `Academic term: ${term.name}`,
@@ -36,7 +41,7 @@ export class CalendarAcademicService {
 
     for (const holiday of academicYear.holidays) {
       events.push(
-        await this.eventsService.createEvent({
+        await create({
           tenantId,
           title: holiday.name,
           description: `School holiday`,
@@ -70,11 +75,21 @@ export class CalendarAcademicService {
     const icalEvents = events.map((event) => {
       // UID is a server-generated UUID, but strip any CR/LF for defense-in-depth.
       const safeUid = String(event.id).replace(/\r\n|\r|\n/g, '');
+      const dateLines = event.allDay
+        ? [
+            `DTSTART;VALUE=DATE:${this.formatICalDay(event.startDate)}`,
+            `DTEND;VALUE=DATE:${this.formatICalDay(
+              new Date(event.endDate.getTime() + 86_400_000),
+            )}`,
+          ]
+        : [
+            `DTSTART:${this.formatICalDate(event.startDate)}`,
+            `DTEND:${this.formatICalDate(event.endDate)}`,
+          ];
       return [
         'BEGIN:VEVENT',
         `UID:${safeUid}`,
-        `DTSTART:${this.formatICalDate(event.startDate)}`,
-        `DTEND:${this.formatICalDate(event.endDate)}`,
+        ...dateLines,
         `SUMMARY:${this.escapeICalText(event.title)}`,
         event.description
           ? `DESCRIPTION:${this.escapeICalText(event.description)}`
@@ -101,11 +116,17 @@ export class CalendarAcademicService {
     return date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
   }
 
+  private formatICalDay(date: Date): string {
+    return date.toISOString().slice(0, 10).replace(/-/g, '');
+  }
+
   async checkConflicts(
     tenantId: string,
     startDate: Date,
     endDate: Date,
     attendees: string[],
+    actorUserId?: string,
+    capabilityRoles?: readonly string[],
   ): Promise<CalendarEvent[]> {
     // getEvents applies the overlap predicate (start <= endDate && end >= startDate),
     // so every returned event already overlaps [startDate, endDate] — i.e. is a
@@ -114,6 +135,7 @@ export class CalendarAcademicService {
       tenantId,
       startDate,
       endDate,
+      { userId: actorUserId, capabilityRoles },
     );
     return events.filter((event) => {
       // calendar_events has no per-event attendee roster, so rowToEvent leaves

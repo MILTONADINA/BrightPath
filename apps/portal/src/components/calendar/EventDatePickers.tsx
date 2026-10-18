@@ -39,7 +39,7 @@ export function EventDatePickers({
           <PopoverContent sx={{ width: 'auto', p: 0 }}>
             <Calendar
               mode="single"
-              selected={formData.start_date}
+              selected={formData.start_date ?? undefined}
               onSelect={(date) =>
                 date && onFormDataChange({ ...formData, start_date: date })
               }
@@ -65,7 +65,7 @@ export function EventDatePickers({
           <PopoverContent sx={{ width: 'auto', p: 0 }}>
             <Calendar
               mode="single"
-              selected={formData.end_date}
+              selected={formData.end_date ?? undefined}
               onSelect={(date) =>
                 date && onFormDataChange({ ...formData, end_date: date })
               }

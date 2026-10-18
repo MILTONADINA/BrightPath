@@ -42,6 +42,7 @@ import {
   fetchDVCStats,
   fetchResearchProjects,
   fetchThesisSubmissions,
+  fetchDVCPending,
   fetchDeptChairStats,
   fetchDeptCourses,
   fetchDeptStaff,
@@ -80,11 +81,37 @@ describe('University API', () => {
         { id: 'f1', name: 'Faculty of Science', code: 'SCI', is_active: true },
         { id: 'f2', name: 'Faculty of Arts', code: 'ART', is_active: true },
       ];
-      mockGet.mockResolvedValue({ data: faculties });
+      mockGet.mockResolvedValue({
+        data: { items: faculties, pageInfo: { hasMore: false, nextCursor: null, total: 2 } },
+      });
       const result = await fetchFaculties('tenant-1');
-      expect(mockGet).toHaveBeenCalledWith('/university/faculties');
+      expect(mockGet).toHaveBeenCalledWith('/university/structure/faculties', { params: { limit: 100 } });
       expect(result).toHaveLength(2);
-      expect(result[0].code).toBe('SCI');
+      expect(result.map(({ code }) => code)).toEqual(['ART', 'SCI']);
+    });
+
+    it('loads the 101st faculty instead of treating the first page as complete', async () => {
+      const first = Array.from({ length: 100 }, (_, index) => ({
+        id: `faculty-${index + 1}`,
+        name: `Faculty ${String(index + 1).padStart(3, '0')}`,
+        code: `F${index + 1}`,
+        is_active: true,
+      }));
+      mockGet
+        .mockResolvedValueOnce({
+          data: { items: first, pageInfo: { hasMore: true, nextCursor: 'faculty-100', total: 101 } },
+        })
+        .mockResolvedValueOnce({
+          data: { items: [{ id: 'faculty-101-tagged', name: 'Faculty 101', code: 'F101', is_active: true }], pageInfo: { hasMore: false, nextCursor: null, total: 101 } },
+        });
+
+      const result = await fetchFaculties('tenant-1');
+
+      expect(result).toHaveLength(101);
+      expect(result.some(({ id }) => id === 'faculty-101-tagged')).toBe(true);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/university/structure/faculties', {
+        params: { limit: 100, cursor: 'faculty-100' },
+      });
     });
   });
 
@@ -159,10 +186,34 @@ describe('University API', () => {
   describe('fetchDepartments', () => {
     it('returns all departments', async () => {
       const depts = [{ id: 'd1', name: 'Computer Science', code: 'CS', faculty_id: 'f1', is_active: true }];
-      mockGet.mockResolvedValue({ data: depts });
+      mockGet.mockResolvedValue({
+        data: { items: depts, pageInfo: { hasMore: false, nextCursor: null, total: 1 } },
+      });
       const result = await fetchDepartments();
-      expect(mockGet).toHaveBeenCalledWith('/university/departments');
+      expect(mockGet).toHaveBeenCalledWith('/university/structure/departments', { params: { limit: 100 } });
       expect(result[0].code).toBe('CS');
+    });
+
+    it('loads the 101st department instead of silently truncating', async () => {
+      const first = Array.from({ length: 100 }, (_, index) => ({
+        id: `department-${index + 1}`,
+        name: `Department ${String(index + 1).padStart(3, '0')}`,
+        code: `D${index + 1}`,
+        faculty_id: 'faculty-1',
+        is_active: true,
+      }));
+      mockGet
+        .mockResolvedValueOnce({
+          data: { items: first, pageInfo: { hasMore: true, nextCursor: 'department-100', total: 101 } },
+        })
+        .mockResolvedValueOnce({
+          data: { items: [{ id: 'department-101-tagged', name: 'Department 101', code: 'D101', faculty_id: 'faculty-1', is_active: true }], pageInfo: { hasMore: false, nextCursor: null, total: 101 } },
+        });
+
+      const result = await fetchDepartments();
+
+      expect(result).toHaveLength(101);
+      expect(result.some(({ id }) => id === 'department-101-tagged')).toBe(true);
     });
   });
 
@@ -206,9 +257,17 @@ describe('University API', () => {
 
   describe('fetchFacultiesSimple', () => {
     it('returns simplified faculty list', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'f1', name: 'Science' }, { id: 'f2', name: 'Arts' }] });
+      mockGet.mockResolvedValue({
+        data: {
+          items: [
+            { id: 'f1', name: 'Science', code: 'SCI', is_active: true },
+            { id: 'f2', name: 'Arts', code: 'ART', is_active: true },
+          ],
+          pageInfo: { hasMore: false, nextCursor: null, total: 2 },
+        },
+      });
       const result = await fetchFacultiesSimple();
-      expect(mockGet).toHaveBeenCalledWith('/university/faculties-simple');
+      expect(mockGet).toHaveBeenCalledWith('/university/structure/faculties', { params: { limit: 100 } });
       expect(result).toHaveLength(2);
     });
   });
@@ -336,6 +395,16 @@ describe('University API', () => {
     });
   });
 
+  describe('fetchDVCPending', () => {
+    it('preserves the page envelope for approvals beyond page one', async () => {
+      mockGet.mockResolvedValue({ data: { items: [{ id: 'r51', title: 'Page three', status: 'pending' }], meta: { page: 3, limit: 25, total: 51, hasMore: false } } });
+      const result = await fetchDVCPending('research', 3);
+      expect(mockGet).toHaveBeenCalledWith('/university/dvc/pending/research', { params: { page: 3, limit: 25 } });
+      expect(result.items[0].id).toBe('r51');
+      expect(result.meta.total).toBe(51);
+    });
+  });
+
   // ============================================================================
   // DEPARTMENT CHAIR DASHBOARD
   // ============================================================================
@@ -352,19 +421,31 @@ describe('University API', () => {
 
   describe('fetchDeptCourses', () => {
     it('returns courses in department', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'co1', name: 'Data Structures', is_active: true }] });
+      mockGet.mockResolvedValue({ data: { items: [{ id: 'co1', name: 'Data Structures', is_active: true }], pageInfo: { hasMore: false, nextCursor: null, total: 1 } } });
       const result = await fetchDeptCourses('tenant-1');
-      expect(mockGet).toHaveBeenCalledWith('/university/chair/courses');
+      expect(mockGet).toHaveBeenCalledWith('/university/chair/courses/page', { params: { limit: 100 } });
       expect(result[0].name).toBe('Data Structures');
     });
   });
 
   describe('fetchDeptStaff', () => {
     it('returns staff in department', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'sf1', user_id: 'u1' }] });
+      mockGet.mockResolvedValue({ data: { items: [{ id: 'sf1', user_id: 'u1' }], pageInfo: { hasMore: false, nextCursor: null, total: 1 } } });
       const result = await fetchDeptStaff('tenant-1');
-      expect(mockGet).toHaveBeenCalledWith('/university/chair/staff');
+      expect(mockGet).toHaveBeenCalledWith('/university/chair/staff/page', { params: { limit: 100 } });
       expect(result[0].user_id).toBe('u1');
+    });
+
+    it('loads staff beyond the first 100 rows', async () => {
+      const first = Array.from({ length: 100 }, (_, index) => ({ id: `staff-${index + 1}` }));
+      mockGet
+        .mockResolvedValueOnce({ data: { items: first, pageInfo: { hasMore: true, nextCursor: 'staff-100', total: 101 } } })
+        .mockResolvedValueOnce({ data: { items: [{ id: 'staff-101-tagged' }], pageInfo: { hasMore: false, nextCursor: null, total: 101 } } });
+
+      const result = await fetchDeptStaff('tenant-1');
+
+      expect(result).toHaveLength(101);
+      expect(result[100]?.id).toBe('staff-101-tagged');
     });
   });
 

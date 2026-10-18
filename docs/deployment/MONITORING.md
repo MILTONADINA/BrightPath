@@ -25,7 +25,15 @@ This document covers external uptime monitoring for all BrightPath surfaces usin
 
 A simple HTTP 200 check only confirms the web server is responding. The `/health` endpoint returns `{"status":"ok",...}`, so checking for the keyword `"ok"` confirms the application is actually running (not just a reverse proxy or error page returning 200).
 
-The `/health/detailed` endpoint additionally checks database and Redis connectivity, returning `{"status":"healthy",...}` when all dependencies are up, or `{"status":"degraded",...}` when something is down.
+The `/health/detailed` endpoint additionally checks database connectivity,
+truthfully identifies the process-local cache, and fails Vercel readiness when
+the exact Git commit identity is absent. The cache check is **not** evidence
+that Redis or any shared cache exists.
+
+Availability monitoring and release provenance are separate. A successful
+deployment check must also compare the health response's version to the exact
+expected Vercel Git commit SHA. `"unknown"` is a failed provenance check even
+when the endpoint returns HTTP 200.
 
 ---
 
@@ -109,17 +117,20 @@ Public, unauthenticated. Returns dependency status without exposing internals:
 ```json
 {
   "status": "healthy",
-  "timestamp": "2026-04-02T12:00:00.000Z",
-  "version": "1.0.0",
+  "version": "<exact Vercel Git commit SHA; unknown is not acceptable>",
+  "provider": "vercel",
   "uptime": 86400,
   "checks": {
-    "database": { "status": "up", "latencyMs": 12 },
-    "redis": { "status": "up" }
+    "database": { "status": "up" },
+    "cache": { "status": "up" },
+    "artifact": { "status": "up" }
   }
 }
 ```
 
-When a dependency is down, `status` becomes `"degraded"` and the failing check shows `"down"`.
+When a required check fails, `status` becomes `"degraded"` or `"unhealthy"`
+and the endpoint returns HTTP 503. `cache` describes a disposable in-process
+optimization; distributed state still belongs in PostgreSQL.
 
 ### GET /api/v1/health/database (Full DB Health)
 
@@ -129,7 +140,10 @@ Authenticated (requires valid JWT). Returns detailed database health including f
 
 ## Cold-Start Behavior
 
-The backend runs as a Vercel serverless function. The first request after a period of inactivity may incur a brief cold start. UptimeRobot's 5-minute polling interval keeps the function warm, so external monitoring should not see meaningful cold-start latency.
+The backend runs as a Vercel serverless function. The first request after a
+period of inactivity may incur a cold start. A five-minute probe is an
+observation cadence, not a guarantee that Vercel will retain a particular
+instance; alert thresholds must be based on measured cold and warm latency.
 
 ---
 
@@ -139,5 +153,6 @@ The backend runs as a Vercel serverless function. The first request after a peri
 |---|---|---|
 | API monitor shows DOWN but site loads in browser | Keyword mismatch or function cold-start timeout | Check that the keyword matches exactly; increase timeout to 30s |
 | Portal/Marketing DOWN | DNS not configured or SSL certificate issue | Verify DNS records in `docs/deployment/DOMAIN_SETUP.md` |
-| Detailed health shows "degraded" | Database or Redis connection failure | Check Vercel function logs; verify DATABASE_URL and REDIS_URL env vars |
+| Detailed health shows "degraded" | Database connectivity failure or cache-check exception | Check Vercel function logs and verify `DATABASE_URL`; do not diagnose Redis because BrightPath has no Redis runtime dependency |
+| Detailed health reports `version: "unknown"` | Deployed artifact identity is not exposed | Treat release provenance as unverified; expose Vercel's Git commit SHA, redeploy, and compare it with the approved release SHA |
 | All monitors DOWN simultaneously | Vercel outage or DNS propagation issue | Check https://www.vercel-status.com |

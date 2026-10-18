@@ -51,7 +51,10 @@ export interface AttendancePagination {
     hasMore: boolean;
 }
 
-export function useAttendance(filters?: { classId?: string; date?: string; page?: number; limit?: number }) {
+export function useAttendance(
+    filters?: { classId?: string; date?: string; page?: number; limit?: number },
+    options?: { enabled?: boolean },
+) {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
 
@@ -76,6 +79,7 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
                     : body.meta,
             };
         },
+        enabled: options?.enabled ?? true,
     });
 
     const createMutation = useMutation({
@@ -103,7 +107,7 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
             return response.data;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+            void queryClient.invalidateQueries({ queryKey: ['attendance'] });
             toast.success('Attendance session created successfully');
         },
         onError: (error: Error) => {
@@ -130,7 +134,7 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
             return response.data;
         },
         onSuccess: (_result, variables) => {
-            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+            void queryClient.invalidateQueries({ queryKey: ['attendance'] });
             // SG-8 product funnel: attendance was marked (bulk entry path).
             trackEvent('attendance_marked', {
                 class_id: variables[0]?.attendance_record_id ?? null,
@@ -163,7 +167,7 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
             return response.data;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+            void queryClient.invalidateQueries({ queryKey: ['attendance'] });
             toast.success('Attendance updated successfully');
         },
         onError: (error: Error) => {
@@ -189,7 +193,7 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
             });
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+            void queryClient.invalidateQueries({ queryKey: ['attendance'] });
             toast.success('Attendance session deleted successfully');
         },
         onError: (error: Error) => {
@@ -202,6 +206,7 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
         pagination: query.data?.pagination ?? { total: 0, page: filters?.page ?? 1, limit: filters?.limit ?? 25, hasMore: false },
         isLoading: query.isLoading,
         error: query.error,
+        refetch: query.refetch,
         markAttendance: createMutation.mutateAsync,
         createAttendanceSession: createMutation.mutateAsync,
         updateAttendance: updateMutation.mutate,

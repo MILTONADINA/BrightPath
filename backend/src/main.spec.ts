@@ -34,7 +34,14 @@ jest.mock('@nestjs/swagger', () => ({
     build: jest.fn().mockReturnValue({}),
   }),
   SwaggerModule: {
-    createDocument: jest.fn().mockReturnValue({ openapi: '3.0.0' }),
+    // `paths` is REQUIRED by the OpenAPI object and always present on a real
+    // SwaggerModule.createDocument() result. app-setup now post-processes the
+    // document through createBrightPathOpenApiDocument(), which walks
+    // Object.values(document.paths) to describe the global response envelope —
+    // a `paths`-less stub made bootstrap throw "Cannot convert undefined or
+    // null to object", which the top-level catch turned into a real
+    // process.exit(1) that killed the jest worker before any assertion ran.
+    createDocument: jest.fn().mockReturnValue({ openapi: '3.0.0', paths: {} }),
     setup: jest.fn(),
   },
 }));
@@ -175,7 +182,7 @@ describe('main.ts bootstrap', () => {
     expect(SwaggerModule.setup).toHaveBeenCalled();
   });
 
-  it('should skip Swagger in production unless SWAGGER_ENABLED=true', async () => {
+  it('should skip runtime Swagger in production', async () => {
     process.env.NODE_ENV = 'production';
     const { SwaggerModule } = require('@nestjs/swagger');
     SwaggerModule.setup.mockClear();
@@ -189,7 +196,7 @@ describe('main.ts bootstrap', () => {
     expect(SwaggerModule.setup).not.toHaveBeenCalled();
   });
 
-  it('should enable Swagger in production when SWAGGER_ENABLED=true', async () => {
+  it('does not let SWAGGER_ENABLED expose the unreleased contract in production', async () => {
     process.env.NODE_ENV = 'production';
     process.env.SWAGGER_ENABLED = 'true';
     const { SwaggerModule } = require('@nestjs/swagger');
@@ -200,7 +207,7 @@ describe('main.ts bootstrap', () => {
     });
     await new Promise((r) => setTimeout(r, 100));
 
-    expect(SwaggerModule.setup).toHaveBeenCalled();
+    expect(SwaggerModule.setup).not.toHaveBeenCalled();
   });
 
   it('should export OpenAPI spec when SWAGGER_EXPORT=true', async () => {
@@ -321,6 +328,13 @@ describe('main.ts bootstrap', () => {
     // F-073: origin is now a function callback, not a static array. Exercise it.
     expect(typeof corsCall.origin).toBe('function');
     expect(corsCall.credentials).toBe(true);
+    expect(corsCall.allowedHeaders).toEqual(
+      expect.arrayContaining([
+        'X-Request-Id',
+        'Idempotency-Key',
+        'X-Idempotency-Key',
+      ]),
+    );
 
     const callOrigin = (origin: string | undefined) => {
       const cb = jest.fn();

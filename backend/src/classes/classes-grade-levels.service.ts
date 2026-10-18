@@ -2,11 +2,22 @@ import {
   Injectable,
   ForbiddenException,
   NotFoundException,
-  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
+import {
+  assertOrganizationInTenant,
+  resolveActorCapabilityOrganizationId,
+} from '../common/organization-tenant-guard';
+import {
+  assertActorScopedToOrganization,
+  organizationRecordScopeWhere,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
+import {
+  CLASSES_READ_ROLES,
+  CLASSES_WRITE_ROLES,
+} from './classes-policy.roles';
 
 /**
  * ClassesGradeLevelsService — grade level CRUD + student count split from ClassesService.
@@ -21,10 +32,23 @@ export class ClassesGradeLevelsService {
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      user.tenant_id,
+      userId,
+      CLASSES_READ_ROLES,
+    );
 
     return this.prisma.grade_levels.findMany({
-      where: { tenant_id: user.tenant_id },
-      take: 100,
+      // prisma-scan-allow-unbounded: a tenant's grade-level reference list (on
+      // the order of a dozen rows). It feeds class/enrolment pickers, so a cap
+      // would silently hide a grade level and make its classes unselectable —
+      // the truncation is worse than the scan.
+      where: {
+        tenant_id: user.tenant_id,
+        ...organizationRecordScopeWhere(scope),
+      },
+      orderBy: [{ level: 'asc' }, { name: 'asc' }, { id: 'asc' }],
     });
   }
 
@@ -38,16 +62,28 @@ export class ClassesGradeLevelsService {
     });
     if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    // R53-01: client-supplied organization_id is a cross-tenant FK; validate it
-    // in the caller's tenant before the write (Prisma bypasses RLS; no-op when absent).
+    const organizationId =
+      data.organization_id ??
+      (await resolveActorCapabilityOrganizationId(
+        this.prisma,
+        user.tenant_id,
+        userId,
+        CLASSES_WRITE_ROLES,
+      ));
     await assertOrganizationInTenant(
       this.prisma,
       user.tenant_id,
-      data.organization_id,
+      organizationId,
+      userId,
+      CLASSES_WRITE_ROLES,
     );
 
     return this.prisma.grade_levels.create({
-      data: { ...data, tenant_id: user.tenant_id },
+      data: {
+        ...data,
+        organization_id: organizationId,
+        tenant_id: user.tenant_id,
+      },
     });
   }
 
@@ -55,49 +91,46 @@ export class ClassesGradeLevelsService {
     id: string,
     tenantId: string,
     data: Prisma.grade_levelsUncheckedUpdateInput,
+    actorUserId: string,
   ) {
     const existing = await this.prisma.grade_levels.findFirst({
       where: { id, tenant_id: tenantId },
     });
     if (!existing) throw new NotFoundException('Grade level not found');
-    // R53-01: validate a re-pointed organization_id stays in the caller's tenant.
+    // A re-pointed organization must remain inside the actor's school scope.
     await assertOrganizationInTenant(
       this.prisma,
       tenantId,
       typeof data.organization_id === 'string'
         ? data.organization_id
-        : undefined,
+        : existing.organization_id,
+      actorUserId,
+      CLASSES_WRITE_ROLES,
     );
-    return this.prisma.grade_levels.update({ where: { id }, data });
+    return this.prisma.grade_levels.update({
+      where: { id, tenant_id: tenantId },
+      data,
+    });
   }
 
-  async removeGradeLevel(id: string, tenantId: string) {
+  async removeGradeLevel(id: string, tenantId: string, actorUserId: string) {
     const existing = await this.prisma.grade_levels.findFirst({
       where: { id, tenant_id: tenantId },
     });
     if (!existing) throw new NotFoundException('Grade level not found');
-    // R28-01: this second delete path (DELETE /classes/grade-levels/:id) missed
-    // the round-9 guard added on academic/grade-levels.service.ts. grade_levels
-    // has no deleted_at (hard-delete only) and student_enrollments.grade_level_id
-    // + classes.grade_level_id are onDelete: Cascade — so a bare deleteMany here
-    // permanently wipes every enrollment and class on the level. Block when
-    // dependent academic records exist (mirrors GradeLevelsService.remove).
-    const [enrollments, classes] = await Promise.all([
-      this.prisma.student_enrollments.count({
-        where: { grade_level_id: id, tenant_id: tenantId },
-      }),
-      this.prisma.classes.count({
-        where: { grade_level_id: id, tenant_id: tenantId },
-      }),
-    ]);
-    const dependents = enrollments + classes;
-    if (dependents > 0) {
-      throw new ConflictException(
-        `Cannot delete grade level: ${dependents} dependent record(s) (enrollments or classes) reference it. Remove those first.`,
-      );
-    }
-    return this.prisma.grade_levels.deleteMany({
+    await assertActorScopedToOrganization(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      existing.organization_id,
+      CLASSES_WRITE_ROLES,
+      'the grade-level school',
+    );
+    // A level anchors classes, enrolments, fee structures, and exam timetable
+    // entries. Archiving is atomic and preserves every current/future child FK.
+    return this.prisma.grade_levels.updateMany({
       where: { id, tenant_id: tenantId },
+      data: { is_active: false, updated_at: new Date() },
     });
   }
 }

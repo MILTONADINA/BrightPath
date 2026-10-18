@@ -31,6 +31,7 @@ export async function lockLiveLibraryBorrower(
   borrowerId: string,
   tenantId: string,
   borrowerType: 'student' | 'staff',
+  organizationId: string,
 ): Promise<void> {
   const rows =
     borrowerType === 'staff'
@@ -38,6 +39,7 @@ export async function lockLiveLibraryBorrower(
           SELECT id FROM public.staff
           WHERE id = ${borrowerId}::uuid
             AND tenant_id = ${tenantId}::uuid
+            AND organization_id = ${organizationId}::uuid
             AND deleted_at IS NULL
           FOR UPDATE
         `)
@@ -45,6 +47,7 @@ export async function lockLiveLibraryBorrower(
           SELECT id FROM public.students
           WHERE id = ${borrowerId}::uuid
             AND tenant_id = ${tenantId}::uuid
+            AND organization_id = ${organizationId}::uuid
             AND deleted_at IS NULL
           FOR UPDATE
         `);
@@ -140,11 +143,13 @@ export async function allocateLibraryBookCopy(
   bookId: string,
   borrowerId: string,
   tenantId: string,
+  organizationId: string,
 ): Promise<void> {
   const updated = await client.library_books.updateMany({
     where: {
       id: bookId,
       tenant_id: tenantId,
+      organization_id: organizationId,
       is_active: true,
       available_copies: { gt: 0 },
     },
@@ -174,7 +179,7 @@ export async function allocateLibraryBookCopy(
  */
 export function assertBookReservable(
   book: { is_active?: boolean | null } | null,
-): void {
+): asserts book is { is_active?: boolean | null } {
   if (!book) throw new NotFoundException('Book not found');
   if (book.is_active === false) {
     throw new BadRequestException(
@@ -200,7 +205,12 @@ export function assertBookReservable(
  */
 export async function findOrCreateActiveReservation(
   prisma: PrismaService,
-  args: { bookId: string; studentId: string; tenantId: string },
+  args: {
+    bookId: string;
+    studentId: string;
+    tenantId: string;
+    organizationId: string;
+  },
 ) {
   const find = () =>
     prisma.library_reservations.findFirst({
@@ -222,6 +232,7 @@ export async function findOrCreateActiveReservation(
         args.studentId,
         args.tenantId,
         'student',
+        args.organizationId,
       );
       const now = new Date();
       // Lock and re-check in THIS transaction. A pre-transaction read could see
@@ -233,6 +244,7 @@ export async function findOrCreateActiveReservation(
       >(Prisma.sql`
         SELECT is_active FROM public.library_books
         WHERE id = ${args.bookId}::uuid AND tenant_id = ${args.tenantId}::uuid
+          AND organization_id = ${args.organizationId}::uuid
         FOR UPDATE
       `);
       assertBookReservable(lockedBook[0] ?? null);
@@ -291,7 +303,10 @@ export async function findOrCreateActiveReservation(
  */
 export function assertBookBorrowable(
   book: { is_active?: boolean | null; available_copies?: number | null } | null,
-): void {
+): asserts book is {
+  is_active?: boolean | null;
+  available_copies?: number | null;
+} {
   if (!book) throw new NotFoundException('Book not found');
   if (book.is_active === false) {
     throw new BadRequestException(

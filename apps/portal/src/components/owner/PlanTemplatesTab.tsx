@@ -36,6 +36,23 @@ import {
 import { useToast } from "@/hooks/useToast";
 import { CustomPlanBuilder } from "./CustomPlanBuilder";
 import { PlanTemplateEditDialog } from "./PlanTemplateEditDialog";
+import { formatCurrency } from "@/lib/utils";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { compareExactMoney, normalizeExactMoney } from '@/lib/exact-money';
+
+const ISO_CURRENCY = /^[A-Z]{3}$/;
+
+function monthlyPriceLabel(pricing: Record<string, unknown>): string {
+  const amount = normalizeExactMoney(pricing.base_monthly);
+  if (amount === null) return "Price unavailable";
+  if (compareExactMoney(amount, '0.00') === 0) return "Free";
+  const currency = typeof pricing.currency === "string"
+    ? pricing.currency.trim().toUpperCase()
+    : "";
+  return ISO_CURRENCY.test(currency)
+    ? formatCurrency(amount, currency)
+    : "Currency unavailable";
+}
 
 export function PlanTemplatesTab() {
   const { toast } = useToast();
@@ -43,12 +60,13 @@ export function PlanTemplatesTab() {
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<PlanTemplateRow | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<PlanTemplateRow | null>(null);
-  const { data: templates, isLoading } = useQuery({
+  const templatesQuery = useQuery({
     queryKey: ["plan-templates"],
     queryFn: async () => {
       return await fetchPlanTemplates();
     },
   });
+  const { data: templates, isLoading, error } = templatesQuery;
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ["plan-templates"] });
@@ -64,9 +82,9 @@ export function PlanTemplatesTab() {
     mutationFn: ({ id, input }: { id: string; input: UpdatePlanTemplateInput }) =>
       updatePlanTemplate(id, input),
     onSuccess: () => {
-      invalidate();
       setEditTarget(null);
       toast({ title: "Plan template updated" });
+      return invalidate();
     },
     onError: onError("update"),
   });
@@ -74,8 +92,8 @@ export function PlanTemplatesTab() {
   const duplicateMutation = useMutation({
     mutationFn: (id: string) => duplicatePlanTemplate(id),
     onSuccess: () => {
-      invalidate();
       toast({ title: "Plan template duplicated", description: "A draft copy was created." });
+      return invalidate();
     },
     onError: onError("duplicate"),
   });
@@ -83,9 +101,9 @@ export function PlanTemplatesTab() {
   const archiveMutation = useMutation({
     mutationFn: (id: string) => archivePlanTemplate(id),
     onSuccess: () => {
-      invalidate();
       setArchiveTarget(null);
       toast({ title: "Plan template archived" });
+      return invalidate();
     },
     onError: onError("archive"),
   });
@@ -101,6 +119,17 @@ export function PlanTemplatesTab() {
 
   if (isLoading) {
     return <div>Loading plan templates...</div>;
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Plan templates could not be loaded"
+        message="No plans or pricing actions are shown until the catalogue reloads."
+        retry={() => { void templatesQuery.refetch(); }}
+      />
+    );
   }
 
   return (
@@ -145,9 +174,7 @@ export function PlanTemplatesTab() {
                 </TableCell>
                 <TableCell>{getStatusBadge(template.status)}</TableCell>
                 <TableCell>
-                  {typeof template.pricing === 'object' && template.pricing !== null && 'base_monthly' in template.pricing && template.pricing.base_monthly
-                    ? `KES ${Number(template.pricing.base_monthly).toLocaleString()}`
-                    : "Free"}
+                  {monthlyPriceLabel(template.pricing)}
                 </TableCell>
                 <TableCell>
                   <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>

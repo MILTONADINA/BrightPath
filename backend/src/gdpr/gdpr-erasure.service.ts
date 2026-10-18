@@ -1,17 +1,26 @@
 import { Injectable } from '@nestjs/common';
-import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { anonymizeStudentRecords } from './gdpr-student-erasure.helper';
+import { eraseIdentityAccess } from './gdpr-identity-erasure.helper';
+import { revokeStructuredConsents } from './gdpr-consent-erasure.helper';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import {
+  releaseActiveMemberships,
+  emptyErasureCounts,
+} from './gdpr-membership-release.helper';
+import { eraseClinicalRecords } from './gdpr-clinical-erasure.helper';
+import { readCompleteGdprRows } from './gdpr-complete-read.helper';
+import type { GdprActorContext } from './gdpr-subject-organization.guard';
+import { assertGdprErasureAuthority } from './gdpr-erasure-authority.helper';
+import { gdprErasureToken } from './gdpr-erasure-token.helper';
 
-// GDPR right-to-be-forgotten flow extracted from GdprDataService
 // for Q-10. The export side stays in GdprDataService since data
 // portability is a different right with different requirements.
 //
-// Erasure cascades through: profile (anonymize PII, set
-// status='erased'), the students row itself (anonymize child +
-// guardian PII, tombstone), enrollments (status='withdrawn'), notifications
-// (delete), medical records (null out clinical fields), consents
-// (mark granted=false with revoked timestamp). Every run leaves an
+// Erasure cascades through: profile (anonymize PII, status='erased'), the
+// students row (anonymize child + guardian PII, tombstone), enrollments
+// (withdrawn), notifications (delete), medical records (null clinical fields)
+// and consents (granted=false + revoked timestamp). Every run leaves an
 // audit-event row.
 
 @Injectable()
@@ -22,52 +31,35 @@ export class GdprErasureService {
     userId: string,
     reason: string | null,
     tenantId: string,
+    actor?: GdprActorContext,
   ) {
-    const anonymizedHash = createHash('sha256')
-      .update(userId + Date.now())
-      .digest('hex')
-      .slice(0, 12);
+    const anonymizedHash = gdprErasureToken(userId);
     const now = new Date();
+    // Resolved OUTSIDE the transaction: startOfTenantLocalDay reads tenant
+    // settings through the PrismaService, and both membership tables key their
+    // release date on a @db.Date calendar day, not an instant.
+    const localDay = await startOfTenantLocalDay(this.prisma, tenantId);
 
-    const counts = {
-      profileAnonymized: false,
-      studentsAnonymized: 0,
-      enrollmentsSoftDeleted: 0,
-      gradesSoftDeleted: 0,
-      attendanceSoftDeleted: 0,
-      medicalRecordsErased: 0,
-      clinicVisitsErased: 0,
-      immunizationRecordsErased: 0,
-      notificationsDeleted: 0,
-      consentsRevoked: 0,
-    };
+    const counts = emptyErasureCounts();
 
-    // R4-10: the ~8 PII writes below MUST be all-or-nothing. Running them as
-    // independent statements meant a mid-flow failure left residual PII (e.g.
-    // medical rows deleted but the profile still un-anonymized) while we still
-    // logged 'completed'. Wrap every mutation in one interactive transaction so
-    // a partial failure rolls the whole erasure back, and only log the
-    // completion audit event AFTER the transaction commits.
+    // R4-10: the ~8 PII writes below MUST be all-or-nothing — independent
+    // statements left residual PII (medical rows gone, profile still
+    // un-anonymized) while we logged 'completed'. One interactive transaction;
+    // the completion audit event is logged only after it commits.
     await this.prisma.$transaction(async (tx) => {
-      const profile = await tx.profiles.findFirst({
-        where: { id: userId, tenant_id: tenantId },
-      });
-      if (profile) {
-        await tx.profiles.update({
-          where: { id: userId },
-          data: {
-            full_name: `ERASED_${anonymizedHash}`,
-            email: `erased_${anonymizedHash}@redacted.invalid`,
-            phone: null,
-            gender: null,
-            avatar_url: null,
-            status: 'erased',
-            archived_at: now,
-            updated_at: now,
-          },
-        });
-        counts.profileAnonymized = true;
-      }
+      await assertGdprErasureAuthority(tx, userId, tenantId, actor);
+      const identity = await eraseIdentityAccess(
+        tx,
+        userId,
+        tenantId,
+        anonymizedHash,
+        now,
+      );
+      counts.scope = identity.scope;
+      counts.profileAnonymized = identity.profileAnonymized;
+      counts.rolesRevoked = identity.rolesRevoked;
+      counts.sessionsRevoked = identity.sessionsRevoked;
+      counts.preferencesCleared = identity.preferencesCleared;
 
       // Student-scoped tables (enrollments, grades, attendance, medical) key on
       // students.id, NOT the profile/auth id. The previous code filtered those by
@@ -76,7 +68,8 @@ export class GdprErasureService {
       const studentRecords = await tx.students.findMany({
         where: { profile_id: userId, tenant_id: tenantId },
         select: { id: true },
-        take: 1000, // a profile maps to at most a handful of student records
+        // INV-TRUTH-004; prisma-scan-allow-unbounded: an identity's own student rows
+        // are inherently bounded (~1); a cap could leave downstream PII unerased.
       });
       const studentIds = studentRecords.map((s) => s.id);
 
@@ -92,6 +85,18 @@ export class GdprErasureService {
         anonymizedHash,
         now,
       );
+
+      // Release the same ACTIVE memberships the ordinary withdrawal path
+      // releases; see the helper for why erasure must not skip them.
+      const released = await releaseActiveMemberships(
+        tx,
+        tenantId,
+        studentIds,
+        localDay,
+        now,
+      );
+      counts.bedsReleased = released.bedsReleased;
+      counts.transportReleased = released.transportReleased;
 
       const enrollmentResult = await tx.student_enrollments.updateMany({
         where: { student_id: { in: studentIds }, tenant_id: tenantId },
@@ -123,33 +128,24 @@ export class GdprErasureService {
       // rest). `medical_records` is a dead/unused table — erasing it left the
       // actual clinical data untouched. Delete the encrypted rows outright: this
       // is the strongest form of erasure and avoids leaving decryptable PII.
-      const medicalResult = await tx.student_medical_records.deleteMany({
-        where: { student_id: { in: studentIds }, tenant_id: tenantId },
-      });
-      counts.medicalRecordsErased = medicalResult.count;
+      // Clinical PII spans three tables; see the helper for why all three go.
+      const clinical = await eraseClinicalRecords(tx, tenantId, studentIds);
+      counts.medicalRecordsErased = clinical.medicalRecordsErased;
+      counts.clinicVisitsErased = clinical.clinicVisitsErased;
+      counts.immunizationRecordsErased = clinical.immunizationRecordsErased;
 
-      // Clinical PII also lives in clinic_visits (complaint/diagnosis/treatment/
-      // prescription/vitals) and immunization_records, both keyed by student_id.
-      // Erasing student_medical_records alone left these fully readable via the
-      // health-profile / clinic-visits / immunizations reads — so 'delete my
-      // data' was incomplete. Delete them in the SAME transaction.
-      const clinicResult = await tx.clinic_visits.deleteMany({
-        where: { student_id: { in: studentIds }, tenant_id: tenantId },
-      });
-      counts.clinicVisitsErased = clinicResult.count;
-
-      const immunizationResult = await tx.immunization_records.deleteMany({
-        where: { student_id: { in: studentIds }, tenant_id: tenantId },
-      });
-      counts.immunizationRecordsErased = immunizationResult.count;
-
-      const consents = await tx.tenant_settings.findMany({
-        where: {
-          tenant_id: tenantId,
-          setting_category: { startsWith: `user_consent_${userId}` },
-        },
-        take: 100,
-      });
+      // INV-TRUTH-004: take(100) left later consents granted despite a completion
+      // audit, so exhaust stable pages inside this same transaction.
+      const consents = await readCompleteGdprRows((page) =>
+        tx.tenant_settings.findMany({
+          // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+          where: {
+            tenant_id: tenantId,
+            setting_category: { startsWith: `user_consent_${userId}` },
+          },
+          ...page,
+        }),
+      );
       for (const consent of consents) {
         await tx.tenant_settings.update({
           where: { id: consent.id },
@@ -172,7 +168,15 @@ export class GdprErasureService {
         where: { student_id: { in: studentIds }, tenant_id: tenantId },
         data: { granted: false, updated_at: now },
       });
-      counts.consentsRevoked = consents.length + parentalConsentResult.count;
+      const structuredConsents = await revokeStructuredConsents(
+        tx,
+        userId,
+        tenantId,
+        identity.scope === 'global',
+        now,
+      );
+      counts.consentsRevoked =
+        consents.length + parentalConsentResult.count + structuredConsents;
     });
 
     // Only logged once the erasure transaction has committed — a rollback above
@@ -184,7 +188,7 @@ export class GdprErasureService {
         user_id: userId,
         event_type: 'data_erasure_completed',
         severity: 'high',
-        description: `Data erasure completed. Reason: ${reason ?? 'Not provided'}. Profile anonymized: ${counts.profileAnonymized}, Students anonymized: ${counts.studentsAnonymized}, Enrollments: ${counts.enrollmentsSoftDeleted}, Medical: ${counts.medicalRecordsErased}, Clinic visits: ${counts.clinicVisitsErased}, Immunizations: ${counts.immunizationRecordsErased}, Notifications: ${counts.notificationsDeleted}, Consents revoked: ${counts.consentsRevoked}`,
+        description: `Data erasure completed (${counts.scope}). Reason: ${reason ?? 'Not provided'}. Profile anonymized: ${counts.profileAnonymized}, Roles revoked: ${counts.rolesRevoked}, Sessions revoked: ${counts.sessionsRevoked}, Students anonymized: ${counts.studentsAnonymized}, Enrollments: ${counts.enrollmentsSoftDeleted}, Medical: ${counts.medicalRecordsErased}, Clinic visits: ${counts.clinicVisitsErased}, Immunizations: ${counts.immunizationRecordsErased}, Notifications: ${counts.notificationsDeleted}, Consents revoked: ${counts.consentsRevoked}`,
         resolved: true,
       },
     });

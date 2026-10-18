@@ -25,6 +25,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateDriverDto, UpdateDriverDto } from './dto/transport.dto';
+import { ListTransportDriversQueryDto } from './dto/list-transport-drivers-query.dto';
+import { TRANSPORT_DRIVER_LIST_ROLES } from './transport-read-organization-scope.helper';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -41,22 +43,30 @@ export class TransportDriversController {
   createDriver(@Body() data: CreateDriverDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.transportService.createDriver({ ...data, tenant_id: tenantId });
+    return this.transportService.createDriver(
+      { ...data, tenant_id: tenantId },
+      req.user?.sub ?? '',
+    );
   }
 
   // national_id is PII (VarChar 100) selected by the service; restrict driver
   // reads to ADMIN/PRINCIPAL, mirroring the write-path gating (no TEACHER).
   @Get('drivers')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...TRANSPORT_DRIVER_LIST_ROLES)
   @ApiOperation({ summary: 'List all drivers' })
   @ApiResponse({ status: 200, description: 'List of drivers' })
   findAllDrivers(
     @Req() req: Request,
-    @Query('status') status?: string,
-    @Query('search') search?: string,
+    @Query()
+    query: ListTransportDriversQueryDto = new ListTransportDriversQueryDto(),
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.findAllDrivers(tenantId, { status, search });
+    return this.transportService.findAllDrivers(tenantId, req.user?.sub ?? '', {
+      status: query.status,
+      search: query.search,
+      page: query.page,
+      limit: query.limit,
+    });
   }
 
   @Get('drivers/:id')
@@ -66,7 +76,11 @@ export class TransportDriversController {
   @ApiResponse({ status: 200, description: 'Driver details' })
   findDriver(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.findDriverById(id, tenantId);
+    return this.transportService.findDriverById(
+      id,
+      tenantId,
+      req.user?.sub ?? '',
+    );
   }
 
   @Patch('drivers/:id')
@@ -80,7 +94,12 @@ export class TransportDriversController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.updateDriver(id, tenantId, data);
+    return this.transportService.updateDriver(
+      id,
+      tenantId,
+      data,
+      req.user?.sub ?? '',
+    );
   }
 
   @Delete('drivers/:id')
@@ -90,6 +109,10 @@ export class TransportDriversController {
   @ApiResponse({ status: 200, description: 'Driver deleted' })
   deleteDriver(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.deleteDriver(id, tenantId);
+    return this.transportService.deleteDriver(
+      id,
+      tenantId,
+      req.user?.sub ?? '',
+    );
   }
 }

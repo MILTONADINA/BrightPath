@@ -3,33 +3,26 @@
  */
 
 import CircularProgress from "@mui/material/CircularProgress";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ErrorIcon from "@mui/icons-material/Error";
 import SendIcon from "@mui/icons-material/Send";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import Box from "@mui/material/Box";
 
 export interface SmsSettings {
-  provider: "africas_talking" | "twilio" | "infobip" | "termii";
+  provider: "africas_talking";
   api_key?: string;
   api_secret?: string;
   sender_id?: string;
-  account_sid?: string;
-  auth_token?: string;
   enabled: boolean;
 }
 
 interface SmsSettingsTabProps {
   settings: SmsSettings;
   onSettingsChange: (settings: SmsSettings) => void;
-  onSave: () => void;
-  isSaving: boolean;
   testPhone: string;
   onTestPhoneChange: (value: string) => void;
   onTestSms: () => void;
@@ -39,8 +32,6 @@ interface SmsSettingsTabProps {
 export function SmsSettingsTab({
   settings,
   onSettingsChange,
-  onSave,
-  isSaving,
   testPhone,
   onTestPhoneChange,
   onTestSms,
@@ -50,18 +41,18 @@ export function SmsSettingsTab({
     <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' }, display: 'grid', gap: 3 }}>
       <Card>
         <CardHeader>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div>
-              <CardTitle>SMS Provider</CardTitle>
-              <CardDescription>Configure SMS gateway for notifications</CardDescription>
-            </div>
-            <Switch
-              checked={settings.enabled}
-              onCheckedChange={(v) => onSettingsChange({ ...settings, enabled: v })}
-            />
-          </Box>
+          <CardTitle>SMS Connection Probe</CardTitle>
+          <CardDescription>Test provider credentials without saving them</CardDescription>
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Alert data-testid="sms-not-applied">
+            <AlertDescription>
+              This form does not configure live SMS delivery and does not persist
+              credentials. The sender currently reads deployment-managed
+              AFRICASTALKING_API_KEY, AFRICASTALKING_USERNAME, and
+              AFRICASTALKING_SENDER_ID values.
+            </AlertDescription>
+          </Alert>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Provider</Label>
             <Select
@@ -73,53 +64,26 @@ export function SmsSettingsTab({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="africas_talking">Africa's Talking</SelectItem>
-                <SelectItem value="twilio">Twilio</SelectItem>
-                <SelectItem value="infobip">Infobip</SelectItem>
-                <SelectItem value="termii">Termii</SelectItem>
               </SelectContent>
             </Select>
           </Box>
 
-          {settings.provider === "twilio" ? (
-            <>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label>Account SID</Label>
-                <Input
-                  value={settings.account_sid || ""}
-                  onChange={(e) => onSettingsChange({ ...settings, account_sid: e.target.value })}
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label>Auth Token</Label>
-                <Input
-                  type="password"
-                  value={settings.auth_token || ""}
-                  onChange={(e) => onSettingsChange({ ...settings, auth_token: e.target.value })}
-                />
-              </Box>
-            </>
-          ) : (
-            <>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label>API Key</Label>
-                <Input
-                  type="password"
-                  value={settings.api_key || ""}
-                  onChange={(e) => onSettingsChange({ ...settings, api_key: e.target.value })}
-                />
-              </Box>
-              {settings.provider === "africas_talking" && (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>Username</Label>
-                  <Input
-                    value={settings.api_secret || ""}
-                    onChange={(e) => onSettingsChange({ ...settings, api_secret: e.target.value })}
-                    placeholder="sandbox or your username"
-                  />
-                </Box>
-              )}
-            </>
-          )}
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label>API Key</Label>
+            <Input
+              type="password"
+              value={settings.api_key || ""}
+              onChange={(e) => onSettingsChange({ ...settings, api_key: e.target.value })}
+            />
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label>Username</Label>
+            <Input
+              value={settings.api_secret || ""}
+              onChange={(e) => onSettingsChange({ ...settings, api_secret: e.target.value })}
+              placeholder="sandbox or your username"
+            />
+          </Box>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Sender ID</Label>
@@ -133,10 +97,6 @@ export function SmsSettingsTab({
             </Box>
           </Box>
 
-          <Button onClick={onSave} disabled={isSaving}>
-            {isSaving ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
-            Save SMS Settings
-          </Button>
         </CardContent>
       </Card>
 
@@ -154,22 +114,15 @@ export function SmsSettingsTab({
               placeholder="+254712345678"
             />
           </Box>
-          <Button onClick={onTestSms} disabled={testingSms || !settings.enabled}>
+          <Button onClick={onTestSms} disabled={testingSms || !testPhone.trim()}>
             {testingSms ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <SendIcon sx={{ height: 16, width: 16, mr: 1 }} />}
             Send Test SMS
           </Button>
 
           <Alert>
             <AlertDescription>
-              {settings.enabled ? (
-                <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'success.main' }}>
-                  <CheckCircleIcon sx={{ height: 16, width: 16 }} /> SMS is enabled
-                </Box>
-              ) : (
-                <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.dark' }}>
-                  <ErrorIcon sx={{ height: 16, width: 16 }} /> SMS is disabled
-                </Box>
-              )}
+              A successful probe confirms only these supplied credentials; it
+              does not enable the production sender.
             </AlertDescription>
           </Alert>
         </CardContent>

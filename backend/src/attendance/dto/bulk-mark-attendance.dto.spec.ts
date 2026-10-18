@@ -32,8 +32,8 @@ describe('BulkMarkAttendanceDto', () => {
     expect(err?.constraints).toHaveProperty('arrayMinSize');
   });
 
-  // R4-14: studentIds.length drives the Prisma `take` and the write fan-out —
-  // it must be capped so the array cannot be used as an unbounded query bound.
+  // R4-14: studentIds bounds the enrollment candidate set and write fan-out;
+  // the request array itself must remain bounded.
   it('rejects more than 100 studentIds (@ArrayMaxSize)', async () => {
     const dto = plainToInstance(BulkMarkAttendanceDto, {
       ...base,
@@ -66,5 +66,56 @@ describe('BulkMarkAttendanceDto', () => {
     const errors = await validate(dto);
     const err = errors.find((e) => e.property === 'date');
     expect(err?.constraints).toHaveProperty('isReasonableDate');
+  });
+
+  /**
+   * R113-37: the upper bound used to be UTC-today, so the tenant-local today
+   * the Flutter client deliberately computes (tenant_clock.dart formats the
+   * school day in the tenant's IANA zone — a `@db.Date` school day must never
+   * come from the phone's zone) was a 400 between tenant-local midnight and UTC
+   * midnight. A 400 is not a connectivity error, so attendance_save_service.dart
+   * never reached its offline enqueue and the marks were DROPPED.
+   *
+   * The DTO cannot know the tenant zone, so it now admits one whole day past
+   * UTC-today — enough for every real UTC offset — and the exact tenant-calendar
+   * bound is enforced in attendance-tenant-day.helper.ts on the write path.
+   */
+  describe('tenant-local today (R113-37)', () => {
+    // 2026-03-20 22:00 UTC: it is already 2026-03-21 in Nairobi (UTC+3).
+    beforeEach(() => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-03-20T22:00:00Z'));
+    });
+    afterEach(() => jest.useRealTimers());
+
+    const dateErrors = async (date: string) => {
+      const errors = await validate(
+        plainToInstance(BulkMarkAttendanceDto, {
+          ...base,
+          date,
+          studentIds: [uuid(2)],
+        }),
+      );
+      return errors.find((e) => e.property === 'date');
+    };
+
+    it("accepts the UTC+3 tenant's local today when UTC is still yesterday", async () => {
+      expect(await dateErrors('2026-03-21')).toBeUndefined();
+    });
+
+    it('still accepts UTC-today itself', async () => {
+      expect(await dateErrors('2026-03-20')).toBeUndefined();
+    });
+
+    it('still rejects two days past UTC-today (no real offset reaches it)', async () => {
+      expect((await dateErrors('2026-03-22'))?.constraints).toHaveProperty(
+        'isReasonableDate',
+      );
+    });
+
+    it('still rejects a day older than 2 years', async () => {
+      expect((await dateErrors('2024-03-19'))?.constraints).toHaveProperty(
+        'isReasonableDate',
+      );
+    });
   });
 });

@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/daos/students_dao.dart';
+import '../../../core/offline/cache_refresh_contract.dart';
 
 /// Persist a class roster in the existing student cache.
 ///
@@ -14,8 +15,9 @@ Future<void> cacheAttendanceRoster(
   StudentsDao dao,
   String tenantId,
   String classId,
-  List<Map<String, dynamic>> rows,
-) async {
+  List<Map<String, dynamic>> rows, {
+  CacheLoadToken? loadToken,
+}) async {
   final syncedAt = DateTime.now().toUtc();
   final companions = <CachedStudentsCompanion>[
     for (final row in rows)
@@ -28,6 +30,7 @@ Future<void> cacheAttendanceRoster(
           syncedAt: Value(syncedAt),
         ),
   ];
+  if (loadToken != null && !loadToken.isCurrent) return;
   await dao.replaceRosterForClass(tenantId, classId, companions);
 }
 

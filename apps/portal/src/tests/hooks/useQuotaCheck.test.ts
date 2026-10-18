@@ -1,11 +1,16 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 
+// Mutable so a test can take the tenant away and exercise the real guard in
+// useQuotaCheck (`if (!profile?.tenant_id) throw`). A vi.mock factory is
+// hoisted above the imports, so the state it closes over must be hoisted too.
+const authState = vi.hoisted(() => ({
+  profile: { id: 'u1', tenant_id: 't1' } as { id: string; tenant_id?: string } | null,
+  user: { id: 'u1' } as { id: string } | null,
+}));
+
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({
-    profile: { id: 'u1', tenant_id: 't1' },
-    user: { id: 'u1' },
-  }),
+  useAuth: () => authState,
 }));
 
 vi.mock('@/lib/entitlements/quotaService', () => ({
@@ -28,6 +33,11 @@ import { useQuotaCheck, QUOTA_KEYS } from '@/hooks/useQuotaCheck';
 import { checkQuotaAvailable, incrementUsage } from '@/lib/entitlements/quotaService';
 
 describe('useQuotaCheck', () => {
+  beforeEach(() => {
+    authState.profile = { id: 'u1', tenant_id: 't1' };
+    authState.user = { id: 'u1' };
+  });
+
   it('returns correct shape', () => {
     const { result } = renderHook(() => useQuotaCheck());
     expect(result.current).toHaveProperty('checkQuota');
@@ -111,12 +121,58 @@ describe('useQuotaCheck', () => {
   });
 
   it('throws when profile is not available', async () => {
-    vi.doMock('@/contexts/AuthContext', () => ({
-      useAuth: () => ({ profile: null }),
-    }));
-    // The hook is already imported; test the throw inline via the imported mock
-    // By verifying the guard: when tenant_id is absent it throws
-    expect(true).toBe(true); // guard covered by source code review
+    authState.profile = null;
+    vi.mocked(checkQuotaAvailable).mockClear();
+    vi.mocked(incrementUsage).mockClear();
+    const { result } = renderHook(() => useQuotaCheck());
+
+    await expect(result.current.checkQuota('max_students')).rejects.toThrow(
+      'User not authenticated'
+    );
+    expect(checkQuotaAvailable).not.toHaveBeenCalled();
+    expect(result.current.isChecking).toBe(false);
+  });
+
+  it('throws when the profile carries no tenant_id (tenant guard)', async () => {
+    // A signed-in user with no tenant must NEVER reach the quota service:
+    // checkQuotaAvailable is the call that scopes usage to a tenant, and
+    // calling it with undefined would read/charge the wrong tenant's counter.
+    authState.profile = { id: 'u1' };
+    vi.mocked(checkQuotaAvailable).mockClear();
+    vi.mocked(incrementUsage).mockClear();
+    const { result } = renderHook(() => useQuotaCheck());
+
+    await expect(result.current.checkQuota('max_students')).rejects.toThrow(
+      'User not authenticated'
+    );
+    expect(checkQuotaAvailable).not.toHaveBeenCalled();
+    expect(incrementUsage).not.toHaveBeenCalled();
+  });
+
+  it('checkAndIncrement propagates the tenant guard and never increments', async () => {
+    authState.profile = null;
+    vi.mocked(checkQuotaAvailable).mockClear();
+    vi.mocked(incrementUsage).mockClear();
+    const { result } = renderHook(() => useQuotaCheck());
+
+    await expect(
+      result.current.checkAndIncrement('max_students', 1, { showToast: false })
+    ).rejects.toThrow('User not authenticated');
+    expect(incrementUsage).not.toHaveBeenCalled();
+  });
+
+  it('scopes every quota call to the caller tenant, not another tenant', async () => {
+    authState.profile = { id: 'u2', tenant_id: 't2' };
+    vi.mocked(checkQuotaAvailable).mockClear();
+    vi.mocked(incrementUsage).mockClear();
+    const { result } = renderHook(() => useQuotaCheck());
+
+    await act(async () => {
+      await result.current.checkAndIncrement('max_students', 2);
+    });
+
+    expect(checkQuotaAvailable).toHaveBeenCalledWith('t2', 'max_students', 2);
+    expect(incrementUsage).toHaveBeenCalledWith('t2', 'max_students', 2);
   });
 });
 

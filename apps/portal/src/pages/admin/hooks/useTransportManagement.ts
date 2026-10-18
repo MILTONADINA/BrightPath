@@ -15,7 +15,12 @@ export interface RouteFormData {
   driver_name: string;
   driver_phone: string;
   capacity: number;
-  monthly_fee: number;
+  /**
+   * INV-MONEY-002: the fee is kept as the TEXT the admin typed. Coercing it to
+   * a float here and back was the whole defect — CreateRouteDto.monthly_fee is
+   * `@IsExactMoney` and 400s on a JSON number.
+   */
+  monthly_fee: string;
 }
 
 export const defaultRouteForm: RouteFormData = {
@@ -25,25 +30,26 @@ export const defaultRouteForm: RouteFormData = {
   driver_name: "",
   driver_phone: "",
   capacity: 40,
-  monthly_fee: 3000,
+  monthly_fee: "3000",
 };
 
 export interface TransportRoute {
   id: string;
   route_name?: string;
-  description?: string;
-  vehicle_registration?: string;
-  driver_name?: string;
-  driver_phone?: string;
-  capacity?: number;
-  monthly_fee?: number;
+  description?: string | null;
+  vehicle_registration?: string | null;
+  driver_name?: string | null;
+  driver_phone?: string | null;
+  capacity?: number | null;
+  /** @db.Decimal(10,2) — a STRING on the wire, both directions. */
+  monthly_fee?: string | null;
   is_active?: boolean;
   current_passengers?: number;
 }
 
 export function useTransportManagement() {
-  const { data: routes, isLoading } = useTransportRoutes();
-  const { data: stats } = useTransportStats();
+  const { data: routes, isLoading: routesLoading, error: routesError, refetch: refetchRoutes } = useTransportRoutes();
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useTransportStats();
   const createRoute = useCreateTransportRoute();
   const updateRoute = useUpdateTransportRoute();
   const deleteRoute = useDeleteTransportRoute();
@@ -70,7 +76,7 @@ export function useTransportManagement() {
       driver_name: route.driver_name || "",
       driver_phone: route.driver_phone || "",
       capacity: route.capacity || 40,
-      monthly_fee: route.monthly_fee || 3000,
+      monthly_fee: route.monthly_fee ?? "3000",
     });
     setIsAddDialogOpen(true);
   };
@@ -114,10 +120,17 @@ export function useTransportManagement() {
     updateRoute.mutate({ id: routeId, is_active: !currentStatus });
   };
 
+  // INV-TRUTH-001: the wrapper must preserve both rejected reads so its sole
+  // consumer cannot turn route/stats outages into an empty transport dashboard.
+  const error = routesError ?? statsError;
+  const refetch = () => Promise.all([refetchRoutes(), refetchStats()]);
+
   return {
     routes,
-    isLoading,
+    isLoading: routesLoading || statsLoading,
     stats,
+    error,
+    refetch,
     createRoute,
     updateRoute,
     deleteRoute,

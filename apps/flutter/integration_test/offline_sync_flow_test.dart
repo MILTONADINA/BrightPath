@@ -23,7 +23,7 @@ import 'helpers/fake_secure_storage.dart';
 // Recording ApiClient — a testing double that short-circuits every HTTP
 // verb and records the path, so we can assert SyncService drained the
 // queue without any real Dio/HttpClient machinery in play. Avoids the
-// certificate pinning + AuthInterceptor layers entirely.
+// real platform transport + AuthInterceptor layers entirely.
 // ---------------------------------------------------------------------------
 class _RecordingApiClient implements ApiClient {
   final List<String> calls = [];
@@ -127,7 +127,7 @@ void runOfflineSyncFlowTests() {
       expect(queue.pendingCount, 2);
 
       // Substitute a recording ApiClient so processQueue's HTTP verbs are
-      // captured without any real Dio, certificate pinning, or auth layers
+      // captured without any real Dio, platform transport, or auth layers
       // in the chain. This makes the drain deterministic and offline.
       final recorder = _RecordingApiClient();
       final sync = SyncService(api: recorder, queue: queue);
@@ -148,18 +148,20 @@ void runOfflineSyncFlowTests() {
 
       await queue.enqueue(_buildOp('op-dup-1', 'tenant-1'));
       // Same table + entityId + type -> should replace in place, not append.
-      await queue.enqueue(SyncOperation(
-        id: 'op-dup-2',
-        type: SyncOperationType.create,
-        table: 'attendance',
-        entityId: 'entity-op-dup-1',
-        data: const {
-          'id': 'entity-op-dup-1',
-          'classId': 'class-5a',
-          'present': false,
-        },
-        tenantId: 'tenant-1',
-      ),);
+      await queue.enqueue(
+        SyncOperation(
+          id: 'op-dup-2',
+          type: SyncOperationType.create,
+          table: 'attendance',
+          entityId: 'entity-op-dup-1',
+          data: const {
+            'id': 'entity-op-dup-1',
+            'classId': 'class-5a',
+            'present': false,
+          },
+          tenantId: 'tenant-1',
+        ),
+      );
 
       expect(queue.pendingCount, 1);
     });

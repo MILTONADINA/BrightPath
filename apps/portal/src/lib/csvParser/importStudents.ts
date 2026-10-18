@@ -10,7 +10,7 @@ import type { StudentCSVRow, ImportResult, ImportContext } from "./types";
  */
 export async function bulkImportStudents(
   data: Array<Record<string, unknown> & { _rowNumber?: number }>,
-  context: ImportContext,
+  context: ImportContext & { tenantDay: string },
   onProgress?: (progress: number, current: number, total: number) => void
 ): Promise<ImportResult> {
   safeLogger.logMetrics({
@@ -70,7 +70,7 @@ export async function bulkImportStudents(
       // Validate with Zod schema
       const validationResult = studentCSVSchema.safeParse(row);
       if (!validationResult.success) {
-        const errors = validationResult.error.errors
+        const errors = validationResult.error.issues
           .map((e) => `${e.path.join(".")}: ${e.message}`)
           .join("; ");
         throw new Error(`Validation failed: ${errors}`);
@@ -89,9 +89,10 @@ export async function bulkImportStudents(
           p_date_of_birth: validatedRow.date_of_birth || null,
           p_gender: validatedRow.gender || "male",
           p_admission_number: validatedRow.admission_number,
-          p_admission_date:
-            validatedRow.admission_date ||
-            new Date().toISOString().split("T")[0],
+          // The schema is deliberately clock-free. Resolve a missing @db.Date
+          // once at the tenant-aware caller, never from UTC/device time here
+          // (INV-TIME-001).
+          p_admission_date: validatedRow.admission_date || context.tenantDay,
           p_guardian_name: validatedRow.guardian_name || "",
           p_guardian_phone: validatedRow.guardian_phone || "",
           p_guardian_email: validatedRow.guardian_email || "",

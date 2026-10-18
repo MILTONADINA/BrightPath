@@ -18,7 +18,8 @@ part 'check_slot_conflicts_dto.g.dart';
 /// * [teacherId] - Teacher ID
 /// * [excludeEntryId] - Exclude entry ID
 @BuiltValue()
-abstract class CheckSlotConflictsDto implements Built<CheckSlotConflictsDto, CheckSlotConflictsDtoBuilder> {
+abstract class CheckSlotConflictsDto
+    implements Built<CheckSlotConflictsDto, CheckSlotConflictsDtoBuilder> {
   /// Class section ID
   @BuiltValueField(wireName: r'class_section_id')
   String get classSectionId;
@@ -45,18 +46,25 @@ abstract class CheckSlotConflictsDto implements Built<CheckSlotConflictsDto, Che
 
   CheckSlotConflictsDto._();
 
-  factory CheckSlotConflictsDto([void updates(CheckSlotConflictsDtoBuilder b)]) = _$CheckSlotConflictsDto;
+  factory CheckSlotConflictsDto([
+    void updates(CheckSlotConflictsDtoBuilder b),
+  ]) = _$CheckSlotConflictsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CheckSlotConflictsDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CheckSlotConflictsDto> get serializer => _$CheckSlotConflictsDtoSerializer();
+  static Serializer<CheckSlotConflictsDto> get serializer =>
+      _$CheckSlotConflictsDtoSerializer();
 }
 
-class _$CheckSlotConflictsDtoSerializer implements PrimitiveSerializer<CheckSlotConflictsDto> {
+class _$CheckSlotConflictsDtoSerializer
+    implements PrimitiveSerializer<CheckSlotConflictsDto> {
   @override
-  final Iterable<Type> types = const [CheckSlotConflictsDto, _$CheckSlotConflictsDto];
+  final Iterable<Type> types = const [
+    CheckSlotConflictsDto,
+    _$CheckSlotConflictsDto,
+  ];
 
   @override
   final String wireName = r'CheckSlotConflictsDto';
@@ -108,7 +116,11 @@ class _$CheckSlotConflictsDtoSerializer implements PrimitiveSerializer<CheckSlot
     CheckSlotConflictsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -193,4 +205,3 @@ class _$CheckSlotConflictsDtoSerializer implements PrimitiveSerializer<CheckSlot
     return result.build();
   }
 }
-

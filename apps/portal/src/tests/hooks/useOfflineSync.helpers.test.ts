@@ -24,13 +24,17 @@ const updateOperationStatus = vi.fn();
 const removeOperation = vi.fn();
 const updateOperation = vi.fn();
 const getOperationsByStatus = vi.fn();
+const getAllOperations = vi.fn();
 
 vi.mock('@/lib/offline/offlineQueue', () => ({
   offlineQueue: {
-    updateOperationStatus: (...args: unknown[]) => updateOperationStatus(...args),
+    updateOperationStatus: (...args: unknown[]) =>
+      updateOperationStatus(...args),
     removeOperation: (...args: unknown[]) => removeOperation(...args),
     updateOperation: (...args: unknown[]) => updateOperation(...args),
-    getOperationsByStatus: (...args: unknown[]) => getOperationsByStatus(...args),
+    getOperationsByStatus: (...args: unknown[]) =>
+      getOperationsByStatus(...args),
+    getAllOperations: (...args: unknown[]) => getAllOperations(...args),
   },
 }));
 
@@ -41,6 +45,7 @@ import {
   recoverInterruptedOperations,
   SYNC_LEASE_TIMEOUT_MS,
   createTenantSyncLockRunner,
+  loadVisibleQueuedOperations,
 } from '@/hooks/useOfflineSync/helpers';
 import type { QueuedOperation } from '@/lib/offline/offlineQueue';
 
@@ -67,22 +72,62 @@ describe('useOfflineSync helpers', () => {
     removeOperation.mockResolvedValue(undefined);
     updateOperation.mockResolvedValue(undefined);
     getOperationsByStatus.mockResolvedValue([]);
+    getAllOperations.mockResolvedValue([]);
+  });
+
+  it('restores pending, failed, and conflicted durable operations after reload', async () => {
+    const operations = [
+      baseOp({ id: 'pending', status: 'pending' }),
+      baseOp({
+        id: 'failed',
+        status: 'failed',
+        lastError: 'provider unavailable',
+      }),
+      baseOp({
+        id: 'conflicted',
+        status: 'conflicted',
+        serverVersion: { id: 'rec1', name: 'Server name' },
+      }),
+    ];
+    getAllOperations.mockResolvedValue(operations);
+
+    await expect(loadVisibleQueuedOperations('tenant-1')).resolves.toEqual({
+      operations,
+      restoredConflict: {
+        operation: operations[2],
+        serverData: { id: 'rec1', name: 'Server name' },
+      },
+    });
+    expect(getAllOperations).toHaveBeenCalledWith('tenant-1');
   });
 
   it('reclaims legacy and expired leases without stealing a fresh lease', async () => {
     const now = 1_000_000;
     getOperationsByStatus.mockResolvedValue([
       baseOp({ id: 'op-stuck-1', status: 'syncing' }),
-      baseOp({ id: 'op-stuck-2', status: 'syncing', syncStartedAt: now - SYNC_LEASE_TIMEOUT_MS }),
-      baseOp({ id: 'op-active', status: 'syncing', syncStartedAt: now - SYNC_LEASE_TIMEOUT_MS + 1 }),
+      baseOp({
+        id: 'op-stuck-2',
+        status: 'syncing',
+        syncStartedAt: now - SYNC_LEASE_TIMEOUT_MS,
+      }),
+      baseOp({
+        id: 'op-active',
+        status: 'syncing',
+        syncStartedAt: now - SYNC_LEASE_TIMEOUT_MS + 1,
+      }),
     ]);
 
-    await expect(recoverInterruptedOperations('tenant-1', now)).resolves.toBe(2);
+    await expect(recoverInterruptedOperations('tenant-1', now)).resolves.toBe(
+      2,
+    );
 
     expect(getOperationsByStatus).toHaveBeenCalledWith('syncing', 'tenant-1');
     expect(updateOperationStatus).toHaveBeenCalledWith('op-stuck-1', 'pending');
     expect(updateOperationStatus).toHaveBeenCalledWith('op-stuck-2', 'pending');
-    expect(updateOperationStatus).not.toHaveBeenCalledWith('op-active', 'pending');
+    expect(updateOperationStatus).not.toHaveBeenCalledWith(
+      'op-active',
+      'pending',
+    );
   });
 
   it('serializes the same tenant across independent browser-tab runtimes', async () => {
@@ -140,11 +185,17 @@ describe('useOfflineSync helpers', () => {
   // ---- no-conflict happy paths ----
 
   it('updates a record when the server has no newer version', async () => {
-    fetchRecordById.mockResolvedValue({ id: 'rec1', name: 'Server', updated_at: '1970-01-01T00:00:00.000Z' });
+    fetchRecordById.mockResolvedValue({
+      id: 'rec1',
+      name: 'Server',
+      updated_at: '1970-01-01T00:00:00.000Z',
+    });
     const setDialog = vi.fn();
     const result = await processSingleOperation(baseOp(), setDialog);
     expect(result).toBe('processed');
-    expect(updateRecord).toHaveBeenCalledWith('students', 'rec1', { name: 'Local Name' });
+    expect(updateRecord).toHaveBeenCalledWith('students', 'rec1', {
+      name: 'Local Name',
+    });
     expect(removeOperation).toHaveBeenCalledWith('op-1');
     expect(setDialog).not.toHaveBeenCalled();
   });
@@ -154,7 +205,10 @@ describe('useOfflineSync helpers', () => {
     const op = baseOp({ type: 'create', data: { id: 'rec1', name: 'New' } });
     const result = await processSingleOperation(op, vi.fn());
     expect(result).toBe('processed');
-    expect(insertRecord).toHaveBeenCalledWith('students', { id: 'rec1', name: 'New' });
+    expect(insertRecord).toHaveBeenCalledWith('students', {
+      id: 'rec1',
+      name: 'New',
+    });
   });
 
   it('inserts a create that carries no id (legacy server-assigned id)', async () => {
@@ -175,7 +229,9 @@ describe('useOfflineSync helpers', () => {
     });
     const result = await processSingleOperation(baseOp(), vi.fn());
     expect(result).toBe('processed');
-    expect(updateRecord).toHaveBeenCalledWith('students', 'rec1', { name: 'Local Name' });
+    expect(updateRecord).toHaveBeenCalledWith('students', 'rec1', {
+      name: 'Local Name',
+    });
   });
 
   it('last-write-wins MERGES rather than discarding the local edit when server is newer', async () => {
@@ -197,9 +253,19 @@ describe('useOfflineSync helpers', () => {
 
   it('resolveConflict last-write-wins merges (never returns raw server data) when server newer', async () => {
     const op = baseOp({ data: { id: 'rec1', name: 'Local' } });
-    const server = { id: 'rec1', name: 'Server', extra: 'keep', updated_at: '2030-01-01T00:00:00.000Z' };
+    const server = {
+      id: 'rec1',
+      name: 'Server',
+      extra: 'keep',
+      updated_at: '2030-01-01T00:00:00.000Z',
+    };
     const resolved = await resolveConflict(op, server);
-    expect(resolved).toEqual({ id: 'rec1', name: 'Local', extra: 'keep', updated_at: '2030-01-01T00:00:00.000Z' });
+    expect(resolved).toEqual({
+      id: 'rec1',
+      name: 'Local',
+      extra: 'keep',
+      updated_at: '2030-01-01T00:00:00.000Z',
+    });
   });
 
   // ---- create duplicate detection ----
@@ -210,23 +276,41 @@ describe('useOfflineSync helpers', () => {
       name: 'Existing Server',
       updated_at: '2030-01-01T00:00:00.000Z',
     });
-    const op = baseOp({ type: 'create', data: { id: 'rec1', name: 'Local Create' } });
+    const op = baseOp({
+      type: 'create',
+      data: { id: 'rec1', name: 'Local Create' },
+    });
     const result = await processSingleOperation(op, vi.fn());
     expect(result).toBe('processed');
     // Must NOT blind-insert a duplicate.
     expect(insertRecord).not.toHaveBeenCalled();
     // Reconciled to an update with the merged payload (id stripped from update body).
-    expect(updateRecord).toHaveBeenCalledWith('students', 'rec1', expect.objectContaining({ name: 'Local Create' }));
+    expect(updateRecord).toHaveBeenCalledWith(
+      'students',
+      'rec1',
+      expect.objectContaining({ name: 'Local Create' }),
+    );
     expect(removeOperation).toHaveBeenCalledWith('op-1');
   });
 
   it('manual create-conflict surfaces the dialog instead of silently retrying', async () => {
-    fetchRecordById.mockResolvedValue({ id: 'rec1', name: 'Existing', updated_at: '2030-01-01T00:00:00.000Z' });
-    const op = baseOp({ type: 'create', data: { id: 'rec1', name: 'Local' }, conflictResolution: 'manual' });
+    fetchRecordById.mockResolvedValue({
+      id: 'rec1',
+      name: 'Existing',
+      updated_at: '2030-01-01T00:00:00.000Z',
+    });
+    const op = baseOp({
+      type: 'create',
+      data: { id: 'rec1', name: 'Local' },
+      conflictResolution: 'manual',
+    });
     const setDialog = vi.fn();
     const result = await processSingleOperation(op, setDialog);
     expect(result).toBe('conflicted');
-    expect(setDialog).toHaveBeenCalledWith({ operation: op, serverData: expect.objectContaining({ id: 'rec1' }) });
+    expect(setDialog).toHaveBeenCalledWith({
+      operation: op,
+      serverData: expect.objectContaining({ id: 'rec1' }),
+    });
     expect(updateOperationStatus).toHaveBeenCalledWith(
       'op-1',
       'conflicted',
@@ -240,7 +324,11 @@ describe('useOfflineSync helpers', () => {
   // ---- manual update-conflict ----
 
   it('manual update-conflict surfaces the dialog', async () => {
-    fetchRecordById.mockResolvedValue({ id: 'rec1', name: 'Server', updated_at: '2030-01-01T00:00:00.000Z' });
+    fetchRecordById.mockResolvedValue({
+      id: 'rec1',
+      name: 'Server',
+      updated_at: '2030-01-01T00:00:00.000Z',
+    });
     const op = baseOp({ conflictResolution: 'manual' });
     const setDialog = vi.fn();
     const result = await processSingleOperation(op, setDialog);
@@ -255,6 +343,56 @@ describe('useOfflineSync helpers', () => {
     expect(updateRecord).not.toHaveBeenCalled();
   });
 
+  it('quarantines both snapshots when the version CAS returns HTTP 409', async () => {
+    const localSnapshot = {
+      id: 'rec1',
+      _base_updated_at: '2026-04-09T07:30:00.000Z',
+      entries: [{ student_id: 'stu-local', status: 'absent' }],
+    };
+    const serverSnapshot = {
+      id: 'rec1',
+      updated_at: '2026-04-09T08:00:00.000Z',
+      attendance_entries: [{ student_id: 'stu-server', status: 'present' }],
+    };
+    const operation = baseOp({
+      table: 'attendance_records',
+      data: localSnapshot,
+      conflictResolution: 'manual',
+    });
+    fetchRecordById.mockResolvedValue({
+      id: 'rec1',
+      updated_at: '1970-01-01T00:00:00.000Z',
+    });
+    updateRecord.mockRejectedValue({
+      response: {
+        status: 409,
+        data: {
+          error: {
+            code: 'SYNC.CONFLICT',
+            details: { server_record: serverSnapshot },
+          },
+        },
+      },
+    });
+    const setDialog = vi.fn();
+
+    await expect(processSingleOperation(operation, setDialog)).resolves.toBe(
+      'conflicted',
+    );
+
+    expect(updateOperationStatus).toHaveBeenLastCalledWith(
+      'op-1',
+      'conflicted',
+      undefined,
+      serverSnapshot,
+    );
+    expect(setDialog).toHaveBeenCalledWith({
+      operation: expect.objectContaining({ data: localSnapshot }),
+      serverData: serverSnapshot,
+    });
+    expect(removeOperation).not.toHaveBeenCalled();
+  });
+
   // ---- server-wins / client-wins ----
 
   it('server-wins returns the server data', async () => {
@@ -265,13 +403,22 @@ describe('useOfflineSync helpers', () => {
 
   it('client-wins returns the local data', async () => {
     const op = baseOp({ conflictResolution: 'client-wins' });
-    expect(await resolveConflict(op, { id: 'rec1', name: 'Server' })).toBe(op.data);
+    expect(await resolveConflict(op, { id: 'rec1', name: 'Server' })).toBe(
+      op.data,
+    );
   });
 
   it('manual strategy throws and marks the op conflicted', async () => {
     const op = baseOp({ conflictResolution: 'manual' });
     await expect(resolveConflict(op, { id: 'rec1' })).rejects.toThrow('manual');
-    expect(updateOperationStatus).toHaveBeenCalledWith('op-1', 'conflicted', undefined, { id: 'rec1' });
+    expect(updateOperationStatus).toHaveBeenCalledWith(
+      'op-1',
+      'conflicted',
+      undefined,
+      {
+        id: 'rec1',
+      },
+    );
   });
 
   // ---- delete path ----
@@ -284,29 +431,50 @@ describe('useOfflineSync helpers', () => {
     expect(deleteRecord).toHaveBeenCalledWith('students', 'rec1');
   });
 
-  it('continues (no conflict) when fetchRecordById throws', async () => {
+  it('fails closed when the authoritative conflict read throws', async () => {
     fetchRecordById.mockRejectedValue(new Error('404'));
-    const result = await processSingleOperation(baseOp(), vi.fn());
-    expect(result).toBe('processed');
-    expect(updateRecord).toHaveBeenCalled();
+    await expect(processSingleOperation(baseOp(), vi.fn())).rejects.toThrow(
+      '404',
+    );
+    expect(updateRecord).not.toHaveBeenCalled();
   });
 
   // ---- applyConflictChoice ----
 
   it('applyConflictChoice merge combines server then client', async () => {
     const op = baseOp({ data: { id: 'rec1', name: 'Local' } });
-    const resolved = await applyConflictChoice(op, { id: 'rec1', name: 'Server', extra: 1 }, 'merge');
+    const resolved = await applyConflictChoice(
+      op,
+      { id: 'rec1', name: 'Server', extra: 1 },
+      'merge',
+    );
     expect(resolved).toEqual({ id: 'rec1', name: 'Local', extra: 1 });
     // Strategy must land in the 5th positional arg (conflictResolution), not `error`.
-    expect(updateOperationStatus).toHaveBeenCalledWith('op-1', 'pending', undefined, undefined, 'last-write-wins');
+    expect(updateOperationStatus).toHaveBeenCalledWith(
+      'op-1',
+      'pending',
+      undefined,
+      undefined,
+      'last-write-wins',
+    );
     expect(updateOperation).toHaveBeenCalledWith('op-1', { data: resolved });
   });
 
   it('applyConflictChoice client keeps local data', async () => {
     const op = baseOp({ data: { id: 'rec1', name: 'Local' } });
-    const resolved = await applyConflictChoice(op, { id: 'rec1', name: 'Server' }, 'client');
+    const resolved = await applyConflictChoice(
+      op,
+      { id: 'rec1', name: 'Server' },
+      'client',
+    );
     expect(resolved).toEqual({ id: 'rec1', name: 'Local' });
-    expect(updateOperationStatus).toHaveBeenCalledWith('op-1', 'pending', undefined, undefined, 'client-wins');
+    expect(updateOperationStatus).toHaveBeenCalledWith(
+      'op-1',
+      'pending',
+      undefined,
+      undefined,
+      'client-wins',
+    );
     expect(updateOperation).toHaveBeenCalledWith('op-1', { data: resolved });
   });
 
@@ -315,7 +483,13 @@ describe('useOfflineSync helpers', () => {
     const server = { id: 'rec1', name: 'Server' };
     const resolved = await applyConflictChoice(op, server, 'server');
     expect(resolved).toBe(server);
-    expect(updateOperationStatus).toHaveBeenCalledWith('op-1', 'pending', undefined, undefined, 'server-wins');
+    expect(updateOperationStatus).toHaveBeenCalledWith(
+      'op-1',
+      'pending',
+      undefined,
+      undefined,
+      'server-wins',
+    );
     expect(updateOperation).toHaveBeenCalledWith('op-1', { data: server });
   });
 });

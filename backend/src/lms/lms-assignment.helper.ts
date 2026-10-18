@@ -39,7 +39,10 @@ export interface LmsSubmissionView {
   updated_at: string;
 }
 
-type AssignmentRow = Prisma.lms_assignmentsGetPayload<object>;
+type AssignmentRow = Omit<
+  Prisma.lms_assignmentsGetPayload<object>,
+  'assignment_type' | 'term_id'
+>;
 type SubmissionRow = Prisma.assignment_submissionsGetPayload<object>;
 
 /** Map a raw lms_assignments row to the portal view. */

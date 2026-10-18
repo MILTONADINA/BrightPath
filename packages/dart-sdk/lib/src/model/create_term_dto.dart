@@ -11,7 +11,6 @@ part 'create_term_dto.g.dart';
 /// CreateTermDto
 ///
 /// Properties:
-/// * [tenantId] - Tenant ID
 /// * [academicYearId] - Academic year ID
 /// * [name] - Term name
 /// * [number] - Term number
@@ -19,11 +18,8 @@ part 'create_term_dto.g.dart';
 /// * [endDate] - End date
 /// * [isCurrent] - Whether this is the current term
 @BuiltValue()
-abstract class CreateTermDto implements Built<CreateTermDto, CreateTermDtoBuilder> {
-  /// Tenant ID
-  @BuiltValueField(wireName: r'tenant_id')
-  String get tenantId;
-
+abstract class CreateTermDto
+    implements Built<CreateTermDto, CreateTermDtoBuilder> {
   /// Academic year ID
   @BuiltValueField(wireName: r'academic_year_id')
   String get academicYearId;
@@ -50,14 +46,15 @@ abstract class CreateTermDto implements Built<CreateTermDto, CreateTermDtoBuilde
 
   CreateTermDto._();
 
-  factory CreateTermDto([void updates(CreateTermDtoBuilder b)]) = _$CreateTermDto;
+  factory CreateTermDto([void updates(CreateTermDtoBuilder b)]) =
+      _$CreateTermDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(CreateTermDtoBuilder b) => b
-      ..isCurrent = false;
+  static void _defaults(CreateTermDtoBuilder b) => b..isCurrent = false;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateTermDto> get serializer => _$CreateTermDtoSerializer();
+  static Serializer<CreateTermDto> get serializer =>
+      _$CreateTermDtoSerializer();
 }
 
 class _$CreateTermDtoSerializer implements PrimitiveSerializer<CreateTermDto> {
@@ -72,11 +69,6 @@ class _$CreateTermDtoSerializer implements PrimitiveSerializer<CreateTermDto> {
     CreateTermDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'tenant_id';
-    yield serializers.serialize(
-      object.tenantId,
-      specifiedType: const FullType(String),
-    );
     yield r'academic_year_id';
     yield serializers.serialize(
       object.academicYearId,
@@ -117,7 +109,11 @@ class _$CreateTermDtoSerializer implements PrimitiveSerializer<CreateTermDto> {
     CreateTermDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -132,13 +128,6 @@ class _$CreateTermDtoSerializer implements PrimitiveSerializer<CreateTermDto> {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'tenant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.tenantId = valueDes;
-          break;
         case r'academic_year_id':
           final valueDes = serializers.deserialize(
             value,
@@ -209,4 +198,3 @@ class _$CreateTermDtoSerializer implements PrimitiveSerializer<CreateTermDto> {
     return result.build();
   }
 }
-

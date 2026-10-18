@@ -13,6 +13,8 @@ import { useQuery } from "@tanstack/react-query";
 import { backendApi } from "@/lib/api/backendApi";
 import { format } from "date-fns";
 import { ATTENDANCE_STATUS_VALUES } from "@/lib/constants/attendance";
+import { ErrorState } from "@/components/shared/ErrorState";
+import CircularProgress from "@mui/material/CircularProgress";
 
 interface AttendanceCalendarProps {
   studentId: string;
@@ -21,7 +23,7 @@ interface AttendanceCalendarProps {
 export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
   const [selectedMonth, setSelectedMonth] = useState(new Date());
 
-  const { data: attendanceData } = useQuery({
+  const { data: attendanceData, isLoading, error, refetch } = useQuery({
     queryKey: ["attendance-calendar", studentId, selectedMonth],
     queryFn: async () => {
       const startOfMonth = new Date(
@@ -87,7 +89,13 @@ export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
         </Box>
       </CardHeader>
       <CardContent>
-        <Calendar
+        {isLoading ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+            <CircularProgress size={24} />
+          </Box>
+        ) : error ? (
+          <ErrorState error={error} title="Attendance calendar unavailable" retry={() => void refetch()} />
+        ) : <Calendar
           mode="single"
           month={selectedMonth}
           onMonthChange={setSelectedMonth}
@@ -118,7 +126,7 @@ export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
             absent: "bg-destructive/20",
             late: "bg-warning/20",
           }}
-        />
+        />}
       </CardContent>
     </Card>
   );

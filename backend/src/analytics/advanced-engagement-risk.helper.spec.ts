@@ -106,11 +106,11 @@ describe('scanAtRiskStudents', () => {
     prisma.students.findMany.mockResolvedValueOnce(students);
     // Escalating academic risk: s5 worst (avg 10), s1 mildest (avg 55).
     prisma.grades.groupBy.mockResolvedValueOnce([
-      { student_id: students[0].id, _avg: { marks_obtained: 55 } },
-      { student_id: students[1].id, _avg: { marks_obtained: 45 } },
-      { student_id: students[2].id, _avg: { marks_obtained: 30 } },
-      { student_id: students[3].id, _avg: { marks_obtained: 20 } },
-      { student_id: students[4].id, _avg: { marks_obtained: 10 } },
+      { student_id: students[0].id, _avg: { percentage: 55 } },
+      { student_id: students[1].id, _avg: { percentage: 45 } },
+      { student_id: students[2].id, _avg: { percentage: 30 } },
+      { student_id: students[3].id, _avg: { percentage: 20 } },
+      { student_id: students[4].id, _avg: { percentage: 10 } },
     ]);
     prisma.attendance_entries.groupBy.mockResolvedValueOnce([
       // s5: 0% attendance -> 40 + 40 = 80 (worst).
@@ -154,6 +154,27 @@ describe('scanAtRiskStudents', () => {
     expect(result[0].totalAtRisk).toBe(3);
   });
 
+  it('INV-TRUTH-004 exhausts pages beyond the former internal scan ceiling', async () => {
+    const population = 501;
+    let next = 0;
+    prisma.students.findMany.mockImplementation(async () =>
+      next < population ? [makeStudent(next++)] : [],
+    );
+    prisma.attendance_entries.groupBy.mockImplementation(async (args) => [
+      {
+        student_id: args.where.student_id.in[0],
+        status: 'absent',
+        _count: { _all: 1 },
+      },
+    ]);
+
+    const result = await scanAtRiskStudents(asPrisma(), 'tenant-large', 1, 1);
+
+    expect(prisma.students.findMany).toHaveBeenCalledTimes(population + 1);
+    expect(result).toHaveLength(1);
+    expect(result[0].totalAtRisk).toBe(population);
+  });
+
   it('scopes every aggregate by tenant_id and never caps the aggregate itself', async () => {
     const students = [makeStudent(1)];
     prisma.students.findMany.mockResolvedValueOnce(students);
@@ -167,7 +188,7 @@ describe('scanAtRiskStudents', () => {
       student_id: { in: [students[0].id] },
     });
     expect(gradeArgs.by).toEqual(['student_id']);
-    expect(gradeArgs._avg).toEqual({ marks_obtained: true });
+    expect(gradeArgs._avg).toEqual({ percentage: true });
     expect(gradeArgs).not.toHaveProperty('take');
 
     const attArgs = prisma.attendance_entries.groupBy.mock.calls[0][0];
@@ -197,5 +218,41 @@ describe('scanAtRiskStudents', () => {
     expect(result).toHaveLength(AT_RISK_RESULT_LIMIT);
     expect(result[0].totalAtRisk).toBe(AT_RISK_RESULT_LIMIT + 5);
     expect(result[0].limit).toBe(AT_RISK_RESULT_LIMIT);
+  });
+
+  it('does not treat 18/20 as an 18 percent failing score', async () => {
+    const student = makeStudent(18);
+    prisma.students.findMany.mockResolvedValueOnce([student]);
+    prisma.grades.groupBy.mockImplementationOnce(async (args) =>
+      args._avg.percentage
+        ? [{ student_id: student.id, _avg: { percentage: 90 } }]
+        : [{ student_id: student.id, _avg: { marks_obtained: 18 } }],
+    );
+
+    const result = await scanAtRiskStudents(asPrisma(), 'tenant-scale');
+
+    expect(prisma.grades.groupBy.mock.calls[0][0]._avg).toEqual({
+      percentage: true,
+    });
+    expect(result).toEqual([]);
+  });
+
+  it('preserves percentage risk decisions across 20-, 50-, and 100-mark scales', async () => {
+    const students = [makeStudent(20), makeStudent(50), makeStudent(100)];
+    prisma.students.findMany.mockResolvedValueOnce(students);
+    prisma.grades.groupBy.mockResolvedValueOnce([
+      { student_id: students[0].id, _avg: { percentage: 90 } }, // 18/20
+      { student_id: students[1].id, _avg: { percentage: 80 } }, // 40/50
+      { student_id: students[2].id, _avg: { percentage: 49 } }, // 49/100
+    ]);
+
+    const result = await scanAtRiskStudents(asPrisma(), 'tenant-scales');
+
+    expect(result).not.toHaveLength(0);
+    expect(result.map((row) => row.id)).toEqual([students[2].id]);
+    expect(result[0]).toMatchObject({
+      averageGrade: 49,
+      reasons: ['Low academic performance'],
+    });
   });
 });

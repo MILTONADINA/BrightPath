@@ -230,6 +230,11 @@ export const api = {
 
   // Finance
   invoices: createResource<Invoice>('/finance/invoices'),
+  // `api.payments.create()` has no call site. It cannot carry the
+  // CreatePaymentDto contract either: createResource constrains TInsert to
+  // Partial<TModel>, and `amount` is a read-side number but an @IsExactMoney
+  // STRING on the wire. Record payments through
+  // `lib/api/financial/payments.ts` (recordPayment), which is typed correctly.
   payments: createResource<Payment>('/finance/payments'),
 
   // Raw access for custom queries via backendApi

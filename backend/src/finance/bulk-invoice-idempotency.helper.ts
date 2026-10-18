@@ -2,6 +2,8 @@ import { Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
 
 // RFC 4122's standard URL namespace; avoids a project-specific magic UUID.
 const URL_NAMESPACE = Buffer.from('6ba7b8119dad11d180b400c04fd430c8', 'hex');
@@ -29,26 +31,20 @@ export function bulkInvoiceRequestId(args: {
   feeAmountsById?: Record<string, unknown>;
 }): string {
   const feeIds = [...args.feeStructureIds].sort();
-  const feeFingerprint = args.feeAmountsById
-    ? feeIds.map((id) => [
-        id,
-        Math.round(Number(args.feeAmountsById?.[id]) * 100),
-      ])
-    : feeIds;
   const key = JSON.stringify([
     args.tenantId,
     args.studentId,
     args.academicYearId,
     args.termId ?? null,
     args.dueDate,
-    feeFingerprint,
+    feeIds,
   ]);
   return stableUuid(key);
 }
 
-/** Preserve pre-fingerprint IDs for live obligations during rollout. */
-export async function resolveBulkInvoiceRequestId(
-  prisma: PrismaService,
+/** Resolve the immutable key for one logical bulk-billing obligation. */
+export function resolveBulkInvoiceRequestId(
+  _prisma: PrismaService,
   args: Omit<
     Parameters<typeof bulkInvoiceRequestId>[0],
     'feeStructureIds' | 'feeAmountsById'
@@ -57,22 +53,7 @@ export async function resolveBulkInvoiceRequestId(
   },
 ): Promise<string> {
   const feeStructureIds = args.feeStructures.map(({ id }) => id);
-  const feeAmountsById = Object.fromEntries(
-    args.feeStructures.map(({ id, amount }) => [id, amount]),
-  );
-  const keyed = { ...args, feeStructureIds, feeAmountsById };
-  const current = bulkInvoiceRequestId(keyed);
-  const legacy = bulkInvoiceRequestId({ ...keyed, feeAmountsById: undefined });
-  const existing = await prisma.invoices.findFirst({
-    where: {
-      id: legacy,
-      tenant_id: args.tenantId,
-      deleted_at: null,
-      status: { notIn: TERMINAL_CREDIT_STATUSES },
-    },
-    select: { id: true },
-  });
-  return existing ? legacy : current;
+  return Promise.resolve(bulkInvoiceRequestId({ ...args, feeStructureIds }));
 }
 
 export function isTerminalBulkInvoice(row: unknown): boolean {
@@ -87,6 +68,7 @@ export async function isBulkInvoiceReplay(
   tenantId: string,
   requestId: string,
   error: unknown,
+  actorScope?: ActorOrganizationScope,
 ): Promise<boolean> {
   if (
     !(error instanceof Prisma.PrismaClientKnownRequestError) ||
@@ -94,14 +76,28 @@ export async function isBulkInvoiceReplay(
   ) {
     return false;
   }
-  const existing = await prisma.invoices.findFirst({
-    where: {
-      id: requestId,
-      tenant_id: tenantId,
-      deleted_at: null,
-      status: { notIn: TERMINAL_CREDIT_STATUSES },
-    },
-    select: { id: true },
+  return prisma.$transaction(async (tx) => {
+    try {
+      await lockAndAssertInvoiceRelations(tx, {
+        tenantId,
+        invoiceId: requestId,
+        context: 'Bulk invoice insert replay',
+        actorScope,
+      });
+    } catch {
+      // A missing, outside-scope, deleted, or relationally poisoned winner is
+      // never an acknowledged replay. The original create remains a failure.
+      return false;
+    }
+    const existing = await tx.invoices.findFirst({
+      where: {
+        id: requestId,
+        tenant_id: tenantId,
+        deleted_at: null,
+        status: { notIn: TERMINAL_CREDIT_STATUSES },
+      },
+      select: { id: true },
+    });
+    return existing !== null;
   });
-  return existing !== null;
 }

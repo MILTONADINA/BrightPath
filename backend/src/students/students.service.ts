@@ -1,20 +1,25 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CreateStudentDto } from './dto/create-student.dto';
+import { UpdateStudentDto } from './dto/update-student.dto';
 import { StudentsCoreService } from './students-core.service';
 import { StudentsMutationsService } from './students-mutations.service';
 import {
   StudentsProfileService,
   CallerContext,
 } from './students-profile.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import type { StudentBulkImportEffectIdentity } from './student-bulk-import-effect.helper';
 
 interface FindAllOptions {
   userId: string;
+  organizationScope?: ActorOrganizationScope;
   search?: string;
   status?: string;
   classId?: string;
   page?: number;
   limit?: number;
+  identityOnly?: boolean;
 }
 
 @Injectable()
@@ -29,6 +34,30 @@ export class StudentsService {
     return this.mutationsSvc.create(data, userId);
   }
 
+  createProvisioned(
+    data: CreateStudentDto,
+    userId: string,
+    profileId: string,
+    organizationId: string,
+  ) {
+    return this.mutationsSvc.create(data, userId, {
+      profileId,
+      organizationId,
+    });
+  }
+
+  createInOrganization(
+    data: CreateStudentDto,
+    userId: string,
+    organizationId: string,
+    bulkImportEffect?: StudentBulkImportEffectIdentity,
+  ) {
+    return this.mutationsSvc.create(data, userId, {
+      organizationId,
+      ...(bulkImportEffect ? { bulkImportEffect } : {}),
+    });
+  }
+
   findAll(options?: FindAllOptions) {
     return this.coreSvc.findAll(options);
   }
@@ -37,8 +66,13 @@ export class StudentsService {
     return this.coreSvc.findOne(id, userId);
   }
 
-  update(id: string, data: Prisma.studentsUpdateInput, userId: string) {
-    return this.coreSvc.update(id, data, userId);
+  update(
+    id: string,
+    data: UpdateStudentDto,
+    userId: string,
+    organizationScope?: ActorOrganizationScope,
+  ) {
+    return this.coreSvc.update(id, data, userId, organizationScope);
   }
 
   updateStatus(id: string, status: string, userId: string) {

@@ -9,6 +9,10 @@ import { CreatePaymentEventDto } from './bank-transfer.dto';
  * passed validation then overflowed the column → unhandled 500 instead of a
  * clean 400. amount must now be bounded by MONEY_MAX (10,000,000, 2 dp),
  * mirroring the sibling finance money DTOs.
+ *
+ * The bound is expressed with @IsExactMoney, so the transport value is an exact
+ * decimal STRING: a JSON number would already have been through IEEE-754 by the
+ * time any validator ran, so it is refused outright rather than range-checked.
  */
 describe('CreatePaymentEventDto.amount money bounds', () => {
   async function amountErrors(value: unknown) {
@@ -24,26 +28,31 @@ describe('CreatePaymentEventDto.amount money bounds', () => {
   }
 
   it('rejects a negative amount', async () => {
-    expect(await amountErrors(-1)).toBe(true);
+    expect(await amountErrors('-1')).toBe(true);
   });
 
   it('rejects an amount above the 10M cap (would overflow Decimal(15,2))', async () => {
-    expect(await amountErrors(1e14)).toBe(true);
+    expect(await amountErrors('100000000000000')).toBe(true);
   });
 
   it('rejects an amount just over the cap', async () => {
-    expect(await amountErrors(10_000_001)).toBe(true);
+    expect(await amountErrors('10000001')).toBe(true);
   });
 
   it('rejects 3-decimal-place precision', async () => {
-    expect(await amountErrors(100.123)).toBe(true);
+    expect(await amountErrors('100.123')).toBe(true);
+  });
+
+  it('rejects a JSON number — money crosses the wire as a decimal string', async () => {
+    expect(await amountErrors(15000.5)).toBe(true);
+    expect(await amountErrors(10_000_000)).toBe(true);
   });
 
   it('accepts a normal 2dp amount', async () => {
-    expect(await amountErrors(15000.5)).toBe(false);
+    expect(await amountErrors('15000.50')).toBe(false);
   });
 
   it('accepts the cap exactly', async () => {
-    expect(await amountErrors(10_000_000)).toBe(false);
+    expect(await amountErrors('10000000')).toBe(false);
   });
 });

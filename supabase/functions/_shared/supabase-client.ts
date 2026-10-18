@@ -1,15 +1,16 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { validateEdgePrincipal } from "./edge-principal.ts";
 
 export function createSupabaseClient(serviceRole = false) {
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const key = serviceRole
-    ? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    : Deno.env.get('SUPABASE_ANON_KEY')!;
+    ? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    : Deno.env.get("SUPABASE_ANON_KEY")!;
   return createClient(supabaseUrl, key);
 }
 
 export type CallerTenant =
-  | { userId: string; tenantId: string }
+  | { userId: string; tenantId: string; email?: string }
   | { error: string; status: number };
 
 /**
@@ -23,33 +24,50 @@ export type CallerTenant =
  * { userId, tenantId } on success, or { error, status } to short-circuit.
  */
 export async function resolveCallerTenant(req: Request): Promise<CallerTenant> {
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader) return { error: 'Missing authorization', status: 401 };
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader) return { error: "Missing authorization", status: 401 };
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const anonKey =
-    Deno.env.get('SUPABASE_ANON_KEY') ??
-    Deno.env.get('SUPABASE_PUBLISHABLE_KEY')!;
+  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+  if (!token) return { error: "Missing authorization", status: 401 };
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ??
+    Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!;
   const authClient = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: authHeader } },
   });
-  const { data: userData, error: userErr } = await authClient.auth.getUser();
-  if (userErr || !userData?.user) {
-    return { error: 'Invalid or expired token', status: 401 };
-  }
-
-  // Resolve the tenant via service role (RLS-exempt) from the caller's profile.
   const service = createClient(
     supabaseUrl,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    { auth: { autoRefreshToken: false, persistSession: false } },
   );
-  const { data: profile } = await service
-    .from('profiles')
-    .select('tenant_id')
-    .eq('id', userData.user.id)
-    .maybeSingle();
-  if (!profile?.tenant_id) {
-    return { error: 'No tenant for user', status: 403 };
-  }
-  return { userId: userData.user.id, tenantId: profile.tenant_id as string };
+  const principal = await validateEdgePrincipal({
+    token,
+    getUser: () => authClient.auth.getUser(),
+    fetchProfile: async (userId) =>
+      await service
+        .from("profiles")
+        .select("tenant_id, status")
+        .eq("id", userId)
+        .maybeSingle(),
+    fetchTenant: async (tenantId) =>
+      await service
+        .from("tenants")
+        .select("status, is_active")
+        .eq("id", tenantId)
+        .maybeSingle(),
+    fetchSessions: async (userId, sessionTokens) =>
+      await service
+        .from("user_sessions")
+        .select("session_token, is_active, ended_at")
+        .eq("user_id", userId)
+        .in("session_token", sessionTokens),
+  });
+  return principal.ok
+    ? {
+      userId: principal.userId,
+      tenantId: principal.tenantId,
+      ...(principal.email ? { email: principal.email } : {}),
+    }
+    : { error: principal.error, status: principal.status };
 }

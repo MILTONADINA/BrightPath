@@ -4,9 +4,13 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_service.dart';
-import '../../../core/database/app_database.dart';
+import '../../../core/database/app_database.dart' hide SyncOperation;
 import '../../../core/database/daos/grades_dao.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/offline/sync_operation.dart';
+import '../../../core/offline/sync_service.dart';
+import 'grade_base_row_codec.dart';
+import 'grade_pending_overlay.dart';
 import '../models/grade_entry.dart';
 import '../providers/grade_base_versions.dart';
 
@@ -33,19 +37,27 @@ class GradeEntrySnapshotCache {
   final GradesDao _dao;
   final String _tenantId;
   final String _userId;
+  final String? _organizationId;
+  final Iterable<SyncOperation> Function()? _pendingOperations;
 
   const GradeEntrySnapshotCache(
     this._dao, {
     required String tenantId,
     required String userId,
+    String? organizationId,
+    Iterable<SyncOperation> Function()? pendingOperations,
   })  : _tenantId = tenantId,
-        _userId = userId;
+        _userId = userId,
+        _organizationId = organizationId,
+        _pendingOperations = pendingOperations;
 
   String _catalogScope(String classId) =>
-      'grade-entry:$_userId:$classId:assessments';
+      'grade-entry:$_userId:${_organizationId ?? 'no-organization'}:'
+      '$classId:assessments';
 
   String _snapshotScope(String classId, String assessmentId) =>
-      'grade-entry:$_userId:$classId:$assessmentId';
+      'grade-entry:$_userId:${_organizationId ?? 'no-organization'}:'
+      '$classId:$assessmentId';
 
   Future<void> writeAssessments(
     String classId,
@@ -91,14 +103,7 @@ class GradeEntrySnapshotCache {
               },
           ],
           'sections': snapshot.sectionByStudent,
-          'base_versions': {
-            for (final item in snapshot.baseVersions.entries)
-              item.key: {
-                'updated_at': item.value.updatedAt,
-                'marks': item.value.marks,
-                'remarks': item.value.remarks,
-              },
-          },
+          'base_versions': encodeGradeBaseRows(snapshot.baseVersions),
         },
       );
 
@@ -118,7 +123,8 @@ class GradeEntrySnapshotCache {
     for (final row in rawEntries) {
       if (row is! Map) continue;
       final json = Map<String, dynamic>.from(row);
-      final maxMarks = _asNum(json['max_marks'])?.toDouble() ?? defaultMaxMarks;
+      final maxMarks =
+          gradeEntryNum(json['max_marks'])?.toDouble() ?? defaultMaxMarks;
       entries.add(GradeEntryModel.fromJson(json, maxMarks: maxMarks));
     }
     final sections = <String, String>{};
@@ -127,18 +133,15 @@ class GradeEntrySnapshotCache {
         sections[item.key.toString()] = item.value as String;
       }
     }
-    final bases = <String, GradeBaseRow>{};
-    for (final item in rawBases.entries) {
-      final row = item.value;
-      if (row is! Map || row['updated_at'] is! String) continue;
-      bases[item.key.toString()] = GradeBaseRow(
-        updatedAt: row['updated_at'] as String,
-        marks: _asNum(row['marks'])?.toDouble(),
-        remarks: row['remarks'] as String?,
-      );
-    }
+    final bases = decodeGradeBaseRows(rawBases);
     return GradeEntrySnapshot(
-      entries: entries,
+      entries: overlayPendingGradeEntries(
+        entries: entries,
+        operations: _pendingOperations?.call() ?? const [],
+        tenantId: _tenantId,
+        userId: _userId,
+        assessmentId: assessmentId,
+      ),
       sectionByStudent: sections,
       baseVersions: bases,
     );
@@ -180,10 +183,7 @@ final gradeEntrySnapshotCacheProvider =
     ref.watch(gradesDaoProvider),
     tenantId: tenantId,
     userId: userId,
+    organizationId: auth.organizationId,
+    pendingOperations: () => ref.read(syncQueueProvider).all,
   );
 });
-
-num? _asNum(dynamic value) {
-  if (value is num) return value;
-  return value is String ? num.tryParse(value) : null;
-}

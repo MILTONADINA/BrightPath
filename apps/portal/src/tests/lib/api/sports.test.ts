@@ -91,11 +91,10 @@ describe('api/sports', () => {
     mockPost.mockResolvedValue({ data: event });
     // Hook signature: createSportsEvent(profile.tenant_id, input)
     const result = await createSportsEvent('11111111-2222-3333-4444-555555555555', {
-      teamId: 't1',
       eventType: 'match',
       sport: 'football',
       opponent: 'Rivals FC',
-      venue: 'Main Pitch',
+      location: 'Main Pitch',
       date: '2026-05-01',
       notes: 'Kickoff 4pm',
     });
@@ -123,7 +122,6 @@ describe('api/sports', () => {
   it('createSportsEvent derives name from eventType when no name/opponent given', async () => {
     mockPost.mockResolvedValue({ data: { id: 'ev2' } });
     await createSportsEvent('tenant-uuid', {
-      teamId: 't1',
       eventType: 'practice',
       sport: 'basketball',
       date: '2026-06-01',

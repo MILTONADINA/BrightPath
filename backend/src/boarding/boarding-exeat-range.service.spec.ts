@@ -63,6 +63,20 @@ describe('BoardingExeatService range/bounds guards', () => {
     expect(explodingPrisma.hostel_allocations.findFirst).not.toHaveBeenCalled();
   });
 
+  it('compares exact decimal bill amounts beyond IEEE safe precision', async () => {
+    await expect(
+      service.createMessBill({
+        tenant_id: 't1',
+        hostel_allocation_id: 'a1',
+        total_amount: '9007199254740992.00',
+        amount_paid: '9007199254740992.01',
+        billing_period_start: new Date('2026-07-01T00:00:00Z'),
+        billing_period_end: new Date('2026-07-31T00:00:00Z'),
+      } as never),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(explodingPrisma.hostel_allocations.findFirst).not.toHaveBeenCalled();
+  });
+
   it('rejects a mess bill whose billing_period_end is before billing_period_start', async () => {
     await expect(
       service.createMessBill({
@@ -88,6 +102,9 @@ describe('BoardingExeatService range/bounds guards', () => {
         update: jest.fn(() => {
           throw new Error('update must not be reached');
         }),
+        updateMany: jest.fn(() => {
+          throw new Error('updateMany must not be reached');
+        }),
       },
     };
     const svc = new BoardingExeatService(prisma as unknown as PrismaService);
@@ -95,5 +112,6 @@ describe('BoardingExeatService range/bounds guards', () => {
       svc.updateMessBill('mb1', { amount_paid: 150 } as never, 't1'),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.mess_bills.update).not.toHaveBeenCalled();
+    expect(prisma.mess_bills.updateMany).not.toHaveBeenCalled();
   });
 });

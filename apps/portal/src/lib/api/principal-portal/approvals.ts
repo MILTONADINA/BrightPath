@@ -30,19 +30,22 @@ Object.assign(principalPortalService, {
     await backendApi.post(`/staff/leave/requests/${requestId}/approve`, {});
   },
 
-  async denyLeaveRequest(_tenantId: string, requestId: string, _approverId: string, reason?: string): Promise<void> {
+  async denyLeaveRequest(_tenantId: string, requestId: string, _approverId: string, reason: string): Promise<void> {
     // Canonical route is POST /staff/leave/requests/:id/reject (the backend
     // models a denial as a rejection). tenant & approver come from the JWT.
-    // The reject DTO requires a non-empty reason, so fall back to a default
-    // when the UI does not collect one.
+    const normalizedReason = reason.trim();
+    if (!normalizedReason) throw new Error('A denial reason is required');
     await backendApi.post(`/staff/leave/requests/${requestId}/reject`, {
-      reason: reason?.trim() || 'Denied by approver',
+      reason: normalizedReason,
     });
   },
 
   async getRecipientCounts(_tenantId: string): Promise<{ staff: number; students: number; parents: number }> {
     // tenant_id is derived server-side from the JWT — never sent by the client.
-    try { const { data } = await backendApi.get<{ staff: number; students: number; parents: number }>('/principal/recipient-counts'); return data || { staff: 0, students: 0, parents: 0 }; } catch { return { staff: 0, students: 0, parents: 0 }; }
+    // INV-TRUTH-001: a failed count read must reject, never become three
+    // authoritative-looking zero-recipient measurements.
+    const { data } = await backendApi.get<{ staff: number; students: number; parents: number }>('/principal/recipient-counts');
+    return data;
   },
 
   async getRecentAnnouncements(_tenantId: string, limit = 10): Promise<{ id: string; title: string; content: string; target_audience: string; is_published: boolean; publish_at: string; created_at: string; priority: string | null }[]> {

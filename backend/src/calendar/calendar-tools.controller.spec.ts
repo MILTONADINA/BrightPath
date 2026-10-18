@@ -10,6 +10,10 @@ describe('CalendarToolsController', () => {
   let controller: CalendarToolsController;
   let calendar: Record<string, jest.Mock>;
   let prisma: any;
+  const request = {
+    user: { sub: 'u1' },
+    organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
+  };
 
   beforeEach(async () => {
     calendar = {
@@ -71,7 +75,7 @@ describe('CalendarToolsController', () => {
       calendar.exportToICal.mockResolvedValue('BEGIN:VCALENDAR...END');
       const r: any = { setHeader: jest.fn(), send: jest.fn() };
       await controller.exportToICal(
-        { id: 'u1' },
+        request as any,
         { startDate: '2026-01-01', endDate: '2026-12-31' } as any,
         r,
       );
@@ -97,12 +101,13 @@ describe('CalendarToolsController', () => {
             { name: 'Term 1', startDate: '2026-01-15', endDate: '2026-04-30' },
           ],
         } as any,
-        { id: 'u1' },
+        request as any,
       );
       expect(result).toEqual({ id: 'ay-1' });
       const call = calendar.createAcademicYearCalendar.mock.calls[0];
       expect(call[0]).toBe('tenant-1');
       expect(call[1].terms[0].startDate).toBeInstanceOf(Date);
+      expect(call[2]).toBe('u1');
     });
 
     it('handles missing terms array', async () => {
@@ -114,7 +119,7 @@ describe('CalendarToolsController', () => {
           startDate: '2026-01-01',
           endDate: '2026-12-31',
         } as any,
-        { id: 'u1' },
+        request as any,
       );
       const call = calendar.createAcademicYearCalendar.mock.calls[0];
       expect(call[1].terms).toEqual([]);

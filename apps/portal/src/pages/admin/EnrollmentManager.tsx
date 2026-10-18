@@ -11,13 +11,14 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import TransferWithinAStationIcon from "@mui/icons-material/TransferWithinAStation";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useClassEnrollments, useClassEnrollmentStats } from "@/hooks/useEnrollments";
-import { format } from "date-fns";
+import { formatCalendarDate } from "@/lib/format-calendar-date";
 
 import Box from "@mui/material/Box";
 
@@ -28,8 +29,8 @@ export default function EnrollmentManager() {
 
   const [classId, setClassId] = useState("");
 
-  const { data: enrollments, isLoading, } = useClassEnrollments(classId);
-  const { data: stats, } = useClassEnrollmentStats(classId);
+  const { data: enrollments, isLoading, error, refetch } = useClassEnrollments(classId);
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useClassEnrollmentStats(classId);
 
   const typedEnrollments = (enrollments || []) as Enrollment[];
   const typedStats = (stats || { total: 0, active: 0, pending: 0, withdrawn: 0 }) as Stats;
@@ -45,11 +46,16 @@ export default function EnrollmentManager() {
         <Input id="class-id" value={classId} onChange={(e) => setClassId(e.target.value)} placeholder="Enter class ID to view enrollments..." />
       </Box>
 
-      {classId && isLoading && (
+      {classId && (isLoading || statsLoading) && (
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>
       )}
 
-      {classId && !isLoading && (
+      {/* INV-TRUTH-001: class enrollments/stats failures must precede every zero KPI and empty roster. */}
+      {classId && !isLoading && !statsLoading && (error || statsError) && (
+        <ErrorState error={error ?? statsError} title="Enrollment data unavailable" retry={() => void Promise.all([refetch(), refetchStats()])} />
+      )}
+
+      {classId && !isLoading && !statsLoading && !error && !statsError && (
         <>
           <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
@@ -94,7 +100,8 @@ export default function EnrollmentManager() {
                         <TableCell sx={{ fontWeight: 500 }}>{enroll.students?.profiles?.full_name || "-"}</TableCell>
                         <TableCell>{enroll.students?.admission_number || "-"}</TableCell>
                         <TableCell>{enroll.class_sections?.name || "-"}</TableCell>
-                        <TableCell>{enroll.enrollment_date ? format(new Date(enroll.enrollment_date), "MMM d, yyyy") : "-"}</TableCell>
+                        {/* student_enrollments.enrollment_date is @db.Date — render the calendar date, never the local-time projection of its UTC midnight. */}
+                        <TableCell>{enroll.enrollment_date ? formatCalendarDate(enroll.enrollment_date, "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[enroll.status] || "outline"}>{enroll.status}</Badge></TableCell>
                       </TableRow>
                     ))}

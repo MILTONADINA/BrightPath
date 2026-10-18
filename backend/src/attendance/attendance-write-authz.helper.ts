@@ -5,6 +5,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertClassInTenant } from './attendance-record-fk-guard';
 import { assertCanMarkClass } from './attendance-class-ownership.helper';
+import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
 
 /**
  * POST /attendance/records — full authz + insert (extracted so the records
@@ -27,6 +28,18 @@ export async function createAttendanceRecord(
   });
   if (!user || !user.tenant_id)
     throw new ForbiddenException('User not found or no tenant associated');
+  // The `YYYY-MM-DD` the DTO guarantees, as the UTC-midnight instant that IS
+  // that calendar day. Parsed once here so the day guard below and the insert
+  // below cannot disagree about which day was actually submitted.
+  const recordDate = new Date(data.date);
+  // R113-37 (completion): the real "no future day" bound, previously wired into
+  // the BULK path only. @IsReasonableDate now admits UTC-today + 1 so a UTC+
+  // tenant's legitimate local today is not 400'd and dropped — which means the
+  // DTO alone lets a genuinely-future day reach THIS path too. Reject anything
+  // past the TENANT's own calendar day before the class is even resolved and
+  // long before a row is written; a record dated tomorrow is the container the
+  // entry writes (and their guardian absence alerts) later hang off.
+  await assertNotFutureTenantDay(prisma, user.tenant_id, recordDate);
   await assertClassInTenant(prisma, user.tenant_id, data.class_id);
   // Object-level authz — mirrors AttendanceMarkService.markBulkAttendance.
   await assertCanMarkClass(
@@ -39,7 +52,7 @@ export async function createAttendanceRecord(
   return prisma.attendance_records.create({
     data: {
       class_id: data.class_id,
-      date: new Date(data.date as unknown as string),
+      date: recordDate,
       notes: data.notes,
       tenant_id: user.tenant_id,
       marked_by: userId,

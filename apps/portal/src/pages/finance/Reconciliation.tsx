@@ -14,8 +14,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { MatchPaymentDialog } from "./MatchPaymentDialog";
+import { ReconciliationDatasetState, ReconciliationSummary } from "./ReconciliationDatasetState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -27,10 +27,12 @@ import {
   autoMatchPayments,
 } from "@/lib/api/finance";
 import type { UnmatchedPayment } from "@/lib/api/finance";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { isPastDueDay, tenantToday } from "@/lib/date/tenant-day";
 import { toast } from "sonner";
-import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 const Reconciliation = () => {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
@@ -39,15 +41,34 @@ const Reconciliation = () => {
   const [selectedPayment, setSelectedPayment] = useState<UnmatchedPayment | null>(null);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>("");
 
+  // invoices.due_date is @db.Date — a calendar DAY at UTC midnight. The row flag
+  // below was `new Date(invoice.due_date) < new Date()`, which turns true the
+  // moment UTC ticks over (03:00 Nairobi, 01:00 Lagos), so a bursar reconciling
+  // ON the due date saw every due-today invoice stamped "Overdue" all day while
+  // the server still counted it current (finance-dashboard.service.ts:43-46,
+  // `due_date: { lt: startOfTenantLocalDay(...) }`). See @/lib/date/tenant-day.
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale?.timezone);
+
   // Fetch unmatched payments (invoice_id is null)
-  const { data: unmatchedPayments, isLoading: paymentsLoading } = useQuery({
+  const {
+    data: unmatchedPayments,
+    isLoading: paymentsLoading,
+    error: paymentsError,
+    refetch: refetchPayments,
+  } = useQuery({
     queryKey: ["unmatched-payments", profile?.tenant_id],
     queryFn: () => fetchUnmatchedPayments(profile?.tenant_id),
     enabled: !!profile?.tenant_id,
   });
 
   // Fetch unpaid invoices (balance > 0)
-  const { data: unpaidInvoices, isLoading: invoicesLoading } = useQuery({
+  const {
+    data: unpaidInvoices,
+    isLoading: invoicesLoading,
+    error: invoicesError,
+    refetch: refetchInvoices,
+  } = useQuery({
     queryKey: ["unpaid-invoices", profile?.tenant_id],
     queryFn: () => fetchUnpaidInvoices(profile?.tenant_id),
     enabled: !!profile?.tenant_id,
@@ -66,12 +87,11 @@ const Reconciliation = () => {
       await matchPaymentToInvoice(paymentId, invoiceId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
-      queryClient.invalidateQueries({ queryKey: ["unpaid-invoices"] });
       setMatchDialogOpen(false);
       setSelectedPayment(null);
       setSelectedInvoiceId("");
       toast.success("Payment matched to invoice successfully");
+      void Promise.all(["unmatched-payments", "unpaid-invoices"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
     },
     onError: (err: Error) => {
       toast.error(`Match failed: ${err.message}`);
@@ -82,9 +102,8 @@ const Reconciliation = () => {
   const autoMatchMutation = useMutation({
     mutationFn: () => autoMatchPayments(profile?.tenant_id),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
-      queryClient.invalidateQueries({ queryKey: ["unpaid-invoices"] });
       toast.success(`Auto-matched ${data.matched} payment(s)`);
+      void Promise.all(["unmatched-payments", "unpaid-invoices"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
     },
     onError: (err: Error) => {
       toast.error(`Auto-match failed: ${err.message}`);
@@ -105,8 +124,10 @@ const Reconciliation = () => {
     );
   }
 
-  const unmatchedCount = unmatchedPayments?.length || 0;
-  const unpaidCount = unpaidInvoices?.length || 0;
+  const paymentsAvailable = !paymentsError && Array.isArray(unmatchedPayments);
+  const invoicesAvailable = !invoicesError && Array.isArray(unpaidInvoices);
+  const unmatchedCount = paymentsAvailable ? unmatchedPayments.length : null;
+  const unpaidCount = invoicesAvailable ? unpaidInvoices.length : null;
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -116,39 +137,14 @@ const Reconciliation = () => {
         />
         <Button
           onClick={() => autoMatchMutation.mutate()}
-          disabled={autoMatchMutation.isPending || unmatchedCount === 0}
+          disabled={autoMatchMutation.isPending || unmatchedCount === null || unmatchedCount === 0}
         >
           <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
           {autoMatchMutation.isPending ? "Matching..." : "Auto-Match"}
         </Button>
       </Box>
 
-      {/* Summary */}
-      <Card>
-        <CardContent sx={{ py: 2 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
-              <Box>
-                <Box sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{unmatchedCount} Unmatched Payments</Box>
-                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Require matching to invoices</Box>
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <ReceiptIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
-              <Box>
-                <Box sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{unpaidCount} Unpaid Invoices</Box>
-                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Outstanding balances</Box>
-              </Box>
-            </Box>
-            {unmatchedCount === 0 && unpaidCount === 0 && (
-              <Badge variant="default" sx={{ bgcolor: 'success.main' }}>
-                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} /> All Reconciled
-              </Badge>
-            )}
-          </Box>
-        </CardContent>
-      </Card>
+      <ReconciliationSummary unmatchedCount={unmatchedCount} unpaidCount={unpaidCount} />
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -180,14 +176,14 @@ const Reconciliation = () => {
               <CardDescription>Payments that have not been linked to an invoice</CardDescription>
             </CardHeader>
             <CardContent>
-              {unmatchedCount === 0 ? (
-                <Alert>
-                  <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-                  <AlertDescription>
-                    All payments have been matched to invoices.
-                  </AlertDescription>
-                </Alert>
-              ) : (
+              <ReconciliationDatasetState
+                error={paymentsError}
+                errorMessage="Unable to load unmatched payments. The reconciliation status is unknown."
+                onRetry={() => { void refetchPayments(); }}
+                retryLabel="Retry unmatched payments"
+                empty={paymentsAvailable && unmatchedCount === 0}
+                emptyMessage="All payments have been matched to invoices."
+              >
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {unmatchedPayments?.map((payment) => (
                     <Box key={payment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
@@ -202,12 +198,12 @@ const Reconciliation = () => {
                             : "Unknown Student"}
                         </Box>
                         <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                          {format(new Date(payment.payment_date), "MMM d, yyyy")}
+                          {formatDbDate(payment.payment_date, "MMM d, yyyy")}
                           {payment.payment_reference && ` • Ref: ${payment.payment_reference}`}
                         </Box>
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>{formatCurrency(payment.amount)}</Box>
+                        <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>{formatStoredFeeMoney(payment.amount, payment.currency)}</Box>
                         <Button size="sm" onClick={() => openMatchDialog(payment)}>
                           <LinkIcon sx={{ mr: 1, height: 16, width: 16 }} />
                           Match
@@ -216,7 +212,7 @@ const Reconciliation = () => {
                     </Box>
                   ))}
                 </Box>
-              )}
+              </ReconciliationDatasetState>
             </CardContent>
           </Card>
         </TabsContent>
@@ -232,14 +228,14 @@ const Reconciliation = () => {
               <CardDescription>Invoices with outstanding balances</CardDescription>
             </CardHeader>
             <CardContent>
-              {unpaidCount === 0 ? (
-                <Alert>
-                  <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-                  <AlertDescription>
-                    All invoices have been fully paid.
-                  </AlertDescription>
-                </Alert>
-              ) : (
+              <ReconciliationDatasetState
+                error={invoicesError}
+                errorMessage="Unable to load unpaid invoices. The reconciliation status is unknown."
+                onRetry={() => { void refetchInvoices(); }}
+                retryLabel="Retry unpaid invoices"
+                empty={invoicesAvailable && unpaidCount === 0}
+                emptyMessage="All invoices have been fully paid."
+              >
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {unpaidInvoices?.map((invoice) => (
                     <Box key={invoice.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
@@ -256,24 +252,25 @@ const Reconciliation = () => {
                             : "Unknown Student"}
                         </Box>
                         <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                          Due: {format(new Date(invoice.due_date), "MMM d, yyyy")}
-                          {new Date(invoice.due_date) < new Date() && (
+                          Due: {formatDbDate(invoice.due_date, "MMM d, yyyy")}
+                          {isPastDueDay(invoice.due_date, today) && (
                             <Box component="span" sx={{ color: 'error.main', ml: 1 }}>Overdue</Box>
                           )}
                         </Box>
                       </Box>
                       <Box sx={{ textAlign: 'right' }}>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          Paid: {formatCurrency(invoice.amount_paid || 0)} / {formatCurrency(invoice.total_amount)}
+                          Paid: {formatStoredFeeMoney(invoice.amount_paid || 0, invoice.currency)} / {formatStoredFeeMoney(invoice.total_amount, invoice.currency)}
                         </Box>
                         <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem', color: 'error.main' }}>
-                          Balance: {formatCurrency(invoice.balance || 0)}
+                          {/* INV-TRUTH-002: the raw row's `balance` has no DEFAULT, so `|| 0` printed a settled "KES 0" for an invoice this list calls unpaid. */}
+                          Balance: {formatStoredFeeBalance(invoice.total_amount, invoice.amount_paid, invoice.currency)}
                         </Box>
                       </Box>
                     </Box>
                   ))}
                 </Box>
-              )}
+              </ReconciliationDatasetState>
             </CardContent>
           </Card>
         </TabsContent>

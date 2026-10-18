@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { Box } from "@mui/material";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface PaymentCardProps {
   payment: {
     id: string;
-    amount: number;
+    amount: string;
     currency?: string;
     method: string;
     payment_date?: string;
@@ -32,7 +33,6 @@ interface PaymentCardProps {
 }
 
 export function PaymentCard({ payment, onView, onDownload }: PaymentCardProps) {
-  const paymentDate = payment.payment_date || payment.created_at;
   const studentName = payment.invoices?.students?.profiles?.full_name;
   const admissionNumber = payment.invoices?.students?.admission_number;
   const invoiceNumber = payment.invoices?.invoice_number;
@@ -44,7 +44,7 @@ export function PaymentCard({ payment, onView, onDownload }: PaymentCardProps) {
         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1.25rem' }, color: 'primary.main' }}>
-              {formatCurrency(payment.amount, payment.currency ?? "KES")}
+              {formatStoredFeeMoney(payment.amount, payment.currency)}
             </Box>
             {invoiceNumber && (
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
@@ -70,10 +70,12 @@ export function PaymentCard({ payment, onView, onDownload }: PaymentCardProps) {
         )}
 
         {/* Payment Date */}
-        {paymentDate && (
+        {(payment.payment_date || payment.created_at) && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
             <CalendarTodayIcon sx={{ height: 16, width: 16, flexShrink: 0 }} />
-            <span>{format(new Date(paymentDate), "PP")}</span>
+            <span>{payment.payment_date
+              ? formatDbDate(payment.payment_date, "PP")
+              : format(new Date(payment.created_at!), "PP")}</span>
           </Box>
         )}
 
@@ -113,4 +115,3 @@ export function PaymentCard({ payment, onView, onDownload }: PaymentCardProps) {
     </Card>
   );
 }
-

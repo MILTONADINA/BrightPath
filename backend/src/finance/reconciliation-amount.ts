@@ -1,6 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-
-const round2 = (n: unknown): number => Math.round((Number(n) || 0) * 100) / 100;
+import { Prisma } from '@prisma/client';
 
 /**
  * Server-side guard for the amount applied to an invoice during reconciliation.
@@ -15,28 +14,32 @@ const round2 = (n: unknown): number => Math.round((Number(n) || 0) * 100) / 100;
  * @returns the validated, 2-dp-rounded amount to increment.
  */
 export function validateReconcileAmount(
-  amount: number,
+  amount: Prisma.Decimal.Value,
   payment: { amount: unknown },
   invoice: { amount_paid: unknown; total_amount: unknown },
-): number {
-  const amt = round2(amount);
-  const paymentAmount = round2(payment.amount);
-  const invoiceBalance = round2(
-    round2(invoice.total_amount) - round2(invoice.amount_paid),
-  );
+): Prisma.Decimal {
+  const amt = new Prisma.Decimal(amount).toDecimalPlaces(2);
+  const paymentAmount = new Prisma.Decimal(
+    (payment.amount ?? 0) as Prisma.Decimal.Value,
+  ).toDecimalPlaces(2);
+  const invoiceBalance = new Prisma.Decimal(
+    (invoice.total_amount ?? 0) as Prisma.Decimal.Value,
+  )
+    .minus((invoice.amount_paid ?? 0) as Prisma.Decimal.Value)
+    .toDecimalPlaces(2);
 
-  if (!Number.isFinite(amt) || amt <= 0) {
+  if (!amt.isFinite() || amt.lessThanOrEqualTo(0)) {
     throw new BadRequestException('Reconcile amount must be positive');
   }
   // Values are already rounded to stored cents, so ANY larger cent is excess.
   // The old `difference > 0.01` let exactly one extra cent through (and binary
   // float representation could make 100.01 - 100 slightly less than 0.01).
-  if (amt > paymentAmount) {
+  if (amt.greaterThan(paymentAmount)) {
     throw new BadRequestException(
       'Reconcile amount exceeds the payment amount',
     );
   }
-  if (amt > invoiceBalance) {
+  if (amt.greaterThan(invoiceBalance)) {
     throw new BadRequestException(
       'Reconcile amount exceeds the invoice balance',
     );

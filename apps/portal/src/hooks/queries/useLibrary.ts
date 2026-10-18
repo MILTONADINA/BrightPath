@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
-export type { LibraryBook, LibraryBorrowing, LibraryMember } from '@/lib/api/library';
+export type { LibraryBook, LibraryBorrowing } from '@/lib/api/library';
 
 // Book Queries
 export function useLibraryBooks(filters?: { category?: string; search?: string; available?: boolean }) {
@@ -26,7 +26,13 @@ export function useLibraryCategories() {
 
 // Borrowing Queries
 export function useLibraryBorrowings(filters?: { studentId?: string; status?: 'active' | 'returned' | 'overdue' }) {
-  return useQuery({ queryKey: ['library-borrowings', filters], queryFn: () => libraryApi.fetchBorrowings(filters) });
+  const apiFilters = filters
+    ? {
+        ...filters,
+        status: filters.status === 'active' ? 'borrowed' as const : filters.status,
+      }
+    : undefined;
+  return useQuery({ queryKey: ['library-borrowings', filters], queryFn: () => libraryApi.fetchBorrowings(apiFilters) });
 }
 
 export function useOverdueBooks() {
@@ -50,7 +56,7 @@ export function useAddBook() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "library_book.added", entityType: "library_book", entityId: result?.id, details: { title: book.title } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['library-books'] }); toast.success('Book added'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['library-books'] }); toast.success('Book added'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to add book'); },
   });
 }
@@ -67,7 +73,7 @@ export function useUpdateBook() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "library_book.updated", entityType: "library_book", entityId: id, details: { updates: Object.keys(data) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['library-books'] }); toast.success('Book updated'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['library-books'] }); toast.success('Book updated'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to update'); },
   });
 }
@@ -86,7 +92,7 @@ export function useBorrowBook() {
     },
     // R68: also refresh stat cards — a new loan changes Active Loans / Active
     // Borrowers on the librarian dashboard (['library-stats']).
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['library-books'] }); queryClient.invalidateQueries({ queryKey: ['library-borrowings'] }); queryClient.invalidateQueries({ queryKey: ['library-stats'] }); toast.success('Book borrowed'); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: ['library-books'] }), queryClient.invalidateQueries({ queryKey: ['library-borrowings'] }), queryClient.invalidateQueries({ queryKey: ['library-stats'] })]); toast.success('Book borrowed'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to borrow'); },
   });
 }
@@ -105,7 +111,7 @@ export function useReturnBook() {
     },
     // R68: also refresh the Overdue tab + stat cards — a return removes the row
     // from ['library-overdue'] and decrements Active Loans / Overdue Items.
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['library-books'] }); queryClient.invalidateQueries({ queryKey: ['library-borrowings'] }); queryClient.invalidateQueries({ queryKey: ['library-overdue'] }); queryClient.invalidateQueries({ queryKey: ['library-stats'] }); toast.success('Book returned'); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: ['library-books'] }), queryClient.invalidateQueries({ queryKey: ['library-borrowings'] }), queryClient.invalidateQueries({ queryKey: ['library-overdue'] }), queryClient.invalidateQueries({ queryKey: ['library-stats'] })]); toast.success('Book returned'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to return'); },
   });
 }
@@ -124,7 +130,7 @@ export function useRenewBook() {
     },
     // R68: a renewal extends the due date, so it can clear an overdue row and
     // shifts the Overdue Items stat — refresh ['library-overdue'] + ['library-stats'].
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['library-borrowings'] }); queryClient.invalidateQueries({ queryKey: ['library-overdue'] }); queryClient.invalidateQueries({ queryKey: ['library-stats'] }); toast.success('Borrowing renewed'); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: ['library-borrowings'] }), queryClient.invalidateQueries({ queryKey: ['library-overdue'] }), queryClient.invalidateQueries({ queryKey: ['library-stats'] })]); toast.success('Borrowing renewed'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to renew'); },
   });
 }

@@ -47,7 +47,7 @@ export default function TenantDetailPage() {
     enabled: !!id,
   });
 
-  const { data: principal } = useQuery({
+  const { data: principal, isLoading: principalLoading, error: principalError, refetch: refetchPrincipal } = useQuery({
     queryKey: ["platform-tenant-principal", id],
     queryFn: () => fetchTenantPrincipalUser(id),
     enabled: !!id,
@@ -57,8 +57,10 @@ export default function TenantDetailPage() {
     mutationFn: () => platformSuspendTenant(id),
     onSuccess: () => {
       toast({ title: "Tenant suspended" });
-      queryClient.invalidateQueries({ queryKey: ["platform-tenant", id] });
-      queryClient.invalidateQueries({ queryKey: ["tenants"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["platform-tenant", id] }),
+        queryClient.invalidateQueries({ queryKey: ["tenants"] }),
+      ]);
     },
     onError: () => toast({ title: "Failed to suspend tenant", variant: "destructive" }),
   });
@@ -67,8 +69,10 @@ export default function TenantDetailPage() {
     mutationFn: () => platformActivateTenant(id),
     onSuccess: () => {
       toast({ title: "Tenant reactivated" });
-      queryClient.invalidateQueries({ queryKey: ["platform-tenant", id] });
-      queryClient.invalidateQueries({ queryKey: ["tenants"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["platform-tenant", id] }),
+        queryClient.invalidateQueries({ queryKey: ["tenants"] }),
+      ]);
     },
     onError: () => toast({ title: "Failed to reactivate tenant", variant: "destructive" }),
   });
@@ -90,7 +94,7 @@ export default function TenantDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenant, action]);
 
-  if (isLoading) {
+  if (isLoading || principalLoading) {
     return (
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "400px" }}>
         <CircularProgress size={32} />
@@ -98,13 +102,16 @@ export default function TenantDetailPage() {
     );
   }
 
-  if (error) {
+  // INV-TRUTH-001: a principal read outage is not an unassigned principal and
+  // must not disable impersonation while presenting that fallback as fact.
+  const readError = error ?? principalError;
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load tenant"
         message="Please try again or contact support."
-        retry={() => refetch()}
+        retry={() => { void Promise.all([refetch(), refetchPrincipal()]); }}
       />
     );
   }
@@ -114,7 +121,7 @@ export default function TenantDetailPage() {
       <Box sx={{ textAlign: "center", py: 8, color: "text.secondary" }}>
         <BusinessIcon sx={{ height: 48, width: 48, mx: "auto", mb: 2, opacity: 0.3 }} />
         <Box component="p">Tenant not found</Box>
-        <Button variant="outline" sx={{ mt: 2 }} onClick={() => navigate("/platform/tenants")}>
+        <Button variant="outline" sx={{ mt: 2 }} onClick={() => { void navigate("/platform-admin/tenants"); /* navigate result is handled by the router */ }}>
           Back to Tenants
         </Button>
       </Box>
@@ -127,7 +134,7 @@ export default function TenantDetailPage() {
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <PageHeader title={tenant.name} description="Tenant details and platform actions" />
-        <Button variant="ghost" onClick={() => navigate("/platform/tenants")}>
+        <Button variant="ghost" onClick={() => { void navigate("/platform-admin/tenants"); /* navigate result is handled by the router */ }}>
           <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} /> Back
         </Button>
       </Box>

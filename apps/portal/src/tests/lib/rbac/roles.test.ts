@@ -8,16 +8,20 @@ import {
   ROLE_DEFINITIONS,
   getRoleDefinition,
   getRolePermissions,
-  canManageRole,
   canAssignRole,
   getAssignableRoles,
-  getManageableRoles,
   getCombinedPermissions,
   type Role,
 } from '@/lib/rbac/roles';
 import { PERMISSIONS } from '@/lib/rbac/permissions';
+import { ROLE_HIERARCHY } from '@brightpath/shared/roles';
+import * as roleApi from '@/lib/rbac/roles';
 
 describe('RBAC Roles', () => {
+  it('does not expose rank-based role-management capabilities', () => {
+    expect('canManageRole' in roleApi).toBe(false);
+    expect('getManageableRoles' in roleApi).toBe(false);
+  });
   describe('ROLES constant', () => {
     it('has platform-level roles', () => {
       expect(ROLES.VENDOR).toBe('vendor');
@@ -90,8 +94,10 @@ describe('RBAC Roles', () => {
       }
     });
 
-    it('platform_admin has highest authority (level 0)', () => {
-      expect(ROLE_DEFINITIONS[ROLES.PLATFORM_ADMIN].level).toBe(0);
+    it('mirrors the canonical shared rank metadata for every declared role', () => {
+      for (const role of Object.values(ROLES)) {
+        expect(ROLE_DEFINITIONS[role].level).toBe(ROLE_HIERARCHY[role]);
+      }
     });
 
     it('student has lowest authority (high level number)', () => {
@@ -147,28 +153,6 @@ describe('RBAC Roles', () => {
     });
   });
 
-  describe('canManageRole', () => {
-    it('higher authority can manage lower authority', () => {
-      expect(canManageRole(ROLES.PRINCIPAL, ROLES.TEACHER)).toBe(true);
-      expect(canManageRole(ROLES.PLATFORM_ADMIN, ROLES.OWNER)).toBe(true);
-    });
-
-    it('lower authority cannot manage higher authority', () => {
-      expect(canManageRole(ROLES.TEACHER, ROLES.PRINCIPAL)).toBe(false);
-      expect(canManageRole(ROLES.STUDENT, ROLES.TEACHER)).toBe(false);
-    });
-
-    it('same level cannot manage each other', () => {
-      // Owner and school_owner are both level 10
-      expect(canManageRole(ROLES.OWNER, ROLES.SCHOOL_OWNER)).toBe(false);
-    });
-
-    it('returns false for invalid roles', () => {
-      expect(canManageRole('invalid' as Role, ROLES.TEACHER)).toBe(false);
-      expect(canManageRole(ROLES.TEACHER, 'invalid' as Role)).toBe(false);
-    });
-  });
-
   describe('canAssignRole', () => {
     it('uses assignableBy list when defined', () => {
       // Principal is assignable by SCHOOL_OWNER and PLATFORM_ADMIN
@@ -197,26 +181,6 @@ describe('RBAC Roles', () => {
     it('student can assign no roles', () => {
       const assignable = getAssignableRoles(ROLES.STUDENT);
       expect(assignable.length).toBe(0);
-    });
-  });
-
-  describe('getManageableRoles', () => {
-    it('principal can manage teachers and below', () => {
-      const manageable = getManageableRoles(ROLES.PRINCIPAL);
-      expect(manageable).toContain(ROLES.TEACHER);
-      expect(manageable).toContain(ROLES.STUDENT);
-      expect(manageable).toContain(ROLES.PARENT);
-    });
-
-    it('principal cannot manage owner', () => {
-      const manageable = getManageableRoles(ROLES.PRINCIPAL);
-      expect(manageable).not.toContain(ROLES.OWNER);
-      expect(manageable).not.toContain(ROLES.PLATFORM_ADMIN);
-    });
-
-    it('returns empty array for invalid role', () => {
-      const manageable = getManageableRoles('invalid' as Role);
-      expect(manageable).toEqual([]);
     });
   });
 

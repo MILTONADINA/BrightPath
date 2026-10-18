@@ -152,7 +152,7 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
               Skip for Now
             </Button>
           )}
-          <Button onClick={handleSave} disabled={isSaving}>
+          <Button onClick={() => { void handleSave(); }} disabled={isSaving}>
             {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
             Save &amp; Continue
           </Button>

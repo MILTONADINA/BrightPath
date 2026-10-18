@@ -1,0 +1,31 @@
+{
+  "supabase_tables": [],
+  "supabase_columns": [],
+  "prisma_include_columns": [],
+  "_provenance": [
+    "R123 seed for scripts/scan-unapplied-schema-deps.mjs (INV-CONTRACT-008).",
+    "Corpus at seed: 5246 files (supabase/functions=222, apps/portal/src=2776,",
+    "backend/src=2248), 300 resolved supabase-js .from() chains, 1371 PostgREST",
+    "column refs, 3570 Prisma delegate calls, 3042 nested relation projections,",
+    "against an applied catalog of 474 tables / 5848 columns / 17 functions.",
+    "",
+    "supabase_tables=0 and supabase_columns=0 are REAL zeros, not vacuous ones:",
+    "all 58 distinct tables and 381 distinct columns reached through supabase-js",
+    "resolve in the applied schema. The floors in FLOORS make a future zero that",
+    "comes from a broken resolver exit 2 instead of reading as a clean tree.",
+    "",
+    "The 5 prisma_include_columns entries are pre-existing debt that gate [43]",
+    "already carries in scripts/.applied-schema-deps-baseline; this scanner is",
+    "the first thing that can see them THROUGH A NESTED include:",
+    "  activity_sessions.*  <- activities-core.service.ts:117, the nested",
+    "     `activity_sessions: { orderBy, take: 10 }` inside a findFirst on",
+    "     extra_curricular_activities. No select/omit, so it reads every scalar.",
+    "     Waiting on supabase/migrations/20260817020000_w008_activity_session_attendance.sql",
+    "  profiles.school_id   <- finance-statement-students-scope.helper.ts:108,",
+    "     an explicit nested `select: { profiles: { select: { school_id } } }`.",
+    "     Waiting on supabase/migrations/20260728084000_restore_school_id_until_contract_cutover.sql",
+    "",
+    "Both clear when the owner applies those migrations. When they do, the",
+    "scanner exits non-zero asking to tighten: --update."
+  ]
+}

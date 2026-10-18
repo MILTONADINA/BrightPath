@@ -35,7 +35,7 @@ import workmanager_apple
     // plugin registers. Install FlutterAppDelegate first so Firebase preserves
     // and forwards foreground presentation and local-notification tap callbacks.
     UNUserNotificationCenter.current().delegate = self
-    migrateSecureStorageForBackgroundAccess()
+    retryKeychainAccessibilityMigration()
     backgroundSyncRegistration()
     return finishFlutterLaunch(
       application,
@@ -46,14 +46,15 @@ import workmanager_apple
   override func applicationWillEnterForeground(_ application: UIApplication) {
     // A background launch while locked may not be allowed to update legacy
     // WhenUnlocked items. Retry as the app returns to an unlocked foreground.
-    migrateSecureStorageForBackgroundAccess()
+    retryKeychainAccessibilityMigration()
     notifyFlutterWillEnterForeground(application)
   }
 
   /// Existing installs wrote flutter_secure_storage items as WhenUnlocked.
   /// Update the accessibility attribute atomically so switching Dart readers
   /// to AfterFirstUnlockThisDeviceOnly cannot hide tokens or queued writes.
-  private func migrateSecureStorageForBackgroundAccess() {
+  /// Internal so the active UIScene lifecycle can retry after device unlock.
+  func retryKeychainAccessibilityMigration() {
     if case let .failed(status) = keychainMigration() {
       NSLog("[BrightPath] Keychain accessibility migration failed: %d", status)
     }

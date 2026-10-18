@@ -1,0 +1,327 @@
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { normalizeRole } from '../auth/app-roles';
+import {
+  resolveActorRoleRows,
+  roleRowsAuthorizingCapabilities,
+  rolesEffectiveInOrganization,
+  scopeCoversOrganization,
+  scopeFromRoleRows,
+  type ActorOrganizationScope,
+  type ActorRoleRow,
+} from '../common/organization-scope.helper';
+import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
+
+export interface GradeReadCaller {
+  userId: string;
+  roles?: string[];
+}
+
+const LEADERSHIP_ROLES = [
+  'admin',
+  'school_admin',
+  'principal',
+  'deputy_principal',
+  'deputy_academics',
+  'director_of_studies',
+  'exam_officer',
+  'hod',
+  'hod_tvet',
+];
+const TEACHING_ROLES = [
+  'teacher',
+  'class_teacher',
+  'lecturer',
+  'professor',
+  'associate_professor',
+  'senior_lecturer',
+  'assistant_lecturer',
+  'tutorial_assistant',
+];
+const LEARNER_ROLES = ['parent', 'student'];
+
+function normalized(roles: readonly string[]): string[] {
+  return roles
+    .map((role) => normalizeRole(role) ?? role.toLowerCase())
+    .filter((role, index, all) => all.indexOf(role) === index);
+}
+
+function requestedRolesAtOrganization(
+  rows: readonly ActorRoleRow[],
+  callerRoles: readonly string[],
+  organizationId: string | null,
+): string[] {
+  const requested = new Set(normalized(callerRoles));
+  return normalized(rolesEffectiveInOrganization(rows, organizationId)).filter(
+    (role) => requested.has(role),
+  );
+}
+
+function includesAny(roles: readonly string[], allowed: readonly string[]) {
+  return roles.some((role) => allowed.includes(role));
+}
+
+async function hasTeachingRelationship(
+  prisma: PrismaService,
+  tenantId: string,
+  studentId: string,
+  userId: string,
+): Promise<boolean> {
+  const staff = await prisma.staff.findFirst({
+    where: {
+      tenant_id: tenantId,
+      deleted_at: null,
+      OR: [{ user_id: userId }, { profile_id: userId }],
+    },
+    select: { id: true },
+  });
+  const relation = await prisma.student_enrollments.findFirst({
+    where: {
+      tenant_id: tenantId,
+      student_id: studentId,
+      deleted_at: null,
+      status: { in: ENROLLED_STATUSES },
+      OR: [
+        ...(staff
+          ? [
+              { class_sections: { class_teacher_id: staff.id } },
+              {
+                class_sections: {
+                  classes: { class_teacher_id: staff.id },
+                },
+              },
+              {
+                class_sections: {
+                  timetable_entries: {
+                    some: { tenant_id: tenantId, teacher_id: staff.id },
+                  },
+                },
+              },
+            ]
+          : []),
+        {
+          class_sections: {
+            class_subjects: {
+              some: { tenant_id: tenantId, teacher_id: userId },
+            },
+          },
+        },
+        {
+          class_sections: {
+            classes: {
+              subject_assignments: {
+                some: {
+                  tenant_id: tenantId,
+                  teacher_user_id: userId,
+                  is_active: { not: false },
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+    select: { id: true },
+  });
+  return relation !== null;
+}
+
+/**
+ * Bind one student-grade read to the caller's same-row school capability and,
+ * for teachers, to a server-observed class/subject relationship.
+ */
+export async function assertStudentGradeAccess(
+  prisma: PrismaService,
+  tenantId: string,
+  studentId: string,
+  caller: GradeReadCaller,
+): Promise<void> {
+  if (!tenantId || !caller.userId || !caller.roles?.length) {
+    throw new ForbiddenException('Missing grade-read authority');
+  }
+  const student = await prisma.students.findFirst({
+    where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+    select: { id: true, profile_id: true, organization_id: true },
+  });
+  if (!student) throw new NotFoundException('Student not found');
+
+  const roleRows = await resolveActorRoleRows(prisma, tenantId, caller.userId);
+  const effective = requestedRolesAtOrganization(
+    roleRows,
+    caller.roles,
+    student.organization_id,
+  );
+  if (!effective.length) {
+    throw new ForbiddenException(
+      'No role row authorizes this student in their school',
+    );
+  }
+  if (includesAny(effective, LEADERSHIP_ROLES)) return;
+
+  if (includesAny(effective, LEARNER_ROLES)) {
+    if (student.profile_id === caller.userId) return;
+    const guardian = await prisma.guardians.findFirst({
+      where: {
+        tenant_id: tenantId,
+        user_id: caller.userId,
+        student_guardians: {
+          some: { tenant_id: tenantId, student_id: studentId },
+        },
+      },
+      select: { id: true },
+    });
+    if (guardian) return;
+  }
+
+  if (
+    includesAny(effective, TEACHING_ROLES) &&
+    (await hasTeachingRelationship(prisma, tenantId, studentId, caller.userId))
+  ) {
+    return;
+  }
+  throw new ForbiddenException(
+    'You can only read grades for students you teach or are linked to',
+  );
+}
+
+function organizationGradeWhere(
+  scope: ActorOrganizationScope,
+): Prisma.gradesWhereInput {
+  return scope.tenantWide
+    ? {}
+    : { students: { organization_id: { in: scope.organizationIds } } };
+}
+
+async function teachingGradeWhere(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  scope: ActorOrganizationScope,
+): Promise<Prisma.gradesWhereInput[]> {
+  const organizationWhere = scope.tenantWide
+    ? {}
+    : { classes: { organization_id: { in: scope.organizationIds } } };
+  const assignments = await prisma.class_subjects.findMany({
+    // prisma-scan-allow-unbounded: authorization needs the caller's complete
+    // teaching relation set; truncation would hide later legitimate classes.
+    where: {
+      tenant_id: tenantId,
+      teacher_id: userId,
+      class_sections: organizationWhere,
+    },
+    select: { class_section_id: true, subject_id: true },
+  });
+  const staff = await prisma.staff.findFirst({
+    where: {
+      tenant_id: tenantId,
+      deleted_at: null,
+      OR: [{ user_id: userId }, { profile_id: userId }],
+    },
+    select: { id: true },
+  });
+  const classSections = staff
+    ? await prisma.class_sections.findMany({
+        // prisma-scan-allow-unbounded: complete class-teacher authority set.
+        where: {
+          tenant_id: tenantId,
+          ...organizationWhere,
+          OR: [
+            { class_teacher_id: staff.id },
+            { classes: { class_teacher_id: staff.id } },
+          ],
+        },
+        select: { id: true },
+      })
+    : [];
+  const timetable = staff
+    ? await prisma.timetable_entries.findMany({
+        // prisma-scan-allow-unbounded: complete timetable authority set.
+        where: {
+          tenant_id: tenantId,
+          teacher_id: staff.id,
+          class_sections: organizationWhere,
+        },
+        select: { class_section_id: true, subject_id: true },
+      })
+    : [];
+  return [
+    ...assignments.map((row) => ({
+      class_section_id: row.class_section_id,
+      subject_id: row.subject_id,
+    })),
+    ...timetable.map((row) => ({
+      class_section_id: row.class_section_id,
+      subject_id: row.subject_id,
+    })),
+    ...classSections.map((row) => ({ class_section_id: row.id })),
+  ];
+}
+
+/** Organization- and relationship-scoped predicate for grade list/aggregate reads. */
+export async function gradeReadScopeWhere(
+  prisma: PrismaService,
+  tenantId: string,
+  caller: GradeReadCaller,
+): Promise<Prisma.gradesWhereInput> {
+  if (!tenantId || !caller.userId || !caller.roles?.length) {
+    throw new ForbiddenException('Missing grade-read authority');
+  }
+  const rows = await resolveActorRoleRows(prisma, tenantId, caller.userId);
+  const allowed: Prisma.gradesWhereInput[] = [];
+  const leadershipRows = roleRowsAuthorizingCapabilities(
+    rows,
+    caller.roles.filter((role) =>
+      LEADERSHIP_ROLES.includes(normalizeRole(role) ?? role.toLowerCase()),
+    ),
+  );
+  if (leadershipRows.length) {
+    const scope = scopeFromRoleRows(leadershipRows);
+    if (scope.tenantWide) return { tenant_id: tenantId };
+    allowed.push(organizationGradeWhere(scope));
+  }
+
+  const teachingRows = roleRowsAuthorizingCapabilities(
+    rows,
+    caller.roles.filter((role) =>
+      TEACHING_ROLES.includes(normalizeRole(role) ?? role.toLowerCase()),
+    ),
+  );
+  if (teachingRows.length) {
+    allowed.push(
+      ...(await teachingGradeWhere(
+        prisma,
+        tenantId,
+        caller.userId,
+        scopeFromRoleRows(teachingRows),
+      )),
+    );
+  }
+
+  // Parent/student list routes are forced to a concrete studentId by the
+  // controller and assertStudentGradeAccess; the outer query supplies it.
+  if (
+    includesAny(normalized(caller.roles), LEARNER_ROLES) &&
+    roleRowsAuthorizingCapabilities(rows, LEARNER_ROLES).length > 0
+  ) {
+    allowed.push({});
+  }
+  return {
+    tenant_id: tenantId,
+    OR: allowed.length ? allowed : [{ id: { in: [] } }],
+  };
+}
+
+/** True when the caller's route-authorizing rows cover one target school. */
+export async function gradeCallerCoversOrganization(
+  prisma: PrismaService,
+  tenantId: string,
+  organizationId: string | null,
+  caller: GradeReadCaller,
+): Promise<boolean> {
+  const rows = roleRowsAuthorizingCapabilities(
+    await resolveActorRoleRows(prisma, tenantId, caller.userId),
+    caller.roles ?? [],
+  );
+  return scopeCoversOrganization(scopeFromRoleRows(rows), organizationId);
+}

@@ -4,6 +4,7 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
   principal: {
     routes: [
       '/dashboard',
+      '/grading/verification',
       '/principal/dashboard',
       '/principal/approvals',
       '/principal/grade-release',
@@ -13,6 +14,11 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/principal/courses',
       '/reports',
       '/analytics',
+      '/preprimary',
+      '/primary',
+      '/jss',
+      '/secondary',
+      '/resources/shared',
     ],
     features: ['view_all_school_data', 'approve_assessments', 'release_grades', 'send_school_broadcasts', 'view_school_analytics'],
     actions: ['approve_assessment', 'release_grades', 'send_school_announcement', 'view_attendance_trends', 'view_grade_distributions'],
@@ -20,6 +26,7 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
   exam_officer: {
     routes: [
       '/dashboard',
+      '/grading/verification',
       '/exam/dashboard',
       '/exam/assessments-manager',
       '/exam/completeness',
@@ -32,12 +39,14 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
   hod: {
     routes: [
       '/dashboard',
+      '/grading/verification',
       '/hod/dashboard',
       '/hod/department-courses',
       '/hod/department-grades',
       '/hod/department-communications',
       '/hod/delegations',
       '/hod/department-staff',
+      '/resources/shared',
     ],
     features: ['manage_department', 'verify_department_grades', 'view_department_analytics', 'message_department'],
     actions: ['verify_department_grades', 'manage_department_staff', 'message_department_staff', 'message_department_parents'],
@@ -72,6 +81,7 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/finance/payment-history',
       '/finance/refunds',
       '/finance/reconciliation',
+      '/finance/bank-transfers',
       '/finance/reports',
     ],
     features: ['manage_finance', 'create_invoices', 'record_payments', 'reconcile_payments', 'view_finance_reports'],
@@ -92,6 +102,7 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/teacher/timetable',
       '/teacher/messages',
       '/teacher/analytics',
+      '/resources/shared',
     ],
     features: ['mark_attendance', 'enter_grades', 'upload_materials', 'create_assessments', 'message_own_students'],
     actions: ['take_attendance', 'submit_grades', 'upload_material', 'create_assessment', 'message_students', 'message_parents'],

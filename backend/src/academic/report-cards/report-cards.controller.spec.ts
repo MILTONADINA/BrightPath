@@ -8,9 +8,51 @@ import { QueueService } from '../../queues/queue.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { ParentChildGuard } from '../../common/guards/parent-child.guard';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import {
+  FeatureEntitlementGuard,
+  REQUIRED_ENTITLEMENT_KEY,
+} from '../../entitlements/feature-entitlement.guard';
+import { PrismaService } from '../../prisma/prisma.service';
+import { APP_ROLES } from '../../auth/app-roles';
+import { ROLES_KEY } from '../../auth/roles.decorator';
 
 describe('ReportCardsController', () => {
   let controller: ReportCardsController;
+  const prisma = {
+    class_sections: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'c1',
+        class_id: 'parent-c1',
+        class_teacher_id: null,
+        classes: { organization_id: 'org-a' },
+        programs: null,
+      }),
+    },
+    staff: { findFirst: jest.fn() },
+    classes: { findFirst: jest.fn() },
+    timetable_entries: { findFirst: jest.fn() },
+    class_subjects: { findFirst: jest.fn() },
+    subject_assignments: { findFirst: jest.fn() },
+    student_enrollments: { findFirst: jest.fn() },
+    terms: {
+      findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'year-1' }),
+    },
+    students: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'student-1',
+        profile_id: null,
+        organization_id: 'org-a',
+      }),
+    },
+    guardians: { findFirst: jest.fn() },
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([
+        { role: 'admin', organization_id: null },
+        { role: 'teacher', organization_id: null },
+      ]),
+    },
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -18,6 +60,7 @@ describe('ReportCardsController', () => {
       providers: [
         { provide: ReportCardsService, useValue: {} },
         { provide: QueueService, useValue: {} },
+        { provide: PrismaService, useValue: prisma },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -25,6 +68,8 @@ describe('ReportCardsController', () => {
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(FeatureEntitlementGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -35,7 +80,38 @@ describe('ReportCardsController', () => {
     expect(controller).toBeDefined();
   });
 
+  it.each(['deputy_academics', 'director_of_studies'])(
+    'admits %s on single, bulk, and downstream polling-compatible generation',
+    (role) => {
+      expect(
+        Reflect.getMetadata(
+          ROLES_KEY,
+          ReportCardsController.prototype.generateReportCard,
+        ),
+      ).toContain(role);
+      expect(
+        Reflect.getMetadata(
+          ROLES_KEY,
+          ReportCardsController.prototype.generateBulkReportCards,
+        ),
+      ).toContain(role);
+    },
+  );
+
   describe('generateBulkReportCards', () => {
+    it('is backend-gated by the custom_reports entitlement', () => {
+      const handler = ReportCardsController.prototype.generateBulkReportCards;
+      const guards =
+        (Reflect.getMetadata(GUARDS_METADATA, handler) as
+          Array<{ name?: string }> | undefined) ?? [];
+      expect(guards.map((guard) => guard.name)).toContain(
+        'FeatureEntitlementGuard',
+      );
+      expect(Reflect.getMetadata(REQUIRED_ENTITLEMENT_KEY, handler)).toBe(
+        'custom_reports',
+      );
+    });
+
     it('should offload to queue and return jobId', async () => {
       const mockSvc = { generateReportCard: jest.fn() };
       const mockQueue = {
@@ -46,6 +122,7 @@ describe('ReportCardsController', () => {
         providers: [
           { provide: ReportCardsService, useValue: mockSvc },
           { provide: QueueService, useValue: mockQueue },
+          { provide: PrismaService, useValue: prisma },
         ],
       })
         .overrideGuard(SupabaseGuard)
@@ -54,14 +131,67 @@ describe('ReportCardsController', () => {
         .useValue({ canActivate: () => true })
         .overrideGuard(ParentChildGuard)
         .useValue({ canActivate: () => true })
+        .overrideGuard(FeatureEntitlementGuard)
+        .useValue({ canActivate: () => true })
         .compile();
       const ctrl = mod.get(ReportCardsController);
-      const req = { user: { sub: 'u1', tenant_id: 't1' } };
+      const req = {
+        user: { sub: 'u1', tenant_id: 't1' },
+        authorizedRoles: [APP_ROLES.ADMIN],
+      };
       const result = await ctrl.generateBulkReportCards('c1', 'term-1', req);
       expect(result).toEqual({
         message: 'Bulk report generation started',
         jobId: 'job-1',
       });
+    });
+
+    it('denies an unassigned teacher before enqueueing', async () => {
+      const queue = { generateBulkReportCards: jest.fn() };
+      const localPrisma = {
+        ...prisma,
+        class_sections: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'foreign-section',
+            class_id: 'parent-class',
+            class_teacher_id: null,
+            classes: { organization_id: 'org-a' },
+            programs: null,
+          }),
+        },
+        staff: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'staff-other' }),
+        },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
+        },
+        timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
+        class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+      };
+      const mod = await Test.createTestingModule({
+        controllers: [ReportCardsController],
+        providers: [
+          { provide: ReportCardsService, useValue: {} },
+          { provide: QueueService, useValue: queue },
+          { provide: PrismaService, useValue: localPrisma },
+        ],
+      })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(FeatureEntitlementGuard)
+        .useValue({ canActivate: () => true })
+        .compile();
+      const ctrl = mod.get(ReportCardsController);
+
+      await expect(
+        ctrl.generateBulkReportCards('foreign-section', 'term-1', {
+          user: { sub: 'teacher-other', tenant_id: 't1' },
+          authorizedRoles: [APP_ROLES.TEACHER],
+        }),
+      ).rejects.toThrow('classes you teach');
+      expect(queue.generateBulkReportCards).not.toHaveBeenCalled();
     });
   });
 
@@ -77,6 +207,7 @@ describe('ReportCardsController', () => {
         providers: [
           { provide: ReportCardsService, useValue: mockSvc },
           { provide: QueueService, useValue: mockQueue },
+          { provide: PrismaService, useValue: prisma },
         ],
       })
         .overrideGuard(SupabaseGuard)
@@ -84,6 +215,8 @@ describe('ReportCardsController', () => {
         .overrideGuard(RolesGuard)
         .useValue({ canActivate: () => true })
         .overrideGuard(ParentChildGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(FeatureEntitlementGuard)
         .useValue({ canActivate: () => true })
         .compile();
       const ctrl = mod.get(ReportCardsController);
@@ -95,7 +228,10 @@ describe('ReportCardsController', () => {
       await ctrl.generateReportCard(
         'student-1',
         'term-1',
-        { user: { sub: 'u1', tenant_id: 'tenant-1' } } as any,
+        {
+          user: { sub: 'u1', tenant_id: 'tenant-1' },
+          authorizedRoles: [APP_ROLES.ADMIN],
+        } as any,
         res,
       );
       expect(mockSvc.generateReportCard).toHaveBeenCalledWith(
@@ -113,6 +249,64 @@ describe('ReportCardsController', () => {
         }),
       );
       expect(res.end).toHaveBeenCalledWith(buffer);
+    });
+
+    it('denies an unrelated teacher before rendering the PDF', async () => {
+      const mockSvc = { generateReportCard: jest.fn() };
+      const localPrisma = {
+        ...prisma,
+        student_enrollments: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ class_section_id: 'foreign-section' }),
+        },
+        class_sections: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'foreign-section',
+            class_id: 'foreign-class',
+            class_teacher_id: null,
+            classes: { organization_id: 'org-a' },
+            programs: null,
+          }),
+        },
+        staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-u1' }) },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
+        },
+        timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
+        class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+      };
+      const mod = await Test.createTestingModule({
+        controllers: [ReportCardsController],
+        providers: [
+          { provide: ReportCardsService, useValue: mockSvc },
+          { provide: QueueService, useValue: {} },
+          { provide: PrismaService, useValue: localPrisma },
+        ],
+      })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(ParentChildGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(FeatureEntitlementGuard)
+        .useValue({ canActivate: () => true })
+        .compile();
+      const ctrl = mod.get(ReportCardsController);
+
+      await expect(
+        ctrl.generateReportCard(
+          'student-foreign',
+          'term-1',
+          {
+            user: { sub: 'teacher-u1', tenant_id: 'tenant-1' },
+            authorizedRoles: [APP_ROLES.TEACHER],
+          } as any,
+          { set: jest.fn(), end: jest.fn() } as any,
+        ),
+      ).rejects.toThrow(/classes you teach/);
+      expect(mockSvc.generateReportCard).not.toHaveBeenCalled();
     });
   });
 
@@ -165,6 +359,7 @@ describe('ReportCardsController', () => {
     const setUser = {
       canActivate: (ctx: ExecutionContext) => {
         ctx.switchToHttp().getRequest().user = { sub: 'u1', tenant_id: 't1' };
+        ctx.switchToHttp().getRequest().authorizedRoles = [APP_ROLES.ADMIN];
         return true;
       },
     };
@@ -175,6 +370,7 @@ describe('ReportCardsController', () => {
         providers: [
           { provide: ReportCardsService, useValue: svc },
           { provide: QueueService, useValue: queue },
+          { provide: PrismaService, useValue: prisma },
         ],
       })
         .overrideGuard(SupabaseGuard)
@@ -182,6 +378,8 @@ describe('ReportCardsController', () => {
         .overrideGuard(RolesGuard)
         .useValue({ canActivate: () => true })
         .overrideGuard(ParentChildGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(FeatureEntitlementGuard)
         .useValue({ canActivate: () => true })
         .compile();
       app = mod.createNestApplication();

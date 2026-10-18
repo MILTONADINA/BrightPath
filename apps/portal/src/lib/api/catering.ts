@@ -32,8 +32,17 @@ async function safeGet<T>(url: string, fallback: T, config?: object): Promise<T>
 // ============================================
 
 export interface MealPlan {
+  /** Physical row id; not unique when a global default is viewed per school. */
   id: string;
+  source_id?: string;
+  source_kind?: 'global_default' | 'school_override';
+  /** Stable identity of this effective school view row. */
+  effective_id?: string;
   tenant_id: string;
+  organization_id?: string | null;
+  effective_organization_id?: string | null;
+  organization_name?: string | null;
+  is_global_default?: boolean;
   date: string;
   meal_type: 'breakfast' | 'lunch' | 'dinner' | 'snack';
   main_course: string;
@@ -42,6 +51,18 @@ export interface MealPlan {
   notes?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+/**
+ * A future edit/delete must send source_kind + source_id + organization scope;
+ * this effective identity is a render/read-model key, not a mutation target.
+ */
+export function mealPlanRenderKey(meal: MealPlan): string {
+  return (
+    meal.effective_id ??
+    `${meal.is_global_default ? 'global_default' : 'school_override'}:` +
+      `${meal.id}:${meal.effective_organization_id ?? 'tenant'}`
+  );
 }
 
 export interface KitchenInventory {
@@ -62,7 +83,7 @@ export interface FoodOrder {
   tenant_id: string;
   vendor?: string | null;
   items: string;
-  total_amount?: number | null;
+  total_amount?: string | null;
   status: 'pending' | 'approved' | 'ordered' | 'received' | 'cancelled';
   ordered_by?: string | null;
   created_at: string;

@@ -8,6 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
+import { formatReferralMoney, normalizeReferralCurrency } from './referralPayout';
+import { compareExactMoney } from '@/lib/exact-money';
 
 interface Partner {
   id: string;
@@ -15,10 +17,13 @@ interface Partner {
   email: string;
   referral_code: string;
   commission_rate: number;
+  currency?: string | null;
   total_referrals: number;
   successful_conversions: number;
-  total_earned: number;
-  pending_payout: number;
+  total_earned: string;
+  pending_payout: string;
+  /** Settled out-of-band transfers; distinct from what was earned. */
+  total_paid?: string;
 }
 
 interface ReferralPartnersTableProps {
@@ -36,6 +41,7 @@ export function ReferralPartnersTable({ partners, onPayout }: ReferralPartnersTa
           <TableHead>Commission</TableHead>
           <TableHead>Conversions</TableHead>
           <TableHead>Total Earned</TableHead>
+          <TableHead>Paid</TableHead>
           <TableHead>Pending</TableHead>
           <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
         </TableRow>
@@ -57,22 +63,25 @@ export function ReferralPartnersTable({ partners, onPayout }: ReferralPartnersTa
               {partner.successful_conversions}/{partner.total_referrals}
             </TableCell>
             <TableCell sx={{ fontWeight: 500 }}>
-              KES {partner.total_earned.toLocaleString()}
+              {formatReferralMoney(partner.total_earned, partner.currency)}
             </TableCell>
             <TableCell>
-              <span className={partner.pending_payout > 0 ? "text-yellow-600 font-medium" : ""}>
-                KES {partner.pending_payout.toLocaleString()}
-              </span>
+              {formatReferralMoney(partner.total_paid ?? '0.00', partner.currency)}
+            </TableCell>
+            <TableCell>
+              <Box component="span" sx={compareExactMoney(partner.pending_payout, '0.00') === 1 ? { color: 'warning.main', fontWeight: 500 } : undefined}>
+                {formatReferralMoney(partner.pending_payout, partner.currency)}
+              </Box>
             </TableCell>
             <TableCell sx={{ textAlign: 'right' }}>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => onPayout(partner.id)}
-                disabled={partner.pending_payout === 0}
+                disabled={compareExactMoney(partner.pending_payout, '0.00') !== 1 || !normalizeReferralCurrency(partner.currency)}
               >
                 <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                Payout
+                Record payout
               </Button>
             </TableCell>
           </TableRow>

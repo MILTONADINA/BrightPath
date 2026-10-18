@@ -1,10 +1,19 @@
 import { Controller, Get, UseGuards, Request } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags, ApiOperation } from '@nestjs/swagger';
 import { SkipSubscription } from './decorators/skip-subscription.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
+import { inspectRlsControls } from './health-rls-diagnostic.helper';
+
+const SECURITY_RLS_TABLES = [
+  'profiles',
+  'students',
+  'invoices',
+  'payments',
+  'grades',
+] as const;
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -15,6 +24,7 @@ interface AuthenticatedRequest extends Request {
  * Security and integration readiness endpoints.
  */
 @ApiTags('Health')
+@ApiBearerAuth('supabase-jwt')
 // Deliberately NOT @SkipThrottle: these are ADMIN-triggered DIAGNOSTICS, not
 // the liveness probe. Each route fires several raw queries, so exempting them
 // from rate limiting turned an authenticated admin session (or a stolen admin
@@ -33,10 +43,15 @@ export class HealthAdminChecksController {
   @ApiOperation({ summary: 'Check security settings' })
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
-  checkSecurity() {
+  async checkSecurity() {
+    const rls = await inspectRlsControls(this.prisma, SECURITY_RLS_TABLES);
     const checks = [
       { name: 'Auth configured', passed: true },
-      { name: 'RLS enabled', passed: true },
+      {
+        name: 'RLS enabled with policies',
+        passed: rls.every((check) => check.passed),
+        tables: rls,
+      },
     ];
 
     return {

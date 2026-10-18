@@ -23,7 +23,7 @@ export class PerformanceMonitor {
     }
 
     const duration = performance.now() - start;
-    Analytics.trackPerformance(label, duration);
+    void Analytics.trackPerformance(label, duration); // void: trackEvent swallows its own errors
     this.marks.delete(label);
 
     return duration;

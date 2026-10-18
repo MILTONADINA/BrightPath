@@ -11,7 +11,20 @@ describe('AnalyticsRiskController', () => {
     calculate: jest.fn(),
     calculateBulk: jest.fn(),
   };
-  const req = { user: { sub: 'u1' } } as never;
+  const authorizedRoleRows = [{ role: 'admin', organization_id: 'school-a' }];
+  const req = {
+    user: { sub: 'u1', tenant_id: 'tenant-1' },
+    authorizedRoleRows,
+  } as never;
+  const context = {
+    tenantId: 'tenant-1',
+    userId: 'u1',
+    authorizedRoleRows,
+    organizationScope: {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    },
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -31,18 +44,27 @@ describe('AnalyticsRiskController', () => {
   it('listAlerts delegates with caller sub + filters', async () => {
     service.listAlerts.mockResolvedValue([]);
     await controller.listAlerts({ status: 'new', severity: 'high' }, req);
-    expect(service.listAlerts).toHaveBeenCalledWith('u1', 'new', 'high');
+    expect(service.listAlerts).toHaveBeenCalledWith(
+      'u1',
+      'new',
+      'high',
+      context,
+    );
   });
 
   it('calculate delegates with caller sub + studentId', async () => {
     service.calculate.mockResolvedValue({ student_id: 's1' });
     expect(await controller.calculate('s1', req)).toEqual({ student_id: 's1' });
-    expect(service.calculate).toHaveBeenCalledWith('u1', 's1');
+    expect(service.calculate).toHaveBeenCalledWith('u1', 's1', context);
   });
 
   it('calculateBulk delegates with caller sub + studentIds', async () => {
     service.calculateBulk.mockResolvedValue([]);
     await controller.calculateBulk({ studentIds: ['s1', 's2'] }, req);
-    expect(service.calculateBulk).toHaveBeenCalledWith('u1', ['s1', 's2']);
+    expect(service.calculateBulk).toHaveBeenCalledWith(
+      'u1',
+      ['s1', 's2'],
+      context,
+    );
   });
 });

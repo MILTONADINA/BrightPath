@@ -25,16 +25,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { usePrograms, useCreateProgram, useUpdateProgram, useDeleteProgram } from "@/hooks/useAcademicData";
-import { Program, ProgramFormData } from "@/types/database";
+import {
+  usePrograms,
+  useCreateProgram,
+  useUpdateProgram,
+  useDeleteProgram,
+  type Program,
+} from "@/hooks/useAcademicData";
+import { ProgramFormData } from "@/types/database";
 import { useCountryPreset } from "@/hooks/useCountryPreset";
 import { useAuth } from "@/contexts/AuthContext";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function ProgramsTab() {
   const { profile } = useAuth();
-  const { data: programs, isLoading } = usePrograms();
+  const { data: programs, isLoading, error, refetch } = usePrograms();
   const { getEducationLevels } = useCountryPreset(profile?.tenant_id || "");
   const createMutation = useCreateProgram();
   const updateMutation = useUpdateProgram();
@@ -73,17 +80,19 @@ export function ProgramsTab() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (editingProgram) {
-      await updateMutation.mutateAsync({
-        id: editingProgram.id,
-        data: formData,
-      });
-    } else {
-      await createMutation.mutateAsync(formData);
+    try {
+      if (editingProgram) {
+        await updateMutation.mutateAsync({
+          id: editingProgram.id,
+          data: formData,
+        });
+      } else {
+        await createMutation.mutateAsync(formData);
+      }
+      setIsDialogOpen(false);
+    } catch {
+      // useCreateProgram / useUpdateProgram onError already toasts the failure; keep the dialog open
     }
-
-    setIsDialogOpen(false);
   };
 
   const handleDelete = async (id: string) => {
@@ -98,6 +107,17 @@ export function ProgramsTab() {
 
   if (isLoading) {
     return <div>Loading...</div>;
+  }
+
+  if (error || programs === undefined) {
+    return (
+      <ErrorState
+        error={error}
+        title="Programs unavailable"
+        message={error ? undefined : "School scope is unavailable, so programs cannot be loaded."}
+        retry={() => void refetch()}
+      />
+    );
   }
 
   return (
@@ -157,7 +177,7 @@ export function ProgramsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleDelete(program.id)}
+                          onClick={() => { void handleDelete(program.id); /* handleDelete only opens the confirm dialog; the delete runs in confirmDelete, whose errors ConfirmationDialog catches and reports */ }}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
                           aria-label={`Delete ${program.name}`}
                         >
@@ -186,7 +206,7 @@ export function ProgramsTab() {
                 : "Create a new academic program (e.g., Form 1, Grade 8)"}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="name">Program Name *</Label>
@@ -209,10 +229,10 @@ export function ProgramsTab() {
                   }
                   required
                 >
-                  <SelectTrigger id="level" sx={{ height: { md: 44 } }}>
+                  <SelectTrigger id="level">
                     <SelectValue placeholder="Select educational level" />
                   </SelectTrigger>
-                  <SelectContent sx={{ zIndex: 50 }}>
+                  <SelectContent>
                     <ScrollArea sx={{ height: '200px' }}>
                       {educationLevels.length > 0 ? (
                         educationLevels.map((level: { key: string; label: string }) => (
@@ -269,6 +289,7 @@ export function ProgramsTab() {
         cancelText="Cancel"
         variant="destructive"
         onConfirm={confirmDelete}
+        errorReported
       />
     </>
   );

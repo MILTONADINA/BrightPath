@@ -14,28 +14,37 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useAssets, useAssetCategories } from "@/hooks/useAssets";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { sumExactMoney } from '@/lib/exact-money';
 
 import Box from "@mui/material/Box";
 
-interface Asset { id: string; asset_name: string; serial_number?: string; status: string; condition: string; location?: string; purchase_date?: string; purchase_price?: number; asset_categories?: { category_name: string }; }
+interface Asset { id: string; asset_name: string; serial_number?: string; status: string; condition: string; location?: string; purchase_date?: string; purchase_price?: string; asset_categories?: { category_name: string }; }
 interface Category { id: string; category_name: string; }
 
 export default function AssetInventory() {
-  const { data: assetsResponse, isLoading, error, } = useAssets();
-  const { data: categories, } = useAssetCategories();
+  const { data: assetsResponse, isLoading, error, refetch: refetchAssets } = useAssets();
+  const { data: categories, error: categoriesError, refetch: refetchCategories } = useAssetCategories();
+  // INV-MONEY-001/INV-VERIFY-013: purchase_price has no row currency; every
+  // inventory value is in the tenant's stored unit, never a literal dollar.
+  const { currency } = useTenantConfig();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
-  // Error state
-  if (error) {
+  // INV-TRUTH-001: a category outage is not a real zero-category inventory,
+  // just as an asset outage is not a real zero-value asset register.
+  const readError = error ?? categoriesError;
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchAssets(), refetchCategories()]); }}
       />
     );
   }
@@ -45,10 +54,9 @@ export default function AssetInventory() {
   const available = assets.filter(a => a.status === "available");
   const assigned = assets.filter(a => a.status === "assigned");
   const maintenance = assets.filter(a => a.status === "maintenance");
-  // purchase_price is @db.Decimal(12,2) → serialized as a JSON STRING. Coerce
-  // with Number() before summing, else `0 + "1500.00"` concatenates into a
-  // garbage string that toLocaleString() then renders verbatim.
-  const totalValue = assets.reduce((sum, a) => sum + Number(a.purchase_price || 0), 0);
+  // purchase_price is @db.Decimal(12,2) → serialized as a JSON string. Sum in
+  // integer minor units so values such as 0.10 + 0.20 remain exact.
+  const totalValue = sumExactMoney(assets.map((asset) => asset.purchase_price ?? '0.00'), 'purchase price');
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { available: "success", assigned: "secondary", maintenance: "warning", retired: "outline" };
   const conditionColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { excellent: "success", good: "secondary", fair: "warning", poor: "destructive" };
@@ -91,7 +99,7 @@ export default function AssetInventory() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Value</CardTitle>
             <CategoryIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>${totalValue.toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{formatStoredFeeMoney(totalValue, currency.code)}</Box></CardContent>
         </Card>
       </Box>
 
@@ -115,7 +123,7 @@ export default function AssetInventory() {
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[asset.status]}>{asset.status}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={conditionColors[asset.condition]}>{asset.condition}</Badge></TableCell>
                     <TableCell>{asset.location || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>{asset.purchase_price ? `$${Number(asset.purchase_price).toLocaleString()}` : "-"}</TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>{asset.purchase_price ? formatStoredFeeMoney(asset.purchase_price, currency.code) : "-"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

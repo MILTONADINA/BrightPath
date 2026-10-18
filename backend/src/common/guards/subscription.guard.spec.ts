@@ -8,6 +8,7 @@ import { CacheService } from '../../cache/cache.service';
 import { SKIP_SUBSCRIPTION_KEY } from '../decorators/skip-subscription.decorator';
 import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
 import { AppController } from '../../app.controller';
+import { ErrorCode } from '../errors/error-codes';
 
 jest.mock('jsonwebtoken');
 
@@ -198,16 +199,14 @@ describe('SubscriptionGuard', () => {
       await expect(guard.canActivate(context)).rejects.toThrow(HttpException);
     });
 
-    // Defensive fail-open: with no period info we can't compute days-past-due, so
-    // don't lock a tenant out on missing data.
-    it('allows past_due with no current_period_end (missing data)', async () => {
+    it('denies past_due with no current_period_end (missing evidence)', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       prisma.tenant_subscription.findUnique.mockResolvedValue({
         status: 'past_due',
         current_period_end: null,
       });
       const context = mockExecutionContext({ tenantId: 'tenant-1' });
-      await expect(guard.canActivate(context)).resolves.toBe(true);
+      await expect(guard.canActivate(context)).rejects.toThrow(HttpException);
     });
   });
 
@@ -236,6 +235,22 @@ describe('SubscriptionGuard', () => {
   });
 
   describe('when tenant has expired subscription', () => {
+    it('denies with the stable SUBSCRIPTION.INACTIVE machine code', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'expired',
+        current_period_end: new Date(Date.now() - 86400000),
+      });
+
+      const denial = await guard
+        .canActivate(mockExecutionContext({ tenantId: 'tenant-1' }))
+        .catch((e: unknown) => e);
+      expect((denial as HttpException).getResponse()).toMatchObject({
+        code: ErrorCode.SUBSCRIPTION_INACTIVE,
+      });
+      expect(ErrorCode.SUBSCRIPTION_INACTIVE).toBe('SUBSCRIPTION.INACTIVE');
+    });
+
     it('should throw 402 Payment Required', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       prisma.tenant_subscription.findUnique.mockResolvedValue({
@@ -317,12 +332,17 @@ describe('SubscriptionGuard', () => {
   });
 
   describe('caching', () => {
-    it('should use cached status on second call', async () => {
+    it('rechecks durable state instead of reusing a positive in-memory grant', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
-      prisma.tenant_subscription.findUnique.mockResolvedValue({
-        status: 'active',
-        current_period_end: new Date(Date.now() + 86400000),
-      });
+      prisma.tenant_subscription.findUnique
+        .mockResolvedValueOnce({
+          status: 'active',
+          current_period_end: new Date(Date.now() + 86400000),
+        })
+        .mockResolvedValueOnce({
+          status: 'suspended',
+          current_period_end: new Date(Date.now() - 86400000),
+        });
 
       const context = mockExecutionContext({ tenantId: 'tenant-cache' });
 
@@ -330,12 +350,13 @@ describe('SubscriptionGuard', () => {
       await guard.canActivate(context);
       expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledTimes(1);
 
-      // Second call — should use in-memory cache (Redis is unavailable)
-      await guard.canActivate(context);
-      expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledTimes(1);
+      // A durable suspension must take effect immediately even though the
+      // first positive snapshot remains in this process's fallback cache.
+      await expect(guard.canActivate(context)).rejects.toThrow(HttpException);
+      expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledTimes(2);
     });
 
-    it('should use Redis cache when available', async () => {
+    it('rechecks durable state instead of trusting a positive shared-cache grant', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       redis.isAvailable.mockReturnValue(true);
       redis.get.mockResolvedValue({
@@ -343,12 +364,15 @@ describe('SubscriptionGuard', () => {
         currentPeriodEnd: new Date().toISOString(),
         fetchedAt: Date.now(),
       });
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'suspended',
+        current_period_end: new Date(Date.now() - 86400000),
+      });
 
       const context = mockExecutionContext({ tenantId: 'tenant-redis' });
-      await expect(guard.canActivate(context)).resolves.toBe(true);
+      await expect(guard.canActivate(context)).rejects.toThrow(HttpException);
 
-      // DB should NOT have been called
-      expect(prisma.tenant_subscription.findUnique).not.toHaveBeenCalled();
+      expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -15,6 +15,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
+import { compareExactMoney } from '@/lib/exact-money';
+import { formatStoredFeeMoney } from '@/lib/fee-currency';
 import { alpha } from "@mui/material/styles";
 
 type TimetableSlot = {
@@ -32,9 +34,13 @@ interface TimetableCardProps {
   currentPeriod: TimetableSlot | undefined;
   nextPeriod: TimetableSlot | undefined;
   todaySlots: TimetableSlot[];
+  // INV-TRUTH-001: the caller must tell us when the timetable READ failed. A
+  // rejected query leaves `todaySlots` empty, which is indistinguishable from a
+  // genuinely free day unless the error travels with the data.
+  timetableError?: boolean;
 }
 
-export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySlots }: TimetableCardProps) {
+export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySlots, timetableError = false }: TimetableCardProps) {
   const navigate = useNavigate();
 
   return (
@@ -77,7 +83,11 @@ export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySl
           </Box>
         )}
 
-        {todaySlots.length > 0 ? (
+        {timetableError ? (
+          <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main', textAlign: 'center', py: 2 }}>
+            We couldn't load today's timetable. Your classes may not be shown.
+          </Box>
+        ) : todaySlots.length > 0 ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {todaySlots.map((slot: TimetableSlot, index: number) => (
               <Box
@@ -121,7 +131,7 @@ export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySl
         <Button
           variant="outline"
           sx={{ width: '100%', mt: 2 }}
-          onClick={() => navigate("/student/timetable")}
+          onClick={() => { void navigate("/student/timetable"); /* void: router navigation does not reject unhandled */ }}
         >
           View Full Timetable <ArrowForwardIcon sx={{ ml: 1, fontSize: 16 }} />
         </Button>
@@ -131,25 +141,37 @@ export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySl
 }
 
 interface StatsCardsProps {
-  coursesCount: number;
-  todaySlotsCount: number;
-  recentGradesCount: number;
-  outstandingFees: number;
+  // INV-TRUTH-001: every tile below is a factual claim about the student, so a
+  // failed read MUST arrive as `null` and render as an unavailable marker. The
+  // previous `number` signature forced StudentHome to substitute 0, and a zero
+  // is a measurement: "Outstanding Fees: None — All clear" was printed to
+  // students during a fee-summary outage, and "My Courses 0" during a roster one.
+  coursesCount: number | null;
+  todaySlotsCount: number | null;
+  recentGradesCount: number | null;
+  outstandingFees: string | null;
+  // Undefined means the aggregate denomination is unknown. `null` is not
+  // accepted here because the stored-row fee contract assigns legacy NULL
+  // currencies to KES, while this summary is not a stored row.
+  outstandingFeesCurrency?: string;
 }
 
-export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesCount, outstandingFees }: StatsCardsProps) {
+/** `—` for an unavailable read; the real figure (including a genuine 0) otherwise. */
+const statValue = (n: number | null) => (n === null ? "\u2014" : n.toLocaleString());
+
+export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesCount, outstandingFees, outstandingFeesCurrency }: StatsCardsProps) {
   const navigate = useNavigate();
 
   return (
     <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
-      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => navigate("/student/grades")} onKeyDown={onActivate(() => navigate("/student/grades"))}>
+      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => { void navigate("/student/grades"); /* void: router navigation does not reject unhandled */ }} onKeyDown={onActivate(() => { void navigate("/student/grades"); /* void: router navigation does not reject unhandled */ })}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>My Courses</CardTitle>
           <MenuBookIcon sx={{ fontSize: 20, color: 'primary.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{coursesCount || 0}</Box>
-          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Enrolled courses</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{statValue(coursesCount)}</Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>{coursesCount === null ? "Unavailable" : "Enrolled courses"}</Box>
         </CardContent>
       </Card>
 
@@ -159,35 +181,41 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
           <CalendarTodayIcon sx={{ fontSize: 20, color: 'secondary.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{todaySlotsCount}</Box>
-          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Scheduled classes</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{statValue(todaySlotsCount)}</Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>{todaySlotsCount === null ? "Unavailable" : "Scheduled classes"}</Box>
         </CardContent>
       </Card>
 
-      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => navigate("/student/grades")} onKeyDown={onActivate(() => navigate("/student/grades"))}>
+      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => { void navigate("/student/grades"); /* void: router navigation does not reject unhandled */ }} onKeyDown={onActivate(() => { void navigate("/student/grades"); /* void: router navigation does not reject unhandled */ })}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Recent Grades</CardTitle>
           <DescriptionIcon sx={{ fontSize: 20, color: 'success.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{recentGradesCount}</Box>
-          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Released grades</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{statValue(recentGradesCount)}</Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>{recentGradesCount === null ? "Unavailable" : "Released grades"}</Box>
         </CardContent>
       </Card>
 
-      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => navigate("/student/fees")} onKeyDown={onActivate(() => navigate("/student/fees"))}>
+      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => { void navigate("/student/fees"); /* void: router navigation does not reject unhandled */ }} onKeyDown={onActivate(() => { void navigate("/student/fees"); /* void: router navigation does not reject unhandled */ })}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Outstanding Fees</CardTitle>
           <AttachMoneyIcon sx={{ fontSize: 20, color: 'warning.main' }} />
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-            {outstandingFees && outstandingFees > 0
-              ? `${outstandingFees.toLocaleString()}`
-              : "None"}
+            {outstandingFees === null
+              ? "\u2014"
+              : compareExactMoney(outstandingFees, '0.00') === 1
+                ? formatStoredFeeMoney(outstandingFees, outstandingFeesCurrency)
+                : "None"}
           </Box>
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-            {outstandingFees && outstandingFees > 0 ? "Payment required" : "All clear"}
+            {outstandingFees === null
+              ? "Balance unavailable"
+              : compareExactMoney(outstandingFees, '0.00') === 1
+                ? "Payment required"
+                : "All clear"}
           </Box>
         </CardContent>
       </Card>

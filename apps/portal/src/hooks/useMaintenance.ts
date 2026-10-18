@@ -74,7 +74,7 @@ export function useCreateMaintenanceRequest() {
   return useMutation({
     mutationFn: async (input: maintenanceApi.CreateMaintenanceRequestInput) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "create", "maintenance_request");
 
       const result = await maintenanceApi.createMaintenanceRequest(profile.tenant_id, input);
@@ -91,8 +91,10 @@ export function useCreateMaintenanceRequest() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["maintenance-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["maintenance-stats"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["maintenance-requests"] }),
+        queryClient.invalidateQueries({ queryKey: ["maintenance-stats"] }),
+      ]);
       toast.success("Work order created successfully");
     },
     onError: (error: Error) => {
@@ -108,7 +110,7 @@ export function useUpdateMaintenanceRequestStatus() {
   return useMutation({
     mutationFn: async ({ requestId, status }: { requestId: string; status: maintenanceApi.MaintenanceRequest['status'] }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "update", "maintenance_request", requestId);
 
       const result = await maintenanceApi.updateMaintenanceRequestStatus(requestId, status);
@@ -125,8 +127,10 @@ export function useUpdateMaintenanceRequestStatus() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["maintenance-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["maintenance-stats"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["maintenance-requests"] }),
+        queryClient.invalidateQueries({ queryKey: ["maintenance-stats"] }),
+      ]);
       toast.success("Work order status updated");
     },
     onError: (error: Error) => {
@@ -142,7 +146,7 @@ export function useUpdateMaintenanceRequest() {
   return useMutation({
     mutationFn: async ({ requestId, updates }: { requestId: string; updates: Partial<maintenanceApi.MaintenanceRequest> }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "update", "maintenance_request", requestId);
 
       const result = await maintenanceApi.updateMaintenanceRequest(requestId, updates);
@@ -159,8 +163,10 @@ export function useUpdateMaintenanceRequest() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["maintenance-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["maintenance-request"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["maintenance-requests"] }),
+        queryClient.invalidateQueries({ queryKey: ["maintenance-request"] }),
+      ]);
       toast.success("Work order updated");
     },
     onError: (error: Error) => {
@@ -222,7 +228,7 @@ export function useCreateFacility() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["facilities"] });
+      void queryClient.invalidateQueries({ queryKey: ["facilities"] });
       toast.success("Facility created successfully");
     },
     onError: (error: Error) => {
@@ -238,7 +244,7 @@ export function useUpdateFacility() {
   return useMutation({
     mutationFn: async ({ facilityId, updates }: { facilityId: string; updates: Partial<maintenanceApi.Facility> }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "update", "facility", facilityId);
 
       const result = await maintenanceApi.updateFacility(facilityId, updates);
@@ -255,8 +261,10 @@ export function useUpdateFacility() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["facilities"] });
-      queryClient.invalidateQueries({ queryKey: ["facility"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["facilities"] }),
+        queryClient.invalidateQueries({ queryKey: ["facility"] }),
+      ]);
       toast.success("Facility updated");
     },
     onError: (error: Error) => {

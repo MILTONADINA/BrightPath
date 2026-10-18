@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,16 +9,32 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const systemState = vi.hoisted(() => ({
+  current: {
+    notifications: [] as unknown[],
+    isLoading: false,
+    error: null as Error | null,
+    refetch: vi.fn(),
+    markAsRead: vi.fn(),
+    unreadCount: 0,
+  },
+}));
+
 vi.mock('@/hooks/useSystemNotifications', () => ({
-  useSystemNotifications: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useSystemNotifications: () => systemState.current,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title, retry }: any) => (
+    <div data-testid="errorstate">
+      <p>{title}</p>
+      <button type="button" onClick={retry}>Retry</button>
+    </div>
+  ),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -58,8 +74,27 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SystemNotificationsDashboard', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    systemState.current.notifications = [];
+    systemState.current.isLoading = false;
+    systemState.current.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<SystemNotificationsDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a retryable error before zero notification counts when the read fails', () => {
+    systemState.current.error = new Error('system notifications unavailable');
+
+    wrap(<SystemNotificationsDashboard />);
+
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.queryByText('No notifications')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(systemState.current.refetch).toHaveBeenCalledTimes(1);
   });
 });

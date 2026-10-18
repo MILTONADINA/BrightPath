@@ -37,9 +37,14 @@ Deno.test("role gate: resolves roles from the canonical user_roles table", async
   assert(start !== -1, "expected a user_roles query for the caller role");
   const block = src.slice(start, start + 300);
 
+  // NOTE (test previously encoded the defect): this used to assert the select
+  // was EXACTLY `.select("role")`, which pinned the organization-blind read in
+  // place — the caller's `user_roles.organization_id` (their school scope) was
+  // never fetched, so the gate could not tell a school-A principal from a
+  // tenant-wide one. The role AND its organization scope must both be read.
   assert(
-    /\.select\(\s*["']role["']\s*\)/.test(block),
-    'user_roles query must select the role column',
+    /\.select\(\s*["']role,\s*organization_id["']\s*\)/.test(block),
+    'user_roles query must select "role, organization_id" (the caller\'s school scope)',
   );
   // Scoped to the caller and their tenant (no cross-tenant role leakage).
   assert(
@@ -52,15 +57,68 @@ Deno.test("role gate: resolves roles from the canonical user_roles table", async
   );
 });
 
-Deno.test("role gate: privilege check uses anyRolePrivileged over the roles array", async () => {
+Deno.test("role gate: privilege check uses the report-card capability over the roles array", async () => {
   const src = await readSource();
+  // The gate takes the student's organization as its second argument: the
+  // one-argument form (asserted here before) was organization-blind.
+  //
+  // NOTE (F1152, INV-CONTRACT-006): this used to pin `hasReportCardStaffAccess`,
+  // the BROAD academic-records set shared with generate-pdf-report and
+  // get-class-performance. That set admits owner / org_admin / registrar /
+  // dean / hod / exam_officer, none of which the canonical route
+  // GET /report-cards/student/:studentId accepts, and omits `teacher`, which it
+  // does. The report-card route must use the route-specific mirror.
   assert(
-    /if\s*\(\s*!anyRolePrivileged\(\s*callerRoles\s*\)\s*\)/.test(src),
-    "the authZ gate must branch on !anyRolePrivileged(callerRoles)",
+    /if\s*\(\s*!hasReportCardRouteStaffAccess\(\s*callerRoles\s*,\s*studentOrganizationId\s*\)\s*\)/
+      .test(src),
+    "the authZ gate must branch on !hasReportCardRouteStaffAccess(callerRoles, studentOrganizationId)",
   );
   // The dead single-role helper must no longer drive the gate.
   assert(
     !/isReportPrivileged\(\s*callerRole\s*\)/.test(src),
     "must not gate on the dead isReportPrivileged(callerRole) single-role path",
+  );
+  // REGRESSION (F1176): invitation RANK must no longer decide academic-record
+  // access — that admitted bursar/finance/university_bursar/vendor.
+  assert(
+    !/anyRolePrivileged/.test(src),
+    "the invitation-rank predicate must not gate report-card access",
+  );
+});
+
+Deno.test("REGRESSION: the student lookup reads organization_id so the gate can scope by school", async () => {
+  const src = await readSource();
+  const start = src.indexOf('.from("students")');
+  assert(start !== -1, "expected a students query");
+  const block = src.slice(start, start + 400);
+  assert(
+    /\borganization_id\b/.test(block),
+    "the students select must include organization_id (the student's school)",
+  );
+  assert(
+    /const\s+studentOrganizationId\s*=\s*organizationScope\(\s*student\.organization_id\s*\)/
+      .test(src),
+    "the student's organization must be normalised through organizationScope (null = not proven)",
+  );
+});
+
+Deno.test("REGRESSION: the school header is fetched by the student's organization, not tenant-wide .single()", async () => {
+  const src = await readSource();
+  const start = src.indexOf('.from("organizations")');
+  assert(start !== -1, "expected an organizations query");
+  const block = src.slice(start, start + 400);
+  assert(
+    /\.eq\(\s*["']id["']\s*,\s*studentOrganizationId\s*\)/.test(block),
+    "organizations must be looked up by the student's organization id",
+  );
+  assert(
+    /\.eq\(\s*["']tenant_id["']\s*,\s*tenantId\s*\)/.test(block),
+    "the organizations lookup must still re-check tenant_id",
+  );
+  // `.single()` on a tenant with several schools resolves with a PGRST116 error
+  // and rendered the placeholder heading "School" on an official document.
+  assert(
+    !/\.single\(\s*\)/.test(block),
+    "must not use .single() for the school header (multi-school tenants error)",
   );
 });

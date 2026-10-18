@@ -4,8 +4,8 @@ import { ReconcileWithReceiptDto } from './reconcile-with-receipt.dto';
 
 /**
  * Regression guard: receiptNumber is persisted verbatim into
- * payments.payment_reference (`String? @db.VarChar(255)`) by
- * PaymentsWriteService.reconcile. Without @MaxLength(255) an overlong value
+ * payments.receipt_number (`String @db.VarChar(100)`) by
+ * PaymentsWriteService.reconcile. Without @MaxLength(100) an overlong value
  * passes DTO validation and only fails at the Prisma write, surfacing as a 500
  * instead of a clean 400 VALIDATION.FAILED. Mirror the column width here.
  */
@@ -21,11 +21,11 @@ describe('ReconcileWithReceiptDto.receiptNumber', () => {
     expect(await errors('MPESA-ABC123')).toHaveLength(0);
   });
 
-  it('accepts a value exactly at the 255-char limit', async () => {
-    expect(await errors('R'.repeat(255))).toHaveLength(0);
+  it('accepts a value exactly at the 100-char limit', async () => {
+    expect(await errors('R'.repeat(100))).toHaveLength(0);
   });
 
-  it('rejects a value over 255 chars with a maxLength error', async () => {
+  it('rejects a value over 100 chars with a maxLength error', async () => {
     const result = await errors('R'.repeat(256));
     expect(
       result.some(

@@ -3,6 +3,8 @@
  */
 
 import { DetailedGrade } from "@/lib/api/student-portal";
+import type { GradeScaleItem } from "@/lib/api/grades";
+import { letterFromScale } from "@/lib/grades/letter-from-scale";
 
 export interface SubjectPerformance {
   subjectId: string;
@@ -10,32 +12,30 @@ export interface SubjectPerformance {
   subjectCode: string;
   grades: DetailedGrade[];
   average: number;
-  letterGrade: string;
+  /** The school's band label, or null when the tenant configured no scale. */
+  letterGrade: string | null;
 }
 
 export interface OverallStats {
   average: number;
-  grade: string;
+  grade: string | null;
   totalGrades: number;
 }
 
-/** Calculate letter grade from percentage */
-export function calculateGrade(percentage: number): string {
-  if (percentage >= 90) return "A";
-  if (percentage >= 80) return "A-";
-  if (percentage >= 75) return "B+";
-  if (percentage >= 70) return "B";
-  if (percentage >= 65) return "B-";
-  if (percentage >= 60) return "C+";
-  if (percentage >= 55) return "C";
-  if (percentage >= 50) return "C-";
-  if (percentage >= 45) return "D+";
-  if (percentage >= 40) return "D";
-  return "E";
-}
+/**
+ * Re-exported from the one shared implementation (@/lib/grades/letter-from-scale)
+ * so the student page and the parent dashboard cannot drift apart again. This
+ * file used to carry a private 12-band ladder ("A", "A-", "B+", "B", "B-",
+ * "C+", "C", "C-", "D+", "D", "E") that no school configured; the parent
+ * dashboard carried a second copy of the same ladder in useStudentStats.
+ */
+export { letterFromScale };
 
 /** Group grades by subject and calculate per-subject performance */
-export function computeSubjectPerformance(grades: DetailedGrade[]): SubjectPerformance[] {
+export function computeSubjectPerformance(
+  grades: DetailedGrade[],
+  bands?: GradeScaleItem[] | null
+): SubjectPerformance[] {
   const subjectMap = new Map<string, SubjectPerformance>();
 
   grades.forEach((grade) => {
@@ -53,7 +53,7 @@ export function computeSubjectPerformance(grades: DetailedGrade[]): SubjectPerfo
         subjectCode: course.code,
         grades: [grade],
         average: 0,
-        letterGrade: "",
+        letterGrade: null,
       });
     }
   });
@@ -71,7 +71,7 @@ export function computeSubjectPerformance(grades: DetailedGrade[]): SubjectPerfo
       );
       const percentage = totalPossible > 0 ? (totalScore / totalPossible) * 100 : 0;
       subject.average = Math.round(percentage * 10) / 10;
-      subject.letterGrade = calculateGrade(percentage);
+      subject.letterGrade = letterFromScale(percentage, bands);
     }
   });
 
@@ -83,7 +83,8 @@ export function computeSubjectPerformance(grades: DetailedGrade[]): SubjectPerfo
 /** Compute overall stats from subject performance */
 export function computeOverallStats(
   subjectPerformance: SubjectPerformance[],
-  totalGradeCount: number
+  totalGradeCount: number,
+  bands?: GradeScaleItem[] | null
 ): OverallStats {
   if (subjectPerformance.length === 0) {
     return { average: 0, grade: "N/A", totalGrades: 0 };
@@ -95,7 +96,7 @@ export function computeOverallStats(
 
   return {
     average: Math.round(totalAverage * 10) / 10,
-    grade: calculateGrade(totalAverage),
+    grade: letterFromScale(totalAverage, bands),
     totalGrades: totalGradeCount,
   };
 }

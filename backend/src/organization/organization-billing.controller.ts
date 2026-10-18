@@ -25,6 +25,9 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 import { ChangePlanDto, CancelPlanDto } from './dto/change-plan.dto';
 import { DecideTransferDto } from './dto/decide-transfer.dto';
+import { OrganizationTenantRootGuard } from './organization-tenant-root.guard';
+import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
+import { OrganizationPlanCheckoutService } from './organization-plan-checkout.service';
 
 /**
  * Caller-tenant subscription-plan changes and principal-transfer-request
@@ -39,9 +42,12 @@ export class OrganizationBillingController {
   constructor(
     private readonly planWrite: OrganizationPlanWriteService,
     private readonly transferWrite: OrganizationTransferWriteService,
+    private readonly planCheckout: OrganizationPlanCheckoutService,
   ) {}
 
   @Post('plan/upgrade')
+  @SkipSubscription()
+  @UseGuards(OrganizationTenantRootGuard)
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: "Upgrade the caller tenant's subscription plan" })
@@ -49,7 +55,7 @@ export class OrganizationBillingController {
   @ApiResponse({ status: 404, description: 'Plan not found' })
   upgradePlan(@CurrentUser() user: AuthUser, @Body() dto: ChangePlanDto) {
     this.requireTenant(user);
-    return this.planWrite.changePlan(
+    return this.planCheckout.requestUpgrade(
       user.tenant_id!,
       dto.planId,
       dto.billingCycle,
@@ -57,6 +63,7 @@ export class OrganizationBillingController {
   }
 
   @Post('plan/downgrade')
+  @UseGuards(OrganizationTenantRootGuard)
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: "Downgrade the caller tenant's subscription plan" })
@@ -72,6 +79,7 @@ export class OrganizationBillingController {
   }
 
   @Post('plan/cancel')
+  @UseGuards(OrganizationTenantRootGuard)
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: "Cancel the caller tenant's subscription plan" })
@@ -94,7 +102,11 @@ export class OrganizationBillingController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     this.requireTenant(user);
-    return this.transferWrite.cancelTransferRequest(id, user.tenant_id!);
+    return this.transferWrite.cancelTransferRequest(
+      id,
+      user.tenant_id!,
+      user.sub,
+    );
   }
 
   @Post('transfer-requests/:id/decide')

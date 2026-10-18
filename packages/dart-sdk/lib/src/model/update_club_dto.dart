@@ -21,7 +21,8 @@ part 'update_club_dto.g.dart';
 /// * [requirements] - Requirements for joining
 /// * [isActive] - Whether the club is active
 @BuiltValue()
-abstract class UpdateClubDto implements Built<UpdateClubDto, UpdateClubDtoBuilder> {
+abstract class UpdateClubDto
+    implements Built<UpdateClubDto, UpdateClubDtoBuilder> {
   /// Club name
   @BuiltValueField(wireName: r'name')
   String? get name;
@@ -60,13 +61,15 @@ abstract class UpdateClubDto implements Built<UpdateClubDto, UpdateClubDtoBuilde
 
   UpdateClubDto._();
 
-  factory UpdateClubDto([void updates(UpdateClubDtoBuilder b)]) = _$UpdateClubDto;
+  factory UpdateClubDto([void updates(UpdateClubDtoBuilder b)]) =
+      _$UpdateClubDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateClubDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateClubDto> get serializer => _$UpdateClubDtoSerializer();
+  static Serializer<UpdateClubDto> get serializer =>
+      _$UpdateClubDtoSerializer();
 }
 
 class _$UpdateClubDtoSerializer implements PrimitiveSerializer<UpdateClubDto> {
@@ -152,7 +155,11 @@ class _$UpdateClubDtoSerializer implements PrimitiveSerializer<UpdateClubDto> {
     UpdateClubDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -258,4 +265,3 @@ class _$UpdateClubDtoSerializer implements PrimitiveSerializer<UpdateClubDto> {
     return result.build();
   }
 }
-

@@ -20,9 +20,16 @@ export interface RoleContext {
   updated_at: string;
 }
 
+export interface RoleContextPage {
+  items: RoleContext[];
+  hasMore: boolean;
+  nextCursor: string | null;
+}
+
 export interface CreateRoleContextData {
   user_id: string;
   role: string;
+  organization_id?: string;
   department_id?: string;
   title?: string;
   is_acting?: boolean;
@@ -116,7 +123,12 @@ export async function deleteRoleContext(
 /**
  * List role contexts for tenant
  */
-export async function listTenantRoleContexts(): Promise<RoleContext[]> {
-  const { data } = await backendApi.get<RoleContext[]>('/auth/roles/contexts');
-  return data || [];
+export async function listTenantRoleContexts(
+  cursor?: string,
+  take = 50,
+): Promise<RoleContextPage> {
+  const { data } = await backendApi.get<RoleContextPage>('/auth/roles/contexts', {
+    params: { ...(cursor ? { cursor } : {}), take },
+  });
+  return data;
 }

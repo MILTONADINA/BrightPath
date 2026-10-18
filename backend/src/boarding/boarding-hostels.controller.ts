@@ -6,11 +6,14 @@ import {
   ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { BoardingHostelsService } from './boarding-hostels.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  type BoardingRequest,
+  boardingRequestScope,
+} from './boarding-request-scope.helper';
 
 /**
  * BoardingHostelsController — university hostels listing (tertiary boarding).
@@ -29,11 +32,15 @@ export class BoardingHostelsController {
   @ApiQuery({ name: 'status', required: false, enum: ['active', 'inactive'] })
   @ApiResponse({ status: 200, description: 'List of university hostels' })
   findAll(
-    @Req() req: Request,
+    @Req() req: BoardingRequest,
     @Query('type') type?: string,
     @Query('status') status?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.service.findAll(tenantId, { type, status });
+    return this.service.findAll(
+      tenantId,
+      { type, status },
+      boardingRequestScope(req),
+    );
   }
 }

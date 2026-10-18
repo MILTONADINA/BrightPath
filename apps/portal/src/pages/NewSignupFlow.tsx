@@ -3,7 +3,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { useNavigate } from "react-router-dom";
 import { EmailVerificationStep } from "@/components/auth/EmailVerificationStep";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { useToast } from "@/hooks/useToast";
 import {
     Card,
@@ -55,7 +55,7 @@ export default function NewSignupFlow() {
         } catch (error) {
             if (error instanceof z.ZodError) {
                 const fieldErrors: Record<string, string> = {};
-                error.errors.forEach((err) => {
+                error.issues.forEach((err) => {
                     if (err.path[0]) {
                         fieldErrors[err.path[0] as string] = err.message;
                     }
@@ -155,7 +155,7 @@ export default function NewSignupFlow() {
             });
 
             // Redirect to onboarding
-            navigate("/onboarding/school-admin");
+            void navigate("/onboarding/school-admin");
         } catch (error) {
             const { prodConsole } = await import("@/lib/production-logger");
             prodConsole.error("Password creation error:", error);
@@ -194,7 +194,7 @@ export default function NewSignupFlow() {
                     onPasswordChange={setPassword}
                     confirmPassword={confirmPassword}
                     onConfirmPasswordChange={setConfirmPassword}
-                    onSubmit={handlePasswordCreation}
+                    onSubmit={(e) => { void handlePasswordCreation(e); /* handlePasswordCreation catches its own errors */ }}
                     isLoading={isLoading}
                 />
             </Box>
@@ -218,7 +218,7 @@ export default function NewSignupFlow() {
                 </CardHeader>
 
                 <CardContent>
-                    <Box component="form" onSubmit={handleInitialSignup} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box component="form" onSubmit={(e) => { void handleInitialSignup(e); /* handleInitialSignup catches its own errors */ }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5 }}>
                             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="firstName">First Name *</Label>
@@ -284,7 +284,7 @@ export default function NewSignupFlow() {
                             <Button
                                 type="button"
                                 variant="link"
-                                onClick={() => navigate("/auth")}
+                                onClick={() => { void navigate("/auth"); /* navigate result is handled by the router */ }}
                                 sx={{ fontSize: '0.875rem' }}
                             >
                                 Already have an account? Sign in

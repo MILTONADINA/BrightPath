@@ -1,6 +1,9 @@
 import { Injectable, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { INACTIVE_TENANT_STATUSES } from '../auth/tenant-active.guard';
+import { decommissionTenant } from './platform-tenant-decommission.helper';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { listPlatformTenantsPage } from './platform-tenants-pagination.helper';
 import { buildReactivationUpdateData } from './subscription-period.util';
 
 interface CreateTenantInput {
@@ -58,26 +61,13 @@ export class PlatformTenantsService {
     });
   }
 
+  /** See platform-tenant-decommission.helper.ts for why this is not a delete. */
   async deleteTenant(id: string) {
-    await this.prisma.tenants.delete({ where: { id } });
-    return { success: true, id };
+    return decommissionTenant(this.prisma, id);
   }
 
-  async getTenants() {
-    return this.prisma.tenants.findMany({
-      orderBy: { name: 'asc' },
-      select: {
-        id: true,
-        name: true,
-        domain: true,
-        status: true,
-        subscription_tier: true,
-        created_at: true,
-        features: true,
-        settings: true,
-      },
-      take: 100,
-    });
+  async getTenants(limit = 100, search?: string, after?: string) {
+    return listPlatformTenantsPage(this.prisma, limit, search, after);
   }
 
   async getTenantById(id: string) {
@@ -102,7 +92,18 @@ export class PlatformTenantsService {
     const update: Record<string, unknown> = {};
     if (data.name !== undefined) update.name = data.name;
     if (data.domain !== undefined) update.domain = data.domain;
-    if (data.status !== undefined) update.status = data.status;
+    if (data.status !== undefined) {
+      update.status = data.status;
+      // is_active must track status, or the decommission is a one-way door.
+      // assertTenantActive refuses on EITHER signal, the decommission write
+      // sets both, and PATCH was the only reversal route — but it wrote status
+      // alone and UpdateTenantDto has no is_active field, so nothing could
+      // ever clear the flag again. Reactivating a school left every one of its
+      // users at 401 permanently, recoverable only by direct SQL.
+      update.is_active = !INACTIVE_TENANT_STATUSES.includes(
+        String(data.status).toLowerCase(),
+      );
+    }
     if (data.subscription_tier !== undefined)
       update.subscription_tier = data.subscription_tier;
     if (data.country_code !== undefined)

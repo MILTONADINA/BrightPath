@@ -2,6 +2,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertCanMarkClass } from './attendance-class-ownership.helper';
+import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
 
 /**
  * Tenant + object-level authorization for MUTATING/DELETING an attendance record
@@ -36,4 +37,36 @@ export async function assertAttendanceRecordMutable(
     tenantId,
     roles,
   );
+}
+
+/**
+ * Everything that must hold before an attendance record's UPDATE is written:
+ * the mutability/ownership gate above, plus the tenant-calendar day bound.
+ *
+ * INV-VERIFY-013 (a fix addresses the class, not the instance). R119 widened
+ * @IsReasonableDate from "UTC-today" to "UTC-today + 1 day" so a UTC+ tenant's
+ * correct local today would stop being rejected, and moved the real bound to
+ * assertNotFutureTenantDay — but wired that guard into only THREE of the four
+ * write paths (bulk, single-create, session). This PATCH kept the widened DTO
+ * bound and gained nothing in its place, so it began ACCEPTING a school day
+ * that had not happened: a day it rejected before the widening, and that the
+ * sibling POST on the same table still rejects. Two write paths disagreeing
+ * about what a legal attendance day is, is worse than either bound alone.
+ *
+ * The bound lives here rather than inside assertAttendanceRecordMutable
+ * because that helper also guards DELETE and the sync delete path, neither of
+ * which carries a date.
+ */
+export async function assertAttendanceRecordUpdatable(
+  prisma: PrismaService,
+  id: string,
+  tenantId: string,
+  data: { date?: string },
+  userId?: string,
+  roles?: string[],
+): Promise<void> {
+  await assertAttendanceRecordMutable(prisma, id, tenantId, userId, roles);
+  if (data.date !== undefined) {
+    await assertNotFutureTenantDay(prisma, tenantId, new Date(data.date));
+  }
 }

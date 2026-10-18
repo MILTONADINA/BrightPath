@@ -59,7 +59,7 @@ export function WhatsAppIntegrationCard() {
       return upsertWhatsappSettings(payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["whatsapp-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["whatsapp-settings"] });
       toast.success("WhatsApp settings saved successfully");
     },
     onError: (error: Error) => {
@@ -67,8 +67,8 @@ export function WhatsAppIntegrationCard() {
     },
   });
 
-  const handleToggle = async (enabled: boolean) => {
-    await saveMutation.mutateAsync({ ...formData, is_active: enabled });
+  const handleToggle = (enabled: boolean) => {
+    saveMutation.mutate({ ...formData, is_active: enabled });
   };
 
   const handleSave = () => {
@@ -89,7 +89,7 @@ export function WhatsAppIntegrationCard() {
       saveMutation.mutate(formData);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        toast.error(error.errors[0].message);
+        toast.error(error.issues[0]?.message ?? "Invalid configuration");
       } else {
         toast.error("Invalid configuration");
       }
@@ -130,7 +130,7 @@ export function WhatsAppIntegrationCard() {
             )}
             <Switch
               checked={settings?.is_active ?? false}
-              onCheckedChange={handleToggle}
+              onCheckedChange={(e) => handleToggle(e)}
               disabled={!isConfigured || saveMutation.isPending}
             />
           </Box>

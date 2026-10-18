@@ -4,6 +4,7 @@
  */
 
 import { useState, useMemo } from "react";
+import { attendanceRate } from "@/lib/attendance-rate";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -15,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { studentPortalService } from "@/lib/api/student-portal";
@@ -29,13 +31,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 const StudentAttendance = () => {
   const { profile } = useAuth();
   const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
 
   // Get student ID
-  const { data: studentData, isLoading: studentLoading } = useQuery({
+  const {
+    data: studentData,
+    isLoading: studentLoading,
+    error: studentError,
+    refetch: refetchStudent,
+  } = useQuery({
     queryKey: ["student-for-attendance", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
@@ -45,7 +53,12 @@ const StudentAttendance = () => {
   });
 
   // Get attendance records for selected month
-  const { data: attendanceRecords, isLoading: attendanceLoading } = useQuery({
+  const {
+    data: attendanceRecords,
+    isLoading: attendanceLoading,
+    error: attendanceError,
+    refetch: refetchAttendance,
+  } = useQuery({
     queryKey: ["student-attendance", studentData?.id, selectedMonth, profile?.tenant_id],
     queryFn: async () => {
       if (!studentData?.id || !profile?.tenant_id) return [];
@@ -54,9 +67,9 @@ const StudentAttendance = () => {
       const monthEnd = endOfMonth(selectedMonth);
 
       return studentPortalService.getAttendanceRecords(
-        studentData.id, 
-        profile.tenant_id, 
-        format(monthStart, "yyyy-MM-dd"), 
+        studentData.id,
+        profile.tenant_id,
+        format(monthStart, "yyyy-MM-dd"),
         format(monthEnd, "yyyy-MM-dd")
       );
     },
@@ -72,7 +85,10 @@ const StudentAttendance = () => {
     const late = attendanceRecords.filter(r => r.status === "late").length;
     const excused = attendanceRecords.filter(r => r.status === "excused").length;
     const total = present + absent + late + excused;
-    const rate = total > 0 ? Math.round(((present + late) / total) * 100) : 0;
+    // `(present + late) / total` here disagreed with the backend's
+    // `present / total`, so the same child's attendance read one percentage on
+    // the parent dashboard and a higher one on this page.
+    const rate = attendanceRate(present, total);
 
     return { present, absent, late, excused, rate };
   }, [attendanceRecords]);
@@ -108,6 +124,19 @@ const StudentAttendance = () => {
         </Box>
       </Box>
     );
+  }
+
+  // A failed request is NOT an empty attendance month and NOT a missing profile.
+  // Without these branches `stats` fell back to its all-zero seed and the page
+  // published a fabricated "Attendance Rate 0%" plus "No attendance records found
+  // for this month" during an outage - indistinguishable from a real 0% term.
+  // Mirrors the parent-facing twin, pages/parent/ChildAttendance.tsx.
+  if (studentError) {
+    return <ErrorState error={studentError} retry={() => { void refetchStudent(); /* void: TanStack refetch does not reject by default */ }} />;
+  }
+
+  if (attendanceError) {
+    return <ErrorState error={attendanceError} retry={() => { void refetchAttendance(); /* void: TanStack refetch does not reject by default */ }} />;
   }
 
   if (!studentData) {
@@ -236,7 +265,7 @@ const StudentAttendance = () => {
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                     {getStatusIcon(record.status)}
                     <Box component="p" sx={{ fontWeight: 500 }}>
-                      {format(new Date(record.date), "EEEE, MMMM d, yyyy")}
+                      {formatDbDate(record.date, "EEEE, MMMM d, yyyy")}
                     </Box>
                   </Box>
                   <Badge

@@ -10,12 +10,17 @@ import '../../../helpers/fake_secure_storage.dart';
 class FakeApiClient extends ApiClient {
   final Map<String, dynamic> _getResponses;
   final Map<String, dynamic> _postResponses;
+  final dynamic Function(String, Map<String, dynamic>?)? _getHandler;
+  final List<({String path, Map<String, dynamic>? queryParameters})> getCalls =
+      [];
 
   FakeApiClient({
     Map<String, dynamic> getResponses = const {},
     Map<String, dynamic> postResponses = const {},
+    dynamic Function(String, Map<String, dynamic>?)? getHandler,
   })  : _getResponses = getResponses,
         _postResponses = postResponses,
+        _getHandler = getHandler,
         super(storage: FakeSecureStorage());
 
   @override
@@ -23,7 +28,9 @@ class FakeApiClient extends ApiClient {
     String path, {
     Map<String, dynamic>? queryParameters,
   }) async {
-    final data = _getResponses[path];
+    getCalls.add((path: path, queryParameters: queryParameters));
+    final data =
+        _getHandler?.call(path, queryParameters) ?? _getResponses[path];
     return Response<T>(
       data: data as T,
       requestOptions: RequestOptions(path: path),

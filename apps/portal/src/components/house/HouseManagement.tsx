@@ -1,13 +1,8 @@
-/**
- * House System Management Components
- *
- * UI for British curriculum house system management
- */
-
 import { useState } from 'react';
 import AddIcon from "@mui/icons-material/Add";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import StarIcon from "@mui/icons-material/Star";
+import CircularProgress from '@mui/material/CircularProgress';
 import {
     Dialog,
     DialogContent,
@@ -22,7 +17,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useHouses, useCreateHouse, useAwardHousePoints, useHouseLeaderboard } from '@/hooks/queries/useAdvancedFeatures';
+import { ErrorState } from '@/components/shared/ErrorState';
+import { useCreateHouse, useAwardHousePoints, useHouseLeaderboard } from '@/hooks/queries/useAdvancedFeatures';
 import { toast } from 'sonner';
 import { Box } from "@mui/material";
 interface House {
@@ -33,23 +29,32 @@ interface House {
   points_total: number;
 }
 type PointsCategory = 'academic' | 'sports' | 'conduct' | 'service' | 'arts' | 'other';
-
 export function HouseManagementPage() {
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
     const [awardPointsDialogOpen, setAwardPointsDialogOpen] = useState(false);
-    const { data: houses, isLoading } = useHouses();
-    useHouseLeaderboard();
+    const { data: leaderboard, isLoading, error, refetch } = useHouseLeaderboard();
     if (isLoading) {
-        return <div>Loading houses...</div>;
+        return <Box sx={{ display: 'flex', justifyContent: 'center', p: 6 }}><CircularProgress aria-label="Loading houses" /></Box>;
     }
-
+    if (error) {
+        return <ErrorState error={error} title="House data unavailable" message="The complete house standings could not be loaded." retry={() => void refetch()} />;
+    }
+    // The exhaustive leaderboard is both the complete house inventory and the
+    // authoritative points ledger. Keep its server-defined ordering intact.
+    const houses: House[] = (leaderboard ?? []).map(({ house, totalPoints }) => ({
+        id: house.id,
+        name: house.name,
+        color: house.color || '#3B82F6',
+        motto: house.motto,
+        points_total: totalPoints,
+    }));
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
+                <Box>
                     <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>House System</Box>
                     <Box component="p" sx={{ color: 'text.secondary' }}>Manage houses and track points</Box>
-                </div>
+                </Box>
                 <Box sx={{ display: 'flex', flexDirection: 'row', gap: 1 }}>
                     <Button onClick={() => setAwardPointsDialogOpen(true)}>
                         <StarIcon sx={{ mr: 1, height: 16, width: 16 }} />
@@ -61,7 +66,6 @@ export function HouseManagementPage() {
                     </Button>
                 </Box>
             </Box>
-
             {/* Leaderboard */}
             <Card>
                 <CardHeader>
@@ -72,7 +76,7 @@ export function HouseManagementPage() {
                 </CardHeader>
                 <CardContent>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                        {houses?.sort((a, b) => b.points_total - a.points_total).map((house, index) => (
+                        {houses.map((house, index) => (
                             <Box
                                 key={house.id}
                                 sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, borderRadius: 2, border: 1, borderColor: 'divider', borderLeftWidth: '4px', borderLeftColor: house.color }}
@@ -81,12 +85,12 @@ export function HouseManagementPage() {
                                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, borderRadius: '50%', bgcolor: 'grey.100', fontWeight: 700 }}>
                                         #{index + 1}
                                     </Box>
-                                    <div>
+                                    <Box>
                                         <Box component="h3" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>{house.name}</Box>
                                         {house.motto && (
                                             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', fontStyle: 'italic' }}>{house.motto}</Box>
                                         )}
-                                    </div>
+                                    </Box>
                                 </Box>
                                 <Box sx={{ textAlign: 'right' }}>
                                     <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: house.color }}>
@@ -99,10 +103,9 @@ export function HouseManagementPage() {
                     </Box>
                 </CardContent>
             </Card>
-
             {/* House Grid */}
             <Box sx={{ display: 'grid', gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, gap: 2 }}>
-                {houses?.map((house) => (
+                {houses.map((house) => (
                     <Card key={house.id}>
                         <CardHeader sx={{ bgcolor: house.color, color: 'common.white' }}>
                             <CardTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -125,9 +128,8 @@ export function HouseManagementPage() {
                     </Card>
                 ))}
             </Box>
-
             <CreateHouseDialog open={createDialogOpen} onOpenChange={setCreateDialogOpen} />
-            <AwardPointsDialog open={awardPointsDialogOpen} onOpenChange={setAwardPointsDialogOpen} houses={houses || []} />
+            <AwardPointsDialog open={awardPointsDialogOpen} onOpenChange={setAwardPointsDialogOpen} houses={houses} />
         </Box>
     );
 }
@@ -138,7 +140,6 @@ function CreateHouseDialog({ open, onOpenChange }: { open: boolean; onOpenChange
         color: '#3B82F6',
         motto: '',
     });
-
     const createMutation = useCreateHouse();
     const handleSubmit = async () => {
         try {
@@ -151,7 +152,6 @@ function CreateHouseDialog({ open, onOpenChange }: { open: boolean; onOpenChange
             // The shared hook reports the write failure; keep the dialog open instead of claiming success.
         }
     };
-
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent>
@@ -187,7 +187,7 @@ function CreateHouseDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                 </Box>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button onClick={handleSubmit} disabled={!formData.name}>Create House</Button>
+                    <Button onClick={() => { void handleSubmit(); }} disabled={!formData.name}>Create House</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -209,7 +209,6 @@ function AwardPointsDialog({
         reason: '',
         category: 'academic' as PointsCategory,
     });
-
     const awardMutation = useAwardHousePoints();
 
     const handleSubmit = async () => {
@@ -230,7 +229,6 @@ function AwardPointsDialog({
             // The shared hook reports the write failure; keep the dialog open instead of claiming success.
         }
     };
-
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent>
@@ -290,7 +288,7 @@ function AwardPointsDialog({
                 </Box>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button onClick={handleSubmit} disabled={!formData.house_id || !formData.reason || formData.points === 0}>
+                    <Button onClick={() => { void handleSubmit(); }} disabled={!formData.house_id || !formData.reason || formData.points === 0}>
                         {formData.points < 0 ? 'Deduct Points' : 'Award Points'}
                     </Button>
                 </DialogFooter>

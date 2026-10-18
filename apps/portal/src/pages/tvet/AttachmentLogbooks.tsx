@@ -11,28 +11,24 @@ import PendingIcon from "@mui/icons-material/Pending";
 import CircularProgress from "@mui/material/CircularProgress";
 import { IconButton, Tooltip } from "@mui/material";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLogbookEntries } from "@/hooks/useTvet";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { backendApi } from "@/lib/api/backendApi";
 import Box from "@mui/material/Box";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 
 interface LogbookEntry {
   id: string;
@@ -52,22 +48,22 @@ const isEntryApproved = (entry: LogbookEntry): boolean =>
   entry.supervisor_comments?.startsWith("Approved by") === true ||
   !!entry.supervisor_signature_url;
 
+const emptyLogbookForm = (entryDate = "") => ({
+  entry_date: entryDate, activities_description: "", learnings: "", hours_worked: 8,
+});
+
 export default function AttachmentLogbooks() {
   const { t } = useTranslation('pages');
   const navigate = useNavigate();
   const { attachmentId } = useParams<{ attachmentId: string }>();
   const queryClient = useQueryClient();
+  const { locale, isLoading: configLoading } = useTenantConfig();
 
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [formData, setFormData] = useState({
-    entry_date: new Date().toISOString().split("T")[0],
-    activities_description: "",
-    learnings: "",
-    hours_worked: 8,
-  });
+  const [formData, setFormData] = useState(() => emptyLogbookForm());
 
   // Use existing hook instead of inline query
-  const { data: entries, isLoading } = useLogbookEntries(attachmentId || "");
+  const { data: entries, isLoading, error, refetch } = useLogbookEntries(attachmentId || "");
 
   // Create logbook entry mutation
   const createMutation = useMutation({
@@ -76,7 +72,7 @@ export default function AttachmentLogbooks() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["logbook-entries", attachmentId] });
+      void queryClient.invalidateQueries({ queryKey: ["logbook-entries", attachmentId] });
       toast.success("Logbook entry created");
       setIsCreateDialogOpen(false);
       resetForm();
@@ -102,12 +98,14 @@ export default function AttachmentLogbooks() {
   };
 
   const resetForm = () => {
-    setFormData({
-      entry_date: new Date().toISOString().split("T")[0],
-      activities_description: "",
-      learnings: "",
-      hours_worked: 8,
-    });
+    // INV-TIME-001: attachment_logbooks.entry_date is DATE; resets and dialog
+    // openings must use the tenant calendar, not UTC or the viewer device.
+    setFormData(emptyLogbookForm(tenantToday(locale.timezone)));
+  };
+
+  const openCreateDialog = () => {
+    resetForm();
+    setIsCreateDialogOpen(true);
   };
 
   const totalHours = entries?.reduce((sum: number, entry: LogbookEntry) => sum + (entry.hours_worked || 0), 0) || 0;
@@ -120,12 +118,15 @@ export default function AttachmentLogbooks() {
       </Box>
     );
   }
+  // INV-TRUTH-001: a failed entry read is not zero entries/hours/approvals or
+  // a genuinely empty logbook. Retry the same scoped read.
+  if (error) return <ErrorState error={error} retry={() => void refetch()} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
         <Tooltip title="Go back to attachments">
-          <IconButton onClick={() => navigate("/tvet/attachments")} aria-label="Go back to attachments">
+          <IconButton onClick={() => { void navigate("/tvet/attachments"); }} aria-label="Go back to attachments">
             <ArrowBackIcon sx={{ height: 20, width: 20 }} />
           </IconButton>
         </Tooltip>
@@ -167,7 +168,7 @@ export default function AttachmentLogbooks() {
 
       {/* Add Entry Button */}
       <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <Button onClick={() => setIsCreateDialogOpen(true)}>
+        <Button onClick={openCreateDialog} disabled={configLoading}>
           <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Add Entry
         </Button>
@@ -181,7 +182,7 @@ export default function AttachmentLogbooks() {
               <CardHeader sx={{ pb: 1 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <CardTitle sx={{ fontSize: '1rem' }}>
-                    {format(new Date(entry.entry_date), "EEEE, MMMM d, yyyy")}
+                    {formatDbDate(entry.entry_date, "EEEE, MMMM d, yyyy")}
                   </CardTitle>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Badge variant="outline">{entry.hours_worked || 0} hrs</Badge>
@@ -222,7 +223,7 @@ export default function AttachmentLogbooks() {
               <Button
                 variant="outline"
                 sx={{ mt: 2 }}
-                onClick={() => setIsCreateDialogOpen(true)}
+                onClick={openCreateDialog}
               >
                 Create first entry
               </Button>

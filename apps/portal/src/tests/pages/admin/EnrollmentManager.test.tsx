@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,12 +9,12 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useEnrollments', () => ({
-  useClassEnrollments: () => ({
+const enrollmentReads = vi.hoisted(() => ({
+  enrollments: {
     data: [{
       id: 'enrollment-1',
       status: 'enrolled',
@@ -23,13 +23,21 @@ vi.mock('@/hooks/useEnrollments', () => ({
       class_sections: { name: 'Form 1A' },
     }],
     isLoading: false,
-    error: null,
-  }),
-  useClassEnrollmentStats: () => ({ data: { total: 1, active: 1, pending: 0, withdrawn: 0 }, isLoading: false, error: null })
+    error: null as Error | null,
+    refetch: vi.fn(),
+  },
+  stats: { data: { total: 1, active: 1, pending: 0, withdrawn: 0 }, isLoading: false, error: null as Error | null, refetch: vi.fn() },
+}));
+vi.mock('@/hooks/useEnrollments', () => ({
+  useClassEnrollments: () => enrollmentReads.enrollments,
+  useClassEnrollmentStats: () => enrollmentReads.stats,
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
+}));
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <div data-testid="enrollment-error">{title}<button onClick={retry}>Retry</button></div>,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -69,6 +77,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('EnrollmentManager', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    enrollmentReads.enrollments.error = null;
+    enrollmentReads.stats.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<EnrollmentManager />);
     expect(container).toBeTruthy();
@@ -80,5 +94,15 @@ describe('EnrollmentManager', () => {
     fireEvent.change(screen.getByTestId('input'), { target: { value: 'class-1' } });
 
     expect(screen.getByText('Jan 15, 2026')).toBeTruthy();
+  });
+
+  it.each(['enrollments', 'stats'] as const)('renders and retries a %s rejection before class KPIs', (key) => {
+    enrollmentReads[key].error = new Error(`${key} outage`);
+    wrap(<EnrollmentManager />);
+    fireEvent.change(screen.getByTestId('input'), { target: { value: 'class-1' } });
+    expect(screen.getByTestId('enrollment-error')).toHaveTextContent('Enrollment data unavailable');
+    expect(screen.queryByText('Total Students')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(enrollmentReads[key].refetch).toHaveBeenCalledTimes(1);
   });
 });

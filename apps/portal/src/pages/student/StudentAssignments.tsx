@@ -14,9 +14,9 @@ import { studentPortalService } from "@/lib/api/student-portal";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStudentAssignmentsHook } from "@/hooks/useAssignments";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Box from "@mui/material/Box";
 import {
@@ -36,7 +36,12 @@ export default function StudentAssignments() {
   const [courseFilter, setCourseFilter] = useState<string>("all");
 
   // Get student ID from profile
-  const { data: studentData, isLoading: studentLoading } = useQuery({
+  const {
+    data: studentData,
+    isLoading: studentLoading,
+    error: profileError,
+    refetch: refetchProfile,
+  } = useQuery({
     queryKey: ["student-profile-for-assignments", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
@@ -48,7 +53,12 @@ export default function StudentAssignments() {
   const studentId = studentData?.id || "";
 
   // Get assignments
-  const { data: assignments, isLoading: assignmentsLoading, error } = useStudentAssignmentsHook(studentId);
+  const {
+    data: assignments,
+    isLoading: assignmentsLoading,
+    error: assignmentsError,
+    refetch: refetchAssignments,
+  } = useStudentAssignmentsHook(studentId);
 
   const isLoading = studentLoading || assignmentsLoading;
 
@@ -93,17 +103,15 @@ export default function StudentAssignments() {
     );
   }
 
-  if (error) {
+  const readError = profileError || assignmentsError;
+  // INV-TRUTH-001: failed profile/assignment reads are not a missing student,
+  // zero assignment KPIs, or a genuinely empty assignment list.
+  if (readError) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader title="My Assignments" description="View and submit your homework and assignments" />
-        <Card>
-          <CardContent sx={{ py: 6, textAlign: 'center' }}>
-            <ErrorIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, color: 'error.main', opacity: 0.5 }} />
-            <Box component="p" sx={{ color: 'text.secondary' }}>Failed to load assignments. Please try again.</Box>
-            <Button variant="outline" sx={{ mt: 2 }} onClick={() => window.location.reload()}>Retry</Button>
-          </CardContent>
-        </Card>
+        <ErrorState error={readError}
+          retry={() => void Promise.all([refetchProfile(), refetchAssignments()])} />
       </Box>
     );
   }
@@ -160,7 +168,7 @@ export default function StudentAssignments() {
       {filteredAssignments && filteredAssignments.length > 0 ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {filteredAssignments.map((assignment) => (
-            <StudentAssignmentCard key={assignment.id} assignment={assignment} onNavigate={navigate} />
+            <StudentAssignmentCard key={assignment.id} assignment={assignment} onNavigate={(path: string) => { void navigate(path); /* void: router navigation does not reject unhandled */ }} />
           ))}
         </Box>
       ) : (

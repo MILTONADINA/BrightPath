@@ -15,8 +15,12 @@ export interface BroadcastRecipientCounts {
   all_students: number;
 }
 
-export async function fetchBroadcastRecipientCounts(_tenantId?: string): Promise<BroadcastRecipientCounts> {
-  const { data } = await backendApi.get<BroadcastRecipientCounts>('/communication/broadcast/recipient-counts');
+export async function fetchBroadcastRecipientCounts(
+  _tenantId?: string
+): Promise<BroadcastRecipientCounts> {
+  const { data } = await backendApi.get<BroadcastRecipientCounts>(
+    '/communication/broadcast/recipient-counts'
+  );
   return data;
 }
 
@@ -25,48 +29,30 @@ export async function fetchBroadcastRecipientCounts(_tenantId?: string): Promise
 // ============================================================================
 
 export async function checkMpesaConfigured(): Promise<boolean> {
-  try {
-    const { data } = await backendApi.get<{ is_configured: boolean }>('/settings/integrations/mpesa');
-    return data?.is_configured ?? false;
-  } catch {
-    return false;
-  }
+  const { data } = await backendApi.get<{ is_configured: boolean }>('/settings/integrations/mpesa');
+  return data.is_configured;
 }
 
 export async function checkSmsConfigured(): Promise<boolean> {
-  try {
-    const { data } = await backendApi.get<{ is_configured: boolean }>('/settings/integrations/sms');
-    return data?.is_configured ?? false;
-  } catch {
-    return false;
-  }
+  const { data } = await backendApi.get<{ is_configured: boolean }>('/settings/integrations/sms');
+  return data.is_configured;
 }
 
 export async function checkWhatsappConfigured(): Promise<boolean> {
-  try {
-    const { data } = await backendApi.get<{ is_configured: boolean }>('/settings/integrations/whatsapp');
-    return data?.is_configured ?? false;
-  } catch {
-    return false;
-  }
+  const { data } = await backendApi.get<{ is_configured: boolean }>(
+    '/settings/integrations/whatsapp'
+  );
+  return data.is_configured;
 }
 
 export async function checkAirtelConfigured(): Promise<boolean> {
-  try {
-    const { data } = await backendApi.get<{ is_active: boolean }>('/integrations/provider/airtel');
-    return data?.is_active ?? false;
-  } catch {
-    return false;
-  }
+  const { data } = await backendApi.get<{ is_active: boolean }>('/integrations/provider/airtel');
+  return data.is_active;
 }
 
 export async function checkMtnConfigured(): Promise<boolean> {
-  try {
-    const { data } = await backendApi.get<{ is_active: boolean }>('/integrations/provider/mtn');
-    return data?.is_active ?? false;
-  } catch {
-    return false;
-  }
+  const { data } = await backendApi.get<{ is_active: boolean }>('/integrations/provider/mtn');
+  return data.is_active;
 }
 
 // ============================================================================
@@ -104,7 +90,10 @@ export async function fetchAutomationWorkflows(): Promise<AutomationWorkflow[]> 
 }
 
 export async function createAutomationWorkflow(
-  workflow: Omit<AutomationWorkflow, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>
+  workflow: Omit<
+    AutomationWorkflow,
+    'id' | 'tenant_id' | 'execution_count' | 'last_executed_at' | 'created_at' | 'updated_at'
+  >
 ): Promise<AutomationWorkflow> {
   const { data } = await backendApi.post<AutomationWorkflow>('/communication/workflows', workflow);
   return data;
@@ -195,13 +184,6 @@ export async function createBulkNotificationRecords(
   return data;
 }
 
-export async function updateNotificationStatuses(
-  ids: string[],
-  statusData: Record<string, unknown>
-): Promise<void> {
-  await backendApi.post('/communication/notifications/update-statuses', { ids, statusData });
-}
-
 // ============================================================================
 // RECIPIENTS LIST
 // ============================================================================
@@ -210,12 +192,7 @@ export interface RecipientListItem {
   id: string;
   name: string;
   type: 'student' | 'parent' | 'staff';
-  class?: string;
-  student?: string;
-  role?: string;
-  phone: string;
-  email: string;
-  status: 'active' | 'inactive';
+  detail?: string;
 }
 
 export async function fetchAllRecipients(_filterType?: string): Promise<RecipientListItem[]> {
@@ -239,26 +216,24 @@ export async function fetchBroadcastLogById(id: string): Promise<Record<string, 
 export async function fetchMessageDeliveryRecipients(
   messageId: string,
   channel: string
-): Promise<Array<{
-  id: string;
-  recipient_id: string;
-  recipient_name: string;
-  recipient_phone?: string;
-  status: string;
-  sent_at: string | null;
-  delivered_at: string | null;
-  read_at: string | null;
-  error_message: string | null;
-  metadata?: Record<string, unknown>;
-}>> {
+): Promise<
+  Array<{
+    id: string;
+    recipient_id: string;
+    recipient_name: string;
+    recipient_phone?: string;
+    status: string;
+    sent_at: string | null;
+    delivered_at: string | null;
+    read_at: string | null;
+    error_message: string | null;
+    metadata?: Record<string, unknown>;
+  }>
+> {
   const { data } = await backendApi.get(`/communication/delivery/${messageId}/recipients`, {
     params: { channel },
   });
   return data;
-}
-
-export async function retryFailedDelivery(notificationId: string): Promise<void> {
-  await backendApi.post(`/communication/delivery/${notificationId}/retry`);
 }
 
 // ============================================================================

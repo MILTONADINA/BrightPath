@@ -25,12 +25,12 @@ export const EXTERNAL_LINKS = {
   bugsnag: 'https://www.bugsnag.com',
 
   // Documentation
-  troubleshooting: 'https://github.com/your-org/schoolhub/wiki/Troubleshooting',
-  security: 'https://github.com/your-org/schoolhub/wiki/Security',
+  troubleshooting: 'https://github.com/MILTONADINA/BrightPath/wiki/Troubleshooting',
+  security: 'https://github.com/MILTONADINA/BrightPath/wiki/Security',
 
   // Support
-  support: 'mailto:support@schoolhub.app',
-  feedback: 'mailto:feedback@schoolhub.app',
+  support: 'mailto:support@brightpath.app',
+  feedback: 'mailto:feedback@brightpath.app',
 } as const;
 
 export type ExternalLinkCategory = keyof typeof EXTERNAL_LINKS;

@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { formatDistanceToNow } from "date-fns";
 import Box from "@mui/material/Box";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -17,13 +19,34 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { exportTenantBackup } from "@/lib/api/data-ops";
-import { upsertSystemSetting } from "@/lib/api/settings";
+import { fetchSystemSetting, upsertSystemSetting } from "@/lib/api/settings";
+import { fetchBackupStatus } from "@/lib/api/backup";
 import { getMyProfile } from "@/lib/api/profile";
 import { prodConsole } from "@/lib/production-logger";
 
 export function BackupSettings() {
   const [isExporting, setIsExporting] = useState(false);
   const [backupFrequency, setBackupFrequency] = useState("weekly");
+
+  // "Last Backup" was the literal string "Never" — on a card whose own export
+  // button writes a backup, and beside a status endpoint that has always
+  // returned the real timestamp. The sibling platform console reads it
+  // correctly (BackupRestoreConsole.parts).
+  const { data: backupStatus } = useQuery({
+    queryKey: ["backup-status"],
+    queryFn: fetchBackupStatus,
+  });
+
+  // …and the frequency select reopened on a hardcoded "weekly" whatever the
+  // tenant had saved, because only the WRITE half of the setting existed.
+  const { data: savedFrequency } = useQuery({
+    queryKey: ["system-setting", "backup_frequency"],
+    queryFn: () => fetchSystemSetting<{ frequency?: string }>("backup_frequency"),
+  });
+  useEffect(() => {
+    const stored = savedFrequency?.frequency;
+    if (typeof stored === "string" && stored) setBackupFrequency(stored);
+  }, [savedFrequency]);
 
   const handleExportData = async () => {
     setIsExporting(true);
@@ -74,7 +97,7 @@ export function BackupSettings() {
               <Box component="h4" sx={{ fontWeight: 600 }}>Manual Backup</Box>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Export all school data to a JSON file</Box>
             </Box>
-            <Button onClick={handleExportData} disabled={isExporting} variant="outline">
+            <Button onClick={() => { void handleExportData(); }} disabled={isExporting} variant="outline">
               {isExporting ? (
                 <><CircularProgress size={16} sx={{ mr: 1 }} />Exporting...</>
               ) : (
@@ -107,11 +130,15 @@ export function BackupSettings() {
             <AccessTimeIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
             <Box sx={{ flex: 1 }}>
               <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Last Backup</Box>
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Never</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                {backupStatus?.lastBackupAt
+                  ? formatDistanceToNow(new Date(backupStatus.lastBackupAt), { addSuffix: true })
+                  : "Never"}
+              </Box>
             </Box>
           </Box>
 
-          <Button onClick={handleSaveBackupSettings}>Save Settings</Button>
+          <Button onClick={() => { void handleSaveBackupSettings(); }}>Save Settings</Button>
         </CardContent>
       </Card>
 

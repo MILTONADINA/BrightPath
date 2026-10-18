@@ -14,7 +14,8 @@ part 'grade_entry_dto.g.dart';
 /// * [studentId] - Student ID
 /// * [score] - Score obtained
 @BuiltValue()
-abstract class GradeEntryDto implements Built<GradeEntryDto, GradeEntryDtoBuilder> {
+abstract class GradeEntryDto
+    implements Built<GradeEntryDto, GradeEntryDtoBuilder> {
   /// Student ID
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
@@ -25,13 +26,15 @@ abstract class GradeEntryDto implements Built<GradeEntryDto, GradeEntryDtoBuilde
 
   GradeEntryDto._();
 
-  factory GradeEntryDto([void updates(GradeEntryDtoBuilder b)]) = _$GradeEntryDto;
+  factory GradeEntryDto([void updates(GradeEntryDtoBuilder b)]) =
+      _$GradeEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GradeEntryDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<GradeEntryDto> get serializer => _$GradeEntryDtoSerializer();
+  static Serializer<GradeEntryDto> get serializer =>
+      _$GradeEntryDtoSerializer();
 }
 
 class _$GradeEntryDtoSerializer implements PrimitiveSerializer<GradeEntryDto> {
@@ -64,7 +67,11 @@ class _$GradeEntryDtoSerializer implements PrimitiveSerializer<GradeEntryDto> {
     GradeEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -121,4 +128,3 @@ class _$GradeEntryDtoSerializer implements PrimitiveSerializer<GradeEntryDto> {
     return result.build();
   }
 }
-

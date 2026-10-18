@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { AssessmentFormFields } from "./AssessmentFormFields";
 import { useToast } from "@/hooks/useToast";
+import { fetchCoursesWithRelations } from "@/lib/api/classes";
 
 const assessmentSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -28,7 +29,10 @@ const assessmentSchema = z.object({
   date: z.string().min(1, "Date is required"),
   max_marks: z.string().min(1, "Total marks is required"),
   passing_marks: z.string().min(1, "Passing marks is required"),
-});
+}).refine(
+  (values) => Number(values.passing_marks) <= Number(values.max_marks),
+  { message: "Passing marks cannot exceed total marks", path: ["passing_marks"] },
+);
 
 type AssessmentFormData = z.infer<typeof assessmentSchema>;
 
@@ -63,12 +67,7 @@ export default function CreateAssessmentDialog() {
 
   const { data: courses } = useQuery({
     queryKey: ["courses"],
-    queryFn: async () => {
-      const response = await backendApi.get("/academic/courses", {
-        params: { select: "id,name,code", orderBy: "name" }
-      });
-      return response.data;
-    },
+    queryFn: () => fetchCoursesWithRelations() as Promise<Array<{ id: string; name: string; code: string }>>,
   });
 
   const { data: terms } = useQuery({
@@ -89,25 +88,23 @@ export default function CreateAssessmentDialog() {
 
   const createMutation = useMutation({
     mutationFn: async (values: AssessmentFormData) => {
-      // Map to the backend CreateAssessmentDto whitelist: name, type (REQUIRED),
-      // class_section_id, term_id, total_marks (Int 1..1000), status, due_date.
-      // course_id / passing_marks / workflow_status are NOT whitelisted, so the
-      // global ValidationPipe (forbidNonWhitelisted) 400'd every create — drop them.
       await backendApi.post("/assessments", {
         name: values.name,
         type: values.assessment_type,
+        course_id: values.course_id,
         class_section_id: values.class_section_id,
         term_id: values.term_id,
         total_marks: Math.trunc(parseFloat(values.max_marks)),
-        due_date: values.date,
+        passing_marks: parseFloat(values.passing_marks),
+        date: values.date,
         status: ASSESSMENT_STATUS.DRAFT,
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assessments"] });
       toast({ title: "Assessment created successfully" });
       setOpen(false);
       form.reset();
+      void queryClient.invalidateQueries({ queryKey: ["assessments"] });
     },
     onError: () => {
       toast({
@@ -117,6 +114,7 @@ export default function CreateAssessmentDialog() {
     },
   });
 
+  const submitForm = form.handleSubmit((data) => createMutation.mutate(data));
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -131,8 +129,8 @@ export default function CreateAssessmentDialog() {
         </DialogHeader>
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit((data) => createMutation.mutate(data))}
-            sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+            onSubmit={(e) => { void submitForm(e); /* mutate reports failures through onError */ }}
+            style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
           >
             <AssessmentFormFields form={form} classes={classes} courses={courses} terms={terms} />
 

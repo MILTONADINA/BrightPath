@@ -29,9 +29,10 @@ const FormFieldContext = React.createContext<FormFieldContextValue>(
 
 export const FormField = <
   TFieldValues extends FieldValues = FieldValues,
-  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>
+  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
+  TTransformedValues extends FieldValues = TFieldValues
 >(
-  props: ControllerProps<TFieldValues, TName>
+  props: ControllerProps<TFieldValues, TName, TTransformedValues>
 ) => (
   <FormFieldContext.Provider value={{ name: props.name }}>
     <Controller {...props} />
@@ -73,8 +74,8 @@ const useFormField = () => {
 
 // ── FormItem ──────────────────────────────────────────────────────────────────
 
-export interface FormItemProps {
-  children: React.ReactNode;
+export interface FormItemProps
+  extends React.ComponentPropsWithoutRef<typeof MuiFormControl> {
   className?: string;
 }
 
@@ -186,8 +187,8 @@ FormDescription.displayName = "FormDescription";
 
 // ── FormMessage ───────────────────────────────────────────────────────────────
 
-export interface FormMessageProps {
-  children?: React.ReactNode;
+export interface FormMessageProps
+  extends React.ComponentPropsWithoutRef<typeof MuiFormHelperText> {
   className?: string;
 }
 

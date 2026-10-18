@@ -8,6 +8,11 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 
 jest.mock('axios');
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
+  lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
+  lockFinanceTenantWriter: jest.fn().mockResolvedValue(undefined),
+}));
 const mockedAxios = axios as jest.Mocked<typeof axios>;
 
 const U = 'user-1';
@@ -28,16 +33,23 @@ describe('FinanceGatewayStripeService', () => {
           amount_paid: 0,
           currency: 'KES',
           status: 'pending',
+          organization_id: 'school-1',
         }),
       },
       payments: {
         create: jest.fn().mockResolvedValue({ id: 'pay-1' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         // R77-02 idempotency dup-check; null => no in-flight pending row.
         findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
       },
       idempotency_keys: {
         create: jest.fn().mockResolvedValue({}),
-        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        updateMany: jest.fn().mockImplementation(({ data }: any) =>
+          Promise.resolve({
+            count: data?.response?.requestState === 'indeterminate' ? 1 : 0,
+          }),
+        ),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       // payment_date is @db.Date; resolveTenantLocalDate reads the tenant tz.
@@ -58,6 +70,14 @@ describe('FinanceGatewayStripeService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([]),
       },
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          status: 'pending',
+          total_amount: '999999999999.00',
+          amount_paid: '0.00',
+        },
+      ]),
+      $transaction: jest.fn((work: (tx: unknown) => unknown) => work(prisma)),
     };
     // R7-02: the initiator MUST read the DECRYPTED config via getForCharge(),
     // not the redacted client-facing get() (which strips secret_key et al.).
@@ -77,6 +97,7 @@ describe('FinanceGatewayStripeService', () => {
   it('charges in the invoice currency (NOT hardcoded usd) on success', async () => {
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     mockedAxios.post.mockResolvedValueOnce({
@@ -86,7 +107,13 @@ describe('FinanceGatewayStripeService', () => {
       invoiceId: 'inv-1',
       amount: 50,
     });
-    expect(res).toEqual({ clientSecret: 'cs_123', paymentIntentId: 'pi_123' });
+    expect(res).toEqual({
+      clientSecret: 'cs_123',
+      paymentIntentId: 'pi_123',
+      publishableKey: 'pk_test_tenant',
+      paymentId: 'pay-1',
+      currency: 'KES',
+    });
     const body = mockedAxios.post.mock.calls[0][1] as string;
     expect(body).toContain('amount=5000'); // cents
     expect(body).toContain('currency=kes'); // from the invoice, not usd
@@ -96,11 +123,74 @@ describe('FinanceGatewayStripeService', () => {
     // update silently no-ops.
     expect(decodeURIComponent(body)).toContain('metadata[invoice_id]=inv-1');
     expect(body).not.toContain('invoiceId');
-    expect(prisma.idempotency_keys.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.payments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ organization_id: 'school-1' }),
+      }),
+    );
+    expect(prisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('creates an exact positive sub-unit intent when the currency represents it', async () => {
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 's-subunit',
+      total_amount: '0.50',
+      amount_paid: '0.00',
+      currency: 'KES',
+      status: 'pending',
+      organization_id: 'school-1',
+    });
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_subunit', id: 'pi_subunit' },
+    } as any);
+
+    await expect(
+      service.createStripeIntent(U, {
+        invoiceId: 'inv-subunit',
+        amount: '0.50',
+      }),
+    ).resolves.toMatchObject({ paymentIntentId: 'pi_subunit' });
+    expect(
+      new URLSearchParams(mockedAxios.post.mock.calls[0][1] as string).get(
+        'amount',
+      ),
+    ).toBe('50');
+    expect(prisma.payments.create.mock.calls[0][0].data.amount).toBe('0.5');
+  });
+
+  it('binds the configured live mode to the pending payment', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk_live_tenant',
+      publishable_key: 'pk_live_tenant',
+      is_enabled: true,
+      is_test_mode: false,
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_live', id: 'pi_live' },
+    } as any);
+
+    await service.createStripeIntent(U, {
+      invoiceId: 'inv-live',
+      amount: 50,
+    });
+
+    expect(prisma.payments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          payment_reference: 'pi_live',
+          metadata: { stripe_livemode: true },
+        }),
+      }),
+    );
   });
 
   it('persists the authoritative invoice currency on the pending Stripe row', async () => {
-    prisma.invoices.findFirst.mockResolvedValueOnce({
+    prisma.invoices.findFirst.mockResolvedValue({
       student_id: 's-1',
       total_amount: 1000,
       amount_paid: 0,
@@ -109,6 +199,7 @@ describe('FinanceGatewayStripeService', () => {
     });
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     mockedAxios.post.mockResolvedValueOnce({
@@ -122,9 +213,111 @@ describe('FinanceGatewayStripeService', () => {
     expect(prisma.payments.create.mock.calls[0][0].data.currency).toBe('UGX');
   });
 
+  /**
+   * The card-confirmation UI (apps/portal StripeCardForm) printed a "KES"
+   * literal on the amount and the pay button, because this response carried no
+   * unit for it to use. A Ugandan parent was asked to confirm "Pay 250,000 KES"
+   * for a UGX charge. The unit is not the client's to guess — it comes from the
+   * invoice, here.
+   */
+  it('returns the invoice currency so the confirmation UI can label the charge', async () => {
+    prisma.invoices.findFirst.mockResolvedValue({
+      student_id: 's-1',
+      total_amount: 1000,
+      amount_paid: 0,
+      currency: 'UGX',
+      status: 'pending',
+    });
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_ugx', id: 'pi_ugx' },
+    } as any);
+
+    const res = await service.createStripeIntent(
+      U,
+      { invoiceId: 'inv-ugx', amount: 100 },
+      ['admin'],
+    );
+
+    // Upper-cased for display; Stripe itself was sent the lower-cased form.
+    expect(res.currency).toBe('UGX');
+    expect(
+      new URLSearchParams(mockedAxios.post.mock.calls[0][1] as string).get(
+        'currency',
+      ),
+    ).toBe('ugx');
+  });
+
+  it('charges exactly 50,000 UGX at Stripe while persisting 50,000 UGX in the ledger', async () => {
+    prisma.invoices.findFirst.mockResolvedValue({
+      student_id: 'student-ugx-50000',
+      total_amount: '50000.00',
+      amount_paid: '0.00',
+      currency: 'UGX',
+      status: 'pending',
+    });
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk_ugx_tagged',
+      publishable_key: 'pk_ugx_tagged',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_ugx_50000', id: 'pi_ugx_50000' },
+    } as any);
+
+    await service.createStripeIntent(
+      U,
+      { invoiceId: 'invoice-ugx-50000', amount: 50_000 },
+      ['admin'],
+    );
+
+    const providerBody = new URLSearchParams(
+      mockedAxios.post.mock.calls[0][1] as string,
+    );
+    expect(providerBody.get('currency')).toBe('ugx');
+    expect(providerBody.get('amount')).toBe('5000000');
+    expect(prisma.payments.create.mock.calls[0][0].data).toMatchObject({
+      invoice_id: 'invoice-ugx-50000',
+      amount: '50000',
+      currency: 'UGX',
+      payment_reference: 'pi_ugx_50000',
+      status: 'pending',
+    });
+  });
+
+  it('rejects a fractional zero-decimal charge before Stripe or local persistence', async () => {
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 's-1',
+      total_amount: 1000.5,
+      amount_paid: 0,
+      currency: 'UGX',
+      status: 'pending',
+    });
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
+      is_enabled: true,
+    });
+
+    await expect(
+      service.createStripeIntent(U, {
+        invoiceId: 'inv-ugx-fraction',
+        amount: 1000.5,
+      }),
+    ).resolves.toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+    expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
+  });
+
   it('does not create a Stripe intent when another gateway holds the invoice reservation', async () => {
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     prisma.idempotency_keys.create.mockRejectedValueOnce({ code: 'P2002' });
@@ -142,16 +335,21 @@ describe('FinanceGatewayStripeService', () => {
   it('reuses a live Stripe intent even after the five-minute replay window', async () => {
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
-    prisma.payments.findFirst.mockImplementationOnce(({ where }: any) =>
-      where.created_at ? null : { id: 'pay-old', payment_reference: 'pi-old' },
-    );
+    prisma.payments.findMany.mockResolvedValueOnce([
+      { id: 'pay-old', payment_reference: 'pi-old' },
+    ]);
     mockedAxios.get.mockResolvedValueOnce({
       data: {
         id: 'pi-old',
         client_secret: 'cs-old',
         status: 'requires_payment_method',
+        amount: 5000,
+        currency: 'kes',
+        livemode: false,
+        metadata: { invoice_id: 'inv-1' },
       },
     } as any);
 
@@ -160,14 +358,95 @@ describe('FinanceGatewayStripeService', () => {
     ).resolves.toEqual({
       clientSecret: 'cs-old',
       paymentIntentId: 'pi-old',
+      publishableKey: 'pk_test_tenant',
+      // The replay path returns the EXISTING row's id, not a new one.
+      paymentId: 'pay-old',
+      // …and the unit the ORIGINAL intent was raised in, so the replayed
+      // confirmation UI labels the same charge the same way.
+      currency: 'KES',
     });
     expect(mockedAxios.post).not.toHaveBeenCalled();
     expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
   });
 
+  it('reuses a retryable failed Stripe intent instead of creating a second charge', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
+      is_enabled: true,
+    });
+    prisma.payments.findMany.mockResolvedValueOnce([
+      { id: 'pay-failed', payment_reference: 'pi-retryable' },
+    ]);
+    mockedAxios.get.mockResolvedValueOnce({
+      data: {
+        id: 'pi-retryable',
+        client_secret: 'cs-retryable',
+        status: 'requires_payment_method',
+        amount: 5000,
+        currency: 'kes',
+        livemode: false,
+        metadata: { invoice_id: 'inv-1' },
+      },
+    } as any);
+
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+    ).resolves.toMatchObject({
+      paymentId: 'pay-failed',
+      paymentIntentId: 'pi-retryable',
+      clientSecret: 'cs-retryable',
+    });
+    expect(prisma.payments.findMany.mock.calls[0][0].where.status).toEqual({
+      in: ['pending', 'failed'],
+    });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
+  it('creates a replacement only after Stripe cancellation closes the local attempt', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
+      is_enabled: true,
+    });
+    prisma.payments.findMany.mockResolvedValueOnce([
+      {
+        id: 'pay-cancelled-provider',
+        payment_reference: 'pi-cancelled-provider',
+      },
+    ]);
+    mockedAxios.get.mockResolvedValueOnce({
+      data: {
+        id: 'pi-cancelled-provider',
+        status: 'canceled',
+        amount: 5000,
+        currency: 'kes',
+        livemode: false,
+        metadata: { invoice_id: 'inv-1' },
+      },
+    } as any);
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { id: 'pi-replacement', client_secret: 'cs-replacement' },
+    } as any);
+
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+    ).resolves.toMatchObject({ paymentIntentId: 'pi-replacement' });
+    expect(prisma.payments.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: 'pay-cancelled-provider' }),
+        data: expect.objectContaining({ status: 'cancelled' }),
+      }),
+    );
+    expect(prisma.payments.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
+      mockedAxios.post.mock.invocationCallOrder[0],
+    );
+  });
+
   it('R7-02: reads the DECRYPTED secret via getForCharge() and sends it as the Bearer token (not Bearer undefined)', async () => {
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     mockedAxios.post.mockResolvedValueOnce({
@@ -185,6 +464,7 @@ describe('FinanceGatewayStripeService', () => {
   it('R4-03: persists a pending payments row keyed by the PaymentIntent id (webhook has a row to credit), and does NOT credit it', async () => {
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     mockedAxios.post.mockResolvedValueOnce({
@@ -201,7 +481,7 @@ describe('FinanceGatewayStripeService', () => {
       tenant_id: T,
       invoice_id: 'inv-1',
       student_id: 's-1',
-      amount: 50,
+      amount: '50',
       payment_method: 'stripe',
       // payment_reference MUST be the PaymentIntent id — the key the
       // stripe-webhook's reconcileFeePayment(.eq('payment_reference', id)) and
@@ -209,7 +489,7 @@ describe('FinanceGatewayStripeService', () => {
       payment_reference: 'pi_abc',
       // payment_date MUST be the tenant-LOCAL calendar date (@db.Date), not the
       // UTC-truncated new Date().
-      payment_date: '2026-06-16',
+      payment_date: new Date('2026-06-16T00:00:00.000Z'),
       // status MUST be 'pending' — the webhook transitions pending -> completed.
       // Crediting (completed) here would let the webhook double-credit.
       status: 'pending',
@@ -220,6 +500,7 @@ describe('FinanceGatewayStripeService', () => {
   it('R4-03: does NOT persist a payments row when Stripe returns no PaymentIntent id', async () => {
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     mockedAxios.post.mockResolvedValueOnce({
@@ -229,6 +510,27 @@ describe('FinanceGatewayStripeService', () => {
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
+  it('persists a known intent without a secret and blocks a second generation', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { id: 'pi_no_secret' },
+    } as any);
+
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+    ).rejects.toMatchObject({ code: ErrorCode.PAYMENT_GATEWAY_ERROR });
+    expect(prisma.payments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ payment_reference: 'pi_no_secret' }),
+      }),
+    );
+    expect(prisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
+  });
+
   it('returns empty when not configured / on a provider error', async () => {
     expect(
       await service.createStripeIntent(U, { invoiceId: 'i', amount: 1 }),
@@ -236,18 +538,20 @@ describe('FinanceGatewayStripeService', () => {
 
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     mockedAxios.post.mockRejectedValueOnce(new Error('bad key'));
     expect(
       await service.createStripeIntent(U, { invoiceId: 'i', amount: 1 }),
     ).toEqual({ clientSecret: '', paymentIntentId: '' });
-    expect(prisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
+    expect(prisma.idempotency_keys.deleteMany).not.toHaveBeenCalled();
   });
 
   it('blanks missing client_secret/id fields', async () => {
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     mockedAxios.post.mockResolvedValueOnce({ data: {} } as any);
@@ -261,6 +565,7 @@ describe('FinanceGatewayStripeService', () => {
   it('returns empty when the gateway is disabled (no charge)', async () => {
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: false,
     });
     const res = await service.createStripeIntent(U, {
@@ -271,9 +576,39 @@ describe('FinanceGatewayStripeService', () => {
     expect(mockedAxios.post).not.toHaveBeenCalled();
   });
 
+  it('never creates a real invoice intent while tenant Stripe is in test mode', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk_test_tenant',
+      publishable_key: 'pk_test_tenant',
+      is_enabled: true,
+      is_test_mode: true,
+    });
+
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+    ).resolves.toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(prisma.invoices.findFirst).not.toHaveBeenCalled();
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('does not create an unusable intent when the tenant publishable key is absent', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+    ).resolves.toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
   it('rejects an amount over the invoice balance (no charge)', async () => {
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     prisma.invoices.findFirst.mockResolvedValueOnce({
@@ -296,6 +631,7 @@ describe('FinanceGatewayStripeService', () => {
   it('R16-02: rejects a PARENT-only caller not linked to the invoice student (403) — no Stripe intent, no payments row', async () => {
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
@@ -308,9 +644,27 @@ describe('FinanceGatewayStripeService', () => {
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
+  it('checks foreign-family authority before revealing an over-balance amount', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
+      is_enabled: true,
+    });
+    prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
+    prisma.students.findFirst.mockResolvedValueOnce(null);
+    prisma.guardians.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 5000 }),
+    ).rejects.toThrow(/your own children/i);
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
   it('R16-02: allows a PARENT linked to the invoice student (guardian) — creates the intent', async () => {
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
@@ -323,13 +677,22 @@ describe('FinanceGatewayStripeService', () => {
       invoiceId: 'inv-1',
       amount: 50,
     });
-    expect(res).toEqual({ clientSecret: 'cs_ok', paymentIntentId: 'pi_ok' });
+    expect(res).toEqual({
+      clientSecret: 'cs_ok',
+      paymentIntentId: 'pi_ok',
+      publishableKey: 'pk_test_tenant',
+      // OUR payments row id — the portal tracks status with this, never with
+      // the Stripe `pi_…` id (GET /finance/payments/:id is ParseUUIDPipe'd).
+      paymentId: 'pay-1',
+      currency: 'KES',
+    });
     expect(prisma.payments.create).toHaveBeenCalledTimes(1);
   });
 
   it('returns empty when the invoice is not in the caller tenant', async () => {
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     prisma.invoices.findFirst.mockResolvedValueOnce(null);
@@ -346,6 +709,7 @@ describe('FinanceGatewayStripeService', () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     const res = await service.createStripeIntent(U, {
@@ -362,6 +726,7 @@ describe('FinanceGatewayStripeService', () => {
     prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     const res = await service.createStripeIntent(U, {
@@ -379,6 +744,7 @@ describe('FinanceGatewayStripeService', () => {
     // unreconcilable orphan. The fix must surface the failure to the caller.
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     mockedAxios.post.mockResolvedValueOnce({
@@ -399,6 +765,7 @@ describe('FinanceGatewayStripeService', () => {
       (async () => {
         gateways.getForCharge.mockResolvedValueOnce({
           secret_key: 'sk',
+          publishable_key: 'pk_test_tenant',
           is_enabled: true,
         });
         mockedAxios.post.mockResolvedValueOnce({
@@ -419,6 +786,7 @@ describe('FinanceGatewayStripeService', () => {
       .mockImplementation(() => undefined);
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     mockedAxios.post.mockResolvedValueOnce({
@@ -441,6 +809,7 @@ describe('FinanceGatewayStripeService', () => {
       .mockImplementation(() => undefined);
     gateways.getForCharge.mockResolvedValueOnce({
       secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
       is_enabled: true,
     });
     mockedAxios.post.mockRejectedValueOnce(new Error('stripe 500'));
@@ -458,5 +827,113 @@ describe('FinanceGatewayStripeService', () => {
     );
     expect(errSpy.mock.calls[0][0]).toContain('inv-1');
     errSpy.mockRestore();
+  });
+
+  it('reuses the exact Stripe idempotency key after an indeterminate timeout', async () => {
+    mockedAxios.post.mockReset();
+    gateways.getForCharge.mockResolvedValue({
+      secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockRejectedValueOnce(
+      Object.assign(new Error('timeout'), {
+        code: 'ETIMEDOUT',
+      }),
+    );
+
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+    ).resolves.toEqual({ clientSecret: '', paymentIntentId: '' });
+    const originalKey = (mockedAxios.post.mock.calls[0][2] as any).headers[
+      'Idempotency-Key'
+    ];
+    expect(originalKey).toMatch(/^[0-9a-f-]{36}$/i);
+
+    prisma.$queryRaw.mockImplementation((query: any) => {
+      const sql = (query?.strings ?? []).join(' ');
+      if (sql.includes('poisoned_invoice_relation')) {
+        return Promise.resolve([
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ]);
+      }
+      if (sql.includes('SELECT status, total_amount, amount_paid')) {
+        return Promise.resolve([
+          {
+            status: 'pending',
+            total_amount: '1000.00',
+            amount_paid: '0.00',
+          },
+        ]);
+      }
+      if (sql.includes('SELECT response FROM public.idempotency_keys')) {
+        return Promise.resolve([
+          {
+            response: {
+              __idempotencyIndeterminate: true,
+              __feePaymentAttempt: true,
+              token: originalKey,
+              paymentMethod: 'stripe',
+              requestState: 'indeterminate',
+            },
+          },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+    prisma.idempotency_keys.updateMany.mockResolvedValue({ count: 1 });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { id: 'pi_timeout_recovered', client_secret: 'cs_recovered' },
+    } as any);
+
+    const recovered = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 50,
+    });
+    expect(recovered).toMatchObject({
+      paymentIntentId: 'pi_timeout_recovered',
+      clientSecret: 'cs_recovered',
+    });
+    const retryKey = (mockedAxios.post.mock.calls[1][2] as any).headers[
+      'Idempotency-Key'
+    ];
+    expect(retryKey).toBe(originalKey);
+    expect(prisma.idempotency_keys.create).toHaveBeenCalledTimes(1);
+    expect(prisma.payments.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('releases the exact indeterminate reservation after a definitive 400', async () => {
+    mockedAxios.post.mockReset();
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockRejectedValueOnce({
+      message: 'invalid amount',
+      response: { status: 400 },
+    });
+
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+    ).resolves.toEqual({ clientSecret: '', paymentIntentId: '' });
+    const key = (mockedAxios.post.mock.calls[0][2] as any).headers[
+      'Idempotency-Key'
+    ];
+    expect(prisma.idempotency_keys.deleteMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        tenant_id: T,
+        response: {
+          equals: expect.objectContaining({
+            token: key,
+            paymentMethod: 'stripe',
+            requestState: 'indeterminate',
+          }),
+        },
+      }),
+    });
   });
 });

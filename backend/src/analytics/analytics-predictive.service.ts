@@ -7,6 +7,14 @@ import {
   type GradePoint,
   type GradeTrend,
 } from './analytics-predictive.util';
+import {
+  loadPredictiveAttendanceRows,
+  loadPredictiveGradeRows,
+} from './analytics-predictive-complete-read.helper';
+import {
+  type AnalyticsAccessContext,
+  assertAnalyticsStudentAccess,
+} from './analytics-access-scope.helper';
 
 /**
  * Predictive per-student reads: grade trends over calendar months and
@@ -29,21 +37,18 @@ export class AnalyticsPredictiveService {
     userId: string,
     studentId: string,
     periods = 6,
+    context?: AnalyticsAccessContext,
   ): Promise<GradeTrend[]> {
-    const tenantId = await this.tenant(userId);
+    const tenantId = context?.tenantId ?? (await this.tenant(userId));
     if (!tenantId) return [];
-    const rows = await this.prisma.grades.findMany({
-      where: { tenant_id: tenantId, student_id: studentId, deleted_at: null },
-      select: {
-        percentage: true,
-        marks_obtained: true,
-        max_marks: true,
-        created_at: true,
-        subjects: { select: { name: true } },
-      },
-      orderBy: { created_at: 'asc' },
-      take: 1000,
-    });
+    if (context) {
+      await assertAnalyticsStudentAccess(this.prisma, context, studentId);
+    }
+    const rows = await loadPredictiveGradeRows(
+      this.prisma,
+      tenantId,
+      studentId,
+    );
     const points: GradePoint[] = rows.map((r) => {
       const pct =
         r.percentage != null
@@ -63,6 +68,7 @@ export class AnalyticsPredictiveService {
   async attendancePatterns(
     userId: string,
     studentId: string,
+    context?: AnalyticsAccessContext,
   ): Promise<AttendancePattern> {
     const empty: AttendancePattern = {
       student_id: studentId,
@@ -71,14 +77,16 @@ export class AnalyticsPredictiveService {
       frequent_absence_days: [],
       consecutive_absences: 0,
     };
-    const tenantId = await this.tenant(userId);
+    const tenantId = context?.tenantId ?? (await this.tenant(userId));
     if (!tenantId) return empty;
-    const rows = await this.prisma.attendance.findMany({
-      where: { tenant_id: tenantId, student_id: studentId },
-      select: { date: true, status: true },
-      orderBy: { date: 'asc' },
-      take: 1000,
-    });
+    if (context) {
+      await assertAnalyticsStudentAccess(this.prisma, context, studentId);
+    }
+    const rows = await loadPredictiveAttendanceRows(
+      this.prisma,
+      tenantId,
+      studentId,
+    );
     return buildAttendancePattern(
       studentId,
       rows.map((r) => ({
@@ -92,7 +100,8 @@ export class AnalyticsPredictiveService {
   detectPatterns(
     userId: string,
     studentId: string,
+    context?: AnalyticsAccessContext,
   ): Promise<AttendancePattern> {
-    return this.attendancePatterns(userId, studentId);
+    return this.attendancePatterns(userId, studentId, context);
   }
 }

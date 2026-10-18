@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,11 +9,21 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+
+const contractState = vi.hoisted(() => ({ data: [] as Array<Record<string, unknown>> }));
+vi.mock('@/hooks/usePlatformSettings', () => ({
+  usePlatformSettingsValue: () => ({ data: contractState.data, isLoading: false, error: null }),
+  useSavePlatformSettingsValue: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+vi.mock('@/lib/utils', () => ({
+  formatCurrency: (amount: number, currency: string) => `${currency}:${amount}`,
+}));
 
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
@@ -90,5 +100,30 @@ describe('LicenseContractManagement', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<LicenseContractManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it('formats rows in their own currency and refuses a cross-currency total', () => {
+    const base = {
+      tenant_id: 'tenant-1',
+      tenant_name: 'School',
+      type: 'enterprise',
+      start_date: '2026-01-01',
+      end_date: '2099-12-31',
+      payment_terms: 'Monthly',
+      sla_level: 'premium',
+      status: 'active',
+      auto_renew: false,
+    };
+    contractState.data = [
+      { ...base, id: 'c-usd', contract_number: 'USD-1', value: 100, currency: 'USD' },
+      { ...base, id: 'c-ngn', contract_number: 'NGN-1', value: 200, currency: 'NGN' },
+    ];
+
+    wrap(<LicenseContractManagement />);
+
+    expect(screen.getByText('USD:100')).toBeTruthy();
+    expect(screen.getByText('NGN:200')).toBeTruthy();
+    expect(screen.getByText('Multiple or unknown currencies')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('KES');
   });
 });

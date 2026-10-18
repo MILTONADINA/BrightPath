@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllRows } from '../pagination';
 
 /**
  * TVET (Technical & Vocational Education) API Service
@@ -202,13 +203,19 @@ export async function fetchCompetencyUnits(
   level?: number,
   search?: string
 ): Promise<CompetencyUnit[]> {
-  const { data } = await backendApi.get<CompetencyUnit[]>(
-    '/tvet/competency-units',
-    {
-      params: { programId, level, search },
-    }
+  return fetchAllRows<CompetencyUnit>(
+    (after) =>
+      backendApi.get<CompetencyUnit[]>('/tvet/competency-units', {
+        params: {
+          programId,
+          level,
+          search,
+          limit: 100,
+          ...(after ? { after } : {}),
+        },
+      }),
+    { maxRows: 10_000, resource: 'TVET competency units' }
   );
-  return data;
 }
 
 /**

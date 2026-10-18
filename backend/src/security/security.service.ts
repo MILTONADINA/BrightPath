@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { SecurityAuditLogPageQueryDto } from './dto/security-audit-log-query.dto';
 import { SecuritySessionsService } from './security-sessions.service';
 import { SecurityMfaService } from './security-mfa.service';
 import { SecurityLockoutService } from './security-lockout.service';
@@ -15,8 +16,16 @@ export class SecurityService {
   ) {}
 
   // ===== Sessions =====
-  executeFetchUserSessions(userId: string, callerTenantId: string) {
-    return this.sessions.executeFetchUserSessions(userId, callerTenantId);
+  executeFetchUserSessions(
+    userId: string,
+    callerTenantId: string,
+    query: { cursor?: string; limit?: number } = {},
+  ) {
+    return this.sessions.executeFetchUserSessions(
+      userId,
+      callerTenantId,
+      query,
+    );
   }
   executeTerminateSession(sessionId: string, userId: string) {
     return this.sessions.executeTerminateSession(sessionId, userId);
@@ -65,8 +74,8 @@ export class SecurityService {
     }
     return result;
   }
-  fetchAuditLogs(tenantId: string, limit = 5) {
-    return this.sessions.fetchAuditLogs(tenantId, limit);
+  fetchAuditLogs(tenantId: string, query: SecurityAuditLogPageQueryDto = {}) {
+    return this.sessions.fetchAuditLogs(tenantId, query);
   }
   fetchLoginAttempts(userId: string, limit = 20) {
     return this.sessions.fetchLoginAttempts(userId, limit);

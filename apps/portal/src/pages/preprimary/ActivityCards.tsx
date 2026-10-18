@@ -4,7 +4,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { format } from 'date-fns';
+import { formatDbDate } from '@/lib/db-calendar-date';
 import { type ActivityAssessment as ActivityAssessmentType } from '@/lib/api/institution';
 import Box from "@mui/material/Box";
 
@@ -66,7 +66,7 @@ export function ActivityCards({ assessments, isLoading }: ActivityCardsProps) {
               </Badge>
             </Box>
             <CardDescription>
-              {activity.student?.first_name} {activity.student?.last_name} • {format(new Date(activity.assessment_date), 'MMM d, yyyy')}
+              {activity.student?.first_name} {activity.student?.last_name} • {formatDbDate(activity.assessment_date, 'MMM d, yyyy')}
             </CardDescription>
           </CardHeader>
           <CardContent>

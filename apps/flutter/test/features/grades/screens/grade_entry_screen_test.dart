@@ -37,6 +37,8 @@ class FakeAuthNotifier extends AuthNotifier {
         status: AuthStatus.authenticated,
         roles: ['teacher'],
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 
@@ -149,7 +151,8 @@ void main() {
       ),);
       await tester.pumpAndSettle();
 
-      expect(find.text('Something went wrong'), findsOneWidget);
+      expect(find.text('Failed to load students'), findsOneWidget);
+      expect(find.textContaining('Something went wrong'), findsNothing);
       expect(find.widgetWithText(FilledButton, 'Retry'), findsOneWidget);
     });
   });

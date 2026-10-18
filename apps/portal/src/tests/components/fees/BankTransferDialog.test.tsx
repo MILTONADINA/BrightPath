@@ -24,7 +24,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({ data: [{ id: 'ba1', bank_name: 'Equity Bank', account_name: 'School Acc', account_number: '1234567890', currency: 'KES' }] }),
+    get: vi.fn().mockResolvedValue({ data: [{ id: 'ba1', bank_name: 'Equity Bank', account_name: 'School Acc', account_number: '1234567890', currency: 'NGN' }] }),
     post: vi.fn().mockResolvedValue({ data: { id: 'pay-1' } }),
   },
 }));
@@ -96,7 +96,8 @@ const defaultProps = {
   onOpenChange: vi.fn(),
   invoiceId: 'inv-1',
   invoiceNumber: 'INV-2026-001',
-  amount: 5000,
+  amount: '5000.00',
+  currency: 'NGN',
 };
 
 const wrap = (ui: React.ReactElement) =>
@@ -153,9 +154,17 @@ describe('BankTransferDialog', () => {
 
   it('renders with large amounts', () => {
     const { container } = wrap(
-      <BankTransferDialog {...defaultProps} amount={999999} />
+      <BankTransferDialog {...defaultProps} amount="999999.00" />
     );
     expect(container).toBeTruthy();
+  });
+
+  // INV-MONEY-001 regression: the invoice is NGN while the destination bank
+  // account fixture is server-filtered to NGN. The payable amount keeps that unit.
+  it('renders the invoice currency instead of the bank-account/default currency', async () => {
+    wrap(<BankTransferDialog {...defaultProps} />);
+    expect((await screen.findAllByText('NGN 5000.00')).length).toBe(2);
+    expect(screen.queryByText('KES 5000.00')).not.toBeInTheDocument();
   });
 
   // The dialog is parent-facing; the FIN_ROLES /finance/bank-accounts list 403s
@@ -172,9 +181,11 @@ describe('BankTransferDialog', () => {
       ([url]) => url === '/finance/bank-transfer/accounts'
     );
     expect(call).toBeTruthy();
-    // No client-trusted tenant scoping params on the request.
+    // The invoice selects currency server-side; no client-trusted currency/tenant.
     const cfg = call![1] as { params?: Record<string, unknown> } | undefined;
-    expect(cfg?.params).toBeUndefined();
+    expect(cfg?.params).toEqual({ invoice_id: 'inv-1' });
+    expect(screen.getByText('Destination Currency')).toBeInTheDocument();
+    expect(screen.getByText('NGN')).toBeInTheDocument();
     // It must NOT hit the staff-only bank-accounts list.
     expect(
       get.mock.calls.some(([url]) => url === '/finance/bank-accounts')
@@ -202,7 +213,9 @@ describe('BankTransferDialog', () => {
       const body = call![1] as Record<string, unknown>;
       expect(body).toMatchObject({
         invoice_id: 'inv-1',
-        amount: 5000,
+        // INV-MONEY-002: BankTransferDto.amount is @IsExactMoney — the body
+        // must carry an exact decimal STRING; a JSON number is rejected 400.
+        amount: '5000.00',
         payment_reference: 'FT26ABC1234',
         bank_account_id: 'ba1',
       });
@@ -217,5 +230,12 @@ describe('BankTransferDialog', () => {
     expect(
       post.mock.calls.some(([url]) => url === '/finance/payments')
     ).toBe(false);
+    await waitFor(() => {
+      const notification = post.mock.calls.find(([url]) => url === '/notifications');
+      const message = (notification?.[1] as { message?: string } | undefined)?.message;
+      expect(message).toBe(
+        'Invoice INV-2026-001: Bank transfer payment of NGN 5000.00 pending verification. Reference: FT26ABC1234'
+      );
+    });
   });
 });

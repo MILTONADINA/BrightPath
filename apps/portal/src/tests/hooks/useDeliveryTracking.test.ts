@@ -1,33 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook, waitFor, act } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/communication', () => ({
   getDeliveryStatus: vi.fn().mockResolvedValue({ message_id: 'msg1', status: 'delivered' }),
-  updateDeliveryTracking: vi.fn().mockResolvedValue({ message_id: 'msg1', status: 'read' }),
-}));
-
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({
-    profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
-    user: { id: 'u1' },
-    tenantId: 't1',
-    roles: [{ role: 'admin' }],
-    hasRole: () => true,
-  }),
-}));
-
-vi.mock('@/lib/authorization/checkPermissions', () => ({
-  requirePermission: vi.fn().mockResolvedValue(true),
-}));
-
-vi.mock('@/lib/audit/auditLogger', () => ({
-  logAuditEvent: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock('@/hooks/useToast', () => ({
-  useToast: () => ({ toast: vi.fn() }),
 }));
 
 import { useDeliveryTracking } from '@/hooks/useDeliveryTracking';
@@ -52,11 +29,6 @@ describe('useDeliveryTracking', () => {
     const { result } = renderHook(() => useDeliveryTracking('msg1'), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.deliveryStatus).toBeDefined();
-  });
-
-  it('exposes trackDelivery function', () => {
-    const { result } = renderHook(() => useDeliveryTracking('msg1'), { wrapper });
-    expect(typeof result.current.trackDelivery).toBe('function');
   });
 
   it('exposes error from the query (null when successful)', async () => {

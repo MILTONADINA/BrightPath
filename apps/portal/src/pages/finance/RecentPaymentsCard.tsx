@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
@@ -12,7 +12,9 @@ import Box from "@mui/material/Box";
 // shape: flat student fields, `payment_method`, and the linked invoice number.
 export interface PaymentRecord {
   id: string;
-  amount?: number;
+  amount?: string;
+  /** payments.currency — its own column, not the invoice's. */
+  currency?: string | null;
   payment_method?: string | null;
   payment_date?: string;
   created_at?: string;
@@ -51,7 +53,7 @@ export function RecentPaymentsCard({ payments, error, onViewAll }: RecentPayment
         ) : payments && payments.length > 0 ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {payments.slice(0, 5).map((payment: PaymentRecord) => {
-              const paymentAmount = Number(payment.amount) || 0;
+              const paymentAmount = payment.amount ?? '0.00';
               const studentName = payment.students
                 ? `${payment.students.first_name ?? ""} ${payment.students.last_name ?? ""}`.trim() || "Unknown Student"
                 : "Unknown Student";
@@ -72,7 +74,9 @@ export function RecentPaymentsCard({ payments, error, onViewAll }: RecentPayment
                   </Box>
                   <Box sx={{ textAlign: 'right' }}>
                     <Box component="p" sx={{ fontWeight: 600, color: 'success.main' }}>
-                      {formatCurrency(paymentAmount)}
+                      {/* payments.currency is its own column; this card is not
+                          currency-filtered, so the row must label itself. */}
+                      {formatStoredFeeMoney(paymentAmount, payment.currency)}
                     </Box>
                     <Badge variant="outline" sx={{ mt: 0.5, textTransform: 'capitalize' }}>
                       {String(paymentMethod)}

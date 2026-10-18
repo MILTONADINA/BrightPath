@@ -1,23 +1,54 @@
 # BrightPath — Masterpiece Loop Handoff for Codex
 
+> **Current-control precedence:** This handoff contains substantial historical
+> measurements and commands. It is not authority to launch or qualify work.
+> Current execution is defined only by the clause-addressable platform
+> invariants, the exact tracked angle manifest, and the fail-closed masterpiece
+> control plane/runner. Hardcoded gate, test, file, lane, or angle counts below
+> are historical unless the current control plane rederives and binds them.
+
 **Read this file completely before touching anything.** It is the operating manual for continuing
 an audit loop that has run ~94 rounds. It exists because the previous operator (Claude Code) is out
 of budget mid-loop. Everything here is verified fact unless explicitly marked otherwise.
 
-Handoff written 2026-07-28. **Last updated during the verified R96 closeout on 2026-07-31.**
+Handoff written 2026-07-28. **Current campaign status corrected during the R122
+recovery on 2026-08-22; the detailed R96 material below is retained as
+historical evidence.**
 
-**R96 started from `main` @ `9206835a5`.** Its integration record is PR #218
-(`audit/r96` → `main`). Resolve the current merged `main` SHA before starting R97; never commit to
-`main` directly.
+> **Current-status override:** `scripts/masterpiece/state.json` is the campaign
+> ledger. R121's originally reported verification totals are preserved there,
+> but the verification verdict is **INVALIDATED**: central verification ran on
+> a moving tree, and gate `[39]` independently fails at commit `be7589d0b`.
+> The R122 takeover began with a 29-finding raw formal result and a separate
+> 469-candidate raw ledger across 51 lanes. Those archived inputs are not final
+> confirmed/fixed counts. Do not infer current progress from this prose: only
+> the content-addressed R122 reducer and qualified repeat receipts may update
+> the ledger. Do not execute the historical "start R97" checklist in §10.
+
+**Historical R96 record:** R96 started from `main` @ `9206835a5`; its
+integration record is PR #218 (`audit/r96` → `main`). The then-current
+instruction to resolve `main` and start R97 is superseded by R122 recovery.
+Never commit directly to `main`.
 
 ---
 
 ## 0. Your prime directive
 
-Run the masterpiece audit loop. It stops **only** after **two consecutive rounds each find ZERO new
-actionable findings**, empirically verified — never assumed. The counter is currently **0**.
+Run the masterpiece audit loop. It stops **only** after **two consecutive
+qualifying exact-repeat sweeps each find ZERO actionable findings**, empirically
+verified on one unchanged source tree — never assumed. A fresh sweep never
+advances the streak. Any finding from any mode, or any INDETERMINATE execution,
+resets it to zero. Read the current counter from `scripts/masterpiece/state.json`.
 
-One round = detect → verify → fix → central-verify → **build artifacts** → close.
+One round = **DETECT → CLASSIFY → SPECIFY → FIX → VERIFY → RECORD**.
+Candidate adjudication is refute-by-default; VERIFY includes central checks,
+mutation proofs, and fresh artifact builds.
+
+The stopping condition establishes repository **code convergence**. Production
+migrations and edge deploys, credentials and release signing, billing/account
+changes, and store submissions remain owner-gated and are not executed to earn
+the streak. Repairs awaiting one of those actions remain `FIXED-NOT-LIVE` and
+must never be mislabeled deployed or `CLOSED`.
 
 **You are working on a real product with real production data.** The Supabase project
 `goyccjlekcczyyjipcqx` is LIVE. A migration you write will run in production. Act accordingly.
@@ -74,6 +105,13 @@ These are not style preferences. ~94 rounds keep re-finding violations of them.
 
 Run these yourself. Never trust a subagent's claim of green.
 
+Before any central leg, stop all working-tree writers and fingerprint the full
+source input that leg can read. Keep writers at zero until the leg ends, compare
+the post-run fingerprint, and retain a receipt bound to that exact source. A
+passing process on a moving tree is INVALIDATED. The canonical backend runner
+implements this for its backend input set; equivalent receipt binding for the
+other legs is still a process obligation, not something to assume (INV-VERIFY-006).
+
 ### Backend (authoritative)
 
 ```bash
@@ -128,7 +166,7 @@ Never run `pnpm install` merely to execute this suite; use the checked-out depen
 ### Edge functions
 
 ```bash
-deno test --no-lock --no-check --allow-all supabase/functions/
+bash scripts/test-edge-functions.sh supabase/functions/
 ```
 
 `--no-check` is required: `deno check` fails on a pre-existing `npm:@types/node` resolution issue
@@ -169,6 +207,12 @@ build path, not production signing readiness.
 
 ### Phase 1 — Detect
 
+First read the mode from `scripts/masterpiece/state.json`. A complete fresh
+anchor freezes its angle briefs, scopes, detector configuration, hostile
+self-review, coverage manifest, and verification contract. A qualifying
+`repeat_sweep` must re-run that matrix exactly. Do not add, retire, or rotate an
+angle during a repeat; a changed matrix is a fresh, non-counting coverage run.
+
 1. `python3 scripts/audit-candidates.py all` — deterministic candidates, seconds, no tokens.
    **Know its blind spot:** it globs only `supabase/functions/**` and `backend/src/**`. Everything
    else — `apps/flutter/**`, `apps/portal/**`, `apps/marketing/**`, `supabase/migrations/**`,
@@ -191,8 +235,10 @@ build path, not production signing readiness.
      handler's literal `return` / `.map()` projection. **Not** against `backend/openapi.json`, which
      regenerates from the same wrong DTO.
 
-3. **Fresh angles + a surface ledger.** Track, per surface, the round it was last examined. Any
-   surface >5 rounds cold is a mandatory angle. `apps/marketing` was never audited until R94.
+3. **Fresh coverage + a surface ledger.** Track, per surface, the round it was last examined. Any
+   cold surface must be added while building the complete anchor.
+   `apps/marketing` was never audited until R94. Adding territory makes that run
+   fresh: its zero cannot advance the streak, though any finding resets it.
 
 4. **False-zero law.** A detection result counts ONLY when every agent completed and produced real
    output. A stalled, killed, or errored run is a FALSE ZERO — re-run the failed subset. Never close
@@ -203,11 +249,17 @@ build path, not production signing readiness.
    planted defect reports UNPROVEN, not zero. **This is the only self-check that runs on a clean
    round** — without it, the two rounds that STOP the loop are the only two with no validation.
 
-### Phase 2 — Verify, refute-by-default
+### Phase 2 — Adjudicate, CLASSIFY, and SPECIFY, refute-by-default
 
 Every candidate gets an independent verification whose **default verdict is REFUTED**. CONFIRMED
 requires quoting the actual code and naming a concrete trigger and concrete wrong outcome. This is
 not ceremony: R93 refuted 15 of 61, R94 refuted 1 of 13. A fixer that "fixes" a non-bug does harm.
+
+Every confirmed finding names the invariant clause it violates. If none fits,
+record `NEW-CLAUSE` and write a general, normative, falsifiable clause before or
+in the same commit as its fix. Cite only real enforcement or admit
+`UNENFORCED`, then sweep every applicable surface for sibling violations before
+fixing the class (INV-VERIFY-013).
 
 **Reasoning rule, learned the hard way:** absence of corroboration is NOT evidence of a defect. A
 round once concluded a committed `google-services.json` was fabricated because its values appeared
@@ -232,17 +284,21 @@ innocent explanation you ruled out and how.
 
 ### Phase 4 / 4b — Central verify + build artifacts
 
-Run the full battery in §3, including the artifact builds. Do not skip 4b.
+Stop every writer, fingerprint each leg's complete source input, run the full
+battery in §3 including artifact builds, and confirm the same fingerprint and
+zero writers afterward. Do not skip 4b. A moving-tree pass is INVALIDATED.
 
 ### Phase 5 — Close
 
 - Commit with the round number and per-finding summary. Push to the branch, **never to `main`**.
-- **CLOSED requires LIVE, not "the source changed."** A finding touching `supabase/functions/**` or
-  `supabase/migrations/**` may not be marked CLOSED on a code diff alone — deploying is owner-gated,
-  so mark those `FIXED-NOT-LIVE`.
-- A round counts as CLEAN only if: Phase 1 was valid (false-zero law), every angle passed the power
-  rule, the three pinned angles ran, Phase 4 passed, **Phase 4b produced a real fresh artifact**, and
-  zero findings were confirmed.
+- Production deploys remain owner-gated and outside code convergence. A finding
+  touching `supabase/functions/**` or `supabase/migrations/**` is
+  `FIXED-NOT-LIVE` until the owner acts; never call it deployed or `CLOSED`.
+- A trustworthy zero requires valid detection, power-proven angles, the complete
+  matrix, central verification on one unchanged source identity, fresh
+  artifacts, and zero confirmed findings. It advances the streak only for an
+  exact repeat. Fresh zeros do not advance; any finding or INDETERMINATE run
+  resets the streak.
 - **A round is NOT clean because nothing was found where nothing looked.** State which surfaces the
   clean rounds actually examined.
 
@@ -273,12 +329,13 @@ release build without it. `.husky/pre-commit` blocks it alongside `.jks` and `ke
 **Do not stage it or bypass that hook.** Exempting it is the owner's security-policy call (§8). The
 R96 worktree used the byte-identical real file from the main checkout; never generate a substitute.
 
-### Branch / PR state at handoff
+### Historical branch / PR state at the R96 handoff
 
 - R96 started from `main` @ `9206835a5`; PR #218 is the integration record for `audit/r96`.
 - Dependabot PR #217's only remaining change (`react-router-dom` 7.18.2) is already included in R96
   commit `481daecc5`. Treat #217 as superseded; do not merge it separately.
-- Resolve the current remote `main` SHA before R97. Do not infer it from this document.
+- The historical next step was to resolve remote `main` before R97. Do not
+  execute that instruction during R122 recovery.
 
 ### CI reality
 
@@ -286,8 +343,9 @@ GitHub Actions did not execute PR #218's jobs. Representative required checks ha
 an empty runner name, `steps: []`, and the GitHub annotation: account payment failed or the spending
 limit must be increased. That is billing infrastructure, not a test result. Do not call those checks
 green, but do not change product code to chase a job where no runner executed a step; the complete
-local battery above is the available evidence. The stale Vercel backend preview is external and not
-the canonical Render backend deployment.
+local battery above is the available evidence. That runnerless historical CI
+state is not current deployment evidence. The canonical backend host is Vercel
+serverless under `ADR-002-BACKEND-HOSTING-VERCEL.md`; Render is retired.
 
 ---
 
@@ -509,7 +567,8 @@ This repo's signature failure mode. A green board proves nothing about a check t
 
 ## 9. Hard rules for you specifically
 
-- **Never `git push` to `main`.** After PR #218 merges, cut `audit/r97` from current `main`.
+- **Never `git push` to `main`.** Continue R122 only on its audit branch; the
+  historical instruction to cut `audit/r97` is superseded.
 - **Never bypass `.husky/pre-commit`.** If it blocks you, that is a decision for the owner.
 - **Never modify an applied migration**, including `20260208001000` and `20260207000003`; R96 proved
   that rewriting the latter already desynchronised replay history. Repair forward or owner-gate it.
@@ -528,7 +587,11 @@ This repo's signature failure mode. A green board proves nothing about a check t
 
 ---
 
-## 10. Suggested first move — R97
+## 10. Historical R97 handoff — superseded; do not execute as the current plan
+
+This section is retained to preserve the R96→R97 history. The current campaign
+is the R122 recovery described at the top of this file and in
+`scripts/masterpiece/state.json`.
 
 1. Confirm PR #218 is merged, resolve the current remote `main` SHA, and cut `audit/r97`. If #218 is
    not merged, finish that integration rather than branching around it.
@@ -537,14 +600,15 @@ This repo's signature failure mode. A green board proves nothing about a check t
 4. Run all three pinned angles. Hostile-review **R96's** diff, enumerate every verification path,
    and compare client contracts with literal backend handlers rather than generated descriptions.
 5. Power-prove any angle before accepting its zero. `apps/marketing` and `packages/` were freshly
-   audited in R96, so choose fresh surfaces from the ledger rather than presenting those as new.
+   audited in R96, so the historical R97 plan chose fresh surfaces for coverage.
+   Under the current rule, a fresh sweep never advances the convergence streak.
 6. Preserve the migration-history owner gate. Separately verify whether R96's edge functions and
    migrations have been deployed; until then they remain FIXED-NOT-LIVE.
 7. Treat PR #217 as superseded by R96 commit `481daecc5`; do not merge its duplicate router change.
 8. Verify refute-by-default, fix every confirmed defect, and rerun the full battery including
    stamp-checked release artifacts before opening the next PR.
 
-### Where the loop stands
+### Historical R96 status (superseded by the current-status override)
 
 **0 consecutive clean rounds.** R92 through R96 all found real defects. R96 itself found incomplete
 R95 fixes, payment-integrity defects, cross-tab/offline failures, dead verification, and fictional
@@ -552,8 +616,11 @@ contracts. The loop is nowhere near converged.
 
 The single most damaging thing you can do is declare a round clean when it was not. A round where an
 agent died, a gate did not run, an angle was not power-proven, or no fresh artifact was produced is
-**INDETERMINATE** — not clean. Two consecutive genuinely-clean rounds is the only stopping condition.
+**INDETERMINATE** — not clean. Under the current rule, only two consecutive
+qualifying exact-repeat zeros satisfy the stopping condition.
 
-The loop ends at two consecutive genuinely-clean rounds. It is at zero. Do not declare victory on a
-round where an agent died, a gate did not run, or no artifact was produced — that round is
-INDETERMINATE, not clean, and mislabelling it is the single most damaging thing you can do here.
+The loop ends at two consecutive qualifying exact-repeat zeros. The counter at
+this historical handoff was 0/2; read its current value from the state ledger.
+Do not declare victory on a fresh sweep, or on a round where an agent died, a
+gate did not run, the source moved, or no artifact was produced — that round is
+INDETERMINATE, resets the streak, and is not clean.

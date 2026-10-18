@@ -11,9 +11,12 @@ vi.mock('@/lib/api/scheduling', () => ({
   fetchActiveTimetable: vi.fn().mockResolvedValue({ id: 'tt1', name: 'Active' }),
   fetchScheduleCreatorClasses: vi.fn().mockResolvedValue([{ id: 'c1', name: 'Grade 1' }]),
   fetchScheduleCreatorSubjects: vi.fn().mockResolvedValue([{ id: 's1', name: 'Math' }]),
-  fetchScheduleCreatorTeachers: vi.fn().mockResolvedValue([{ id: 't1', name: 'Teacher A' }]),
   fetchTimetableEntries: vi.fn().mockResolvedValue([{ id: 'e1' }]),
   createScheduleEntry: vi.fn().mockResolvedValue({ id: 'e2' }),
+}));
+
+vi.mock('@/lib/api/scheduling/schedule-options', () => ({
+  fetchTimetableOptionTeachers: vi.fn().mockResolvedValue([{ id: 't1', name: 'Teacher A' }]),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({

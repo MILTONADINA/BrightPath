@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AssignPrefectDutyDto } from '../dto/institution.dto';
+import { createOrReturnByClientId } from './client-idempotency.helper';
 
 /**
  * R79 cross-tenant FK guard for prefect writes: prefect_id is client-supplied
@@ -23,10 +24,8 @@ export async function assertPrefectInTenant(
 }
 
 /**
- * R85 idempotency: return any existing roster entry matching the (tenant,
- * prefect, duty date, duty type) natural key so a double-submit returns the
- * prior row instead of minting a duplicate. Kept out of the service to stay
- * under the 200-line service limit.
+ * The client UUID is the replay identity. The primary key makes concurrent
+ * retries atomic while distinct shifts remain legitimate independent duties.
  */
 export async function assignPrefectDutyIdempotent(
   prisma: PrismaService,
@@ -34,24 +33,22 @@ export async function assignPrefectDutyIdempotent(
   data: AssignPrefectDutyDto,
 ) {
   const dutyDate = new Date(data.duty_date);
-  const dupe = await prisma.prefect_duty_roster.findFirst({
-    where: {
-      tenant_id: tenantId,
-      prefect_id: data.prefect_id,
-      duty_date: dutyDate,
-      duty_type: data.duty,
-    },
-  });
-  if (dupe) return dupe;
-
-  return prisma.prefect_duty_roster.create({
-    data: {
-      tenant_id: tenantId,
-      prefect_id: data.prefect_id,
-      duty_date: dutyDate,
-      duty_type: data.duty,
-      time_slot: data.shift ?? null,
-      notes: data.notes ?? null,
-    },
-  });
+  return createOrReturnByClientId(
+    () =>
+      prisma.prefect_duty_roster.create({
+        data: {
+          id: data.id,
+          tenant_id: tenantId,
+          prefect_id: data.prefect_id,
+          duty_date: dutyDate,
+          duty_type: data.duty,
+          time_slot: data.shift ?? null,
+          notes: data.notes ?? null,
+        },
+      }),
+    () =>
+      prisma.prefect_duty_roster.findFirst({
+        where: { id: data.id, tenant_id: tenantId },
+      }),
+  );
 }

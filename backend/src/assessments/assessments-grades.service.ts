@@ -3,85 +3,51 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
-import { assertAssessmentHasNoGrades } from './assessment-delete-guard';
-import {
-  assertAssessmentRefsInTenant,
-  resolveSectionToClass,
-} from './assessment-tenant-guard';
-import { assertMaxMarksNotBelowGrades } from './assessment-max-marks-guard';
+import { deleteAssessmentWithoutGrades } from './assessment-delete-guard';
+import { authorizeAssessmentUpdate } from './assessment-tenant-guard';
 import {
   assertCallerCanMutateAssessment,
   type AssessmentCaller,
 } from './assessment-ownership';
 import { transitionAssessmentStatus } from './assessment-status-transition';
+import { updateAssessmentWithGradeFloor } from './assessment-grade-floor-update.helper';
+import {
+  AssessmentReadCaller,
+  findReadableGrades,
+  getReadableStatistics,
+} from './assessment-read.helper';
+import { resolveAssessmentUpdateDates } from './assessment-update-dates.helper';
 
 /** AssessmentsGradesService — update/delete/status/grade methods split from AssessmentsService. */
 @Injectable()
 export class AssessmentsGradesService {
   constructor(private prisma: PrismaService) {}
 
-  async getStatistics(assessmentId: string, tenantId: string) {
-    // Aggregate over the FULL grade set DB-side (uncapped) — a 500-row cap +
-    // in-JS reduce biased every figure. Pass = marks/max ratio >= 50% (as before).
-    const [agg] = await this.prisma.$queryRaw<
-      {
-        count: bigint;
-        average: number | null;
-        highest: number | null;
-        lowest: number | null;
-        passed: bigint;
-      }[]
-    >(Prisma.sql`
-      SELECT COUNT(*)::bigint AS count,
-             AVG(marks_obtained) AS average,
-             MAX(marks_obtained) AS highest,
-             MIN(marks_obtained) AS lowest,
-             COUNT(*) FILTER (WHERE max_marks > 0 AND marks_obtained >= 0.5 * max_marks)::bigint AS passed
-      FROM grades
-      WHERE deleted_at IS NULL
-        AND assessment_id = ${assessmentId}::uuid
-        AND tenant_id = ${tenantId}::uuid
-    `);
-    const count = Number(agg?.count ?? 0);
-    if (count === 0) {
-      return {
-        count: 0,
-        average: 0,
-        failRate: 0,
-        passRate: 0,
-        highest: 0,
-        lowest: 0,
-      };
-    }
-    const passRate = (Number(agg?.passed ?? 0) / count) * 100;
-    return {
-      count,
-      average: Math.round(Number(agg?.average ?? 0) * 100) / 100,
-      passRate: Math.round(passRate),
-      failRate: 100 - Math.round(passRate),
-      highest: Number(agg?.highest ?? 0),
-      lowest: Number(agg?.lowest ?? 0),
-    };
+  async getStatistics(
+    assessmentId: string,
+    tenantId: string,
+    caller?: AssessmentReadCaller,
+  ) {
+    return getReadableStatistics(this.prisma, assessmentId, tenantId, caller);
   }
 
-  async findGrades(assessmentId: string, tenantId: string) {
-    return this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        assessment_id: assessmentId,
-        tenant_id: tenantId,
-      },
-      include: {
-        students: {
-          select: { admission_number: true, first_name: true, last_name: true },
-        },
-      },
-      orderBy: { created_at: 'asc' },
-      take: 100,
-    });
+  async findGrades(
+    assessmentId: string,
+    tenantId: string,
+    caller?: AssessmentReadCaller,
+    limit?: number,
+    after?: string,
+  ) {
+    return findReadableGrades(
+      this.prisma,
+      assessmentId,
+      tenantId,
+      caller,
+      limit,
+      after,
+    );
   }
 
   async update(
@@ -110,20 +76,22 @@ export class AssessmentsGradesService {
       );
     }
 
-    // R10-05: validate client-supplied subject/class_section FKs against the caller tenant — a foreign id would leak that tenant's PII.
-    await assertAssessmentRefsInTenant(this.prisma, tenantId, {
-      subject_id: updateDto.subject_id,
-      class_section_id: updateDto.class_section_id,
-      term_id: updateDto.term_id,
-    });
-
-    // Refuse to lower max_marks below an already-recorded grade.
-    await assertMaxMarksNotBelowGrades(
+    const { classSectionId } = await authorizeAssessmentUpdate(
       this.prisma,
-      id,
       tenantId,
-      assessment.max_marks,
-      updateDto.total_marks,
+      assessment,
+      {
+        subject_id: updateDto.subject_id,
+        class_section_id: updateDto.class_section_id,
+        term_id: updateDto.term_id,
+        course_id: updateDto.course_id,
+      },
+      caller,
+    );
+    const { dueDate, assessmentDate } = await resolveAssessmentUpdateDates(
+      this.prisma,
+      tenantId,
+      updateDto,
     );
 
     // Status is a role-gated approval-chain field — route any change through the state machine (rejects draft->verified/released) so a teacher can't self-release a draft via this path.
@@ -137,26 +105,40 @@ export class AssessmentsGradesService {
       );
 
     // assessments.class_section_id FKs to classes.id but the portal submits a class_sections.id — resolve section→parent-class (as create() does) or the raw id causes a P2003 FK violation (409) on edit.
-    const class_section_id = await resolveSectionToClass(
+    return updateAssessmentWithGradeFloor(
       this.prisma,
-      updateDto.class_section_id,
+      id,
       tenantId,
-    );
-    return this.prisma.assessments.update({
-      where: { id },
-      data: {
+      assessment.max_marks,
+      updateDto.total_marks,
+      {
         name: updateDto.name,
         description: updateDto.description,
         type: updateDto.type,
         subject_id: updateDto.subject_id,
-        class_section_id,
+        course_id: updateDto.course_id,
+        class_section_id: classSectionId,
         term_id: updateDto.term_id, // was omitted → term edit silently dropped
         max_marks: updateDto.total_marks,
+        passing_marks: updateDto.passing_marks,
         weight: updateDto.weight,
-        due_date: updateDto.due_date ? new Date(updateDto.due_date) : undefined,
+        due_date: dueDate,
+        date: assessmentDate,
         updated_at: new Date(),
       },
-    });
+      // Pin the write to the pair authorization actually inspected.
+      {
+        class_section_id: assessment.class_section_id,
+        subject_id: assessment.subject_id,
+      },
+      {
+        name: updateDto.name,
+        subject_id: updateDto.subject_id,
+        class_section_id:
+          updateDto.class_section_id === undefined ? undefined : classSectionId,
+        term_id: updateDto.term_id,
+      },
+    );
   }
 
   updateStatus(
@@ -190,11 +172,15 @@ export class AssessmentsGradesService {
       caller,
     );
 
-    // F-003: count ALL grades (incl. tombstoned) — the FK cascade would erase soft-deleted grade history too, bypassing the BDB-3 soft-delete control.
-    await assertAssessmentHasNoGrades(this.prisma, id, tenantId);
-
-    return this.prisma.assessments.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    return deleteAssessmentWithoutGrades(
+      this.prisma,
+      id,
+      tenantId,
+      () => new NotFoundException(`Assessment with ID ${id} not found`),
+      {
+        class_section_id: assessment.class_section_id,
+        subject_id: assessment.subject_id,
+      },
+    );
   }
 }

@@ -1,5 +1,5 @@
-import Box from "@mui/material/Box";
-import type { UseFormReturn } from "react-hook-form";
+import Box from '@mui/material/Box';
+import type { UseFormReturn } from 'react-hook-form';
 import {
   FormControl,
   FormDescription,
@@ -7,17 +7,18 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import type { AddStudentFormValues } from "./addStudentSchema";
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import type { AddStudentFormValues } from './addStudentSchema';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 interface GuardianFieldsProps {
   form: UseFormReturn<AddStudentFormValues>;
@@ -26,7 +27,9 @@ interface GuardianFieldsProps {
 export function AddStudentGuardianFields({ form }: GuardianFieldsProps) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Box component="h3" sx={{ fontWeight: 500 }}>Guardian Information</Box>
+      <Box component="h3" sx={{ fontWeight: 500 }}>
+        Guardian Information
+      </Box>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
         <FormField
@@ -49,10 +52,7 @@ export function AddStudentGuardianFields({ form }: GuardianFieldsProps) {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Relationship</FormLabel>
-              <Select
-                onValueChange={field.onChange}
-                defaultValue={field.value}
-              >
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select relationship" />
@@ -70,9 +70,7 @@ export function AddStudentGuardianFields({ form }: GuardianFieldsProps) {
                   <SelectItem value="Other">Other</SelectItem>
                 </SelectContent>
               </Select>
-              <FormDescription>
-                Guardian's relationship to student
-              </FormDescription>
+              <FormDescription>Guardian's relationship to student</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -87,11 +85,7 @@ export function AddStudentGuardianFields({ form }: GuardianFieldsProps) {
             <FormItem>
               <FormLabel>Guardian Email</FormLabel>
               <FormControl>
-                <Input
-                  type="email"
-                  placeholder="parent@example.com"
-                  {...field}
-                />
+                <Input type="email" placeholder="parent@example.com" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -105,14 +99,9 @@ export function AddStudentGuardianFields({ form }: GuardianFieldsProps) {
             <FormItem>
               <FormLabel>Guardian Phone</FormLabel>
               <FormControl>
-                <Input
-                  placeholder="+254712345678 or 0712345678"
-                  {...field}
-                />
+                <Input placeholder="+254712345678 or 0712345678" {...field} />
               </FormControl>
-              <FormDescription>
-                Primary contact number for guardian
-              </FormDescription>
+              <FormDescription>Primary contact number for guardian</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -126,9 +115,21 @@ interface MedicalAndEnrollmentFieldsProps {
   form: UseFormReturn<AddStudentFormValues>;
   classSections: { id: string; name: string }[] | undefined;
   academicYears: { id: string; name: string; is_current?: boolean }[] | undefined;
+  isLoading: boolean;
+  error: Error | null;
+  onRetry: () => void;
 }
 
-export function AddStudentMedicalAndEnrollmentFields({ form, classSections, academicYears }: MedicalAndEnrollmentFieldsProps) {
+export function AddStudentMedicalAndEnrollmentFields({
+  form,
+  classSections,
+  academicYears,
+  isLoading,
+  error,
+  onRetry,
+}: MedicalAndEnrollmentFieldsProps) {
+  const enrollmentAvailable =
+    !isLoading && !error && Boolean(classSections?.length && academicYears?.length);
   return (
     <>
       <FormField
@@ -149,7 +150,19 @@ export function AddStudentMedicalAndEnrollmentFields({ form, classSections, acad
       />
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Box component="h3" sx={{ fontWeight: 500 }}>Class Enrollment (Optional)</Box>
+        <Box component="h3" sx={{ fontWeight: 500 }}>
+          Class Enrollment (Optional)
+        </Box>
+
+        {isLoading && <Box role="status">Loading enrollment options…</Box>}
+        {error && (
+          <ErrorState error={error} title="Initial enrollment unavailable" retry={onRetry} />
+        )}
+        {!isLoading && !error && !enrollmentAvailable && (
+          <Box role="status" sx={{ color: 'text.secondary' }}>
+            Initial enrollment is unavailable until academic years and class sections exist.
+          </Box>
+        )}
 
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
           <FormField
@@ -161,6 +174,7 @@ export function AddStudentMedicalAndEnrollmentFields({ form, classSections, acad
                 <Select
                   onValueChange={field.onChange}
                   value={field.value}
+                  disabled={!enrollmentAvailable}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -170,14 +184,12 @@ export function AddStudentMedicalAndEnrollmentFields({ form, classSections, acad
                   <SelectContent>
                     {academicYears?.map((year) => (
                       <SelectItem key={year.id} value={year.id}>
-                        {year.name} {year.is_current && "(Current)"}
+                        {year.name} {year.is_current && '(Current)'}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                <FormDescription>
-                  Select to enroll student in a class
-                </FormDescription>
+                <FormDescription>Select to enroll student in a class</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -192,6 +204,7 @@ export function AddStudentMedicalAndEnrollmentFields({ form, classSections, acad
                 <Select
                   onValueChange={field.onChange}
                   value={field.value}
+                  disabled={!enrollmentAvailable}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -206,9 +219,7 @@ export function AddStudentMedicalAndEnrollmentFields({ form, classSections, acad
                     ))}
                   </SelectContent>
                 </Select>
-                <FormDescription>
-                  Class to enroll the student into
-                </FormDescription>
+                <FormDescription>Class to enroll the student into</FormDescription>
                 <FormMessage />
               </FormItem>
             )}

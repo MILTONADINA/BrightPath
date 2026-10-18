@@ -21,12 +21,13 @@ import { Prisma } from '@prisma/client';
 import { AssetsService } from './assets.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import {
   CreateAssetDto,
   UpdateAssetDto,
   AssetsQueryDto,
 } from './dto/assets.dto';
+import { ASSET_ADMIN_ROLES, ASSET_READ_ROLES } from './assets-policy.roles';
 
 @ApiTags('Assets')
 @ApiBearerAuth('supabase-jwt')
@@ -37,7 +38,7 @@ export class AssetsController {
 
   // ========== ASSETS ==========
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ASSET_READ_ROLES)
   @ApiOperation({ summary: 'List assets with filters and pagination' })
   async findAll(
     @Request() req: { user: { sub: string } },
@@ -69,7 +70,7 @@ export class AssetsController {
   }
 
   @Get(':id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ASSET_READ_ROLES)
   @ApiOperation({ summary: 'Get asset by ID' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   findOne(
@@ -80,7 +81,7 @@ export class AssetsController {
   }
 
   @Post()
-  @Roles(UserRole.ADMIN)
+  @Roles(...ASSET_ADMIN_ROLES)
   @ApiOperation({ summary: 'Create an asset' })
   create(
     @Body() data: CreateAssetDto,
@@ -93,7 +94,7 @@ export class AssetsController {
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN)
+  @Roles(...ASSET_ADMIN_ROLES)
   @ApiOperation({ summary: 'Update an asset' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   update(
@@ -105,7 +106,7 @@ export class AssetsController {
   }
 
   @Delete(':id')
-  @Roles(UserRole.ADMIN)
+  @Roles(...ASSET_ADMIN_ROLES)
   @ApiOperation({ summary: 'Delete an asset' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   remove(

@@ -56,8 +56,9 @@ export class PaymentCleanupResolverService {
   }
 
   // newStatus is a free-text audit label on payment_history (no CHECK there).
-  // 'needs_review' means the core flagged metadata.needs_review — the payments
-  // row itself stays 'pending' (chk_payments_status has no 'needs_review').
+  // 'needs_review' means the core flagged metadata.needs_review. Retry-limit
+  // rows remain pending; provider-confirmed uncreditable cash is completed and
+  // unlinked so it can enter the manual reconciliation/refund queue.
   async logResolution(
     payment: {
       id: string;
@@ -77,6 +78,11 @@ export class PaymentCleanupResolverService {
         new_status: newStatus,
         notes: `Cleanup job: ${payment.payment_method} ref=${payment.payment_reference}, retries=${retryCount}`,
       },
+      // payment_history.deleted_at exists only in the desired Prisma model;
+      // it is not in the applied production DDL yet. Prisma's default create
+      // projection asks Postgres to return every scalar column, so keep this
+      // unused result to an applied column until that migration lands.
+      select: { id: true },
     });
   }
 }

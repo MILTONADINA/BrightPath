@@ -34,6 +34,25 @@ const mockGet = vi.mocked(backendApi.get);
 const mockPost = vi.mocked(backendApi.post);
 const mockPatch = vi.mocked(backendApi.patch);
 
+const offeringRow = (id = 'off1') => ({
+  id,
+  academic_year_id: 'ay-1',
+  semester: 1,
+  max_enrollment: 40,
+  current_enrollment: 31,
+  venue: 'A1',
+  schedule_details: 'Mon 09:00',
+  is_active: true,
+  course: { id: 'course-1', code: 'BIO201', name: 'Cell Biology', credit_hours: 4 },
+  lecturer: { id: 'staff-1', display_name: 'Ama Mensah' },
+});
+
+const offeringPage = (data: ReturnType<typeof offeringRow>[], page = 1, total = data.length) => ({
+  data,
+  meta: { total, page, limit: 100, hasMore: page * 100 < total },
+  summary: { totalOfferings: total, totalCredits: total * 4, totalEnrolled: total * 31, totalCapacity: total * 40 },
+});
+
 describe('Tertiary API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -44,9 +63,7 @@ describe('Tertiary API', () => {
   // ============================================================================
 
   describe('fetchPrograms', () => {
-    it('fetches all active programs from the routed /academic/programs', async () => {
-      // R63: the `programs` route lives ONLY under @Controller('academic');
-      // /university/programs 404s and hard-errored the live ProgramCatalog page.
+    it('fetches all active programs from the stable paginated academic contract', async () => {
       const programs = [
         {
           id: 'p1',
@@ -57,10 +74,12 @@ describe('Tertiary API', () => {
           is_active: true,
         },
       ];
-      mockGet.mockResolvedValue({ data: programs });
+      mockGet.mockResolvedValue({
+        data: { data: programs, meta: { total: 1, page: 1, limit: 100, hasMore: false } },
+      });
       const result = await fetchPrograms();
-      expect(mockGet).toHaveBeenCalledWith('/academic/programs', {
-        params: { organizationId: undefined, isActive: 'true' },
+      expect(mockGet).toHaveBeenCalledWith('/academic/program-pages', {
+        params: { page: 1, limit: 100 },
       });
       expect(result[0].program_name).toBe('BSc Computer Science');
       // display aliases the ProgramCatalog/CourseOfferings pages read
@@ -70,17 +89,21 @@ describe('Tertiary API', () => {
       expect(result[0].total_credits).toBe(120);
     });
 
-    it('returns [] when the backend payload is not an array', async () => {
-      mockGet.mockResolvedValue({ data: null });
-      const result = await fetchPrograms();
-      expect(result).toEqual([]);
+    it('rejects a payload that omits authoritative pagination metadata', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await expect(fetchPrograms()).rejects.toThrow('authoritative page metadata');
     });
 
-    it('passes organizationId and isActive filter', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+    it('passes organizationId and applies the active filter to the complete materialization', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          data: [{ id: 'p1', program_name: 'Inactive', is_active: false }],
+          meta: { total: 1, page: 1, limit: 100, hasMore: false },
+        },
+      });
       await fetchPrograms('org-1', false);
-      expect(mockGet).toHaveBeenCalledWith('/academic/programs', {
-        params: { organizationId: 'org-1', isActive: 'false' },
+      expect(mockGet).toHaveBeenCalledWith('/academic/program-pages', {
+        params: { organizationId: 'org-1', page: 1, limit: 100 },
       });
     });
   });
@@ -149,18 +172,54 @@ describe('Tertiary API', () => {
 
   describe('fetchCourseOfferings', () => {
     it('fetches offerings filtered by academic year and semester', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'off1' }] });
-      await fetchCourseOfferings('ay-1', 1);
+      mockGet.mockResolvedValue({ data: offeringPage([offeringRow()]) });
+      const result = await fetchCourseOfferings('ay-1', 1);
       expect(mockGet).toHaveBeenCalledWith('/university/course-offerings', {
-        params: { academicYearId: 'ay-1', semester: '1' },
+        params: {
+          academicYearId: 'ay-1',
+          semester: '1',
+          search: undefined,
+          page: 1,
+          limit: 100,
+        },
       });
+      expect(result[0]).toEqual(expect.objectContaining({
+        course_code: 'BIO201',
+        course_name: 'Cell Biology',
+        credit_hours: 4,
+        instructor_name: 'Ama Mensah',
+      }));
     });
 
     it('fetches offerings without filters', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchCourseOfferings();
+      mockGet.mockResolvedValue({ data: offeringPage([]) });
+      await expect(fetchCourseOfferings()).resolves.toEqual([]);
       expect(mockGet).toHaveBeenCalledWith('/university/course-offerings', {
-        params: { academicYearId: undefined, semester: undefined },
+        params: {
+          academicYearId: undefined,
+          semester: undefined,
+          search: undefined,
+          page: 1,
+          limit: 100,
+        },
+      });
+    });
+
+    it('materializes row 101 instead of silently treating page one as complete', async () => {
+      mockGet.mockImplementation((_path, config) => {
+        const page = Number((config as { params?: { page?: number } })?.params?.page ?? 1);
+        const rows = page === 1
+          ? Array.from({ length: 100 }, (_, index) => offeringRow(`off-${index + 1}`))
+          : [offeringRow('off-101')];
+        return Promise.resolve({ data: offeringPage(rows, page, 101) });
+      });
+
+      const result = await fetchCourseOfferings(undefined, 1, 'biology');
+
+      expect(result).toHaveLength(101);
+      expect(result[100].id).toBe('off-101');
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/university/course-offerings', {
+        params: expect.objectContaining({ page: 2, limit: 100, search: 'biology' }),
       });
     });
   });

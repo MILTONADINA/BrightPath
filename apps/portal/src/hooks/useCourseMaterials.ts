@@ -4,6 +4,7 @@ import { uploadCourseMaterial } from "@/lib/services/storageService";
 import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import type { CourseMaterialType } from "@/lib/api/lms";
 
 // Re-export types from API
 export type { CourseMaterialWithDetails } from "@/lib/api/lms";
@@ -20,13 +21,21 @@ export interface CourseMaterial {
   file_path: string;
   file_size: number;
   file_type: string;
-  category: "notes" | "assignment" | "past_paper" | "reference" | "other";
-  term_id: string | null;
+  category: CourseMaterialType;
   is_published: boolean;
   published_at: string | null;
   download_count: number;
   created_at: string;
   updated_at: string;
+}
+
+export interface UploadCourseMaterialMetadata {
+  title: string;
+  description: string | null;
+  category: CourseMaterialType;
+  course_id: string | null;
+  class_id: string | null;
+  is_published: boolean;
 }
 
 export function useCourseMaterials() {
@@ -52,7 +61,7 @@ export function useUploadCourseMaterial() {
       metadata,
     }: {
       file: File;
-      metadata: Omit<CourseMaterial, "id" | "tenant_id" | "file_name" | "file_path" | "file_size" | "file_type" | "created_at" | "updated_at" | "download_count">;
+      metadata: UploadCourseMaterialMetadata;
     }) => {
       if (!profile?.tenant_id || !profile?.id) {
         throw new Error("Please sign in to upload materials");
@@ -117,7 +126,7 @@ export function useUploadCourseMaterial() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["course_materials"] });
+      void queryClient.invalidateQueries({ queryKey: ["course_materials"] });
       toast.success("Course material uploaded successfully");
     },
     onError: (error: Error) => {
@@ -147,7 +156,7 @@ export function usePublishCourseMaterial() {
       return lmsApi.updateCourseMaterialPublishStatus(id, isPublished);
     },
     onSuccess: (_, { isPublished }) => {
-      queryClient.invalidateQueries({ queryKey: ["course_materials"] });
+      void queryClient.invalidateQueries({ queryKey: ["course_materials"] });
       toast.success(isPublished ? "Material published" : "Material unpublished");
     },
     onError: (error: Error) => {
@@ -160,11 +169,11 @@ export function useDeleteCourseMaterial() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, filePath }: { id: string; filePath: string }) => {
-      return lmsApi.deleteCourseMaterialWithStorage(id, filePath);
+    mutationFn: async ({ id }: { id: string; filePath: string }) => {
+      return lmsApi.deleteCourseMaterialWithStorage(id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["course_materials"] });
+      void queryClient.invalidateQueries({ queryKey: ["course_materials"] });
       toast.success("Material deleted successfully");
     },
     onError: (error: Error) => {
@@ -189,7 +198,7 @@ export function useDownloadCourseMaterial() {
       document.body.removeChild(link);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["course_materials"] });
+      void queryClient.invalidateQueries({ queryKey: ["course_materials"] });
     },
     onError: (error: Error) => {
       toast.error(`Download failed: ${error.message}`);

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,16 +10,23 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test Lecturer' }, roles: [{ role: 'lecturer' }], hasRole: () => true, isLoading: false, user: { id: 'u1', email: 'lecturer@uni.edu' }, tenantId: 't1' })
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test Lecturer' }, roles: [{ role: 'lecturer' }], hasRole: () => true, isLoading: false, user: { id: 'u1', email: 'lecturer@uni.edu' }, tenantId: 't1', getCurrentTenantId: () => 't1' })
 }));
 
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
 
-vi.mock('@/hooks/useUniversity', () => ({
-  useLecturerCourses: () => ({ data: [] }),
+const lecturerState = vi.hoisted(() => ({
+  error: null as Error | null,
+  courses: [] as any[],
+  stats: { myCourses: 7, totalStudents: 143, pendingGrades: 11, upcomingClasses: 9 },
 }));
+vi.mock('@/hooks/useUniversity', () => ({
+  useLecturerCourses: () => ({ data: lecturerState.courses, isLoading: false, error: lecturerState.error, refetch: vi.fn() }),
+  useLecturerStats: () => ({ data: lecturerState.stats, isLoading: false, error: lecturerState.error, refetch: vi.fn() }),
+}));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ title }: any) => <div>{title}</div> }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -56,9 +63,19 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('LecturerDashboard', () => {
+  beforeEach(() => { lecturerState.error = null; lecturerState.courses = []; });
+
   it('renders without crashing', () => {
     const { container } = wrap(<LecturerDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a course-query failure instead of authoritative zero cards', () => {
+    lecturerState.error = new Error('lecturer courses offline');
+    wrap(<LecturerDashboard />);
+    expect(screen.getByText('Failed to load lecturer dashboard')).toBeTruthy();
+    expect(screen.queryByText('Lecturer Dashboard')).toBeNull();
+    expect(screen.queryByText('No Courses Assigned')).toBeNull();
   });
 
   it('renders Lecturer Dashboard heading', () => {
@@ -70,6 +87,17 @@ describe('LecturerDashboard', () => {
     const { getAllByTestId } = wrap(<LecturerDashboard />);
     const cards = getAllByTestId('card');
     expect(cards.length).toBeGreaterThan(0);
+  });
+
+  it('renders measured lecturer aggregates instead of fabricated zero tiles (INV-TRUTH-002)', () => {
+    wrap(<LecturerDashboard />);
+    expect(screen.getAllByText('My Courses')[0].parentElement?.parentElement).toHaveTextContent('7');
+    expect(screen.getByText('Total Students').parentElement?.parentElement).toHaveTextContent('143');
+    expect(screen.getByText('Pending Grades').parentElement?.parentElement).toHaveTextContent('11');
+    // The backend's similarly named value is K-12/unscoped, so it must not be
+    // surfaced as a university lecturer measurement.
+    expect(screen.queryByText('Scheduled Classes')).toBeNull();
+    expect(screen.queryByText("Today's Classes")).toBeNull();
   });
 
   it('renders tabs', () => {

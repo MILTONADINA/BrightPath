@@ -13,14 +13,21 @@ import {
   AccessTime as AccessTimeIcon,
   Error as ErrorIcon,
 } from "@mui/icons-material";
-import { format, isPast, parseISO, differenceInDays } from "date-fns";
 import { BorrowedBook } from "./types";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import {
+  calendarDayDistance,
+  isPastDueDay,
+  tenantToday,
+} from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { compareExactMoney } from "@/lib/exact-money";
 
 interface BorrowedStats {
   total: number;
   overdue: number;
-  totalFines: number;
+  totalFines: string;
 }
 
 interface BorrowedBooksTabProps {
@@ -29,12 +36,12 @@ interface BorrowedBooksTabProps {
 }
 
 export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooksTabProps) {
+  const { locale, formatCurrency } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
   const getDueStatus = (dueDate: string) => {
-    const due = new Date(dueDate);
-    const now = new Date();
-    const diff = differenceInDays(due, now);
+    const diff = calendarDayDistance(today, dueDate);
 
-    if (isPast(due)) {
+    if (isPastDueDay(dueDate, today)) {
       return {
         text: `Overdue by ${Math.abs(diff)} days`,
         variant: "destructive" as const,
@@ -52,7 +59,7 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
       };
     }
     return {
-      text: format(due, "MMM d, yyyy"),
+      text: formatDbDate(dueDate, "MMM d, yyyy"),
       variant: "outline" as const,
       urgent: false,
     };
@@ -89,7 +96,7 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
             </CardContent>
           </Card>
           <Card
-            sx={borrowedStats.totalFines > 0 ? { borderColor: 'warning.main' } : {}}
+            sx={compareExactMoney(borrowedStats.totalFines, "0.00") === 1 ? { borderColor: 'warning.main' } : {}}
           >
             <CardHeader sx={{ pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -98,8 +105,8 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: borrowedStats.totalFines > 0 ? 'warning.dark' : 'inherit' }}>
-                ${borrowedStats.totalFines.toFixed(2)}
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: compareExactMoney(borrowedStats.totalFines, "0.00") === 1 ? 'warning.dark' : 'inherit' }}>
+                {formatCurrency(borrowedStats.totalFines)}
               </Box>
             </CardContent>
           </Card>
@@ -111,7 +118,7 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
         <Box sx={{ display: 'grid', gap: 2 }}>
           {borrowedBooks.map((transaction) => {
             const dueStatus = getDueStatus(transaction.due_date);
-            const isOverdue = isPast(new Date(transaction.due_date));
+            const isOverdue = isPastDueDay(transaction.due_date, today);
 
             return (
               <Card
@@ -147,10 +154,7 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
                           <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                           <span>
                             Issued:{" "}
-                            {format(
-                              parseISO(transaction.issue_date),
-                              "MMM d, yyyy"
-                            )}
+                            {formatDbDate(transaction.issue_date, "MMM d, yyyy")}
                           </span>
                         </Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -161,11 +165,11 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
                         </Box>
                       </Box>
                       {transaction.fine_amount &&
-                        transaction.fine_amount > 0 && (
+                        compareExactMoney(transaction.fine_amount, "0.00") === 1 && (
                           <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 0.5, color: 'error.main', fontSize: '0.875rem' }}>
                             <ErrorIcon sx={{ height: 16, width: 16 }} />
                             <span>
-                              Fine: ${transaction.fine_amount.toFixed(2)}
+                              Fine: {formatCurrency(transaction.fine_amount)}
                             </span>
                           </Box>
                         )}

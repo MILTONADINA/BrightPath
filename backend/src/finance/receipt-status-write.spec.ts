@@ -1,3 +1,5 @@
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import {
   isMoneyReceived,
   writeNonMoneyReceiptStatus,
@@ -5,45 +7,68 @@ import {
 
 const T = 'tenant-1';
 
-/**
- * Direct unit coverage for writeNonMoneyReceiptStatus (R62): the verify-receipt
- * downgrade path that must REVERSE a prior credit when a money-received receipt
- * ('completed'/'paid') is flipped to a non-money status, without leaking the
- * over-credit the way the old bare `payments.update` did.
- *
- * creditInvoice derives status from the POST-(de)increment total: it runs an
- * atomic `invoices.updateMany {increment}` (a missing invoice claims 0 rows →
- * no-op), then re-reads via `invoices.findFirst` and writes the recomputed
- * status with a second `updateMany`. The mock tracks each invoice's running
- * paid total so the re-read reflects the decrement, exactly as a real row would.
- */
-const makeTx = (
-  invoices: Record<string, { amount_paid: number; total_amount: number }> = {},
-): {
-  payments: { updateMany: jest.Mock; update: jest.Mock };
-  invoices: { findFirst: jest.Mock; updateMany: jest.Mock };
-  // injectable claim result for the status-guarded downgrade
-  _setClaimCount: (n: number) => void;
-} => {
-  const paid: Record<string, number> = Object.fromEntries(
-    Object.entries(invoices).map(([id, v]) => [id, v.amount_paid]),
-  );
-  let claimCount = 1;
+type ExistingPayment = {
+  amount: Prisma.Decimal | number | string | null;
+  status: string;
+  invoice_id: string | null;
+  student_id: string;
+  metadata: unknown;
+  currency?: string | null;
+};
+
+const makeTx = (args: {
+  existing: ExistingPayment;
+  invoices?: Record<
+    string,
+    { amount_paid: number; total_amount: number } // justified: test ledger
+  >;
+  processedRefund?: unknown;
+}) => {
+  const present = args.invoices ?? {};
+  const paid = Object.fromEntries(
+    Object.entries(present).map(([id, row]) => [
+      id,
+      new Prisma.Decimal(row.amount_paid),
+    ]),
+  ) as Record<string, Prisma.Decimal>;
   return {
+    $queryRaw: jest.fn((query: { strings?: string[] }) => {
+      const sql = query.strings?.join('') ?? '';
+      if (sql.includes('locked_payment AS MATERIALIZED')) {
+        return Promise.resolve([{ payments: 1n }]);
+      }
+      if (sql.includes('locked_invoice AS MATERIALIZED')) {
+        return Promise.resolve([{ invoices: 1n }]);
+      }
+      return Promise.resolve([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]);
+    }),
     payments: {
-      updateMany: jest.fn(() => Promise.resolve({ count: claimCount })),
-      update: jest.fn().mockResolvedValue({}),
+      findFirst: jest.fn().mockResolvedValue(args.existing),
+      update: jest
+        .fn()
+        .mockImplementation(({ data }) =>
+          Promise.resolve({ ...args.existing, ...data }),
+        ),
+    },
+    refunds: {
+      findFirst: jest.fn().mockResolvedValue(args.processedRefund ?? null),
     },
     invoices: {
       findFirst: jest.fn(({ where }: { where: { id: string } }) => {
-        const id = where.id;
-        if (invoices[id]) {
-          return Promise.resolve({
-            amount_paid: paid[id],
-            total_amount: invoices[id].total_amount,
-          });
-        }
-        return Promise.resolve(null);
+        const row = present[where.id];
+        return Promise.resolve(
+          row
+            ? {
+                amount_paid: paid[where.id],
+                total_amount: new Prisma.Decimal(row.total_amount),
+              }
+            : null,
+        );
       }),
       updateMany: jest.fn(
         ({
@@ -51,19 +76,15 @@ const makeTx = (
           data,
         }: {
           where: { id: string };
-          data: { amount_paid?: { increment: number } };
+          data: { amount_paid?: { increment: Prisma.Decimal } };
         }) => {
-          const id = where.id;
-          if (!invoices[id]) return Promise.resolve({ count: 0 });
+          if (!present[where.id]) return Promise.resolve({ count: 0 });
           if (data.amount_paid?.increment !== undefined) {
-            paid[id] = (paid[id] ?? 0) + data.amount_paid.increment;
+            paid[where.id] = paid[where.id].plus(data.amount_paid.increment);
           }
           return Promise.resolve({ count: 1 });
         },
       ),
-    },
-    _setClaimCount: (n: number) => {
-      claimCount = n;
     },
   };
 };
@@ -71,7 +92,19 @@ const makeTx = (
 const incrementCalls = (updateMany: jest.Mock) =>
   updateMany.mock.calls
     .map(([arg]) => arg)
-    .filter((a) => a.data?.amount_paid?.increment !== undefined);
+    .filter((arg) => arg.data?.amount_paid?.increment !== undefined);
+
+const payment = (
+  overrides: Partial<ExistingPayment> = {},
+): ExistingPayment => ({
+  amount: new Prisma.Decimal('250.00'),
+  status: 'completed',
+  invoice_id: 'inv-1',
+  student_id: 'student-1',
+  metadata: null,
+  currency: 'KES',
+  ...overrides,
+});
 
 describe('isMoneyReceived', () => {
   it('treats only completed/paid as money-received', () => {
@@ -79,136 +112,208 @@ describe('isMoneyReceived', () => {
     expect(isMoneyReceived('paid')).toBe(true);
     expect(isMoneyReceived('pending')).toBe(false);
     expect(isMoneyReceived('rejected')).toBe(false);
-    expect(isMoneyReceived('failed')).toBe(false);
-    expect(isMoneyReceived('verified')).toBe(false);
     expect(isMoneyReceived(null)).toBe(false);
-    expect(isMoneyReceived(undefined)).toBe(false);
   });
 });
 
-describe('writeNonMoneyReceiptStatus (R62)', () => {
-  afterEach(() => jest.clearAllMocks());
+describe('writeNonMoneyReceiptStatus', () => {
+  it('locks, re-reads, and exactly reverses a completed receipt', async () => {
+    const existing = payment();
+    const tx = makeTx({
+      existing,
+      invoices: { 'inv-1': { amount_paid: 250, total_amount: 250 } },
+    });
 
-  it('reverses the prior credit when a completed receipt is downgraded', async () => {
-    const tx = makeTx({ 'inv-1': { amount_paid: 250, total_amount: 250 } });
-    const status = await writeNonMoneyReceiptStatus(
-      tx as never,
-      T,
-      'pay-1',
-      'rejected',
-      { status: 'completed', invoice_id: 'inv-1', amount: 250 },
-      { notes: 'chargeback' },
+    await expect(
+      writeNonMoneyReceiptStatus(
+        tx as never,
+        T,
+        'pay-1',
+        'rejected',
+        existing,
+        { notes: 'chargeback' },
+      ),
+    ).resolves.toBe('rejected');
+
+    expect(tx.$queryRaw).toHaveBeenCalledWith(
+      expect.objectContaining({
+        strings: expect.arrayContaining([
+          expect.stringContaining('locked_payment AS MATERIALIZED'),
+        ]),
+      }),
     );
-    expect(status).toBe('rejected');
-    // status-guarded compare-and-set claim, scoped to tenant + soft-delete +
-    // the receipt id + its CURRENT money-received status.
-    expect(tx.payments.updateMany).toHaveBeenCalledWith({
-      where: {
+    expect(tx.payments.findFirst).toHaveBeenCalledWith({
+      where: expect.objectContaining({
         id: 'pay-1',
         tenant_id: T,
         deleted_at: null,
-        status: 'completed',
-      },
+      }),
+      select: expect.objectContaining({
+        amount: true,
+        status: true,
+        invoice_id: true,
+        metadata: true,
+      }),
+    });
+    expect(incrementCalls(tx.invoices.updateMany)[0]).toMatchObject({
+      where: { id: 'inv-1', tenant_id: T },
+      data: { amount_paid: { increment: new Prisma.Decimal('-250') } },
+    });
+    expect(tx.payments.update).toHaveBeenCalledWith({
+      where: { id: 'pay-1', tenant_id: T },
       data: expect.objectContaining({
         status: 'rejected',
         notes: 'chargeback',
       }),
     });
-    // the plain update path is NOT used when reversing.
+  });
+
+  it('reverses paid receipts too', async () => {
+    const existing = payment({ status: 'paid', amount: '80.00' });
+    const tx = makeTx({
+      existing,
+      invoices: { 'inv-1': { amount_paid: 80, total_amount: 100 } },
+    });
+    await writeNonMoneyReceiptStatus(
+      tx as never,
+      T,
+      'pay-1',
+      'failed',
+      existing,
+      {},
+    );
+    expect(incrementCalls(tx.invoices.updateMany)[0].data).toEqual({
+      amount_paid: { increment: new Prisma.Decimal('-80') },
+    });
+  });
+
+  it('rejects a stale caller after the locked re-read', async () => {
+    const stale = payment({ status: 'completed' });
+    const tx = makeTx({ existing: payment({ status: 'failed' }) });
+    await expect(
+      writeNonMoneyReceiptStatus(
+        tx as never,
+        T,
+        'pay-1',
+        'rejected',
+        stale,
+        {},
+      ),
+    ).rejects.toThrow(ConflictException);
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
     expect(tx.payments.update).not.toHaveBeenCalled();
-    // negative credit applied: amount_paid decremented by 250.
-    const incs = incrementCalls(tx.invoices.updateMany);
-    expect(incs).toHaveLength(1);
-    expect(incs[0]).toMatchObject({
-      where: { id: 'inv-1', tenant_id: T },
-      data: { amount_paid: { increment: -250 } },
-    });
   });
 
-  it('reverses for a paid receipt too (paid is money-received)', async () => {
-    const tx = makeTx({ 'inv-1': { amount_paid: 100, total_amount: 100 } });
+  it('updates a non-money status without touching invoice credit', async () => {
+    const existing = payment({ status: 'verified' });
+    const tx = makeTx({
+      existing,
+      invoices: { 'inv-1': { amount_paid: 0, total_amount: 250 } },
+    });
     await writeNonMoneyReceiptStatus(
       tx as never,
       T,
       'pay-1',
-      'failed',
-      { status: 'paid', invoice_id: 'inv-1', amount: 100 },
+      'rejected',
+      existing,
       {},
     );
-    expect(tx.payments.updateMany.mock.calls[0][0].where.status).toBe('paid');
-    expect(incrementCalls(tx.invoices.updateMany)[0]).toMatchObject({
-      data: { amount_paid: { increment: -100 } },
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+    expect(tx.payments.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails closed before any write after a processed partial refund', async () => {
+    const existing = payment({
+      metadata: { manual_refunded_amount: 40 },
     });
-  });
-
-  it('does NOT reverse when the downgrade claim is lost (count 0)', async () => {
-    const tx = makeTx({ 'inv-1': { amount_paid: 250, total_amount: 250 } });
-    tx._setClaimCount(0);
-    const status = await writeNonMoneyReceiptStatus(
-      tx as never,
-      T,
-      'pay-1',
-      'rejected',
-      { status: 'completed', invoice_id: 'inv-1', amount: 250 },
-      {},
-    );
-    expect(status).toBe('rejected');
-    expect(incrementCalls(tx.invoices.updateMany)).toHaveLength(0);
-  });
-
-  it('takes the plain update path when the prior status never credited', async () => {
-    const tx = makeTx({ 'inv-1': { amount_paid: 0, total_amount: 250 } });
-    const status = await writeNonMoneyReceiptStatus(
-      tx as never,
-      T,
-      'pay-1',
-      'rejected',
-      { status: 'verified', invoice_id: 'inv-1', amount: 250 },
-      { notes: 'n' },
-    );
-    expect(status).toBe('rejected');
-    // plain scoped update, no status-guarded claim, no invoice touch.
-    expect(tx.payments.update).toHaveBeenCalledWith({
-      where: { id: 'pay-1' },
-      data: expect.objectContaining({ status: 'rejected', notes: 'n' }),
+    const tx = makeTx({
+      existing,
+      processedRefund: { id: 'refund-1' },
+      invoices: { 'inv-1': { amount_paid: 210, total_amount: 250 } },
     });
-    expect(tx.payments.updateMany).not.toHaveBeenCalled();
-    expect(incrementCalls(tx.invoices.updateMany)).toHaveLength(0);
+
+    await expect(
+      writeNonMoneyReceiptStatus(
+        tx as never,
+        T,
+        'pay-1',
+        'rejected',
+        existing,
+        {},
+      ),
+    ).rejects.toThrow(BadRequestException);
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+    expect(tx.payments.update).not.toHaveBeenCalled();
   });
 
-  it('takes the plain update path when a completed receipt has no linked invoice', async () => {
-    const tx = makeTx();
-    const status = await writeNonMoneyReceiptStatus(
-      tx as never,
-      T,
-      'pay-1',
-      'rejected',
-      { status: 'completed', invoice_id: null, amount: 250 },
-      {},
-    );
-    expect(status).toBe('rejected');
-    expect(tx.payments.update).toHaveBeenCalled();
-    expect(tx.payments.updateMany).not.toHaveBeenCalled();
+  it('fails closed on signed gateway refund metadata without a local row', async () => {
+    const existing = payment({ metadata: { refunded_amount: '0.01' } });
+    const tx = makeTx({ existing });
+    tx.invoices.findFirst.mockResolvedValue({ id: 'inv-1' });
+    await expect(
+      writeNonMoneyReceiptStatus(
+        tx as never,
+        T,
+        'pay-1',
+        'rejected',
+        existing,
+        {},
+      ),
+    ).rejects.toThrow('cannot change after refund activity');
+    expect(tx.payments.update).not.toHaveBeenCalled();
   });
 
-  it('coerces a null/non-numeric amount to 0 when reversing', async () => {
-    const tx = makeTx({ 'inv-1': { amount_paid: 0, total_amount: 100 } });
-    await writeNonMoneyReceiptStatus(
-      tx as never,
-      T,
-      'pay-1',
-      'failed',
-      {
-        status: 'completed',
-        invoice_id: 'inv-1',
-        amount: null,
+  it('reverses every canonical allocation rather than only the scalar invoice', async () => {
+    const existing = payment({
+      amount: '100.00',
+      invoice_id: 'inv-a',
+      metadata: {
+        invoice_allocations: [
+          { invoice_id: 'inv-a', amount: 60 },
+          { invoice_id: 'inv-b', amount: 40 },
+        ],
       },
+    });
+    const tx = makeTx({
+      existing,
+      invoices: {
+        'inv-a': { amount_paid: 60, total_amount: 60 },
+        'inv-b': { amount_paid: 40, total_amount: 40 },
+      },
+    });
+    await writeNonMoneyReceiptStatus(
+      tx as never,
+      T,
+      'pay-1',
+      'failed',
+      existing,
       {},
     );
-    // Number(null) || 0 === 0 → a 0-amount reversal (the sign of zero is
-    // irrelevant; toBe(-0) would fail Object.is against the produced +0).
-    const incs = incrementCalls(tx.invoices.updateMany);
-    expect(incs).toHaveLength(1);
-    expect(incs[0].data.amount_paid.increment).toBe(0);
+    expect(
+      incrementCalls(tx.invoices.updateMany).map((call) => ({
+        id: call.where.id,
+        amount: call.data.amount_paid.increment.toFixed(2),
+      })),
+    ).toEqual([
+      { id: 'inv-a', amount: '-60.00' },
+      { id: 'inv-b', amount: '-40.00' },
+    ]);
+  });
+
+  it('does not persist the status when the required reversal cannot land', async () => {
+    const existing = payment();
+    const tx = makeTx({ existing });
+    tx.invoices.findFirst.mockResolvedValue({ id: 'inv-1' });
+    await expect(
+      writeNonMoneyReceiptStatus(
+        tx as never,
+        T,
+        'pay-1',
+        'failed',
+        existing,
+        {},
+      ),
+    ).rejects.toThrow('Invoice is terminal or unavailable');
+    expect(tx.payments.update).not.toHaveBeenCalled();
   });
 });

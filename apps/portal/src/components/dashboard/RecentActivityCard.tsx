@@ -5,9 +5,10 @@ import { useActivities } from "@/hooks/useActivityFeed";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function RecentActivityCard() {
-  const { data: activities, isLoading } = useActivities(10);
+  const { data: activities, isLoading, error, refetch } = useActivities(10);
 
   if (isLoading) {
     return (
@@ -22,6 +23,25 @@ export function RecentActivityCard() {
               <Skeleton key={i} sx={{ height: { md: 64 }, width: '100%' }} />
             ))}
           </Box>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardHeader sx={{ pb: { sm: 2 } }}>
+          <CardTitle sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700 }}>Recent Activity</CardTitle>
+          <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Latest actions in the system</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ErrorState
+            error={error}
+            title="Recent activity unavailable"
+            message="We couldn't verify the latest activity."
+            retry={() => void refetch()}
+          />
         </CardContent>
       </Card>
     );

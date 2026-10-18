@@ -40,6 +40,9 @@ export class TeacherWidgetsService {
     if (!ctx) return [];
     const { tenantId, staffId } = ctx;
     const sections = await this.prisma.timetable_entries.findMany({
+      // prisma-scan-allow-unbounded: INV-TRUTH-004 requires the complete
+      // teacher timetable before Prisma's in-memory distinct; a raw-row take
+      // lets repeated periods hide later classes from the aggregate.
       where: { teacher_id: staffId, tenant_id: tenantId },
       select: {
         class_section_id: true,
@@ -60,7 +63,6 @@ export class TeacherWidgetsService {
         },
       },
       distinct: ['class_section_id'],
-      take: 100,
     });
     if (!sections.length) return [];
     const classIds = sections.map((s) => s.class_section_id);
@@ -99,7 +101,18 @@ export class TeacherWidgetsService {
     if (!ctx) return [];
     const { tenantId } = ctx;
     const assignments = await this.prisma.lms_assignments.findMany({
-      where: { created_by: userId, tenant_id: tenantId },
+      // INV-TRUTH-004: pending existence qualifies assignments before take:100;
+      // fully graded rows must not consume the task widget's final page.
+      where: {
+        created_by: userId,
+        tenant_id: tenantId,
+        assignment_submissions: {
+          some: {
+            tenant_id: tenantId,
+            status: { in: ['submitted', 'late'] },
+          },
+        },
+      },
       orderBy: { due_date: 'asc' },
       take: 100,
       select: {
@@ -127,21 +140,19 @@ export class TeacherWidgetsService {
         acc.pending += g._count._all;
       totals.set(g.assignment_id, acc);
     }
-    return assignments
-      .map((a) => {
-        const t = totals.get(a.id) ?? { total: 0, pending: 0 };
-        return {
-          id: a.id,
-          assessment: a.title,
-          class: a.classes?.name ?? '',
-          subject: a.subjects?.name ?? '',
-          submitted: t.total,
-          total: t.total,
-          pending: t.pending,
-          deadline: a.due_date?.toISOString() ?? '',
-        };
-      })
-      .filter((t) => t.pending > 0);
+    return assignments.map((a) => {
+      const t = totals.get(a.id) ?? { total: 0, pending: 0 };
+      return {
+        id: a.id,
+        assessment: a.title,
+        class: a.classes?.name ?? '',
+        subject: a.subjects?.name ?? '',
+        submitted: t.total,
+        total: t.total,
+        pending: t.pending,
+        deadline: a.due_date?.toISOString() ?? '',
+      };
+    });
   }
 
   /** Today's timetable entries for the teacher (tenant-timezone weekday). */

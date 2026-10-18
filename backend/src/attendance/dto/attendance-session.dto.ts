@@ -41,6 +41,7 @@ export class CreateAttendanceSessionDto {
   class_section_id!: string;
 
   @ApiPropertyOptional({
+    type: String,
     description: 'Course ID (accepted, not persisted)',
     format: 'uuid',
     nullable: true,

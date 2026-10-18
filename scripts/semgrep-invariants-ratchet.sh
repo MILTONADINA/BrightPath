@@ -1,4 +1,6 @@
 #!/bin/sh
+# INV-VERIFY-038-SHRINK-ONLY: the paired scalar/fingerprint transition is
+# mutation-covered by scripts/tests/semgrep-gates-regression.sh.
 # Semgrep custom-invariant RATCHET (2026-07-25).
 #
 # `.claude/semgrep/brightpath-invariants.yml` holds 6 hand-written architecture
@@ -9,14 +11,10 @@
 # were dead weight: a rule could be broken, or a new violation introduced, and
 # no gate would ever notice.
 #
-# It cannot be a hard 0-gate today because of a known pre-existing baseline
-# (see .semgrep-baseline and docs/audit/FINDINGS_REGISTER.md): the
-# `no-float-money` regex matches TypeScript `amount: number` signatures that
-# hold already-converted values, and there is one real
-# `no-supabase-from-in-clients` violation in the portal's signup consent path.
-# The original baseline was one total (54), which let a removed false positive
-# pay for a new violation anywhere else — including another finding in the
-# same rule. The scalar remains only as a human-readable total; the gate uses
+# The current machine state is a hard zero. Historical nonzero debt demonstrated
+# why one scalar cannot establish identity: removing one finding could pay for a
+# new violation elsewhere. The scalar remains only as a human-readable total;
+# the gate uses
 # scripts/semgrep-invariants-baseline.json as a multiset of stable fingerprints
 # derived from rule + repo-relative path + source position + normalized match.
 # Position churn requires a reviewed baseline update, but no old occurrence —
@@ -25,9 +23,20 @@
 # Prisma needs a separate zero gate below. The Semgrep rule is TypeScript-only,
 # and Prisma fields use `amount Float` rather than `amount: Float`; merely
 # adding backend/prisma to Semgrep's target list would still silently skip it.
+# DART needs the same treatment for the same reason: every rule in the config is
+# `languages: [ts]`, so `apps/flutter/lib` sat on the command line contributing
+# 0 scanned files while making the invocation read as though the Flutter ledger
+# — the clause's own worked example — were covered. It is now checked by
+# scripts/check-flutter-money-scale.py, and the command line is DERIVED from the
+# rules' own paths.include (scripts/semgrep-target-roots.py) so the two lists
+# can never disagree again in either direction: a surface no rule includes can
+# no longer decorate the command line, and a surface a rule DOES include reaches
+# the scan with no second edit. Every derived root must then contribute scanned
+# files, so an unparsable or missing target fails instead of reading as clean.
 #
-# Usage: sh scripts/semgrep-invariants-ratchet.sh          # gate
-#        sh scripts/semgrep-invariants-ratchet.sh --update # tighten baseline
+# Usage: sh scripts/semgrep-invariants-ratchet.sh            # gate
+#        sh scripts/semgrep-invariants-ratchet.sh --update   # tighten baseline
+#        sh scripts/semgrep-invariants-ratchet.sh --selftest # baseline parser
 # POSIX sh, not bash: this also runs inside the Alpine-based
 # returntocorp/semgrep CI container, which has no bash. No pipefail (no pipes
 # whose exit status matters), no arrays, no [[ ]].
@@ -40,11 +49,32 @@ ERROR_BASELINE_FILE="scripts/semgrep-errors-baseline.json"
 CONFIG=".claude/semgrep/brightpath-invariants.yml"
 PRISMA_SCHEMA="backend/prisma/schema.prisma"
 
-if [ "${1:-}" != "" ] && [ "${1:-}" != "--update" ]; then
+if [ "${1:-}" != "" ] \
+    && [ "${1:-}" != "--update" ] \
+    && [ "${1:-}" != "--selftest" ]; then
   echo "FAIL: unknown argument: $1"
-  echo "Usage: sh $0 [--update]"
+  echo "Usage: sh $0 [--update|--selftest]"
   exit 1
 fi
+
+# R120-16 widened a detector that had been blind to 51 live `amount!:` /
+# `amount?:` fields. The scalar baseline must carry provenance for that upward
+# jump, but the old parser required the WHOLE file to be digits. A review note
+# therefore made the gate fail, while omitting it made an 34 -> 85 reset look
+# like ordinary debt. INV-VERIFY-001/011: accept comments while requiring
+# exactly one numeric record, and exercise malformed/multi-total cases before
+# trusting that parser in the live ratchet below.
+if [ "${1:-}" = "--selftest" ]; then
+  SELFTEST_STATUS=0
+  python3 scripts/semgrep-baseline.py --selftest || SELFTEST_STATUS=1
+  python3 scripts/semgrep-target-roots.py --selftest || SELFTEST_STATUS=1
+  python3 scripts/check-flutter-money-scale.py --selftest || SELFTEST_STATUS=1
+  exit "$SELFTEST_STATUS"
+fi
+
+# Maintenance mode is not a bootstrap path: it must parse the reviewed scalar
+# before the identity manifest may be compared or replaced.
+BASELINE_TOTAL=$(python3 scripts/semgrep-baseline.py "$BASELINE_FILE") || exit 1
 
 OUT=$(mktemp)
 trap 'rm -f "$OUT"' EXIT
@@ -127,7 +157,27 @@ if [ "$PRISMA_STATUS" -ne 0 ]; then
   exit "$PRISMA_STATUS"
 fi
 
+# Dart, for the same reason as Prisma: no Semgrep rule here can parse it, so a
+# target on the command line proved nothing. INV-MONEY-002 names apps/flutter as
+# a surface and its rationale IS the Flutter ledger losing cents to `double`.
+python3 scripts/check-flutter-money-scale.py
+FLUTTER_MONEY_STATUS=$?
+if [ "$FLUTTER_MONEY_STATUS" -ne 0 ]; then
+  exit "$FLUTTER_MONEY_STATUS"
+fi
+
 if ! command -v semgrep >/dev/null 2>&1; then
+  # A skip is acceptable on a developer laptop and NEVER acceptable in CI.
+  # R121: no workflow installed semgrep, so this branch was taken on every CI
+  # run — gate [8] printed a clean line and scanned nothing, for as long as the
+  # gate has existed. A check that silently downgrades to "not evaluated" in the
+  # one environment that gates merges is indistinguishable from no check at all
+  # (INV-VERIFY-007). CI must fail loudly instead.
+  if [ -n "${CI:-}" ] || [ -n "${SEMGREP_REQUIRED:-}" ]; then
+    echo "FAIL: semgrep is not installed, but CI/SEMGREP_REQUIRED is set." >&2
+    echo "      The TypeScript invariant ratchet cannot be skipped in CI." >&2
+    exit 1
+  fi
   echo "SKIP: semgrep not installed (pip install semgrep) — TypeScript invariant ratchet not evaluated"
   exit 0
 fi
@@ -140,8 +190,22 @@ fi
 # run must never look like a clean scan.
 # This is a local-config scan; a network version check adds no signal and can
 # turn an otherwise valid offline gate into a timeout or CA-store failure.
-semgrep scan --disable-version-check --config "$CONFIG" \
-  backend/src backend/prisma apps/portal/src apps/marketing/src apps/flutter/lib \
+SEMGREP_TARGETS=$(python3 scripts/semgrep-target-roots.py "$CONFIG") || exit 1
+echo "semgrep targets (derived from paths.include): $SEMGREP_TARGETS"
+
+# Word splitting on $SEMGREP_TARGETS is intended: POSIX sh has no arrays, and
+# every root is a repo-relative path with no spaces (asserted by the deriver).
+# The two exact exclusions are generated Supabase type maps, not executable
+# client code. Semgrep's TypeScript parser rejects generated keys such as
+# `abstract` and collapses thousands of valid declarations into one
+# PartialParsing error. Their database contract is checked from the canonical
+# Prisma/migration sources; every hand-authored portal file remains in this
+# scan and any parser error there is rejected by check-semgrep-errors.py.
+# shellcheck disable=SC2086
+semgrep scan --disable-version-check --no-git-ignore --config "$CONFIG" \
+  $SEMGREP_TARGETS \
+  --exclude apps/portal/src/integrations/supabase/types.ts \
+  --exclude apps/portal/src/types/database.types.ts \
   --metrics=off --quiet --json >"$OUT" 2>/dev/null
 SEMGREP_STATUS=$?
 if [ "$SEMGREP_STATUS" -ne 0 ] && [ "$SEMGREP_STATUS" -ne 1 ]; then
@@ -151,9 +215,20 @@ if [ "$SEMGREP_STATUS" -ne 0 ] && [ "$SEMGREP_STATUS" -ne 1 ]; then
   exit 1
 fi
 
-# Semgrep currently has three reviewed JSX PartialParsing debts. Ratchet their
-# source fingerprints instead of either ignoring errors[] (false green) or
-# making the gate permanently red; any new or moved parser failure still fails.
+# A floor PER ROOT, not just in aggregate. `apps/flutter/lib` rode this command
+# line for the life of the gate while every rule was `languages: [ts]`, and the
+# 6,305 files from the TypeScript surfaces kept the aggregate MIN_TARGETS floor
+# satisfied the whole time — one healthy tree concealing a sibling that
+# contributed nothing is exactly the aggregate-walk hole INV-VERIFY-002 names.
+# A root that no rule can parse, or a tree that moved, must fail loudly rather
+# than make the invocation read as covered.
+if ! python3 scripts/semgrep-target-roots.py --assert-scanned "$OUT" $SEMGREP_TARGETS; then
+  exit 1
+fi
+
+# A parser error means the scan is incomplete. Keep scan-error accounting
+# separate from finding accounting and pinned at zero, so a new parse gap or
+# timeout can never make an unread source file look clean.
 if ! python3 scripts/check-semgrep-errors.py "$OUT" "$ERROR_BASELINE_FILE"; then
   exit 1
 fi
@@ -162,7 +237,8 @@ python3 - \
   "$OUT" \
   "$BASELINE_FILE" \
   "$FINGERPRINT_BASELINE_FILE" \
-  "${1:-}" <<'PY'
+  "${1:-}" \
+  "$BASELINE_TOTAL" <<'PY'
 from collections import Counter
 import hashlib
 import json
@@ -170,9 +246,36 @@ import pathlib
 import re
 import sys
 
-report_path, baseline_path, fingerprint_baseline_path, mode = sys.argv[1:]
+from scripts.shrink_only_ratchet import (
+    publish_prepared_bundle,
+    read_existing_snapshot,
+)
+
+(
+    report_path,
+    baseline_path,
+    fingerprint_baseline_path,
+    mode,
+    baseline_text,
+) = sys.argv[1:]
 repo_root = pathlib.Path.cwd().resolve()
 algorithm = "sha256-v2:rule-null-posix-path-null-line-col-null-collapsed-match"
+
+scalar_snapshot = read_existing_snapshot(pathlib.Path(baseline_path))
+fingerprint_snapshot = read_existing_snapshot(
+    pathlib.Path(fingerprint_baseline_path)
+)
+snapshot_scalar_records = [
+    line.strip()
+    for line in scalar_snapshot.contents.decode("utf-8").splitlines()
+    if line.strip() and not line.lstrip().startswith("#")
+]
+if snapshot_scalar_records != [baseline_text]:
+    print(
+        "FAIL: scalar baseline changed between the shell parser and the "
+        "identity publication snapshot."
+    )
+    raise SystemExit(1)
 
 try:
     report = json.loads(pathlib.Path(report_path).read_text(encoding="utf-8"))
@@ -188,6 +291,30 @@ if not isinstance(results, list) or not isinstance(errors, list):
         "the scan is incomplete."
     )
     raise SystemExit(1)
+
+# A FLOOR on how much was actually scanned.
+#
+# Every other tree-walking gate in this repo pins a minimum, because a walk
+# that covers nothing reports zero findings and the ratchet reads that as
+# compliance. This one delegated its walk to a SUBPROCESS, so the regex-based
+# meta-check could not see the omission either: a bad --include, a moved tree
+# or a config typo would have printed "PASS (improved)".
+MIN_TARGETS = 2000
+scanned = report.get("paths", {}).get("scanned")
+if not isinstance(scanned, list):
+    print(
+        "FAIL: semgrep JSON has no paths.scanned[] — cannot tell what was "
+        "scanned, so zero findings prove nothing."
+    )
+    raise SystemExit(1)
+if len(scanned) < MIN_TARGETS:
+    print(
+        f"FAIL: semgrep scanned only {len(scanned)} targets "
+        f"(expected >= {MIN_TARGETS}) — a shrunken walk reports 0 findings "
+        "for the wrong reason."
+    )
+    raise SystemExit(1)
+
 def rule_id(result):
     value = result.get("check_id", "")
     return value.rsplit(".", 1)[-1]
@@ -276,53 +403,11 @@ current_metadata = {
     for finding in findings
 }
 
-if mode == "--update":
-    entries = []
-    for fingerprint in sorted(current):
-        entry = current_metadata[fingerprint]
-        entry["count"] = current[fingerprint]
-        entries.append(entry)
-    manifest = {
-        "version": 1,
-        "algorithm": algorithm,
-        "total": sum(current.values()),
-        "entries": entries,
-    }
-    pathlib.Path(fingerprint_baseline_path).write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-    pathlib.Path(baseline_path).write_text(
-        f"{sum(current.values())}\n",
-        encoding="utf-8",
-    )
-    print(
-        f"fingerprint baseline updated "
-        f"({sum(current.values())} findings, {len(current)} fingerprints)"
-    )
-    raise SystemExit(0)
-
-try:
-    baseline_text = pathlib.Path(baseline_path).read_text(encoding="utf-8").strip()
-except OSError:
-    print(
-        f"FAIL: {baseline_path} missing. "
-        "Seed it: sh scripts/semgrep-invariants-ratchet.sh --update"
-    )
-    raise SystemExit(1)
-
-if not baseline_text.isdigit():
-    print(
-        f"FAIL: {baseline_path} must contain the scalar total mirrored by "
-        f"{fingerprint_baseline_path}."
-    )
-    raise SystemExit(1)
-
 try:
     manifest = json.loads(
-        pathlib.Path(fingerprint_baseline_path).read_text(encoding="utf-8")
+        fingerprint_snapshot.contents.decode("utf-8")
     )
-except (OSError, json.JSONDecodeError) as error:
+except (UnicodeDecodeError, json.JSONDecodeError) as error:
     print(f"FAIL: cannot read fingerprint baseline: {error}")
     raise SystemExit(1)
 
@@ -397,6 +482,52 @@ if new_fingerprints:
     raise SystemExit(1)
 
 improved = bool(baseline - current)
+if mode == "--update":
+    if not improved:
+        print(
+            f"fingerprint baseline unchanged "
+            f"({sum(current.values())} findings, {len(current)} fingerprints)"
+        )
+        raise SystemExit(0)
+
+    entries = []
+    for fingerprint in sorted(current):
+        entry = current_metadata[fingerprint]
+        entry["count"] = current[fingerprint]
+        entries.append(entry)
+    next_manifest = {
+        "version": 1,
+        "algorithm": algorithm,
+        "total": sum(current.values()),
+        "entries": entries,
+    }
+    # The existing scalar and identity baselines were both parsed and cross-
+    # checked above. Only now, after proving a strict identity-subset shrink,
+    # may maintenance mode replace them.
+    existing_lines = pathlib.Path(baseline_path).read_text(
+        encoding="utf-8"
+    ).splitlines()
+    comments = [line for line in existing_lines if line.lstrip().startswith("#")]
+    scalar = f"{sum(current.values())}\n"
+    if comments:
+        scalar += "\n".join(comments) + "\n"
+    try:
+        publish_prepared_bundle([
+            (
+                fingerprint_snapshot,
+                (json.dumps(next_manifest, indent=2, sort_keys=True) + "\n").encode("utf-8"),
+            ),
+            (scalar_snapshot, scalar.encode("utf-8")),
+        ])
+    except (OSError, ValueError) as error:
+        print(f"FAIL: {error}")
+        raise SystemExit(1)
+    print(
+        f"fingerprint baseline tightened "
+        f"({sum(current.values())} findings, {len(current)} fingerprints)"
+    )
+    raise SystemExit(0)
+
 if improved:
     print(
         "PASS (improved — tighten with: "

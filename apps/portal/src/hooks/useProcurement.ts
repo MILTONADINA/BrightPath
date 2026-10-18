@@ -37,11 +37,19 @@ export function useCreateRequisition() {
     mutationFn: async (input: procApi.CreateRequisitionInput) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "purchase_requisition");
-      const result = await procApi.createRequisition(profile.tenant_id, input);
+      const organizationId =
+        input.organizationId ??
+        profile.organization_id ??
+        profile.school_id ??
+        undefined;
+      const result = await procApi.createRequisition(profile.tenant_id, {
+        ...input,
+        organizationId,
+      });
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "requisition.created", entityType: "purchase_requisition", entityId: result?.id, details: { title: input.title } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["purchase-requisitions"] }); queryClient.invalidateQueries({ queryKey: ["procurement-stats"] }); toast.success("Requisition submitted"); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: ["purchase-requisitions"] }), queryClient.invalidateQueries({ queryKey: ["procurement-stats"] })]); toast.success("Requisition submitted"); },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),
   });
 }
@@ -57,7 +65,7 @@ export function useUpdateRequisitionStatus() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: `requisition.${status}`, entityType: "purchase_requisition", entityId: reqId });
       return result;
     },
-    onSuccess: (_, vars) => { queryClient.invalidateQueries({ queryKey: ["purchase-requisitions"] }); queryClient.invalidateQueries({ queryKey: ["procurement-stats"] }); toast.success(`Requisition ${vars.status}`); },
+    onSuccess: (_, vars) => { void Promise.all([queryClient.invalidateQueries({ queryKey: ["purchase-requisitions"] }), queryClient.invalidateQueries({ queryKey: ["procurement-stats"] })]); toast.success(`Requisition ${vars.status}`); },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),
   });
 }

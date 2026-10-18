@@ -17,7 +17,11 @@ export interface StorageBucket {
     path: string,
     expiresIn: number,
   ): Promise<{ data: { signedUrl: string } | null; error?: unknown }>;
-  remove(paths: string[]): Promise<unknown>;
+  remove(paths: string[]): Promise<StorageMutationOutcome>;
+}
+
+export interface StorageMutationOutcome {
+  error: { message?: string } | null;
 }
 
 /**
@@ -58,7 +62,13 @@ export async function insertOrCompensate<T>(
     return await insert();
   } catch (err) {
     try {
-      await bucket.remove([path]);
+      const outcome = await bucket.remove([path]);
+      if (!outcome || !('error' in outcome) || outcome.error) {
+        const detail = outcome?.error
+          ? (outcome.error.message ?? JSON.stringify(outcome.error))
+          : 'storage returned no observable result';
+        logger.warn(`Orphan-blob cleanup failed for "${path}": ${detail}`);
+      }
     } catch (cleanupErr) {
       logger.warn(
         `Orphan-blob cleanup failed for "${path}": ${String(cleanupErr)}`,

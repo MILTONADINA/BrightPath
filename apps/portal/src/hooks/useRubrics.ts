@@ -84,7 +84,7 @@ export function useCreateRubric() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["rubrics"] });
+      void queryClient.invalidateQueries({ queryKey: ["rubrics"] });
       toast.success(variables.toastMessages?.success ?? "Rubric created successfully");
     },
     onError: (error: Error, variables) => {
@@ -133,8 +133,8 @@ export function useUpdateRubric() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["rubrics"] });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({ queryKey: ["rubrics"] });
+      void queryClient.invalidateQueries({
         queryKey: ["rubric-details", variables.id],
       });
       toast.success("Rubric updated successfully");
@@ -172,7 +172,7 @@ export function useDeleteRubric() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["rubrics"] });
+      void queryClient.invalidateQueries({ queryKey: ["rubrics"] });
       toast.success("Rubric deleted successfully");
     },
     onError: (error: Error) => {
@@ -226,7 +226,7 @@ export function useSaveRubricScore() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["submission-rubric-scores", variables.submission_id],
       });
     },

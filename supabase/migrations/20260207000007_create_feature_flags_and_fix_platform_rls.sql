@@ -74,17 +74,18 @@ CREATE POLICY tenant_subscription_modify ON public.tenant_subscription FOR ALL U
 );
 
 -- ============================================================================
--- 3. ADD ROLES FOR TEST USER TO BE PLATFORM ADMIN
+-- 3. RETIRED TEST-ACCOUNT ROLE SEED
 -- ============================================================================
 
--- Ensure the test user has platform_admin role (using WHERE NOT EXISTS to avoid conflict)
-INSERT INTO public.user_roles (user_id, role)
-SELECT '498f71d5-4b67-4791-84f3-8b353eb882ac', 'platform_admin'
-WHERE NOT EXISTS (
-    SELECT 1 FROM public.user_roles 
-    WHERE user_id = '498f71d5-4b67-4791-84f3-8b353eb882ac' 
-    AND role = 'platform_admin'
-);
+-- NEUTRALISED 2026-08-25 — SECURITY INCIDENT.
+-- This section used to grant a hard-coded test identity an unscoped
+-- platform_admin role during production migration replay. That identity was
+-- part of the 2026-02-07 test-account incident documented in
+-- 20260207000003_assign_role_to_test_user.sql. Role fixtures belong in
+-- scripts/dev-seed/, never in production migrations. The exact historical
+-- grant is revoked by 20260825143000_revoke_retired_test_platform_admin_grant.sql.
+-- Do not restore a user_roles write here; gate [16] enforces INV-SEC-001.
+SELECT 1 WHERE false;
 
 -- ============================================================================
 -- 4. FIX PLAN_CATALOG RLS FOR PLATFORM DASHBOARD QUERIES

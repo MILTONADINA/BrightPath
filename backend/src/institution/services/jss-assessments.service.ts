@@ -1,10 +1,18 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import type { ActorRoleRow } from '../../common/organization-scope.helper';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { resolveJssScoreTenant, assertJssScoreWithinBounds } from './jss-tenant-guard'; // prettier-ignore
-import { duplicateAssessmentWhere } from './jss-assessment-dedup.helper';
-import { fetchCareerInterests } from './jss-career-interests.helper';
+import { createAssessmentSerialized } from './jss-assessment-create.helper';
+import {
+  fetchCareerInterests,
+  saveCareerInterest,
+} from './jss-career-interests.helper';
+import {
+  JSS_PRACTICAL_SCORE_DETAIL_SELECT,
+  writeJssScoreSerialized,
+} from './jss-score-write.helper';
 import {
   CreatePracticalAssessmentDto,
   RecordPracticalScoreDto,
@@ -41,32 +49,14 @@ export class JssAssessmentsService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const existing = await this.prisma.jss_practical_assessments.findFirst({
-      where: await duplicateAssessmentWhere(
-        this.prisma,
-        profile.tenant_id,
-        data,
-      ),
-    });
-    if (existing) return existing;
-
-    // assessment_date is @db.Date and part of the dedup key — default to the
-    // TENANT-LOCAL calendar day, not server-UTC (off-by-one near midnight).
-    const assessmentDate = data.due_date
-      ? new Date(data.due_date)
-      : new Date(await resolveTenantLocalDate(this.prisma, profile.tenant_id));
-    return this.prisma.jss_practical_assessments.create({
-      data: {
-        tenant_id: profile.tenant_id,
-        assessment_name: data.name,
-        subject: data.subject,
-        description: data.description,
-        max_score: data.max_score ?? 100,
-        skills_assessed: data.skills_assessed ?? [],
-        assessment_date: assessmentDate,
-        created_by: userId,
-      },
-    });
+    // INV-CONC-001 + INV-TIME-003: the dedup read, the day resolution and the
+    // write live in one database-serialized unit (see the helper's contract).
+    return createAssessmentSerialized(
+      this.prisma,
+      profile.tenant_id,
+      userId,
+      data,
+    );
   }
 
   async getScores(userId: string, assessmentId?: string, studentId?: string) {
@@ -83,12 +73,7 @@ export class JssAssessmentsService {
 
     return this.prisma.jss_practical_scores.findMany({
       where,
-      include: {
-        jss_practical_assessments: true,
-        students: { select: { id: true, first_name: true, last_name: true } },
-        // PII clamp (STUDENT/PARENT callers): grader profile = id + full_name only.
-        profiles: { select: { id: true, full_name: true } },
-      },
+      select: JSS_PRACTICAL_SCORE_DETAIL_SELECT,
       take: 100,
     });
   }
@@ -104,29 +89,7 @@ export class JssAssessmentsService {
     // Per-assessment ceiling: reject a score above the assessment max (>100%).
     assertJssScoreWithinBounds(data.score, maxScore);
 
-    return this.prisma.jss_practical_scores.upsert({
-      where: {
-        assessment_id_student_id: {
-          assessment_id: data.assessment_id,
-          student_id: data.student_id,
-        },
-      },
-      update: {
-        score: data.score,
-        teacher_comments: data.feedback ?? null,
-        graded_by: userId,
-        graded_at: new Date(),
-      },
-      create: {
-        tenant_id: tenantId,
-        assessment_id: data.assessment_id,
-        student_id: data.student_id,
-        score: data.score,
-        teacher_comments: data.feedback ?? null,
-        graded_by: userId,
-        graded_at: new Date(),
-      },
-    });
+    return writeJssScoreSerialized(this.prisma, tenantId, userId, data, roles);
   }
 
   async findAllCareerActivities(userId: string, _category?: string) {
@@ -147,6 +110,16 @@ export class JssAssessmentsService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
+    // INV-TIME-001/002: career_exploration_activities.date is @db.Date on the
+    // CORRECT model (schema.prisma `model career_exploration_activities`;
+    // baseline DDL `"date" DATE NOT NULL`). A server-UTC `new Date()` is
+    // truncated to the UTC calendar day, so an activity created at 01:30 in a
+    // UTC+3 tenant filed under the PREVIOUS day. Default to the tenant-local
+    // calendar day, exactly as the sibling assessment write does.
+    const activityDay =
+      data.activity_date ??
+      (await resolveTenantLocalDate(this.prisma, profile.tenant_id));
+
     return this.prisma.career_exploration_activities.create({
       data: {
         tenant_id: profile.tenant_id,
@@ -156,44 +129,48 @@ export class JssAssessmentsService {
         career_cluster: data.category,
         facilitator: data.facilitator,
         max_participants: data.max_participants,
-        date: data.activity_date ? new Date(data.activity_date) : new Date(),
+        date: new Date(activityDay),
         description: data.description,
         created_by: userId,
       },
     });
   }
 
-  async getCareerInterests(userId: string, studentId?: string) {
+  async getCareerInterests(
+    userId: string,
+    studentId?: string,
+    authorizedRoleRows?: ActorRoleRow[],
+  ) {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    return fetchCareerInterests(this.prisma, profile.tenant_id, studentId);
+    return fetchCareerInterests(
+      this.prisma,
+      profile.tenant_id,
+      userId,
+      studentId,
+      authorizedRoleRows,
+    );
   }
 
-  async recordCareerInterest(userId: string, data: RecordCareerInterestDto) {
+  async recordCareerInterest(
+    userId: string,
+    data: RecordCareerInterestDto,
+    authorizedRoleRows?: ActorRoleRow[],
+  ) {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const studentId = data.student_id || userId;
-
-    try {
-      // Tenant-scope DO UPDATE so a foreign student_id can't overwrite B's row.
-      await this.prisma.$executeRaw`
-        INSERT INTO student_career_interests (tenant_id, student_id, career_field, notes, created_at)
-        VALUES (${profile.tenant_id}, ${studentId}, ${data.interest}, ${data.notes || null}, NOW())
-        ON CONFLICT (student_id, career_field) DO UPDATE SET notes = ${data.notes || null}, updated_at = NOW()
-        WHERE student_career_interests.tenant_id = ${profile.tenant_id}::uuid
-      `;
-      return { success: true };
-    } catch {
-      return {
-        success: false,
-        message: 'Career interests table not available',
-      };
-    }
+    return saveCareerInterest(
+      this.prisma,
+      profile.tenant_id,
+      userId,
+      data,
+      authorizedRoleRows,
+    );
   }
 }

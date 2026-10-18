@@ -93,10 +93,16 @@ Future<void> _pumpTallForm(
   SyncQueueManager? queue,
   bool isOnline = false,
 }) async {
+  final activeQueue = queue ??
+      SyncQueueManager(
+        storage: FakeSecureStorage(),
+        lock: InMemorySyncQueueLock(),
+      );
+  if (queue == null) await activeQueue.init();
   await tester.binding.setSurfaceSize(const Size(800, 1600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
-    _buildForm(api: api, queue: queue, isOnline: isOnline),
+    _buildForm(api: api, queue: activeQueue, isOnline: isOnline),
   );
   await tester.pumpAndSettle();
 }
@@ -222,6 +228,43 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('log'), findsOneWidget);
+    });
+
+    testWidgets('rejects checkpoint and notes beyond sync DTO limits',
+        (tester) async {
+      await _pumpTallForm(tester);
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        ''.padRight(256, 'x'),
+      );
+
+      expect(tester.state<FormState>(find.byType(Form)).validate(), isFalse);
+      await tester.pump();
+      expect(find.text('Maximum 255 characters'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField).first, 'Gate');
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        ''.padRight(2001, 'x'),
+      );
+      expect(tester.state<FormState>(find.byType(Form)).validate(), isFalse);
+      await tester.pump();
+      expect(find.text('Maximum 2000 characters'), findsOneWidget);
+    });
+
+    testWidgets('accepts checkpoint and notes at exact sync DTO limits',
+        (tester) async {
+      await _pumpTallForm(tester);
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        ''.padRight(255, 'x'),
+      );
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        ''.padRight(2000, 'x'),
+      );
+
+      expect(tester.state<FormState>(find.byType(Form)).validate(), isTrue);
     });
   });
 }

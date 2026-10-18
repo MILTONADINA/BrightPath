@@ -147,20 +147,22 @@ extension _FileUploadServiceTransfer on FileUploadService {
     await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
   }
 
-  /// Queue the upload as a pending sync op. Self-describing (R74): [reconcile]
-  /// carries the originating-entity ids flattened into `data` so the replay can
-  /// write the server URL back without external lookup.
+  /// Queue an upload; [reconcile] carries ids needed for replay write-back.
   Future<SyncOperation> _stageAndEnqueue(
     File file, {
     required bool claimed,
     String? context,
     Map<String, dynamic>? reconcile,
   }) async {
+    final owner = SyncOwnerScope.require(
+      tenantId: _currentTenantId?.call(),
+      userId: _currentUserId?.call(),
+    );
     final staged = await _outbox.stage(file);
     final operation = FileUploadQueueOperation.build(
       filePath: staged.path,
-      tenantId: _currentTenantId?.call() ?? '',
-      userId: _currentUserId?.call() ?? '',
+      tenantId: owner.tenantId,
+      userId: owner.userId,
       context: context,
       reconcile: reconcile,
     );

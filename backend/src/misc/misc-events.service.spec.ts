@@ -7,18 +7,20 @@ describe('MiscEventsService', () => {
   let service: MiscEventsService;
   const prisma = {
     profiles: { findUnique: jest.fn(), findMany: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     calendar_events: { findFirst: jest.fn() },
     event_attendees: {
       findMany: jest.fn(),
+      count: jest.fn(),
       create: jest.fn(),
       findFirst: jest.fn(),
-      update: jest.fn(),
+      updateMany: jest.fn(),
     },
     event_reminders: {
       create: jest.fn(),
-      findFirst: jest.fn(),
-      update: jest.fn(),
+      updateMany: jest.fn(),
     },
+    $queryRaw: jest.fn(),
     // Interactive-transaction shim: the callback receives a tx client; hand it
     // the same mock so per-model create assertions still see the calls.
     $transaction: jest.fn((cb) => cb(prisma)),
@@ -37,7 +39,39 @@ describe('MiscEventsService', () => {
     prisma.profiles.findMany.mockImplementation(({ where }) =>
       where.id.in.map((id: string) => ({ id })),
     );
-    prisma.calendar_events.findFirst.mockResolvedValue({ id: 'ev1' });
+    prisma.calendar_events.findFirst.mockResolvedValue({
+      id: 'ev1',
+      organization_id: null,
+      created_by: 'u1',
+      target_audience: 'all',
+      target_class_id: null,
+      target_grade_id: null,
+    });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+    prisma.event_attendees.count.mockResolvedValue(0);
+    prisma.event_attendees.findFirst.mockResolvedValue({ id: 'a1' });
+    prisma.event_attendees.updateMany.mockResolvedValue({ count: 1 });
+    prisma.event_reminders.updateMany.mockResolvedValue({ count: 1 });
+    prisma.$queryRaw.mockImplementation((statement) => {
+      const text = statement.strings.join(' ');
+      const parent = {
+        id: 'ev1',
+        organization_id: null,
+        created_by: 'u1',
+        target_audience: 'all',
+        target_class_id: null,
+        target_grade_id: null,
+      };
+      if (text.includes('attendee.id AS resource_id')) {
+        return [{ ...parent, resource_id: statement.values[1] }];
+      }
+      if (text.includes('reminder.id AS resource_id')) {
+        return [{ ...parent, resource_id: statement.values[1] }];
+      }
+      return [parent];
+    });
   });
 
   it('throws Forbidden when caller has no tenant', async () => {
@@ -48,27 +82,68 @@ describe('MiscEventsService', () => {
   });
 
   it('lists attendees scoped to tenant and not deleted', async () => {
-    prisma.event_attendees.findMany.mockResolvedValue([{ id: 'a1' }]);
+    prisma.event_attendees.findMany.mockResolvedValue([
+      { id: 'a1', user_id: 'profile-1' },
+    ]);
+    prisma.profiles.findMany.mockResolvedValueOnce([
+      { id: 'profile-1', full_name: 'Ada Mensah', email: 'ada@example.test' },
+    ]);
+    prisma.event_attendees.count
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(0)
+      .mockResolvedValueOnce(0);
     const res = await service.listAttendees('u1', 'ev1');
-    expect(res).toEqual([{ id: 'a1' }]);
+    expect(res).toEqual({
+      data: [
+        {
+          id: 'a1',
+          user_id: 'profile-1',
+          profile: {
+            id: 'profile-1',
+            full_name: 'Ada Mensah',
+            email: 'ada@example.test',
+          },
+        },
+      ],
+      meta: { page: 1, limit: 50, total: 1, hasMore: false },
+      statistics: { totalInvited: 1, attending: 1, declined: 0, checkedIn: 0 },
+    });
     expect(prisma.event_attendees.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { event_id: 'ev1', tenant_id: 't1', deleted_at: null },
+        orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+        skip: 0,
+        take: 50,
       }),
     );
+    expect(prisma.profiles.findMany).toHaveBeenCalledWith({
+      where: { id: { in: ['profile-1'] }, tenant_id: 't1' },
+      select: { id: true, full_name: true, email: true },
+      take: 1,
+    });
   });
 
-  // F-016: the attendee list must be bounded (CLAUDE.md: max 100 per page).
-  it('caps the attendee list at 100 rows (no unbounded scan)', async () => {
+  it('returns a stable bounded page beyond the first 100 rows', async () => {
     prisma.event_attendees.findMany.mockResolvedValue([]);
-    await service.listAttendees('u1', 'ev1');
+    prisma.event_attendees.count.mockResolvedValueOnce(201);
+    const result = await service.listAttendees('u1', 'ev1', {
+      page: 3,
+      limit: 100,
+    });
     expect(prisma.event_attendees.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ take: 100 }),
+      expect.objectContaining({ skip: 200, take: 100 }),
     );
+    expect(result.meta).toEqual({
+      page: 3,
+      limit: 100,
+      total: 201,
+      hasMore: false,
+    });
   });
 
   it('404s adding attendees to an event in another tenant', async () => {
-    prisma.calendar_events.findFirst.mockResolvedValueOnce(null);
+    prisma.$queryRaw.mockResolvedValueOnce([]);
     await expect(
       service.addAttendees('u1', 'ev1', {
         attendees: [{ attendee_type: 'staff' }],
@@ -108,7 +183,7 @@ describe('MiscEventsService', () => {
       where: { id: { in: [foreignUserId] }, tenant_id: 't1' },
       select: { id: true },
     });
-    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(prisma.event_attendees.create).not.toHaveBeenCalled();
   });
 
@@ -145,47 +220,45 @@ describe('MiscEventsService', () => {
   });
 
   it('updateAttendee maps response_status while leaving attended untouched', async () => {
-    prisma.event_attendees.findFirst.mockResolvedValue({ id: 'a1' });
-    prisma.event_attendees.update.mockResolvedValue({ id: 'a1' });
-
     await service.updateAttendee('u1', 'a1', { response_status: 'accepted' });
 
-    const data = prisma.event_attendees.update.mock.calls[0][0].data;
+    const data = prisma.event_attendees.updateMany.mock.calls[0][0].data;
     expect(data.response_status).toBe('accepted');
     expect(data.attended).toBeUndefined();
     expect(data.responded_at).toBeInstanceOf(Date);
   });
 
   it('updateAttendee with an empty dto only stamps timestamps', async () => {
-    prisma.event_attendees.findFirst.mockResolvedValue({ id: 'a1' });
-    prisma.event_attendees.update.mockResolvedValue({ id: 'a1' });
-
     await service.updateAttendee('u1', 'a1', {});
 
-    const data = prisma.event_attendees.update.mock.calls[0][0].data;
+    const data = prisma.event_attendees.updateMany.mock.calls[0][0].data;
     expect(data.attended).toBeUndefined();
     expect(data.response_status).toBeUndefined();
     expect(data.updated_at).toBeInstanceOf(Date);
   });
 
   it('updates an attendee and stamps responded_at', async () => {
-    prisma.event_attendees.findFirst.mockResolvedValue({ id: 'a1' });
-    prisma.event_attendees.update.mockResolvedValue({
+    prisma.event_attendees.findFirst.mockResolvedValue({
       id: 'a1',
       attended: true,
     });
     const res = await service.updateAttendee('u1', 'a1', { attended: true });
     expect(res).toEqual({ id: 'a1', attended: true });
-    expect(prisma.event_attendees.update).toHaveBeenCalledWith(
+    expect(prisma.event_attendees.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'a1' },
+        where: {
+          id: 'a1',
+          tenant_id: 't1',
+          event_id: 'ev1',
+          deleted_at: null,
+        },
         data: expect.objectContaining({ attended: true }),
       }),
     );
   });
 
   it('404s updating an attendee not in the tenant', async () => {
-    prisma.event_attendees.findFirst.mockResolvedValueOnce(null);
+    prisma.$queryRaw.mockResolvedValueOnce([]);
     await expect(
       service.updateAttendee('u1', 'a1', { attended: true }),
     ).rejects.toThrow(NotFoundException);
@@ -207,18 +280,24 @@ describe('MiscEventsService', () => {
   });
 
   it('soft-deletes a reminder', async () => {
-    prisma.event_reminders.findFirst.mockResolvedValue({ id: 'r1' });
-    prisma.event_reminders.update.mockResolvedValue({ id: 'r1' });
     const res = await service.deleteReminder('u1', 'r1');
     expect(res).toEqual({ success: true });
-    expect(prisma.event_reminders.update).toHaveBeenCalledWith({
-      where: { id: 'r1' },
-      data: { deleted_at: expect.any(Date) },
+    expect(prisma.event_reminders.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'r1',
+        tenant_id: 't1',
+        event_id: 'ev1',
+        deleted_at: null,
+      },
+      data: {
+        deleted_at: expect.any(Date),
+        updated_at: expect.any(Date),
+      },
     });
   });
 
   it('404s deleting a reminder not in the tenant', async () => {
-    prisma.event_reminders.findFirst.mockResolvedValueOnce(null);
+    prisma.$queryRaw.mockResolvedValueOnce([]);
     await expect(service.deleteReminder('u1', 'r1')).rejects.toThrow(
       NotFoundException,
     );

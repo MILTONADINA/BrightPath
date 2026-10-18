@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { useNotifications, useMarkNotificationAsRead, useMarkAllNotificationsAsRead, useDeleteNotification } from "@/hooks/useNotifications";
+import { useNotificationPreview, useUnreadNotificationsCount, useMarkNotificationAsRead, useMarkAllNotificationsAsRead, useDeleteNotification } from "@/hooks/useNotifications";
 import { formatDistanceToNow } from "date-fns";
 import {
   Select,
@@ -37,7 +37,8 @@ function channelInitial(channel?: string, channels?: string[]): string {
 
 export function NotificationCenter() {
   const [filter, setFilter] = useState<string>("all");
-  const { data: notifications, isLoading, refetch } = useNotifications(100);
+  const { data: notifications, isLoading, refetch } = useNotificationPreview(100);
+  const { data: aggregateUnreadCount } = useUnreadNotificationsCount();
   const markAsRead = useMarkNotificationAsRead();
   const markAllAsRead = useMarkAllNotificationsAsRead();
   const deleteNotification = useDeleteNotification();
@@ -48,7 +49,8 @@ export function NotificationCenter() {
     return notification.channel === filter;
   }) || [];
 
-  const unreadCount = notifications?.filter(n => n.status === "pending").length || 0;
+  // INV-TRUTH-004: the badge describes all unread notifications, not this capped page.
+  const unreadCount = aggregateUnreadCount ?? 0;
 
   const notificationTypes = [
     { value: "all", label: "All Notifications" },
@@ -59,12 +61,13 @@ export function NotificationCenter() {
     { value: "announcement", label: "Announcements" },
   ];
 
-  const handleMarkAsRead = async (id: string) => {
-    await markAsRead.mutateAsync(id);
+  // Failures are toasted by each mutation's onError
+  const handleMarkAsRead = (id: string) => {
+    markAsRead.mutate(id);
   };
 
-  const handleDelete = async (id: string) => {
-    await deleteNotification.mutateAsync(id);
+  const handleDelete = (id: string) => {
+    deleteNotification.mutate(id);
   };
 
   return (
@@ -96,7 +99,7 @@ export function NotificationCenter() {
             <Button
               variant="outline"
               size="icon"
-              onClick={() => refetch()}
+              onClick={() => void refetch()}
               disabled={isLoading}
               sx={{ minHeight: { sm: '40px' }, minWidth: { sm: '40px' } }}
               aria-label="Refresh"

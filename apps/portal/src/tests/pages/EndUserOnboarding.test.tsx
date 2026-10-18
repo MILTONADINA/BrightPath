@@ -4,7 +4,7 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -23,7 +23,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { get: onboardingMocks.get }
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: { auth: { getUser: onboardingMocks.getUser } }
 }));
 
@@ -65,7 +65,7 @@ const wrap = (ui: React.ReactElement) => render(
 describe('EndUserOnboarding', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    onboardingMocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } } });
+    onboardingMocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
     onboardingMocks.get.mockResolvedValue({ data: [] });
   });
 
@@ -88,5 +88,15 @@ describe('EndUserOnboarding', () => {
       '/dashboard',
       { replace: true },
     ));
+  });
+
+  it('fails closed to auth when getUser resolves an error', async () => {
+    onboardingMocks.getUser.mockResolvedValueOnce({
+      data: { user: null }, error: new Error('auth unavailable'),
+    });
+    const view = wrap(<EndUserOnboarding />);
+
+    await waitFor(() => expect(onboardingMocks.navigate).toHaveBeenCalledWith('/auth'));
+    expect(view.queryByTestId('onboardingflow')).not.toBeInTheDocument();
   });
 });

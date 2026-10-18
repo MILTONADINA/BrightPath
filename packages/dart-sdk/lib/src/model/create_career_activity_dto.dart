@@ -15,8 +15,12 @@ part 'create_career_activity_dto.g.dart';
 /// * [category] - Activity category
 /// * [description] - Activity description
 /// * [activityDate] - Activity date in ISO 8601 format
+/// * [activityType] - Activity type (career_exploration_activities.activity_type)
+/// * [facilitator] - Facilitator name
+/// * [maxParticipants] - Maximum participants
 @BuiltValue()
-abstract class CreateCareerActivityDto implements Built<CreateCareerActivityDto, CreateCareerActivityDtoBuilder> {
+abstract class CreateCareerActivityDto
+    implements Built<CreateCareerActivityDto, CreateCareerActivityDtoBuilder> {
   /// Activity name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -33,20 +37,39 @@ abstract class CreateCareerActivityDto implements Built<CreateCareerActivityDto,
   @BuiltValueField(wireName: r'activity_date')
   String? get activityDate;
 
+  /// Activity type (career_exploration_activities.activity_type)
+  @BuiltValueField(wireName: r'activity_type')
+  String? get activityType;
+
+  /// Facilitator name
+  @BuiltValueField(wireName: r'facilitator')
+  String? get facilitator;
+
+  /// Maximum participants
+  @BuiltValueField(wireName: r'max_participants')
+  num? get maxParticipants;
+
   CreateCareerActivityDto._();
 
-  factory CreateCareerActivityDto([void updates(CreateCareerActivityDtoBuilder b)]) = _$CreateCareerActivityDto;
+  factory CreateCareerActivityDto([
+    void updates(CreateCareerActivityDtoBuilder b),
+  ]) = _$CreateCareerActivityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateCareerActivityDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateCareerActivityDto> get serializer => _$CreateCareerActivityDtoSerializer();
+  static Serializer<CreateCareerActivityDto> get serializer =>
+      _$CreateCareerActivityDtoSerializer();
 }
 
-class _$CreateCareerActivityDtoSerializer implements PrimitiveSerializer<CreateCareerActivityDto> {
+class _$CreateCareerActivityDtoSerializer
+    implements PrimitiveSerializer<CreateCareerActivityDto> {
   @override
-  final Iterable<Type> types = const [CreateCareerActivityDto, _$CreateCareerActivityDto];
+  final Iterable<Type> types = const [
+    CreateCareerActivityDto,
+    _$CreateCareerActivityDto,
+  ];
 
   @override
   final String wireName = r'CreateCareerActivityDto';
@@ -82,6 +105,27 @@ class _$CreateCareerActivityDtoSerializer implements PrimitiveSerializer<CreateC
         specifiedType: const FullType(String),
       );
     }
+    if (object.activityType != null) {
+      yield r'activity_type';
+      yield serializers.serialize(
+        object.activityType,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.facilitator != null) {
+      yield r'facilitator';
+      yield serializers.serialize(
+        object.facilitator,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.maxParticipants != null) {
+      yield r'max_participants';
+      yield serializers.serialize(
+        object.maxParticipants,
+        specifiedType: const FullType(num),
+      );
+    }
   }
 
   @override
@@ -90,7 +134,11 @@ class _$CreateCareerActivityDtoSerializer implements PrimitiveSerializer<CreateC
     CreateCareerActivityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -133,6 +181,27 @@ class _$CreateCareerActivityDtoSerializer implements PrimitiveSerializer<CreateC
           ) as String;
           result.activityDate = valueDes;
           break;
+        case r'activity_type':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.activityType = valueDes;
+          break;
+        case r'facilitator':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.facilitator = valueDes;
+          break;
+        case r'max_participants':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.maxParticipants = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -161,4 +230,3 @@ class _$CreateCareerActivityDtoSerializer implements PrimitiveSerializer<CreateC
     return result.build();
   }
 }
-

@@ -45,7 +45,9 @@ describe('RubricsScoringController', () => {
   it('delegates listScores with the submission id and JWT subject', async () => {
     mockScoringService.listScores.mockResolvedValue([]);
     const result = await controller.listScores('s1', req);
-    expect(mockScoringService.listScores).toHaveBeenCalledWith('s1', 'u1');
+    expect(mockScoringService.listScores).toHaveBeenCalledWith('s1', 'u1', [
+      'teacher',
+    ]);
     expect(result).toEqual([]);
   });
 
@@ -77,7 +79,9 @@ describe('RubricsScoringController', () => {
   it('delegates calculate with the submission id and JWT subject', async () => {
     mockScoringService.calculate.mockResolvedValue({ totalScore: 10 });
     const result = await controller.calculate('s1', req);
-    expect(mockScoringService.calculate).toHaveBeenCalledWith('s1', 'u1');
+    expect(mockScoringService.calculate).toHaveBeenCalledWith('s1', 'u1', [
+      'teacher',
+    ]);
     expect(result).toEqual({ totalScore: 10 });
   });
 
@@ -85,6 +89,6 @@ describe('RubricsScoringController', () => {
     mockScoringService.calculate.mockResolvedValue({ totalScore: 0 });
     const noSub = { user: {} } as unknown as AuthenticatedRequest;
     await controller.calculate('s1', noSub);
-    expect(mockScoringService.calculate).toHaveBeenCalledWith('s1', '');
+    expect(mockScoringService.calculate).toHaveBeenCalledWith('s1', '', []);
   });
 });

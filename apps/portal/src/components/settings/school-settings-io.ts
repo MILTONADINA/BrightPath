@@ -5,7 +5,7 @@
  * School Information, Academic, System, and Communication — actually round-trips
  * instead of being silently dropped on Save.
  */
-import type { SchoolProfileData } from "@/lib/api/admin";
+import type { SchoolProfileData } from '@/lib/api/admin';
 
 export interface SchoolSettingsState {
   // School Information — hydrated from the real organization (never seeded with
@@ -36,15 +36,15 @@ export interface SchoolSettingsState {
 }
 
 export const INITIAL_SCHOOL_SETTINGS: SchoolSettingsState = {
-  schoolName: "",
-  schoolType: "",
-  address: "",
-  phone: "",
-  email: "",
-  website: "",
-  academicYear: "2024/2025",
-  termsPerYear: 3,
-  schoolDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+  schoolName: '',
+  schoolType: '',
+  address: '',
+  phone: '',
+  email: '',
+  website: '',
+  academicYear: '',
+  termsPerYear: 0,
+  schoolDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
   allowOnlinePayments: true,
   allowParentPortal: true,
   allowStudentSelfRegistration: false,
@@ -52,7 +52,7 @@ export const INITIAL_SCHOOL_SETTINGS: SchoolSettingsState = {
   enableSMS: true,
   enableEmail: true,
   enableWhatsApp: false,
-  defaultLanguage: "English",
+  defaultLanguage: 'English',
 };
 
 /**
@@ -62,25 +62,24 @@ export const INITIAL_SCHOOL_SETTINGS: SchoolSettingsState = {
  */
 export function hydrateSchoolSettings(
   prev: SchoolSettingsState,
-  profile: SchoolProfileData,
+  profile: SchoolProfileData
 ): SchoolSettingsState {
   const p = profile.preferences ?? {};
   return {
     ...prev,
-    schoolName: profile.name || "",
-    schoolType: profile.type || "",
-    address: profile.address || "",
-    phone: profile.phone || "",
-    email: profile.email || "",
-    website: profile.website || "",
+    schoolName: profile.name || '',
+    schoolType: profile.type || '',
+    address: profile.address || '',
+    phone: profile.phone || '',
+    email: profile.email || '',
+    website: profile.website || '',
     academicYear: p.academic_year ?? prev.academicYear,
     termsPerYear: p.terms_per_year ?? prev.termsPerYear,
     allowOnlinePayments: p.allow_online_payments ?? prev.allowOnlinePayments,
     allowParentPortal: p.allow_parent_portal ?? prev.allowParentPortal,
     allowStudentSelfRegistration:
       p.allow_student_self_registration ?? prev.allowStudentSelfRegistration,
-    requireEmailVerification:
-      p.require_email_verification ?? prev.requireEmailVerification,
+    requireEmailVerification: p.require_email_verification ?? prev.requireEmailVerification,
     enableSMS: p.enable_sms ?? prev.enableSMS,
     enableEmail: p.enable_email ?? prev.enableEmail,
     enableWhatsApp: p.enable_whatsapp ?? prev.enableWhatsApp,
@@ -94,28 +93,26 @@ export function hydrateSchoolSettings(
  * System / Communication controls are nested under `preferences`, which the org
  * service persists into the settings JSON alongside logo_url/motto.
  */
-export function buildSchoolSettingsBody(
-  settings: SchoolSettingsState,
-): Record<string, unknown> {
-  const body: Record<string, unknown> = {
-    name: settings.schoolName,
-    type: settings.schoolType,
-    preferences: {
-      // Guard NaN (cleared number input) against the backend @IsInt() validator.
-      academic_year: settings.academicYear,
-      terms_per_year: Number.isFinite(settings.termsPerYear)
-        ? settings.termsPerYear
-        : INITIAL_SCHOOL_SETTINGS.termsPerYear,
-      allow_online_payments: settings.allowOnlinePayments,
-      allow_parent_portal: settings.allowParentPortal,
-      allow_student_self_registration: settings.allowStudentSelfRegistration,
-      require_email_verification: settings.requireEmailVerification,
-      enable_sms: settings.enableSMS,
-      enable_email: settings.enableEmail,
-      enable_whatsapp: settings.enableWhatsApp,
-      default_language: settings.defaultLanguage,
-    },
+export function buildSchoolSettingsBody(settings: SchoolSettingsState): Record<string, unknown> {
+  const preferences: Record<string, unknown> = {
+    allow_online_payments: settings.allowOnlinePayments,
+    allow_parent_portal: settings.allowParentPortal,
+    allow_student_self_registration: settings.allowStudentSelfRegistration,
+    require_email_verification: settings.requireEmailVerification,
+    enable_sms: settings.enableSMS,
+    enable_email: settings.enableEmail,
+    enable_whatsapp: settings.enableWhatsApp,
+    default_language: settings.defaultLanguage,
   };
+  if (settings.academicYear.trim()) {
+    preferences.academic_year = settings.academicYear.trim();
+  }
+  if (Number.isInteger(settings.termsPerYear) && settings.termsPerYear > 0) {
+    preferences.terms_per_year = settings.termsPerYear;
+  }
+  const body: Record<string, unknown> = { preferences };
+  if (settings.schoolName.trim()) body.name = settings.schoolName.trim();
+  if (settings.schoolType.trim()) body.type = settings.schoolType.trim();
   if (settings.address.trim()) body.address = settings.address.trim();
   if (settings.phone.trim()) body.phone = settings.phone.trim();
   if (settings.email.trim()) body.email = settings.email.trim();

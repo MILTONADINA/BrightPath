@@ -16,28 +16,25 @@ import {
   ApiBearerAuth,
   ApiParam,
   ApiQuery,
+  ApiOkResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { PaymentsService } from './payments.service';
 import { FinancePaymentsExtraService } from './finance-payments-extra.service';
 import { CreatePendingPaymentDto } from './dto/create-pending-payment.dto';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
+import { PaymentsExportQueryDto } from './dto/payments-export-query.dto';
+import { PaymentsExportQueryService } from './payments-export-query.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { PaymentExportPageResponseDto } from './dto/finance-paged-response.dto';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
-
-/**
- * Reconciliation / receipt / pending-payment endpoints.
- *
- * IMPORTANT: this controller is registered BEFORE FinancePaymentsController and
- * FinanceInvoicesController in finance.module so its static routes
- * (payments/unreconciled, payments/check-duplicate, invoices/unreconciled)
- * register ahead of the payments/:id and invoices/:id param routes — otherwise
- * the literal segments would be captured as an id and hit ParseUUIDPipe → 400.
- */
+const actorId = (req: RoleScopedRequest) => req.user?.sub ?? '';
+const tenantArg = (req: RoleScopedRequest): string[] =>
+  req.tenantId === undefined ? [] : [req.tenantId];
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @Controller('finance')
@@ -46,58 +43,89 @@ export class FinancePaymentsExtraController {
   constructor(
     private readonly payments: PaymentsService,
     private readonly extra: FinancePaymentsExtraService,
+    private readonly paymentExports: PaymentsExportQueryService,
   ) {}
-
-  private sub(req: Request): string {
-    return req.user?.sub ?? '';
-  }
 
   @Get('payments/unreconciled')
   @Roles(...FIN_ROLES)
   @ApiOperation({
     summary: 'Payments not yet reconciled (status != completed)',
   })
-  unreconciledPayments(@Req() req: Request) {
-    return this.payments.findUnmatched(this.sub(req));
+  unreconciledPayments(
+    @Req() req: RoleScopedRequest,
+    @Query() query: PaginationQueryDto = {},
+  ) {
+    return this.payments.findUnmatched(
+      actorId(req),
+      { limit: query.limit ?? 100, after: query.after },
+      req.organizationScope,
+    );
   }
-
+  @Get('payments/export-page')
+  @Roles(...FIN_ROLES)
+  @ApiOperation({ summary: 'List a complete, cursor-paginated payment export' })
+  @ApiOkResponse({ type: PaymentExportPageResponseDto })
+  exportPaymentsPage(
+    @Req() req: RoleScopedRequest,
+    @Query() query: PaymentsExportQueryDto,
+  ) {
+    return this.paymentExports.findPage(
+      actorId(req),
+      query,
+      req.organizationScope,
+      ...tenantArg(req),
+    );
+  }
   @Get('payments/check-duplicate')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Find an existing payment with the same reference' })
   @ApiQuery({ name: 'transactionId', required: true })
   @ApiQuery({ name: 'paymentMethod', required: false })
   checkDuplicate(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Query('transactionId') transactionId?: string,
     @Query('paymentMethod') paymentMethod?: string,
   ) {
     return this.extra.findDuplicate(
-      this.sub(req),
+      actorId(req),
       transactionId ?? '',
       paymentMethod,
+      req.organizationScope,
     );
   }
-
   @Post('payments/pending')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Create a pending payment for an online intent' })
-  createPending(@Req() req: Request, @Body() dto: CreatePendingPaymentDto) {
-    return this.extra.createPending(this.sub(req), dto);
+  createPending(
+    @Req() req: RoleScopedRequest,
+    @Body() dto: CreatePendingPaymentDto,
+  ) {
+    return this.extra.createPending(actorId(req), dto, req.organizationScope);
   }
 
   @Get('invoices/unreconciled')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Invoices with at least one unreconciled payment' })
-  unreconciledInvoices(@Req() req: Request) {
-    return this.extra.findUnreconciledInvoices(this.sub(req));
+  unreconciledInvoices(@Req() req: RoleScopedRequest) {
+    return this.extra.findUnreconciledInvoices(
+      actorId(req),
+      req.organizationScope,
+    );
   }
 
   @Get('invoices/:id/receipts')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Completed payments (receipts) for an invoice' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  invoiceReceipts(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
-    return this.extra.findReceiptsByInvoice(this.sub(req), id);
+  invoiceReceipts(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.extra.findReceiptsByInvoice(
+      actorId(req),
+      id,
+      req.organizationScope,
+    );
   }
 
   @Patch('payments/:id')
@@ -105,18 +133,18 @@ export class FinancePaymentsExtraController {
   @ApiOperation({ summary: 'Update a payment' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updatePayment(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePaymentDto,
   ) {
     const { payment_date, metadata, ...rest } = dto;
     const data: Prisma.paymentsUncheckedUpdateInput = {
       ...rest,
-      ...(payment_date ? { payment_date: new Date(payment_date) } : {}),
+      ...(payment_date ? { payment_date } : {}),
       ...(metadata !== undefined
         ? { metadata: metadata as Prisma.InputJsonValue }
         : {}),
     };
-    return this.payments.update(this.sub(req), id, data);
+    return this.payments.update(actorId(req), id, data, req.organizationScope);
   }
 }

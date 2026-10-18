@@ -26,8 +26,9 @@ describe('MiscCalendarAttendeesController', () => {
 
   it('listAttendees delegates with the event id', () => {
     service.listAttendees.mockReturnValue([]);
-    expect(controller.listAttendees('e1', user)).toEqual([]);
-    expect(service.listAttendees).toHaveBeenCalledWith('u1', 'e1');
+    const query = { page: 2, limit: 50 };
+    expect(controller.listAttendees('e1', user, query)).toEqual([]);
+    expect(service.listAttendees).toHaveBeenCalledWith('u1', 'e1', query);
   });
 
   it('addAttendees delegates with the event id and dto', () => {

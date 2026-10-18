@@ -15,8 +15,10 @@ import {
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
   buildNotificationRow,
+  buildReplaySafeNotificationRow,
   type InboundNotification,
   missingRequiredField,
+  notificationReplayRowId,
 } from "./notification-row.ts";
 
 const valid: InboundNotification = {
@@ -73,4 +75,25 @@ Deno.test("R31-02: missingRequiredField gates the NOT-NULL/FK columns", () => {
   assertEquals(missingRequiredField({ ...valid, type: undefined }), "type");
   assertEquals(missingRequiredField({ ...valid, title: null }), "title");
   assertEquals(missingRequiredField({ ...valid, message: null }), "message");
+});
+
+Deno.test("INV-CONC-002: one replay item always maps to one UUID primary key", async () => {
+  const key = "process-notifications:fixture-replay-key";
+  const first = await notificationReplayRowId(key, 0);
+  const retry = await notificationReplayRowId(key, 0);
+  const sibling = await notificationReplayRowId(key, 1);
+
+  assertEquals(first, retry);
+  assert(first !== sibling, "different batch positions must not collide");
+  assert(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+      .test(
+        first,
+      ),
+    "notifications.id requires a valid RFC-variant UUID",
+  );
+
+  const row = await buildReplaySafeNotificationRow(valid, key, 0);
+  assertEquals(row.id, first);
+  assertEquals(row.recipient_id, valid.recipient_id);
 });

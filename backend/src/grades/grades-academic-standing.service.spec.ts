@@ -10,6 +10,7 @@ describe('GradesAcademicStandingService', () => {
   let service: GradesAcademicStandingService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
+    students: { findMany: jest.Mock };
     student_program_enrollments: { findMany: jest.Mock };
     student_course_enrollments: { findMany: jest.Mock };
     grades: { findMany: jest.Mock; groupBy: jest.Mock; aggregate: jest.Mock };
@@ -19,6 +20,9 @@ describe('GradesAcademicStandingService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      students: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'student-row-1' }]),
+      },
       student_program_enrollments: {
         findMany: jest.fn().mockResolvedValue([]),
       },
@@ -42,6 +46,21 @@ describe('GradesAcademicStandingService', () => {
   afterEach(() => jest.clearAllMocks());
 
   // ---- gpaRecords / currentGpa -----------------------------------------
+  it('myGpaRecords resolves the authenticated profile to its live student row', async () => {
+    await service.myGpaRecords(U);
+
+    expect(prisma.students.findMany).toHaveBeenCalledWith({
+      where: { tenant_id: T, profile_id: U, deleted_at: null },
+      select: { id: true },
+      take: 2,
+    });
+    expect(prisma.student_program_enrollments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: T, student_id: 'student-row-1' },
+      }),
+    );
+  });
+
   it('gpaRecords returns [] without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
     expect(await service.gpaRecords(U, 'stu-1')).toEqual([]);
@@ -94,6 +113,40 @@ describe('GradesAcademicStandingService', () => {
       'good',
       'probation',
     ]);
+  });
+
+  it('gpaRecords returns every program enrollment beyond the old 1000-row cap', async () => {
+    const rows = Array.from({ length: 1001 }, (_, index) => ({
+      id: `program-enrollment-${index}`,
+      cumulative_gpa: 3,
+      total_credits_earned: 10,
+    }));
+    prisma.student_program_enrollments.findMany.mockImplementation(
+      ({
+        cursor,
+        skip = 0,
+        take,
+      }: {
+        cursor?: { id: string };
+        skip?: number;
+        take: number;
+      }) => {
+        const cursorIndex = cursor
+          ? rows.findIndex((row) => row.id === cursor.id)
+          : 0;
+        const start = cursor ? cursorIndex + skip : 0;
+        return Promise.resolve(rows.slice(start, start + take));
+      },
+    );
+
+    const result = await service.gpaRecords(U, 'stu-1');
+
+    // INV-TRUTH-004 regression: "all" records must include the 1001st row.
+    expect(result).toHaveLength(1001);
+    expect(result[1000].id).toBe('program-enrollment-1000');
+    expect(prisma.student_program_enrollments.findMany).toHaveBeenCalledTimes(
+      3,
+    );
   });
 
   // ---- calculateGpa ----------------------------------------------------
@@ -201,6 +254,43 @@ describe('GradesAcademicStandingService', () => {
       total_credits: 0,
       term_gpa: 0,
     });
+  });
+
+  it('calculateGpa includes course enrollments beyond the former 1000-row cap', async () => {
+    const rows = Array.from({ length: 1001 }, (_, index) => ({
+      id: `enrollment-${index}`,
+      grade: index === 1000 ? 'F' : 'A',
+      credits_earned: index === 1000 ? 999 : 1,
+      semester_id: 'sem-1',
+      courses: { credit_hours: 1 },
+    }));
+    prisma.student_course_enrollments.findMany.mockImplementation(
+      ({
+        cursor,
+        skip = 0,
+        take,
+      }: {
+        cursor?: { id: string };
+        skip?: number;
+        take: number;
+      }) => {
+        const cursorIndex = cursor
+          ? rows.findIndex((row) => row.id === cursor.id)
+          : 0;
+        const start = cursor ? cursorIndex + skip : 0;
+        return Promise.resolve(rows.slice(start, start + take));
+      },
+    );
+
+    const result = await service.calculateGpa(U, 'stu-1', {});
+
+    // INV-TRUTH-004 regression: the final 999-credit F materially changes GPA.
+    expect(result).toMatchObject({
+      cumulative_gpa: 2,
+      total_credits: 1999,
+      total_grade_points: 4000,
+    });
+    expect(prisma.student_course_enrollments.findMany).toHaveBeenCalledTimes(3);
   });
 
   // ---- performance -----------------------------------------------------

@@ -34,16 +34,15 @@ export class SyncPushClinicVisitDto {
   @MaxLength(2000)
   complaint!: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description:
       'Date the visit actually happened (YYYY-MM-DD), captured on-device at ' +
-      'creation. Without it a visit logged offline would be stamped with the ' +
-      'SYNC date (DB default CURRENT_DATE), corrupting clinic history.',
+      'creation. It is required so replay never falls through to the database ' +
+      'session date, which may differ from the tenant-local calendar day.',
     example: '2026-06-10',
   })
-  @IsOptional()
   @IsDateString()
-  visit_date?: string;
+  visit_date!: string;
 
   @ApiPropertyOptional({
     description: 'Time the visit actually happened (HH:mm or HH:mm:ss)',

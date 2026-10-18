@@ -42,6 +42,41 @@ Deno.test("null/undefined/empty status is treated as payable (legacy/unset rows)
 // Lock in that index.ts actually WIRES the guard and returns the 409 code.
 const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
 
+// Organization membership is narrower than tenant membership: each of these
+// entrypoints collects the tenant's SaaS invoice, so a finance role for one
+// school must be removed by the query before the role allowlist is evaluated.
+for (
+  const initiator of [
+    "initiate-airtel-payment",
+    "initiate-mpesa-payment",
+    "initiate-mtn-payment",
+  ]
+) {
+  const initiatorSrc = initiator === "initiate-mpesa-payment"
+    ? src
+    : await Deno.readTextFile(
+      new URL(`../${initiator}/index.ts`, import.meta.url),
+    );
+
+  Deno.test(`${initiator} excludes organization-scoped roles from tenant billing`, () => {
+    const roleQueryAt = initiatorSrc.indexOf('.from("user_roles")');
+    const scopeAt = initiatorSrc.indexOf(
+      '.is("organization_id", null)',
+      roleQueryAt,
+    );
+    const roleGateAt = initiatorSrc.indexOf(
+      "hasSubscriptionCollectionRole",
+      roleQueryAt,
+    );
+
+    assert(roleQueryAt >= 0, "the initiator must read canonical user_roles");
+    assert(
+      scopeAt > roleQueryAt && scopeAt < roleGateAt,
+      "a school-scoped finance role must not authorize tenant-wide collection",
+    );
+  });
+}
+
 Deno.test("index.ts applies the terminal-status guard before charging", () => {
   assert(
     src.includes("isTerminalInvoiceStatus(invoice.status)"),
@@ -54,7 +89,7 @@ Deno.test("index.ts applies the terminal-status guard before charging", () => {
   // The guard must run before the amount is derived / STK push is built.
   assert(
     src.indexOf("isTerminalInvoiceStatus(invoice.status)") <
-      src.indexOf("const amount ="),
+      src.indexOf("const outstandingAmount ="),
     "the guard must reject before deriving the charge amount",
   );
 });
@@ -81,7 +116,7 @@ for (const sibling of ["initiate-airtel-payment", "initiate-mtn-payment"]) {
     );
     assert(
       siblingSrc.indexOf("isTerminalInvoiceStatus(invoice.status)") <
-        siblingSrc.indexOf("const amount ="),
+        siblingSrc.indexOf("const outstandingAmount ="),
       "the guard must reject before deriving the charge amount",
     );
   });
@@ -100,13 +135,13 @@ Deno.test("initiate-mtn-payment enforces the finance-role gate", () => {
     "the caller's roles must be resolved from user_roles",
   );
   assert(
-    mtnSrc.includes("hasFinanceRole") && mtnSrc.includes("FIN_ROLES"),
-    "a fail-closed FIN_ROLES gate must reject non-finance callers",
+    mtnSrc.includes("hasSubscriptionCollectionRole"),
+    "the fail-closed shared role gate must reject non-finance callers",
   );
   // The gate must run before the invoice is charged.
   assert(
-    mtnSrc.indexOf("hasFinanceRole") <
-      mtnSrc.indexOf("const amount ="),
+    mtnSrc.lastIndexOf("hasSubscriptionCollectionRole") <
+      mtnSrc.indexOf("const outstandingAmount ="),
     "the role gate must reject before deriving the charge amount",
   );
 });

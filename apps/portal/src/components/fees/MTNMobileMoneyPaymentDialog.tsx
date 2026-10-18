@@ -12,15 +12,17 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useInitiateMTNPayment, useMTNPaymentStatus } from "@/hooks/useMTNMobileMoney";
 import { Badge } from "@/components/ui/badge";
 import { Invoice } from "@/types/common";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeMoney, resolveStoredFeeCurrency } from "@/lib/fee-currency";
+import { normalizeExactMoney } from "@/lib/exact-money";
 import { resolveDialingCode, normalizeMsisdn } from "@/lib/payments/msisdn";
+import { gatewayPaymentUnavailableMessage } from "@/lib/payments/gateway-payment-eligibility";
 import { Box } from "@mui/material";
 
 interface MTNMobileMoneyPaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   invoice: Invoice;
-  balance: number;
+  balance: string;
 }
 
 export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balance }: MTNMobileMoneyPaymentDialogProps) {
@@ -33,13 +35,13 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
 
   const initiateMTNMutation = useInitiateMTNPayment();
   const { data: paymentStatus, isLoading: isCheckingStatus, error: statusError } = useMTNPaymentStatus(lastPaymentId);
+  const paymentReference = paymentStatus?.payment_reference ?? paymentStatus?.receipt_number;
 
-  // Derive the dialing prefix from the invoice currency (54-country platform —
-  // never hardcode Uganda). Falls back to the historical UGX/256 default.
-  const dialingCode = resolveDialingCode(invoice.currency);
+  const invoiceCurrency = resolveStoredFeeCurrency(invoice.currency);
+  const unavailableMessage = gatewayPaymentUnavailableMessage('mtn', balance, invoice.currency);
+  const dialingCode = resolveDialingCode(invoiceCurrency);
   const examplePlaceholder = `0712345678 or ${dialingCode}712345678`;
 
-  // Clear timeout on unmount
   useEffect(() => {
     return () => {
       if (timeoutTimer) {
@@ -76,6 +78,11 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
   const handleSubmit = async () => {
     setErrorMessage(null);
 
+    if (!invoiceCurrency) {
+      setErrorMessage("Invoice currency is unavailable");
+      return;
+    }
+
     // Normalize the phone into an MSISDN using the country prefix derived from the
     // invoice currency (no hardcoded Uganda code — this is a 54-country platform).
     const normalized = normalizeMsisdn(formData.phone_number, dialingCode);
@@ -85,18 +92,26 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
     }
     const phone = normalized.msisdn;
 
+    // INV-MONEY-002: the charge leaves as an exact decimal string; a balance
+    // that cannot be carried exactly stops here instead of being rounded.
+    const exactAmount = normalizeExactMoney(balance);
+    if (exactAmount === null) {
+      setErrorMessage("Payment amount is unavailable");
+      return;
+    }
+
     try {
       const result = await initiateMTNMutation.mutateAsync({
         invoiceId: invoice.id,
         phoneNumber: phone,
-        amount: balance,
-        currency: invoice.currency || "UGX",
+        amount: exactAmount,
+        currency: invoiceCurrency,
       });
 
       if (result?.paymentId) {
         setLastPaymentId(result.paymentId);
       } else if (result?.success === false) {
-        setErrorMessage(result.error || "Failed to initiate payment");
+        setErrorMessage(result.error_message ?? "Failed to initiate payment");
       }
     } catch (error: unknown) {
       // Error handling is done in the mutation, but we can set a local error message
@@ -133,7 +148,7 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
             {lastPaymentId ? (
               "Waiting for payment confirmation..."
             ) : (
-              `Pay ${formatCurrency(balance, invoice.currency || "UGX")} using MTN Mobile Money. You will receive a prompt on your phone.`
+              `Pay ${formatStoredFeeMoney(balance, invoice.currency)} using MTN Mobile Money. You will receive a prompt on your phone.`
             )}
           </DialogDescription>
         </DialogHeader>
@@ -184,16 +199,16 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
                     {paymentStatus.status}
                   </Badge>
                 </Box>
-                {paymentStatus.transaction_ref && (
+                {paymentReference && (
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Transaction:</Box>
-                    <Box component="span" sx={{ fontSize: '0.875rem', fontFamily: 'monospace' }}>{paymentStatus.transaction_ref}</Box>
+                    <Box component="span" sx={{ fontSize: '0.875rem', fontFamily: 'monospace' }}>{paymentReference}</Box>
                   </Box>
                 )}
                 {paymentStatus.amount && (
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Amount:</Box>
-                    <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{formatCurrency(paymentStatus.amount, invoice.currency || "UGX")}</Box>
+                    <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{formatStoredFeeMoney(paymentStatus.amount, paymentStatus.currency)}</Box>
                   </Box>
                 )}
               </Box>
@@ -204,7 +219,7 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
             <Alert>
               <InfoIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
-                Make sure your phone number is registered with MTN Mobile Money. You will receive a prompt to enter your PIN.
+                {unavailableMessage ?? 'Make sure your phone number is registered with MTN Mobile Money. You will receive a prompt to enter your PIN.'}
               </AlertDescription>
             </Alert>
 
@@ -219,7 +234,7 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
                     setFormData({ ...formData, phone_number: e.target.value });
                     setErrorMessage(null);
                   }}
-                  disabled={initiateMTNMutation.isPending}
+                  disabled={initiateMTNMutation.isPending || !!unavailableMessage}
                 />
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   Enter your MTN Mobile Money registered phone number
@@ -229,7 +244,7 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
               <Box sx={{ p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Amount to pay:</Box>
-                  <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{formatCurrency(balance, invoice.currency || "UGX")}</Box>
+                  <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{formatStoredFeeMoney(balance, invoice.currency)}</Box>
                 </Box>
               </Box>
             </Box>
@@ -264,8 +279,8 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
                 Cancel
               </Button>
               <Button
-                onClick={handleSubmit}
-                disabled={initiateMTNMutation.isPending || !formData.phone_number.trim()}
+                onClick={() => { void handleSubmit(); }}
+                disabled={initiateMTNMutation.isPending || !formData.phone_number.trim() || !invoiceCurrency || !!unavailableMessage}
               >
                 {initiateMTNMutation.isPending ? (
                   <>
@@ -283,4 +298,3 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
     </Dialog>
   );
 }
-

@@ -7,23 +7,41 @@ import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { VisitStatus } from './dto/create-clinic-visit.dto';
+import {
+  ClinicVisitPaginationQueryDto,
+  ListClinicVisitsQueryDto,
+} from './dto/list-clinic-visits-query.dto';
 
 const req = (over: Record<string, unknown> = {}) =>
   ({
     user: { tenant_id: 'tenant-1', sub: 'user-1' },
+    organizationScope: {
+      tenantWide: false,
+      organizationIds: ['school-1'],
+    },
     ...over,
   }) as unknown as Request;
+const SCHOOL_SCOPE = {
+  tenantWide: false,
+  organizationIds: ['school-1'],
+};
 
 describe('ClinicVisitsController', () => {
   let controller: ClinicVisitsController;
   let service: jest.Mocked<ClinicVisitsService>;
-  let audit: { log: jest.Mock };
+  let audit: { log: jest.Mock; logAwait: jest.Mock };
 
   beforeEach(async () => {
     service = {
       create: jest.fn().mockResolvedValue({ id: 'cv-1' }),
-      findAll: jest.fn().mockResolvedValue([]),
-      findByStudent: jest.fn().mockResolvedValue([]),
+      findAll: jest.fn().mockResolvedValue({
+        data: [],
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+      }),
+      findByStudent: jest.fn().mockResolvedValue({
+        data: [],
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+      }),
       update: jest.fn().mockResolvedValue({ id: 'cv-1' }),
       remove: jest.fn().mockResolvedValue({ success: true }),
       getStatistics: jest
@@ -50,12 +68,18 @@ describe('ClinicVisitsController', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('create', () => {
-    it('passes the caller tenant to the service', async () => {
+    // R100: the caller id must reach the service too — it is the fallback for
+    // attended_by, which clients treat as server-derived and never send. Passing
+    // only the tenant is what left online clinic visits unattributed while the
+    // offline replay derived the clinician correctly.
+    it('passes the caller tenant AND id to the service', async () => {
       await controller.create({ student_id: 's', complaint: 'c' }, req());
-      expect(service.create).toHaveBeenCalledWith('tenant-1', {
-        student_id: 's',
-        complaint: 'c',
-      });
+      expect(service.create).toHaveBeenCalledWith(
+        'tenant-1',
+        { student_id: 's', complaint: 'c' },
+        'user-1',
+        SCHOOL_SCOPE,
+      );
     });
 
     it('throws Forbidden when tenant context is missing', () => {
@@ -72,18 +96,31 @@ describe('ClinicVisitsController', () => {
 
   describe('findAll', () => {
     it('forwards filters and writes a PII access-audit entry', async () => {
-      await controller.findAll(
-        req(),
-        'stu-1',
-        '2026-06-01',
-        '2026-06-30',
-        'nurse-1',
-      );
-      expect(service.findAll).toHaveBeenCalledWith('tenant-1', {
+      const query = Object.assign(new ListClinicVisitsQueryDto(), {
         studentId: 'stu-1',
         startDate: '2026-06-01',
         endDate: '2026-06-30',
         attendedBy: 'nurse-1',
+        page: 2,
+        limit: 25,
+      });
+      const result = await controller.findAll(req(), query);
+      expect(service.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          studentId: 'stu-1',
+          startDate: '2026-06-01',
+          endDate: '2026-06-30',
+          attendedBy: 'nurse-1',
+          page: 2,
+          limit: 25,
+        },
+        SCHOOL_SCOPE,
+      );
+      expect(result).toEqual({
+        success: true,
+        data: [],
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
       });
       expect(audit.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -97,13 +134,13 @@ describe('ClinicVisitsController', () => {
     });
 
     it('audits with empty userId when sub is absent and no filters', async () => {
-      await controller.findAll(req({ user: { tenant_id: 'tenant-1' } }));
-      expect(service.findAll).toHaveBeenCalledWith('tenant-1', {
-        studentId: undefined,
-        startDate: undefined,
-        endDate: undefined,
-        attendedBy: undefined,
-      });
+      const query = new ListClinicVisitsQueryDto();
+      await controller.findAll(req({ user: { tenant_id: 'tenant-1' } }), query);
+      expect(service.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        query,
+        SCHOOL_SCOPE,
+      );
       expect(audit.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({ userId: '' }),
       );
@@ -117,14 +154,29 @@ describe('ClinicVisitsController', () => {
         'tenant-1',
         '2026-06-01',
         '2026-06-30',
+        SCHOOL_SCOPE,
       );
     });
   });
 
   describe('findByStudent', () => {
     it('audits the student-history read and delegates', async () => {
-      await controller.findByStudent('stu-1', req());
-      expect(service.findByStudent).toHaveBeenCalledWith('tenant-1', 'stu-1');
+      const query = Object.assign(new ClinicVisitPaginationQueryDto(), {
+        page: 3,
+        limit: 10,
+      });
+      const result = await controller.findByStudent('stu-1', req(), query);
+      expect(service.findByStudent).toHaveBeenCalledWith(
+        'tenant-1',
+        'stu-1',
+        query,
+        SCHOOL_SCOPE,
+      );
+      expect(result).toEqual({
+        success: true,
+        data: [],
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+      });
       expect(audit.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({
           resourceId: 'stu-1',
@@ -141,16 +193,23 @@ describe('ClinicVisitsController', () => {
         { status: VisitStatus.DISCHARGED },
         req(),
       );
-      expect(service.update).toHaveBeenCalledWith('tenant-1', 'cv-1', {
-        status: VisitStatus.DISCHARGED,
-      });
+      expect(service.update).toHaveBeenCalledWith(
+        'tenant-1',
+        'cv-1',
+        { status: VisitStatus.DISCHARGED },
+        SCHOOL_SCOPE,
+      );
     });
   });
 
   describe('remove', () => {
     it('delegates to the service with tenant + id', async () => {
       const res = await controller.remove('cv-1', req());
-      expect(service.remove).toHaveBeenCalledWith('tenant-1', 'cv-1');
+      expect(service.remove).toHaveBeenCalledWith(
+        'tenant-1',
+        'cv-1',
+        SCHOOL_SCOPE,
+      );
       expect(res).toEqual({ success: true });
     });
 

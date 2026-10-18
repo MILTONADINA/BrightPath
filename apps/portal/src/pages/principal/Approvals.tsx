@@ -1,7 +1,7 @@
 /**
  * Principal Approvals Page
  * Workflow for reviewing and approving items pending principal action
- * 
+ *
  * Pending items include:
  * - Assessments awaiting verification (submitted by teachers)
  * - Staff leave requests
@@ -11,7 +11,6 @@
 import { useState } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
 import PeopleIcon from "@mui/icons-material/People";
@@ -28,8 +27,9 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
-import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { LeaveDenialAction } from "./LeaveDenialAction";
 
 const Approvals = () => {
   const { profile } = useAuth();
@@ -63,7 +63,7 @@ const Approvals = () => {
       return principalPortalService.approveAssessment(profile.tenant_id, assessmentId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-assessments"] });
+      void queryClient.invalidateQueries({ queryKey: ["pending-assessments"] });
       toast.success("Assessment verified successfully");
     },
     onError: (err: Error) => {
@@ -78,7 +78,7 @@ const Approvals = () => {
       return principalPortalService.approveLeaveRequest(profile.tenant_id, requestId, profile.id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
       toast.success("Leave request approved");
     },
     onError: (err: Error) => {
@@ -88,12 +88,12 @@ const Approvals = () => {
 
   // Deny leave request
   const denyLeaveRequestMutation = useMutation({
-    mutationFn: async (requestId: string) => {
+    mutationFn: async ({ requestId, reason }: { requestId: string; reason: string }) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      return principalPortalService.denyLeaveRequest(profile.tenant_id, requestId, profile.id);
+      return principalPortalService.denyLeaveRequest(profile.tenant_id, requestId, profile.id, reason);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
       toast.success("Leave request denied");
     },
     onError: (err: Error) => {
@@ -197,7 +197,7 @@ const Approvals = () => {
                             <span>• {assessment.terms.name}</span>
                           )}
                           {assessment.due_date && (
-                            <span>• Due: {format(new Date(assessment.due_date), "MMM d, yyyy")}</span>
+                            <span>• Due: {formatDbDate(assessment.due_date, "MMM d, yyyy")}</span>
                           )}
                         </Box>
                       </div>
@@ -250,7 +250,7 @@ const Approvals = () => {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                           <Badge variant="outline">{request.leave_type}</Badge>
                           <span>
-                            {format(new Date(request.start_date), "MMM d")} - {format(new Date(request.end_date), "MMM d, yyyy")}
+                            {formatDbDate(request.start_date, "MMM d")} - {formatDbDate(request.end_date, "MMM d, yyyy")}
                           </span>
                         </Box>
                         {request.reason && (
@@ -260,15 +260,10 @@ const Approvals = () => {
                         )}
                       </div>
                       <Box sx={{ display: 'flex', gap: 1 }}>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => denyLeaveRequestMutation.mutate(request.id)}
+                        <LeaveDenialAction
                           disabled={denyLeaveRequestMutation.isPending}
-                        >
-                          <CancelIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                          Deny
-                        </Button>
+                          onDeny={(reason) => denyLeaveRequestMutation.mutate({ requestId: request.id, reason })}
+                        />
                         <Button
                           size="sm"
                           onClick={() => approveLeaveRequestMutation.mutate(request.id)}

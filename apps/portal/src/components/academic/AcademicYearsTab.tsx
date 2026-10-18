@@ -24,21 +24,28 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-import { useAcademicYears, useCreateAcademicYear, useUpdateAcademicYear, useDeleteAcademicYear } from "@/hooks/useAcademicData";
-import { format } from "date-fns";
+// prettier-ignore
+import { useAcademicYears, useCreateAcademicYear, useUpdateAcademicYear, useDeleteAcademicYear, type AcademicYear } from "@/hooks/useAcademicData";
 import { Checkbox } from "@/components/ui/checkbox";
-import type { AcademicYear } from "@/types/database";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
-
+import { ErrorState } from "@/components/shared/ErrorState";
+import { useAuth } from "@/contexts/AuthContext";
+import { dbDateLabel, formatDbDate } from "@/lib/db-calendar-date";
 export function AcademicYearsTab() {
-  const { data: academicYears = [], isLoading } = useAcademicYears();
+  const { hasRole } = useAuth();
+  if (!hasRole("admin")) {
+    return <ErrorState title="Academic structure unavailable"
+      message="Academic-year management is restricted to school administrators." />;
+  }
+  return <AcademicYearsManager />;
+}
+function AcademicYearsManager() {
+  const { data: academicYears, isLoading, error, refetch } = useAcademicYears();
   const createMutation = useCreateAcademicYear();
   const updateMutation = useUpdateAcademicYear();
   const deleteMutation = useDeleteAcademicYear();
-
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingYear, setEditingYear] = useState<AcademicYear | null>(null);
   const [formData, setFormData] = useState({
@@ -48,7 +55,6 @@ export function AcademicYearsTab() {
     is_current: false,
   });
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
-
   const handleCreate = () => {
     setEditingYear(null);
     setFormData({
@@ -59,58 +65,53 @@ export function AcademicYearsTab() {
     });
     setIsDialogOpen(true);
   };
-
   const handleEdit = (year: AcademicYear) => {
     setEditingYear(year);
     setFormData({
       name: year.name,
-      start_date: year.start_date,
-      end_date: year.end_date,
+      start_date: dbDateLabel(year.start_date) ?? "",
+      end_date: dbDateLabel(year.end_date) ?? "",
       is_current: year.is_current || false,
     });
     setIsDialogOpen(true);
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Validate end date is after start date
-    if (formData.start_date && formData.end_date) {
-      const startDate = new Date(formData.start_date);
-      const endDate = new Date(formData.end_date);
-
-      if (endDate <= startDate) {
-        toast.error("End date must be after start date");
-        return;
+    try {
+      if (formData.start_date && formData.end_date) {
+        const startDate = dbDateLabel(formData.start_date);
+        const endDate = dbDateLabel(formData.end_date);
+        if (!startDate || !endDate || endDate <= startDate) {
+          toast.error("End date must be after start date");
+          return;
+        }
       }
-    }
-
-    if (editingYear) {
-      await updateMutation.mutateAsync({
-        id: editingYear.id,
-        data: formData,
-      });
-    } else {
-      await createMutation.mutateAsync(formData);
-    }
-
-    setIsDialogOpen(false);
+      if (editingYear) {
+        await updateMutation.mutateAsync({ id: editingYear.id, data: formData });
+      } else {
+        await createMutation.mutateAsync(formData);
+      }
+      setIsDialogOpen(false);
+    } catch { /* useCreateAcademicYear / useUpdateAcademicYear onError already toasts the failure; keep the dialog open */ }
   };
-
   const handleDelete = async (id: string) => {
     setDeleteConfirmation({ open: true, id });
   };
-
   const confirmDelete = async () => {
     if (deleteConfirmation.id) {
       await deleteMutation.mutateAsync(deleteConfirmation.id);
     }
   };
-
   if (isLoading) {
     return <Box>Loading...</Box>;
   }
-
+  if (error) {
+    return (
+      <ErrorState error={error} title="Academic years unavailable"
+        message="We couldn't verify the academic-year inventory. Retry before creating or changing academic structure."
+        retry={() => void refetch()} />
+    );
+  }
   return (
     <>
       <Card>
@@ -126,7 +127,7 @@ export function AcademicYearsTab() {
           </Box>
         </CardHeader>
         <CardContent>
-          {!academicYears || academicYears.length === 0 ? (
+          {academicYears?.length === 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 8, sm: 6 }, textAlign: 'center', px: 2 }}>
               <CalendarTodayIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
               <Box component="h3" sx={{ fontSize: { xs: '1.5rem', sm: '1.125rem' }, fontWeight: 600, mb: { xs: 1.5, sm: 1 } }}>No Academic Years</Box>
@@ -150,11 +151,11 @@ export function AcademicYearsTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {Array.isArray(academicYears) && academicYears.map((year) => (
+                {academicYears?.map((year) => (
                   <TableRow key={year.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{year.name}</TableCell>
-                    <TableCell>{format(new Date(year.start_date), "MMM d, yyyy")}</TableCell>
-                    <TableCell>{format(new Date(year.end_date), "MMM d, yyyy")}</TableCell>
+                    <TableCell>{formatDbDate(year.start_date, "MMM d, yyyy")}</TableCell>
+                    <TableCell>{formatDbDate(year.end_date, "MMM d, yyyy")}</TableCell>
                     <TableCell>
                       {year.is_current ? (
                         <Badge variant="default">Current</Badge>
@@ -176,7 +177,7 @@ export function AcademicYearsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleDelete(year.id)}
+                          onClick={() => { void handleDelete(year.id); /* handleDelete only opens the confirm dialog; the delete runs in confirmDelete, whose errors ConfirmationDialog catches and reports */ }}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
                           aria-label={`Delete ${year.name}`}
                         >
@@ -205,7 +206,7 @@ export function AcademicYearsTab() {
                 : "Create a new academic year for your school"}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="name">Name</Label>
@@ -292,6 +293,7 @@ export function AcademicYearsTab() {
         cancelText="Cancel"
         variant="destructive"
         onConfirm={confirmDelete}
+        errorReported
       />
     </>
   );

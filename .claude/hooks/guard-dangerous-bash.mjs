@@ -822,6 +822,7 @@ function expandInlineGitAlias(command, args, aliases) {
 function parseGitInvocation(invocation) {
   const invocationArgs = invocationArguments(invocation);
   const aliases = new Map();
+  let hookPathOverride = false;
   let cursor = 0;
 
   while (cursor < invocationArgs.length) {
@@ -839,19 +840,29 @@ function parseGitInvocation(invocation) {
     if (GIT_GLOBAL_OPTIONS_WITH_VALUES.has(option)) {
       if (cursor + 1 >= invocationArgs.length) return null;
       if (option === '-c') recordInlineGitAlias(aliases, invocationArgs[cursor + 1]);
+      if (option === '-c' && /^core\.hookspath=/i.test(invocationArgs[cursor + 1])) {
+        hookPathOverride = true;
+      }
       if (option === '--config-env') {
         recordEnvironmentGitAlias(aliases, invocationArgs[cursor + 1]);
+        if (/^core\.hookspath=/i.test(invocationArgs[cursor + 1])) {
+          hookPathOverride = true;
+        }
       }
       cursor += 2;
       continue;
     }
     if (/^-c.+/.test(option)) {
       recordInlineGitAlias(aliases, option.slice(2));
+      if (/^core\.hookspath=/i.test(option.slice(2))) hookPathOverride = true;
       cursor += 1;
       continue;
     }
     if (option.startsWith('--config-env=')) {
       recordEnvironmentGitAlias(aliases, option.slice('--config-env='.length));
+      if (/^core\.hookspath=/i.test(option.slice('--config-env='.length))) {
+        hookPathOverride = true;
+      }
       cursor += 1;
       continue;
     }
@@ -876,9 +887,21 @@ function parseGitInvocation(invocation) {
   );
   return {
     ...expanded,
+    environmentActions: invocation.environmentActions,
+    hookPathOverride,
     untrustedArguments: expanded.untrustedArguments
       || invocation.untrustedArguments,
   };
+}
+
+function environmentDisablesHusky(actions) {
+  let husky;
+  for (const action of actions) {
+    if (action.type === 'clear') husky = undefined;
+    if (action.type === 'unset' && action.name === 'HUSKY') husky = undefined;
+    if (action.type === 'set' && action.name === 'HUSKY') husky = action.value;
+  }
+  return husky === '0';
 }
 
 function hasActiveGitOption(args, longOptions, shortOptions = '') {
@@ -1485,10 +1508,15 @@ try {
     command === 'filter-repo' || command === 'filter-branch')) {
     deny('git history rewrite');
   }
-  if (gitInvocations.some(({ command, args }) =>
+  if (gitInvocations.some(({ command, args, environmentActions, hookPathOverride }) =>
     (command === 'commit' || command === 'push')
-      && hasActiveGitOption(args, new Set(['--no-verify'])))) {
-    deny('git --no-verify bypasses the secret-scan hook');
+      && (
+        hasActiveGitOption(args, new Set(['--no-verify']))
+        || (command === 'commit' && hasActiveGitOption(args, new Set(), 'n'))
+        || hookPathOverride
+        || environmentDisablesHusky(environmentActions)
+      ))) {
+    deny('git hook bypass (--no-verify/-n/HUSKY=0/core.hooksPath)');
   }
 
   // docker run against a DEAD daemon = the false-green class: the shell wrapper

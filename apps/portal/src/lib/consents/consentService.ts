@@ -22,20 +22,13 @@ export class ConsentService {
     userId: string,
     channel: MessageChannel
   ): Promise<boolean> {
-    try {
-      // GET /consents/check reads @Query('type') and derives the user from the
-      // JWT (req.user.sub) — the old { userId, channel } params were both wrong
-      // (userId ignored, channel never read), so every check returned false and
-      // MessageComposer treated all channels as not-consented. The channel IS
-      // the consent `type` (see grantConsent).
-      void userId;
-      const { data } = await backendApi.get<{ opted_in: boolean }>('/consents/check', {
-        params: { type: channel }
-      });
-      return data?.opted_in === true;
-    } catch {
-      return false;
-    }
+    // A transport/503 failure must reject so callers can render an error/retry
+    // state; only a successful `{ opted_in:false }` is an authoritative opt-out.
+    void userId;
+    const { data } = await backendApi.get<{ opted_in: boolean }>('/consents/check', {
+      params: { type: channel }
+    });
+    return data?.opted_in === true;
   }
 
   /**
@@ -97,7 +90,7 @@ export class ConsentService {
     channel: MessageChannel,
     source: string = "user_settings"
   ): Promise<void> {
-    // POST /consents → GrantConsentDto { type, version? } only (whitelist +
+    // POST /consents → GrantConsentDto { type } only (whitelist +
     // forbidNonWhitelisted). user_id/tenant_id are derived server-side from the
     // JWT; the channel is the consent `type`. Sending the old channel payload
     // (user_id/tenant_id/opted_in/source) tripped forbidNonWhitelisted → 400.

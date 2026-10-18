@@ -114,9 +114,17 @@ Deno.test("charge.refunded resolves delivery order before recording its dedup ma
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   const refundCase = src.indexOf('case "charge.refunded"');
   const resolveAt = src.indexOf("resolveStripeRefundTarget(", refundCase);
+  const notFoundAt = src.indexOf(
+    'refundTarget === "not-found"',
+    refundCase,
+  );
   const dedupAt = src.indexOf(
     "const dedupResponse = await recordDedupMarker()",
     refundCase,
   );
-  assert(refundCase >= 0 && resolveAt > refundCase && dedupAt > resolveAt);
+  assert(
+    refundCase >= 0 && resolveAt > refundCase && notFoundAt > resolveAt &&
+      dedupAt > notFoundAt,
+    "an unmapped refund must throw before the webhook can record/ACK it",
+  );
 });

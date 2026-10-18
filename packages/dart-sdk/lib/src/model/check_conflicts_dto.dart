@@ -16,7 +16,8 @@ part 'check_conflicts_dto.g.dart';
 /// * [endDate] - Check end date/time
 /// * [attendees] - User/attendee IDs to check for conflicts
 @BuiltValue()
-abstract class CheckConflictsDto implements Built<CheckConflictsDto, CheckConflictsDtoBuilder> {
+abstract class CheckConflictsDto
+    implements Built<CheckConflictsDto, CheckConflictsDtoBuilder> {
   /// Check start date/time
   @BuiltValueField(wireName: r'startDate')
   String get startDate;
@@ -31,16 +32,19 @@ abstract class CheckConflictsDto implements Built<CheckConflictsDto, CheckConfli
 
   CheckConflictsDto._();
 
-  factory CheckConflictsDto([void updates(CheckConflictsDtoBuilder b)]) = _$CheckConflictsDto;
+  factory CheckConflictsDto([void updates(CheckConflictsDtoBuilder b)]) =
+      _$CheckConflictsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CheckConflictsDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CheckConflictsDto> get serializer => _$CheckConflictsDtoSerializer();
+  static Serializer<CheckConflictsDto> get serializer =>
+      _$CheckConflictsDtoSerializer();
 }
 
-class _$CheckConflictsDtoSerializer implements PrimitiveSerializer<CheckConflictsDto> {
+class _$CheckConflictsDtoSerializer
+    implements PrimitiveSerializer<CheckConflictsDto> {
   @override
   final Iterable<Type> types = const [CheckConflictsDto, _$CheckConflictsDto];
 
@@ -75,7 +79,11 @@ class _$CheckConflictsDtoSerializer implements PrimitiveSerializer<CheckConflict
     CheckConflictsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -139,4 +147,3 @@ class _$CheckConflictsDtoSerializer implements PrimitiveSerializer<CheckConflict
     return result.build();
   }
 }
-

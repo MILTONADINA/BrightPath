@@ -25,7 +25,6 @@ import {
   SUPPORTED_CURRENCIES,
   ATTENDANCE_STATUSES,
   ASSESSMENT_TYPES,
-  GRADE_RANGES,
   NOTIFICATION_CHANNELS,
   DATE_FORMAT,
   DATETIME_FORMAT,
@@ -158,47 +157,6 @@ describe('ASSESSMENT_TYPES', () => {
   it('has no duplicate type values', () => {
     const values = ASSESSMENT_TYPES.map((t) => t.value);
     expect(new Set(values).size).toBe(values.length);
-  });
-});
-
-// ------------------------------------------------------------------ GRADE_RANGES
-describe('GRADE_RANGES', () => {
-  it('has 5 grade levels', () => {
-    expect(GRADE_RANGES).toHaveLength(5);
-  });
-
-  it('covers full range from 0 to 100', () => {
-    const minScore = Math.min(...GRADE_RANGES.map((r) => r.min));
-    const maxScore = Math.max(...GRADE_RANGES.map((r) => r.max));
-    expect(minScore).toBe(0);
-    expect(maxScore).toBe(100);
-  });
-
-  it('grade A requires >= 90', () => {
-    const a = GRADE_RANGES.find((r) => r.grade === 'A');
-    expect(a!.min).toBeGreaterThanOrEqual(90);
-  });
-
-  it('grade F covers 0–59', () => {
-    const f = GRADE_RANGES.find((r) => r.grade === 'F');
-    expect(f!.min).toBe(0);
-    expect(f!.max).toBeLessThanOrEqual(59);
-  });
-
-  it('all color values use semantic tokens (no raw hex/rgb)', () => {
-    for (const range of GRADE_RANGES) {
-      expect(range.color).not.toMatch(/#[0-9a-fA-F]{3,6}/);
-      expect(range.color).not.toMatch(/^rgb/);
-    }
-  });
-
-  it('grades A–F all present', () => {
-    const grades = GRADE_RANGES.map((r) => r.grade);
-    expect(grades).toContain('A');
-    expect(grades).toContain('B');
-    expect(grades).toContain('C');
-    expect(grades).toContain('D');
-    expect(grades).toContain('F');
   });
 });
 

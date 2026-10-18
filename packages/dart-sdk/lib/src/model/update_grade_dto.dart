@@ -23,7 +23,8 @@ part 'update_grade_dto.g.dart';
 /// * [points] - Grade points
 /// * [remarks] - Teacher remarks
 @BuiltValue()
-abstract class UpdateGradeDto implements Built<UpdateGradeDto, UpdateGradeDtoBuilder> {
+abstract class UpdateGradeDto
+    implements Built<UpdateGradeDto, UpdateGradeDtoBuilder> {
   /// Tenant ID
   @BuiltValueField(wireName: r'tenant_id')
   String? get tenantId;
@@ -54,7 +55,7 @@ abstract class UpdateGradeDto implements Built<UpdateGradeDto, UpdateGradeDtoBui
 
   /// Maximum possible marks
   @BuiltValueField(wireName: r'max_marks')
-  num? get maxMarks;
+  int? get maxMarks;
 
   /// Letter grade (e.g., A, B+, C)
   @BuiltValueField(wireName: r'letter_grade')
@@ -62,7 +63,7 @@ abstract class UpdateGradeDto implements Built<UpdateGradeDto, UpdateGradeDtoBui
 
   /// Grade points
   @BuiltValueField(wireName: r'points')
-  num? get points;
+  int? get points;
 
   /// Teacher remarks
   @BuiltValueField(wireName: r'remarks')
@@ -70,16 +71,19 @@ abstract class UpdateGradeDto implements Built<UpdateGradeDto, UpdateGradeDtoBui
 
   UpdateGradeDto._();
 
-  factory UpdateGradeDto([void updates(UpdateGradeDtoBuilder b)]) = _$UpdateGradeDto;
+  factory UpdateGradeDto([void updates(UpdateGradeDtoBuilder b)]) =
+      _$UpdateGradeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateGradeDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateGradeDto> get serializer => _$UpdateGradeDtoSerializer();
+  static Serializer<UpdateGradeDto> get serializer =>
+      _$UpdateGradeDtoSerializer();
 }
 
-class _$UpdateGradeDtoSerializer implements PrimitiveSerializer<UpdateGradeDto> {
+class _$UpdateGradeDtoSerializer
+    implements PrimitiveSerializer<UpdateGradeDto> {
   @override
   final Iterable<Type> types = const [UpdateGradeDto, _$UpdateGradeDto];
 
@@ -144,7 +148,7 @@ class _$UpdateGradeDtoSerializer implements PrimitiveSerializer<UpdateGradeDto> 
       yield r'max_marks';
       yield serializers.serialize(
         object.maxMarks,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.letterGrade != null) {
@@ -158,7 +162,7 @@ class _$UpdateGradeDtoSerializer implements PrimitiveSerializer<UpdateGradeDto> 
       yield r'points';
       yield serializers.serialize(
         object.points,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.remarks != null) {
@@ -176,7 +180,11 @@ class _$UpdateGradeDtoSerializer implements PrimitiveSerializer<UpdateGradeDto> 
     UpdateGradeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -243,8 +251,8 @@ class _$UpdateGradeDtoSerializer implements PrimitiveSerializer<UpdateGradeDto> 
         case r'max_marks':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.maxMarks = valueDes;
           break;
         case r'letter_grade':
@@ -257,8 +265,8 @@ class _$UpdateGradeDtoSerializer implements PrimitiveSerializer<UpdateGradeDto> 
         case r'points':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.points = valueDes;
           break;
         case r'remarks':
@@ -296,4 +304,3 @@ class _$UpdateGradeDtoSerializer implements PrimitiveSerializer<UpdateGradeDto> 
     return result.build();
   }
 }
-

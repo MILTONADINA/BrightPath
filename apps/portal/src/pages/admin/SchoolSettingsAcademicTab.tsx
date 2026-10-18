@@ -19,13 +19,13 @@ interface Props {
 export function SchoolSettingsAcademicTab({ isLoadingAcademic, isSaving, academicYearName, setAcademicYearName, terms, setTerms, handleUpdateCalendar }: Props) {
   return (
     <Card>
-      <CardHeader><CardTitle>Academic Year & Terms</CardTitle><CardDescription>Define your academic calendar structure</CardDescription></CardHeader>
+      <CardHeader><CardTitle>Academic Year &amp; Terms</CardTitle><CardDescription>Define your academic calendar structure</CardDescription></CardHeader>
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {isLoadingAcademic ? <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}><LoadingSpinner /></Box> : (
           <>
             <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label htmlFor="current-year">Academic Year Name *</Label><Input id="current-year" value={academicYearName} onChange={(e) => setAcademicYearName(e.target.value)} placeholder="e.g., 2025/2026" required /></Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label htmlFor="term-structure">Term Structure</Label><Input id="term-structure" value="3 terms per year" disabled /></Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label htmlFor="term-structure">Term Structure</Label><Input id="term-structure" value={`${terms.length} ${terms.length === 1 ? "term" : "terms"} per year`} disabled /></Box>
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {terms.map((term, index) => (

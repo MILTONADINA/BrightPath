@@ -1,4 +1,4 @@
-import { useDepartments } from "@/hooks/useDepartments";
+import { useDepartmentPage } from "@/hooks/useDepartments";
 import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -18,28 +18,16 @@ import { CreateDepartmentDialog } from "./DepartmentDialog";
 import { AssignHODDialog } from "./AssignHODDialog";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { prodConsole } from "@/lib/production-logger";
+import { ErrorState } from "@/components/shared/ErrorState";
+import Pagination from "@mui/material/Pagination";
 
 export function DepartmentsTab() {
-  const { data: departments, isLoading } = useDepartments();
+  const [page, setPage] = useState(1);
+  const { data: departmentPage, isLoading, error: departmentsError, refetch: refetchDepartments } = useDepartmentPage(page);
+  const departments = departmentPage?.data;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [showPresetsWizard, setShowPresetsWizard] = useState(false);
@@ -52,7 +40,7 @@ export function DepartmentsTab() {
   const [assigningHOD, setAssigningHOD] = useState<Department | null>(null);
 
   // Get enhanced stats for each department
-  const { data: departmentStats } = useQuery({
+  const { data: departmentStats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useQuery({
     queryKey: ["department-stats-all", departments?.map((d) => d.id)],
     queryFn: async () => {
       if (!departments || departments.length === 0) return {};
@@ -64,26 +52,26 @@ export function DepartmentsTab() {
   });
 
   // Check for orphaned HODs
-  const { data: orphanedHODsCount } = useQuery({
+  const { data: orphanedHODsCount, error: orphanedError, refetch: refetchOrphaned } = useQuery({
     queryKey: ["orphaned-hods-count"],
     queryFn: () => fetchOrphanedHODsCount(),
   });
 
   // Show presets wizard on first visit if no departments exist
   useEffect(() => {
-    if (!isLoading && departments && departments.length === 0) {
+    if (!isLoading && departmentPage?.meta.total === 0) {
       setShowPresetsWizard(true);
     }
-  }, [isLoading, departments]);
+  }, [isLoading, departmentPage?.meta.total]);
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       await deleteDepartmentApi(id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["departments"] });
       toast.success("Department deleted successfully");
       setDeletingDepartment(null);
+      void queryClient.invalidateQueries({ queryKey: ["departments"] });
     },
     onError: (error: Error) => {
       prodConsole.error("Error deleting department:", error);
@@ -96,6 +84,11 @@ export function DepartmentsTab() {
   if (isLoading) {
     return <Box sx={{ p: 2 }}>Loading departments...</Box>;
   }
+
+  // INV-TRUTH-001: failed department, stats, and HOD-audit reads must render
+  // before the genuine empty table or any zero-count fallback.
+  const readError = departmentsError ?? statsError ?? orphanedError;
+  if (readError) return <ErrorState error={readError} title="Failed to load departments" retry={() => { void refetchDepartments(); void refetchStats(); void refetchOrphaned(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -110,7 +103,7 @@ export function DepartmentsTab() {
           {orphanedHODsCount && orphanedHODsCount > 0 && (
             <Button
               variant="outline"
-              onClick={() => navigate("/principal/hod-audit")}
+              onClick={() => { void navigate("/principal/hod-audit"); /* navigate result is handled by the router */ }}
               sx={{ color: 'warning.main', borderColor: 'warning.main', '&:hover': { bgcolor: 'warning.light', opacity: 0.85 } }}
             >
               <WarningIcon sx={{ height: 16, width: 16, mr: 1 }} />
@@ -150,10 +143,8 @@ export function DepartmentsTab() {
           </TableHeader>
           <TableBody>
             {departments.map((dept) => {
-              const stats = departmentStats?.[dept.id] || {
-                staffCount: 0,
-                coursesCount: 0,
-              };
+              const stats = departmentStats?.[dept.id];
+              const unavailable = statsLoading ? "Loading…" : "Unavailable";
 
               return (
                 <TableRow key={dept.id}>
@@ -162,7 +153,7 @@ export function DepartmentsTab() {
                     <Badge variant="outline">{dept.code}</Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="secondary">Academic</Badge>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>-</Box>
                   </TableCell>
                   <TableCell>
                     {dept.head_id ? (
@@ -180,13 +171,13 @@ export function DepartmentsTab() {
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.875rem' }}>
                       <PeopleIcon sx={{ height: 12, width: 12, color: 'text.secondary' }} />
-                      {stats.staffCount}
+                      {stats?.staffCount ?? unavailable}
                     </Box>
                   </TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.875rem' }}>
                       <MenuBookIcon sx={{ height: 12, width: 12, color: 'text.secondary' }} />
-                      {stats.coursesCount}
+                      {stats?.coursesCount ?? unavailable}
                     </Box>
                   </TableCell>
                   <TableCell>
@@ -231,6 +222,14 @@ export function DepartmentsTab() {
             })}
           </TableBody>
         </Table>
+      )}
+      {(departmentPage?.meta.total ?? 0) > (departmentPage?.meta.limit ?? 25) && (
+        <Pagination
+          page={page}
+          count={Math.ceil((departmentPage?.meta.total ?? 0) / (departmentPage?.meta.limit ?? 25))}
+          onChange={(_, value) => setPage(value)}
+          sx={{ alignSelf: 'center' }}
+        />
       )}
 
       <DepartmentPresetsWizard

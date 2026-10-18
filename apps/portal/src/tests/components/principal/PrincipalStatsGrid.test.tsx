@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -84,6 +84,37 @@ describe('PrincipalStatsGrid', () => {
     expect(screen.getByText(/411 present, 39 absent/)).toBeTruthy();
   });
 
+  it('shows attendance as unavailable rather than a measured 0% when the read failed', () => {
+    wrap(
+      <PrincipalStatsGrid
+        {...defaultProps}
+        attendanceRate={null}
+        attendancePresent={null}
+        attendanceAbsent={null}
+      />,
+    );
+
+    expect(screen.getByText('Unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Unable to load')).toBeInTheDocument();
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+    expect(screen.queryByText(/present, .* absent/)).not.toBeInTheDocument();
+  });
+
+  it('still renders a genuine 0% attendance day as a measurement', () => {
+    wrap(
+      <PrincipalStatsGrid
+        {...defaultProps}
+        attendanceRate={0}
+        attendancePresent={0}
+        attendanceAbsent={450}
+      />,
+    );
+
+    expect(screen.getByText('0%')).toBeInTheDocument();
+    expect(screen.getByText(/0 present, 450 absent/)).toBeInTheDocument();
+    expect(screen.queryByText('Unable to load')).not.toBeInTheDocument();
+  });
+
   it('displays pending count', () => {
     wrap(<PrincipalStatsGrid {...defaultProps} />);
     expect(screen.getByText('3')).toBeTruthy();
@@ -97,6 +128,15 @@ describe('PrincipalStatsGrid', () => {
   it('shows All clear text when pendingCount is 0', () => {
     wrap(<PrincipalStatsGrid {...defaultProps} pendingCount={0} />);
     expect(screen.getByText('All clear')).toBeTruthy();
+  });
+
+  it('shows pending actions as unavailable rather than all clear when the count failed', () => {
+    wrap(<PrincipalStatsGrid {...defaultProps} pendingCount={null} />);
+
+    expect(screen.getByText('Unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Unable to load')).toBeInTheDocument();
+    expect(screen.queryByText('All clear')).not.toBeInTheDocument();
+    expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
   });
 
   it('calls onNavigate with /students when student card clicked', () => {

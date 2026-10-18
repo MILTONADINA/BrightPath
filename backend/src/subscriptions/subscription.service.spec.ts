@@ -9,17 +9,16 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 import { NotificationService } from '../notifications/notification.service';
 import { OrganizationDunningService } from '../organization/organization-dunning.service';
+import { Prisma } from '@prisma/client';
 
+/**
+ * PENDING-MIGRATION-COVERAGE: dunning_dispatches @ 20260817014000_durable_dunning_dispatches.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: this Prisma delegate models the desired
+ * post-migration contract; it does not prove durable dispatch works in production.
+ */
 describe('SubscriptionService', () => {
   let service: SubscriptionService;
-  let prisma: {
-    tenant_subscription: {
-      findUnique: jest.Mock;
-      findMany: jest.Mock;
-      updateMany: jest.Mock;
-      update: jest.Mock;
-    };
-  };
+  let prisma: any;
   let redis: {
     isAvailable: jest.Mock;
     del: jest.Mock;
@@ -34,6 +33,16 @@ describe('SubscriptionService', () => {
         updateMany: jest.fn(),
         update: jest.fn(),
       },
+      tenant_settings: {
+        findUnique: jest.fn().mockResolvedValue(null),
+      },
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+      dunning_dispatches: {
+        create: jest.fn().mockResolvedValue({ id: 'dispatch-default' }),
+        findUnique: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
 
     redis = {
@@ -181,9 +190,13 @@ describe('SubscriptionService', () => {
 
       await service.handleExpiration();
 
-      expect(prisma.tenant_subscription.update).toHaveBeenCalledWith(
+      expect(prisma.tenant_subscription.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-overdue' },
+          where: {
+            tenant_id: 'tenant-overdue',
+            status: SubscriptionStatus.PAST_DUE,
+            current_period_end: pastDate,
+          },
           data: expect.objectContaining({
             status: SubscriptionStatus.SUSPENDED,
           }),
@@ -219,12 +232,14 @@ describe('SubscriptionService', () => {
       prisma.tenant_subscription.findMany
         .mockResolvedValueOnce(fullPage)
         .mockResolvedValueOnce(tailPage);
-      prisma.tenant_subscription.update.mockResolvedValue({});
-
       await service.handleExpiration();
 
       // Every past-due tenant across BOTH pages processed (503 suspends).
-      expect(prisma.tenant_subscription.update).toHaveBeenCalledTimes(503);
+      const suspendCalls =
+        prisma.tenant_subscription.updateMany.mock.calls.filter(
+          ([arg]) => arg.data?.status === SubscriptionStatus.SUSPENDED,
+        );
+      expect(suspendCalls).toHaveLength(503);
       const calls = prisma.tenant_subscription.findMany.mock.calls;
       expect(calls[calls.length - 1][0]).toEqual(
         expect.objectContaining({
@@ -311,7 +326,7 @@ describe('SubscriptionService', () => {
       expect((prisma as any).user_roles.findMany).not.toHaveBeenCalled();
     });
 
-    it('sends a notification to each admin in the tenant', async () => {
+    it('sends a notification to each admin in the tenant [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]', async () => {
       const fourDaysAgo = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000);
       prisma.tenant_subscription.updateMany
         .mockResolvedValueOnce({ count: 0 })
@@ -347,7 +362,7 @@ describe('SubscriptionService', () => {
       );
     });
 
-    it('skips an admin who already got today’s dunning notice (idempotent)', async () => {
+    it('skips an admin who already got today’s dunning notice (idempotent) [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]', async () => {
       const fourDaysAgo = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000);
       prisma.tenant_subscription.updateMany
         .mockResolvedValueOnce({ count: 0 })
@@ -359,10 +374,19 @@ describe('SubscriptionService', () => {
       (prisma as any).user_roles = {
         findMany: jest.fn().mockResolvedValue([{ user_id: 'admin-1' }]),
       };
-      // A prior notice exists today → the send is skipped.
-      (prisma as any).notifications = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'prior' }),
-      };
+      // A successful durable dispatch for this subscription episode suppresses
+      // another cron delivery independently of notification-row timestamps.
+      (prisma as any).dunning_dispatches.create.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('duplicate', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      );
+      (prisma as any).dunning_dispatches.findUnique.mockResolvedValueOnce({
+        id: 'prior-dispatch',
+        status: 'sent',
+        updated_at: new Date(),
+      });
       const lifecycle = (service as any).lifecycleService;
       const sendNotification = jest.fn().mockResolvedValue(undefined);
       (lifecycle as any).notificationService = { sendNotification };
@@ -458,8 +482,14 @@ describe('SubscriptionService', () => {
 
       await service.handleExpiration();
 
-      expect(prisma.tenant_subscription.update).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 't1' } }),
+      expect(prisma.tenant_subscription.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 't1',
+            status: SubscriptionStatus.PAST_DUE,
+            current_period_end: tenDaysAgo,
+          }),
+        }),
       );
     });
   });
@@ -662,7 +692,9 @@ describe('SubscriptionService', () => {
       prisma.tenant_subscription.findMany.mockResolvedValue([
         { tenant_id: 'tn1', current_period_end: fifteenDaysAgo },
       ]);
-      prisma.tenant_subscription.update.mockRejectedValue('string error');
+      prisma.tenant_subscription.updateMany.mockRejectedValueOnce(
+        'string error',
+      );
       try {
         await service.handleExpiration();
       } catch (_) {}

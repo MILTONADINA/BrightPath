@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import InfoIcon from "@mui/icons-material/Info";
@@ -30,6 +30,7 @@ export function RolesInvitesStep({
   // Wizard state
   const [wizardOpen, setWizardOpen] = useState(false);
   const [departments, setDepartments] = useState<Array<{ id: string; name: string }>>([]);
+  const [departmentsState, setDepartmentsState] = useState<"loading" | "ready" | "error">("loading");
   const { roles, hasRole } = useAuth();
   const canCreateStaff = hasRole("admin") || hasRole("school_admin");
   const roleOptions = getGrantableStaffRoleOptions(roles.map(({ role }) => role));
@@ -45,22 +46,22 @@ export function RolesInvitesStep({
     sendInvites,
   } = useInviteManagement(correlationId);
 
-  // Load departments and classes for wizard
+  const loadReferenceData = useCallback(async () => {
+    setDepartmentsState("loading");
+    try {
+      const depts = await getDepartments();
+      setDepartments(depts);
+      setDepartmentsState("ready");
+    } catch (error) {
+      prodConsole.error('Failed to load reference data:', error);
+      setDepartments([]);
+      setDepartmentsState("error");
+    }
+  }, []);
+
   useEffect(() => {
-    const loadReferenceData = async () => {
-      try {
-        // Tenant is derived server-side from the JWT — no client-side
-        // user/context lookup needed.
-        const depts = await getDepartments();
-        setDepartments(depts);
-
-      } catch (error) {
-        prodConsole.error('Failed to load reference data:', error);
-      }
-    };
-
     if (canCreateStaff) void loadReferenceData();
-  }, [canCreateStaff]);
+  }, [canCreateStaff, loadReferenceData]);
 
   return (
     <Box sx={{ maxWidth: '56rem', mx: 'auto', display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -85,10 +86,22 @@ export function RolesInvitesStep({
 
           {canCreateStaff ? (
             <>
+              {departmentsState === "error" && (
+                <Alert variant="destructive">
+                  <InfoIcon sx={{ height: 16, width: 16 }} />
+                  <AlertDescription>
+                    Departments could not be loaded. Staff provisioning is paused so an outage cannot be recorded as “no department”.
+                    <Button type="button" variant="outline" onClick={() => void loadReferenceData()} sx={{ ml: 1 }}>
+                      Retry departments
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              )}
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 2 }}>
                 <Button
                   type="button"
                   onClick={() => setWizardOpen(true)}
+                  disabled={departmentsState !== "ready"}
                   size="lg"
                   sx={{ width: { xs: '100%', sm: 'auto' } }}
                 >
@@ -103,7 +116,7 @@ export function RolesInvitesStep({
                 sentCount={sentCount}
                 sendError={sendError}
                 onRemoveInvite={removeInvite}
-                onSendInvites={sendInvites}
+                onSendInvites={() => { void sendInvites(); }}
               />
             </>
           ) : (
@@ -134,7 +147,7 @@ export function RolesInvitesStep({
       </Card>
 
       {/* Invite User Wizard Dialog */}
-      {canCreateStaff && (
+      {canCreateStaff && departmentsState === "ready" && (
         <InviteUserWizard
           open={wizardOpen}
           onClose={() => setWizardOpen(false)}

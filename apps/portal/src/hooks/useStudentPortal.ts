@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { studentPortalService } from "@/lib/api/student-portal";
 import { useAuth } from "@/contexts/AuthContext";
+import type { StudentInvoice } from "@/lib/api/student-portal";
 
 export function useStudentProfile() {
   const { profile } = useAuth();
@@ -57,8 +58,7 @@ export function useStudentTerms() {
   });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function useStudentPayments(invoices: any[] | undefined) {
+export function useStudentPayments(invoices: StudentInvoice[] | undefined) {
   const { profile } = useAuth();
   const invoiceIds = invoices?.map(inv => inv.id) || [];
   

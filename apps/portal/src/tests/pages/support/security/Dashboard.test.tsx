@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,19 +9,25 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Security data unavailable</button>,
+}));
+
 vi.mock('@/hooks/useSecurity', () => ({
-  useSecurityStats: () => ({ data: { todayCheckIns: 5, onSite: 2, pendingPasses: 1, incidents: 0 }, isLoading: false }),
-  useCurrentVisitors: () => ({ data: [], isLoading: false }),
-  useGatePasses: () => ({ data: [] }),
-  useSecurityIncidents: () => ({ data: [] }),
+  useSecurityStats: () => ({ data: { todayCheckIns: 5, onSite: 2, pendingPasses: 1, incidents: 0 }, isLoading: false, error: reads.error, refetch: reads.refetch }),
+  useCurrentVisitors: () => ({ data: [], isLoading: false, error: reads.error, refetch: reads.refetch }),
+  useGatePasses: () => ({ data: [], error: reads.error, refetch: reads.refetch }),
+  useSecurityIncidents: () => ({ data: [], error: reads.error, refetch: reads.refetch }),
   useCheckInVisitor: () => ({ mutate: vi.fn(), isPending: false }),
   useCheckOutVisitor: () => ({ mutate: vi.fn(), isPending: false }),
   useProcessGatePass: () => ({ mutate: vi.fn(), isPending: false }),
-  VISITOR_WRITE_AVAILABLE: false,
+  VISITOR_WRITE_AVAILABLE: true,
 }));
 
 vi.mock('@/pages/support/security/VisitorCheckInDialog', () => ({
@@ -63,6 +69,19 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SecurityDashboard', () => {
+  beforeEach(() => {
+    reads.error = null;
+    reads.refetch.mockClear();
+  });
+
+  it('renders a retryable outage instead of zero KPIs and empty security records', () => {
+    reads.error = new Error('security offline');
+    const { getByTestId, queryByText } = wrap(<SecurityDashboard />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    expect(queryByText("Today's Check-ins")).toBeNull();
+    expect(queryByText('No visitors currently on-site')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<SecurityDashboard />);
     expect(container).toBeTruthy();
@@ -73,13 +92,11 @@ describe('SecurityDashboard', () => {
     expect(getByText('Security Dashboard')).toBeTruthy();
   });
 
-  // R17-08: the backend has no visitor check-in/out write routes, so the control
-  // must be disabled honestly rather than POSTing a request that always 404s.
-  it('disables "Check In Visitor" while the backend write route is absent', () => {
+  it('enables Check In Visitor when the registered write route is available', () => {
     const { getByText } = wrap(<SecurityDashboard />);
     const btn = getByText('Check In Visitor').closest('button');
     expect(btn).toBeTruthy();
-    expect(btn).toBeDisabled();
+    expect(btn).not.toBeDisabled();
   });
 
   // dead-ui: the Reports header button and the three Logs history buttons have no

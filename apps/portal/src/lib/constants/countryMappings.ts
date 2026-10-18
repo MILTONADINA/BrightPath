@@ -52,7 +52,7 @@ export const AFRICAN_COUNTRY_MAPPINGS: Record<string, CountryMapping> = {
   ST: { code: "ST", name: "São Tomé and Príncipe", currency: "STN", timezone: "Africa/Sao_Tome" },
   SN: { code: "SN", name: "Senegal", currency: "XOF", timezone: "Africa/Dakar" },
   SC: { code: "SC", name: "Seychelles", currency: "SCR", timezone: "Indian/Mahe" },
-  SL: { code: "SL", name: "Sierra Leone", currency: "SLL", timezone: "Africa/Freetown" },
+  SL: { code: "SL", name: "Sierra Leone", currency: "SLE", timezone: "Africa/Freetown" },
   SO: { code: "SO", name: "Somalia", currency: "SOS", timezone: "Africa/Mogadishu" },
   ZA: { code: "ZA", name: "South Africa", currency: "ZAR", timezone: "Africa/Johannesburg" },
   SS: { code: "SS", name: "South Sudan", currency: "SSP", timezone: "Africa/Juba" },

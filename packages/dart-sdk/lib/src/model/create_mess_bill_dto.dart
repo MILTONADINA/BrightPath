@@ -15,14 +15,14 @@ part 'create_mess_bill_dto.g.dart';
 /// * [billingPeriodStart] - Billing period start date
 /// * [billingPeriodEnd] - Billing period end date
 /// * [mealPlanType] - Meal plan type
-/// * [totalAmount] - Total bill amount
-/// * [amountPaid] - Amount already paid
-/// * [paymentStatus] - Payment status
+/// * [totalAmount] - Exact decimal total bill amount
+/// * [amountPaid] - Exact decimal amount already paid
 /// * [mealsConsumed] - Number of meals consumed
 /// * [dueDate] - Payment due date
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class CreateMessBillDto implements Built<CreateMessBillDto, CreateMessBillDtoBuilder> {
+abstract class CreateMessBillDto
+    implements Built<CreateMessBillDto, CreateMessBillDtoBuilder> {
   /// Hostel allocation ID
   @BuiltValueField(wireName: r'hostel_allocation_id')
   String get hostelAllocationId;
@@ -39,17 +39,13 @@ abstract class CreateMessBillDto implements Built<CreateMessBillDto, CreateMessB
   @BuiltValueField(wireName: r'meal_plan_type')
   String? get mealPlanType;
 
-  /// Total bill amount
+  /// Exact decimal total bill amount
   @BuiltValueField(wireName: r'total_amount')
-  num get totalAmount;
+  String get totalAmount;
 
-  /// Amount already paid
+  /// Exact decimal amount already paid
   @BuiltValueField(wireName: r'amount_paid')
-  num? get amountPaid;
-
-  /// Payment status
-  @BuiltValueField(wireName: r'payment_status')
-  String? get paymentStatus;
+  String? get amountPaid;
 
   /// Number of meals consumed
   @BuiltValueField(wireName: r'meals_consumed')
@@ -65,18 +61,21 @@ abstract class CreateMessBillDto implements Built<CreateMessBillDto, CreateMessB
 
   CreateMessBillDto._();
 
-  factory CreateMessBillDto([void updates(CreateMessBillDtoBuilder b)]) = _$CreateMessBillDto;
+  factory CreateMessBillDto([void updates(CreateMessBillDtoBuilder b)]) =
+      _$CreateMessBillDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateMessBillDtoBuilder b) => b
-      ..amountPaid = 0
-      ..mealsConsumed = 0;
+    ..amountPaid = '0.00'
+    ..mealsConsumed = 0;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateMessBillDto> get serializer => _$CreateMessBillDtoSerializer();
+  static Serializer<CreateMessBillDto> get serializer =>
+      _$CreateMessBillDtoSerializer();
 }
 
-class _$CreateMessBillDtoSerializer implements PrimitiveSerializer<CreateMessBillDto> {
+class _$CreateMessBillDtoSerializer
+    implements PrimitiveSerializer<CreateMessBillDto> {
   @override
   final Iterable<Type> types = const [CreateMessBillDto, _$CreateMessBillDto];
 
@@ -113,19 +112,12 @@ class _$CreateMessBillDtoSerializer implements PrimitiveSerializer<CreateMessBil
     yield r'total_amount';
     yield serializers.serialize(
       object.totalAmount,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(String),
     );
     if (object.amountPaid != null) {
       yield r'amount_paid';
       yield serializers.serialize(
         object.amountPaid,
-        specifiedType: const FullType(num),
-      );
-    }
-    if (object.paymentStatus != null) {
-      yield r'payment_status';
-      yield serializers.serialize(
-        object.paymentStatus,
         specifiedType: const FullType(String),
       );
     }
@@ -158,7 +150,11 @@ class _$CreateMessBillDtoSerializer implements PrimitiveSerializer<CreateMessBil
     CreateMessBillDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -204,23 +200,16 @@ class _$CreateMessBillDtoSerializer implements PrimitiveSerializer<CreateMessBil
         case r'total_amount':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(String),
+          ) as String;
           result.totalAmount = valueDes;
           break;
         case r'amount_paid':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
-          result.amountPaid = valueDes;
-          break;
-        case r'payment_status':
-          final valueDes = serializers.deserialize(
-            value,
             specifiedType: const FullType(String),
           ) as String;
-          result.paymentStatus = valueDes;
+          result.amountPaid = valueDes;
           break;
         case r'meals_consumed':
           final valueDes = serializers.deserialize(
@@ -271,4 +260,3 @@ class _$CreateMessBillDtoSerializer implements PrimitiveSerializer<CreateMessBil
     return result.build();
   }
 }
-

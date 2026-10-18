@@ -12,7 +12,8 @@
 //   grades → SyncPushGradeDto
 //     required: id, student_id, subject_id, assessment_id, class_section_id,
 //               term_id, marks_obtained, max_marks
-//     optional: letter_grade, points, remarks, _base_updated_at, _version
+//     optional: letter_grade, points, remarks, _base_updated_at, _version,
+//               _client_intent, _client_created_at
 //
 // If the Flutter producers ever drift from these field sets the replay 400s and
 // the offline write is permanently lost. These tests assert the produced keys
@@ -52,6 +53,8 @@ const _gradeAllowed = {
   'remarks',
   '_base_updated_at',
   '_version',
+  '_client_intent',
+  '_client_created_at',
 };
 const _gradeRequired = {
   'id',
@@ -126,15 +129,22 @@ void main() {
     test('each entry carries exactly student_id + a per-student status', () {
       final entries = (op.data['entries'] as List).cast<Map<String, dynamic>>();
       for (final e in entries) {
-        expect(e.keys.every(_entryAllowed.contains), isTrue,
-            reason: 'unexpected entry key in ${e.keys}',);
+        expect(
+          e.keys.every(_entryAllowed.contains),
+          isTrue,
+          reason: 'unexpected entry key in ${e.keys}',
+        );
         expect(_entryAllowed.difference(e.keys.toSet()), isEmpty);
       }
       // The present/absent marks actually round-trip (the bug this fixes).
-      expect(entries.firstWhere((e) => e['student_id'] == 's1')['status'],
-          'present',);
-      expect(entries.firstWhere((e) => e['student_id'] == 's2')['status'],
-          'absent',);
+      expect(
+        entries.firstWhere((e) => e['student_id'] == 's1')['status'],
+        'present',
+      );
+      expect(
+        entries.firstWhere((e) => e['student_id'] == 's2')['status'],
+        'absent',
+      );
     });
 
     test('status omitted when null (avoids enum whitelist 400)', () {
@@ -155,11 +165,17 @@ void main() {
 
     test('stable record id is deterministic per (class,date)', () {
       final a = SyncPayloads.stableAttendanceRecordId(
-          classId: 'c', date: '2026-06-04',);
+        classId: 'c',
+        date: '2026-06-04',
+      );
       final b = SyncPayloads.stableAttendanceRecordId(
-          classId: 'c', date: '2026-06-04',);
+        classId: 'c',
+        date: '2026-06-04',
+      );
       final c = SyncPayloads.stableAttendanceRecordId(
-          classId: 'c', date: '2026-06-05',);
+        classId: 'c',
+        date: '2026-06-05',
+      );
       expect(a, b);
       expect(a, isNot(c));
       expect(op.data['id'], a == op.data['id'] ? a : op.data['id']);
@@ -175,6 +191,26 @@ void main() {
         baseUpdatedAt: '2026-06-01T00:00:00.000Z',
       );
       expect(withBase.data['_base_updated_at'], '2026-06-01T00:00:00.000Z');
+    });
+
+    test('a partial online commit anchors replay to the returned server row',
+        () {
+      const recordId = '40000000-0000-4000-8000-000000000004';
+      final anchored = SyncPayloads.attendanceOp(
+        classId: '30000000-0000-4000-8000-000000000003',
+        date: '2026-08-14',
+        studentStatuses: const {
+          '50000000-0000-4000-8000-000000000005': 'present',
+        },
+        tenantId: '10000000-0000-4000-8000-000000000001',
+        recordId: recordId,
+        baseUpdatedAt: '2026-08-14T09:00:00.000Z',
+      );
+
+      expect(anchored.entityId, recordId);
+      expect(anchored.data['id'], recordId);
+      expect(anchored.data['_base_updated_at'], '2026-08-14T09:00:00.000Z');
+      expect(anchored.data.keys.every(_attendanceAllowed.contains), isTrue);
     });
   });
 
@@ -198,8 +234,11 @@ void main() {
     });
 
     test('keys are a subset of the DTO whitelist', () {
-      expect(op.data.keys.every(_clinicAllowed.contains), isTrue,
-          reason: 'unexpected key in ${op.data.keys}',);
+      expect(
+        op.data.keys.every(_clinicAllowed.contains),
+        isTrue,
+        reason: 'unexpected key in ${op.data.keys}',
+      );
     });
 
     test('every required DTO field is present', () {
@@ -255,8 +294,11 @@ void main() {
     });
 
     test('keys are a subset of the DTO whitelist', () {
-      expect(op.data.keys.every(_roundAllowed.contains), isTrue,
-          reason: 'unexpected key in ${op.data.keys}',);
+      expect(
+        op.data.keys.every(_roundAllowed.contains),
+        isTrue,
+        reason: 'unexpected key in ${op.data.keys}',
+      );
     });
 
     test('every required DTO field is present', () {
@@ -320,6 +362,12 @@ void main() {
       expect(op.data['max_marks'], 100);
       expect(op.data['letter_grade'], 'B');
       expect(op.data['remarks'], 'good');
+      expect(op.data['_client_intent'], 'create');
+      expect(
+        op.data['_client_created_at'],
+        DateTime.fromMillisecondsSinceEpoch(op.timestamp, isUtc: true)
+            .toIso8601String(),
+      );
     });
 
     test('optional fields omitted when null', () {
@@ -336,6 +384,30 @@ void main() {
       expect(minimal.data.containsKey('letter_grade'), isFalse);
       expect(minimal.data.containsKey('remarks'), isFalse);
       expect(minimal.data.containsKey('_base_updated_at'), isFalse);
+      expect(minimal.data['_client_intent'], 'create');
+    });
+
+    test('an edit with a server base does not claim fresh-create intent', () {
+      final edit = SyncPayloads.gradeOp(
+        studentId: 's1',
+        subjectId: 'subj-1',
+        assessmentId: 'assess-1',
+        classSectionId: 'sec-1',
+        termId: 'term-1',
+        marksObtained: 75,
+        maxMarks: 100,
+        tenantId: 'tenant-1',
+        baseUpdatedAt: '2026-06-01T00:00:00.000Z',
+      );
+      expect(edit.data['_base_updated_at'], '2026-06-01T00:00:00.000Z');
+      expect(edit.data.containsKey('_client_intent'), isFalse);
+      expect(edit.data.containsKey('_client_created_at'), isTrue);
+    });
+
+    test('a retry preserves the original operation creation time', () {
+      final retry = op.copyWith(retries: op.retries + 1);
+      expect(retry.timestamp, op.timestamp);
+      expect(retry.data['_client_created_at'], op.data['_client_created_at']);
     });
 
     test('stable id deterministic per (assessment,student,term)', () {

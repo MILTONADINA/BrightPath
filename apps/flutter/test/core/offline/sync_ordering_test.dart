@@ -18,6 +18,7 @@ SyncOperation msg(
   String conversationId = 'conv-1',
   SyncStatus status = SyncStatus.pending,
   String table = 'messages',
+  int? enqueueSequence,
 }) {
   return SyncOperation(
     id: id,
@@ -28,6 +29,7 @@ SyncOperation msg(
     tenantId: 'tenant-1',
     status: status,
     timestamp: timestamp,
+    enqueueSequence: enqueueSequence,
   );
 }
 
@@ -50,6 +52,14 @@ void main() {
       final b = msg('b', timestamp: 1000);
       expect(blockedByEarlierMessage(b, [a, b]), isTrue); // 'a' < 'b'
       expect(blockedByEarlierMessage(a, [a, b]), isFalse);
+    });
+
+    test('durable enqueue sequence survives a backwards clock correction', () {
+      final earlier = msg('a', timestamp: 2000, enqueueSequence: 41);
+      final later = msg('b', timestamp: 1000, enqueueSequence: 42);
+
+      expect(blockedByEarlierMessage(later, [earlier, later]), isTrue);
+      expect(blockedByEarlierMessage(earlier, [earlier, later]), isFalse);
     });
   });
 
@@ -106,6 +116,39 @@ void main() {
       final other = msg('a', timestamp: 1000, table: 'attendance');
       final later = msg('b', timestamp: 2000);
       expect(blockedByEarlierMessage(later, [other, later]), isFalse);
+    });
+  });
+
+  group('ordered same-entity successor intent', () {
+    SyncOperation grade(
+      String id,
+      int sequence, {
+      SyncStatus status = SyncStatus.pending,
+    }) =>
+        SyncOperation(
+          id: id,
+          type: SyncOperationType.create,
+          table: 'grades',
+          entityId: 'assessment:student',
+          data: const {'_client_intent': 'create'},
+          tenantId: 'tenant-1',
+          userId: 'teacher-1',
+          status: status,
+          enqueueSequence: sequence,
+        );
+
+    test('a later grade waits behind an indeterminate predecessor', () {
+      final first = grade('first', 1, status: SyncStatus.indeterminate);
+      final later = grade('later', 2);
+
+      expect(blockedByEarlierEntityIntent(later, [first, later]), isTrue);
+    });
+
+    test('a later grade remains explicit behind failed ambiguous create', () {
+      final first = grade('first', 1, status: SyncStatus.failed);
+      final later = grade('later', 2);
+
+      expect(blockedByEarlierEntityIntent(later, [first, later]), isTrue);
     });
   });
 }

@@ -17,11 +17,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { useFeeProfiles, useDeleteFeeProfile } from "@/hooks/useFees";
+import { useFeeProfiles, useDeleteFeeProfile, useFeeStats } from "@/hooks/useFees";
 import { CreateFeeProfileDialog } from "./FeeProfileDialog";
 import type { FeeProfile } from "@/types/database";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Box } from "@mui/material";
+import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
 
 export function FeeProfilesTab() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -29,30 +30,37 @@ export function FeeProfilesTab() {
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   const { data: feeProfiles, isLoading } = useFeeProfiles();
+  const { data: feeStats } = useFeeStats();
   const deleteMutation = useDeleteFeeProfile();
+  // INV-MONEY-001: fee_structures inherits the tenant ledger unit; it is not universally KES.
+  const feeCurrency = resolveNamedFeeCurrency(feeStats?.currency);
 
   const handleEdit = (profile: FeeProfile) => {
     setEditingProfile(profile);
     setIsDialogOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = (id: string) => {
     setDeleteConfirmation({ open: true, id });
   };
 
   const confirmDelete = async () => {
     if (deleteConfirmation.id) {
-      await deleteMutation.mutateAsync(deleteConfirmation.id);
+      try {
+        await deleteMutation.mutateAsync(deleteConfirmation.id);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Failed to delete fee profile");
+      }
     }
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
       if (!feeProfiles || feeProfiles.length === 0) {
         toast.error("No fee profiles to export");
         return;
       }
-      exportFeeProfiles(feeProfiles);
+      await exportFeeProfiles(feeProfiles);
       toast.success(`Exported ${feeProfiles.length} fee profiles`);
     } catch {
       toast.error("Failed to export fee profiles");
@@ -68,7 +76,7 @@ export function FeeProfilesTab() {
             <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, gap: { sm: 1 }, width: { sm: 'auto' } }}>
               <Button
                 variant="outline"
-                onClick={handleExport}
+                onClick={() => { void handleExport(); }}
                 disabled={!feeProfiles || feeProfiles.length === 0}
                 sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
               >
@@ -110,8 +118,8 @@ export function FeeProfilesTab() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Amount</TableHead>
-                  <TableHead>Class</TableHead>
-                  <TableHead>Term</TableHead>
+                  <TableHead>Grade</TableHead>
+                  <TableHead>Billing Frequency</TableHead>
                   <TableHead>Type</TableHead>
                   <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
@@ -120,9 +128,13 @@ export function FeeProfilesTab() {
                 {feeProfiles.map((profile: FeeProfile) => (
                   <TableRow key={profile.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{profile.name}</TableCell>
-                    <TableCell>KES {Number(profile.amount).toLocaleString()}</TableCell>
-                    <TableCell>All Classes</TableCell>
-                    <TableCell>All Terms</TableCell>
+                    <TableCell>{formatFeeAggregate(profile.amount, feeCurrency)}</TableCell>
+                    <TableCell>
+                      {profile.grade_levels?.name || (profile.grade_level_id ? "—" : "All grades")}
+                    </TableCell>
+                    <TableCell sx={{ textTransform: "capitalize" }}>
+                      {profile.billing_frequency.replace(/_/g, " ")}
+                    </TableCell>
                     <TableCell>
                       <Badge variant={profile.is_mandatory ? "default" : "secondary"}>
                         {profile.is_mandatory ? "Mandatory" : "Optional"}
@@ -163,6 +175,7 @@ export function FeeProfilesTab() {
           if (!open) setEditingProfile(null);
         }}
         feeProfile={editingProfile || undefined}
+        currencyCode={feeCurrency.kind === "single" ? feeCurrency.currency : null}
       />
 
       <ConfirmationDialog

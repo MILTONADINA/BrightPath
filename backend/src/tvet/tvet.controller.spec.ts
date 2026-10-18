@@ -4,10 +4,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TvetController } from './tvet.controller';
 import { TvetAssessmentsController } from './tvet-assessments.controller';
 import { TvetAttachmentsController } from './tvet-attachments.controller';
+import { TvetAttachmentTransitionsController } from './tvet-attachment-transitions.controller';
 import { TvetLogbookController } from './tvet-logbook.controller';
 import { TvetIndustryController } from './tvet-industry.controller';
+import { TvetIndustryReportingController } from './tvet-industry-reporting.controller';
+import { TvetStatsController } from './tvet-stats.controller';
 import { TvetService } from './tvet.service';
 import { TvetIndustryFacade } from './tvet-industry.facade';
+import { isStudentOnlyCaller } from './tvet-attachments.helpers';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
@@ -20,8 +24,11 @@ describe('TvetController', () => {
   let controller: TvetController &
     TvetAssessmentsController &
     TvetAttachmentsController &
+    TvetAttachmentTransitionsController &
     TvetLogbookController &
-    TvetIndustryController;
+    TvetIndustryController &
+    TvetIndustryReportingController &
+    TvetStatsController;
 
   const mockTvetService = {
     createCompetencyUnit: jest.fn(),
@@ -88,14 +95,21 @@ describe('TvetController', () => {
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
     }) as unknown as Request;
 
+  const emptyOrganizationCaller = {
+    organizationScope: { tenantWide: false, organizationIds: [] },
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
         TvetController,
         TvetAssessmentsController,
         TvetAttachmentsController,
+        TvetAttachmentTransitionsController,
         TvetLogbookController,
         TvetIndustryController,
+        TvetIndustryReportingController,
+        TvetStatsController,
       ],
       providers: [
         { provide: TvetService, useValue: mockTvetService },
@@ -118,17 +132,37 @@ describe('TvetController', () => {
     const attachments = module.get<TvetAttachmentsController>(
       TvetAttachmentsController,
     );
+    const attachmentTransitions =
+      module.get<TvetAttachmentTransitionsController>(
+        TvetAttachmentTransitionsController,
+      );
     const logbook = module.get<TvetLogbookController>(TvetLogbookController);
     const industry = module.get<TvetIndustryController>(TvetIndustryController);
+    const industryReporting = module.get<TvetIndustryReportingController>(
+      TvetIndustryReportingController,
+    );
+    const stats = module.get<TvetStatsController>(TvetStatsController);
     controller = Object.assign(
       Object.create(null),
       base,
       assessments,
       attachments,
+      attachmentTransitions,
       logbook,
       industry,
+      industryReporting,
+      stats,
     ) as any;
-    for (const ctrl of [base, assessments, attachments, logbook, industry]) {
+    for (const ctrl of [
+      base,
+      assessments,
+      attachments,
+      attachmentTransitions,
+      logbook,
+      industry,
+      industryReporting,
+      stats,
+    ]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {
@@ -160,6 +194,7 @@ describe('TvetController', () => {
           code: 'CU001',
           tenant_id: 'tenant-1',
         }),
+        { actorUserId: 'user-1', roles: undefined },
       );
     });
 
@@ -178,6 +213,7 @@ describe('TvetController', () => {
       expect(mockTvetService.findAllCompetencyUnits).toHaveBeenCalledWith(
         'tenant-1',
         query,
+        { actorUserId: 'user-1', roles: undefined },
       );
     });
   });
@@ -188,6 +224,7 @@ describe('TvetController', () => {
       expect(mockTvetService.findCompetencyUnitById).toHaveBeenCalledWith(
         'cu1',
         'tenant-1',
+        { actorUserId: 'user-1', roles: undefined },
       );
     });
   });
@@ -200,6 +237,7 @@ describe('TvetController', () => {
         'cu1',
         'tenant-1',
         expect.anything(),
+        { actorUserId: 'user-1', roles: undefined },
       );
     });
   });
@@ -210,6 +248,7 @@ describe('TvetController', () => {
       expect(mockTvetService.deleteCompetencyUnit).toHaveBeenCalledWith(
         'cu1',
         'tenant-1',
+        { actorUserId: 'user-1', roles: undefined },
       );
     });
   });
@@ -230,6 +269,11 @@ describe('TvetController', () => {
           tenant_id: 'tenant-1',
           assessor_id: 'staff-1',
         }),
+        {
+          userId: 'staff-1',
+          actorUserId: 'user-1',
+          roles: undefined,
+        },
       );
     });
 
@@ -250,13 +294,13 @@ describe('TvetController', () => {
   });
 
   describe('findAssessments', () => {
-    it('should call service with tenant_id and parsed date filters', () => {
+    it('should call service with tenant_id and parsed date filters', async () => {
       const query = {
         studentId: 's1',
         fromDate: '2024-01-01',
         toDate: '2024-12-31',
       } as any;
-      controller.findAssessments(mockReq(), query);
+      await controller.findAssessments(mockReq(), query);
       expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith(
         'tenant-1',
         {
@@ -264,17 +308,27 @@ describe('TvetController', () => {
           fromDate: new Date('2024-01-01'),
           toDate: new Date('2024-12-31'),
         },
+        {
+          userId: 'staff-1',
+          actorUserId: 'user-1',
+          roles: undefined,
+        },
       );
     });
 
-    it('should pass undefined dates when not provided', () => {
+    it('should pass undefined dates when not provided', async () => {
       const query = {} as any;
-      controller.findAssessments(mockReq(), query);
+      await controller.findAssessments(mockReq(), query);
       expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith(
         'tenant-1',
         {
           fromDate: undefined,
           toDate: undefined,
+        },
+        {
+          userId: 'staff-1',
+          actorUserId: 'user-1',
+          roles: undefined,
         },
       );
     });
@@ -289,7 +343,7 @@ describe('TvetController', () => {
         'a1',
         expect.anything(),
         'tenant-1',
-        { userId: 'staff-1', roles: undefined },
+        { userId: 'staff-1', actorUserId: 'user-1', roles: undefined },
       );
     });
 
@@ -300,7 +354,7 @@ describe('TvetController', () => {
         'a1',
         expect.anything(),
         'tenant-1',
-        { userId: 'user-1', roles: undefined },
+        { userId: 'user-1', actorUserId: 'user-1', roles: undefined },
       );
     });
   });
@@ -311,6 +365,11 @@ describe('TvetController', () => {
       expect(mockTvetService.deleteCompetencyAssessment).toHaveBeenCalledWith(
         'a1',
         'tenant-1',
+        {
+          userId: 'user-1',
+          actorUserId: 'user-1',
+          roles: undefined,
+        },
       );
     });
   });
@@ -322,6 +381,7 @@ describe('TvetController', () => {
       controller.createAttachment(dto, mockReq());
       expect(mockTvetService.createAttachment).toHaveBeenCalledWith(
         expect.objectContaining({ student_id: 's1', tenant_id: 'tenant-1' }),
+        emptyOrganizationCaller,
       );
     });
 
@@ -337,19 +397,21 @@ describe('TvetController', () => {
     it('should call service with tenant_id and parsed boolean filters', () => {
       const query = { upcoming: 'true', ongoing: 'true' } as any;
       controller.findAttachments(mockReq(), query);
-      expect(mockTvetService.findAttachments).toHaveBeenCalledWith('tenant-1', {
-        upcoming: true,
-        ongoing: true,
-      });
+      expect(mockTvetService.findAttachments).toHaveBeenCalledWith(
+        'tenant-1',
+        { upcoming: true, ongoing: true },
+        emptyOrganizationCaller,
+      );
     });
 
     it('should parse false strings for boolean filters', () => {
       const query = { upcoming: 'false', ongoing: 'false' } as any;
       controller.findAttachments(mockReq(), query);
-      expect(mockTvetService.findAttachments).toHaveBeenCalledWith('tenant-1', {
-        upcoming: false,
-        ongoing: false,
-      });
+      expect(mockTvetService.findAttachments).toHaveBeenCalledWith(
+        'tenant-1',
+        { upcoming: false, ongoing: false },
+        emptyOrganizationCaller,
+      );
     });
   });
 
@@ -359,6 +421,7 @@ describe('TvetController', () => {
       expect(mockTvetService.findAttachmentById).toHaveBeenCalledWith(
         'att1',
         'tenant-1',
+        emptyOrganizationCaller,
       );
     });
   });
@@ -371,6 +434,7 @@ describe('TvetController', () => {
         'att1',
         'tenant-1',
         expect.anything(),
+        emptyOrganizationCaller,
       );
     });
   });
@@ -382,6 +446,7 @@ describe('TvetController', () => {
         'att1',
         'tenant-1',
         'user-1',
+        emptyOrganizationCaller,
       );
     });
   });
@@ -392,6 +457,7 @@ describe('TvetController', () => {
       expect(mockTvetService.startAttachment).toHaveBeenCalledWith(
         'att1',
         'tenant-1',
+        emptyOrganizationCaller,
       );
     });
   });
@@ -404,6 +470,7 @@ describe('TvetController', () => {
         'att1',
         'tenant-1',
         85,
+        emptyOrganizationCaller,
       );
     });
   });
@@ -416,6 +483,7 @@ describe('TvetController', () => {
         'att1',
         'tenant-1',
         dto,
+        emptyOrganizationCaller,
       );
     });
   });
@@ -452,10 +520,11 @@ describe('TvetController', () => {
       controller.findLogbookEntries('att1', mockReq());
       // The facade forwards the tenant to TvetLogbookService.findLogbookEntries,
       // which always filters by tenant_id (no unscoped read).
-      expect(mockTvetService.findLogbookEntries).toHaveBeenCalledWith(
-        'att1',
-        'tenant-1',
-      );
+      expect(mockTvetService.findLogbookEntries).toHaveBeenCalledWith('att1', {
+        userId: 'user-1',
+        userRoles: [],
+        tenantId: 'tenant-1',
+      });
     });
 
     it('should throw BadRequestException when tenant_id is empty', () => {
@@ -481,13 +550,87 @@ describe('TvetController', () => {
     });
   });
 
+  // The self-ownership context must be built from the roles that AUTHORIZED
+  // this route, not from every role the caller happens to hold. The service
+  // side decides "is this a student writing their own logbook?" with
+  // isStudentOnlyCaller, which reads the whole set as staff the moment one
+  // staff-tier role appears — so passing req.userRoles let any trainee who also
+  // holds an unrelated staff role waive the check entirely.
+  describe('logbook self-ownership scope (multi-role caller)', () => {
+    // A trainee who also works the library counter. `librarian` is staff-tier
+    // (hierarchy 50) and has nothing to do with industrial attachments.
+    const traineeLibrarian = (authorizedRoles: string[]) =>
+      ({
+        user: { tenant_id: 'tenant-1', sub: 'trainee-u' },
+        userRoles: ['student', 'librarian'],
+        authorizedRoles,
+      }) as unknown as Request;
+
+    it('addLogbookEntry keeps a STUDENT+LIBRARIAN caller student-scoped', () => {
+      controller.addLogbookEntry(
+        'classmate-att',
+        {} as any,
+        traineeLibrarian(['student']),
+      );
+
+      const ctx = mockTvetService.addLogbookEntry.mock.calls[0][1];
+      // The consequence that matters: the service-side self-check must still
+      // see a student-only caller, or the trainee can post logbook entries onto
+      // a classmate's attachment.
+      expect(isStudentOnlyCaller(ctx.userRoles)).toBe(true);
+      expect(ctx.userRoles).toEqual(['student']);
+    });
+
+    it('updateLogbookEntry keeps a STUDENT+LIBRARIAN caller student-scoped', () => {
+      controller.updateLogbookEntry(
+        'lb1',
+        {} as any,
+        traineeLibrarian(['student']),
+      );
+
+      const ctx = mockTvetService.updateLogbookEntry.mock.calls[0][2];
+      expect(isStudentOnlyCaller(ctx.userRoles)).toBe(true);
+      expect(ctx.userRoles).toEqual(['student']);
+    });
+
+    it('still grants staff access when TEACHER authorized the route', () => {
+      controller.addLogbookEntry(
+        'any-att',
+        {} as any,
+        {
+          user: { tenant_id: 'tenant-1', sub: 'teacher-u' },
+          userRoles: ['student', 'teacher'],
+          authorizedRoles: ['student', 'teacher'],
+        } as unknown as Request,
+      );
+
+      const ctx = mockTvetService.addLogbookEntry.mock.calls[0][1];
+      expect(ctx.userRoles).toEqual(['student', 'teacher']);
+      expect(isStudentOnlyCaller(ctx.userRoles)).toBe(false);
+    });
+
+    it('falls back to the assigned set when RolesGuard attached none', () => {
+      controller.updateLogbookEntry(
+        'lb1',
+        {} as any,
+        {
+          user: { tenant_id: 'tenant-1', sub: 'u-1' },
+          userRoles: ['student'],
+        } as unknown as Request,
+      );
+
+      const ctx = mockTvetService.updateLogbookEntry.mock.calls[0][2];
+      expect(ctx.userRoles).toEqual(['student']);
+    });
+  });
+
   describe('approveLogbookEntry', () => {
     it('should call service with id, approver sub, and tenant_id', () => {
       controller.approveLogbookEntry('lb1', mockReq());
       expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith(
         'lb1',
         'user-1',
-        'tenant-1',
+        { userId: 'user-1', userRoles: [], tenantId: 'tenant-1' },
       );
     });
   });
@@ -502,6 +645,7 @@ describe('TvetController', () => {
         's1',
         'tenant-1',
         'prog1',
+        'user-1',
       );
     });
   });
@@ -525,7 +669,10 @@ describe('TvetController', () => {
   describe('getStats', () => {
     it('should call service with tenant_id', () => {
       controller.getStats(mockReq());
-      expect(mockIndustryFacade.getTvetStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getTvetStats).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+      );
     });
   });
 
@@ -534,6 +681,7 @@ describe('TvetController', () => {
       controller.getPrincipalStats(mockReq());
       expect(mockIndustryFacade.getPrincipalStats).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -543,6 +691,7 @@ describe('TvetController', () => {
       controller.getLiaisonStats(mockReq());
       expect(mockIndustryFacade.getLiaisonStats).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -550,7 +699,10 @@ describe('TvetController', () => {
   describe('getHodStats', () => {
     it('should call service with tenant_id', () => {
       controller.getHodStats(mockReq());
-      expect(mockIndustryFacade.getHodStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getHodStats).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+      );
     });
   });
 
@@ -559,6 +711,7 @@ describe('TvetController', () => {
       controller.getWorkshopStats(mockReq());
       expect(mockIndustryFacade.getWorkshopStats).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -568,6 +721,7 @@ describe('TvetController', () => {
       controller.getPassRates(mockReq());
       expect(mockIndustryFacade.getCompetencyPassRates).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -606,6 +760,7 @@ describe('TvetController', () => {
       controller.getPendingLogbooksCount(mockReq());
       expect(mockIndustryFacade.getPendingLogbooksCount).toHaveBeenCalledWith(
         'tenant-1',
+        undefined,
       );
     });
   });
@@ -614,7 +769,10 @@ describe('TvetController', () => {
   describe('getTrades', () => {
     it('should call service with tenant_id', () => {
       controller.getTrades(mockReq());
-      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+      );
     });
   });
 
@@ -665,7 +823,10 @@ describe('TvetController', () => {
   describe('getPartners', () => {
     it('should call service with tenant_id', () => {
       controller.getPartners(mockReq());
-      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+      );
     });
   });
 
@@ -753,6 +914,7 @@ describe('TvetController', () => {
       expect(mockTvetService.findAllCompetencyUnits).toHaveBeenCalledWith(
         '',
         {},
+        { actorUserId: 'u1', roles: undefined },
       );
     });
 
@@ -762,6 +924,7 @@ describe('TvetController', () => {
       expect(mockTvetService.findCompetencyUnitById).toHaveBeenCalledWith(
         'id1',
         '',
+        { actorUserId: 'u1', roles: undefined },
       );
     });
 
@@ -772,6 +935,7 @@ describe('TvetController', () => {
         'id1',
         '',
         expect.anything(),
+        { actorUserId: 'u1', roles: undefined },
       );
     });
 
@@ -781,6 +945,7 @@ describe('TvetController', () => {
       expect(mockTvetService.deleteCompetencyUnit).toHaveBeenCalledWith(
         'id1',
         '',
+        { actorUserId: 'u1', roles: undefined },
       );
     });
 
@@ -801,20 +966,22 @@ describe('TvetController', () => {
       });
       expect(mockTvetService.createCompetencyAssessment).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 't1', assessor_id: 'staff-1' }),
+        { userId: 'staff-1', actorUserId: '', roles: undefined },
       );
     });
 
     // findAssessments — tenant_id ?? '' + ternaries on fromDate/toDate
-    it('findAssessments with missing tenant_id', () => {
-      controller.findAssessments(reqNoTenant(), {} as any);
+    it('findAssessments with missing tenant_id', async () => {
+      await controller.findAssessments(reqNoTenant(), {} as any);
       expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith(
         '',
         expect.objectContaining({ fromDate: undefined, toDate: undefined }),
+        { userId: 'staff-1', actorUserId: 'u1', roles: undefined },
       );
     });
 
-    it('findAssessments with fromDate and toDate set', () => {
-      controller.findAssessments(mockReq(), {
+    it('findAssessments with fromDate and toDate set', async () => {
+      await controller.findAssessments(mockReq(), {
         fromDate: '2024-01-01',
         toDate: '2024-12-31',
       } as any);
@@ -824,6 +991,7 @@ describe('TvetController', () => {
           fromDate: expect.any(Date),
           toDate: expect.any(Date),
         }),
+        { userId: 'staff-1', actorUserId: 'user-1', roles: undefined },
       );
     });
 
@@ -834,7 +1002,7 @@ describe('TvetController', () => {
         'id1',
         expect.anything(),
         '',
-        { userId: 'staff-1', roles: undefined },
+        { userId: 'staff-1', actorUserId: 'u1', roles: undefined },
       );
     });
 
@@ -844,6 +1012,7 @@ describe('TvetController', () => {
       expect(mockTvetService.deleteCompetencyAssessment).toHaveBeenCalledWith(
         'id1',
         '',
+        { userId: 'u1', actorUserId: 'u1', roles: undefined },
       );
     });
 
@@ -860,6 +1029,7 @@ describe('TvetController', () => {
       expect(mockTvetService.findAttachments).toHaveBeenCalledWith(
         '',
         expect.objectContaining({ upcoming: false, ongoing: false }),
+        emptyOrganizationCaller,
       );
     });
 
@@ -871,6 +1041,7 @@ describe('TvetController', () => {
       expect(mockTvetService.findAttachments).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ upcoming: true, ongoing: true }),
+        emptyOrganizationCaller,
       );
     });
 
@@ -880,6 +1051,7 @@ describe('TvetController', () => {
       expect(mockTvetService.findAttachmentById).toHaveBeenCalledWith(
         'id1',
         '',
+        emptyOrganizationCaller,
       );
     });
 
@@ -890,6 +1062,7 @@ describe('TvetController', () => {
         'id1',
         '',
         expect.anything(),
+        emptyOrganizationCaller,
       );
     });
 
@@ -900,13 +1073,18 @@ describe('TvetController', () => {
         'id1',
         '',
         '',
+        emptyOrganizationCaller,
       );
     });
 
     // startAttachment — tenant_id ?? ''
     it('startAttachment with missing tenant_id', () => {
       controller.startAttachment('id1', reqNoTenant());
-      expect(mockTvetService.startAttachment).toHaveBeenCalledWith('id1', '');
+      expect(mockTvetService.startAttachment).toHaveBeenCalledWith(
+        'id1',
+        '',
+        emptyOrganizationCaller,
+      );
     });
 
     // completeAttachment — tenant_id ?? ''
@@ -920,6 +1098,7 @@ describe('TvetController', () => {
         'id1',
         '',
         80,
+        emptyOrganizationCaller,
       );
     });
 
@@ -931,6 +1110,7 @@ describe('TvetController', () => {
         'id1',
         '',
         dto,
+        emptyOrganizationCaller,
       );
     });
 
@@ -957,7 +1137,7 @@ describe('TvetController', () => {
       expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith(
         'id1',
         '',
-        '',
+        { userId: '', userRoles: [], tenantId: '' },
       );
     });
 
@@ -968,39 +1148,47 @@ describe('TvetController', () => {
         's1',
         '',
         'p1',
+        'u1',
       );
     });
 
     // Stats endpoints — tenant_id ?? ''
     it('getStats with missing tenant_id', () => {
       controller.getStats(reqNoTenant());
-      expect(mockIndustryFacade.getTvetStats).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getTvetStats).toHaveBeenCalledWith('', 'u1');
     });
 
     it('getPrincipalStats with missing tenant_id', () => {
       controller.getPrincipalStats(reqNoTenant());
-      expect(mockIndustryFacade.getPrincipalStats).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getPrincipalStats).toHaveBeenCalledWith(
+        '',
+        'u1',
+      );
     });
 
     it('getLiaisonStats with missing tenant_id', () => {
       controller.getLiaisonStats(reqNoTenant());
-      expect(mockIndustryFacade.getLiaisonStats).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getLiaisonStats).toHaveBeenCalledWith('', 'u1');
     });
 
     it('getHodStats with missing tenant_id', () => {
       controller.getHodStats(reqNoTenant());
-      expect(mockIndustryFacade.getHodStats).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getHodStats).toHaveBeenCalledWith('', 'u1');
     });
 
     it('getWorkshopStats with missing tenant_id', () => {
       controller.getWorkshopStats(reqNoTenant());
-      expect(mockIndustryFacade.getWorkshopStats).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getWorkshopStats).toHaveBeenCalledWith(
+        '',
+        'u1',
+      );
     });
 
     it('getPassRates with missing tenant_id', () => {
       controller.getPassRates(reqNoTenant());
       expect(mockIndustryFacade.getCompetencyPassRates).toHaveBeenCalledWith(
         '',
+        'u1',
       );
     });
 
@@ -1031,13 +1219,14 @@ describe('TvetController', () => {
       controller.getPendingLogbooksCount(reqNoTenant());
       expect(mockIndustryFacade.getPendingLogbooksCount).toHaveBeenCalledWith(
         '',
+        undefined,
       );
     });
 
     // Trades — tenant_id ?? ''
     it('getTrades with missing tenant_id', () => {
       controller.getTrades(reqNoTenant());
-      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith('', undefined);
     });
 
     it('getTradeById with missing tenant_id', () => {
@@ -1063,7 +1252,10 @@ describe('TvetController', () => {
     // Partners — tenant_id ?? ''
     it('getPartners with missing tenant_id', () => {
       controller.getPartners(reqNoTenant());
-      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith(
+        '',
+        undefined,
+      );
     });
 
     it('getPartnerById with missing tenant_id', () => {
@@ -1106,12 +1298,17 @@ describe('TvetController', () => {
           tenant_id: 'tenant-1',
           assessor_id: 'staff-1',
         }),
+        {
+          userId: 'staff-1',
+          actorUserId: 'user-1',
+          roles: undefined,
+        },
       );
     });
 
     // ── findAssessments: both fromDate/toDate present (truthy ternary) ──
-    it('findAssessments with fromDate and toDate provided converts to Date', () => {
-      controller.findAssessments(mockReq(), {
+    it('findAssessments with fromDate and toDate provided converts to Date', async () => {
+      await controller.findAssessments(mockReq(), {
         fromDate: '2026-01-01',
         toDate: '2026-12-31',
       } as any);
@@ -1121,42 +1318,50 @@ describe('TvetController', () => {
           fromDate: expect.any(Date),
           toDate: expect.any(Date),
         }),
+        { userId: 'staff-1', actorUserId: 'user-1', roles: undefined },
       );
     });
 
     // ── findAssessments: fromDate/toDate absent (falsy ternary) ──
-    it('findAssessments without fromDate and toDate passes undefined', () => {
-      controller.findAssessments(mockReq(), {} as any);
+    it('findAssessments without fromDate and toDate passes undefined', async () => {
+      await controller.findAssessments(mockReq(), {} as any);
       expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({
           fromDate: undefined,
           toDate: undefined,
         }),
+        { userId: 'staff-1', actorUserId: 'user-1', roles: undefined },
       );
     });
 
     // ── findAssessments: only fromDate present ──
-    it('findAssessments with only fromDate', () => {
-      controller.findAssessments(mockReq(), { fromDate: '2026-06-01' } as any);
+    it('findAssessments with only fromDate', async () => {
+      await controller.findAssessments(mockReq(), {
+        fromDate: '2026-06-01',
+      } as any);
       expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({
           fromDate: expect.any(Date),
           toDate: undefined,
         }),
+        { userId: 'staff-1', actorUserId: 'user-1', roles: undefined },
       );
     });
 
     // ── findAssessments: only toDate present ──
-    it('findAssessments with only toDate', () => {
-      controller.findAssessments(mockReq(), { toDate: '2026-06-01' } as any);
+    it('findAssessments with only toDate', async () => {
+      await controller.findAssessments(mockReq(), {
+        toDate: '2026-06-01',
+      } as any);
       expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({
           fromDate: undefined,
           toDate: expect.any(Date),
         }),
+        { userId: 'staff-1', actorUserId: 'user-1', roles: undefined },
       );
     });
 
@@ -1172,6 +1377,7 @@ describe('TvetController', () => {
           upcoming: true,
           ongoing: true,
         }),
+        emptyOrganizationCaller,
       );
     });
 
@@ -1186,6 +1392,7 @@ describe('TvetController', () => {
           upcoming: false,
           ongoing: false,
         }),
+        emptyOrganizationCaller,
       );
     });
 
@@ -1197,6 +1404,7 @@ describe('TvetController', () => {
           upcoming: false,
           ongoing: false,
         }),
+        emptyOrganizationCaller,
       );
     });
 
@@ -1207,6 +1415,7 @@ describe('TvetController', () => {
         'a1',
         'tenant-1',
         'user-1',
+        emptyOrganizationCaller,
       );
     });
 
@@ -1217,6 +1426,7 @@ describe('TvetController', () => {
         'a1',
         't1',
         '',
+        emptyOrganizationCaller,
       );
     });
 
@@ -1226,7 +1436,7 @@ describe('TvetController', () => {
       expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith(
         'lb1',
         'user-1',
-        'tenant-1',
+        { userId: 'user-1', userRoles: [], tenantId: 'tenant-1' },
       );
     });
 
@@ -1236,7 +1446,7 @@ describe('TvetController', () => {
       expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith(
         'lb1',
         '',
-        't1',
+        { userId: '', userRoles: [], tenantId: 't1' },
       );
     });
 
@@ -1289,6 +1499,7 @@ describe('TvetController', () => {
         's1',
         'tenant-1',
         'prog1',
+        'user-1',
       );
     });
 
@@ -1303,6 +1514,7 @@ describe('TvetController', () => {
         'a1',
         'tenant-1',
         85,
+        emptyOrganizationCaller,
       );
     });
 
@@ -1314,6 +1526,7 @@ describe('TvetController', () => {
         'a1',
         'tenant-1',
         dto,
+        emptyOrganizationCaller,
       );
     });
 
@@ -1323,6 +1536,7 @@ describe('TvetController', () => {
       expect(mockTvetService.startAttachment).toHaveBeenCalledWith(
         'a1',
         'tenant-1',
+        emptyOrganizationCaller,
       );
     });
 
@@ -1343,7 +1557,7 @@ describe('TvetController', () => {
         'a1',
         expect.anything(),
         'tenant-1',
-        { userId: 'staff-1', roles: undefined },
+        { userId: 'staff-1', actorUserId: 'user-1', roles: undefined },
       );
     });
 
@@ -1353,19 +1567,28 @@ describe('TvetController', () => {
       expect(mockTvetService.deleteCompetencyAssessment).toHaveBeenCalledWith(
         'a1',
         'tenant-1',
+        {
+          userId: 'user-1',
+          actorUserId: 'user-1',
+          roles: undefined,
+        },
       );
     });
 
     // ── stats endpoints: tenant present ──
     it('getStats with tenant present', () => {
       controller.getStats(mockReq());
-      expect(mockIndustryFacade.getTvetStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getTvetStats).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+      );
     });
 
     it('getPrincipalStats with tenant present', () => {
       controller.getPrincipalStats(mockReq());
       expect(mockIndustryFacade.getPrincipalStats).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -1373,18 +1596,23 @@ describe('TvetController', () => {
       controller.getLiaisonStats(mockReq());
       expect(mockIndustryFacade.getLiaisonStats).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
       );
     });
 
     it('getHodStats with tenant present', () => {
       controller.getHodStats(mockReq());
-      expect(mockIndustryFacade.getHodStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getHodStats).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+      );
     });
 
     it('getWorkshopStats with tenant present', () => {
       controller.getWorkshopStats(mockReq());
       expect(mockIndustryFacade.getWorkshopStats).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -1392,6 +1620,7 @@ describe('TvetController', () => {
       controller.getPassRates(mockReq());
       expect(mockIndustryFacade.getCompetencyPassRates).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -1399,13 +1628,17 @@ describe('TvetController', () => {
       controller.getPendingLogbooksCount(mockReq());
       expect(mockIndustryFacade.getPendingLogbooksCount).toHaveBeenCalledWith(
         'tenant-1',
+        undefined,
       );
     });
 
     // ── trades and partners: tenant present ──
     it('getTrades with tenant present', () => {
       controller.getTrades(mockReq());
-      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+      );
     });
 
     it('getTradeById with tenant present', () => {
@@ -1443,7 +1676,10 @@ describe('TvetController', () => {
 
     it('getPartners with tenant present', () => {
       controller.getPartners(mockReq());
-      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+      );
     });
 
     it('getPartnerById with tenant present', () => {
@@ -1484,6 +1720,7 @@ describe('TvetController', () => {
       controller.createCompetencyUnit({ name: 'Unit1' } as any, mockReq());
       expect(mockTvetService.createCompetencyUnit).toHaveBeenCalledWith(
         expect.objectContaining({ name: 'Unit1', tenant_id: 'tenant-1' }),
+        { actorUserId: 'user-1', roles: undefined },
       );
     });
 
@@ -1492,6 +1729,7 @@ describe('TvetController', () => {
       controller.createAttachment({ student_id: 's1' } as any, mockReq());
       expect(mockTvetService.createAttachment).toHaveBeenCalledWith(
         expect.objectContaining({ student_id: 's1', tenant_id: 'tenant-1' }),
+        emptyOrganizationCaller,
       );
     });
 
@@ -1518,6 +1756,7 @@ describe('TvetController', () => {
       expect(mockTvetService.findAllCompetencyUnits).toHaveBeenCalledWith(
         'tenant-1',
         query,
+        { actorUserId: 'user-1', roles: undefined },
       );
     });
 
@@ -1527,6 +1766,7 @@ describe('TvetController', () => {
       expect(mockTvetService.findCompetencyUnitById).toHaveBeenCalledWith(
         'cu1',
         'tenant-1',
+        { actorUserId: 'user-1', roles: undefined },
       );
     });
 
@@ -1537,6 +1777,7 @@ describe('TvetController', () => {
         'cu1',
         'tenant-1',
         expect.anything(),
+        { actorUserId: 'user-1', roles: undefined },
       );
     });
 
@@ -1546,6 +1787,7 @@ describe('TvetController', () => {
       expect(mockTvetService.deleteCompetencyUnit).toHaveBeenCalledWith(
         'cu1',
         'tenant-1',
+        { actorUserId: 'user-1', roles: undefined },
       );
     });
 
@@ -1555,6 +1797,7 @@ describe('TvetController', () => {
       expect(mockTvetService.findAttachmentById).toHaveBeenCalledWith(
         'a1',
         'tenant-1',
+        emptyOrganizationCaller,
       );
     });
 
@@ -1565,6 +1808,7 @@ describe('TvetController', () => {
         'a1',
         'tenant-1',
         expect.anything(),
+        emptyOrganizationCaller,
       );
     });
   });

@@ -37,7 +37,8 @@ void main() {
       expect(retried.status, MpesaFlowStatus.initiating);
     });
 
-    test('copyWith(error: null) alone does NOT clear (documents the guard)', () {
+    test('copyWith(error: null) alone does NOT clear (documents the guard)',
+        () {
       const failed = MpesaFlowState(error: 'boom');
       expect(failed.copyWith(error: null).error, 'boom');
       expect(failed.copyWith(error: 'new').error, 'new');
@@ -92,17 +93,21 @@ void main() {
 
   group('MpesaFlowStatus enum', () {
     test('all expected statuses exist', () {
-      expect(MpesaFlowStatus.values, containsAll([
-        MpesaFlowStatus.idle,
-        MpesaFlowStatus.initiating,
-        MpesaFlowStatus.waitingForCallback,
-        MpesaFlowStatus.completed,
-        MpesaFlowStatus.failed,
-      ]),);
+      expect(
+        MpesaFlowStatus.values,
+        containsAll([
+          MpesaFlowStatus.idle,
+          MpesaFlowStatus.initiating,
+          MpesaFlowStatus.waitingForCallback,
+          MpesaFlowStatus.reconciliationPending,
+          MpesaFlowStatus.completed,
+          MpesaFlowStatus.failed,
+        ]),
+      );
     });
 
     test('status count matches defined values', () {
-      expect(MpesaFlowStatus.values.length, 5);
+      expect(MpesaFlowStatus.values.length, 6);
     });
   });
 
@@ -129,12 +134,12 @@ void main() {
       expect(state.status, MpesaFlowStatus.failed);
     });
 
-    test('timeout error message is set correctly', () {
+    test('an unconfirmed outcome remains reconcilable rather than failed', () {
       const state = MpesaFlowState(
-        status: MpesaFlowStatus.failed,
-        error: 'Payment timed out. Check your M-Pesa messages for confirmation.',
+        status: MpesaFlowStatus.reconciliationPending,
       );
-      expect(state.error, contains('timed out'));
+      expect(state.status, isNot(MpesaFlowStatus.failed));
+      expect(state.error, isNull);
     });
   });
 

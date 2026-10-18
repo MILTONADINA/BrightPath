@@ -52,6 +52,15 @@ export interface TenantOnboarding {
   completion_percent: number;
   status: "complete" | "in_progress" | "stalled";
   last_activity_at: string;
+  completed_steps: string[];
+  total_steps: number;
+}
+
+export interface TenantOnboardingPage {
+  items: TenantOnboarding[];
+  total: number;
+  hasMore: boolean;
+  nextCursor: string | null;
 }
 
 /**
@@ -59,13 +68,12 @@ export interface TenantOnboarding {
  * Used by OnboardingStatusTracker
  */
 export function useTenantOnboardingStatus() {
-  return useQuery<TenantOnboarding[]>({
+  return useQuery<TenantOnboardingPage>({
     queryKey: ["platform-onboarding-status"],
     queryFn: async () => {
-      const response = await backendApi.get<TenantOnboarding[]>('/organization/onboarding-status');
+      const response = await backendApi.get<TenantOnboardingPage>('/organization/onboarding-status');
       return response.data;
     },
     staleTime: 5 * 60 * 1000,
   });
 }
-

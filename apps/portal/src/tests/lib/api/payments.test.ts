@@ -13,7 +13,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 }));
 
 const mockGetUser = vi.fn();
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getUser: (...args: unknown[]) => mockGetUser(...args),
@@ -30,7 +30,7 @@ describe('api/payments', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGet.mockResolvedValue({ data: null });
-    mockGetUser.mockResolvedValue({ data: { user: null } });
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
   });
 
   // ---- getPlatformStripeSettings ----
@@ -69,7 +69,7 @@ describe('api/payments', () => {
   });
 
   it('getCurrentProfile calls GET /users/me/profile when user is authenticated', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: { id: 'supabase-user-1' } } });
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'supabase-user-1' } }, error: null });
     mockGet.mockResolvedValue({
       data: { id: 'profile1', tenant_id: 't1', full_name: 'John Doe', email: 'john@school.ke' },
     });
@@ -80,12 +80,20 @@ describe('api/payments', () => {
   });
 
   it('getCurrentProfile returns profile data with optional fields', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: { id: 'supabase-user-2' } } });
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'supabase-user-2' } }, error: null });
     mockGet.mockResolvedValue({
       data: { id: 'profile2', tenant_id: 't2' },
     });
     const result = await getCurrentProfile();
     expect(result?.id).toBe('profile2');
     expect(result?.full_name).toBeUndefined();
+  });
+
+  it('does not treat a resolved auth error as an unauthenticated profile absence', async () => {
+    const authError = new Error('auth unavailable');
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: authError });
+
+    await expect(getCurrentProfile()).rejects.toBe(authError);
+    expect(mockGet).not.toHaveBeenCalled();
   });
 });

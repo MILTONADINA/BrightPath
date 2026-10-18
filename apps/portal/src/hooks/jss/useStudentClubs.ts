@@ -1,10 +1,23 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { fetchStudentClubs, createStudentClub, type StudentClub } from "@/lib/api/institution";
+import { fetchStudentClubPage, fetchStudentClubs, createStudentClub, type StudentClub } from "@/lib/api/institution";
 import { toast } from "sonner";
 
-export function useStudentClubs(tenantId?: string, category?: string) {
+function useCreateClubMutation() {
   const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof createStudentClub>[0]) => createStudentClub(input),
+    onSuccess: () => {
+      toast.success("Club created successfully");
+      void queryClient.invalidateQueries({ queryKey: ["student-clubs"] });
+      void queryClient.invalidateQueries({ queryKey: ["student-club-page"] });
+    },
+    onError: (err: Error) => {
+      toast.error(`Failed to create club: ${err.message}`);
+    },
+  });
+}
 
+export function useStudentClubs(tenantId?: string, category?: string) {
   const query = useQuery({
     queryKey: ["student-clubs", tenantId, category],
     queryFn: () =>
@@ -13,17 +26,25 @@ export function useStudentClubs(tenantId?: string, category?: string) {
       ),
     enabled: !!tenantId,
   });
+  const createMutation = useCreateClubMutation();
 
-  const createMutation = useMutation({
-    mutationFn: (input: Parameters<typeof createStudentClub>[0]) => createStudentClub(input),
-    onSuccess: () => {
-      toast.success("Club created successfully");
-      queryClient.invalidateQueries({ queryKey: ["student-clubs"] });
-    },
-    onError: (err: Error) => {
-      toast.error(`Failed to create club: ${err.message}`);
-    },
+  return { ...query, createMutation };
+}
+
+export function useStudentClubPage(
+  tenantId: string | undefined,
+  filters: { category?: string; search?: string; page?: number; limit?: number },
+) {
+  const query = useQuery({
+    queryKey: ["student-club-page", tenantId, filters],
+    queryFn: () => fetchStudentClubPage({
+      ...filters,
+      category: filters.category === "all" || !filters.category
+        ? undefined
+        : filters.category as StudentClub["category"],
+    }),
+    enabled: !!tenantId,
   });
-
+  const createMutation = useCreateClubMutation();
   return { ...query, createMutation };
 }

@@ -3,15 +3,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/self_scope.dart';
 import '../../../core/auth/auth_service.dart';
+import '../../../core/auth/role_implications.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/offline/offline_error.dart';
 import '../data/timetable_cache.dart';
+import 'timetable_page_loader.dart';
 
 /// Administrative roles that need the tenant-wide entries feed.
+///
+/// INV-CONTRACT-006: this mirrors the backend's own `TIMETABLE_READ_ROLES`
+/// (`backend/src/timetable/timetable-policy.roles.ts`, enforced by
+/// `@Roles(...)` on `GET /timetables/entries`) minus TEACHER, which has its own
+/// server-derived branch below. `deputy_academics` and `director_of_studies`
+/// are canonical, assignable roles the backend admits on that feed; while they
+/// were missing here those users matched no branch, fell through to the
+/// terminal `else`, and had an EMPTY week cached as "synced and empty" — a
+/// durable lie that survived restarts, for a role the server would have served
+/// the whole tenant timetable to.
 const _administrativeTimetableRoles = <String>{
   'admin',
   'principal',
+  'deputy_academics',
+  'director_of_studies',
 };
+
+/// Pure role-policy seam used by the provider and its parity proof.
+bool hasAdministrativeTimetableRole(Iterable<String> roles) =>
+    roles.any(_administrativeTimetableRoles.contains);
 
 /// Timetable rows for the signed-in user, resolved by role:
 /// - teacher → their server-derived weekly schedule, which also backs the
@@ -31,16 +49,16 @@ final timetableFeedProvider =
     FutureProvider.autoDispose<TimetableFeed>((ref) async {
   final api = ref.read(apiClientProvider);
   final auth = ref.watch(authProvider);
-  final roles = auth.roles;
+  final roles = expandRoleImplications(auth.roles);
   final userId = auth.user?.id;
   final tenantId = auth.tenantId;
+  final organizationId = auth.organizationId;
   final dao = ref.read(timetableDaoProvider);
 
   final isStudent = roles.contains('student');
   final isParent = roles.contains('parent');
   final isTeacher = roles.contains('teacher');
-  final isAdministrativeStaff =
-      roles.any(_administrativeTimetableRoles.contains);
+  final isAdministrativeStaff = hasAdministrativeTimetableRole(roles);
   final feedKind = isStudent
       ? 'student'
       : isParent
@@ -50,32 +68,45 @@ final timetableFeedProvider =
               : isTeacher
                   ? 'teacher'
                   : 'other';
-  final feedScope = userId == null ? null : '$userId:$feedKind';
+  final feedScope = userId == null
+      ? null
+      : '$userId:${organizationId ?? 'no-organization'}:$feedKind';
+  bool requestIsCurrent() {
+    if (!ref.mounted) return false;
+    final current = ref.read(authProvider);
+    return current.tenantId == tenantId &&
+        current.user?.id == userId &&
+        current.organizationId == organizationId;
+  }
 
   try {
     List<Map<String, dynamic>> rows;
     if (isAdministrativeStaff && !isStudent && !isParent) {
       // Tenant-wide administration keeps the complete entries view, including
       // when the same account also carries a teacher role.
-      final response = await api.get<dynamic>('/timetables/entries');
-      rows = unwrapList(response.data);
+      rows = await loadAllTimetableEntries(api);
     } else if (isTeacher && !isStudent && !isParent) {
       if (userId == null) {
-        return const TimetableFeed.live(<Map<String, dynamic>>[]);
+        rows = const <Map<String, dynamic>>[];
+      } else {
+        final response = await api.get<dynamic>(
+          '/timetables/teacher/$userId/schedule',
+        );
+        rows = requireCompleteTimetableSchedule(response.data, 'teacher');
       }
-      final response = await api.get<dynamic>(
-        '/timetables/teacher/$userId/schedule',
-      );
-      rows = unwrapList(response.data);
     } else if (isStudent && userId != null) {
       final classSectionId = await resolveOwnClassSectionId(api, userId);
       if (classSectionId == null) {
-        return const TimetableFeed.live(<Map<String, dynamic>>[]);
+        rows = const <Map<String, dynamic>>[];
+      } else {
+        final response = await api
+            .get<dynamic>('/timetables/class/$classSectionId/schedule');
+        rows = requireCompleteTimetableSchedule(response.data, 'class');
       }
-      final response =
-          await api.get<dynamic>('/timetables/class/$classSectionId/schedule');
-      rows = unwrapList(response.data);
     } else {
+      rows = const <Map<String, dynamic>>[];
+    }
+    if (!requestIsCurrent()) {
       return const TimetableFeed.live(<Map<String, dynamic>>[]);
     }
     // Offline-first (rule 6): cache the fresh schedule so it still renders when
@@ -88,8 +119,14 @@ final timetableFeedProvider =
         feedScope: feedScope,
       );
     }
+    if (!requestIsCurrent()) {
+      return const TimetableFeed.live(<Map<String, dynamic>>[]);
+    }
     return TimetableFeed.live(rows);
   } on Object catch (e) {
+    if (!requestIsCurrent()) {
+      return const TimetableFeed.live(<Map<String, dynamic>>[]);
+    }
     // Connectivity failure → serve the last-synced schedule instead of the
     // 'Failed to load timetable' error on a mandated offline daily-reference.
     if (tenantId != null && feedScope != null && isOfflineDioError(e)) {
@@ -98,7 +135,7 @@ final timetableFeedProvider =
         tenantId,
         feedScope: feedScope,
       );
-      if (cached.rows.isNotEmpty) return cached;
+      if (cached.cachedAt != null) return cached;
     }
     rethrow;
   }

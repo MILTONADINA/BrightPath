@@ -1,13 +1,29 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import { ParentConsentDecisionDto } from './dto/parent-consent-batch.dto';
+import { ParentConsentPageQueryDto } from './dto/parent-consent-page-query.dto';
+import { applyParentConsentBatch } from './parents-consent-batch.helper';
+import { loadParentConsentPage } from './parents-consent-page.helper';
 
 @Injectable()
 export class ParentsConsentsService {
   constructor(private prisma: PrismaService) {}
 
-  async getParentalConsents(tenantId: string, parentId: string) {
+  async getParentalConsents(
+    tenantId: string,
+    parentId: string,
+    organizationIds?: string[],
+  ) {
     return this.prisma.parental_consents.findMany({
-      where: { parent_id: parentId, tenant_id: tenantId },
+      where: {
+        parent_id: parentId,
+        tenant_id: tenantId,
+        ...(organizationIds
+          ? { students: { organization_id: { in: organizationIds } } }
+          : {}),
+      },
       orderBy: { created_at: 'desc' },
       take: 100,
     });
@@ -17,25 +33,43 @@ export class ParentsConsentsService {
     tenantId: string,
     consentId: string,
     response: 'approved' | 'denied',
+    organizationIds?: string[],
   ) {
-    const consent = await this.prisma.parental_consents.findFirst({
-      where: { id: consentId, tenant_id: tenantId },
-    });
-    if (!consent) {
-      throw new NotFoundException('Consent record not found');
-    }
-    return this.prisma.parental_consents.update({
-      where: { id: consentId },
+    const where = {
+      id: consentId,
+      tenant_id: tenantId,
+      ...(organizationIds
+        ? { students: { organization_id: { in: organizationIds } } }
+        : {}),
+    };
+    const { count } = await this.prisma.parental_consents.updateMany({
+      where,
       data: {
         granted: response === 'approved',
         granted_at: response === 'approved' ? new Date() : null,
       },
     });
+    if (count !== 1) {
+      throw new NotFoundException('Consent record not found');
+    }
+    const consent = await this.prisma.parental_consents.findFirst({ where });
+    if (!consent) throw new NotFoundException('Consent record not found');
+    return consent;
   }
 
-  async getConsentRecords(tenantId: string, parentId: string) {
+  async getConsentRecords(
+    tenantId: string,
+    parentId: string,
+    organizationIds?: string[],
+  ) {
     const rows = await this.prisma.parental_consents.findMany({
-      where: { parent_id: parentId, tenant_id: tenantId },
+      where: {
+        parent_id: parentId,
+        tenant_id: tenantId,
+        ...(organizationIds
+          ? { students: { organization_id: { in: organizationIds } } }
+          : {}),
+      },
       include: { students: { select: { first_name: true, last_name: true } } },
       take: 100,
     });
@@ -50,6 +84,7 @@ export class ParentsConsentsService {
     studentId: string,
     consentType: string,
     granted: boolean,
+    organizationIds?: string[],
   ) {
     // Cross-family + cross-tenant FK guard: the controller proves the caller IS
     // this parent, but not that the body studentId is THEIR child. Prisma
@@ -62,55 +97,88 @@ export class ParentsConsentsService {
         user_id: parentId,
         tenant_id: tenantId,
         student_guardians: {
-          some: { student_id: studentId, tenant_id: tenantId },
+          some: {
+            student_id: studentId,
+            tenant_id: tenantId,
+            ...(organizationIds
+              ? { students: { organization_id: { in: organizationIds } } }
+              : {}),
+          },
         },
       },
       select: { id: true },
     });
     if (!link) throw new NotFoundException('Student not linked to this parent');
-    // R78: the old findFirst -> update-one/create raced. Two concurrent grants
-    // both saw "no row" and inserted DUPLICATE consents; a later revoke updated
-    // only ONE of them, so the consent stayed effectively granted. Make the
-    // write total (updateMany collapses any duplicate that already exists) and
-    // the insert atomically guarded (INSERT ... WHERE NOT EXISTS cannot
-    // double-insert). parental_consents has NO @@unique on
-    // (tenant_id, parent_id, student_id, consent_type) — a partial unique index
-    // would back this durably and is an owner-gated migration follow-up.
+    // INV-CONC-001: the advisory lock is acquired before the update-or-create
+    // decision. The companion partial unique index makes the same natural key
+    // a database invariant once its owner-gated migration is live.
     const scope = {
       parent_id: parentId,
       student_id: studentId,
       consent_type: consentType,
       tenant_id: tenantId,
+      ...(organizationIds
+        ? { students: { organization_id: { in: organizationIds } } }
+        : {}),
     };
     const grantedAt = granted ? new Date() : null;
-    const { count } = await this.prisma.parental_consents.updateMany({
-      where: scope,
-      data: { granted, granted_at: grantedAt, updated_at: new Date() },
-    });
-    if (count === 0) {
-      const inserted = await this.prisma.$executeRaw`
-        INSERT INTO parental_consents (tenant_id, student_id, parent_id, consent_type, granted, granted_at)
-        SELECT ${tenantId}::uuid, ${studentId}::uuid, ${parentId}::uuid, ${consentType}, ${granted}, ${grantedAt}::timestamptz
-        WHERE NOT EXISTS (
-          SELECT 1 FROM parental_consents
-          WHERE tenant_id = ${tenantId}::uuid
-          AND student_id = ${studentId}::uuid
-          AND parent_id = ${parentId}::uuid
-          AND consent_type = ${consentType}
-        )
-      `;
-      // Lost the insert race: the winner's row exists, so apply THIS response
-      // on top of it rather than leaving the caller's decision unrecorded.
-      if (inserted === 0) {
-        await this.prisma.parental_consents.updateMany({
-          where: scope,
-          data: { granted, granted_at: grantedAt, updated_at: new Date() },
+    const decide = async (tx: Prisma.TransactionClient) => {
+      const { count } = await tx.parental_consents.updateMany({
+        where: scope,
+        data: { granted, granted_at: grantedAt, updated_at: new Date() },
+      });
+      if (count === 0) {
+        await tx.parental_consents.create({
+          data: {
+            tenant_id: tenantId,
+            parent_id: parentId,
+            student_id: studentId,
+            consent_type: consentType,
+            granted,
+            granted_at: grantedAt,
+          },
         });
       }
-    }
-    return this.prisma.parental_consents.findFirst({
-      where: scope,
-      orderBy: { created_at: 'desc' },
-    });
+      return tx.parental_consents.findFirst({
+        where: scope,
+        orderBy: { created_at: 'desc' },
+      });
+    };
+    return withNaturalKeyLock(
+      this.prisma,
+      'parental-consent',
+      [tenantId, parentId, studentId, consentType],
+      decide,
+    );
+  }
+
+  grantConsentBatch(
+    tenantId: string,
+    parentId: string,
+    decisions: ParentConsentDecisionDto[],
+    organizationIds?: string[],
+  ) {
+    return applyParentConsentBatch(
+      this.prisma,
+      tenantId,
+      parentId,
+      decisions,
+      organizationIds,
+    );
+  }
+
+  getConsentRecordPage(
+    tenantId: string,
+    parentId: string,
+    query: ParentConsentPageQueryDto,
+    organizationIds?: string[],
+  ) {
+    return loadParentConsentPage(
+      this.prisma,
+      tenantId,
+      parentId,
+      query,
+      organizationIds,
+    );
   }
 }

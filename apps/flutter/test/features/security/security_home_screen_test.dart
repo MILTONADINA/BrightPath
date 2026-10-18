@@ -20,7 +20,10 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/core/time/tenant_clock.dart';
+import 'package:brightpath/core/time/tenant_clock_provider.dart';
 import 'package:brightpath/features/dashboard/screens/dashboard_scaffold.dart';
+import 'package:brightpath/features/security/data/security_api.dart';
 import 'package:brightpath/features/security/models/security_incident.dart';
 import 'package:brightpath/features/security/models/security_round.dart';
 import 'package:brightpath/features/security/providers/security_providers.dart';
@@ -30,15 +33,25 @@ import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_secure_storage.dart';
 
 /// Fake AuthNotifier returning a fixed AuthState so build() never reaches
-/// Supabase.instance.
+/// Supabase.instance. The tenant timezone is part of the signed-in identity —
+/// `tenantClockProvider` reads it, and every school-day/greeting value on this
+/// screen is derived from it rather than from the device zone.
 class _FakeAuthNotifier extends AuthNotifier {
   @override
   AuthState build() => const AuthState(
         status: AuthStatus.authenticated,
         roles: ['security_guard'],
         tenantId: 'tenant-1',
+        tenantTimezone: _tenantZone,
       );
 }
+
+const _tenantZone = 'Africa/Nairobi';
+
+/// 18:30 in Nairobi. Deliberately an instant whose greeting differs from the
+/// UTC bootstrap fallback ("Good afternoon" at 15:30Z) so the assertion below
+/// fails if the screen ever stops reading the tenant zone.
+final _fixedInstant = DateTime.utc(2026, 3, 4, 15, 30);
 
 const _rounds = [
   SecurityRound(id: 'r1', checkpoint: 'Main Gate'),
@@ -93,9 +106,17 @@ Future<void> _pumpHome(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        todayRoundsProvider.overrideWith((ref) async => rounds),
+        todayRoundsProvider.overrideWith(
+          (ref) async => TodayRoundsSummary(
+            rounds: rounds,
+            total: rounds.length,
+          ),
+        ),
         incidentsProvider.overrideWith((ref) async => incidents),
         authProvider.overrideWith(_FakeAuthNotifier.new),
+        tenantClockProvider.overrideWithValue(
+          TenantClock(_tenantZone, instant: () => _fixedInstant),
+        ),
         syncQueueProvider.overrideWithValue(queue),
         isOnlineProvider.overrideWithValue(true),
       ],
@@ -112,7 +133,11 @@ void main() {
       await _pumpHome(tester);
 
       expect(find.text('Security'), findsOneWidget);
-      expect(find.text(greetingFor(DateTime.now())), findsOneWidget);
+      expect(find.text('Good evening'), findsOneWidget);
+      expect(
+        greetingFor(TenantClock(_tenantZone, instant: () => _fixedInstant).now),
+        'Good evening',
+      );
       expect(find.text('Campus security'), findsOneWidget);
       expect(find.text('Patrol Round'), findsOneWidget);
       expect(find.text('Log Incident'), findsOneWidget);

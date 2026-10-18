@@ -1,11 +1,13 @@
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+
 /**
  * Broadcast recipient-resolution helpers.
  *
  * A broadcast legitimately targets the WHOLE tenant audience, so a fixed
  * `take` cap on the resolving findMany silently drops every recipient past the
  * cap — both undercounting recipient_count AND leaving those users with no
- * broadcast. These helpers cursor-page the full result set (no row cap on the
- * reported audience) and chunk the id list for a bounded, non-timeout fan-out.
+ * broadcast. These helpers cursor-page up to the fixed INV-TRUTH-006 safety
+ * ceiling and chunk the id list for bounded fan-out.
  */
 
 /**
@@ -41,13 +43,12 @@ export const RECIPIENT_PAGE_SIZE = 1000;
 export const RECIPIENT_SEND_BATCH = 1000;
 
 /**
- * Cursor-page a findMany delegate across its ENTIRE result set — no audience-wide
- * cap — accumulating one collected value per row until a short page ends the walk.
+ * Cursor-page a findMany delegate across its result set until a short page.
  *
  * `fetch(cursor, take)` must issue a `take`-capped findMany ordered by `id`, seeked
  * past `cursor` (undefined on the first page), returning rows that carry the cursor
- * `id` plus whatever `pick` extracts. Because every page is `take`-bounded there is
- * no unbounded scan; the loop simply stitches the pages together.
+ * `id` plus whatever `pick` extracts. INV-TRUTH-006 / INV-VERIFY-013: database
+ * page bounds do not bound the stitched audience, so charge the fixed ceiling.
  */
 export async function collectPagedIds<R extends { id: string }>(
   fetch: (cursor: string | undefined, take: number) => Promise<R[]>,
@@ -58,6 +59,11 @@ export async function collectPagedIds<R extends { id: string }>(
   for (;;) {
     const rows = await fetch(cursor, RECIPIENT_PAGE_SIZE);
     if (!rows.length) break;
+    assertMaterializationWithinLimit(
+      out.length,
+      rows.length,
+      'communication broadcast audience',
+    );
     for (const row of rows) out.push(pick(row));
     if (rows.length < RECIPIENT_PAGE_SIZE) break;
     cursor = rows[rows.length - 1].id;

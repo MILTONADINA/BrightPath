@@ -13,11 +13,11 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { HealthProfileService } from './health-profile.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
 const HEALTH_ROLES = [
   UserRole.ADMIN,
@@ -46,7 +46,7 @@ export class HealthProfileController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   async getProfile(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
     // R72: AWAITED PHI read-audit — getProfile returns the DECRYPTED medical
     // record; this endpoint was the lone health-PHI read with no audit trail
@@ -59,6 +59,10 @@ export class HealthProfileController {
       resourceType: 'HealthProfile',
       resourceId: studentId,
     });
-    return this.service.getProfile(req.user.sub, studentId);
+    return this.service.getProfile(
+      req.user?.tenant_id ?? '',
+      studentId,
+      req.organizationScope,
+    );
   }
 }

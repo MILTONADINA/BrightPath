@@ -52,7 +52,7 @@ export function SplashScreen() {
           </Box>
         )}
         <Box sx={{ textAlign: 'center' }}>
-          <Box component="h1" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{school?.name || "SchoolHub"}</Box>
+          <Box component="h1" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{school?.name || "BrightPath"}</Box>
           <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Loading...</Box>
         </Box>
       </Box>

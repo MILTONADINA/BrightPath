@@ -18,7 +18,7 @@ export default function MessagingCenter() {
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Messaging & Communication</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Messaging &amp; Communication</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Send messages, announcements, and communicate with students and staff
           </Box>

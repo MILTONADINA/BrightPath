@@ -4,6 +4,7 @@ import { AuthCalendarBillingService } from './auth-calendar-billing.service';
 import { CalendarSettingsWriteService } from './calendar-settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('CalendarSettingsController', () => {
   let controller: CalendarSettingsController;
@@ -65,10 +66,37 @@ describe('CalendarSettingsController', () => {
     const saved = { id: 't-1', tenant_id: 't-1', ...dto };
     writeService.saveCalendarSettings.mockResolvedValue(saved);
 
-    const result = await controller.updateSettings({ sub: 'u-1' }, dto);
+    const result = await controller.updateSettings(
+      {
+        user: { sub: 'u-1' },
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      } as never,
+      dto,
+    );
 
     expect(writeService.getTenantId).toHaveBeenCalledWith('u-1');
     expect(writeService.saveCalendarSettings).toHaveBeenCalledWith('t-1', dto);
     expect(result).toBe(saved);
+  });
+
+  it('rejects a school-scoped role grant for tenant-wide calendar settings', async () => {
+    await expect(
+      controller.updateSettings(
+        {
+          user: { sub: 'u-1' },
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['school-1'],
+          },
+        } as never,
+        {
+          weekend_days: [0, 6],
+          work_week_start: 1,
+          academic_year_start_month: 9,
+        },
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(writeService.getTenantId).not.toHaveBeenCalled();
+    expect(writeService.saveCalendarSettings).not.toHaveBeenCalled();
   });
 });

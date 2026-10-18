@@ -16,7 +16,7 @@ export class PrismaService
   constructor() {
     const connectionString = process.env.DATABASE_URL ?? '';
     // Serverless-aware pool sizing. On Vercel Fluid Compute every warm instance
-    // holds its own Pool, so an unbounded `max` (pg default 10) × N instances
+    // holds its own Pool, so an unbounded `max` (pg default 10) x N instances
     // can exhaust the Supabase pooler's client slots. Cap per-instance
     // connections and fail fast on acquisition instead of hanging forever.
     const isServerless = !!process.env.VERCEL;

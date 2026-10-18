@@ -39,7 +39,8 @@ export function useEntitlements() {
 }
 
 export function useFeatureAccess(featureKey: string) {
-  const { data: entitlements } = useEntitlements();
+  const query = useEntitlements();
+  const entitlements = query.data;
 
   const entitlement = entitlements?.find((e) => e.feature_key === featureKey);
 
@@ -47,6 +48,11 @@ export function useFeatureAccess(featureKey: string) {
     isEnabled: entitlement?.is_enabled ?? false,
     limit: entitlement?.limit_value ?? null,
     hasAccess: entitlement?.is_enabled ?? false,
+    isKnown: query.isSuccess,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
   };
 }
 

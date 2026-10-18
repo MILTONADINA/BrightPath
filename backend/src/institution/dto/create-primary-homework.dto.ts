@@ -58,11 +58,20 @@ export class CreatePrimaryHomeworkDto {
 
   @ApiPropertyOptional({
     description: 'Maximum points (maps to lms_assignments.max_score)',
+    minimum: 0,
+    maximum: 9999.99,
   })
   @IsOptional()
   @IsNumber()
   @Min(0)
-  @Max(1000000)
+  // lms_assignments.max_score is DECIMAL(6,2) (baseline migration.sql:3856,
+  // schema.prisma:3161) — it admits at most 9999.99. The old @Max(1000000)
+  // let 10000+ pass validation and then blew up inside Prisma as an unmapped
+  // numeric-overflow, which prisma-error.mapper.ts leaves at an opaque 500.
+  // Bound at the column max (matching the sibling DTO on the SAME column,
+  // lms/dto/create-lms-assignment.dto.ts:62) so a fat-fingered value is a
+  // field-level 400 instead.
+  @Max(9999.99)
   max_points?: number;
 
   // ---- Accepted-but-not-persisted (no backing column) -------------------

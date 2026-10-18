@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, PayloadTooLargeException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { BackupExportResult } from './backup.service';
 
@@ -19,11 +20,7 @@ interface FindManyDelegate {
   }): Promise<Array<{ id: string }>>;
 }
 
-/** Rows accumulated for one table plus whether the read was truncated. */
-interface TableExport {
-  rows: Array<{ id: string }>;
-  truncated: boolean;
-}
+type ExportClient = Record<string, FindManyDelegate>;
 
 @Injectable()
 export class BackupExportService {
@@ -38,10 +35,9 @@ export class BackupExportService {
   /**
    * Absolute per-table safety cap. R7-23: the old code hard-capped every table
    * at 10k rows and still reported success — silently dropping data. We now
-   * cursor-paginate ALL rows; this cap exists only as a runaway guard. If it is
-   * ever hit the export is flagged `complete: false` and the last-backup stamp
-   * is NOT advanced, so a truncated artifact never masquerades as a healthy
-   * backup.
+   * cursor-paginate ALL rows; this cap exists only as a runaway guard. Crossing
+   * it aborts with a typed 413 before a partial page is appended, so callers
+   * can never mistake a truncated artifact for a usable backup.
    */
   protected maxRowsPerTable = 1_000_000;
 
@@ -56,14 +52,12 @@ export class BackupExportService {
 
   /**
    * Cursor-paginates a single table for one tenant, reading EVERY row (not a
-   * truncated first page). Stops only at the absolute safety cap, in which case
-   * `truncated` is set so the caller can refuse to record a partial backup as
-   * complete.
+   * truncated first page). Crossing the absolute safety cap fails loudly.
    */
   private async exportTable(
     delegate: FindManyDelegate,
     where: Record<string, unknown>,
-  ): Promise<TableExport> {
+  ): Promise<Array<{ id: string }>> {
     const rows: Array<{ id: string }> = [];
     let cursor: string | undefined;
 
@@ -77,15 +71,14 @@ export class BackupExportService {
         take: this.pageSize,
         orderBy: { id: 'asc' },
       });
-      rows.push(...page);
-
-      if (rows.length > this.maxRowsPerTable) {
-        // Trim back to the cap and flag truncation — never silently drop.
-        rows.length = this.maxRowsPerTable;
-        return { rows, truncated: true };
+      if (rows.length + page.length > this.maxRowsPerTable) {
+        throw new PayloadTooLargeException(
+          `Backup table exceeds the ${this.maxRowsPerTable}-row export limit; narrow or archive the tenant data before retrying.`,
+        );
       }
+      rows.push(...page);
       if (page.length < this.pageSize) {
-        return { rows, truncated: false };
+        return rows;
       }
       cursor = page[page.length - 1].id;
     }
@@ -94,7 +87,38 @@ export class BackupExportService {
   async exportData(tenantId: string): Promise<BackupExportResult> {
     this.logger.log(`Starting data export for tenant ${tenantId}`);
 
-    const p = this.prisma;
+    // Every table must come from one MVCC snapshot. Reading each table through
+    // the root client lets a payment/invoice update land between pages and
+    // produces a backup whose financial rows never existed together. The
+    // repeatable-read transaction is read-only in intent and is released before
+    // the in-memory last-backup stamp advances.
+    const snapshot = await this.prisma.$transaction(
+      (tx) => this.exportAll(tx as unknown as ExportClient, tenantId),
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+    const exportedAt = new Date();
+    this.lastBackupTimes.set(tenantId, exportedAt);
+    this.logger.log(
+      `Export complete for tenant ${tenantId}: ${snapshot.totalRecords} records across ${Object.keys(snapshot.tables).length} tables`,
+    );
+
+    return {
+      exportedAt: exportedAt.toISOString(),
+      tenantId,
+      tables: snapshot.tables,
+      metadata: {
+        version: '1.0.0',
+        tableCount: Object.keys(snapshot.tables).length,
+        totalRecords: snapshot.totalRecords,
+        complete: true,
+      },
+    };
+  }
+
+  private async exportAll(
+    p: ExportClient,
+    tenantId: string,
+  ): Promise<{ tables: Record<string, unknown[]>; totalRecords: number }> {
     const byTenant = { tenant_id: tenantId };
     // (name, delegate, where) tuples — read in declaration order. Every table
     // is cursor-paginated in full; grades additionally excludes soft-deletes.
@@ -116,42 +140,13 @@ export class BackupExportService {
     ];
 
     const tables: Record<string, unknown[]> = {};
-    const truncatedTables: string[] = [];
     let totalRecords = 0;
 
     for (const [name, delegate, where] of specs) {
-      const { rows, truncated } = await this.exportTable(delegate, where);
+      const rows = await this.exportTable(delegate, where);
       tables[name] = rows;
       totalRecords += rows.length;
-      if (truncated) truncatedTables.push(name);
     }
-
-    const complete = truncatedTables.length === 0;
-    const exportedAt = new Date();
-
-    if (complete) {
-      // Only a COMPLETE export advances the last-backup stamp — a truncated
-      // artifact must not look like a healthy backup (R7-23).
-      this.lastBackupTimes.set(tenantId, exportedAt);
-      this.logger.log(
-        `Export complete for tenant ${tenantId}: ${totalRecords} records across ${Object.keys(tables).length} tables`,
-      );
-    } else {
-      this.logger.error(
-        `Export TRUNCATED for tenant ${tenantId}: tables [${truncatedTables.join(', ')}] exceeded the ${this.maxRowsPerTable}-row safety cap; last-backup time NOT advanced`,
-      );
-    }
-
-    return {
-      exportedAt: exportedAt.toISOString(),
-      tenantId,
-      tables,
-      metadata: {
-        version: '1.0.0',
-        tableCount: Object.keys(tables).length,
-        totalRecords,
-        complete,
-      },
-    };
+    return { tables, totalRecords };
   }
 }

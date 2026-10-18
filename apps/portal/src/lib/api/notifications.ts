@@ -12,6 +12,7 @@ import {
   type BackendNotificationPreferences,
   type NotificationPreferences,
 } from './notifications-preferences';
+import { fetchAllRows } from './pagination';
 
 export type { NotificationPreferences } from './notifications-preferences';
 
@@ -108,13 +109,20 @@ export interface SystemNotification {
 
 export async function fetchNotifications(
   _userId?: string,
-  limit = 20
+  _limit = 20
 ): Promise<Notification[]> {
-  const { data } = await backendApi.get<BackendNotificationRow[]>(
+  const rows = await fetchAllRows<BackendNotificationRow>((after) => backendApi.get(
     '/notifications',
-    { params: { limit } }
-  );
-  return (data ?? []).map(mapNotification);
+    { params: { limit: 100, after } },
+  ), { resource: 'Notification history' });
+  return rows.map(mapNotification);
+}
+
+export async function fetchNotificationPreview(limit = 20): Promise<Notification[]> {
+  const { data } = await backendApi.get<{ data: BackendNotificationRow[] }>('/notifications', {
+    params: { limit: Math.min(Math.max(limit, 1), 100) },
+  });
+  return (data.data ?? []).map(mapNotification);
 }
 
 export async function fetchUnreadCount(_userId?: string): Promise<number> {
@@ -139,7 +147,7 @@ export async function deleteNotification(notificationId: string): Promise<void> 
 }
 
 export async function deleteAllRead(): Promise<void> {
-  await backendApi.delete('/notifications/read');
+  await backendApi.delete('/notifications/read-all');
 }
 
 /**
@@ -199,33 +207,21 @@ export async function updateNotificationPreferences(
 // ============================================
 
 export async function fetchSystemNotifications(): Promise<SystemNotification[]> {
-  // GET /notifications/system is not yet built on the backend (no controller
-  // registers a `system` route). Honest-degrade to an empty list so the
-  // SystemNotificationsDashboard renders its existing "no notifications"
-  // empty state instead of a permanent hard ErrorState. This is specific to
-  // the intentionally unbuilt system route; real preference reads fail loud.
-  try {
-    const { data } = await backendApi.get<SystemNotification[]>('/notifications/system');
-    return data;
-  } catch {
-    return [];
-  }
+  // INV-TRUTH-001: this route is wired by NotificationsSystemController. A
+  // rejected read is an outage, not proof that the user's notification list is empty.
+  const { data } = await backendApi.get<SystemNotification[]>('/notifications/system');
+  return data;
 }
 
 export async function markSystemNotificationAsRead(
   notificationId: string
-): Promise<SystemNotification | null> {
-  // Same unbuilt `/notifications/system` route family — degrade to a no-op
-  // (return null) rather than throwing, so a read-mark click on the dashboard
-  // doesn't surface a hard error for an endpoint that isn't wired yet.
-  try {
-    const { data } = await backendApi.post<SystemNotification>(
-      `/notifications/system/${notificationId}/read`
-    );
-    return data;
-  } catch {
-    return null;
-  }
+): Promise<SystemNotification> {
+  // INV-TRUTH-003: swallowing a failed write made "Mark as read" report success
+  // while persisting nothing; let the hook's mutation error path tell the user.
+  const { data } = await backendApi.post<SystemNotification>(
+    `/notifications/system/${notificationId}/read`
+  );
+  return data;
 }
 
 // ============================================
@@ -243,6 +239,19 @@ export async function fetchSentNotifications(senderId: string): Promise<Notifica
 // ============================================
 // Notification Templates
 // ============================================
+
+export interface NotificationTemplateRecord {
+  id: string;
+  name: string;
+  channel: string[];
+  subject?: string | null;
+  body: string;
+}
+
+export async function fetchNotificationTemplates(): Promise<NotificationTemplateRecord[]> {
+  const { data } = await backendApi.get<NotificationTemplateRecord[]>('/notifications/templates');
+  return data;
+}
 
 export async function upsertNotificationTemplate(template: {
   name: string;

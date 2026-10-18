@@ -8,7 +8,6 @@ import CreditCardIcon from "@mui/icons-material/CreditCard";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import BusinessIcon from "@mui/icons-material/Business";
 
-import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -30,6 +29,8 @@ import {
 import { formatCurrency } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { usePaymentHistory } from '@/hooks/queries/usePayments';
+import { ErrorState } from '@/components/shared/ErrorState';
+import { buildPaymentHistoryCsv } from './payment-history-csv';
 import { Box } from "@mui/material";
 
 export function PaymentHistoryView() {
@@ -37,7 +38,14 @@ export function PaymentHistoryView() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
 
-  const { data: history = [], isLoading } = usePaymentHistory({ 
+  const {
+    data: history = [],
+    isLoading,
+    isError,
+    isSuccess,
+    error,
+    refetch,
+  } = usePaymentHistory({
     method: filterMethod, 
     status: filterStatus 
   });
@@ -56,7 +64,6 @@ export function PaymentHistoryView() {
     const variants: Record<string, 'default' | 'secondary' | 'destructive'> = {
       completed: 'default',
       pending: 'secondary',
-      processing: 'secondary',
       failed: 'destructive',
       refunded: 'secondary',
       cancelled: 'destructive',
@@ -66,20 +73,7 @@ export function PaymentHistoryView() {
   };
 
   const exportToCSV = () => {
-    const headers = ['Date', 'Type', 'Method', 'Amount', 'Status', 'Transaction ID', 'Description'];
-    const rows = filteredHistory.map((h) => [
-      new Date(h.created_at).toLocaleString(),
-      h.payment_type,
-      h.payment_method,
-      `${h.amount} ${h.currency}`,
-      h.status,
-      h.transaction_id || h.transaction_ref || '-',
-      h.description || '-',
-    ]);
-
-    const csv = [headers, ...rows]
-      .map((row) => row.map(neutralizeSpreadsheetValue).join(','))
-      .join('\n');
+    const csv = buildPaymentHistoryCsv(filteredHistory);
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -103,7 +97,12 @@ export function PaymentHistoryView() {
             <CardTitle>Payment History</CardTitle>
             <CardDescription>View all payment transactions and their statuses</CardDescription>
           </div>
-          <Button onClick={exportToCSV} variant="outline" size="sm">
+          <Button
+            onClick={exportToCSV}
+            variant="outline"
+            size="sm"
+            disabled={!isSuccess || isError || isLoading}
+          >
             <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Export CSV
           </Button>
@@ -142,7 +141,6 @@ export function PaymentHistoryView() {
               <SelectItem value="all">All Statuses</SelectItem>
               <SelectItem value="completed">Completed</SelectItem>
               <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="processing">Processing</SelectItem>
               <SelectItem value="failed">Failed</SelectItem>
               <SelectItem value="refunded">Refunded</SelectItem>
             </SelectContent>
@@ -153,6 +151,14 @@ export function PaymentHistoryView() {
           <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
             <CircularProgress size={24} />
           </Box>
+        ) : isError ? (
+          <ErrorState
+            error={error}
+            title="Payment history unavailable"
+            message="The ledger could not be loaded. Retry before viewing or exporting payments."
+            retry={() => { void refetch(); }}
+            retryLabel="Retry payment history"
+          />
         ) : (
           <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}>
             <Table>
@@ -185,7 +191,8 @@ export function PaymentHistoryView() {
                           <Box component="span" sx={{ textTransform: 'capitalize' }}>{item.payment_method.replace('_', ' ')}</Box>
                         </Box>
                       </TableCell>
-                      <TableCell sx={{ fontWeight: 500 }}>{formatCurrency(item.amount)}</TableCell>
+                      {/* payments.currency is per-row; every sibling table already passes it. */}
+                      <TableCell sx={{ fontWeight: 500 }}>{formatCurrency(item.amount, item.currency)}</TableCell>
                       <TableCell>{getStatusBadge(item.status)}</TableCell>
                       <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
                         {item.transaction_id || item.transaction_ref || '-'}
@@ -201,7 +208,7 @@ export function PaymentHistoryView() {
           </Box>
         )}
 
-        {!isLoading && filteredHistory.length > 0 && (
+        {!isLoading && !isError && filteredHistory.length > 0 && (
           <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
             Showing {filteredHistory.length} of {history.length} transactions
           </Box>

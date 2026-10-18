@@ -20,6 +20,11 @@ const FinanceReports = () => {
     setDateRange,
     invoices,
     isLoadingInvoices,
+    invoicesError,
+    refetchInvoices,
+    isLoadingPayments,
+    paymentsError,
+    refetchPayments,
     handleExport,
   } = useFinanceExport();
 
@@ -29,14 +34,19 @@ const FinanceReports = () => {
     selectedStudent,
     setSelectedStudent,
     isGeneratingStatement,
+    isLoadingStudents,
     isLoadingStatement,
     students,
+    studentsError,
+    refetchStudents,
     statementData,
+    statementError,
+    refetchStatement,
     handleGenerateStatementPDF,
   } = useStatementGeneration();
 
   const handleViewAnalysis = () => {
-    navigate("/finance/analytics");
+    void navigate("/finance/analytics"); // navigate result is handled by the router
   };
 
   return (
@@ -75,9 +85,14 @@ const FinanceReports = () => {
         dateRange={dateRange}
         onDateRangeChange={setDateRange}
         isLoadingInvoices={isLoadingInvoices}
+        isLoadingPayments={isLoadingPayments}
         invoiceCount={invoices?.length}
+        invoicesError={invoicesError}
+        onRetryInvoices={() => { void refetchInvoices(); }}
+        paymentsError={paymentsError}
+        onRetryPayments={() => { void refetchPayments(); }}
         isExporting={isExporting}
-        onExport={handleExport}
+        onExport={() => { void handleExport(); /* handleExport catches its own errors */ }}
       />
 
       <StatementDialog
@@ -86,10 +101,15 @@ const FinanceReports = () => {
         students={students}
         selectedStudent={selectedStudent}
         onStudentChange={setSelectedStudent}
+        isLoadingStudents={isLoadingStudents}
+        studentsError={studentsError}
+        onRetryStudents={() => { void refetchStudents(); }}
         isLoadingStatement={isLoadingStatement}
+        statementError={statementError}
+        onRetryStatement={() => { void refetchStatement(); }}
         statementData={statementData}
         isGeneratingStatement={isGeneratingStatement}
-        onGenerate={handleGenerateStatementPDF}
+        onGenerate={() => { void handleGenerateStatementPDF(); /* handleGenerateStatementPDF catches its own errors */ }}
       />
     </Box>
   );

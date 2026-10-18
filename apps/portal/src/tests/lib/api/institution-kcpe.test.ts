@@ -87,21 +87,25 @@ describe('Institution API — KCPE Prep', () => {
     expect(result.score).toBe(85);
   });
 
-  it('getKCPEStats hits GET /kcpe-stats (no params) and maps backend fields', async () => {
+  it('getKCPEStats omits the optional student filter and maps backend fields', async () => {
     const stats = { averageScore: 80, modulesCompleted: 15, totalModules: 20, topSubject: 'Math', weakestSubject: 'Sci' };
     mockGet.mockResolvedValue({ data: stats });
     const result = await getKCPEStats('t1');
-    expect(mockGet).toHaveBeenCalledWith('/institution/primary/kcpe-stats');
+    expect(mockGet).toHaveBeenCalledWith('/institution/primary/kcpe-stats', {
+      params: undefined,
+    });
     expect(result.totalModules).toBe(20);
     expect(result.completedModules).toBe(15);
     expect(result.averageScore).toBe(80);
     expect(result.progressPercent).toBe(75);
   });
 
-  it('getKCPEStats ignores any studentId arg and never appends params', async () => {
+  it('getKCPEStats forwards an optional student filter using the backend field name', async () => {
     mockGet.mockResolvedValue({ data: { averageScore: 70, modulesCompleted: 5, totalModules: 10 } });
     const result = await getKCPEStats('t1', 's1');
-    expect(mockGet).toHaveBeenCalledWith('/institution/primary/kcpe-stats');
+    expect(mockGet).toHaveBeenCalledWith('/institution/primary/kcpe-stats', {
+      params: { student_id: 's1' },
+    });
     expect(result.progressPercent).toBe(50);
   });
 

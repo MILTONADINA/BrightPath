@@ -1,11 +1,30 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsInt,
   IsString,
   IsOptional,
   IsUUID,
   IsNotEmpty,
   MaxLength,
+  Max,
+  Min,
 } from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class RoleContextPageQueryDto {
+  @ApiPropertyOptional({ description: 'Last role-context id from prior page' })
+  @IsOptional()
+  @IsUUID('4')
+  cursor?: string;
+
+  @ApiPropertyOptional({ default: 50, minimum: 1, maximum: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  take = 50;
+}
 
 export class CreateRoleContextDto {
   @ApiProperty({ description: 'User ID', format: 'uuid' })
@@ -23,6 +42,14 @@ export class CreateRoleContextDto {
   @IsOptional()
   @IsUUID()
   tenant_id?: string;
+
+  @ApiPropertyOptional({
+    description: 'Destination organization for the role grant',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  organization_id?: string;
 
   @ApiPropertyOptional({ description: 'Department context', maxLength: 255 })
   @IsOptional()

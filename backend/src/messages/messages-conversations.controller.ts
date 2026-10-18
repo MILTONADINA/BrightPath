@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   HttpCode,
   HttpStatus,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -22,7 +23,11 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { MessagesService } from './messages.service';
 import { UpdateReadReceiptDto } from './dto/update-read-receipt.dto';
-import { ConversationResponseDto } from './dto/message-response.dto';
+import {
+  ConversationResponseDto,
+  PaginatedConversationsResponseDto,
+} from './dto/message-response.dto';
+import { ConversationListQueryDto } from './dto/conversation-list-query.dto';
 
 interface AuthenticatedRequest {
   user: {
@@ -43,19 +48,33 @@ export class MessagesConversationsController {
   @ApiOperation({
     summary: "List user's conversations",
     description:
-      'Returns all conversations the authenticated user participates in, ' +
-      'ordered by most recent activity. Includes unread count and last message.',
+      'Returns a cursor-paginated page of conversations the authenticated user ' +
+      'participates in, ordered by most recent activity. Includes unread count and last message.',
   })
   @ApiResponse({
     status: 200,
-    description: 'List of conversations',
-    type: [ConversationResponseDto],
+    description: 'Paginated list of conversations',
+    type: PaginatedConversationsResponseDto,
   })
   async listConversations(
     @Request() req: AuthenticatedRequest,
-  ): Promise<ConversationResponseDto[]> {
+    @Query() query: ConversationListQueryDto = new ConversationListQueryDto(),
+  ): Promise<PaginatedConversationsResponseDto> {
     const tenantId = req.user.tenant_id ?? '';
-    return this.messagesService.listConversations(req.user.sub, tenantId);
+    return this.messagesService.listConversations(
+      req.user.sub,
+      tenantId,
+      query,
+    );
+  }
+
+  @Get('conversations/unread-count')
+  @ApiOperation({ summary: "Count the caller's unread conversation messages" })
+  unreadCount(@Request() req: AuthenticatedRequest) {
+    return this.messagesService.unreadConversationCount(
+      req.user.sub,
+      req.user.tenant_id ?? '',
+    );
   }
 
   @Get('conversations/:id')

@@ -1,13 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { HodController } from './hod.controller';
 import { HodDelegationsController } from './hod-delegations.controller';
+import { HodAnnouncementsController } from './hod-announcements.controller';
 import { HodService } from './hod.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { CommSendPermissionGuard } from '../communication/comm-send-permission.guard';
 
 describe('HodController', () => {
   let controller: HodController;
   let delegationsController: HodDelegationsController;
+  let announcementsController: HodAnnouncementsController;
 
   const mockHodService = {
     findHodDepartment: jest.fn(),
@@ -33,12 +36,18 @@ describe('HodController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [HodController, HodDelegationsController],
+      controllers: [
+        HodController,
+        HodDelegationsController,
+        HodAnnouncementsController,
+      ],
       providers: [{ provide: HodService, useValue: mockHodService }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(CommSendPermissionGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -46,6 +55,7 @@ describe('HodController', () => {
     delegationsController = module.get<HodDelegationsController>(
       HodDelegationsController,
     );
+    announcementsController = module.get(HodAnnouncementsController);
   });
 
   afterEach(() => {
@@ -69,13 +79,18 @@ describe('HodController', () => {
       expect(mockHodService.findHodDepartment).toHaveBeenCalledWith(
         'staff-1',
         'tenant-1',
+        ['hod'],
       );
     });
 
     it('should default tenant_id and sub to empty strings when missing', () => {
       mockHodService.findHodDepartment.mockReturnValue(null);
       controller.findMyDepartment({ user: {} } as any);
-      expect(mockHodService.findHodDepartment).toHaveBeenCalledWith('', '');
+      expect(mockHodService.findHodDepartment).toHaveBeenCalledWith(
+        '',
+        '',
+        undefined,
+      );
     });
   });
 
@@ -181,7 +196,7 @@ describe('HodController', () => {
     it('should create a delegation with correct fields', () => {
       const dto = {
         delegate_id: 'del-staff-1',
-        permission_scope: ['grades', 'attendance'],
+        permission_scope: { permission: 'verify_grades' },
         start_date: '2026-04-01',
         end_date: '2026-04-30',
         reason: 'Leave',
@@ -199,7 +214,8 @@ describe('HodController', () => {
           department_id: 'd-1',
           delegator_id: 'staff-1',
           delegate_id: 'del-staff-1',
-          permission_scope: ['grades', 'attendance'],
+          permission_scope: { permission: 'verify_grades' },
+          permission_key: 'verify_grades',
           reason: 'Leave',
           is_active: true,
         }),
@@ -208,7 +224,10 @@ describe('HodController', () => {
     });
 
     it('should handle undefined start_date and end_date', () => {
-      const dto = { delegate_id: 'del-staff-1', permission_scope: ['grades'] };
+      const dto = {
+        delegate_id: 'del-staff-1',
+        permission_scope: { permission: 'verify_grades' },
+      };
       mockHodService.createDelegation.mockReturnValue({ id: 'delegation-2' });
       delegationsController.createDelegation('d-1', dto as any, mockReq);
       expect(mockHodService.createDelegation).toHaveBeenCalledWith(
@@ -264,16 +283,18 @@ describe('HodController', () => {
     });
   });
 
-  // ========== ANNOUNCEMENTS — now in HodDelegationsController ==========
+  // ========== ANNOUNCEMENTS — governed department-scoped controller ==========
 
   describe('findAnnouncements', () => {
     it('should list department announcements', () => {
       mockHodService.findDepartmentAnnouncements.mockReturnValue([]);
-      const result = delegationsController.findAnnouncements(mockReq);
+      const result = announcementsController.find('d-1', mockReq);
       expect(result).toEqual([]);
       expect(mockHodService.findDepartmentAnnouncements).toHaveBeenCalledWith(
+        'd-1',
         'staff-1',
         'tenant-1',
+        { userId: 'staff-1', roles: ['hod'] },
       );
     });
   });
@@ -283,23 +304,21 @@ describe('HodController', () => {
       const dto = {
         title: 'Meeting',
         content: 'Dept meeting at 3pm',
-        target_audience: 'all_staff',
+        target_audience: 'staff',
       };
       mockHodService.createAnnouncement.mockReturnValue({ id: 'ann-1' });
-      const result = delegationsController.createAnnouncement(
-        dto as any,
-        mockReq,
-      );
+      const result = announcementsController.create('d-1', dto as any, mockReq);
       expect(result).toEqual({ id: 'ann-1' });
       expect(mockHodService.createAnnouncement).toHaveBeenCalledWith(
         expect.objectContaining({
-          tenant_id: 'tenant-1',
-          author_id: 'staff-1',
+          tenantId: 'tenant-1',
+          departmentId: 'd-1',
+          authorId: 'staff-1',
           title: 'Meeting',
           content: 'Dept meeting at 3pm',
-          target_audience: 'all_staff',
-          publish_at: expect.any(Date),
+          targetAudience: 'staff',
         }),
+        { userId: 'staff-1', roles: ['hod'] },
       );
     });
   });
@@ -313,7 +332,11 @@ describe('HodController', () => {
     it('should fall back to empty strings', async () => {
       mockHodService.findHodDepartment.mockResolvedValue(null);
       await controller.findMyDepartment(noTenantReq());
-      expect(mockHodService.findHodDepartment).toHaveBeenCalledWith('', '');
+      expect(mockHodService.findHodDepartment).toHaveBeenCalledWith(
+        '',
+        '',
+        undefined,
+      );
     });
   });
 
@@ -407,7 +430,10 @@ describe('HodController', () => {
       mockHodService.createDelegation.mockResolvedValue({});
       await delegationsController.createDelegation(
         'd1',
-        { delegate_id: 'del1', permission_scope: ['read'] } as any,
+        {
+          delegate_id: 'del1',
+          permission_scope: { permission: 'view_reports' },
+        } as any,
         noTenantReq(),
       );
       expect(mockHodService.createDelegation).toHaveBeenCalledWith(
@@ -429,7 +455,7 @@ describe('HodController', () => {
         'd1',
         {
           delegate_id: 'del1',
-          permission_scope: ['read'],
+          permission_scope: { permission: 'view_reports' },
           start_date: '2024-01-01',
           end_date: '2024-12-31',
           reason: 'leave',
@@ -487,10 +513,12 @@ describe('HodController', () => {
   describe('branch: findAnnouncements with no tenant_id/sub', () => {
     it('should fall back to empty strings', async () => {
       mockHodService.findDepartmentAnnouncements.mockResolvedValue([]);
-      await delegationsController.findAnnouncements(noTenantReq());
+      await announcementsController.find('d1', noTenantReq());
       expect(mockHodService.findDepartmentAnnouncements).toHaveBeenCalledWith(
+        'd1',
         '',
         '',
+        { userId: '', roles: undefined },
       );
     });
   });
@@ -498,15 +526,18 @@ describe('HodController', () => {
   describe('branch: createAnnouncement with no tenant_id/sub', () => {
     it('should fall back to empty strings', async () => {
       mockHodService.createAnnouncement.mockResolvedValue({});
-      await delegationsController.createAnnouncement(
+      await announcementsController.create(
+        'd1',
         { title: 'T', content: 'C', target_audience: 'all' } as any,
         noTenantReq(),
       );
       expect(mockHodService.createAnnouncement).toHaveBeenCalledWith(
         expect.objectContaining({
-          tenant_id: '',
-          author_id: '',
+          tenantId: '',
+          departmentId: 'd1',
+          authorId: '',
         }),
+        { userId: '', roles: undefined },
       );
     });
   });
@@ -521,7 +552,11 @@ describe('HodController', () => {
     it('findMyDepartment with undefined req.user', () => {
       mockHodService.findHodDepartment.mockResolvedValue({});
       controller.findMyDepartment(reqNoUser());
-      expect(mockHodService.findHodDepartment).toHaveBeenCalledWith('', '');
+      expect(mockHodService.findHodDepartment).toHaveBeenCalledWith(
+        '',
+        '',
+        undefined,
+      );
     });
 
     it('findDepartment with undefined req.user', () => {
@@ -599,7 +634,10 @@ describe('HodController', () => {
       mockHodService.createDelegation.mockResolvedValue({});
       delegationsController.createDelegation(
         'd1',
-        { delegate_id: 'del1', permission_scope: ['read'] } as any,
+        {
+          delegate_id: 'del1',
+          permission_scope: { permission: 'view_reports' },
+        } as any,
         reqNoUser(),
       );
       expect(mockHodService.createDelegation).toHaveBeenCalledWith(
@@ -645,24 +683,29 @@ describe('HodController', () => {
 
     it('findAnnouncements with undefined req.user', () => {
       mockHodService.findDepartmentAnnouncements.mockResolvedValue([]);
-      delegationsController.findAnnouncements(reqNoUser());
+      announcementsController.find('d1', reqNoUser());
       expect(mockHodService.findDepartmentAnnouncements).toHaveBeenCalledWith(
+        'd1',
         '',
         '',
+        { userId: '', roles: undefined },
       );
     });
 
     it('createAnnouncement with undefined req.user', () => {
       mockHodService.createAnnouncement.mockResolvedValue({});
-      delegationsController.createAnnouncement(
+      announcementsController.create(
+        'd1',
         { title: 'T', content: 'C', target_audience: 'all' } as any,
         reqNoUser(),
       );
       expect(mockHodService.createAnnouncement).toHaveBeenCalledWith(
         expect.objectContaining({
-          tenant_id: '',
-          author_id: '',
+          tenantId: '',
+          departmentId: 'd1',
+          authorId: '',
         }),
+        { userId: '', roles: undefined },
       );
     });
   });
@@ -677,7 +720,7 @@ describe('HodController', () => {
         'd1',
         {
           delegate_id: 'del1',
-          permission_scope: ['read'],
+          permission_scope: { permission: 'view_reports' },
           start_date: '2024-01-01',
           end_date: '2024-12-31',
           reason: 'leave',
@@ -700,7 +743,7 @@ describe('HodController', () => {
         'd1',
         {
           delegate_id: 'del1',
-          permission_scope: ['read'],
+          permission_scope: { permission: 'view_reports' },
         } as any,
         mockReq,
       );
@@ -931,14 +974,14 @@ describe('HodController', () => {
 
   it('findAnnouncements — user absent', async () => {
     try {
-      await Promise.resolve(delegationsController.findAnnouncements({} as any));
+      await Promise.resolve(announcementsController.find('d1', {} as any));
     } catch (_) {}
   });
 
   it('findAnnouncements — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        delegationsController.findAnnouncements({
+        announcementsController.find('d1', {
           user: { sub: '', tenant_id: '', id: '', tenantId: '' },
         } as any),
       );
@@ -948,7 +991,7 @@ describe('HodController', () => {
   it('createAnnouncement — user absent', async () => {
     try {
       await Promise.resolve(
-        delegationsController.createAnnouncement({} as any, {} as any),
+        announcementsController.create('d1', {} as any, {} as any),
       );
     } catch (_) {}
   });
@@ -956,7 +999,8 @@ describe('HodController', () => {
   it('createAnnouncement — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        delegationsController.createAnnouncement(
+        announcementsController.create(
+          'd1',
           {} as any,
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
         ),
@@ -1094,22 +1138,23 @@ describe('HodController', () => {
   });
   it('findAnnouncements null req', async () => {
     try {
-      await delegationsController.findAnnouncements({} as any);
+      await announcementsController.find('d1', {} as any);
     } catch {}
   });
   it('findAnnouncements user empty', async () => {
     try {
-      await delegationsController.findAnnouncements({ user: {} } as any);
+      await announcementsController.find('d1', { user: {} } as any);
     } catch {}
   });
   it('createAnnouncement null req', async () => {
     try {
-      await delegationsController.createAnnouncement({} as any, {} as any);
+      await announcementsController.create('d1', {} as any, {} as any);
     } catch {}
   });
   it('createAnnouncement user empty', async () => {
     try {
-      await delegationsController.createAnnouncement(
+      await announcementsController.create(
+        'd1',
         {} as any,
         { user: {} } as any,
       );

@@ -13,43 +13,12 @@ export function useBatchOperations() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: operations, isLoading } = useQuery({
+  const { data: operations, isLoading, error, refetch } = useQuery({
     queryKey: ["batch-operations"],
     queryFn: async () => {
       // fetchBatchOperations(type?, status?) — the first arg is the operation
       // TYPE enum, not a page size; passing 50 made the backend query DTO reject it.
       return enrollmentsApi.fetchBatchOperations();
-    },
-  });
-
-  const createBatchOperation = useMutation({
-    mutationFn: async (params: {
-      type: enrollmentsApi.BatchOperation["type"];
-      records: Array<Record<string, unknown>>;
-    }) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      await requirePermission(profile.id, "create", "batch_operations");
-
-      // API contract is createBatchOperation(type, records[]) — POST {type, records}.
-      const result = await enrollmentsApi.createBatchOperation(
-        params.type, params.records
-      );
-
-      await logAuditEvent({
-        userId: profile.id, tenantId: profile.tenant_id,
-        action: "batch_operation.created", entityType: "batch_operation", entityId: result?.id,
-        details: { type: params.type, totalRecords: params.records.length },
-      });
-
-      return result;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["batch-operations"] });
-      toast({ title: "Batch Operation Queued", description: "Operation has been scheduled for processing" });
-    },
-    onError: (error: Error) => {
-      toast({ title: "Error creating batch operation", description: error.message, variant: "destructive" });
     },
   });
 
@@ -70,7 +39,7 @@ export function useBatchOperations() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["batch-operations"] });
+      void queryClient.invalidateQueries({ queryKey: ["batch-operations"] });
       toast({ title: "Operation Cancelled", description: "Batch operation has been cancelled" });
     },
     onError: (error: Error) => {
@@ -79,8 +48,9 @@ export function useBatchOperations() {
   });
 
   return {
-    operations, isLoading,
-    createBatchOperation: createBatchOperation.mutate,
+    // INV-TRUTH-001: expose the read failure/retry contract so list consumers
+    // cannot turn a rejected batch read into a genuine empty queue.
+    operations, isLoading, error, refetch,
     cancelBatchOperation: cancelBatchOperation.mutate,
   };
 }

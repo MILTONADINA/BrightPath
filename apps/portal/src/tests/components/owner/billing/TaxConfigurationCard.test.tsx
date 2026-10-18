@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -35,7 +35,9 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, sx: _sx, ...props }: any) => (
+    <button data-testid="button" {...props}>{children}</button>
+  )
 }));
 
 vi.mock('@/components/ui/input', () => ({
@@ -103,9 +105,10 @@ describe('TaxConfigurationCard', () => {
   });
 
   it('persists via saveTaxConfig and toasts success on save', async () => {
-    const { getAllByTestId } = wrap(<TaxConfigurationCard />);
-    await vi.waitFor(() => expect(fetchTaxConfig).toHaveBeenCalled());
+    const { getAllByTestId, queryByTestId } = wrap(<TaxConfigurationCard />);
     const saveButton = getAllByTestId('button')[0];
+    await vi.waitFor(() => expect(queryByTestId('tax-config-unread')).not.toBeInTheDocument());
+    expect(saveButton).not.toBeDisabled();
     saveButton.click();
     await vi.waitFor(() => expect(saveTaxConfig).toHaveBeenCalled());
     await vi.waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Tax configuration saved successfully'));
@@ -113,9 +116,11 @@ describe('TaxConfigurationCard', () => {
 
   it('toasts error when save fails', async () => {
     saveTaxConfig.mockRejectedValueOnce(new Error('boom'));
-    const { getAllByTestId } = wrap(<TaxConfigurationCard />);
-    await vi.waitFor(() => expect(fetchTaxConfig).toHaveBeenCalled());
-    getAllByTestId('button')[0].click();
+    const { getAllByTestId, queryByTestId } = wrap(<TaxConfigurationCard />);
+    const saveButton = getAllByTestId('button')[0];
+    await vi.waitFor(() => expect(queryByTestId('tax-config-unread')).not.toBeInTheDocument());
+    expect(saveButton).not.toBeDisabled();
+    saveButton.click();
     await vi.waitFor(() => expect(toastError).toHaveBeenCalledWith('Failed to save tax configuration'));
   });
 });

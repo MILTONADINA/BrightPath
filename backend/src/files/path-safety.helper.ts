@@ -1,6 +1,9 @@
+import { Logger } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { FileCategory, FILE_SIZE_LIMITS, isMimeTypeAllowed } from './dto';
+
+const logger = new Logger('PathSafety');
 
 /** Storage object listing entry shape (only the fields we read). */
 interface StorageListEntry {
@@ -9,13 +12,29 @@ interface StorageListEntry {
 }
 
 /**
- * Resolve the ACTUAL stored object's MIME + size from the storage listing,
- * preferring real metadata over the client-declared values and falling back to
- * the client values only when storage omits them. Throws FILE_NOT_FOUND when
- * the listing came back empty (the upload never completed).
+ * Resolve the ACTUAL stored object's MIME + size from the storage listing.
  *
- * Returning the resolved pair (rather than trusting the client) is what lets
- * confirmUpload re-validate type/size against the real bytes.
+ * FAIL CLOSED — this function is the ONLY thing standing between a presigned
+ * upload and a registered file record, so "we could not check" must never read
+ * as "the check passed":
+ *
+ *  - `data: null` (supabase-js RESOLVES with `{ data: null, error }` on a
+ *    listing outage — it does not throw). Previously this fell through and the
+ *    client-declared MIME/size were substituted, so a listing outage registered
+ *    a live record for bytes we never proved exist, with type/size the client
+ *    chose. Now a retryable storage-verification error, distinct from
+ *    FILE_NOT_FOUND so the caller can tell "retry" from "you never uploaded it".
+ *  - no entry whose name EXACTLY equals `objectName`. `list()` is called with a
+ *    `search` filter, which is a substring match, so the previous
+ *    `?? fileList?.[0]` fallback could resolve a DIFFERENT object's metadata.
+ *    An empty array lands here too (the upload never completed).
+ *  - an entry without usable metadata. Trusting `clientMime`/`clientSize` at
+ *    this point defeats the entire purpose of the call: assertStoredObjectAllowed
+ *    would then re-validate the CLIENT's claims against the allow-list rather
+ *    than the real bytes, admitting a disallowed or oversized object.
+ *
+ * `clientMime`/`clientSize` are retained purely as diagnostics on the failure
+ * details — they are never authoritative.
  */
 export function resolveStoredObjectMeta(
   fileList: StorageListEntry[] | null | undefined,
@@ -23,7 +42,18 @@ export function resolveStoredObjectMeta(
   clientMime: string,
   clientSize: number,
 ): { resolvedMime: string; resolvedSize: number } {
-  if (fileList && fileList.length === 0) {
+  const claimed = { claimedMimeType: clientMime, claimedSize: clientSize };
+
+  if (!Array.isArray(fileList)) {
+    throw new DomainException(
+      ErrorCode.INTERNAL_ERROR,
+      'Could not verify the uploaded object in storage. Please retry the confirmation.',
+      { path: objectName, reason: 'storage-listing-unavailable', ...claimed },
+    );
+  }
+
+  const entry = fileList.find((f) => f.name === objectName);
+  if (!entry) {
     throw new DomainException(
       ErrorCode.FILE_NOT_FOUND,
       'File not found in storage. Ensure the upload completed successfully.',
@@ -31,12 +61,25 @@ export function resolveStoredObjectMeta(
     );
   }
 
-  const entry = fileList?.find((f) => f.name === objectName) ?? fileList?.[0];
-  const meta = entry?.metadata ?? undefined;
-  return {
-    resolvedMime: meta?.mimetype ?? clientMime ?? 'application/octet-stream',
-    resolvedSize: typeof meta?.size === 'number' ? meta.size : clientSize,
-  };
+  const meta = entry.metadata ?? undefined;
+  const mimetype = meta?.mimetype;
+  const size = meta?.size;
+  if (typeof mimetype !== 'string' || mimetype.length === 0) {
+    throw new DomainException(
+      ErrorCode.INTERNAL_ERROR,
+      'Could not verify the uploaded object in storage. Please retry the confirmation.',
+      { path: objectName, reason: 'storage-metadata-missing', ...claimed },
+    );
+  }
+  if (typeof size !== 'number' || !Number.isFinite(size)) {
+    throw new DomainException(
+      ErrorCode.INTERNAL_ERROR,
+      'Could not verify the uploaded object in storage. Please retry the confirmation.',
+      { path: objectName, reason: 'storage-metadata-missing', ...claimed },
+    );
+  }
+
+  return { resolvedMime: mimetype, resolvedSize: size };
 }
 
 /**
@@ -51,32 +94,89 @@ export function resolveStoredObjectMeta(
  * REAL stored metadata here and delete the offending object before it can be
  * registered or served.
  *
- * `removeObject` is the storage delete callback (`from(bucket).remove([path])`);
- * it is awaited so the bad bytes are gone before we throw.
+ * `removeObject` is the storage delete callback (`from(bucket).remove([path])`).
+ *
+ * Storage clients commonly RESOLVE with `{ data, error }` instead of throwing.
+ * `await removeObject()` on a `Promise<unknown>` therefore treated a REFUSED
+ * delete (rate limit, 5xx, revoked service key) exactly like a successful one:
+ * the script-bearing object stayed in the public `uploads` bucket, at the
+ * uploader's chosen path, with no DB row and not one log line, while the
+ * caller returned "type not allowed" as though the bytes were gone. The
+ * delete's result is now inspected, the failure is an ERROR-level operator
+ * alert, and the thrown exception states whether the object was actually
+ * removed instead of implying it.
  */
+export interface StorageRemoveOutcome {
+  error: { message?: string } | null;
+}
+
+export type RemoveStoredObject = () => Promise<StorageRemoveOutcome>;
+
+/**
+ * Delete the rejected object and REPORT whether it is really gone.
+ * Never throws: the rejection verdict below is the caller's answer, and a
+ * cleanup failure must not mask it — it must be visible on its own.
+ */
+async function removeRejectedObject(
+  path: string,
+  reason: string,
+  removeObject: RemoveStoredObject,
+): Promise<boolean> {
+  let outcome: StorageRemoveOutcome | null | undefined;
+  try {
+    outcome = await removeObject();
+  } catch (thrown) {
+    logger.error(
+      `ORPHANED REJECTED UPLOAD "${path}" (${reason}): storage delete threw ${String(thrown)}`,
+    );
+    return false;
+  }
+  if (!outcome || !('error' in outcome)) {
+    logger.error(
+      `ORPHANED REJECTED UPLOAD "${path}" (${reason}): storage returned no observable delete result`,
+    );
+    return false;
+  }
+  if (outcome.error) {
+    logger.error(
+      `ORPHANED REJECTED UPLOAD "${path}" (${reason}): storage delete refused — ${outcome.error.message ?? JSON.stringify(outcome.error)}`,
+    );
+    return false;
+  }
+  return true;
+}
+
 export async function assertStoredObjectAllowed(
   path: string,
   category: FileCategory,
   resolvedMime: string,
   resolvedSize: number,
-  removeObject: () => Promise<unknown>,
+  removeObject: RemoveStoredObject,
 ): Promise<void> {
   if (!isMimeTypeAllowed(resolvedMime, category)) {
-    await removeObject();
+    const objectRemoved = await removeRejectedObject(
+      path,
+      `disallowed type ${resolvedMime}`,
+      removeObject,
+    );
     throw new DomainException(
       ErrorCode.FILE_TYPE_NOT_ALLOWED,
       `Stored file type "${resolvedMime}" is not allowed for category "${category}"`,
-      { path, mimeType: resolvedMime, category },
+      { path, mimeType: resolvedMime, category, objectRemoved },
     );
   }
 
   const limit = FILE_SIZE_LIMITS[category];
   if (resolvedSize > limit) {
-    await removeObject();
+    const objectRemoved = await removeRejectedObject(
+      path,
+      `size ${resolvedSize} over ${limit}`,
+      removeObject,
+    );
     throw new DomainException(
       ErrorCode.FILE_SIZE_EXCEEDED,
       `Stored file size ${resolvedSize} bytes exceeds the limit of ${limit} bytes for category "${category}"`,
-      { path, size: resolvedSize, limit, category },
+      { path, size: resolvedSize, limit, category, objectRemoved },
     );
   }
 }

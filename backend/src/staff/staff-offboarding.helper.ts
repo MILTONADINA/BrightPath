@@ -1,8 +1,16 @@
-import { ConflictException, Logger } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
+import { revokeAllUserSessions } from '../auth/session-tracking.helper';
+import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
+import {
+  ActorOrganizationScope,
+  assertScopeCoversOrganization,
+  rolesEffectiveInOrganization,
+  scopeFromRoleRows,
+} from '../common/organization-scope.helper';
 
 const logger = new Logger('StaffOffboarding');
 
@@ -53,14 +61,27 @@ const SERIALIZABLE_ATTEMPTS = 3;
 export async function offboardStaff(
   prisma: PrismaService,
   supabase: SupabaseClient,
-  staff: { id: string; user_id: string | null },
+  staff: {
+    id: string;
+    user_id: string | null;
+    organization_id?: string | null;
+  },
   tenantId: string,
+  actorUserId: string,
 ): Promise<Prisma.BatchPayload> {
   const now = new Date();
   const userId = staff.user_id;
 
   const outcome = await runOffboardingTransaction(prisma, async (tx) => {
+    let actorScope: ActorOrganizationScope | null = null;
     if (userId) {
+      actorScope = await authorizeOffboarding(
+        tx,
+        tenantId,
+        actorUserId,
+        userId,
+        staff,
+      );
       await assertOwnerRemainsAfterUserRemoval(tx, tenantId, userId);
     }
     // The tombstone stays a pure `deleted_at` stamp so the soft-delete write
@@ -82,10 +103,34 @@ export async function offboardStaff(
       data: { class_teacher_id: null, updated_at: now },
     });
 
-    if (!userId) return { tombstone, globallyDisabled: false };
+    // Dormitory warden FKs point at retained staff rows, so the database FK
+    // alone would preserve a stale assignment after offboarding. Clear each
+    // role separately, inside this transaction and after the staff row lock;
+    // the boarding update path acquires locks in the same order.
+    if (tx.dormitories) {
+      await tx.dormitories.updateMany({
+        where: { tenant_id: tenantId, warden_id: staff.id },
+        data: { warden_id: null, updated_at: now },
+      });
+      await tx.dormitories.updateMany({
+        where: { tenant_id: tenantId, assistant_warden_id: staff.id },
+        data: { assistant_warden_id: null, updated_at: now },
+      });
+    }
 
+    if (!userId) return { tombstone, globallyDisabled: false };
+    if (!actorScope) {
+      throw new ForbiddenException('Staff offboarding requires actor context');
+    }
+
+    // INV-TENANCY-002: a school-scoped actor may cut only the grants that live
+    // in their own school; only an explicit tenant-wide actor keeps the
+    // tenant-wide cascade. There is no actorless compatibility path.
+    const roleScope: Prisma.user_rolesWhereInput = !actorScope.tenantWide
+      ? { organization_id: { in: actorScope.organizationIds } }
+      : {};
     await tx.user_roles.deleteMany({
-      where: { user_id: userId, tenant_id: tenantId },
+      where: { user_id: userId, tenant_id: tenantId, ...roleScope },
     });
 
     // Deliberately cross-tenant: global identity state may be disabled only
@@ -104,19 +149,29 @@ export async function offboardStaff(
       });
     }
 
-    await tx.user_sessions.updateMany({
-      where: {
-        user_id: userId,
-        ...(globallyDisabled ? {} : { tenant_id: tenantId }),
-        is_active: true,
-      },
-      data: { is_active: false, ended_at: now, updated_at: now },
-    });
+    // user_sessions has tenant_id but no organization_id. A school-scoped
+    // actor cannot safely end every session in a tenant where another school
+    // grant survives; DB role checks make the removed grant unusable without
+    // signing the user out of the other school.
+    if (globallyDisabled || actorScope.tenantWide) {
+      await revokeAllUserSessions(tx, userId, {
+        ...(globallyDisabled ? {} : { tenantId }),
+        now,
+        transactionClient: true,
+      });
+    }
     await tx.subject_assignments.updateMany({
       where: {
         teacher_user_id: userId,
         tenant_id: tenantId,
         is_active: true,
+        ...(actorScope.tenantWide
+          ? {}
+          : {
+              classes: {
+                organization_id: { in: actorScope.organizationIds },
+              },
+            }),
       },
       data: { is_active: false, updated_at: now },
     });
@@ -129,6 +184,77 @@ export async function offboardStaff(
   }
 
   return outcome.tombstone;
+}
+
+/**
+ * INV-TENANCY-002 — the actor's authority must come from the SCHOOL the staff
+ * row belongs to.
+ *
+ * Before this, both sides of the check compared `tenant_id` only: a school-A
+ * `admin` role row authorized deleting every role row, terminating employment,
+ * revoking sessions and banning the Supabase auth user of a school-B teacher.
+ * `staff.organization_id` is NOT NULL in the schema, so the school is known
+ * exactly — and when a caller hands in a narrowed staff object that lacks it we
+ * refuse rather than guess, because guessing here bans a person's account.
+ *
+ * A tenant-wide actor (`organization_id IS NULL`, the only tenant-wide grant)
+ * keeps the tenant-wide ceiling. A school-scoped actor is measured against the
+ * target's grants IN THEIR OWN SCHOOLS, which is exactly the blast radius the
+ * cascade is then restricted to.
+ */
+async function authorizeOffboarding(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  actorUserId: string,
+  targetUserId: string,
+  staff: { id: string; organization_id?: string | null },
+): Promise<ActorOrganizationScope> {
+  const [actorRoleRows, targetRoles] = await Promise.all([
+    tx.user_roles.findMany({
+      // prisma-scan-allow-unbounded: distinct (role, school) pairs for one actor
+      // in one tenant form a bounded set.
+      where: { user_id: actorUserId, tenant_id: tenantId },
+      select: { role: true, organization_id: true },
+      distinct: ['role', 'organization_id'],
+    }),
+    tx.user_roles.groupBy({
+      by: ['role', 'organization_id'],
+      where: { user_id: targetUserId, tenant_id: tenantId },
+    }),
+  ]);
+  const scope = scopeFromRoleRows(actorRoleRows);
+
+  if (scope.tenantWide) {
+    const actorRoles = actorRoleRows.map(({ role }) => role);
+    for (const { role } of targetRoles) {
+      assertActorCanMutateRole(actorRoles, role);
+    }
+    return scope;
+  }
+
+  const staffOrganizationId = staff.organization_id ?? null;
+  if (staffOrganizationId === null) {
+    throw new ForbiddenException(
+      'Cannot determine which school this staff record belongs to',
+    );
+  }
+  assertScopeCoversOrganization(
+    scope,
+    staffOrganizationId,
+    "this staff member's school",
+  );
+  for (const row of targetRoles) {
+    const rowOrganizationId = row.organization_id ?? null;
+    // Rows outside the actor's schools (and tenant-wide grants) are not in the
+    // cascade's blast radius below, so they are neither checked nor cut.
+    if (rowOrganizationId === null) continue;
+    if (!scope.organizationIds.includes(rowOrganizationId)) continue;
+    assertActorCanMutateRole(
+      rolesEffectiveInOrganization(actorRoleRows, rowOrganizationId),
+      row.role,
+    );
+  }
+  return scope;
 }
 
 async function runOffboardingTransaction<T>(

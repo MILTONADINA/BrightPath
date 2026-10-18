@@ -12,13 +12,22 @@ export class PlatformTenantPrincipalService {
   async getTenantPrincipalUser(
     tenantId: string,
   ): Promise<{ id: string; full_name: string } | null> {
-    const role = await this.prisma.user_roles.findFirst({
-      where: { tenant_id: tenantId, role: { contains: 'principal' } },
+    const roles = await this.prisma.user_roles.findMany({
+      where: {
+        tenant_id: tenantId,
+        organization_id: null,
+        role: { in: ['principal', 'tvet_principal'] },
+      },
       select: { user_id: true },
+      distinct: ['user_id'],
+      orderBy: { user_id: 'asc' },
+      take: 2,
     });
-    if (!role) return null;
+    // A school-scoped or non-unique principal is not "the tenant principal".
+    // Return unavailable instead of choosing an arbitrary impersonation target.
+    if (roles.length !== 1) return null;
     const profile = await this.prisma.profiles.findFirst({
-      where: { id: role.user_id, tenant_id: tenantId },
+      where: { id: roles[0].user_id, tenant_id: tenantId },
       select: { id: true, full_name: true },
     });
     return profile

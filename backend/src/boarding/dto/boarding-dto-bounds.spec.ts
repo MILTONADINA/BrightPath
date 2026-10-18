@@ -15,6 +15,12 @@ import {
  * caller could submit a negative, absurdly large, or >2-decimal value. Every
  * money amount must be bounded (0 .. 10M, max 2 decimals), matching the finance
  * module's policy.
+ *
+ * INV-MONEY-002 (R122): those bounds are now expressed with @IsExactMoney, so
+ * the transport value is an EXACT decimal STRING — a JSON number for a
+ * Decimal-backed column is exactly the shape the clause falsifies, and is
+ * rejected before it can be rounded through IEEE-754. The accept-cases below
+ * therefore submit strings; the number cases assert the rejection.
  */
 describe('boarding mess-bill DTO money bounds', () => {
   const createBase = {
@@ -29,7 +35,7 @@ describe('boarding mess-bill DTO money bounds', () => {
   ) {
     const dto = plainToInstance(CreateMessBillDto, {
       ...createBase,
-      total_amount: 15000,
+      total_amount: '15000.00',
       [field]: value,
     });
     const errors = await validate(dto);
@@ -50,23 +56,28 @@ describe('boarding mess-bill DTO money bounds', () => {
     'amount_paid',
   ])('CreateMessBillDto.%s', (field) => {
     it('rejects a negative value', async () => {
-      expect(await createErrorsFor(field, -1)).not.toHaveLength(0);
+      expect(await createErrorsFor(field, '-1')).not.toHaveLength(0);
     });
 
     it('rejects a value over the 10M cap', async () => {
-      expect(await createErrorsFor(field, 10_000_001)).not.toHaveLength(0);
+      expect(await createErrorsFor(field, '10000001')).not.toHaveLength(0);
     });
 
     it('rejects a value with more than 2 decimal places', async () => {
-      expect(await createErrorsFor(field, 100.123)).not.toHaveLength(0);
+      expect(await createErrorsFor(field, '100.123')).not.toHaveLength(0);
+    });
+
+    // INV-MONEY-002: a JSON number for a Decimal column is the falsified shape.
+    it('rejects a JSON number (money crosses as an exact decimal string)', async () => {
+      expect(await createErrorsFor(field, 15000.5)).not.toHaveLength(0);
     });
 
     it('accepts a normal in-bounds value', async () => {
-      expect(await createErrorsFor(field, 15000.5)).toHaveLength(0);
+      expect(await createErrorsFor(field, '15000.50')).toHaveLength(0);
     });
 
     it('accepts zero', async () => {
-      expect(await createErrorsFor(field, 0)).toHaveLength(0);
+      expect(await createErrorsFor(field, '0')).toHaveLength(0);
     });
   });
 
@@ -75,21 +86,45 @@ describe('boarding mess-bill DTO money bounds', () => {
     'amount_paid',
   ])('UpdateMessBillDto.%s', (field) => {
     it('rejects a negative value', async () => {
-      expect(await updateErrorsFor(field, -1)).not.toHaveLength(0);
+      expect(await updateErrorsFor(field, '-1')).not.toHaveLength(0);
     });
 
     it('rejects a value over the 10M cap', async () => {
-      expect(await updateErrorsFor(field, 10_000_001)).not.toHaveLength(0);
+      expect(await updateErrorsFor(field, '10000001')).not.toHaveLength(0);
     });
 
     it('rejects a value with more than 2 decimal places', async () => {
-      expect(await updateErrorsFor(field, 100.123)).not.toHaveLength(0);
+      expect(await updateErrorsFor(field, '100.123')).not.toHaveLength(0);
+    });
+
+    // INV-MONEY-002: a JSON number for a Decimal column is the falsified shape.
+    it('rejects a JSON number (money crosses as an exact decimal string)', async () => {
+      expect(await updateErrorsFor(field, 15000.5)).not.toHaveLength(0);
     });
 
     it('accepts a normal in-bounds value', async () => {
-      expect(await updateErrorsFor(field, 15000.5)).toHaveLength(0);
+      expect(await updateErrorsFor(field, '15000.50')).toHaveLength(0);
     });
   });
+
+  it.each([CreateMessBillDto, UpdateMessBillDto])(
+    '%p rejects caller-authored payment_status',
+    async (Dto) => {
+      const dto = plainToInstance(Dto, {
+        ...(Dto === CreateMessBillDto
+          ? { ...createBase, total_amount: '431.00' }
+          : {}),
+        payment_status: 'paid',
+      });
+      const errors = await validate(dto, {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      });
+      expect(errors.some((error) => error.property === 'payment_status')).toBe(
+        true,
+      );
+    },
+  );
 });
 
 /**

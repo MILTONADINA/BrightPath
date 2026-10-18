@@ -10,7 +10,7 @@ import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import { useToast } from "@/hooks/useToast";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 
 /**
  * Resume Signup — simple recovery page for users who started signing up
@@ -54,7 +54,9 @@ export default function ResumeSignup() {
       });
 
       // After sending, redirect to auth page
-      setTimeout(() => navigate("/auth", { state: { email: trimmed } }), 2000);
+      setTimeout(() => {
+        void navigate("/auth", { state: { email: trimmed } }); // navigate result is handled by the router
+      }, 2000);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -110,7 +112,7 @@ export default function ResumeSignup() {
         {/* Form */}
         <Box
           component="form"
-          onSubmit={handleLookup}
+          onSubmit={(e) => { void handleLookup(e); /* handleLookup catches its own errors */ }}
           noValidate
           sx={{ display: "flex", flexDirection: "column", gap: 2 }}
         >
@@ -151,7 +153,7 @@ export default function ResumeSignup() {
           <Button
             variant="outlined"
             fullWidth
-            onClick={() => navigate("/auth")}
+            onClick={() => { void navigate("/auth"); /* navigate result is handled by the router */ }}
             sx={{ height: 44, textTransform: "none" }}
           >
             Sign In
@@ -159,7 +161,7 @@ export default function ResumeSignup() {
           <Button
             variant="text"
             fullWidth
-            onClick={() => navigate("/school-admin/signup")}
+            onClick={() => { void navigate("/school-admin/signup"); /* navigate result is handled by the router */ }}
             sx={{ textTransform: "none" }}
           >
             Start a New Registration

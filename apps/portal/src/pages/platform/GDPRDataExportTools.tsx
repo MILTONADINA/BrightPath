@@ -109,6 +109,26 @@ export default function GDPRDataExportTools() {
   const pendingCount = requests?.filter(r => r.status === "pending").length || 0;
   const completedCount = requests?.filter(r => r.status === "completed").length || 0;
 
+  // This tile read "2 days" — a literal, sitting beside three counters derived
+  // from the real rows, under a heading that asserts measurement and directly
+  // above the statutory deadline notice. The row type carries both timestamps,
+  // so the average is computable; an install with no completed request shows an
+  // em dash rather than a fabricated turnaround.
+  const fulfilled = (requests ?? []).filter(
+    (r) => r.status === "completed" && r.completed_at,
+  );
+  const avgFulfilmentDays = fulfilled.length
+    ? fulfilled.reduce(
+        (sum, r) =>
+          sum +
+          (new Date(r.completed_at as string).getTime() -
+            new Date(r.created_at).getTime()),
+        0,
+      ) /
+      fulfilled.length /
+      86_400_000
+    : null;
+
   if (isLoading) {
     return (
       <DashboardLayout>
@@ -135,7 +155,7 @@ export default function GDPRDataExportTools() {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>GDPR & Data Privacy</Box>
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>GDPR &amp; Data Privacy</Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
               Manage data export and deletion requests
             </Box>
@@ -180,7 +200,9 @@ export default function GDPRDataExportTools() {
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Time</CardTitle>
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>2 days</Box>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }} data-testid="avg-fulfilment">
+                {avgFulfilmentDays === null ? "—" : `${avgFulfilmentDays.toFixed(1)} days`}
+              </Box>
             </CardContent>
           </Card>
         </Box>
@@ -196,9 +218,7 @@ export default function GDPRDataExportTools() {
         {/* Requests Table */}
         <GDPRRequestsTable
           requests={requests || []}
-          onApprove={(id) => handleProcess(id, "approve")}
-          onReject={(id) => handleProcess(id, "reject")}
-          onComplete={(id) => handleProcess(id, "complete")}
+          onProcess={handleProcess}
           onConfirmDelete={(request) => { setSelectedRequest(request); setConfirmDeleteOpen(true); }}
         />
 

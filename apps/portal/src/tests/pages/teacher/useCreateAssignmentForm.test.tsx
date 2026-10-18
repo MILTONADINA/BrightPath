@@ -24,6 +24,13 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1' } }),
 }));
 
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    locale: { timezone: 'Africa/Nairobi' },
+    isLoading: false,
+  }),
+}));
+
 vi.mock('@/lib/api/teacher-portal', () => ({
   teacherPortalService: {
     // The form now sources course+class options from getTeacherClassSubjects
@@ -51,6 +58,10 @@ vi.mock('react-dropzone', () => ({
 }));
 
 import { useCreateAssignmentForm } from '@/pages/teacher/hooks/useCreateAssignmentForm';
+import {
+  assignmentDueFormValues,
+  assignmentDueInstant,
+} from '@/pages/teacher/assignment-due-time';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -69,7 +80,7 @@ const fullFormData: any = {
   course_id: 'course-1',
   class_id: 'class-section-9',
   term_id: 'term-1',
-  due_date: new Date('2026-05-01T00:00:00.000Z'),
+  due_date: new Date(2026, 4, 1),
   due_time: '14:30',
   close_date: new Date('2026-05-08T00:00:00.000Z'),
   total_points: 80,
@@ -126,6 +137,7 @@ describe('useCreateAssignmentForm.onSubmit', () => {
     // due_date is an ISO string combining date + time
     expect(typeof body.due_date).toBe('string');
     expect(body.due_date).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(body.due_date).toBe('2026-05-01T11:30:00.000Z');
 
     expect(body.title).toBe('Algebra HW');
     expect(body.course_id).toBe('course-1');
@@ -152,6 +164,18 @@ describe('useCreateAssignmentForm.onSubmit', () => {
     ]) {
       expect(body).not.toHaveProperty(extra);
     }
+  });
+
+  it('round-trips edit deadlines in the tenant zone, not the browser zone', () => {
+    const instant = assignmentDueInstant(
+      new Date(2026, 4, 1),
+      '14:30',
+      'Africa/Nairobi',
+    );
+    expect(assignmentDueFormValues(instant, 'Africa/Nairobi')).toEqual({
+      dueDate: new Date(2026, 4, 1),
+      dueTime: '14:30',
+    });
   });
 
   it('forces late_penalty_percent to 0 when late submissions are disallowed', async () => {

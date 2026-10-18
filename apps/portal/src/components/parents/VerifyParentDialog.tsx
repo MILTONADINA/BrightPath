@@ -43,7 +43,8 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
       const user = await getCurrentParentUser();
       if (!user) throw new Error("Not authenticated");
 
-      await createOtpCode(user.id, method);
+      await createParentVerification(user.id, studentId, method);
+      await createOtpCode(user.id, studentId, method);
 
       toast({
         title: "OTP Sent",
@@ -76,8 +77,7 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
       const user = await getCurrentParentUser();
       if (!user) throw new Error("Not authenticated");
 
-      await verifyOtpCode(user.id, otp);
-      await createParentVerification(user.id, studentId, method);
+      await verifyOtpCode(user.id, studentId, otp);
 
       toast({
         title: "Verification Successful",
@@ -135,7 +135,7 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
               />
             </Box>
 
-            <Button onClick={requestOTP} disabled={loading} sx={{ width: '100%' }}>
+            <Button onClick={() => { void requestOTP(); /* requestOTP catches its own errors */ }} disabled={loading} sx={{ width: '100%' }}>
               {loading && <CircularProgress size={16} sx={{ mr: 1 }} />}
               Send Verification Code
             </Button>
@@ -157,7 +157,7 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
               <Button variant="outline" onClick={() => setStep('request')} sx={{ flex: 1 }}>
                 Back
               </Button>
-              <Button onClick={verifyOTP} disabled={loading} sx={{ flex: 1 }}>
+              <Button onClick={() => { void verifyOTP(); /* verifyOTP catches its own errors */ }} disabled={loading} sx={{ flex: 1 }}>
                 {loading && <CircularProgress size={16} sx={{ mr: 1 }} />}
                 Verify
               </Button>

@@ -4,6 +4,7 @@
 import Box from "@mui/material/Box";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { QuotaWarningBanner } from "@/components/quota/QuotaWarningBanner";
 import { useTeacherMessagesLogic } from "./hooks/useTeacherMessagesLogic";
 import { TeacherMessageComposer } from "./TeacherMessageComposer";
@@ -15,6 +16,10 @@ export default function TeacherMessages() {
   if (logic.isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}><LoadingSpinner /></Box>;
   }
+
+  // INV-TRUTH-001: a failed sent-message read is not an empty history; keep
+  // the composer/history view hidden until the real mailbox can be retried.
+  if (logic.messagesError) return <ErrorState error={logic.messagesError} retry={() => { void logic.refetchMessages(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

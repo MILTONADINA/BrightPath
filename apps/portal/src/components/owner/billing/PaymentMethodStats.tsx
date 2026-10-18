@@ -8,22 +8,32 @@ import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import BusinessIcon from "@mui/icons-material/Business";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
+import { formatFeeAggregate } from "@/lib/fee-currency";
+import { resolveSubscriptionAggregateCurrency } from "@/lib/subscription-currency";
+import { exactMoneyDisplayNumber, sumExactMoney } from "@/lib/exact-money";
 
 interface PaymentMethodStatsProps {
-  payments?: Payment[];
+  payments?: Array<Payment & { currency?: string | null }>;
 }
 
 export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
+  const aggregateCurrency = resolveSubscriptionAggregateCurrency(payments);
+  const formatSubscriptionMoney = (amount: unknown) =>
+    formatFeeAggregate(amount, aggregateCurrency);
   // Group payments by method
-  const methodStats = payments.reduce((acc: Record<string, number>, payment: Payment) => {
+  const methodStats = payments.reduce((acc: Record<string, string>, payment: Payment) => {
     const method = payment.method || "unknown";
-    acc[method] = (acc[method] || 0) + (payment.amount || 0);
+    acc[method] = sumExactMoney(
+      [acc[method] ?? "0.00", payment.amount],
+      "payment method amount",
+    );
     return acc;
   }, {});
 
   const chartData = Object.entries(methodStats).map(([method, amount]) => ({
     name: method.replace(/_/g, " ").toUpperCase(),
-    value: amount as number,
+    value: exactMoneyDisplayNumber(amount) ?? 0,
+    exactAmount: amount,
   }));
 
   const COLORS = CHART_COLORS;
@@ -72,12 +82,7 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(value: number) =>
-                    new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(value)
-                  }
+                  formatter={(value: number) => formatSubscriptionMoney(value)}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -102,10 +107,7 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
                       </Box>
                     </Box>
                     <Box component="span" sx={{ fontWeight: 600 }}>
-                      {new Intl.NumberFormat("en-KE", {
-                        style: "currency",
-                        currency: "KES",
-                      }).format(amount as number)}
+                      {formatSubscriptionMoney(amount)}
                     </Box>
                   </Box>
                 );

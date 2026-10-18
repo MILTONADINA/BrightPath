@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/useToast";
 import { Box } from "@mui/material";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { subtractExactMoney } from "@/lib/exact-money";
 
 type WaiverType = "partial" | "full";
 
@@ -30,14 +32,16 @@ interface FeeWaiverDialogProps {
   onOpenChange: (open: boolean) => void;
   invoiceId?: string;
   studentName?: string;
-  totalAmount?: number;
+  totalAmount?: string;
+  currency?: string | null;
 }
 
 export function FeeWaiverDialog({
   open,
   onOpenChange,
   studentName,
-  totalAmount = 0,
+  totalAmount = "0.00",
+  currency,
 }: FeeWaiverDialogProps) {
   const { toast } = useToast();
   const [waiverType, setWaiverType] = useState<WaiverType>("partial");
@@ -110,7 +114,7 @@ export function FeeWaiverDialog({
                 max={totalAmount}
               />
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                Maximum: KES {totalAmount.toLocaleString()}
+                Maximum: {formatStoredFeeMoney(totalAmount, currency)}
               </Box>
             </Box>
           )}
@@ -131,20 +135,20 @@ export function FeeWaiverDialog({
             <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem' }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                 <Box component="span" sx={{ color: 'text.secondary' }}>Original Amount:</Box>
-                <Box component="span" sx={{ fontWeight: 500 }}>KES {totalAmount.toLocaleString()}</Box>
+                <Box component="span" sx={{ fontWeight: 500 }}>{formatStoredFeeMoney(totalAmount, currency)}</Box>
               </Box>
               {waiverType === "partial" && amount && (
                 <>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                     <Box component="span" sx={{ color: 'text.secondary' }}>Waiver Amount:</Box>
                     <Box component="span" sx={{ fontWeight: 500, color: 'error.main' }}>
-                      - KES {Number(amount).toLocaleString()}
+                      - {formatStoredFeeMoney(amount, currency)}
                     </Box>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 1, borderTop: 1, borderColor: 'divider' }}>
                     <Box component="span" sx={{ fontWeight: 600 }}>New Amount:</Box>
                     <Box component="span" sx={{ fontWeight: 700 }}>
-                      KES {(totalAmount - Number(amount)).toLocaleString()}
+                      {formatStoredFeeMoney(subtractExactMoney(totalAmount, amount), currency)}
                     </Box>
                   </Box>
                 </>
@@ -152,7 +156,7 @@ export function FeeWaiverDialog({
               {waiverType === "full" && (
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 1, borderTop: 1, borderColor: 'divider' }}>
                   <Box component="span" sx={{ fontWeight: 600 }}>New Amount:</Box>
-                  <Box component="span" sx={{ fontWeight: 700 }}>KES 0</Box>
+                  <Box component="span" sx={{ fontWeight: 700 }}>{formatStoredFeeMoney(0, currency)}</Box>
                 </Box>
               )}
             </Box>

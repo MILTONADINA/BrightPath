@@ -1,28 +1,27 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/lib/api/activities', () => ({
-  fetchActivityFeed: vi.fn().mockResolvedValue([]),
-  fetchTeacherActivityFeed: vi.fn().mockResolvedValue([]),
-  fetchActivitiesByType: vi.fn().mockResolvedValue([]),
+vi.mock('@/lib/backend-api', () => ({
+  backendApi: { get: vi.fn().mockResolvedValue({ data: [] }) },
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),
 }));
 
+import { backendApi } from '@/lib/backend-api';
+
 import {
   useActivities,
   useRecentTeacherActivity,
-  useActivitiesByType,
   useRecentActivities,
   getActivityIcon,
   getActivityColor,
@@ -59,15 +58,6 @@ describe('useRecentTeacherActivity', () => {
   it('accepts custom limit', () => {
     const { result } = renderHook(() => useRecentTeacherActivity('teacher1', 5), { wrapper });
     expect(result.current).toBeDefined();
-  });
-});
-
-describe('useActivitiesByType', () => {
-  it('returns query result for a type', () => {
-    const { result } = renderHook(() => useActivitiesByType('student_enrolled'), { wrapper });
-    expect(result.current).toBeDefined();
-    expect(result.current).toHaveProperty('data');
-    expect(result.current).toHaveProperty('isLoading');
   });
 });
 
@@ -108,7 +98,7 @@ describe('formatActivityDescription', () => {
       entity_type: 'grade',
       entity_id: null,
       metadata: null,
-      created_at: null,
+      created_at: '2026-06-02T08:00:00.000Z',
       profiles: { full_name: 'Alice', avatar_url: null },
     };
     const result = formatActivityDescription(activity);
@@ -124,10 +114,21 @@ describe('formatActivityDescription', () => {
       entity_type: 'attendance',
       entity_id: null,
       metadata: null,
-      created_at: null,
+      created_at: '2026-06-02T08:00:00.000Z',
       profiles: null,
     };
     const result = formatActivityDescription(activity);
     expect(result).toContain('Someone');
   });
+});
+
+it('preserves the teacher feed ISO timestamp and null metadata', async () => {
+  vi.mocked(backendApi.get).mockResolvedValueOnce({ data: [{
+    id: 'activity-1', action: 'grade.entered', entity_type: 'grade',
+    entity_id: 'grade-1', created_at: '2026-06-02T08:00:00.000Z', details: null,
+  }] });
+  const { result } = renderHook(() => useRecentTeacherActivity('teacher-1'), { wrapper });
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  expect(result.current.data?.[0].created_at).toBe('2026-06-02T08:00:00.000Z');
+  expect(result.current.data?.[0].metadata).toBeNull();
 });

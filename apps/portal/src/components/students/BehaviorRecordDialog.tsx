@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,6 +16,8 @@ import {
 import { useToast } from "@/hooks/useToast";
 import { useStudents } from "@/hooks/useStudents";
 import { createBehaviorIncident, type BehaviorIncident } from "@/lib/api/behavior";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 interface CreateBehaviorRecordDialogProps {
   open: boolean;
@@ -29,15 +31,15 @@ const INCIDENT_TYPES: BehaviorIncident["incident_type"][] = [
 
 const SEVERITIES: BehaviorIncident["severity"][] = ["minor", "moderate", "major", "severe"];
 
-const emptyForm = {
+const emptyForm = (incidentDate = "") => ({
   student_id: "",
   incident_type: "" as BehaviorIncident["incident_type"] | "",
   severity: "" as BehaviorIncident["severity"] | "",
-  incident_date: new Date().toISOString().slice(0, 10),
+  incident_date: incidentDate,
   location: "",
   description: "",
   witnesses: "",
-};
+});
 
 export function CreateBehaviorRecordDialog({
   open,
@@ -47,8 +49,16 @@ export function CreateBehaviorRecordDialog({
   const queryClient = useQueryClient();
   const { data: studentsData } = useStudents();
   const students = Array.isArray(studentsData) ? studentsData : [];
+  const { locale, isLoading: configLoading } = useTenantConfig();
 
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(() => emptyForm());
+  useEffect(() => {
+    if (!open || configLoading) return;
+    // INV-TIME-001: incident_date is behavior_incidents DATE; derive its
+    // default from the tenant calendar (and refresh it each dialog opening),
+    // never from UTC or the viewer device day.
+    setForm(emptyForm(tenantToday(locale.timezone)));
+  }, [configLoading, locale.timezone, open]);
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -64,9 +74,9 @@ export function CreateBehaviorRecordDialog({
         witnesses: form.witnesses || undefined,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["behavior-incidents"] });
+      void queryClient.invalidateQueries({ queryKey: ["behavior-incidents"] });
       toast({ title: "Recorded", description: "Behavior incident saved." });
-      setForm(emptyForm);
+      setForm(emptyForm(tenantToday(locale.timezone)));
       onOpenChange(false);
     },
     onError: (err) => {
@@ -204,7 +214,7 @@ export function CreateBehaviorRecordDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={!canSubmit || mutation.isPending}>
+          <Button onClick={handleSubmit} disabled={!canSubmit || mutation.isPending || configLoading}>
             {mutation.isPending ? "Recording…" : "Record Behavior"}
           </Button>
         </DialogFooter>

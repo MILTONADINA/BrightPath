@@ -103,7 +103,15 @@ describe('StudentAssignmentSubmission', () => {
     expect(getByText('Submitted Successfully')).toBeTruthy();
   });
 
-  it('shows submitted text content in read-only view', () => {
+  /**
+   * The RESPONSE column is `submission_text`. `text_content` is the request
+   * DTO's name (save-draft.dto.ts / create-submission.dto.ts translate it on
+   * write) and never comes back — so this view rendered nothing, and the
+   * detail page's editor reloaded EMPTY and then saved that emptiness over the
+   * student's answer. The old fixture used the request name, which is why the
+   * mismatch was invisible here.
+   */
+  it('REGRESSION: shows submitted text from the WIRE column', () => {
     const props = {
       ...baseProps,
       canSubmit: false,
@@ -111,12 +119,29 @@ describe('StudentAssignmentSubmission', () => {
         status: 'submitted',
         submitted_at: new Date().toISOString(),
         is_late: false,
-        text_content: 'My brilliant answer',
+        submission_text: 'My brilliant answer',
         files: [],
       },
     };
     const { getByText } = wrap(<StudentAssignmentSubmission {...props} />);
     expect(getByText('My brilliant answer')).toBeTruthy();
+  });
+
+  it('does not resurrect the request-only field name', () => {
+    const props = {
+      ...baseProps,
+      canSubmit: false,
+      submission: {
+        status: 'submitted',
+        submitted_at: new Date().toISOString(),
+        is_late: false,
+        // The name the endpoint never sends.
+        text_content: 'should not render',
+        files: [],
+      },
+    };
+    const { queryByText } = wrap(<StudentAssignmentSubmission {...(props as never)} />);
+    expect(queryByText('should not render')).toBeNull();
   });
 
   it('renders nothing when not canSubmit and no submission', () => {

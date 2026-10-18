@@ -272,6 +272,81 @@ describe('usePaymentGatewaySettings', () => {
         'M-Pesa connection failed: Stored credentials were rejected',
       );
     });
+
+    it('refuses to test an unsaved M-Pesa draft the backend cannot consume', async () => {
+      mockFetchMpesaSettings.mockResolvedValue({
+        shortcode: '174379', consumer_key: 'stored-key', consumer_secret: '',
+        passkey: '', is_sandbox: true, is_enabled: true, is_configured: true,
+      });
+      mockFetchStripeSettings.mockResolvedValue(null);
+      const { result } = renderHook(() => usePaymentGatewaySettings());
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      act(() => result.current.setMpesaSettings({
+        ...result.current.mpesaSettings,
+        consumer_key: 'unsaved-key',
+      }));
+      let testResult: { success: boolean; error?: string } | undefined;
+      await act(async () => {
+        testResult = await result.current.testMpesaConnection();
+      });
+
+      expect(result.current.mpesaHasUnsavedChanges).toBe(true);
+      expect(testResult).toEqual({
+        success: false,
+        error: 'Save M-Pesa settings before testing the connection',
+      });
+      expect(mockTestMpesaConnection).not.toHaveBeenCalled();
+    });
+
+    it('tests M-Pesa after the same draft has been saved', async () => {
+      mockFetchMpesaSettings.mockResolvedValue(null);
+      mockFetchStripeSettings.mockResolvedValue(null);
+      mockUpsertMpesaSettings.mockResolvedValue(undefined);
+      mockTestMpesaConnection.mockResolvedValue({ success: true });
+      const { result } = renderHook(() => usePaymentGatewaySettings());
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      const draft = {
+        shortcode: '174379', consumer_key: 'new-key', consumer_secret: 'secret',
+        passkey: 'passkey', is_sandbox: true, is_enabled: true,
+      };
+
+      await act(async () => {
+        await result.current.saveMpesaSettings(draft);
+      });
+      await act(async () => {
+        await result.current.testMpesaConnection();
+      });
+
+      expect(result.current.mpesaHasUnsavedChanges).toBe(false);
+      expect(mockTestMpesaConnection).toHaveBeenCalledTimes(1);
+      expect(mockTestMpesaConnection).toHaveBeenCalledWith();
+    });
+  });
+
+  describe('testStripeConnection', () => {
+    it('refuses to test an unsaved Stripe draft', async () => {
+      mockFetchMpesaSettings.mockResolvedValue(null);
+      mockFetchStripeSettings.mockResolvedValue({
+        publishable_key: 'pk_test_stored', is_enabled: true, is_configured: true,
+      });
+      const { result } = renderHook(() => usePaymentGatewaySettings());
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      act(() => result.current.setStripeSettings({
+        ...result.current.stripeSettings,
+        secret_key: 'sk_test_unsaved',
+      }));
+      await act(async () => {
+        await result.current.testStripeConnection();
+      });
+
+      expect(result.current.stripeHasUnsavedChanges).toBe(true);
+      expect(mockTestStripeConnection).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith(
+        'Save Stripe settings before testing the connection',
+      );
+    });
   });
 
   describe('mpesaConfigured / stripeConfigured', () => {

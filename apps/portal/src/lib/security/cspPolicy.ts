@@ -60,8 +60,7 @@ export const PRODUCTION_CSP: CSPDirectives = {
   'connect-src': [
     "'self'",
     "https://brightpath-backend-delta.vercel.app", // BrightPath NestJS backend API
-    "https://*.supabase.co", // Supabase API
-    "wss://*.supabase.co", // Supabase Realtime
+    "https://*.supabase.co", // Supabase Auth only; business data uses NestJS
     "https://api.stripe.com", // Stripe API
     "https://sentry.io", // Error reporting
     "https://*.sentry.io", // Error reporting

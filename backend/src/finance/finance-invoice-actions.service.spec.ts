@@ -7,6 +7,37 @@ import {
 import { FinanceInvoiceActionsService } from './finance-invoice-actions.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { SupabaseService } from '../supabase/supabase.service';
+import { Prisma } from '@prisma/client';
+import {
+  lockAndAssertInvoiceRelations,
+  lockAndAssertPaymentRelations,
+} from './finance-exact-relation-guard.helper';
+
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
+  lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
+}));
+
+// R122 / INV-MONEY: creditInvoice normalises the credited amount to an exact
+// Prisma.Decimal (2dp) before it reaches `{ increment }` / `{ gte }`, so the
+// ledger write never carries an IEEE-754 float. Assert the Decimal, not a
+// number — a numeric expectation here would pass only while the float bug
+// existed.
+const money = (value: string) => new Prisma.Decimal(value);
+
+const retainInvoiceLock = (
+  tx: Parameters<typeof lockAndAssertInvoiceRelations>[0],
+  args: Parameters<typeof lockAndAssertInvoiceRelations>[1],
+): ReturnType<typeof lockAndAssertInvoiceRelations> =>
+  Promise.resolve(
+    Object.freeze({
+      tenantId: args.tenantId,
+      invoiceId: args.invoiceId,
+      tx,
+      actorScope: args.actorScope,
+    }) as Awaited<ReturnType<typeof lockAndAssertInvoiceRelations>>,
+  );
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -14,35 +45,78 @@ const T = 'tenant-1';
 describe('FinanceInvoiceActionsService', () => {
   let service: FinanceInvoiceActionsService;
   let audit: { log: jest.Mock };
+  let relayInvoke: jest.Mock;
   let prisma: {
-    profiles: { findUnique: jest.Mock };
+    profiles: { findUnique: jest.Mock; findMany: jest.Mock };
+    tenants: { findFirst: jest.Mock };
+    students: { findFirst: jest.Mock };
+    student_guardians: { findMany: jest.Mock };
     invoices: {
       updateMany: jest.Mock;
       findFirst: jest.Mock;
       update: jest.Mock;
     };
-    fee_reminder_logs: { create: jest.Mock; update: jest.Mock };
+    fee_reminder_logs: {
+      findFirst: jest.Mock;
+      create: jest.Mock;
+      update: jest.Mock;
+    };
+    idempotency_keys: { findFirst: jest.Mock; create: jest.Mock };
     payments: {
       updateMany: jest.Mock;
       findFirst: jest.Mock;
       update: jest.Mock;
     };
+    refunds: { findFirst: jest.Mock };
+    audit_logs: { create: jest.Mock };
+    $queryRaw: jest.Mock;
     $transaction: jest.Mock;
   };
 
   beforeEach(async () => {
+    jest
+      .mocked(lockAndAssertInvoiceRelations)
+      .mockImplementation(retainInvoiceLock);
     prisma = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: T }),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      tenants: {
+        findFirst: jest.fn().mockResolvedValue({ country_code: 'KE' }),
+      },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({
+          first_name: 'Ada',
+          last_name: 'Lovelace',
+          profile_id: null,
+          guardian_phone: '+254700000001',
+          guardian_email: null,
+        }),
+      },
+      student_guardians: { findMany: jest.fn().mockResolvedValue([]) },
       invoices: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'inv-1', student_id: 's-1' }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'inv-1',
+          student_id: 's-1',
+          invoice_number: 'INV-1',
+          // Ledger fields: the reminder recomputes outstanding rather than
+          // trusting the unmaintained `balance` column.
+          total_amount: '100.00',
+          amount_paid: '0.00',
+          currency: 'KES',
+        }),
         update: jest.fn().mockResolvedValue({}),
       },
       fee_reminder_logs: {
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'log-1' }),
         update: jest.fn().mockResolvedValue({ id: 'log-1' }),
+      },
+      idempotency_keys: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
       },
       payments: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -53,15 +127,48 @@ describe('FinanceInvoiceActionsService', () => {
         }),
         update: jest.fn().mockResolvedValue({}),
       },
+      refunds: { findFirst: jest.fn().mockResolvedValue(null) },
+      audit_logs: {
+        create: jest.fn().mockResolvedValue({ id: 'audit-1' }),
+      },
+      $queryRaw: jest.fn().mockImplementation((query) => {
+        const sql = query?.strings?.join(' ') ?? '';
+        if (sql.includes('locked_tenant AS MATERIALIZED')) {
+          return Promise.resolve([{ tenants: 1, poisoned_contacts: false }]);
+        }
+        if (sql.includes('FROM public.invoices')) {
+          return Promise.resolve([
+            {
+              student_id: 's-1',
+              status: 'pending',
+              invoice_number: 'INV-1',
+              total_amount: '100.00',
+              amount_paid: '0.00',
+              currency: 'KES',
+            },
+          ]);
+        }
+        return Promise.resolve([{ id: 'pay-1' }]);
+      }),
       // Interactive transaction passes the same mock client through as tx.
       $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
     };
     audit = { log: jest.fn() };
+    relayInvoke = jest.fn().mockResolvedValue({
+      data: { success: true, tag: 'provider-accepted' },
+      error: null,
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinanceInvoiceActionsService,
         { provide: PrismaService, useValue: prisma },
         { provide: AuditService, useValue: audit },
+        {
+          provide: SupabaseService,
+          useValue: {
+            getClient: () => ({ functions: { invoke: relayInvoke } }),
+          },
+        },
       ],
     }).compile();
     service = module.get(FinanceInvoiceActionsService);
@@ -73,13 +180,16 @@ describe('FinanceInvoiceActionsService', () => {
     const res = await service.cancelInvoice(U, 'inv-1');
     expect(res).toEqual({ success: true, id: 'inv-1', status: 'cancelled' });
     // Guard: cancellable states only + no recorded payment (amount_paid = 0).
-    expect(prisma.invoices.updateMany.mock.calls[0][0].where).toEqual({
-      id: 'inv-1',
-      tenant_id: T,
-      deleted_at: null,
-      amount_paid: 0,
-      status: { in: ['draft', 'pending', 'partial', 'overdue'] },
-    });
+    expect(prisma.invoices.updateMany.mock.calls[0][0].where).toEqual(
+      expect.objectContaining({
+        id: 'inv-1',
+        tenant_id: T,
+        deleted_at: null,
+        amount_paid: 0,
+        status: { in: ['draft', 'pending', 'partial', 'overdue'] },
+        paymentPlans: { none: { status: 'active', deleted_at: null } },
+      }),
+    );
     // count 0 + the disambiguating findFirst returning null ⇒ genuine 404.
     prisma.invoices.updateMany.mockResolvedValueOnce({ count: 0 });
     prisma.invoices.findFirst.mockResolvedValueOnce(null);
@@ -99,6 +209,34 @@ describe('FinanceInvoiceActionsService', () => {
     );
   });
 
+  it('cancelInvoice constrains a school-scoped actor to direct or student-derived invoice ownership', async () => {
+    await service.cancelInvoice(U, 'inv-1', {
+      tenantWide: false,
+      organizationIds: ['school-1'],
+    });
+
+    expect(prisma.invoices.updateMany.mock.calls[0][0].where).toMatchObject({
+      AND: expect.arrayContaining([
+        {
+          students: {
+            is: { organization_id: { in: ['school-1'] } },
+          },
+        },
+      ]),
+    });
+    expect(lockAndAssertInvoiceRelations).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        tenantId: T,
+        invoiceId: 'inv-1',
+        actorScope: {
+          tenantWide: false,
+          organizationIds: ['school-1'],
+        },
+      }),
+    );
+  });
+
   it('voidInvoice 409s when the invoice has recorded payments', async () => {
     prisma.invoices.updateMany.mockResolvedValueOnce({ count: 0 });
     prisma.invoices.findFirst.mockResolvedValueOnce({ id: 'inv-1' });
@@ -115,6 +253,33 @@ describe('FinanceInvoiceActionsService', () => {
       status: 'cancelled',
       notes: 'Voided: duplicate',
     });
+    expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: T,
+        user_id: U,
+        action: 'UPDATE',
+        resource_type: 'Invoice',
+        resource_id: 'inv-1',
+        status: 'success',
+        changes: {
+          action: 'void-invoice',
+          newStatus: 'cancelled',
+          reason: 'duplicate',
+        },
+      }),
+    });
+  });
+
+  it('voidInvoice exposes audit persistence failure instead of claiming success', async () => {
+    prisma.audit_logs.create.mockRejectedValueOnce(
+      new Error('audit persistence unavailable'),
+    );
+
+    await expect(service.voidInvoice(U, 'inv-1', {})).rejects.toThrow(
+      'audit persistence unavailable',
+    );
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.invoices.updateMany).toHaveBeenCalledTimes(1);
   });
 
   it('voidInvoice always writes status:cancelled and no notes without a reason', async () => {
@@ -159,22 +324,250 @@ describe('FinanceInvoiceActionsService', () => {
     );
   });
 
-  it('sendReminder logs to fee_reminder_logs for the invoice', async () => {
-    // sms is delivered by the portal edge function, not this backend, so the
-    // backend records it as 'queued' (logged, provider success it cannot itself
-    // confirm) — NEVER a fabricated 'sent'.
+  it('sendReminder resolves a guardian-only phone and records confirmed SMS delivery', async () => {
     const res = await service.sendReminder(U, 'inv-1', { channel: 'sms' });
     expect(res).toMatchObject({
       success: true,
       log_id: 'log-1',
-      status: 'queued',
+      status: 'sent',
     });
     expect(prisma.fee_reminder_logs.create.mock.calls[0][0].data).toMatchObject(
       { tenant_id: T, invoice_id: 'inv-1', student_id: 's-1', channel: 'sms' },
     );
-    prisma.invoices.findFirst.mockResolvedValueOnce(null);
+    expect(relayInvoke).toHaveBeenCalledTimes(1);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    const advisoryLock = prisma.$queryRaw.mock.calls.find(([query]) =>
+      query?.strings?.join('?').includes('pg_advisory_xact_lock'),
+    );
+    expect(advisoryLock).toBeDefined();
+    expect(advisoryLock![0].values.join(':')).toContain(
+      'fee-reminder-delivery',
+    );
+    expect(relayInvoke).toHaveBeenCalledWith(
+      'send-sms',
+      expect.objectContaining({
+        body: {
+          phone_number: '+254700000001',
+          message:
+            'Reminder: Invoice INV-1 for Ada Lovelace has an outstanding balance of KES 100.00.',
+          tenant_id: T,
+        },
+      }),
+    );
+    (lockAndAssertInvoiceRelations as jest.Mock).mockRejectedValueOnce(
+      new NotFoundException('Invoice not found'),
+    );
     await expect(service.sendReminder(U, 'inv-x', {})).rejects.toThrow(
       NotFoundException,
+    );
+  });
+
+  it('replays one claimed provider delivery after its reporting-log update fails', async () => {
+    let providerAccepts = 0;
+    const acceptedKeys = new Set<string>();
+    relayInvoke.mockImplementation(
+      async (_name: string, options: { headers: Record<string, string> }) => {
+        const key = options.headers['x-idempotency-key'];
+        if (!acceptedKeys.has(key)) {
+          acceptedKeys.add(key);
+          providerAccepts += 1;
+        }
+        return {
+          data: { success: true, provider_tag: `accepted-${key}` },
+          error: null,
+        };
+      },
+    );
+    let durableLogId = '';
+    prisma.fee_reminder_logs.create.mockImplementationOnce(
+      async ({ data }: { data: { id: string } }) => {
+        durableLogId = data.id;
+        return { id: durableLogId, status: 'queued' };
+      },
+    );
+    prisma.fee_reminder_logs.findFirst
+      // First request: no legacy/exact/natural claim.
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
+    prisma.fee_reminder_logs.update
+      .mockRejectedValueOnce(new Error('reporting database unavailable'))
+      .mockResolvedValueOnce({ id: 'durable-log-accepted', status: 'sent' });
+
+    const first = await service.sendReminder(
+      U,
+      'inv-1',
+      { channel: 'sms' },
+      'outer-click-first',
+    );
+    const binding =
+      prisma.idempotency_keys.create.mock.calls[0][0].data.response;
+    prisma.idempotency_keys.findFirst.mockResolvedValueOnce({
+      response: binding,
+    });
+    prisma.fee_reminder_logs.findFirst.mockResolvedValueOnce({
+      id: durableLogId,
+      status: 'queued',
+    });
+    const retry = await service.sendReminder(
+      U,
+      'inv-1',
+      { channel: 'sms' },
+      'outer-click-first',
+    );
+
+    const providerKeys = relayInvoke.mock.calls.map(
+      (call) => call[1].headers['x-idempotency-key'] as string,
+    );
+    expect(first).toEqual({
+      success: true,
+      log_id: durableLogId,
+      status: 'sent',
+      reporting_pending: true,
+    });
+    expect(retry).toEqual({
+      success: true,
+      log_id: durableLogId,
+      status: 'queued',
+    });
+    expect(providerKeys).toHaveLength(1);
+    expect(acceptedKeys.size).toBe(1);
+    expect(providerAccepts).toBe(1);
+    expect(prisma.fee_reminder_logs.create).toHaveBeenCalledTimes(1);
+    expect(prisma.fee_reminder_logs.update).toHaveBeenCalledTimes(1);
+    expect(relayInvoke.mock.calls[0][1].body).toEqual({
+      phone_number: '+254700000001',
+      message:
+        'Reminder: Invoice INV-1 for Ada Lovelace has an outstanding balance of KES 100.00.',
+      tenant_id: T,
+    });
+  });
+
+  it('gives two deliberate completed reminders distinct dispatch identities', async () => {
+    let created = 0;
+    prisma.fee_reminder_logs.create.mockImplementation(
+      async (args: { data: { id?: string } }) => ({
+        id: args.data.id ?? `fallback-log-${++created}`,
+        status: 'queued',
+      }),
+    );
+    prisma.fee_reminder_logs.findFirst.mockResolvedValue(null);
+
+    const first = await service.sendReminder(
+      U,
+      'inv-1',
+      { channel: 'sms' },
+      'deliberate-reminder-a',
+    );
+    const second = await service.sendReminder(
+      U,
+      'inv-1',
+      { channel: 'sms' },
+      'deliberate-reminder-b',
+    );
+
+    const providerKeys = relayInvoke.mock.calls.map(
+      (call) => call[1].headers['x-idempotency-key'] as string,
+    );
+    expect(first.status).toBe('sent');
+    expect(second.status).toBe('sent');
+    expect(first.log_id).not.toBe(second.log_id);
+    expect(providerKeys).toHaveLength(2);
+    expect(new Set(providerKeys).size).toBe(2);
+    expect(prisma.fee_reminder_logs.create).toHaveBeenCalledTimes(2);
+    expect(prisma.fee_reminder_logs.update).toHaveBeenCalledTimes(2);
+  });
+
+  it('preserves the direct student phone as the sole SMS recipient', async () => {
+    prisma.students.findFirst.mockResolvedValueOnce({
+      first_name: 'Direct',
+      last_name: 'Student',
+      profile_id: 'profile-student',
+      guardian_phone: '+254700000099',
+      guardian_email: 'fallback@example.test',
+    });
+    prisma.student_guardians.findMany.mockResolvedValueOnce([
+      {
+        guardians: {
+          user_id: 'profile-guardian',
+          phone_primary: '+254700000098',
+          email: 'linked@example.test',
+          sms_opt_in: true,
+          email_opt_in: true,
+        },
+      },
+    ]);
+    prisma.profiles.findMany.mockResolvedValueOnce([
+      {
+        id: 'profile-student',
+        phone: '+254700000001',
+        email: 'student@example.test',
+      },
+      {
+        id: 'profile-guardian',
+        phone: '+254700000097',
+        email: 'profile-guardian@example.test',
+      },
+    ]);
+
+    const res = await service.sendReminder(U, 'inv-1', { channel: 'sms' });
+
+    expect(res).toMatchObject({ success: true, status: 'sent' });
+    expect(relayInvoke).toHaveBeenCalledTimes(1);
+    expect(relayInvoke).toHaveBeenCalledWith(
+      'send-sms',
+      expect.objectContaining({
+        body: expect.objectContaining({
+          phone_number: '+254700000001',
+          tenant_id: T,
+        }),
+      }),
+    );
+  });
+
+  it('delivers WhatsApp to a linked guardian profile when no direct contact exists', async () => {
+    prisma.students.findFirst.mockResolvedValueOnce({
+      first_name: 'Linked',
+      last_name: 'Guardian',
+      profile_id: null,
+      guardian_phone: null,
+      guardian_email: null,
+    });
+    prisma.student_guardians.findMany.mockResolvedValueOnce([
+      {
+        guardians: {
+          user_id: 'profile-linked-guardian',
+          phone_primary: ' ',
+          email: null,
+          sms_opt_in: true,
+          email_opt_in: true,
+        },
+      },
+    ]);
+    prisma.profiles.findMany.mockResolvedValueOnce([
+      {
+        id: 'profile-linked-guardian',
+        phone: '+254733333333',
+        email: 'linked-profile@example.test',
+      },
+    ]);
+
+    const res = await service.sendReminder(U, 'inv-1', {
+      channel: 'whatsapp',
+    });
+
+    expect(res).toMatchObject({ success: true, status: 'sent' });
+    expect(relayInvoke).toHaveBeenCalledTimes(1);
+    expect(relayInvoke).toHaveBeenCalledWith(
+      'send-whatsapp',
+      expect.objectContaining({
+        body: {
+          to: ['+254733333333'],
+          message:
+            'Reminder: Invoice INV-1 for Linked Guardian has an outstanding balance of KES 100.00.',
+          tenant_id: T,
+        },
+      }),
     );
   });
 
@@ -212,21 +605,49 @@ describe('FinanceInvoiceActionsService', () => {
     const res = await service.sendReminder(U, 'inv-1', { channel: 'email' });
     expect(res.success).toBe(false);
     expect(res.status).toBe('failed');
-    expect(res.message).toBeDefined();
+    expect(res.message).toContain('recipient');
+    expect(relayInvoke).not.toHaveBeenCalled();
     // The log row was flipped to the real outcome (failed), with no sent_at.
     expect(prisma.fee_reminder_logs.update).toHaveBeenCalledWith({
-      where: { id: 'log-1' },
-      data: expect.objectContaining({ status: 'failed', sent_at: null }),
+      where: { id: 'log-1', tenant_id: T },
+      data: expect.objectContaining({
+        status: 'failed',
+        sent_at: null,
+        updated_at: expect.any(Date),
+      }),
     });
     if (prev !== undefined) process.env.SMTP_HOST = prev;
+  });
+
+  it('does not let a client-supplied email fabricate a server-resolved recipient', async () => {
+    const res = await service.sendReminder(U, 'inv-1', {
+      channel: 'email',
+      emails: ['fabricated-recipient@example.test'],
+    });
+
+    expect(res).toMatchObject({
+      success: false,
+      status: 'failed',
+      message: expect.stringContaining('recipient'),
+    });
+    expect(prisma.fee_reminder_logs.update.mock.calls[0][0].data).toMatchObject(
+      { status: 'failed', sent_at: null },
+    );
+    expect(relayInvoke).not.toHaveBeenCalled();
   });
 
   it('R16-06: an email reminder that has recipients but no provider also fails (stats never counts it as sent)', async () => {
     const prev = process.env.SMTP_HOST;
     delete process.env.SMTP_HOST;
+    prisma.students.findFirst.mockResolvedValueOnce({
+      first_name: 'Ada',
+      last_name: 'Lovelace',
+      profile_id: null,
+      guardian_phone: null,
+      guardian_email: 'parent@example.com',
+    });
     const res = await service.sendReminder(U, 'inv-1', {
       channel: 'email',
-      emails: ['parent@example.com'],
       subject: 'Reminder',
       message: 'Pay up',
     });
@@ -248,17 +669,53 @@ describe('FinanceInvoiceActionsService', () => {
     });
     expect(res).toEqual({ success: true, id: 'pay-1', status: 'verified' });
     // read is tenant + soft-delete scoped
-    expect(prisma.payments.findFirst.mock.calls[0][0].where).toEqual({
-      id: 'pay-1',
-      tenant_id: T,
-      deleted_at: null,
-    });
+    expect(prisma.payments.findFirst.mock.calls[0][0].where).toEqual(
+      expect.objectContaining({
+        id: 'pay-1',
+        tenant_id: T,
+        deleted_at: null,
+      }),
+    );
+    // The canonical correction path locks and re-reads the same live tenant row
+    // before updating it, so concurrent status/ledger writers serialize.
+    expect(lockAndAssertPaymentRelations).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ tenantId: T, paymentId: 'pay-1' }),
+    );
+    expect(prisma.payments.findFirst.mock.calls[1][0].where).toEqual(
+      expect.objectContaining({
+        id: 'pay-1',
+        tenant_id: T,
+        deleted_at: null,
+      }),
+    );
     expect(prisma.payments.update).toHaveBeenCalledWith({
-      where: { id: 'pay-1' },
+      where: { id: 'pay-1', tenant_id: T },
       data: expect.objectContaining({ status: 'verified', notes: 'ok' }),
     });
     // a non-money status (verified) must NOT credit the invoice
     expect(prisma.invoices.update).not.toHaveBeenCalled();
+  });
+
+  it('verifyReceipt constrains its authoritative read to the actor organization scope', async () => {
+    await service.verifyReceipt(
+      U,
+      'pay-1',
+      { status: 'verified' },
+      { tenantWide: false, organizationIds: ['school-1'] },
+    );
+
+    expect(prisma.payments.findFirst.mock.calls[0][0].where).toMatchObject({
+      id: 'pay-1',
+      tenant_id: T,
+      AND: expect.arrayContaining([
+        {
+          students: {
+            is: { organization_id: { in: ['school-1'] } },
+          },
+        },
+      ]),
+    });
   });
 
   it('verifyReceipt 404s when the receipt is out of tenant / deleted', async () => {
@@ -289,29 +746,42 @@ describe('FinanceInvoiceActionsService', () => {
       status: 'completed',
     });
     expect(res.status).toBe('completed');
-    // The claim is a compare-and-set: only flips a row that is NOT already
-    // completed, scoped to tenant + soft-delete + this receipt id.
-    expect(prisma.payments.updateMany).toHaveBeenCalledWith({
-      where: {
-        id: 'pay-1',
-        tenant_id: T,
-        deleted_at: null,
-        status: { not: 'completed' },
-      },
-      data: expect.objectContaining({ status: 'completed' }),
+    // The claim pins the exact eligible source state, so terminal/refunded
+    // receipts cannot be swept back into completed.
+    const claim = prisma.payments.updateMany.mock.calls[0][0];
+    expect(claim.where).toMatchObject({
+      id: 'pay-1',
+      tenant_id: T,
+      deleted_at: null,
+      status: 'pending',
     });
+    // Relation-side ownership predicates are part of the claim too; an
+    // unscoped payment graph must never be eligible for a money-moving write.
+    expect(claim.where.AND).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ tenant_id: T }),
+        expect.objectContaining({ students: expect.anything() }),
+      ]),
+    );
+    expect(claim.data).toEqual(
+      expect.objectContaining({
+        status: 'completed',
+        updated_at: expect.any(Date),
+      }),
+    );
     // creditInvoice ran: atomic increment, THEN status recomputed from the
     // post-increment re-read (never a stale read alongside the increment).
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
       where: {
         id: 'inv-1',
         tenant_id: T,
+        deleted_at: null,
         status: { notIn: ['cancelled', 'void', 'refunded'] },
       },
-      data: { amount_paid: { increment: 250 } },
+      data: { amount_paid: { increment: money('250') } },
     });
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'inv-1', tenant_id: T },
+      where: { id: 'inv-1', tenant_id: T, deleted_at: null },
       data: expect.objectContaining({ status: 'paid' }),
     });
   });
@@ -321,11 +791,15 @@ describe('FinanceInvoiceActionsService', () => {
     // FIRST verify wins the compare-and-set claim; the SECOND loses it
     // (updateMany matches 0 rows because the status is already 'completed') and
     // must therefore credit nothing — exactly-once crediting under concurrency.
-    prisma.payments.findFirst.mockResolvedValue({
+    const pendingReceipt = {
       invoice_id: 'inv-1',
       status: 'pending',
       amount: 250,
-    });
+    };
+    prisma.payments.findFirst
+      .mockResolvedValueOnce(pendingReceipt)
+      .mockResolvedValueOnce(pendingReceipt)
+      .mockResolvedValueOnce({ status: 'completed' });
     prisma.invoices.findFirst.mockResolvedValue({
       amount_paid: 250,
       total_amount: 250,
@@ -355,9 +829,10 @@ describe('FinanceInvoiceActionsService', () => {
       where: {
         id: 'inv-1',
         tenant_id: T,
+        deleted_at: null,
         status: { notIn: ['cancelled', 'void', 'refunded'] },
       },
-      data: { amount_paid: { increment: 250 } },
+      data: { amount_paid: { increment: money('250') } },
     });
   });
 
@@ -374,6 +849,58 @@ describe('FinanceInvoiceActionsService', () => {
     });
     expect(res).toEqual({ success: true, id: 'pay-1', status: 'completed' });
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('never completes or re-credits a refunded receipt', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: 'inv-1',
+      status: 'refunded',
+      amount: 250,
+    });
+
+    await expect(
+      service.verifyReceipt(U, 'pay-1', { status: 'completed' }),
+    ).rejects.toThrow('refunded');
+    expect(prisma.payments.updateMany).not.toHaveBeenCalled();
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it('does not report completion when a concurrent refund wins the exact-state claim', async () => {
+    prisma.payments.findFirst
+      .mockResolvedValueOnce({
+        invoice_id: 'inv-1',
+        status: 'pending',
+        amount: 250,
+      })
+      .mockResolvedValueOnce({ status: 'refunded' });
+    prisma.payments.updateMany.mockResolvedValueOnce({ count: 0 });
+
+    await expect(
+      service.verifyReceipt(U, 'pay-1', { status: 'completed' }),
+    ).rejects.toThrow('changed to refunded');
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it('allows a verified intake receipt to complete and credit once', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: 'inv-1',
+      status: 'verified',
+      amount: 250,
+    });
+    prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      amount_paid: 250,
+      total_amount: 250,
+    });
+
+    await expect(
+      service.verifyReceipt(U, 'pay-1', { status: 'completed' }),
+    ).resolves.toMatchObject({ status: 'completed' });
+    expect(prisma.payments.updateMany.mock.calls[0][0].where.status).toBe(
+      'verified',
+    );
   });
 
   it('R4-18: completing a receipt with no linked invoice credits nothing', async () => {
@@ -394,13 +921,11 @@ describe('FinanceInvoiceActionsService', () => {
     // The receipt was already 'completed' — it had incremented amount_paid.
     // A chargeback/fraud re-verify to 'rejected' must DECREMENT the invoice,
     // not leave it over-credited and falsely paid.
-    prisma.payments.findFirst.mockResolvedValueOnce({
+    prisma.payments.findFirst.mockResolvedValue({
       invoice_id: 'inv-1',
       status: 'completed',
       amount: 250,
     });
-    // The status-guarded downgrade claim wins (row was money-received).
-    prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
     // creditInvoice re-reads the post-decrement total: 250 - 250 = 0 of 250.
     prisma.invoices.findFirst.mockResolvedValueOnce({
       amount_paid: 0,
@@ -411,53 +936,53 @@ describe('FinanceInvoiceActionsService', () => {
       notes: 'chargeback',
     });
     expect(res).toEqual({ success: true, id: 'pay-1', status: 'rejected' });
-    // The downgrade is a compare-and-set: only flips a row STILL at its
-    // money-received status, scoped to tenant + soft-delete + this receipt id.
-    expect(prisma.payments.updateMany).toHaveBeenCalledWith({
-      where: {
-        id: 'pay-1',
-        tenant_id: T,
-        deleted_at: null,
-        status: 'completed',
-      },
+    // The locked re-read verifies that the receipt is STILL at the expected
+    // money status before the canonical ledger correction writes it.
+    expect(prisma.payments.update).toHaveBeenCalledWith({
+      where: { id: 'pay-1', tenant_id: T },
       data: expect.objectContaining({
         status: 'rejected',
         notes: 'chargeback',
       }),
     });
-    // The plain (un-guarded) update path must NOT have been taken.
-    expect(prisma.payments.update).not.toHaveBeenCalled();
     // creditInvoice ran with a NEGATIVE amount: amount_paid decremented by 250,
     // guarded (R73) so the decrement can't drive amount_paid below zero.
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'inv-1', tenant_id: T, amount_paid: { gte: 250 } },
-      data: { amount_paid: { increment: -250 } },
+      where: {
+        id: 'inv-1',
+        tenant_id: T,
+        deleted_at: null,
+        amount_paid: { gte: money('250') },
+      },
+      data: { amount_paid: { increment: money('-250') } },
     });
     // ...and the invoice status was recomputed from the post-decrement total.
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'inv-1', tenant_id: T },
+      where: { id: 'inv-1', tenant_id: T, deleted_at: null },
       data: expect.objectContaining({ status: expect.any(String) }),
     });
   });
 
   it('R62: a paid receipt flipped to failed also reverses (paid is money-received too)', async () => {
-    prisma.payments.findFirst.mockResolvedValueOnce({
+    prisma.payments.findFirst.mockResolvedValue({
       invoice_id: 'inv-1',
       status: 'paid',
       amount: 80,
     });
-    prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
     prisma.invoices.findFirst.mockResolvedValueOnce({
       amount_paid: 20,
       total_amount: 100,
     });
     await service.verifyReceipt(U, 'pay-1', { status: 'failed' });
-    expect(prisma.payments.updateMany.mock.calls[0][0].where.status).toBe(
-      'paid',
-    );
+    expect(prisma.payments.update.mock.calls[0][0].data.status).toBe('failed');
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'inv-1', tenant_id: T, amount_paid: { gte: 80 } },
-      data: { amount_paid: { increment: -80 } },
+      where: {
+        id: 'inv-1',
+        tenant_id: T,
+        deleted_at: null,
+        amount_paid: { gte: money('80') },
+      },
+      data: { amount_paid: { increment: money('-80') } },
     });
   });
 
@@ -469,34 +994,39 @@ describe('FinanceInvoiceActionsService', () => {
       status: 'completed',
       amount: 250,
     });
-    prisma.payments.updateMany.mockResolvedValueOnce({ count: 0 });
-    const res = await service.verifyReceipt(U, 'pay-1', { status: 'rejected' });
-    expect(res).toEqual({ success: true, id: 'pay-1', status: 'rejected' });
+    // The loser now learns the state moved instead of reporting a success it
+    // did not perform — silently returning ok let a caller believe the
+    // downgrade applied when another writer had already changed the row.
+    prisma.payments.findFirst.mockResolvedValueOnce({ status: 'pending' });
+    await expect(
+      service.verifyReceipt(U, 'pay-1', { status: 'rejected' }),
+    ).rejects.toThrow(/Receipt changed to pending/);
     // No decrement happened because the claim was lost.
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
   });
 
   it('R62: downgrading a completed receipt with NO linked invoice reverses nothing', async () => {
-    prisma.payments.findFirst.mockResolvedValueOnce({
+    prisma.payments.findFirst.mockResolvedValue({
       invoice_id: null,
       status: 'completed',
       amount: 250,
     });
-    prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
     const res = await service.verifyReceipt(U, 'pay-1', { status: 'rejected' });
     expect(res.status).toBe('rejected');
-    // No invoice to back the credit out of → plain update path is taken.
+    // No invoice to back the credit out of → no reversal, but the locked status
+    // transition still persists.
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
     expect(prisma.payments.update).toHaveBeenCalledWith({
-      where: { id: 'pay-1' },
+      where: { id: 'pay-1', tenant_id: T },
       data: expect.objectContaining({ status: 'rejected' }),
     });
   });
 
-  it('R62: a non-money receipt (never credited) flipped to another non-money status takes the plain update path (no reversal)', async () => {
+  it('R62: a non-money receipt (never credited) flipped to another non-money status reverses nothing', async () => {
     // status 'verified' never credited, so flipping it to 'rejected' must NOT
-    // touch the invoice and must use the plain scoped update.
-    prisma.payments.findFirst.mockResolvedValueOnce({
+    // touch the invoice. The write still goes through a row lock + expected
+    // prior-state check, so two concurrent verifiers cannot use a stale state.
+    prisma.payments.findFirst.mockResolvedValue({
       invoice_id: 'inv-1',
       status: 'verified',
       amount: 250,
@@ -505,11 +1035,9 @@ describe('FinanceInvoiceActionsService', () => {
     expect(res.status).toBe('rejected');
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
     expect(prisma.payments.update).toHaveBeenCalledWith({
-      where: { id: 'pay-1' },
+      where: { id: 'pay-1', tenant_id: T },
       data: expect.objectContaining({ status: 'rejected' }),
     });
-    // The status-guarded downgrade claim must NOT have been used.
-    expect(prisma.payments.updateMany).not.toHaveBeenCalled();
   });
 
   // --- audit trail: BOTH money-moving receipt transitions are logged ---
@@ -559,12 +1087,11 @@ describe('FinanceInvoiceActionsService', () => {
   it('verifyReceipt audits the chargeback/fraud downgrade (credit reversal) branch', async () => {
     // A money-received receipt flipped to rejected reverses the prior credit —
     // the sensitive transition that previously left NO audit trail.
-    prisma.payments.findFirst.mockResolvedValueOnce({
+    prisma.payments.findFirst.mockResolvedValue({
       invoice_id: 'inv-1',
       status: 'completed',
       amount: 250,
     });
-    prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
     prisma.invoices.findFirst.mockResolvedValueOnce({
       amount_paid: 0,
       total_amount: 250,
@@ -592,7 +1119,7 @@ describe('FinanceInvoiceActionsService', () => {
   it('verifyReceipt marks creditReversed:false for a non-money verify that never credited', async () => {
     // A 'verified' receipt never credited, so flipping it to 'rejected' still
     // audits (sensitive) but is not a reversal.
-    prisma.payments.findFirst.mockResolvedValueOnce({
+    prisma.payments.findFirst.mockResolvedValue({
       invoice_id: 'inv-1',
       status: 'verified',
       amount: 250,

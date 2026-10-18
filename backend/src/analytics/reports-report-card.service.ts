@@ -1,6 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { GenerateReportCardDto } from './dto/generate-report-card.dto';
+import { AppRole } from '../auth/app-roles';
+import { assertReportCardStudentAccess } from '../academic/report-cards/report-card-class-authz.helper';
 
 /**
  * Resolves a URL-returning wrapper for the report-card resource.
@@ -16,14 +18,6 @@ import { GenerateReportCardDto } from './dto/generate-report-card.dto';
 export class ReportsReportCardService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   /**
    * Verify the student is in the caller's tenant, then return the streaming
    * report-card URL. Throws 404 when the tenant cannot be resolved or the
@@ -32,19 +26,20 @@ export class ReportsReportCardService {
   async resolveUrl(
     userId: string,
     dto: GenerateReportCardDto,
+    authenticatedTenantId?: string,
+    roles: AppRole[] = [],
   ): Promise<{ url: string }> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) throw new NotFoundException('Student not found');
+    const tenantId = authenticatedTenantId;
+    if (!tenantId) throw new ForbiddenException('Tenant context is required');
 
-    const student = await this.prisma.students.findFirst({
-      where: {
-        id: dto.studentId,
-        tenant_id: tenantId,
-        deleted_at: null,
-      },
-      select: { id: true },
-    });
-    if (!student) throw new NotFoundException('Student not found');
+    await assertReportCardStudentAccess(
+      this.prisma,
+      tenantId,
+      dto.studentId,
+      dto.termId,
+      userId,
+      roles,
+    );
 
     return {
       url: `/api/v1/report-cards/student/${dto.studentId}?termId=${dto.termId}`,

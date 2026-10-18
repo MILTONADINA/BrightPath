@@ -79,7 +79,10 @@ export class AdminController {
         'getImportHistory failed',
         error instanceof Error ? error.message : error,
       );
-      return [];
+      // INV-TRUTH-001: a failed database read is not an empty import history;
+      // rethrow so the global exception filter emits an error response instead
+      // of laundering the outage into a legitimate-looking HTTP 200 `[]`.
+      throw error;
     }
   }
 

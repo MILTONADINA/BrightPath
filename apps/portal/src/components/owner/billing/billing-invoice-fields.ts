@@ -1,4 +1,9 @@
 import { BillingInvoice } from "@/types/common";
+import {
+  compareExactMoney,
+  normalizeExactMoney,
+  subtractExactMoney,
+} from "@/lib/exact-money";
 
 /**
  * R69: shared readers for the owner subscription-billing cards.
@@ -14,23 +19,44 @@ import { BillingInvoice } from "@/types/common";
  */
 export type BillingInvoiceLike = Partial<BillingInvoice> & {
   status: string;
-  amount?: number;
+  amount?: string;
   paid_date?: string | null;
 };
 
 /** Invoice face amount: subscription `amount`, else full-invoice total_amount. */
-export const invoiceAmount = (inv: BillingInvoiceLike): number =>
-  Number(inv.amount ?? inv.total_amount ?? 0) || 0;
+export const invoiceAmountOrNull = (inv: BillingInvoiceLike): string | null => {
+  const raw = inv.amount ?? inv.total_amount;
+  if (raw === undefined || raw === null || raw === "") return null;
+  return normalizeExactMoney(raw);
+};
+
+export const invoiceAmount = (inv: BillingInvoiceLike): string =>
+  invoiceAmountOrNull(inv) ?? "0.00";
 
 /** Collected amount: a paid invoice counts its full amount; else paid_amount. */
-export const invoicePaid = (inv: BillingInvoiceLike): number =>
+export const invoicePaid = (inv: BillingInvoiceLike): string =>
   inv.status === "paid"
     ? invoiceAmount(inv)
-    : Number(inv.paid_amount ?? 0) || 0;
+    : normalizeExactMoney(inv.paid_amount) ?? "0.00";
 
 /** Outstanding = face amount minus collected (never negative). */
-export const invoiceOutstanding = (inv: BillingInvoiceLike): number =>
-  Math.max(0, invoiceAmount(inv) - invoicePaid(inv));
+export const invoiceOutstanding = (inv: BillingInvoiceLike): string => {
+  const balance = subtractExactMoney(invoiceAmount(inv), invoicePaid(inv));
+  return balance !== null && compareExactMoney(balance, "0.00") !== -1
+    ? balance
+    : "0.00";
+};
+
+export const invoiceOutstandingOrNull = (
+  inv: BillingInvoiceLike,
+): string | null => {
+  const amount = invoiceAmountOrNull(inv);
+  if (amount === null) return null;
+  const balance = subtractExactMoney(amount, invoicePaid(inv));
+  return balance !== null && compareExactMoney(balance, "0.00") !== -1
+    ? balance
+    : "0.00";
+};
 
 /** Best "when collected / period" timestamp for month bucketing. */
 export const paidTimestamp = (

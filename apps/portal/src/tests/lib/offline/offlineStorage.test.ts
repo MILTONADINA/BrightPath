@@ -144,14 +144,19 @@ describe('OfflineStorage methods (via spies on internal db)', () => {
     (offlineStorage as any).db = idb.db;
 
     await offlineStorage.set('students', { id: 's1', name: 'Alice' } as any);
+
+    // Unconditional: setInStore writes through the mocked transaction, so the
+    // record MUST be there. An `if (stored)` guard here would let a silent
+    // write failure pass as green.
     const stored = idb.stores.students?.get('s1');
-    if (stored) {
-      expect(stored.synced).toBe(false);
-      expect(stored.updated_at).toBeDefined();
-    } else {
-      // The store was written through IDB mock's transaction mechanism
-      expect(true).toBe(true);
-    }
+    expect(stored).toBeDefined();
+    expect(stored.id).toBe('s1');
+    expect(stored.name).toBe('Alice');
+    // synced=false is what marks the row for the sync queue; updated_at is the
+    // conflict-resolution timestamp. Both are added by the storage layer.
+    expect(stored.synced).toBe(false);
+    expect(typeof stored.updated_at).toBe('string');
+    expect(Number.isNaN(Date.parse(stored.updated_at))).toBe(false);
   });
 
   it('getAll returns array', async () => {

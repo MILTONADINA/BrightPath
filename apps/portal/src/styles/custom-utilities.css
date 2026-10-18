@@ -1,0 +1,116 @@
+/* Custom utility classes */
+@layer utilities {
+  /* Grid pattern background */
+  .bg-grid-pattern {
+    background-image:
+      linear-gradient(hsl(var(--border)) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--border)) 1px, transparent 1px);
+    background-size: 50px 50px;
+  }
+
+  /* Clean scrollbar with flat colors */
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--primary) / 0.2) transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: var(--radius);
+    margin: 2px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: hsl(var(--primary) / 0.2);
+    border-radius: var(--radius);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    transition: background var(--transition-base);
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--primary) / 0.3);
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:active {
+    background: hsl(var(--primary) / 0.4);
+  }
+
+  /* Tabular numerals for tables and data */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Glassmorphism header pattern (NavBar.Glass) - standardized for consistent header styling */
+  .glass-header {
+    background-color: hsl(var(--background) / 0.8);
+    backdrop-filter: blur(4px);
+  }
+
+  @supports (backdrop-filter: blur(4px)) {
+    .glass-header {
+      background-color: hsl(var(--background) / 0.6);
+    }
+  }
+
+  /* Touch-friendly target sizes (WCAG 2.5.5 Target Size) */
+  /* Use .touch-target-sm for smaller interactive elements (44x44px minimum) */
+  .touch-target-sm {
+    min-height: 44px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Use .touch-target for standard interactive elements (56x56px for better UX) */
+  .touch-target {
+    min-height: 56px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Combination classes for common patterns */
+  .btn-touch {
+    min-height: 44px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 150ms ease-out;
+  }
+
+  .btn-touch:active {
+    transform: scale(0.98);
+  }
+
+  .input-touch {
+    min-height: 44px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .card-touch {
+    min-height: 56px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Responsive touch targets - larger on mobile */
+  @media (max-width: 640px) {
+    .touch-target-responsive {
+      min-height: 56px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+  }
+
+  @media (min-width: 641px) {
+    .touch-target-responsive {
+      min-height: 44px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+  }
+}

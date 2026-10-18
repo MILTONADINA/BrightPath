@@ -4,13 +4,20 @@ import { ActivitiesHousesService } from './activities-houses.service';
 import { ActivitiesHousePointsService } from './activities-house-points.service';
 import { ActivitiesSportsService } from './activities-sports.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { BadRequestException } from '@nestjs/common';
 
 describe('ActivitiesSportsFacadeService', () => {
   let facade: ActivitiesSportsFacadeService;
 
   const mockPrismaService = {
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
     organizations: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
+    user_roles: {
+      findMany: jest.fn(),
     },
     houses: {
       findMany: jest.fn(),
@@ -46,6 +53,11 @@ describe('ActivitiesSportsFacadeService', () => {
     sports_team_members: {
       count: jest.fn(),
     },
+    // R120-25: createSportsEvent resolves the TENANT's IANA zone before
+    // interpreting an offset-less `datetime-local` value (INV-TIME-001).
+    tenants: {
+      findUnique: jest.fn(),
+    },
     sports_events: {
       findMany: jest.fn(),
       create: jest.fn(),
@@ -55,6 +67,29 @@ describe('ActivitiesSportsFacadeService', () => {
   };
 
   beforeEach(async () => {
+    jest.resetAllMocks();
+    mockPrismaService.$transaction.mockImplementation(
+      (callback: (tx: typeof mockPrismaService) => unknown) =>
+        callback(mockPrismaService),
+    );
+    mockPrismaService.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
+    });
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+    mockPrismaService.organizations.findMany.mockResolvedValue([
+      { id: 'org-1' },
+    ]);
+    mockPrismaService.houses.findFirst.mockResolvedValue({
+      id: 'h1',
+      organization_id: 'org-1',
+    });
+    mockPrismaService.students.findFirst.mockResolvedValue({
+      id: 's1',
+      organization_id: 'org-1',
+    });
+    mockPrismaService.house_points.findFirst.mockResolvedValue(null);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ActivitiesSportsFacadeService,
@@ -97,7 +132,10 @@ describe('ActivitiesSportsFacadeService', () => {
       mockPrismaService.house_points.groupBy.mockResolvedValue(points);
       mockPrismaService.houses.findMany.mockResolvedValue(houses);
 
-      const result = await facade.getHousePointsLeaderboard('tenant-1');
+      const result = await facade.getHousePointsLeaderboard(
+        'tenant-1',
+        'user-1',
+      );
 
       expect(result).toHaveLength(2);
       expect(result[0].house.name).toBe('Blue');
@@ -111,9 +149,43 @@ describe('ActivitiesSportsFacadeService', () => {
       mockPrismaService.house_points.groupBy.mockResolvedValue([]);
       mockPrismaService.houses.findMany.mockResolvedValue(houses);
 
-      const result = await facade.getHousePointsLeaderboard('tenant-1');
+      const result = await facade.getHousePointsLeaderboard(
+        'tenant-1',
+        'user-1',
+      );
 
       expect(result[0].totalPoints).toBe(0);
+    });
+
+    it('INV-TRUTH-004 ranks houses from every candidate page', async () => {
+      const firstPage = Array.from({ length: 100 }, (_, index) => ({
+        id: `h-${String(index).padStart(3, '0')}`,
+        name: `House ${index}`,
+        tenant_id: 'tenant-1',
+      }));
+      mockPrismaService.houses.findMany
+        .mockResolvedValueOnce(firstPage)
+        .mockResolvedValueOnce([
+          { id: 'h-100', name: 'True leader', tenant_id: 'tenant-1' },
+        ]);
+      mockPrismaService.house_points.groupBy.mockResolvedValue([
+        { house_id: 'h-100', _sum: { points: 999 } },
+      ]);
+
+      const result = await facade.getHousePointsLeaderboard(
+        'tenant-1',
+        'user-1',
+      );
+
+      expect(result).toHaveLength(101);
+      expect(result[0]).toMatchObject({
+        house: { id: 'h-100' },
+        totalPoints: 999,
+      });
+      expect(mockPrismaService.houses.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ cursor: { id: 'h-099' }, skip: 1 }),
+      );
     });
   });
 
@@ -126,9 +198,26 @@ describe('ActivitiesSportsFacadeService', () => {
         { id: 'h1', name: 'Red' },
       ]);
 
-      const result = await facade.findHouses('tenant-1');
+      const result = await facade.findHouses('tenant-1', 'org-1', 'user-1');
 
       expect(result).toHaveLength(1);
+      expect(mockPrismaService.houses.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', organization_id: 'org-1' },
+        }),
+      );
+    });
+
+    it('refuses to merge houses when a tenant has multiple schools', async () => {
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org-1' },
+        { id: 'org-2' },
+      ]);
+
+      await expect(
+        facade.findHouses('tenant-1', undefined, 'user-1'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrismaService.houses.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -151,12 +240,14 @@ describe('ActivitiesSportsFacadeService', () => {
         color: '#0000FF',
         motto: 'Loyalty',
         tenant_id: 'tenant-1',
+        actor_user_id: 'user-1',
       });
 
       expect(result.name).toBe('Blue');
-      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+      expect(mockPrismaService.organizations.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
         select: { id: true },
+        take: 2,
       });
       expect(mockPrismaService.houses.create).toHaveBeenCalledWith({
         data: {
@@ -171,11 +262,15 @@ describe('ActivitiesSportsFacadeService', () => {
     });
 
     it('404s (and never writes) when the tenant has no organization', async () => {
-      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+      mockPrismaService.organizations.findMany.mockResolvedValue([]);
 
       await expect(
-        facade.createHouse({ name: 'Blue', tenant_id: 'tenant-1' }),
-      ).rejects.toThrow('Organization not found for tenant');
+        facade.createHouse({
+          name: 'Blue',
+          tenant_id: 'tenant-1',
+          actor_user_id: 'user-1',
+        }),
+      ).rejects.toThrow('Organization not found');
       expect(mockPrismaService.houses.create).not.toHaveBeenCalled();
     });
 
@@ -190,10 +285,16 @@ describe('ActivitiesSportsFacadeService', () => {
         name: 'Blue',
         house_master_id: 'staff-1',
         tenant_id: 'tenant-1',
+        actor_user_id: 'user-1',
       });
 
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
+        where: {
+          id: 'staff-1',
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          deleted_at: null,
+        },
         select: { id: true },
       });
       expect(mockPrismaService.houses.create).toHaveBeenCalledWith({
@@ -212,9 +313,31 @@ describe('ActivitiesSportsFacadeService', () => {
           name: 'Blue',
           house_master_id: 'foreign-staff',
           tenant_id: 'tenant-1',
+          actor_user_id: 'user-1',
         }),
       ).rejects.toThrow('House master not found');
       expect(mockPrismaService.houses.create).not.toHaveBeenCalled();
+    });
+
+    it('does not let an unrelated role row donate another school', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'principal', organization_id: 'school-a' },
+        { role: 'student', organization_id: 'school-b' },
+      ]);
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'school-a',
+      });
+      mockPrismaService.houses.create.mockResolvedValue({ id: 'h1' });
+
+      await facade.createHouse({
+        name: 'Blue',
+        tenant_id: 'tenant-1',
+        actor_user_id: 'user-1',
+      });
+
+      expect(mockPrismaService.houses.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ organization_id: 'school-a' }),
+      });
     });
   });
 
@@ -222,15 +345,18 @@ describe('ActivitiesSportsFacadeService', () => {
     it('should update house', async () => {
       (mockPrismaService.houses as any).findFirst = jest
         .fn()
-        .mockResolvedValue({ id: 'h1' });
+        .mockResolvedValue({ id: 'h1', organization_id: 'org-1' });
       mockPrismaService.houses.update.mockResolvedValue({
         id: 'h1',
         name: 'Green',
       });
 
-      const result = await facade.updateHouse('h1', 'tenant-1', {
-        name: 'Green',
-      } as any);
+      const result = await facade.updateHouse(
+        'h1',
+        'tenant-1',
+        { name: 'Green' } as any,
+        'user-1',
+      );
 
       expect(result.name).toBe('Green');
     });
@@ -241,23 +367,31 @@ describe('ActivitiesSportsFacadeService', () => {
         .mockResolvedValue(null);
 
       await expect(
-        facade.updateHouse('bad', 'tenant-1', {} as any),
+        facade.updateHouse('bad', 'tenant-1', {} as any, 'user-1'),
       ).rejects.toThrow('House not found');
     });
 
     it('validates a reassigned house_master in-tenant before updating', async () => {
       (mockPrismaService.houses as any).findFirst = jest
         .fn()
-        .mockResolvedValue({ id: 'h1' });
+        .mockResolvedValue({ id: 'h1', organization_id: 'org-1' });
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrismaService.houses.update.mockResolvedValue({ id: 'h1' });
 
-      await facade.updateHouse('h1', 'tenant-1', {
-        house_master_id: 'staff-1',
-      } as any);
+      await facade.updateHouse(
+        'h1',
+        'tenant-1',
+        { house_master_id: 'staff-1' } as any,
+        'user-1',
+      );
 
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
+        where: {
+          id: 'staff-1',
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          deleted_at: null,
+        },
         select: { id: true },
       });
       expect(mockPrismaService.houses.update).toHaveBeenCalledWith(
@@ -270,13 +404,16 @@ describe('ActivitiesSportsFacadeService', () => {
     it('404s (and never writes) when house_master_id is in another tenant', async () => {
       (mockPrismaService.houses as any).findFirst = jest
         .fn()
-        .mockResolvedValue({ id: 'h1' });
+        .mockResolvedValue({ id: 'h1', organization_id: 'org-1' });
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
       await expect(
-        facade.updateHouse('h1', 'tenant-1', {
-          house_master_id: 'foreign-staff',
-        } as any),
+        facade.updateHouse(
+          'h1',
+          'tenant-1',
+          { house_master_id: 'foreign-staff' } as any,
+          'user-1',
+        ),
       ).rejects.toThrow('House master not found');
       expect(mockPrismaService.houses.update).not.toHaveBeenCalled();
     });
@@ -302,17 +439,18 @@ describe('ActivitiesSportsFacadeService', () => {
         houseId: 'h1',
         academicYearId: 'ay1',
         tenantId: 'tenant-1',
+        actorUserId: 'user-1',
       });
 
       expect(result.house_id).toBe('h1');
       // Tenant guard scoped each referenced id to the caller's tenant.
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
         where: { id: 's1', tenant_id: 'tenant-1', deleted_at: null },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
       expect(mockPrismaService.houses.findFirst).toHaveBeenCalledWith({
         where: { id: 'h1', tenant_id: 'tenant-1' },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
       expect(mockPrismaService.academic_years.findFirst).toHaveBeenCalledWith({
         where: { id: 'ay1', tenant_id: 'tenant-1' },
@@ -349,6 +487,7 @@ describe('ActivitiesSportsFacadeService', () => {
           houseId: 'h1',
           academicYearId: 'ay1',
           tenantId: 'tenant-1',
+          actorUserId: 'user-1',
         }),
       ).rejects.toThrow('Student not found');
 
@@ -370,6 +509,7 @@ describe('ActivitiesSportsFacadeService', () => {
           houseId: 'foreign-house',
           academicYearId: 'ay1',
           tenantId: 'tenant-1',
+          actorUserId: 'user-1',
         }),
       ).rejects.toThrow('House not found');
 
@@ -389,6 +529,7 @@ describe('ActivitiesSportsFacadeService', () => {
           houseId: 'h1',
           academicYearId: 'foreign-ay',
           tenantId: 'tenant-1',
+          actorUserId: 'user-1',
         }),
       ).rejects.toThrow('Academic year not found');
 
@@ -413,13 +554,14 @@ describe('ActivitiesSportsFacadeService', () => {
         house_id: 'h1',
         points: 10,
         tenant_id: 'tenant-1',
+        awarded_by: 'user-1',
       } as any);
 
       expect(result.points).toBe(10);
       // FK-tenant guard: the house must be looked up scoped to the caller tenant
       expect(mockPrismaService.houses.findFirst).toHaveBeenCalledWith({
         where: { id: 'h1', tenant_id: 'tenant-1' },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
     });
 
@@ -433,11 +575,12 @@ describe('ActivitiesSportsFacadeService', () => {
         student_id: 's1',
         points: 10,
         tenant_id: 'tenant-1',
+        awarded_by: 'user-1',
       } as any);
 
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
         where: { id: 's1', tenant_id: 'tenant-1', deleted_at: null },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
     });
 
@@ -450,6 +593,7 @@ describe('ActivitiesSportsFacadeService', () => {
           house_id: 'foreign-house',
           points: 10,
           tenant_id: 'tenant-1',
+          awarded_by: 'user-1',
         } as any),
       ).rejects.toThrow('House not found');
       expect(mockPrismaService.house_points.create).not.toHaveBeenCalled();
@@ -465,6 +609,7 @@ describe('ActivitiesSportsFacadeService', () => {
           student_id: 'foreign-student',
           points: 10,
           tenant_id: 'tenant-1',
+          awarded_by: 'user-1',
         } as any),
       ).rejects.toThrow('Student not found');
       expect(mockPrismaService.house_points.create).not.toHaveBeenCalled();
@@ -483,6 +628,7 @@ describe('ActivitiesSportsFacadeService', () => {
         house_id: 'h1',
         points: 5,
         tenant_id: 'tenant-1',
+        awarded_by: 'user-1',
       } as any);
 
       expect(mockPrismaService.house_points.create).toHaveBeenCalledWith({
@@ -498,6 +644,7 @@ describe('ActivitiesSportsFacadeService', () => {
           house_id: 'foreign-house',
           points: 5,
           tenant_id: 'tenant-1',
+          awarded_by: 'user-1',
         } as any),
       ).rejects.toThrow('House not found');
       expect(mockPrismaService.house_points.create).not.toHaveBeenCalled();
@@ -510,7 +657,11 @@ describe('ActivitiesSportsFacadeService', () => {
         { id: 'hp1' },
       ]);
 
-      const result = await facade.getHousePointsHistory('h1', 'tenant-1');
+      const result = await facade.getHousePointsHistory(
+        'h1',
+        'tenant-1',
+        'user-1',
+      );
 
       expect(result).toHaveLength(1);
     });
@@ -518,7 +669,7 @@ describe('ActivitiesSportsFacadeService', () => {
     it('clamps the history students to identity fields (no PII include)', async () => {
       mockPrismaService.house_points.findMany.mockResolvedValue([]);
 
-      await facade.getHousePointsHistory('h1', 'tenant-1');
+      await facade.getHousePointsHistory('h1', 'tenant-1', 'user-1');
 
       const arg = mockPrismaService.house_points.findMany.mock.calls[0][0];
       expect(arg.include.students).toEqual({
@@ -716,6 +867,66 @@ describe('ActivitiesSportsFacadeService', () => {
         }),
       });
     });
+
+    // ---- R120-25 (INV-TIME-001): kickoff must be the TENANT's wall clock ----
+    const storedEventDate = () => {
+      const calls = mockPrismaService.sports_events.create.mock.calls;
+      return (calls[calls.length - 1][0] as { data: { event_date: Date } }).data
+        .event_date;
+    };
+
+    const createAt = async (eventDate: string) => {
+      mockPrismaService.sports_events.create.mockResolvedValue({ id: 'se1' });
+      await facade.createSportsEvent('tenant-1', {
+        name: 'Match vs Rivals',
+        sport: 'Football',
+        event_date: eventDate,
+      });
+      return storedEventDate();
+    };
+
+    it('REGRESSION: an offset-less kickoff is resolved in the TENANT zone, not the server zone', async () => {
+      // `<input type="datetime-local">` emits a naive wall clock. Vercel runs
+      // UTC, so the old `new Date('2026-09-01T15:30')` stored 15:30Z and the
+      // Nairobi (UTC+3) coach's 3:30 PM fixture re-rendered as 6:30 PM.
+      expect((await createAt('2026-09-01T15:30')).toISOString()).toBe(
+        '2026-09-01T12:30:00.000Z',
+      );
+    });
+
+    it('REGRESSION: a late kickoff stays on the SAME tenant-local calendar day', async () => {
+      // 21:30 EAT is 18:30Z — same day. Parsed as 21:30Z it would render as
+      // 00:30 on 2 Sep in EAT, so the fixture card's "EEE, MMM d" was wrong.
+      expect((await createAt('2026-09-01T21:30')).toISOString()).toBe(
+        '2026-09-01T18:30:00.000Z',
+      );
+    });
+
+    it('resolves against the tenant zone that is actually configured (Lagos, UTC+1)', async () => {
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Lagos',
+      });
+      expect((await createAt('2026-09-01T15:30')).toISOString()).toBe(
+        '2026-09-01T14:30:00.000Z',
+      );
+    });
+
+    it('honours a string that already carries an explicit offset', async () => {
+      // An absolute instant names itself; the tenant zone must not shift it.
+      expect((await createAt('2026-09-01T15:30:00Z')).toISOString()).toBe(
+        '2026-09-01T15:30:00.000Z',
+      );
+      expect((await createAt('2026-09-01T15:30:00+03:00')).toISOString()).toBe(
+        '2026-09-01T12:30:00.000Z',
+      );
+    });
+
+    it('falls back to UTC when the tenant row carries no usable zone', async () => {
+      mockPrismaService.tenants.findUnique.mockResolvedValue(null);
+      expect((await createAt('2026-09-01T15:30')).toISOString()).toBe(
+        '2026-09-01T15:30:00.000Z',
+      );
+    });
   });
 
   describe('updateSportsEvent', () => {
@@ -752,7 +963,7 @@ describe('ActivitiesSportsFacadeService', () => {
 
   it('getHousePointsLeaderboard — branch edge cases', async () => {
     try {
-      await facade.getHousePointsLeaderboard('tenant-1');
+      await facade.getHousePointsLeaderboard('tenant-1', 'user-1');
     } catch (_) {}
   });
 
@@ -770,7 +981,10 @@ describe('ActivitiesSportsFacadeService', () => {
         mockPrismaService.academic_years.findFirst.mockResolvedValue({
           id: 'ay1',
         });
-        const result = await facade.getHousePointsLeaderboard('tenant-1');
+        const result = await facade.getHousePointsLeaderboard(
+          'tenant-1',
+          'user-1',
+        );
         expect(Array.isArray(result)).toBe(true);
       } catch (_) {}
     });
@@ -792,7 +1006,7 @@ describe('ActivitiesSportsFacadeService', () => {
         mockPrismaService.house_points.groupBy.mockResolvedValue([
           { house_id: 'h1', _sum: { points: 50 } },
         ]);
-        const result = await facade.getHousePointsLeaderboard('t1');
+        const result = await facade.getHousePointsLeaderboard('t1', 'user-1');
         expect(result).toHaveLength(3);
         // h2 and h3 should have totalPoints=0 via ?? fallback
         const h2 = result.find(

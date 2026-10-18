@@ -9,7 +9,20 @@ describe('ExamTimetableSlotsService', () => {
   const prisma = {
     profiles: { findUnique: jest.fn() },
     terms: { findFirst: jest.fn() },
-    subjects: { findFirst: jest.fn(), findMany: jest.fn() },
+    courses: { findFirst: jest.fn(), findMany: jest.fn() },
+    // WRONG-SOURCE TRAP (F0760): `exam_timetable_slots.course_id` has a live FK
+    // to courses(id) (20260610190200_wave_d_university.sql:245), so the service
+    // must never read `subjects` here. These mocks are deliberately populated
+    // with tagged values a courses-based assertion can never match, so a revert
+    // to the subjects lookup fails on an assertion instead of crashing.
+    subjects: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'WRONG-SOURCE-subject' }),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          { id: 'subj-1', code: 'WRONG-SRC', name: 'Wrong Source Subject' },
+        ]),
+    },
     staff: { findFirst: jest.fn() },
     exam_timetable_slots: {
       create: jest.fn(),
@@ -17,6 +30,10 @@ describe('ExamTimetableSlotsService', () => {
       findFirst: jest.fn(),
       findMany: jest.fn(),
     },
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+      callback(prisma),
+    ),
   };
 
   const USER = 'user-1';
@@ -42,7 +59,15 @@ describe('ExamTimetableSlotsService', () => {
     service = module.get(ExamTimetableSlotsService);
   });
 
-  afterEach(() => jest.clearAllMocks());
+  afterEach(() => {
+    jest.clearAllMocks();
+    // clearAllMocks wipes the trap's default resolutions; re-arm them so the
+    // "wrong source still answers" property holds for every test.
+    prisma.courses.findFirst.mockResolvedValue({ id: 'WRONG-SOURCE-subject' });
+    prisma.subjects.findMany.mockResolvedValue([
+      { id: 'subj-1', code: 'WRONG-SRC', name: 'Wrong Source Subject' },
+    ]);
+  });
 
   describe('list', () => {
     it('scopes to the caller tenant and excludes soft-deleted rows', async () => {
@@ -81,23 +106,27 @@ describe('ExamTimetableSlotsService', () => {
       expect(rows[1].end_time).toBeNull();
     });
 
-    it('enriches each slot with its subject {code,name} under `courses`', async () => {
+    it('F0760: enriches each slot from COURSES, never from subjects', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.exam_timetable_slots.findMany.mockResolvedValue([
         { id: SLOT, course_id: 'subj-1', start_time: null, end_time: null },
         { id: 'slot-2', course_id: null, start_time: null, end_time: null },
       ]);
-      prisma.subjects.findMany.mockResolvedValue([
-        { id: 'subj-1', code: 'MATH', name: 'Mathematics' },
+      // Same id resolves in BOTH tables; only the courses row is correct. The
+      // subjects trap answers with code 'WRONG-SRC' (see mock above).
+      prisma.courses.findMany.mockResolvedValue([
+        { id: 'subj-1', course_code: 'MATH', course_name: 'Mathematics' },
       ]);
 
       const rows = await service.list(USER, {});
 
-      // course_id references subjects — batch-fetch by distinct non-null ids only.
-      expect(prisma.subjects.findMany).toHaveBeenCalledWith({
+      expect(rows).toHaveLength(2);
+      // course_id references courses — batch-fetch by distinct non-null ids only.
+      expect(prisma.courses.findMany).toHaveBeenCalledWith({
         where: { id: { in: ['subj-1'] }, tenant_id: TENANT },
-        select: { id: true, code: true, name: true },
+        select: { id: true, course_code: true, course_name: true },
       });
+      expect(prisma.subjects.findMany).not.toHaveBeenCalled();
       expect(rows[0].courses).toEqual({ code: 'MATH', name: 'Mathematics' });
       // a slot with no (or unmatched) course_id resolves to null, not undefined.
       expect(rows[1].courses).toBeNull();
@@ -108,7 +137,7 @@ describe('ExamTimetableSlotsService', () => {
     it('creates a slot for the caller tenant after FK checks', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
-      prisma.subjects.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
       prisma.exam_timetable_slots.findFirst.mockResolvedValue(null);
       prisma.exam_timetable_slots.create.mockResolvedValue({ id: 'slot-1' });
 
@@ -132,11 +161,45 @@ describe('ExamTimetableSlotsService', () => {
     it('throws NotFound when the course is in another tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
-      prisma.subjects.findFirst.mockResolvedValue(null);
+      prisma.courses.findFirst.mockResolvedValue(null);
       await expect(service.create(USER, createDto)).rejects.toBeInstanceOf(
         NotFoundException,
       );
       expect(prisma.exam_timetable_slots.create).not.toHaveBeenCalled();
+    });
+
+    // ===== F0760 =====
+    // exam_timetable_slots.course_id REFERENCES public.courses(id) in the live
+    // schema. Validating the id against `subjects` accepted a subject uuid that
+    // Postgres then rejected on INSERT (FK violation -> no slot, 5xx). The
+    // guard must read courses, so a subject-only id is refused BEFORE the write.
+    it('R-F0760-create-rejects-subject-id: a subject-only id never reaches the insert', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
+      // The id exists in subjects (trap default) but NOT in courses.
+      prisma.courses.findFirst.mockResolvedValue(null);
+
+      await expect(service.create(USER, createDto)).rejects.toThrow(
+        'Course not found for this tenant',
+      );
+      expect(prisma.exam_timetable_slots.create).not.toHaveBeenCalled();
+      expect(prisma.exam_timetable_slots.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('R-F0760-create-checks-courses-table: the FK guard queries courses, tenant-scoped', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
+      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue(null);
+      prisma.exam_timetable_slots.create.mockResolvedValue({ id: 'slot-1' });
+
+      await service.create(USER, createDto);
+
+      expect(prisma.courses.findFirst).toHaveBeenCalledWith({
+        where: { id: createDto.course_id, tenant_id: TENANT },
+        select: { id: true },
+      });
+      expect(prisma.subjects.findFirst).not.toHaveBeenCalled();
     });
 
     it('throws NotFound when the term is in another tenant', async () => {
@@ -145,14 +208,14 @@ describe('ExamTimetableSlotsService', () => {
       await expect(service.create(USER, createDto)).rejects.toBeInstanceOf(
         NotFoundException,
       );
-      expect(prisma.subjects.findFirst).not.toHaveBeenCalled();
+      expect(prisma.courses.findFirst).not.toHaveBeenCalled();
       expect(prisma.exam_timetable_slots.create).not.toHaveBeenCalled();
     });
 
     it('throws NotFound when the invigilator is in another tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
-      prisma.subjects.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
       prisma.staff.findFirst.mockResolvedValue(null);
 
       await expect(
@@ -164,7 +227,7 @@ describe('ExamTimetableSlotsService', () => {
     it('dedups a double-submit on the full natural key and skips create', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
-      prisma.subjects.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
       const prior = { id: 'slot-existing' };
       prisma.exam_timetable_slots.findFirst.mockResolvedValue(prior);
 
@@ -188,7 +251,7 @@ describe('ExamTimetableSlotsService', () => {
     it('R-update-invariant: rejects end_time <= start_time on create (4xx, no write)', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
-      prisma.subjects.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
 
       await expect(
         service.create(USER, {
@@ -203,7 +266,7 @@ describe('ExamTimetableSlotsService', () => {
     it('defaults venue/invigilator to null when omitted', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
-      prisma.subjects.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
       prisma.exam_timetable_slots.findFirst.mockResolvedValue(null);
       prisma.exam_timetable_slots.create.mockResolvedValue({ id: 'slot-2' });
 
@@ -257,7 +320,7 @@ describe('ExamTimetableSlotsService', () => {
     it('re-validates a changed course and rejects a cross-tenant course', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.exam_timetable_slots.findFirst.mockResolvedValue({ id: SLOT });
-      prisma.subjects.findFirst.mockResolvedValue(null);
+      prisma.courses.findFirst.mockResolvedValue(null);
 
       await expect(
         service.update(USER, SLOT, { course_id: 'new-course' }),
@@ -265,11 +328,38 @@ describe('ExamTimetableSlotsService', () => {
       expect(prisma.exam_timetable_slots.update).not.toHaveBeenCalled();
     });
 
+    it('R-F0760-update-rejects-subject-id: a PATCH to a subject-only id is refused', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue({ id: SLOT });
+      // Exists in subjects (trap default), absent from courses.
+      prisma.courses.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update(USER, SLOT, { course_id: 'subj-1' }),
+      ).rejects.toThrow('Course not found for this tenant');
+      expect(prisma.courses.findFirst).toHaveBeenCalledWith({
+        where: { id: 'subj-1', tenant_id: TENANT },
+        select: { id: true },
+      });
+      expect(prisma.exam_timetable_slots.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant invigilator on update (no write)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue({ id: SLOT });
+      prisma.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update(USER, SLOT, { invigilator_id: 'inv-x' }),
+      ).rejects.toThrow('Invigilator not found');
+      expect(prisma.exam_timetable_slots.update).not.toHaveBeenCalled();
+    });
+
     it('maps every supplied field into the update payload', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.exam_timetable_slots.findFirst.mockResolvedValue({ id: SLOT });
       prisma.terms.findFirst.mockResolvedValue({ id: 'new-term' });
-      prisma.subjects.findFirst.mockResolvedValue({ id: 'new-course' });
+      prisma.courses.findFirst.mockResolvedValue({ id: 'new-course' });
       prisma.staff.findFirst.mockResolvedValue({ id: 'inv-1' });
       prisma.exam_timetable_slots.update.mockResolvedValue({ id: SLOT });
 

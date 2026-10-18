@@ -1,29 +1,24 @@
-import { useState } from "react";
-import CancelIcon from "@mui/icons-material/Cancel";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CircularProgress from "@mui/material/CircularProgress";
-import DownloadIcon from "@mui/icons-material/Download";
-import PlayArrowIcon from "@mui/icons-material/PlayArrow";
-import SettingsIcon from "@mui/icons-material/Settings";
-import WarningIcon from "@mui/icons-material/Warning";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { validator, ValidationResult } from "@/lib/productionValidation";
-import { useToast } from "@/hooks/useToast";
-import { DeploymentReadinessPanel } from "./DeploymentReadinessPanel";
-import { getErrorMessage } from "@/lib/error-utils";
-import { downloadBlob } from "@/lib/utils/download";
-import RocketLaunchIcon from "@mui/icons-material/RocketLaunch";
-import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
+import { useState } from 'react';
+import CancelIcon from '@mui/icons-material/Cancel';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import CircularProgress from '@mui/material/CircularProgress';
+import DownloadIcon from '@mui/icons-material/Download';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import SettingsIcon from '@mui/icons-material/Settings';
+import WarningIcon from '@mui/icons-material/Warning';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { validator, ValidationResult } from '@/lib/productionValidation';
+import { useToast } from '@/hooks/useToast';
+import { DeploymentReadinessPanel } from './DeploymentReadinessPanel';
+import { getErrorMessage } from '@/lib/error-utils';
+import { downloadBlob } from '@/lib/utils/download';
+import RocketLaunchIcon from '@mui/icons-material/RocketLaunch';
+import { Box } from '@mui/material';
 
 export function ProductionReadinessPanel() {
   return (
@@ -61,26 +56,22 @@ function QuickValidationPanel() {
       const validationResults = await validator.runAllChecks();
       setResults(validationResults);
 
-      const failed = validationResults.filter(
-        (r) => r.status === "fail"
-      ).length;
+      const failed = validationResults.filter((r) => r.status === 'fail').length;
 
       toast({
-        title: failed === 0 ? "Validation Complete" : "Issues Found",
+        title: failed === 0 ? 'Validation Complete' : 'Issues Found',
         description:
           failed === 0
-            ? "System is ready for production"
+            ? 'System is ready for production'
             : `${failed} critical issues need attention`,
-        variant: failed === 0 ? "default" : "destructive",
+        variant: failed === 0 ? 'default' : 'destructive',
       });
     } catch (error: unknown) {
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.error("Validation failed:", error);
-      });
+      prodConsole.error('Validation failed:', error);
       toast({
-        title: "Validation Failed",
+        title: 'Validation Failed',
         description: getErrorMessage(error),
-        variant: "destructive",
+        variant: 'destructive',
       });
     } finally {
       setIsRunning(false);
@@ -89,29 +80,26 @@ function QuickValidationPanel() {
 
   const downloadReport = () => {
     const report = validator.generateReport();
-    const blob = new Blob([report], { type: "text/markdown" });
-    downloadBlob(
-      blob,
-      `production-readiness-${new Date().toISOString().split("T")[0]}.md`
-    );
+    const blob = new Blob([report], { type: 'text/markdown' });
+    downloadBlob(blob, `production-readiness-${new Date().toISOString().split('T')[0]}.md`);
   };
 
-  const getStatusIcon = (status: ValidationResult["status"]) => {
+  const getStatusIcon = (status: ValidationResult['status']) => {
     switch (status) {
-      case "pass":
+      case 'pass':
         return <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />;
-      case "warning":
+      case 'warning':
         return <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />;
-      case "fail":
+      case 'fail':
         return <CancelIcon sx={{ height: 20, width: 20, color: 'error.main' }} />;
     }
   };
 
-  const getStatusBadge = (status: ValidationResult["status"]) => {
-    const variants: Record<string, "default" | "secondary" | "destructive"> = {
-      pass: "default",
-      warning: "secondary",
-      fail: "destructive",
+  const getStatusBadge = (status: ValidationResult['status']) => {
+    const variants: Record<string, 'default' | 'secondary' | 'destructive'> = {
+      pass: 'default',
+      warning: 'secondary',
+      fail: 'destructive',
     };
 
     return (
@@ -121,26 +109,21 @@ function QuickValidationPanel() {
     );
   };
 
-  const passed = results.filter((r) => r.status === "pass").length;
-  const warnings = results.filter((r) => r.status === "warning").length;
-  const failed = results.filter((r) => r.status === "fail").length;
+  const passed = results.filter((r) => r.status === 'pass').length;
+  const warnings = results.filter((r) => r.status === 'warning').length;
+  const failed = results.filter((r) => r.status === 'fail').length;
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Production Readiness Validation</CardTitle>
         <CardDescription>
-          Run comprehensive checks to ensure system is ready for production
-          deployment
+          Run comprehensive checks to ensure system is ready for production deployment
         </CardDescription>
       </CardHeader>
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button
-            onClick={runValidation}
-            disabled={isRunning}
-            sx={{ flex: 1 }}
-          >
+          <Button onClick={() => { void runValidation(); }} disabled={isRunning} sx={{ flex: 1 }}>
             {isRunning ? (
               <>
                 <CircularProgress size={16} sx={{ mr: 1 }} />
@@ -166,19 +149,31 @@ function QuickValidationPanel() {
           <>
             <Alert>
               <AlertDescription>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
                   <Box component="span" sx={{ fontWeight: 600 }}>
-                    Overall Status:{" "}
+                    Overall Status:{' '}
                     {failed === 0
                       ? warnings === 0
-                        ? "✅ READY"
-                        : "⚠️ READY WITH WARNINGS"
-                      : "❌ NOT READY"}
+                        ? '✅ READY'
+                        : '⚠️ READY WITH WARNINGS'
+                      : '❌ NOT READY'}
                   </Box>
                   <Box sx={{ display: 'flex', gap: 2, fontSize: '0.875rem' }}>
-                    <Box component="span" sx={{ color: 'success.main' }}>✅ {passed}</Box>
-                    <Box component="span" sx={{ color: 'warning.main' }}>⚠️ {warnings}</Box>
-                    <Box component="span" sx={{ color: 'error.main' }}>❌ {failed}</Box>
+                    <Box component="span" sx={{ color: 'success.main' }}>
+                      ✅ {passed}
+                    </Box>
+                    <Box component="span" sx={{ color: 'warning.main' }}>
+                      ⚠️ {warnings}
+                    </Box>
+                    <Box component="span" sx={{ color: 'error.main' }}>
+                      ❌ {failed}
+                    </Box>
                   </Box>
                 </Box>
               </AlertDescription>
@@ -188,39 +183,62 @@ function QuickValidationPanel() {
               {results.map((result) => (
                 <Card key={result.category}>
                   <CardHeader sx={{ pb: 1.5 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        justifyContent: 'space-between',
+                      }}
+                    >
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {getStatusIcon(result.status)}
-                        <CardTitle sx={{ fontSize: '1rem' }}>
-                          {result.category}
-                        </CardTitle>
+                        <CardTitle sx={{ fontSize: '1rem' }}>{result.category}</CardTitle>
                         {getStatusBadge(result.status)}
                       </Box>
                     </Box>
                   </CardHeader>
                   <CardContent sx={{ pb: 1.5 }}>
-                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
+                    <Box
+                      component="p"
+                      sx={{
+                        fontSize: '0.875rem',
+                        color: 'text.secondary',
+                        mb: 1,
+                      }}
+                    >
                       {result.message}
                     </Box>
                     {!!result.details && (
-                      <details sx={{ fontSize: '0.75rem' }}>
-                        <summary sx={{ cursor: 'pointer', color: 'text.secondary' }}>
+                      <Box component="details" sx={{ fontSize: '0.75rem' }}>
+                        <Box
+                          component="summary"
+                          sx={{ cursor: 'pointer', color: 'text.secondary' }}
+                        >
                           View details
-                        </summary>
-                        <Box component="pre" sx={{ mt: 1, p: 1, bgcolor: 'grey.100', borderRadius: 1, overflowX: 'auto' }}>
+                        </Box>
+                        <Box
+                          component="pre"
+                          sx={{
+                            mt: 1,
+                            p: 1,
+                            bgcolor: 'grey.100',
+                            borderRadius: 1,
+                            overflowX: 'auto',
+                          }}
+                        >
                           {
                             (() => {
                               try {
-                                return typeof result.details === "string"
+                                return typeof result.details === 'string'
                                   ? result.details
                                   : JSON.stringify(result.details, null, 2);
                               } catch {
-                                return "Details unavailable";
+                                return 'Details unavailable';
                               }
                             })() as string
                           }
                         </Box>
-                      </details>
+                      </Box>
                     )}
                   </CardContent>
                 </Card>
@@ -232,9 +250,18 @@ function QuickValidationPanel() {
         {results.length === 0 && !isRunning && (
           <Alert>
             <AlertDescription>
-              Click "Run Validation" to check production readiness. This will
-              verify:
-              <Box component="ul" sx={{ listStyleType: 'disc', listStylePosition: 'inside', mt: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              Click "Run Validation" to check production readiness. This will verify:
+              <Box
+                component="ul"
+                sx={{
+                  listStyleType: 'disc',
+                  listStylePosition: 'inside',
+                  mt: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 0.5,
+                }}
+              >
                 <li>Database connectivity</li>
                 <li>RLS policies</li>
                 <li>Data integrity</li>

@@ -15,9 +15,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useOverdueBooks } from "@/hooks/queries/useLibraryTransport";
 import type { LibraryBorrowing } from "@/lib/api/library/books";
-import { format, differenceInDays } from "date-fns";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { calendarDayDistance, tenantToday } from "@/lib/date/tenant-day";
 
 // The backend GET /library/borrowings?status=overdue returns LibraryBorrowing
 // rows (library_borrowings columns + include: { library_books: true }). It does
@@ -34,6 +36,7 @@ function borrowerLabel(book: OverdueBook): string {
 
 export default function OverdueBooks() {
   const { data: overdueBooks, isLoading, error, } = useOverdueBooks();
+  const { locale } = useTenantConfig();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -51,8 +54,12 @@ export default function OverdueBooks() {
     );
   }
   const typedBooks = (overdueBooks || []) as OverdueBook[];
-  const criticalOverdue = typedBooks.filter(b => differenceInDays(new Date(), new Date(b.due_date)) > 14);
-  const recentOverdue = typedBooks.filter(b => differenceInDays(new Date(), new Date(b.due_date)) <= 14);
+  // R121-35 / INV-TIME-001: overdue age is the distance between tenant days;
+  // parsing @db.Date as instants makes DST and the viewer's zone change buckets.
+  const today = tenantToday(locale?.timezone);
+  const overdueDays = (dueDate: string) => Math.max(0, calendarDayDistance(dueDate, today));
+  const criticalOverdue = typedBooks.filter(b => overdueDays(b.due_date) > 14);
+  const recentOverdue = typedBooks.filter(b => overdueDays(b.due_date) <= 14);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -99,13 +106,13 @@ export default function OverdueBooks() {
               </TableHeader>
               <TableBody>
                 {typedBooks.map((book) => {
-                  const daysOverdue = differenceInDays(new Date(), new Date(book.due_date));
+                  const daysOverdue = overdueDays(book.due_date);
                   return (
                     <TableRow key={book.id}>
                       <TableCell sx={{ fontWeight: 500 }}>{book.library_books?.title ?? "—"}</TableCell>
                       <TableCell><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />{borrowerLabel(book)}</Box></TableCell>
                       <TableCell><Badge variant="outline">{book.borrower_type}</Badge></TableCell>
-                      <TableCell>{format(new Date(book.due_date), "MMM d, yyyy")}</TableCell>
+                      <TableCell>{formatDbDate(book.due_date, "MMM d, yyyy")}</TableCell>
                       <TableCell sx={{ textAlign: 'center' }}><Badge variant={daysOverdue > 14 ? "destructive" : "default"}>{daysOverdue} days</Badge></TableCell>
                     </TableRow>
                   );

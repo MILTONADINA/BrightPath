@@ -6,7 +6,9 @@
  */
 
 import { backendApi } from '../backendApi';
+import { assertScopeApplied, normalizeOrganizationScope } from './org-scope';
 import { fetchStudents } from './list';
+export { OrganizationScopeUnsupportedError } from './org-scope';
 export { fetchStudents };
 export type { StudentsListParams } from './list';
 
@@ -108,10 +110,41 @@ export async function deleteStudent(id: string): Promise<void> {
   await backendApi.delete(`/students/${id}`);
 }
 
-/** Get student statistics */
-export async function getStudentStats(_organizationId?: string): Promise<{ total: number }> {
-  const { data } = await backendApi.get<{ total: number }>('/students/stats');
-  return data;
+/**
+ * Get student statistics.
+ *
+ * INV-TENANCY-003. `organizationId` used to be `_organizationId` — accepted,
+ * named in the signature, and never transmitted. `GET /students/stats` counts
+ * by `tenant_id` alone, so on a tenant holding two schools the number rendered
+ * in one school's "Students" card was both schools' enrolment.
+ *
+ * The scope is now SENT, and the response must name the organization it
+ * filtered by. Until the endpoint gains that dimension a scoped call fails
+ * closed rather than returning the tenant total under a school heading. An
+ * unscoped call (every live caller today) is unchanged.
+ */
+export interface StudentStatistics {
+  total: number;
+  active: number;
+  suspended: number;
+  newThisMonth: number;
+  inactive: number;
+  organization_id?: string | null;
+}
+
+export async function getStudentStats(
+  organizationId?: string,
+): Promise<StudentStatistics> {
+  const scope = normalizeOrganizationScope(organizationId);
+  if (!scope) {
+    const { data } = await backendApi.get<StudentStatistics>('/students/stats');
+    return data;
+  }
+  const { data } = await backendApi.get<StudentStatistics>(
+    '/students/stats',
+    { params: { organization_id: scope } },
+  );
+  return assertScopeApplied('Student statistics', scope, data);
 }
 
 /**
@@ -131,26 +164,9 @@ export async function bulkImportStudents(
   };
 }
 
-/** Fetch students for CSV export via the backend export endpoint. */
-export async function fetchStudentsForExport(schoolId: string): Promise<Record<string, unknown>[]> {
-  // Backend uses tenantId param - schoolId maps to tenant context
-  const { data } = await backendApi.get<Record<string, unknown>[]>('/export/students/json', {
-    params: { tenantId: schoolId }
-  });
-  return data || [];
-}
-
-/**
- * Fetch staff for CSV export
- * Uses backend export endpoint instead of direct Supabase calls
- */
-export async function fetchStaffForExport(schoolId: string): Promise<Record<string, unknown>[]> {
-  // Backend uses tenantId param - schoolId maps to tenant context
-  const { data } = await backendApi.get<Record<string, unknown>[]>('/export/staff/json', {
-    params: { tenantId: schoolId }
-  });
-  return data || [];
-}
+// CSV export reads live in ./exports (INV-TENANCY-003 refusal included); they
+// are re-exported here so `@/lib/api/students` imports keep resolving.
+export { fetchStudentsForExport, fetchStaffForExport } from './exports';
 
 /**
  * Fetch lightweight students list for dropdowns (reports, selectors)

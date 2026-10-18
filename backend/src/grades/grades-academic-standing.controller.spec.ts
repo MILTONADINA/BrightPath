@@ -4,10 +4,12 @@ import { GradesAcademicStandingService } from './grades-academic-standing.servic
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('GradesAcademicStandingController', () => {
   let controller: GradesAcademicStandingController;
   const service = {
+    myGpaRecords: jest.fn().mockResolvedValue([]),
     gpaRecords: jest.fn().mockResolvedValue([]),
     currentGpa: jest.fn().mockResolvedValue([]),
     calculateGpa: jest.fn().mockResolvedValue({ cumulative_gpa: 0 }),
@@ -33,6 +35,11 @@ describe('GradesAcademicStandingController', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  it('myGpaRecords delegates with only the authenticated caller', async () => {
+    await controller.myGpaRecords(req);
+    expect(service.myGpaRecords).toHaveBeenCalledWith('user-1');
+  });
 
   it('gpaRecords delegates with caller + studentId', async () => {
     await controller.gpaRecords('stu-1', req);
@@ -63,4 +70,17 @@ describe('GradesAcademicStandingController', () => {
       undefined,
     );
   });
+
+  it.each(['gpaRecords', 'currentGpa', 'performance'] as const)(
+    'admits DIRECTOR_OF_STUDIES to the %s read without dropping teacher access',
+    (method) => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        GradesAcademicStandingController.prototype[method],
+      ) as string[];
+      expect(roles.length).toBeGreaterThan(0);
+      expect(roles).toContain(UserRole.DIRECTOR_OF_STUDIES);
+      expect(roles).toContain(UserRole.TEACHER);
+    },
+  );
 });

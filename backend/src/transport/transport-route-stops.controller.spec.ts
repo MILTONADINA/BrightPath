@@ -57,6 +57,7 @@ describe('TransportRouteStopsController', () => {
         'r1',
         'tenant-1',
         data,
+        'user-1',
       );
     });
 
@@ -67,6 +68,7 @@ describe('TransportRouteStopsController', () => {
         'r1',
         '',
         data,
+        'u1',
       );
     });
   });
@@ -79,6 +81,7 @@ describe('TransportRouteStopsController', () => {
         'rs1',
         'tenant-1',
         data,
+        'user-1',
       );
     });
   });
@@ -89,6 +92,7 @@ describe('TransportRouteStopsController', () => {
       expect(mockTransportService.deleteRouteStop).toHaveBeenCalledWith(
         'rs1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -106,6 +110,7 @@ describe('TransportRouteStopsController', () => {
         'r1',
         data.stops,
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -119,6 +124,7 @@ describe('TransportRouteStopsController', () => {
         's1',
         '',
         {},
+        'u1',
       );
     });
     it('deleteRouteStop with missing tenant_id', () => {
@@ -126,6 +132,7 @@ describe('TransportRouteStopsController', () => {
       expect(mockTransportService.deleteRouteStop).toHaveBeenCalledWith(
         's1',
         '',
+        'u1',
       );
     });
     it('reorderStops with missing tenant_id', () => {
@@ -134,6 +141,7 @@ describe('TransportRouteStopsController', () => {
         'r1',
         [],
         '',
+        'u1',
       );
     });
   });

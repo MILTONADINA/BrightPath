@@ -6,10 +6,23 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { backendApi } from "@/lib/api/backend-api-client";
+import { fetchAllNumberedRows } from "@/lib/api/pagination";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { ClassSectionWithProgram } from "@/types/database";
 import type { ClassSection, ClassSectionInsert, ApiError } from "./types";
+
+export function fetchAllClassSections(programId?: string) {
+  return fetchAllNumberedRows<ClassSectionWithProgram>((page) =>
+    backendApi.get<ClassSectionWithProgram[]>("/classes", {
+      params: {
+        ...(programId ? { program_id: programId } : {}),
+        page,
+        limit: 100,
+      },
+    })
+  );
+}
 
 export function useClassSections(programId?: string) {
   const { profile } = useAuth();
@@ -18,18 +31,7 @@ export function useClassSections(programId?: string) {
     queryKey: ["class_sections", profile?.tenant_id, programId],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      const params: Record<string, unknown> = {};
-      if (programId) params.program_id = programId;
-
-      // GET /classes returns a paginated `{ data, meta }` envelope (after the
-      // backendApi client strips the outer `{ success, data }`), not a plain
-      // array. Unwrap the inner array; mirrors lib/api/student-import.ts.
-      const { data } = await backendApi.get<
-        ClassSectionWithProgram[] | { data?: ClassSectionWithProgram[] }
-      >("/classes", { params });
-      if (Array.isArray(data)) return data;
-      return (data?.data ?? []) as ClassSectionWithProgram[];
+      return fetchAllClassSections(programId);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -59,8 +61,8 @@ export function useCreateClassSection() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["class_sections"] });
       toast.success("Class section created successfully");
+      void queryClient.invalidateQueries({ queryKey: ["class_sections"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;
@@ -93,8 +95,8 @@ export function useUpdateClassSection() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["class_sections"] });
       toast.success("Class section updated successfully");
+      void queryClient.invalidateQueries({ queryKey: ["class_sections"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;
@@ -125,8 +127,8 @@ export function useDeleteClassSection() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["class_sections"] });
       toast.success("Class section deleted successfully");
+      void queryClient.invalidateQueries({ queryKey: ["class_sections"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;

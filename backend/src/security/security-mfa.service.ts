@@ -6,6 +6,16 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import { createHash } from 'crypto';
+import {
+  loadMfaChallengeFactor,
+  markExpectedMfaFactorVerified,
+  type MfaChallengeFactor,
+  type MfaFactorProof,
+} from './security-mfa-factor-version.helper';
+import {
+  createOrRotateMfaEnrollment,
+  disableMfaEnrollments,
+} from './security-mfa-applied-schema-write.helper';
 
 @Injectable()
 export class SecurityMfaService {
@@ -67,6 +77,9 @@ export class SecurityMfaService {
   async getMFAStatus(userId: string) {
     const userMfa = await this.prisma.user_mfa.findFirst({
       where: { user_id: userId, is_enabled: true },
+      // Never use Prisma's implicit all-column projection here: the generated
+      // model includes pending `version`, while the applied table does not.
+      select: { method: true, verified_at: true },
     });
     // `verified` distinguishes an enrollment that is merely created from one the
     // user has proven control of by entering a valid TOTP code (verified_at).
@@ -82,31 +95,21 @@ export class SecurityMfaService {
    * proven valid. Idempotent — once stamped, re-verification leaves the factor
    * version stable so it does not invalidate other session-bound MFA proofs.
    */
-  async markVerified(userId: string) {
-    await this.prisma.user_mfa.updateMany({
-      // verified_at versions the enrolled factor for session proofs. Do not
-      // refresh it on every login or verifying one device would invalidate all
-      // other already-verified sessions.
-      where: { user_id: userId, is_enabled: true, verified_at: null },
-      data: { verified_at: new Date(), updated_at: new Date() },
-    });
+  async markVerified(
+    userId: string,
+    expected: MfaChallengeFactor,
+  ): Promise<MfaFactorProof | null> {
+    return markExpectedMfaFactorVerified(this.prisma, userId, expected);
+  }
+
+  async getMFAChallengeFactor(
+    userId: string,
+  ): Promise<MfaChallengeFactor | null> {
+    return loadMfaChallengeFactor(this.prisma, this.encryption, userId);
   }
 
   async getMFASecret(userId: string): Promise<string | null> {
-    const userMfa = await this.prisma.user_mfa.findFirst({
-      where: { user_id: userId, is_enabled: true },
-      select: { secret_encrypted: true },
-    });
-    const stored = userMfa?.secret_encrypted ?? null;
-    if (!stored) return null;
-    // The TOTP secret is encrypted at rest (AES-256-GCM). Tolerate legacy
-    // plaintext secrets written before encryption was added: decrypt throws on
-    // non-ciphertext, in which case the stored value is the raw secret.
-    try {
-      return this.encryption.decrypt(stored);
-    } catch {
-      return stored;
-    }
+    return (await this.getMFAChallengeFactor(userId))?.secret ?? null;
   }
 
   async enableMFA(userId: string, method: string, secret: string) {
@@ -114,40 +117,16 @@ export class SecurityMfaService {
     // (secret_encrypted) now reflects reality.
     const secretEncrypted = this.encryption.encrypt(secret);
 
-    const existing = await this.prisma.user_mfa.findFirst({
-      where: { user_id: userId, method },
-    });
-
-    if (existing) {
-      return this.prisma.user_mfa.update({
-        where: { id: existing.id },
-        data: {
-          is_enabled: true,
-          secret_encrypted: secretEncrypted,
-          // A rotated secret is unproven. Keeping the prior timestamp makes
-          // mandatory-MFA treat the brand-new authenticator as verified.
-          verified_at: null,
-          updated_at: new Date(),
-        },
-      });
-    }
-
-    return this.prisma.user_mfa.create({
-      data: {
-        user_id: userId,
-        method,
-        is_enabled: true,
-        secret_encrypted: secretEncrypted,
-      },
-    });
+    return createOrRotateMfaEnrollment(
+      this.prisma,
+      userId,
+      method,
+      secretEncrypted,
+    );
   }
 
   async disableMFA(userId: string) {
-    return this.prisma.user_mfa.updateMany({
-      where: { user_id: userId },
-      // Clear proof when disabling so a later re-enrolment cannot inherit it.
-      data: { is_enabled: false, verified_at: null, updated_at: new Date() },
-    });
+    return disableMfaEnrollments(this.prisma, userId);
   }
 
   private hashBackupCode(code: string): string {

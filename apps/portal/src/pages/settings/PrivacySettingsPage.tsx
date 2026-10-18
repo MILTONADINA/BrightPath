@@ -1,11 +1,3 @@
-/**
- * Privacy & Data Settings (user self-service). Available to every authenticated
- * user (not admin-gated, unlike the tenant-wide GDPRTools). Lets a user review
- * the Privacy Policy / Terms versions they accepted, withdraw or re-accept
- * (recording an immutable new row each time), download a copy of their own data
- * (gdpr-export-data edge function), and request account deletion (gdpr-delete-data).
- */
-
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
@@ -20,6 +12,7 @@ import PrivacyTipIcon from "@mui/icons-material/PrivacyTip";
 import { Link as RouterLink } from "react-router-dom";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import {
   Card,
   CardContent,
@@ -42,18 +35,23 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useUserConsents } from "@/hooks/useUserConsents";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
+import { backendApi } from "@/lib/api/backend-api-client";
 import { downloadBlob } from "@/lib/utils/download";
 
-const DELETE_CONFIRM_PHRASE = "DELETE MY ACCOUNT";
+const DELETE_CONFIRM_PHRASE = "REQUEST ACCOUNT ERASURE";
 
 export default function PrivacySettingsPage() {
-  const { statuses, isLoading, setConsent } = useUserConsents();
+  const { statuses, isLoading, error: consentsError, refetch, setConsent } = useUserConsents();
   const [confirmText, setConfirmText] = useState("");
 
   const exportMyData = useMutation({
-    mutationFn: async () =>
-      invokeEdgeFunction<Record<string, unknown>>("gdpr-export-data"),
+    mutationFn: async () => {
+      const response = await backendApi.post<{
+        success: boolean;
+        data: Record<string, unknown>;
+      }>("/gdpr/me/data-export", { format: "json" });
+      return response.data.data;
+    },
     onSuccess: (data) => {
       const blob = new Blob([JSON.stringify(data, null, 2)], {
         type: "application/json",
@@ -71,15 +69,11 @@ export default function PrivacySettingsPage() {
 
   const deleteMyAccount = useMutation({
     mutationFn: async () =>
-      invokeEdgeFunction<{ success: boolean; message?: string }>(
-        "gdpr-delete-data",
-        { confirmDelete: true }
-      ),
-    onSuccess: (result) => {
-      toast.success(
-        result?.message ??
-          "Deletion request received. Your account will be deleted within 30 days."
-      );
+      backendApi.post("/gdpr/me/data-erasure", {
+        reason: "User-confirmed self-service erasure",
+      }),
+    onSuccess: () => {
+      toast.success("Data erasure completed");
       setConfirmText("");
     },
     onError: (error: Error) => {
@@ -113,6 +107,13 @@ export default function PrivacySettingsPage() {
             <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
               <CircularProgress size={24} />
             </Box>
+          ) : consentsError ? (
+            <ErrorState
+              error={consentsError}
+              title="Consent history unavailable"
+              message="Your consent status could not be verified. No consent action is available until the read succeeds."
+              retry={() => void refetch()}
+            />
           ) : (
             statuses.map((status) => (
               <Box
@@ -204,8 +205,9 @@ export default function PrivacySettingsPage() {
         <CardHeader>
           <CardTitle>Download my data</CardTitle>
           <CardDescription>
-            Get a copy of the personal data BrightPath holds about you (profile,
-            roles, notifications, sessions) as a JSON file.
+            Get a copy of the personal data BrightPath holds about you,
+            including profile, enrolment, academic, attendance, medical,
+            notification, and consent records, as a JSON file.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -226,20 +228,20 @@ export default function PrivacySettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Delete my account */}
+      {/* Request account erasure */}
       <Card sx={{ border: 1, borderColor: "error.main" }}>
         <CardHeader>
-          <CardTitle sx={{ color: "error.main" }}>Delete my account</CardTitle>
+          <CardTitle sx={{ color: "error.main" }}>Erase my account data</CardTitle>
           <CardDescription>
-            Request permanent deletion of your account and personal data.
+            Permanently erase or anonymise the personal data linked to your account.
           </CardDescription>
         </CardHeader>
         <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <Alert variant="destructive">
             <AlertDescription>
-              <strong>Warning: this cannot be undone.</strong> Your account will
-              be deactivated immediately and your data permanently deleted within
-              30 days, as required by GDPR.
+              <strong>This action is immediate and cannot be undone.</strong>{" "}
+              Your identity, access, academic links, clinical records, notifications,
+              and consents are erased or anonymised in one server transaction.
             </AlertDescription>
           </Alert>
 
@@ -263,16 +265,15 @@ export default function PrivacySettingsPage() {
                 startIcon={<DeleteForeverIcon />}
                 disabled={!isDeleteConfirmed || deleteMyAccount.isPending}
               >
-                {deleteMyAccount.isPending ? "Processing..." : "Delete my account"}
+                {deleteMyAccount.isPending ? "Processing..." : "Erase my account data"}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will deactivate your account immediately and schedule your
-                  personal data for permanent deletion within 30 days. This action
-                  cannot be undone.
+                  This permanently erases or anonymises the personal data linked
+                  to your account and revokes your access immediately.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -285,7 +286,7 @@ export default function PrivacySettingsPage() {
                     "&:hover": { bgcolor: "error.dark" },
                   }}
                 >
-                  Submit deletion request
+                  Erase data permanently
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

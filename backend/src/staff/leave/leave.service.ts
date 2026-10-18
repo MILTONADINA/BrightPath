@@ -1,12 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import {
-  CreateLeaveRequestDto,
-  LeaveStatus,
-} from './dto/create-leave-request.dto';
+import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
 import { staff_leave_balances } from '@prisma/client';
 import type { AppRole } from '../../auth/app-roles';
 import { LeaveRequestsService } from './leave-requests.service';
 import { LeaveBalanceService } from './leave-balance.service';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
+import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
 
 @Injectable()
 export class LeaveService {
@@ -19,16 +18,20 @@ export class LeaveService {
     return this.requestsService.createRequest(createDto, callerUserId);
   }
 
-  findAll(tenantId: string, status?: LeaveStatus) {
-    return this.requestsService.findAll(tenantId, status);
+  findAll(tenantId: string, query: LeaveRequestQueryDto = {}) {
+    return this.requestsService.findAll(tenantId, query);
   }
 
-  findAllRequests(tenantId: string, status?: LeaveStatus) {
-    return this.requestsService.findAllRequests(tenantId, status);
+  findAllRequests(tenantId: string, query: LeaveRequestQueryDto = {}) {
+    return this.requestsService.findAllRequests(tenantId, query);
   }
 
-  findByStaff(staffId: string, tenantId: string) {
-    return this.requestsService.findByStaff(staffId, tenantId);
+  findByStaff(
+    staffId: string,
+    tenantId: string,
+    query: PaginationQueryDto = {},
+  ) {
+    return this.requestsService.findByStaff(staffId, tenantId, query);
   }
 
   approve(

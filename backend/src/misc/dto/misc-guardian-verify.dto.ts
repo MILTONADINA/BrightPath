@@ -20,6 +20,10 @@ export class SendOtpDto {
   @IsUUID()
   parent_id!: string;
 
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  student_id!: string;
+
   @ApiProperty({ enum: ['phone', 'email'] })
   @IsEnum(['phone', 'email'])
   method!: 'phone' | 'email';
@@ -29,6 +33,10 @@ export class ValidateOtpDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   parent_id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  student_id!: string;
 
   @ApiProperty({ description: 'OTP code to validate', example: '123456' })
   @IsString()

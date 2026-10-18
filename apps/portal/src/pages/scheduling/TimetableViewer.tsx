@@ -20,10 +20,28 @@ import { Label } from "@/components/ui/label";
 import { useTimetableSlots } from "@/hooks/useTimetable";
 
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 interface TimetableEntry { id: string; day_of_week: string; period_number: number; start_time: string; end_time: string; room?: string | null; subjects?: { name: string; code: string } | null; class_sections?: { id?: string; name?: string; grade_levels?: { name: string } | null } | null; staff?: { profiles?: { full_name: string } | null } | null; }
 
-const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday"];
+// Saturday/Sunday are included because the table below renders EVERY fetched
+// entry regardless of day; a six-day timetable used to sort at indexOf === -1
+// (ahead of Monday) while the "Days" card still claimed a flat 5.
+const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+
+// The two right-hand summary cards must be MEASURED from the fetched rows, never
+// asserted. `Math.max(...[], 0) || 8` printed "8 periods" for an empty timetable
+// (0 is falsy), and the Days card was the literal 5 — both sat in the same grid
+// as two genuinely counted figures, so a reader had no way to tell them apart.
+function distinctDayCount(entries: TimetableEntry[]): number {
+  return new Set(
+    entries.map((e) => e.day_of_week?.toLowerCase()).filter(Boolean)
+  ).size;
+}
+
+function maxPeriod(entries: TimetableEntry[]): number {
+  return entries.reduce((max, e) => Math.max(max, e.period_number || 0), 0);
+}
 
 // @db.Time values may arrive as a raw ISO datetime; extract HH:mm for display.
 function fmtTime(t?: string | null): string {
@@ -36,8 +54,8 @@ export default function TimetableViewer() {
   const [classId, setClassId] = useState("");
   const [teacherId, setTeacherId] = useState("");
 
-  const { data: classEntries, isLoading: classLoading } = useTimetableSlots(classId || undefined);
-  const { data: teacherEntries, isLoading: teacherLoading } = useTimetableSlots(undefined, teacherId || undefined);
+  const { data: classEntries, isLoading: classLoading, error: classError, refetch: refetchClass } = useTimetableSlots(classId || undefined);
+  const { data: teacherEntries, isLoading: teacherLoading, error: teacherError, refetch: refetchTeacher } = useTimetableSlots(undefined, teacherId || undefined);
 
   const typedClassEntries = (classEntries || []) as TimetableEntry[];
   const typedTeacherEntries = (teacherEntries || []) as TimetableEntry[];
@@ -49,6 +67,10 @@ export default function TimetableViewer() {
       return (a.period_number || 0) - (b.period_number || 0);
     });
   };
+
+  const readError = classError || teacherError;
+  // INV-TRUTH-001: failed timetable reads cannot become zero class/teacher entries.
+  if (readError) return <ErrorState error={readError} retry={() => { if (classId) void refetchClass(); if (teacherId) void refetchTeacher(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -74,14 +96,14 @@ export default function TimetableViewer() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Days</CardTitle>
             <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>5</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedClassEntries.length ? distinctDayCount(typedClassEntries) : '\u2014'}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Periods</CardTitle>
             <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{Math.max(...typedClassEntries.map(e => e.period_number), 0) || 8}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{typedClassEntries.length ? maxPeriod(typedClassEntries) : '\u2014'}</Box></CardContent>
         </Card>
       </Box>
 

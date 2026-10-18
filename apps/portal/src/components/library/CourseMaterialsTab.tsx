@@ -20,6 +20,13 @@ import {
   useDownloadCourseMaterial
 } from "@/hooks/useCourseMaterials";
 import { UploadMaterialDialog } from "./UploadMaterialDialog";
+import {
+  MATERIAL_TYPE_KEYS,
+  MATERIAL_TYPE_LABELS,
+  NOT_AVAILABLE,
+  toCourseMaterialView,
+  type CourseMaterialView,
+} from "./courseMaterialView";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -27,68 +34,48 @@ import { Box } from "@mui/material";
 
 export function CourseMaterialsTab() {
   const { hasRole } = useAuth();
-  const { data: materials, isLoading } = useCourseMaterials();
+  const { data: materials, isLoading, isError } = useCourseMaterials();
   const publishMutation = usePublishCourseMaterial();
   const deleteMutation = useDeleteCourseMaterial();
   const downloadMutation = useDownloadCourseMaterial();
 
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [typeFilter, setTypeFilter] = useState<string>("all");
   const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; filePath: string } | null>(null);
 
   const canManage = hasRole('teacher') || hasRole('admin') || hasRole('principal') || hasRole('hod');
   const isStudent = hasRole('student');
 
-  const filteredMaterials = materials?.filter((material: unknown) => {
-    const matchesSearch =
-      material.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      material.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      material.courses?.name?.toLowerCase().includes(searchQuery.toLowerCase());
+  // Map the backend payload ONCE into a typed view model; the table below never
+  // touches a raw response field.
+  const views: CourseMaterialView[] = (materials ?? []).map(toCourseMaterialView);
 
-    const matchesCategory = categoryFilter === "all" || material.category === categoryFilter;
+  const needle = searchQuery.trim().toLowerCase();
+  const filteredMaterials = views.filter((material) => {
+    const matchesSearch = needle === "" || material.searchText.includes(needle);
+    const matchesType = typeFilter === "all" || material.materialType === typeFilter;
 
     // Students only see published materials
     if (isStudent) {
-      return matchesSearch && matchesCategory && material.is_published;
+      return matchesSearch && matchesType && material.isPublished;
     }
 
-    return matchesSearch && matchesCategory;
+    return matchesSearch && matchesType;
   });
 
-  const getFileIcon = (fileType: string) => {
-    if (fileType.includes("pdf")) return "📄";
-    if (fileType.includes("word") || fileType.includes("document")) return "📝";
-    if (fileType.includes("presentation") || fileType.includes("powerpoint")) return "📊";
-    if (fileType.includes("sheet") || fileType.includes("excel")) return "📊";
-    if (fileType.includes("image")) return "🖼️";
-    return "📎";
-  };
-
-  const getCategoryBadge = (category: string) => {
-    const badges: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-      notes: { label: "Notes", variant: "default" },
-      assignment: { label: "Assignment", variant: "secondary" },
-      past_paper: { label: "Past Paper", variant: "outline" },
-      reference: { label: "Reference", variant: "default" },
-      other: { label: "Other", variant: "outline" },
-    };
-    const badge = badges[category] || badges.other;
-    return <Badge variant={badge.variant}>{badge.label}</Badge>;
-  };
-
-  const handleDownload = (material: unknown) => {
+  const handleDownload = (material: CourseMaterialView) => {
     downloadMutation.mutate({
       id: material.id,
-      filePath: material.file_path,
-      fileName: material.file_name,
+      filePath: material.filePath ?? "",
+      fileName: material.fileName,
     });
   };
 
-  const handleTogglePublish = (material: unknown) => {
+  const handleTogglePublish = (material: CourseMaterialView) => {
     publishMutation.mutate({
       id: material.id,
-      isPublished: !material.is_published,
+      isPublished: !material.isPublished,
     });
   };
 
@@ -132,18 +119,18 @@ export function CourseMaterialsTab() {
                 sx={{ pl: 5 }}
               />
             </Box>
-            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            {/* course_materials has no `category` column — `material_type` is the
+                only classification the backend stores, so that is what we filter on. */}
+            <Select value={typeFilter} onValueChange={setTypeFilter}>
               <SelectTrigger sx={{ width: { sm: '180px' } }}>
                 <FilterListIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                <SelectItem value="notes">Notes</SelectItem>
-                <SelectItem value="assignment">Assignments</SelectItem>
-                <SelectItem value="past_paper">Past Papers</SelectItem>
-                <SelectItem value="reference">Reference</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
+                <SelectItem value="all">All Types</SelectItem>
+                {MATERIAL_TYPE_KEYS.map((key) => (
+                  <SelectItem key={key} value={key}>{MATERIAL_TYPE_LABELS[key]}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </Box>
@@ -151,7 +138,16 @@ export function CourseMaterialsTab() {
           {/* Materials Table */}
           {isLoading ? (
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>Loading materials...</Box>
-          ) : filteredMaterials && filteredMaterials.length > 0 ? (
+          ) : isError ? (
+            // A failed load is NOT an empty library — say so, so nobody reads
+            // "No materials found" as "this class has no materials".
+            <Box sx={{ textAlign: 'center', py: 6, color: 'error.main' }}>
+              <Box component="p" sx={{ fontWeight: 500 }}>Couldn&apos;t load course materials</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                The list is unavailable right now. Refresh to try again.
+              </Box>
+            </Box>
+          ) : filteredMaterials.length > 0 ? (
             <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}>
               <Table>
                 <TableHeader>
@@ -159,19 +155,18 @@ export function CourseMaterialsTab() {
                     <TableHead>Material</TableHead>
                     <TableHead>Class</TableHead>
                     <TableHead>Subject</TableHead>
-                    <TableHead>Category</TableHead>
+                    <TableHead>Type</TableHead>
                     {canManage && <TableHead>Status</TableHead>}
-                    <TableHead>Downloads</TableHead>
                     <TableHead>Date</TableHead>
                     <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredMaterials.map((material: unknown) => (
+                  {filteredMaterials.map((material) => (
                     <TableRow key={material.id}>
                       <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Box component="span" sx={{ fontSize: '1.25rem' }}>{getFileIcon(material.file_type)}</Box>
+                          <Box component="span" sx={{ fontSize: '1.25rem' }}>{material.icon}</Box>
                           <div>
                             <Box sx={{ fontWeight: 500 }}>{material.title}</Box>
                             {material.description && (
@@ -180,17 +175,17 @@ export function CourseMaterialsTab() {
                               </Box>
                             )}
                             <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                              {(material.file_size / 1024 / 1024).toFixed(2)} MB
+                              {material.sizeLabel}
                             </Box>
                           </div>
                         </Box>
                       </TableCell>
-                      <TableCell>{material.class_sections?.name || "-"}</TableCell>
-                      <TableCell>{material.courses?.name || "-"}</TableCell>
-                      <TableCell>{getCategoryBadge(material.category)}</TableCell>
+                      <TableCell>{material.className || NOT_AVAILABLE}</TableCell>
+                      <TableCell>{material.courseName || NOT_AVAILABLE}</TableCell>
+                      <TableCell><Badge variant="outline">{material.typeLabel}</Badge></TableCell>
                       {canManage && (
                         <TableCell>
-                          {material.is_published ? (
+                          {material.isPublished ? (
                             <Badge variant="default" sx={{ gap: 0.5 }}>
                               <VisibilityIcon sx={{ height: 12, width: 12 }} />
                               Published
@@ -203,17 +198,19 @@ export function CourseMaterialsTab() {
                           )}
                         </TableCell>
                       )}
-                      <TableCell>{material.download_count || 0}</TableCell>
                       <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        {format(new Date(material.created_at), "MMM d, yyyy")}
+                        {material.createdAt ? format(material.createdAt, "MMM d, yyyy") : NOT_AVAILABLE}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
                         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                           <Button
                             size="sm"
                             variant="outline"
+                            aria-label={`Download ${material.title}`}
                             onClick={() => handleDownload(material)}
-                            disabled={downloadMutation.isPending}
+                            // A link-only material has no stored file: the button
+                            // would 404, so it must not claim otherwise.
+                            disabled={downloadMutation.isPending || !material.filePath}
                           >
                             <DownloadIcon sx={{ height: 16, width: 16 }} />
                           </Button>
@@ -222,10 +219,11 @@ export function CourseMaterialsTab() {
                               <Button
                                 size="sm"
                                 variant="outline"
+                                aria-label={`${material.isPublished ? 'Unpublish' : 'Publish'} ${material.title}`}
                                 onClick={() => handleTogglePublish(material)}
                                 disabled={publishMutation.isPending}
                               >
-                                {material.is_published ? (
+                                {material.isPublished ? (
                                   <VisibilityOffIcon sx={{ height: 16, width: 16 }} />
                                 ) : (
                                   <VisibilityIcon sx={{ height: 16, width: 16 }} />
@@ -234,7 +232,8 @@ export function CourseMaterialsTab() {
                               <Button
                                 size="sm"
                                 variant="destructive"
-                                onClick={() => setDeleteConfirm({ id: material.id, filePath: material.file_path })}
+                                aria-label={`Delete ${material.title}`}
+                                onClick={() => setDeleteConfirm({ id: material.id, filePath: material.filePath ?? "" })}
                                 disabled={deleteMutation.isPending}
                               >
                                 <DeleteIcon sx={{ height: 16, width: 16 }} />
@@ -253,7 +252,7 @@ export function CourseMaterialsTab() {
               <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
               <Box component="p" sx={{ fontWeight: 500 }}>No materials found</Box>
               <Box component="p" sx={{ fontSize: '0.875rem' }}>
-                {searchQuery || categoryFilter !== "all"
+                {searchQuery || typeFilter !== "all"
                   ? "Try adjusting your filters"
                   : canManage
                     ? "Upload your first material to get started"

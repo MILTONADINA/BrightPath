@@ -4,13 +4,21 @@ import { AnnouncementsService } from './announcements.service';
 import { NotificationService } from '../notifications/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
-import { Prisma } from '@prisma/client';
 import { isAnnouncementStaff, type AppRole } from './announcement-visibility';
 import {
   CommMessageFolder,
   CommMessagesQueryDto,
 } from './dto/comm-messages.dto';
 import { CommunicationServiceMessageInput } from './dto/create-message.dto';
+import {
+  BROADCAST_ADMIN_CAPABILITY_ROLES,
+  listActorBroadcasts,
+} from './communication-broadcast-scope.helper';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
+import {
+  announcementCreateData,
+  type AnnouncementCreateInput,
+} from './communication-announcement-input.helper';
 
 @Injectable()
 export class CommunicationService {
@@ -91,6 +99,7 @@ export class CommunicationService {
     query?: { target_audience?: string },
     page = 1,
     limit = 25,
+    authorizedRoleRows: readonly ActorRoleRow[] = [],
   ) {
     if (!userId || !tenantId)
       return { data: [], meta: { total: 0, page, limit, hasMore: false } };
@@ -100,33 +109,18 @@ export class CommunicationService {
       limit,
       query?.target_audience,
       isAnnouncementStaff(roles),
+      authorizedRoleRows,
     );
   }
 
-  async createAnnouncement(data: {
-    tenant_id: string;
-    created_by: string;
-    title: string;
-    content: string;
-    target_audience?: string;
-    class_id?: string;
-    priority?: string;
-    expires_at?: string;
-  }) {
-    const { created_by, title, content, target_audience, class_id, priority } =
-      data;
+  async createAnnouncement(
+    data: AnnouncementCreateInput,
+    authorizedRoleRows: readonly ActorRoleRow[] = [],
+  ) {
     return this.announcementsService.create(
-      {
-        title,
-        content,
-        target_audience: target_audience || 'all',
-        priority: priority || 'normal',
-        publish_at: new Date(), // Required by Prisma schema
-        is_published: true, // schema default false would trap it as an unseen draft
-        ...(class_id ? { target_class_id: class_id } : {}),
-        ...(data.expires_at ? { expires_at: new Date(data.expires_at) } : {}),
-      } as Prisma.announcementsUncheckedCreateInput,
-      created_by,
+      announcementCreateData(data),
+      data.created_by,
+      authorizedRoleRows,
     );
   }
 
@@ -135,23 +129,40 @@ export class CommunicationService {
     tenantId: string,
     roles: readonly AppRole[] = [],
     userId?: string,
+    authorizedRoleRows: readonly ActorRoleRow[] = [],
   ) {
     // userId lets findOne apply the SAME audience predicate as the list path;
     // without it a by-id fetch falls back to a coarse allowlist.
     const staff = isAnnouncementStaff(roles);
-    return this.announcementsService.findOne(id, tenantId, staff, userId);
+    return this.announcementsService.findOne(
+      id,
+      tenantId,
+      staff,
+      userId,
+      authorizedRoleRows,
+    );
   }
 
   async updateAnnouncement(
     id: string,
     data: Partial<{ title: string; content: string; is_published: boolean }>,
     tenantId: string,
+    authorizedRoleRows: readonly ActorRoleRow[] = [],
   ) {
-    return this.announcementsService.update(id, data, tenantId);
+    return this.announcementsService.update(
+      id,
+      data,
+      tenantId,
+      authorizedRoleRows,
+    );
   }
 
-  async deleteAnnouncement(id: string, tenantId: string) {
-    return this.announcementsService.remove(id, tenantId);
+  async deleteAnnouncement(
+    id: string,
+    tenantId: string,
+    authorizedRoleRows: readonly ActorRoleRow[] = [],
+  ) {
+    return this.announcementsService.remove(id, tenantId, authorizedRoleRows);
   }
 
   async getNotifications(userId: string, tenantId: string) {
@@ -176,14 +187,13 @@ export class CommunicationService {
     recipient_type: string;
     filter_ids?: string[];
   }) {
-    return this.broadcastDispatch.dispatch(data);
+    return this.broadcastDispatch.dispatch({
+      ...data,
+      capability_roles: BROADCAST_ADMIN_CAPABILITY_ROLES,
+    });
   }
 
-  async getBroadcasts(tenantId: string) {
-    return this.prisma.broadcast_logs.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: 50,
-    });
+  getBroadcasts(tenantId: string, actorUserId: string) {
+    return listActorBroadcasts(this.prisma, tenantId, actorUserId);
   }
 }

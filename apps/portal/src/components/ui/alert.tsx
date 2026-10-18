@@ -2,6 +2,7 @@ import * as React from "react";
 import MuiAlert, { AlertProps as MuiAlertProps } from "@mui/material/Alert";
 import MuiAlertTitle from "@mui/material/AlertTitle";
 import Typography from "@mui/material/Typography";
+import type { SxProps, Theme } from "@mui/material/styles";
 
 // ─── Variant mapping ──────────────────────────────────────────────────────────
 // shadcn variants → MUI severity
@@ -26,7 +27,7 @@ function toMuiSeverity(variant?: ShadcnVariant): MuiAlertProps["severity"] {
 
 // ─── Alert ────────────────────────────────────────────────────────────────────
 
-export type AlertProps = Omit<MuiAlertProps, "severity"> & {
+export type AlertProps = Omit<MuiAlertProps, "severity" | "variant"> & {
   /** shadcn-compatible variant — mapped to MUI severity internally */
   variant?: ShadcnVariant;
   className?: string;
@@ -79,18 +80,27 @@ AlertTitle.displayName = "AlertTitle";
 
 // ─── AlertDescription ─────────────────────────────────────────────────────────
 
+/**
+ * Renders a MUI Typography, so `sx` is the natural styling prop here — Alert
+ * and AlertTitle above both accept and MERGE it. AlertDescription was left
+ * typed as plain div attributes in the MUI migration, so every `sx` call site
+ * was a type error, and the spread put the caller's `sx` AFTER the base one,
+ * silently dropping `lineHeight`. Merging (array form, which tolerates the
+ * callback/array shapes SxProps allows) keeps the base and the override.
+ */
 export type AlertDescriptionProps = React.HTMLAttributes<HTMLDivElement> & {
   className?: string;
+  sx?: SxProps<Theme>;
 };
 
 const AlertDescription = React.forwardRef<HTMLDivElement, AlertDescriptionProps>(
-  ({ className, children, ...props }, ref) => (
+  ({ className, children, sx, ...props }, ref) => (
     <Typography
       ref={ref}
       component="div"
       variant="body2"
       className={className}
-      sx={{ lineHeight: 1.6 }}
+      sx={[{ lineHeight: 1.6 }, ...(Array.isArray(sx) ? sx : [sx])]}
       {...props}
     >
       {children}

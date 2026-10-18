@@ -25,6 +25,7 @@ import {
   createClient,
   SupabaseClient,
 } from "https://esm.sh/@supabase/supabase-js@2";
+import { PLATFORM_ADMIN_ROLE_VALUES } from "./invitation-roles.ts";
 
 export type VerifyUserResult =
   | { userId: string }
@@ -83,6 +84,13 @@ export function serviceClient(): SupabaseClient {
   );
 }
 
+export class PlatformRoleLookupUnavailableError extends Error {
+  constructor() {
+    super("Platform role lookup unavailable");
+    this.name = "PlatformRoleLookupUnavailableError";
+  }
+}
+
 /**
  * @returns true when the caller holds the `platform_admin` role. The role
  *          lives in the canonical `user_roles` table (the profiles table has
@@ -93,12 +101,19 @@ export async function isPlatformAdmin(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<boolean> {
-  const { count } = await supabase
+  const { count, error } = await supabase
     .from("user_roles")
     .select("*", { count: "exact", head: true })
     .eq("user_id", userId)
-    .eq("role", "platform_admin");
-  return (count ?? 0) > 0;
+    .in("role", [...PLATFORM_ADMIN_ROLE_VALUES]);
+  // A resolved query error/null count is an authorization outage, not proof
+  // that the caller lacks the role. Throw so each handler's error path returns
+  // service failure instead of fabricating a 403 or silently skipping the
+  // privileged credential path.
+  if (error || count === null) {
+    throw new PlatformRoleLookupUnavailableError();
+  }
+  return count > 0;
 }
 
 /** Constant-time string comparison to avoid leaking the anon key via timing. */

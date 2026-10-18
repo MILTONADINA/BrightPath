@@ -1,6 +1,18 @@
 import { Injectable } from '@nestjs/common';
+import { endOfDayExclusive } from '../common/date-query.helper';
+import { resolveTenantCurrency } from '../financial/financial-currency.helper';
+import { sameCurrencyWhere } from '../finance/reconciliation-currency';
+import {
+  analyticsMoneyDecimal,
+  exactCollectionRate,
+} from '../analytics/analytics-finance-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { loadAllOwnerSchools } from './owner-complete-read.helper';
 import { buildOwnerInvoiceWhere } from './owner-invoice-scope.helper';
+import {
+  ownerOrganizationWhere,
+  resolveOwnerAnalyticsScope,
+} from './owner-analytics-organization-scope.helper';
 
 @Injectable()
 export class OwnerAnalyticsService {
@@ -13,7 +25,15 @@ export class OwnerAnalyticsService {
     const startDate = dateRange?.start
       ? new Date(dateRange.start)
       : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    // `attendance_records.date` is @db.Date — a calendar DAY stored at UTC
+    // midnight — so `lte: endDate` correctly INCLUDES the end day there.
     const endDate = dateRange?.end ? new Date(dateRange.end) : new Date();
+    // `invoices.created_at` is @db.Timestamptz — an INSTANT. `lte` the end
+    // date's own midnight excluded everything recorded DURING that day, so a
+    // report for start=end=today returned zero however much was invoiced.
+    const endExclusive = dateRange?.end
+      ? endOfDayExclusive(dateRange.end)
+      : new Date();
 
     // attendance_records.status is the record lifecycle (draft/submitted/approved);
     // the per-student present/absent/late status lives on attendance_entries.status.
@@ -42,10 +62,19 @@ export class OwnerAnalyticsService {
     const attendanceRate =
       totalEntries > 0 ? (presentEntries / totalEntries) * 100 : 0;
 
+    // Narrow the aggregate to ONE denomination and say which.
+    //
+    // A tenant's invoices can and do carry more than one currency
+    // (invoices.currency is VARCHAR(3) DEFAULT 'KES'), and summing across them
+    // produces a scalar in no currency at all — which the Owner Console then
+    // printed under a hardcoded "$". Same narrowing invoice-stats.helper and
+    // finance-analytics-scope.helper already apply.
+    const currency = await resolveTenantCurrency(this.prisma, tenantId);
     const invoiceTotals = await this.prisma.invoices.aggregate({
       where: {
         ...buildOwnerInvoiceWhere(tenantId),
-        created_at: { gte: startDate, lte: endDate },
+        ...sameCurrencyWhere(currency),
+        created_at: { gte: startDate, lt: endExclusive },
         // Real obligations only. Without this the aggregate counted `draft`
         // invoices (invoice-status.ts: "created, not yet issued to the payer" —
         // every invoice is BORN draft) and `cancelled` ones ("voided / written
@@ -58,38 +87,50 @@ export class OwnerAnalyticsService {
       _sum: { total_amount: true, amount_paid: true },
     });
 
-    const totalRevenue = Number(invoiceTotals._sum.amount_paid ?? 0);
-    const totalInvoiced = Number(invoiceTotals._sum.total_amount ?? 0);
-    const collectionRate =
-      totalInvoiced > 0 ? (totalRevenue / totalInvoiced) * 100 : 0;
+    const totalRevenue = analyticsMoneyDecimal(invoiceTotals._sum.amount_paid);
+    const totalInvoiced = analyticsMoneyDecimal(
+      invoiceTotals._sum.total_amount,
+    );
+    const collectionRate = exactCollectionRate(totalRevenue, totalInvoiced);
 
     return {
       attendance_rate: Math.round(attendanceRate),
-      collection_rate: Math.round(collectionRate),
-      total_revenue: totalRevenue,
-      total_invoiced: totalInvoiced,
+      collection_rate: collectionRate,
+      total_revenue: totalRevenue.toFixed(2),
+      total_invoiced: totalInvoiced.toFixed(2),
+      // The unit the two totals above are actually in.
+      currency,
     };
   }
 
   async getSchoolComparison(
     tenantId: string,
     _dateRange?: { start: string; end: string },
+    actorUserId?: string,
   ) {
-    const schools = await this.prisma.schools.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true, name: true, organization_id: true },
-      take: 100,
-    });
+    const scope = await resolveOwnerAnalyticsScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+    );
+    const organizationWhere = ownerOrganizationWhere(scope);
+    const schools = await loadAllOwnerSchools(
+      this.prisma,
+      tenantId,
+      undefined,
+      undefined,
+      scope.tenantWide ? undefined : scope.organizationIds,
+    );
 
     const [studentCounts, staffCounts] = await Promise.all([
       this.prisma.students.groupBy({
         by: ['organization_id'],
-        where: { tenant_id: tenantId, deleted_at: null },
+        where: { tenant_id: tenantId, deleted_at: null, ...organizationWhere },
         _count: { id: true },
       }),
       this.prisma.staff.groupBy({
         by: ['organization_id'],
-        where: { tenant_id: tenantId, deleted_at: null },
+        where: { tenant_id: tenantId, deleted_at: null, ...organizationWhere },
         _count: { id: true },
       }),
     ]);

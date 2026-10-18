@@ -83,7 +83,7 @@ export function useCancelTransferRequest() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["principal-transfer-current"] });
+      void queryClient.invalidateQueries({ queryKey: ["principal-transfer-current"] });
       toast({ title: "Request Cancelled", description: "Principal transfer request has been cancelled." });
     },
     onError: (error: unknown) => {
@@ -99,15 +99,15 @@ export function useDecideTransferRequest() {
 
   return useMutation({
     mutationFn: async (data: { requestId: string; decision: "APPROVED" | "REJECTED"; notes?: string }) => {
-      // No tenant_id guard: the reviewers here are platform_admin/vendor, who
-      // legitimately have no single tenant_id.
+      // No tenant_id guard: the platform_admin reviewer legitimately has no
+      // single tenant_id. Vendor access to the routed page is read-only.
       if (!profile?.id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "update", "principal_transfer_requests", data.requestId);
 
       // Route through the platform review endpoint (POST /platform/transfer-
       // requests/:id/review); the tenant `decide` endpoint is ADMIN/PRINCIPAL/
-      // OWNER-gated, so a platform_admin/vendor caller got 403.
+      // OWNER-gated, so a platform_admin caller got 403.
       const result = await platformApi.reviewTransferRequest(data.requestId, {
         action: data.decision === "APPROVED" ? "approve" : "reject",
         reason: data.notes,
@@ -122,7 +122,7 @@ export function useDecideTransferRequest() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["principal-transfer-pending"] });
+      void queryClient.invalidateQueries({ queryKey: ["principal-transfer-pending"] });
       toast({ title: variables.decision === "APPROVED" ? "Request Approved" : "Request Rejected",
         description: `Principal transfer request has been ${variables.decision.toLowerCase()}.` });
     },

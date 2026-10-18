@@ -15,7 +15,7 @@ vi.mock('@/hooks/queries/useStaff', () => ({
     mutateAsync: mockAssignSubject,
     isPending: false,
   }),
-  useStaff: () => ({
+  useAllStaff: () => ({
     data: [
       { id: 's1', profiles: { full_name: 'Alice Teacher' } },
       { id: 's2', profiles: { full_name: 'Bob Educator' } },
@@ -208,7 +208,16 @@ describe('CreateAssignmentDialog', () => {
     const { rerender } = render(
       <QueryClientProvider client={queryClient}>
         <MuiThemeProvider theme={lightTheme}>
-          <CreateAssignmentDialog open={true} onOpenChange={vi.fn()} assignment={{ staff_id: 's1', course_id: 'co1', class_section_id: 'cs1', is_primary: true }} />
+          <CreateAssignmentDialog
+            open={true}
+            onOpenChange={vi.fn()}
+            assignment={{
+              staff_id: 's1',
+              course_id: 'co1',
+              class_section_id: 'cs1',
+              is_primary: true,
+            }}
+          />
         </MuiThemeProvider>
       </QueryClientProvider>
     );

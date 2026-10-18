@@ -14,7 +14,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useCalendarEvents } from "@/hooks/useCalendarEvents";
-import { format, startOfMonth, endOfMonth, isAfter, isBefore } from "date-fns";
+import { startOfMonth, endOfMonth } from "date-fns";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { isPastDueDay, tenantToday } from "@/lib/date/tenant-day";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
 
@@ -25,6 +28,8 @@ export default function CalendarEventsManager() {
   const startDate = startOfMonth(now).toISOString();
   const endDate = endOfMonth(now).toISOString();
   const { data: events, isLoading, error, } = useCalendarEvents(startDate, endDate);
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -42,8 +47,11 @@ export default function CalendarEventsManager() {
     );
   }
   const typedEvents = (events || []) as CalendarEvent[];
-  const upcoming = typedEvents.filter(e => isAfter(new Date(e.start_date), now));
-  const past = typedEvents.filter(e => isBefore(new Date(e.start_date), now));
+  // calendar_events.start_date is @db.Date. A day is past only after the
+  // tenant's calendar rolls over; UTC midnight/browser time is not authority
+  // for a school-day bucket (INV-TIME-001).
+  const past = typedEvents.filter(e => isPastDueDay(e.start_date, today));
+  const upcoming = typedEvents.filter(e => !isPastDueDay(e.start_date, today));
   const allDay = typedEvents.filter(e => e.is_all_day);
 
   const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { academic: "secondary", holiday: "success", exam: "destructive", event: "secondary", meeting: "warning" };
@@ -92,7 +100,7 @@ export default function CalendarEventsManager() {
               <TableBody>
                 {typedEvents.map((e) => (
                   <TableRow key={e.id}>
-                    <TableCell>{format(new Date(e.start_date), "MMM d, yyyy")}</TableCell>
+                    <TableCell>{formatDbDate(e.start_date, "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{e.title}</TableCell>
                     <TableCell><Badge variant={typeColors[e.event_type || ""] || "outline"}>{e.event_type || "event"}</Badge></TableCell>
                     <TableCell>{e.location || "-"}</TableCell>

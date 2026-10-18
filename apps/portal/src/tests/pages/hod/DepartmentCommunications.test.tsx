@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,9 +9,18 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+const refetch = vi.fn();
+let failedRead = '';
+vi.mock('@/hooks/useHODCommunications', () => ({
+  useHODDepartmentInfo: () => ({ data: { id: 'd1', name: 'Science' }, isLoading: false, error: failedRead === 'department' ? new Error('department offline') : null, refetch }),
+  useDepartmentStaffCount: () => ({ data: 7, isLoading: false, error: failedRead === 'staff' ? new Error('staff offline') : null, refetch }),
+  useHODAnnouncements: () => ({ data: [{ id: 'a1', title: 'Update', content: 'x', target_audience: 'staff', created_at: '2026-01-01' }], isLoading: false, error: failedRead === 'announcements' ? new Error('announcements offline') : null, refetch }),
+  useCreateHODAnnouncement: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -55,6 +64,7 @@ vi.mock('@/components/shared/PageHeader', () => ({
 vi.mock('@/components/shared/LoadingSpinner', () => ({
   LoadingSpinner: ({ children, ...props }: any) => <div data-testid="loadingspinner" {...props}>{children}</div>
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ error }: any) => <div data-testid="errorstate">{error.message}</div> }));
 
 vi.mock('@/pages/hod/ComposeAnnouncementDialog', () => ({
   ComposeAnnouncementDialog: (props: any) => <div data-testid="ComposeAnnouncementDialog">{props.children || 'ComposeAnnouncementDialog'}</div>
@@ -68,8 +78,23 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DepartmentCommunications', () => {
+  beforeEach(() => { failedRead = ''; });
   it('renders without crashing', () => {
     const { container } = wrap(<DepartmentCommunications />);
     expect(container).toBeTruthy();
+  });
+
+  it('labels the backend-capped announcement window without inventing a term scope', () => {
+    wrap(<DepartmentCommunications />);
+    expect(screen.getByText('Announcements loaded (20 maximum)')).toBeInTheDocument();
+    expect(screen.getByText('Your most recent department announcements')).toBeInTheDocument();
+    expect(screen.queryByText('This term')).toBeNull();
+  });
+
+  it.each(['department', 'staff', 'announcements'])('surfaces a %s outage before false communication facts', (read) => {
+    failedRead = read;
+    wrap(<DepartmentCommunications />);
+    expect(screen.getByTestId('errorstate')).toHaveTextContent(`${read} offline`);
+    expect(screen.queryByText('Announcements loaded (20 maximum)')).not.toBeInTheDocument();
   });
 });

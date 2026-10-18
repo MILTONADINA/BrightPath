@@ -19,7 +19,8 @@ part 'create_partner_dto.g.dart';
 /// * [city] - City
 /// * [maxAttachmentSlots] - Max attachment slots
 @BuiltValue()
-abstract class CreatePartnerDto implements Built<CreatePartnerDto, CreatePartnerDtoBuilder> {
+abstract class CreatePartnerDto
+    implements Built<CreatePartnerDto, CreatePartnerDtoBuilder> {
   /// Company name
   @BuiltValueField(wireName: r'company_name')
   String get companyName;
@@ -50,16 +51,19 @@ abstract class CreatePartnerDto implements Built<CreatePartnerDto, CreatePartner
 
   CreatePartnerDto._();
 
-  factory CreatePartnerDto([void updates(CreatePartnerDtoBuilder b)]) = _$CreatePartnerDto;
+  factory CreatePartnerDto([void updates(CreatePartnerDtoBuilder b)]) =
+      _$CreatePartnerDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreatePartnerDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreatePartnerDto> get serializer => _$CreatePartnerDtoSerializer();
+  static Serializer<CreatePartnerDto> get serializer =>
+      _$CreatePartnerDtoSerializer();
 }
 
-class _$CreatePartnerDtoSerializer implements PrimitiveSerializer<CreatePartnerDto> {
+class _$CreatePartnerDtoSerializer
+    implements PrimitiveSerializer<CreatePartnerDto> {
   @override
   final Iterable<Type> types = const [CreatePartnerDto, _$CreatePartnerDto];
 
@@ -126,7 +130,11 @@ class _$CreatePartnerDtoSerializer implements PrimitiveSerializer<CreatePartnerD
     CreatePartnerDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -218,4 +226,3 @@ class _$CreatePartnerDtoSerializer implements PrimitiveSerializer<CreatePartnerD
     return result.build();
   }
 }
-

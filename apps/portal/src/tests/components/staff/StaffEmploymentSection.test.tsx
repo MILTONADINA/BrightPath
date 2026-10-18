@@ -152,6 +152,7 @@ describe('StaffEmploymentSection', () => {
         onChange={vi.fn()}
         departments={mockDepartments}
         mode="edit"
+        currencyCode="KES"
       />,
     );
     expect(screen.getByText('Salary (KES)')).toBeTruthy();

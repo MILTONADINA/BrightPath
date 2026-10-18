@@ -36,7 +36,7 @@ export function useCreateInvoice() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "invoice.created", entityType: "invoice", entityId: result?.id, details: { studentId: input.student_id, totalAmount: input.total_amount } });
       return result;
     },
-    onSuccess: (_, variables) => { queryClient.invalidateQueries({ queryKey: financialKeys.invoices(variables.student_id) }); queryClient.invalidateQueries({ queryKey: financialKeys.summary(variables.student_id) }); queryClient.invalidateQueries({ queryKey: financialKeys.stats() }); },
+    onSuccess: (_, variables) => { void Promise.all([queryClient.invalidateQueries({ queryKey: financialKeys.invoices(variables.student_id) }), queryClient.invalidateQueries({ queryKey: financialKeys.summary(variables.student_id) }), queryClient.invalidateQueries({ queryKey: financialKeys.stats() })]); },
   });
 }
 
@@ -44,14 +44,14 @@ export function useUpdateInvoice() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
   return useMutation({
-    mutationFn: async ({ invoiceId, data }: { invoiceId: string; data: { due_date?: string; notes?: string; discount_amount?: number } }) => {
+    mutationFn: async ({ invoiceId, data }: { invoiceId: string; data: { due_date?: string; notes?: string } }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "invoices", invoiceId);
       const result = await updateInvoice(invoiceId, profile.tenant_id, data);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "invoice.updated", entityType: "invoice", entityId: invoiceId, details: { updates: Object.keys(data) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: financialKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: financialKeys.all }); },
   });
 }
 
@@ -66,7 +66,7 @@ export function useCancelInvoice() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "invoice.cancelled", entityType: "invoice", entityId: invoiceId, details: { cancelled: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: financialKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: financialKeys.all }); },
   });
 }
 
@@ -81,7 +81,7 @@ export function useRecordPayment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "payment.recorded", entityType: "payment", entityId: result?.id, details: { studentId: input.student_id, amount: input.amount } });
       return result;
     },
-    onSuccess: (_, variables) => { queryClient.invalidateQueries({ queryKey: financialKeys.payments(variables.student_id) }); queryClient.invalidateQueries({ queryKey: financialKeys.invoices(variables.student_id) }); queryClient.invalidateQueries({ queryKey: financialKeys.summary(variables.student_id) }); queryClient.invalidateQueries({ queryKey: financialKeys.stats() }); },
+    onSuccess: (_, variables) => { void Promise.all([queryClient.invalidateQueries({ queryKey: financialKeys.payments(variables.student_id) }), queryClient.invalidateQueries({ queryKey: financialKeys.invoices(variables.student_id) }), queryClient.invalidateQueries({ queryKey: financialKeys.summary(variables.student_id) }), queryClient.invalidateQueries({ queryKey: financialKeys.stats() })]); },
   });
 }
 
@@ -97,7 +97,7 @@ export function useCreateFeeStructure() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "fee_structure.created", entityType: "fee_structure", entityId: result?.id, details: { feeName: input.fee_name } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: financialKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: financialKeys.all }); },
   });
 }
 
@@ -112,7 +112,7 @@ export function useUpdateFeeStructure() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "fee_structure.updated", entityType: "fee_structure", entityId: id, details: { updates: Object.keys(data) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: financialKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: financialKeys.all }); },
   });
 }
 
@@ -127,7 +127,7 @@ export function useDeleteFeeStructure() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "fee_structure.deleted", entityType: "fee_structure", entityId: id, details: { deleted: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: financialKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: financialKeys.all }); },
   });
 }
 

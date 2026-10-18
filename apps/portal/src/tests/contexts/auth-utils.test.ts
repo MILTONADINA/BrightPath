@@ -4,26 +4,30 @@
 
 import { describe, it, expect, vi } from 'vitest';
 
-vi.mock('@/lib/rbac-constants', () => ({
-  ROLE_HIERARCHY: {
-    vendor: 1,
-    platform_admin: 5,
-    owner: 10,
-    admin: 15,
-    finance: 20,
-    teacher: 30,
-    hod: 25,
-    student: 50,
-    parent: 45,
-  },
-  PERMISSIONS: {
-    teacher: ['view_students', 'manage_grades', 'view_attendance'],
-    finance: ['manage_fees', 'view_reports'],
-    parent: ['view_grades'],
-    student: ['view_own_grades'],
-    hod: ['manage_department', 'view_students', 'manage_grades'],
-  },
-}));
+vi.mock('@/lib/rbac-constants', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/rbac-constants')>();
+  return {
+    ...actual,
+    ROLE_HIERARCHY: {
+      vendor: 1,
+      platform_admin: 5,
+      owner: 10,
+      admin: 15,
+      finance: 20,
+      teacher: 30,
+      hod: 25,
+      student: 50,
+      parent: 45,
+    },
+    PERMISSIONS: {
+      teacher: ['view_students', 'manage_grades', 'view_attendance'],
+      finance: ['manage_fees', 'view_reports'],
+      parent: ['view_grades'],
+      student: ['view_own_grades'],
+      hod: ['manage_department', 'view_students', 'manage_grades'],
+    },
+  };
+});
 
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { error: vi.fn(), warn: vi.fn(), log: vi.fn() },
@@ -33,11 +37,9 @@ import {
   checkHasRole,
   checkHasAnyRole,
   checkHasPermission,
-  getRoleHierarchyLevel,
   normalizeRoles,
 } from '@/contexts/auth-utils';
-
-type UserRole = { role: string };
+import type { UserRole } from '@/contexts/auth-types';
 
 describe('auth-utils', () => {
   // ---------- checkHasRole ----------
@@ -116,32 +118,8 @@ describe('auth-utils', () => {
     });
 
     it('returns false for role not in permissions map', () => {
-      const roles: UserRole[] = [{ role: 'unknown_role' }];
+      const roles = normalizeRoles([{ role: 'unknown_role' }]);
       expect(checkHasPermission(roles, 'view_students')).toBe(false);
-    });
-  });
-
-  // ---------- getRoleHierarchyLevel ----------
-  describe('getRoleHierarchyLevel', () => {
-    it('returns the highest level among roles', () => {
-      const roles: UserRole[] = [{ role: 'teacher' }, { role: 'admin' }];
-      // teacher=30, admin=15 -> max is 30
-      expect(getRoleHierarchyLevel(roles)).toBe(30);
-    });
-
-    it('returns single role level', () => {
-      const roles: UserRole[] = [{ role: 'owner' }];
-      expect(getRoleHierarchyLevel(roles)).toBe(10);
-    });
-
-    it('returns 0 for unknown role', () => {
-      const roles: UserRole[] = [{ role: 'unknown' }];
-      expect(getRoleHierarchyLevel(roles)).toBe(0);
-    });
-
-    it('handles mixed known/unknown roles', () => {
-      const roles: UserRole[] = [{ role: 'unknown' }, { role: 'platform_admin' }];
-      expect(getRoleHierarchyLevel(roles)).toBe(5);
     });
   });
 
@@ -150,6 +128,12 @@ describe('auth-utils', () => {
     it('normalizes finance_officer to finance', () => {
       const result = normalizeRoles([{ role: 'finance_officer' }]);
       expect(result).toEqual([{ role: 'finance' }]);
+    });
+
+    it('normalizes university_bursar to the canonical bursar role', () => {
+      expect(normalizeRoles([{ role: 'university_bursar' }])).toEqual([
+        { role: 'bursar' },
+      ]);
     });
 
     it('normalizes head_of_department to hod', () => {
@@ -170,6 +154,22 @@ describe('auth-utils', () => {
     it('normalizes the supported super_admin alias to platform_admin', () => {
       const result = normalizeRoles([{ role: 'super_admin' }]);
       expect(result).toEqual([{ role: 'platform_admin' }]);
+    });
+
+    it.each([
+      ['accountant', 'finance'],
+      ['headmaster', 'principal'],
+      ['headmistress', 'principal'],
+      ['head_teacher', 'principal'],
+    ])('normalizes backend-supported alias %s to %s', (raw, canonical) => {
+      expect(normalizeRoles([{ role: raw }])).toEqual([{ role: canonical }]);
+    });
+
+    it('normalizes role casing and surrounding whitespace before alias lookup', () => {
+      expect(normalizeRoles([{ role: '  HEADMASTER  ' }, { role: ' Teacher ' }])).toEqual([
+        { role: 'principal' },
+        { role: 'teacher' },
+      ]);
     });
 
     it('keeps standard roles unchanged', () => {

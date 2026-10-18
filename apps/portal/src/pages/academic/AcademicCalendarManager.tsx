@@ -16,9 +16,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAcademicYears, useTerms } from "@/hooks/useAcademicData";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface AcademicYear { id: string; name: string; start_date: string; end_date: string; is_current: boolean; }
 interface Term { id: string; name: string; start_date: string; end_date: string; is_current: boolean; academic_year_id: string; }
@@ -100,8 +100,8 @@ export default function AcademicCalendarManager() {
                     {typedYears.map((year) => (
                       <TableRow key={year.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{year.name}</TableCell>
-                        <TableCell>{format(new Date(year.start_date), "MMM d, yyyy")}</TableCell>
-                        <TableCell>{format(new Date(year.end_date), "MMM d, yyyy")}</TableCell>
+                        <TableCell>{formatDbDate(year.start_date, "MMM d, yyyy")}</TableCell>
+                        <TableCell>{formatDbDate(year.end_date, "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{year.is_current ? <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
                       </TableRow>
                     ))}
@@ -129,8 +129,8 @@ export default function AcademicCalendarManager() {
                     {typedTerms.map((term) => (
                       <TableRow key={term.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{term.name}</TableCell>
-                        <TableCell>{format(new Date(term.start_date), "MMM d, yyyy")}</TableCell>
-                        <TableCell>{format(new Date(term.end_date), "MMM d, yyyy")}</TableCell>
+                        <TableCell>{formatDbDate(term.start_date, "MMM d, yyyy")}</TableCell>
+                        <TableCell>{formatDbDate(term.end_date, "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{term.is_current ? <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
                       </TableRow>
                     ))}

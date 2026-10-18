@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { usePaymentGatewaySettings } from "@/hooks/usePaymentGatewaySettings";
+import { PaymentGatewayStateCard } from "./PaymentGatewayStateCard";
 import { Box } from "@mui/material";
 
 export function PaymentGatewaySettings() {
@@ -25,6 +26,7 @@ export function PaymentGatewaySettings() {
     isLoading,
     isSaving,
     isTesting,
+    loadError,
     mpesaConfigured,
     stripeConfigured,
     setMpesaSettings,
@@ -33,6 +35,7 @@ export function PaymentGatewaySettings() {
     saveStripeSettings,
     testMpesaConnection,
     testStripeConnection,
+    reloadSettings,
   } = usePaymentGatewaySettings();
 
   const handleSaveMpesa = async () => {
@@ -51,13 +54,11 @@ export function PaymentGatewaySettings() {
     await testStripeConnection();
   };
 
-  if (isLoading) {
+  // A read failure is NOT "no gateway configured": rendering the blank fallback
+  // form would let Save overwrite live credentials with `is_enabled: false`.
+  if (isLoading || loadError) {
     return (
-      <Card>
-        <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
-          <CircularProgress size={24} />
-        </CardContent>
-      </Card>
+      <PaymentGatewayStateCard loadError={loadError} onRetry={() => { void reloadSettings(); }} />
     );
   }
 
@@ -175,7 +176,7 @@ export function PaymentGatewaySettings() {
 
               <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button
-                  onClick={handleSaveMpesa}
+                  onClick={() => { void handleSaveMpesa(); }}
                   disabled={isSaving}
                   sx={{ flex: 1 }}
                 >
@@ -183,7 +184,7 @@ export function PaymentGatewaySettings() {
                   Save M-Pesa Settings
                 </Button>
                 <Button
-                  onClick={handleTestMpesa}
+                  onClick={() => { void handleTestMpesa(); }}
                   disabled={!mpesaConfigured || isTesting === "mpesa"}
                   variant="outline"
                 >
@@ -271,7 +272,7 @@ export function PaymentGatewaySettings() {
 
               <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button
-                  onClick={handleSaveStripe}
+                  onClick={() => { void handleSaveStripe(); }}
                   disabled={isSaving}
                   sx={{ flex: 1 }}
                 >
@@ -279,7 +280,7 @@ export function PaymentGatewaySettings() {
                   Save Stripe Settings
                 </Button>
                 <Button
-                  onClick={handleTestStripe}
+                  onClick={() => { void handleTestStripe(); }}
                   disabled={!stripeConfigured || isTesting === "stripe"}
                   variant="outline"
                 >

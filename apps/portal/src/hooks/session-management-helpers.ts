@@ -45,7 +45,14 @@ export function parseUserAgent(ua?: string): { device: string; browser: string; 
   if (!ua) return { device: "unknown", browser: "Unknown", os: "Unknown" };
   const match = (pairs: [RegExp, string][], fallback: string) =>
     pairs.find(([re]) => re.test(ua))?.[1] ?? fallback;
-  const device = match([[/mobile/i, "mobile"], [/tablet|ipad/i, "tablet"]], "desktop");
+  const device = match(
+    [
+      [/tablet|ipad/i, "tablet"],
+      [/mobile|mobi|android|iphone/i, "mobile"],
+      [/windows|macintosh|x11|cros|linux/i, "desktop"],
+    ],
+    "unknown",
+  );
   // Edge/iOS UAs also contain "Chrome"/"Safari"; check the more specific token first.
   const browser = match(
     [[/edge/i, "Edge"], [/chrome/i, "Chrome"], [/firefox/i, "Firefox"], [/safari/i, "Safari"]],

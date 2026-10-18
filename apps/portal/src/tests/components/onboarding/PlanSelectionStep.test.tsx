@@ -241,4 +241,20 @@ describe('PlanSelectionStep', () => {
       expect(screen.getByText('Retry')).toBeTruthy();
     });
   });
+
+  it('offers retry when the authoritative group configuration read fails', async () => {
+    const { getMyOnboardingState } = await import('@/lib/api/onboarding');
+    (getMyOnboardingState as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      new Error('Onboarding state unavailable'),
+    );
+
+    wrap(<PlanSelectionStep onNext={vi.fn()} onBack={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toMatch(/Plans could not be loaded/);
+      expect(screen.getByText('Retry')).toBeTruthy();
+    });
+    expect(document.querySelectorAll('[data-testid^="plan-card-"]')).toHaveLength(0);
+    expect(screen.queryByTestId('custom-plan-card')).toBeNull();
+  });
 });

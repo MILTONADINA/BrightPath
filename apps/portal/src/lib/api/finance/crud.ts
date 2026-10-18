@@ -3,23 +3,25 @@
  */
 
 import { backendApi } from '../backendApi';
-import type { UnpaidInvoice } from './dashboard';
+import { toExactMoneyString } from '@/lib/exact-money';
+import { unwrapPage } from '../pagination';
+import { fetchUnpaidInvoices, type UnpaidInvoice } from './dashboard';
 
 // ============================================================================
 // INVOICES CRUD
 // ============================================================================
 
 export interface InvoiceInput {
-  student_id: string; total_amount: number; due_date: string;
-  description?: string; items?: Array<{ description: string; amount: number }>;
+  student_id: string; total_amount: string; due_date: string;
+  description?: string; items?: Array<{ description: string; amount: string }>;
 }
 
 export async function createInvoice(input: InvoiceInput) {
   const { data } = await backendApi.post('/finance/invoices', input); return data;
 }
 
-export async function fetchInvoices(params?: { status?: string; studentId?: string; fromDate?: string; toDate?: string; limit?: number }) {
-  const { data } = await backendApi.get('/finance/invoices', { params }); return data;
+export async function fetchInvoices(params?: { status?: string; student_id?: string; start_date?: string; end_date?: string; limit?: number; after?: string }) {
+  return unwrapPage(await backendApi.get<unknown[]>('/finance/invoices', { params })).data;
 }
 
 export async function fetchInvoiceById(id: string) {
@@ -35,7 +37,7 @@ export async function updateInvoice(id: string, input: Partial<InvoiceInput>) {
 // ============================================================================
 
 export interface PaymentInput {
-  invoice_id?: string; student_id: string; amount: number; payment_method: string; payment_reference?: string;
+  invoice_id?: string; student_id: string; amount: string; payment_method: string; payment_reference?: string;
 }
 
 export async function recordPayment(input: PaymentInput) {
@@ -54,10 +56,19 @@ export async function fetchPaymentById(id: string) {
 // REFUNDS
 // ============================================================================
 
-export interface RefundInput { payment_id: string; amount: number; reason: string; }
+export interface RefundInput { payment_id: string; amount: string; reason: string; }
 
+/**
+ * POST /finance/refunds. `CreateRefundDto.amount` is @IsExactMoney, so the
+ * amount is normalised to an exact decimal string here — the declared type
+ * alone does not stop a JS number reaching the body at runtime.
+ */
 export async function processRefund(input: RefundInput) {
-  const { data } = await backendApi.post('/finance/refunds', input); return data;
+  const { data } = await backendApi.post('/finance/refunds', {
+    ...input,
+    amount: toExactMoneyString(input.amount, 'Refund amount'),
+  });
+  return data;
 }
 
 export async function fetchRefunds(params?: { status?: string; limit?: number }) {
@@ -69,7 +80,7 @@ export async function fetchRefunds(params?: { status?: string; limit?: number })
 // ============================================================================
 
 export async function fetchUnpaidInvoicesForReconciliation(_tenantId?: string): Promise<UnpaidInvoice[]> {
-  const { data } = await backendApi.get<UnpaidInvoice[]>('/finance/invoices/unpaid'); return data;
+  return fetchUnpaidInvoices(_tenantId);
 }
 
 export interface AutoMatchResult { matched: number; unmatched: number; errors?: string[]; }

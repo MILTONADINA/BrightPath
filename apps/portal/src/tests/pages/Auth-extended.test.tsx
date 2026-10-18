@@ -25,7 +25,7 @@ vi.mock('@/lib/auth/usernameAuth', () => ({
 }));
 
 const mockResetPassword = vi.fn();
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       resetPasswordForEmail: (...args: unknown[]) => mockResetPassword(...args),
@@ -95,7 +95,7 @@ describe('Auth Page', () => {
   it('should render login form', () => {
     renderAuth();
     expect(screen.getByText('Welcome back')).toBeDefined();
-    expect(screen.getByLabelText(/email or username/i)).toBeDefined();
+    expect(screen.getByLabelText(/^email/i)).toBeDefined();
     expect(screen.getByText('Sign in')).toBeDefined();
   });
 
@@ -109,7 +109,7 @@ describe('Auth Page', () => {
 
     renderAuth();
 
-    const emailInput = screen.getByLabelText(/email or username/i);
+    const emailInput = screen.getByLabelText(/^email/i);
     const passwordInput = screen.getByTestId('password');
     const submitBtn = screen.getByText('Sign in');
 
@@ -127,7 +127,7 @@ describe('Auth Page', () => {
 
     renderAuth();
 
-    fireEvent.change(screen.getByLabelText(/email or username/i), { target: { value: 'bad@test.com' } });
+    fireEvent.change(screen.getByLabelText(/^email/i), { target: { value: 'bad@test.com' } });
     fireEvent.change(screen.getByTestId('password'), { target: { value: 'wrong' } });
     fireEvent.click(screen.getByText('Sign in'));
 
@@ -141,7 +141,7 @@ describe('Auth Page', () => {
 
     renderAuth();
 
-    fireEvent.change(screen.getByLabelText(/email or username/i), { target: { value: 'user@test.com' } });
+    fireEvent.change(screen.getByLabelText(/^email/i), { target: { value: 'user@test.com' } });
     fireEvent.change(screen.getByTestId('password'), { target: { value: 'pass' } });
     fireEvent.click(screen.getByText('Sign in'));
 

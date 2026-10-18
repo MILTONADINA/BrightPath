@@ -4,7 +4,7 @@ import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { onActivate } from "@/lib/a11y/activate";
 import Box from "@mui/material/Box";
 
@@ -54,17 +54,20 @@ export default function OnboardingWelcome() {
     }
 
     // Greet the signed-in user by name when available.
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(({ data, error }) => {
+      if (error) return;
       if (data.user) {
         setFullName(data.user.user_metadata.full_name || "");
       }
+    }).catch(() => {
+      // The greeting is optional; leave the name empty when the lookup fails.
     });
   }, [searchParams]);
 
   const handleChoice = (selectedChoice: Choice) => {
-    navigate(selectedChoice === "standalone"
+    void navigate(selectedChoice === "standalone"
       ? "/onboarding/standalone/school"
-      : "/onboarding/group/organization");
+      : "/onboarding/group/organization"); // void: navigate does not reject
   };
 
   const standaloneCard = (

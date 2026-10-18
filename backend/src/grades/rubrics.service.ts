@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertRubricHasNoScores } from './rubric-delete-guard';
 
 /**
  * RubricsService — backs GET /rubrics and GET /rubrics/:id.
@@ -92,7 +93,8 @@ export class RubricsService {
   /**
    * Delete a grading rubric scoped to the caller's tenant. `grading_rubrics`
    * has no `deleted_at` column, so this is a hard delete that cascades to the
-   * rubric's criteria, those criteria's levels, and any submission scores.
+   * rubric's criteria and their levels. REFUSES with 409 when any student
+   * rubric score references those criteria — that is marking, not config.
    */
   async remove(
     id: string,
@@ -117,10 +119,14 @@ export class RubricsService {
       });
       const criteriaIds = criteria.map((c) => c.id);
 
+      // Refuse rather than cascade: the scores are student work and the live
+      // FK is ON DELETE NO ACTION. Inside the transaction, after the criteria
+      // are read, so a score written concurrently is still seen.
+      await assertRubricHasNoScores(tx, criteriaIds, tenantId);
+
       if (criteriaIds.length > 0) {
-        await tx.submission_rubric_scores.deleteMany({
-          where: { criteria_id: { in: criteriaIds }, tenant_id: tenantId },
-        });
+        // Levels are authored configuration, not marking — they go with the
+        // rubric.
         await tx.rubric_levels.deleteMany({
           where: { criteria_id: { in: criteriaIds }, tenant_id: tenantId },
         });

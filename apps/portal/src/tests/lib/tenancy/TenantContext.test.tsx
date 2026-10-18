@@ -54,7 +54,7 @@ function renderWithProvider(queryClient = makeQueryClient()) {
 }
 
 const FAKE_TENANT_INFO: TenantInfo = {
-  tenantId: 'tenant-1',
+  tenantId: 'tenant-1', getCurrentTenantId: () => 'tenant-1',
   schemaName: null,
   isolationType: 'shared',
 };

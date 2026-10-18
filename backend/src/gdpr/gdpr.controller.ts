@@ -12,16 +12,12 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { GdprService } from './gdpr.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateConsentDto } from './dto/create-consent.dto';
 import { UpdateConsentDto } from './dto/update-consent.dto';
 import { RequestDataExportDto } from './dto/request-data-export.dto';
 import { RequestDataErasureDto } from './dto/request-data-erasure.dto';
-
-interface AuthenticatedRequest {
-  user?: { sub?: string; tenant_id?: string };
-}
 
 @ApiTags('GDPR')
 @ApiBearerAuth('supabase-jwt')
@@ -39,7 +35,7 @@ export class GdprController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async findConsentsByUser(
     @Param('userId', ParseUUIDPipe) userId: string,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.gdprService.findConsentsByUser(userId, tenantId);
@@ -50,7 +46,7 @@ export class GdprController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async createConsent(
     @Body() dto: CreateConsentDto,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.gdprService.upsertConsent(
@@ -67,7 +63,7 @@ export class GdprController {
   async updateConsent(
     @Param('consentId', ParseUUIDPipe) consentId: string,
     @Body() dto: UpdateConsentDto,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.gdprService.updateConsent(consentId, dto.granted, tenantId);
@@ -82,13 +78,17 @@ export class GdprController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async requestDataExport(
     @Body() dto: RequestDataExportDto,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.gdprService.requestDataExport(
       dto.userId,
       dto.format ?? 'json',
       tenantId,
+      {
+        actorUserId: req.user?.sub ?? '',
+        organizationScope: req.organizationScope,
+      },
     );
   }
 
@@ -97,13 +97,17 @@ export class GdprController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async requestDataErasure(
     @Body() dto: RequestDataErasureDto,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.gdprService.requestDataErasure(
       dto.userId,
       dto.reason ?? null,
       tenantId,
+      {
+        actorUserId: req.user?.sub ?? '',
+        organizationScope: req.organizationScope,
+      },
     );
   }
 }

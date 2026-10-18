@@ -4,7 +4,7 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { upsertSystemSetting } from '@/lib/api/settings';
+import { fetchSystemSetting, upsertSystemSetting } from '@/lib/api/settings';
 import { getMyProfile } from '@/lib/api/profile';
 
 vi.mock('react-router-dom', async () => {
@@ -13,16 +13,27 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => false, isLoading: false }),
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1' },
+    roles: [],
+    hasRole: () => false,
+    isLoading: false,
+  }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
 }));
 
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() }, success: vi.fn() }));
+vi.mock('sonner', () => ({
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
+  success: vi.fn(),
+}));
 
-vi.mock('@/lib/api/settings', () => ({ upsertSystemSetting: vi.fn() }));
+vi.mock('@/lib/api/settings', () => ({
+  fetchSystemSetting: vi.fn(),
+  upsertSystemSetting: vi.fn(),
+}));
 vi.mock('@/lib/api/profile', () => ({ getMyProfile: vi.fn() }));
 
 vi.mock('@/lib/monitoring', () => ({
@@ -36,10 +47,26 @@ vi.mock('@/lib/monitoring', () => ({
 }));
 
 vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="card-content" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="card-header" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="card-title" {...props}>{children}</div>,
+  Card: ({ children, ...props }: any) => (
+    <div data-testid="card" {...props}>
+      {children}
+    </div>
+  ),
+  CardContent: ({ children, ...props }: any) => (
+    <div data-testid="card-content" {...props}>
+      {children}
+    </div>
+  ),
+  CardHeader: ({ children, ...props }: any) => (
+    <div data-testid="card-header" {...props}>
+      {children}
+    </div>
+  ),
+  CardTitle: ({ children, ...props }: any) => (
+    <div data-testid="card-title" {...props}>
+      {children}
+    </div>
+  ),
   CardDescription: ({ children, ...props }: any) => <div>{children}</div>,
 }));
 
@@ -66,7 +93,9 @@ vi.mock('@/components/ui/input', () => ({
 
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, onClick, disabled, ...props }: any) => (
-    <button onClick={onClick} disabled={disabled} {...props}>{children}</button>
+    <button onClick={onClick} disabled={disabled} {...props}>
+      {children}
+    </button>
   ),
 }));
 
@@ -104,12 +133,23 @@ import { MonitoringSettings } from '@/components/settings/MonitoringSettings';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
-  render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
 
 describe('MonitoringSettings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getMyProfile).mockResolvedValue({ tenant_id: 't1' } as never);
+    vi.mocked(fetchSystemSetting).mockResolvedValue({
+      provider: 'none',
+      environment: 'production',
+      enablePerformance: true,
+      enableSession: false,
+      sampleRate: 0.1,
+    } as never);
     vi.mocked(upsertSystemSetting).mockResolvedValue(undefined as never);
   });
 
@@ -213,6 +253,7 @@ describe('MonitoringSettings', () => {
       target: { value: 'https://dsn@sentry.io/1' },
     });
 
+    await waitFor(() => expect(screen.getByText('Save Monitoring Settings')).not.toBeDisabled());
     fireEvent.click(screen.getByText('Save Monitoring Settings'));
 
     await waitFor(() => {
@@ -231,12 +272,37 @@ describe('MonitoringSettings', () => {
   it('does not report success when persistence fails', async () => {
     vi.mocked(upsertSystemSetting).mockRejectedValueOnce(new Error('boom'));
     wrap(<MonitoringSettings />);
-
+    await waitFor(() => expect(screen.getByText('Save Monitoring Settings')).not.toBeDisabled());
     fireEvent.click(screen.getByText('Save Monitoring Settings'));
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledTimes(1);
     });
     expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('hydrates every persisted field before allowing a save', async () => {
+    vi.mocked(fetchSystemSetting).mockResolvedValueOnce({
+      provider: 'sentry',
+      dsn: 'stored-dsn',
+      environment: 'staging',
+      enablePerformance: false,
+      enableSession: true,
+      sampleRate: 0.25,
+    } as never);
+    wrap(<MonitoringSettings />);
+    await waitFor(() =>
+      expect(screen.getByTestId('select').getAttribute('data-value')).toBe('sentry')
+    );
+    expect((screen.getByTestId('input-dsn') as HTMLInputElement).value).toBe('stored-dsn');
+    expect((screen.getByTestId('input-environment') as HTMLInputElement).value).toBe('staging');
+    expect((screen.getByTestId('input-sampleRate') as HTMLInputElement).value).toBe('0.25');
+  });
+
+  it('shows a retryable error and blocks saving when hydration fails', async () => {
+    vi.mocked(fetchSystemSetting).mockRejectedValueOnce(new Error('offline'));
+    wrap(<MonitoringSettings />);
+    expect(await screen.findByText('Monitoring configuration unavailable')).toBeTruthy();
+    expect(upsertSystemSetting).not.toHaveBeenCalled();
   });
 });

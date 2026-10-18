@@ -51,7 +51,7 @@ jobs:
         run: flutter pub get
 
       - name: Generate code (Drift, Freezed, Riverpod)
-        run: dart run build_runner build --delete-conflicting-outputs || echo 'build_runner had warnings (non-fatal)'
+        run: dart run build_runner build
 
       - name: Decode keystore
         # Gradle resolves storeFile from the :app module, so placing the file in

@@ -5,6 +5,7 @@
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
 import { handlePaymentError, InitiationError, VerificationError, WebhookError } from "../errors";
+import { normalizeExactMoney, toExactMoneyString } from "@/lib/exact-money";
 import type {
   PaymentProvider,
   PaymentInitiateRequest,
@@ -28,8 +29,15 @@ export class AirtelMoneyProvider implements PaymentProvider {
       if (!request.phoneNumber) throw new InitiationError("Phone number is required for Airtel Money", this.name);
 
       const idempotencyKey = `${Date.now()}-${Math.random().toString(36).substring(7)}`;
+      // INV-MONEY-002: MobileMoneyInitiateDto.amount is @IsExactMoney — a
+      // required exact decimal string this body was omitting entirely.
+      // NOTE (unrelated, pre-existing): the DTO takes `phone` and `reference`
+      // and has NO `currency`, so this body still fails forbidNonWhitelisted —
+      // this provider is unwired (no non-test caller) and its shape drift is
+      // tracked separately from the money contract.
       const { data } = await backendApi.post('/finance/payments/airtel/initiate', {
-        invoiceId: request.reference, phoneNumber: request.phoneNumber, currency: request.currency || "UGX",
+        invoiceId: request.reference, phoneNumber: request.phoneNumber,
+        amount: toExactMoneyString(request.amount), currency: request.currency || "UGX",
       }, { headers: { "idempotency-key": idempotencyKey } });
 
       if (data?.error) throw new InitiationError(data.error || "Airtel Money payment initiation failed", this.name);
@@ -43,7 +51,7 @@ export class AirtelMoneyProvider implements PaymentProvider {
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
       const { data: payment } = await backendApi.get<{
-        status: string; amount?: number; paid_at?: string; metadata?: Record<string, unknown>;
+        status: string; amount?: string; paid_at?: string; metadata?: Record<string, unknown>;
       }>(`/payments/status/${transactionId}`);
 
       if (!payment) throw new VerificationError("Payment not found", this.name);
@@ -76,7 +84,7 @@ export class AirtelMoneyProvider implements PaymentProvider {
 
       return {
         provider: this.name, transactionId: data.transaction.id, status,
-        amount: parseFloat(data.transaction.amount || "0"), currency: data.transaction.currency || "UGX",
+        amount: normalizeExactMoney(data.transaction.amount || "0") ?? "0.00", currency: data.transaction.currency || "UGX",
         reference: data.transaction.airtel_money_id || data.transaction.id, timestamp: new Date().toISOString(), raw: payload,
       };
     } catch (error) {

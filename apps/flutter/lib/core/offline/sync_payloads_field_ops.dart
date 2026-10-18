@@ -27,6 +27,7 @@ class SyncFieldPayloads {
     required String studentId,
     required String complaint,
     required String tenantId,
+    String userId = '',
     String? visitDate,
     String? visitTime,
     String? diagnosis,
@@ -41,12 +42,22 @@ class SyncFieldPayloads {
     String? status,
     String? baseUpdatedAt,
   }) {
+    if (temperature != null &&
+        (temperature.toDouble() * 10).roundToDouble() !=
+            temperature.toDouble() * 10) {
+      throw ArgumentError.value(
+        temperature,
+        'temperature',
+        'must use at most one decimal place',
+      );
+    }
     return SyncOperation(
       id: _uuid.v4(),
       type: SyncOperationType.create,
       table: 'clinic_visits',
       entityId: visitId,
       tenantId: tenantId,
+      userId: userId,
       data: <String, dynamic>{
         'id': visitId,
         'student_id': studentId,
@@ -75,6 +86,7 @@ class SyncFieldPayloads {
     required String roundId,
     required String checkpoint,
     required String tenantId,
+    String userId = '',
     String? roundTime,
     String? status,
     String? notes,
@@ -86,6 +98,7 @@ class SyncFieldPayloads {
       table: 'security_rounds',
       entityId: roundId,
       tenantId: tenantId,
+      userId: userId,
       data: <String, dynamic>{
         'id': roundId,
         'checkpoint': checkpoint,

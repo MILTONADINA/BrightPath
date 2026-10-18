@@ -1,6 +1,6 @@
 // DIRECT FETCH: this module replays queued mutations via native fetch() — see docs/TECH_DEBT.md ARCH-1
 import { prodConsole } from "@/lib/production-logger";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 
 export type QueuedRequest = {
   id: string;
@@ -32,11 +32,15 @@ async function freshAuthHeaders(
 ): Promise<Record<string, string>> {
   const headers = { ...stored };
   try {
-    let {
-      data: { session },
+    const {
+      data: initialSessionData,
+      error: sessionError,
     } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    let session = initialSessionData.session;
     if (!session) {
       const refreshed = await supabase.auth.refreshSession();
+      if (refreshed.error) throw refreshed.error;
       session = refreshed.data.session;
     }
     if (session?.access_token) {
@@ -46,6 +50,7 @@ async function freshAuthHeaders(
       delete headers.Authorization;
     }
   } catch (error) {
+    delete headers.Authorization;
     prodConsole.warn('[Offline Queue] Could not refresh auth for replay:', error);
   }
   return headers;
@@ -65,6 +70,10 @@ export async function replayRequest(request: QueuedRequest): Promise<ReplayOutco
 
     if (response.status === 401 || response.status === 403) {
       const refreshed = await supabase.auth.refreshSession();
+      if (refreshed.error) {
+        prodConsole.warn('[Offline Queue] Session refresh failed; keeping request pending.', refreshed.error);
+        return { kind: 'unauthorized' };
+      }
       if (refreshed.data.session?.access_token) {
         response = await send({
           ...request.headers,

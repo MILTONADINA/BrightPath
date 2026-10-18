@@ -45,21 +45,25 @@ describe('ImpersonationAuditService', () => {
 
       const rows = await service.fetchLogs('tenant-1', { limit: 25 });
 
-      expect(rows).toEqual([
-        {
-          id: 'log-1',
-          impersonator_id: 'admin-1',
-          impersonator_name: 'Admin One',
-          target_user_id: 'target-1',
-          target_user_name: 'Target One',
-          tenant_id: 'tenant-1',
-          reason: 'debugging',
-          started_at: started.toISOString(),
-          ended_at: ended.toISOString(),
-          actions_performed: 3,
-        },
-      ]);
-      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(rows).toEqual({
+        items: [
+          {
+            id: 'log-1',
+            impersonator_id: 'admin-1',
+            impersonator_name: 'Admin One',
+            target_user_id: 'target-1',
+            target_user_name: 'Target One',
+            tenant_id: 'tenant-1',
+            reason: 'debugging',
+            started_at: started.toISOString(),
+            ended_at: ended.toISOString(),
+            actions_performed: 3,
+          },
+        ],
+        total: 0,
+        pageInfo: { hasMore: false, nextCursor: null },
+      });
+      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(2);
     });
 
     it('coerces the bigint actions_performed count (from audit_logs) to a JS number', async () => {
@@ -82,7 +86,7 @@ describe('ImpersonationAuditService', () => {
 
       const rows = await service.fetchLogs('tenant-1');
 
-      expect(rows[0].actions_performed).toBe(4);
+      expect(rows.items[0].actions_performed).toBe(4);
     });
 
     it('coerces null/active rows and missing names to undefined', async () => {
@@ -103,7 +107,7 @@ describe('ImpersonationAuditService', () => {
 
       const rows = await service.fetchLogs('tenant-1', { isActive: 'true' });
 
-      expect(rows[0]).toMatchObject({
+      expect(rows.items[0]).toMatchObject({
         impersonator_name: undefined,
         target_user_name: undefined,
         reason: undefined,
@@ -129,7 +133,57 @@ describe('ImpersonationAuditService', () => {
     it('works with no filters argument', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([]);
       const rows = await service.fetchLogs('tenant-1');
-      expect(rows).toEqual([]);
+      expect(rows).toEqual({
+        items: [],
+        total: 0,
+        pageInfo: { hasMore: false, nextCursor: null },
+      });
+    });
+
+    it('filters audit rows to the target schools in the authorizing scope', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      await service.fetchLogs(
+        'tenant-1',
+        {},
+        {
+          tenantWide: false,
+          organizationIds: ['school-A'],
+        },
+      );
+      const sql = mockPrisma.$queryRaw.mock.calls[0][0];
+      expect(sql.strings.join('?')).toContain(
+        'COALESCE(target.organization_id, target.school_id)',
+      );
+      expect(sql.values).toContain('school-A');
+    });
+
+    it('returns a stable next cursor and authoritative total', async () => {
+      const row = (id: string) => ({
+        id,
+        impersonator_id: 'admin-1',
+        impersonator_name: null,
+        target_user_id: 'target-1',
+        target_user_name: null,
+        tenant_id: 'tenant-1',
+        reason: null,
+        started_at: new Date(),
+        ended_at: null,
+        actions_performed: 0,
+      });
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([row('one'), row('two')])
+        .mockResolvedValueOnce([{ total: 8n }]);
+      const page = await service.fetchLogs(
+        'tenant-1',
+        { limit: 1 },
+        {
+          tenantWide: true,
+          organizationIds: [],
+        },
+      );
+      expect(page.items).toHaveLength(1);
+      expect(page.total).toBe(8);
+      expect(page.pageInfo).toEqual({ hasMore: true, nextCursor: 'one' });
     });
 
     it('throws InternalServerErrorException when the query fails', async () => {

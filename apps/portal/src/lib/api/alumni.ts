@@ -3,6 +3,8 @@
 
 import { backendApi } from './backendApi';
 import { mapAlumniRows, mapAlumnusRow, type Alumni } from './alumni-mapper';
+import { toExactMoneyString } from '@/lib/exact-money';
+import { fetchCompleteAlumniCollection } from './alumni-pagination';
 
 // ---- Types ----
 
@@ -28,7 +30,13 @@ export interface AlumniDonation {
   id: string;
   tenant_id: string;
   alumni_id: string;
-  amount: number;
+  /**
+   * INV-MONEY-002: alumni_contributions.amount is `@db.Decimal(12,2)`, so it
+   * is a STRING on the wire in both directions — Prisma serialises it as one,
+   * and CreateContributionDto.amount is `@IsExactMoney` and rejects a JSON
+   * number outright. Keep the donor's typed text; never round-trip a float.
+   */
+  amount: string;
   currency: string;
   donation_type: 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure';
   purpose?: string | null;
@@ -48,7 +56,6 @@ export interface AlumniEvent {
   description?: string | null;
   event_date: string;
   location?: string | null;
-  event_type: 'reunion' | 'networking' | 'fundraising' | 'mentorship' | 'social' | 'other';
   is_published: boolean;
   created_by: string;
   created_at: string;
@@ -83,13 +90,18 @@ export async function updateAlumni(id: string, input: UpdateAlumniInput): Promis
   return data;
 }
 
-export async function fetchAlumni(params: {
-  graduationYear?: number;
-  search?: string;
-  limit?: number;
-  offset?: number;
-} = {}): Promise<Alumni[]> {
-  const { data } = await backendApi.get('/alumni', { params });
+export async function fetchAlumni(
+  params: {
+    graduationYear?: number;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  } = {}
+): Promise<Alumni[]> {
+  const data = await fetchCompleteAlumniCollection<Record<string, unknown>>('/alumni', {
+    graduationYear: params.graduationYear,
+    search: params.search,
+  });
   // GET /alumni returns raw Prisma rows with no projection, so occupation /
   // company / location / degree arrive only as their real column names or on
   // the joined alumni_employment rows. Map them here — the same boundary
@@ -117,17 +129,14 @@ export async function addAlumniEmployment(
   if (!alumniId) {
     throw new Error('addAlumniEmployment requires an alumni_id');
   }
-  const { data } = await backendApi.post<AlumniEmployment>(
-    `/alumni/${alumniId}/employment`,
-    {
-      company_name: input.company_name,
-      job_title: input.job_title,
-      industry: input.industry ?? undefined,
-      start_date: input.start_date,
-      end_date: input.end_date ?? undefined,
-      is_current: input.is_current,
-    }
-  );
+  const { data } = await backendApi.post<AlumniEmployment>(`/alumni/${alumniId}/employment`, {
+    company_name: input.company_name,
+    job_title: input.job_title,
+    industry: input.industry ?? undefined,
+    start_date: input.start_date,
+    end_date: input.end_date ?? undefined,
+    is_current: input.is_current,
+  });
   return data;
 }
 
@@ -135,10 +144,7 @@ export async function updateAlumniEmployment(
   id: string,
   input: Partial<Omit<AlumniEmployment, 'id' | 'created_at'>>
 ): Promise<AlumniEmployment> {
-  const { data } = await backendApi.patch<AlumniEmployment>(
-    `/alumni/employment/${id}`,
-    input
-  );
+  const { data } = await backendApi.patch<AlumniEmployment>(`/alumni/employment/${id}`, input);
   return data;
 }
 
@@ -147,7 +153,10 @@ export async function updateAlumniEmployment(
 // ============================================
 
 export async function recordAlumniDonation(
-  input: Omit<AlumniDonation, 'id' | 'created_at' | 'thank_you_sent'>
+  input: Omit<
+    AlumniDonation,
+    'id' | 'tenant_id' | 'created_at' | 'thank_you_sent'
+  >
 ): Promise<AlumniDonation> {
   // The backend has no POST /alumni/donations; the registered create route is
   // POST /alumni/:alumniId/contributions (alumni-contributions.controller.ts).
@@ -161,19 +170,16 @@ export async function recordAlumniDonation(
   }
   const body = {
     contribution_type: input.donation_type,
-    description: input.purpose?.trim()
-      ? input.purpose
-      : `${input.donation_type} donation`,
-    amount: input.amount,
+    description: input.purpose?.trim() ? input.purpose : `${input.donation_type} donation`,
+    // The exactness gate for this route: an amount that cannot be sent
+    // exactly throws here instead of arriving as a rounded ledger entry.
+    amount: toExactMoneyString(input.amount, 'amount'),
     contribution_date: input.donation_date,
     currency: input.currency,
     purpose: input.purpose ?? undefined,
     payment_method: input.payment_method ?? undefined,
   };
-  const { data } = await backendApi.post<AlumniDonation>(
-    `/alumni/${alumniId}/contributions`,
-    body
-  );
+  const { data } = await backendApi.post<AlumniDonation>(`/alumni/${alumniId}/contributions`, body);
   return data;
 }
 
@@ -181,65 +187,54 @@ export async function markThankYouSent(donationId: string): Promise<void> {
   await backendApi.post(`/alumni/donations/${donationId}/thank-you`);
 }
 
-export async function fetchAlumniDonations(params: {
-  alumniId?: string;
-  year?: number;
-  isAnonymous?: boolean;
-} = {}) {
-  const { data } = await backendApi.get<Record<string, unknown>[]>('/alumni/donations', { params });
+export async function fetchAlumniDonations(
+  params: {
+    alumniId?: string;
+    year?: number;
+    isAnonymous?: boolean;
+  } = {}
+) {
+  const data = await fetchCompleteAlumniCollection<Record<string, unknown>>(
+    '/alumni/collection-pages/donations',
+    { alumniId: params.alumniId, year: params.year }
+  );
   // Map alumni_contributions columns (contribution_type/date, anonymous,
   // acknowledgment_sent, nested alumni.students identity) to the shape the
   // Donations table reads (type/date, masked donor_name, thank_you_sent).
   return (Array.isArray(data) ? data : []).map((d) => {
-    const anon = (d.anonymous ?? d.is_anonymous) ?? false;
-    const s = (d.alumni as { students?: { first_name?: string; last_name?: string } } | null)?.students;
-    const donor_name = anon ? 'Anonymous' : [s?.first_name, s?.last_name].filter(Boolean).join(' ') || 'Unknown';
+    const anon = d.anonymous ?? d.is_anonymous ?? false;
+    const s = (d.alumni as { students?: { first_name?: string; last_name?: string } } | null)
+      ?.students;
+    const donor_name = anon
+      ? 'Anonymous'
+      : [s?.first_name, s?.last_name].filter(Boolean).join(' ') || 'Unknown';
     return {
       ...d,
       donation_type: d.contribution_type ?? d.donation_type,
       donation_date: d.contribution_date ?? d.donation_date,
       is_anonymous: anon,
       donor_name: d.donor_name ?? donor_name,
-      thank_you_sent: (d.acknowledgment_sent ?? d.thank_you_sent) ?? false,
+      thank_you_sent: d.acknowledgment_sent ?? d.thank_you_sent ?? false,
     };
   });
 }
 
-export async function getAlumniDonationStats(year?: number): Promise<{
-  totalDonations: number;
-  totalAmount: number;
-  byType: {
-    monetary: number;
-    inKind: number;
-    scholarship: number;
-    infrastructure: number;
-  };
-}> {
-  const { data } = await backendApi.get<{
-    totalDonations: number;
-    totalAmount: number;
-    byType: {
-      monetary: number;
-      inKind: number;
-      scholarship: number;
-      infrastructure: number;
-    };
-  }>('/alumni/donations/stats', { params: { year } });
-  return data;
-}
+// GET /alumni/donations/stats lives in ./alumni-donation-stats (300-line cap);
+// re-exported so existing `from '@/lib/api/alumni'` imports keep working.
+export { getAlumniDonationStats, type AlumniDonationStats } from './alumni-donation-stats';
 
 // ============================================
 // Events
 // ============================================
 
 export async function createAlumniEvent(
-  input: Omit<AlumniEvent, 'id' | 'created_at' | 'updated_at'>,
+  input: Pick<AlumniEvent, 'title' | 'event_date' | 'description' | 'location'>,
   _createdBy?: string
 ): Promise<AlumniEvent> {
   // R54-02: the alumni_events column is event_name (NOT title), and the route
   // binds CreateEventDto under whitelist + forbidNonWhitelisted. Map the portal
   // input to the DTO's exact fields; tenant_id/is_published/created_by are
-  // server-derived from the JWT, and event_type/title are not stored columns,
+  // server-derived from the JWT, and title is not the stored column name,
   // so forwarding any of them would trip forbidNonWhitelisted -> guaranteed 400.
   const body = {
     event_name: input.title,
@@ -251,26 +246,28 @@ export async function createAlumniEvent(
   return data;
 }
 
-export async function fetchAlumniEvents(params: {
-  upcoming?: boolean;
-  isPublished?: boolean;
-  fromDate?: string;
-  limit?: number;
-} = {}): Promise<AlumniEvent[]> {
+export async function fetchAlumniEvents(
+  params: {
+    upcoming?: boolean;
+    isPublished?: boolean;
+    fromDate?: string;
+    limit?: number;
+  } = {}
+): Promise<AlumniEvent[]> {
   // The controller accepts only `upcoming`; legacy publication/date/limit
   // options were silently ignored and could leave historical rows ahead of
   // future events under the service's cap.
-  const requestParams = params.upcoming === undefined
-    ? {}
-    : { upcoming: params.upcoming };
-  const { data } = await backendApi.get<Record<string, unknown>[]>('/alumni/events', { params: requestParams });
+  const requestParams = params.upcoming === undefined ? {} : { upcoming: params.upcoming };
+  const data = await fetchCompleteAlumniCollection<Record<string, unknown>>(
+    '/alumni/collection-pages/events',
+    requestParams
+  );
   // R54-02: the alumni_events column is event_name (there is NO title or
-  // event_type column), so the raw rows rendered blank titles + an empty badge.
-  // Map event_name -> title; event_type is not stored, default to 'other'.
+  // event_type column), so the raw rows rendered blank titles + an invented
+  // category badge. Map only the fields the server actually persists.
   return (Array.isArray(data) ? data : []).map((e) => ({
     ...e,
     title: e.event_name ?? e.title,
-    event_type: e.event_type ?? 'other',
   })) as unknown as AlumniEvent[];
 }
 

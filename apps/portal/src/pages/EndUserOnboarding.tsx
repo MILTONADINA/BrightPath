@@ -9,7 +9,7 @@ import { ProfileStep } from "@/components/onboarding/steps/user/ProfileStep";
 import { ConsentStep } from "@/components/onboarding/steps/user/ConsentStep";
 import { PreferencesStep } from "@/components/onboarding/steps/user/PreferencesStep";
 import { TourStep } from "@/components/onboarding/steps/user/TourStep";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { fetchOnboardingState } from "@/lib/api/analytics";
 import Box from "@mui/material/Box";
 
@@ -42,9 +42,11 @@ export default function EndUserOnboarding() {
             try {
                 const {
                     data: { user },
+                    error: authError,
                 } = await supabase.auth.getUser();
+                if (authError) throw authError;
                 if (!user) {
-                    navigate("/auth");
+                    void navigate("/auth");
                     return;
                 }
 
@@ -54,7 +56,7 @@ export default function EndUserOnboarding() {
 
                     if (existingState?.completed_at) {
                         // Already completed, redirect to dashboard
-                        navigate("/dashboard", { replace: true });
+                        void navigate("/dashboard", { replace: true });
                         return;
                     }
                 } catch {
@@ -65,11 +67,11 @@ export default function EndUserOnboarding() {
             } catch (error) {
                 const { prodConsole } = await import("@/lib/production-logger");
                 prodConsole.error("Error checking onboarding status:", error);
-                setIsChecking(false);
+                void navigate("/auth");
             }
         };
 
-        checkOnboardingCompletion();
+        void checkOnboardingCompletion(); // checkOnboardingCompletion catches its own errors
     }, [navigate]);
 
     if (isChecking) {

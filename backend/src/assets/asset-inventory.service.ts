@@ -9,6 +9,8 @@ import {
   CreateInventoryItemDto,
   UpdateInventoryItemDto,
 } from './dto/assets.dto';
+import { Prisma } from '@prisma/client';
+import { InventoryListQueryDto } from './dto/inventory-list-query.dto';
 
 /**
  * Inventory items service. Backs the portal "/admin/inventory" board via the
@@ -32,14 +34,41 @@ export class AssetInventoryService {
     return user.tenant_id;
   }
 
-  async list(userId: string) {
+  async list(
+    userId: string,
+    query: InventoryListQueryDto = new InventoryListQueryDto(),
+  ) {
     const tenantId = await this.getUserTenant(userId);
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 50;
+    const search = query.search?.trim();
+    const where: Prisma.inventory_itemsWhereInput = {
+      tenant_id: tenantId,
+      ...(search
+        ? {
+            OR: [
+              { item_name: { contains: search, mode: 'insensitive' } },
+              { item_code: { contains: search, mode: 'insensitive' } },
+              { category: { contains: search, mode: 'insensitive' } },
+              { location: { contains: search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+    const [data, total] = await Promise.all([
+      this.prisma.inventory_items.findMany({
+        where,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.inventory_items.count({ where }),
+    ]);
 
-    return this.prisma.inventory_items.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: 500,
-    });
+    return {
+      data,
+      meta: { page, limit, total, hasMore: page * limit < total },
+    };
   }
 
   async create(data: CreateInventoryItemDto, userId: string) {

@@ -1,4 +1,5 @@
 import { Injectable, Inject, forwardRef } from '@nestjs/common';
+import { resolveCreateLetterGrade } from './grades-create-letter.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -13,6 +14,7 @@ import { buildGradeUpdateData } from './grades-update-data.helper';
 import { publishGradeCas, publishGradesBulkCas } from './grades-publish.helper';
 import { logGradeMutation } from './grade-audit.helper';
 import { assertGradeMutated } from './grade-lock.helper';
+import { updateGradeWithAssessmentLock } from './grade-update-locked.helper';
 import {
   type GradeRange,
   calculateLetterGrade,
@@ -60,8 +62,11 @@ export class GradesCrudService {
     const maxMarks = assessmentMax ?? createDto.max_marks ?? 100;
     const percentage =
       maxMarks > 0 ? (createDto.marks_obtained / maxMarks) * 100 : 0;
-    const letterGrade =
-      createDto.letter_grade || this.calculateLetterGrade(percentage);
+    const letterGrade = await resolveCreateLetterGrade(
+      this,
+      createDto,
+      percentage,
+    );
 
     const grade = await this.upsertService.createOrRestore({
       tenant_id: createDto.tenant_id,
@@ -122,11 +127,12 @@ export class GradesCrudService {
     );
     // Compare-and-set on verified_at: a concurrent publish between the read
     // above and this write must not be overwritten (GRADE_LOCKED, race-safe).
-    const res = await this.prisma.grades.updateMany({
-      where: { id, tenant_id: tenantId, verified_at: null },
+    await updateGradeWithAssessmentLock(this.prisma, {
+      id,
+      tenantId,
+      assessmentId: grade.assessment_id,
       data,
     });
-    assertGradeMutated(res.count, id, 'modified');
     logGradeMutation(this.auditService, tenantId, userId, 'UPDATE', id, {
       marksObtained: updateDto.marks_obtained,
       letterGrade: updateDto.letter_grade,

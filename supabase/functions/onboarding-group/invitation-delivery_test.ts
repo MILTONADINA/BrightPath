@@ -22,6 +22,7 @@ Deno.test("principal invitation dispatch uses the service credential and canonic
   };
 
   const result = await dispatchPrincipalInvitation(client, "service-secret", {
+    tenantId: "tenant-a",
     email: "PRINCIPAL@example.org",
     token: "invite token",
     schoolName: "Kisumu Academy",
@@ -31,8 +32,12 @@ Deno.test("principal invitation dispatch uses the service credential and canonic
   assertEquals(result, { delivered: true });
   assertEquals(capturedName, "send-invitation-email");
   const headers = capturedOptions?.headers as Record<string, string>;
-  assertEquals(headers.Authorization, "Bearer service-secret");
+  assertEquals(headers, {
+    Authorization: "Bearer service-secret",
+    "x-idempotency-key": "principal-invitation:invite token",
+  });
   const body = capturedOptions?.body as Record<string, string>;
+  assertEquals(body.tenant_id, "tenant-a");
   assertEquals(body.email, "principal@example.org");
   assertEquals(body.role, "principal");
   assertEquals(body.school_name, "Kisumu Academy");
@@ -51,6 +56,7 @@ Deno.test("principal invitation dispatch treats resolved invoke errors as delive
 
   assertEquals(
     await dispatchPrincipalInvitation(client, "service-secret", {
+      tenantId: "tenant-a",
       email: "principal@example.org",
       token: "token",
       schoolName: "School",
@@ -69,6 +75,7 @@ Deno.test("principal invitation dispatch requires the nested function to confirm
 
   assertEquals(
     await dispatchPrincipalInvitation(client, "service-secret", {
+      tenantId: "tenant-a",
       email: "principal@example.org",
       token: "token",
       schoolName: "School",

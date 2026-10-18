@@ -14,7 +14,8 @@ part 'enroll_student_dto.g.dart';
 /// * [studentId] - Student ID to enroll
 /// * [role] - Role within the activity
 @BuiltValue()
-abstract class EnrollStudentDto implements Built<EnrollStudentDto, EnrollStudentDtoBuilder> {
+abstract class EnrollStudentDto
+    implements Built<EnrollStudentDto, EnrollStudentDtoBuilder> {
   /// Student ID to enroll
   @BuiltValueField(wireName: r'studentId')
   String get studentId;
@@ -25,16 +26,19 @@ abstract class EnrollStudentDto implements Built<EnrollStudentDto, EnrollStudent
 
   EnrollStudentDto._();
 
-  factory EnrollStudentDto([void updates(EnrollStudentDtoBuilder b)]) = _$EnrollStudentDto;
+  factory EnrollStudentDto([void updates(EnrollStudentDtoBuilder b)]) =
+      _$EnrollStudentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrollStudentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<EnrollStudentDto> get serializer => _$EnrollStudentDtoSerializer();
+  static Serializer<EnrollStudentDto> get serializer =>
+      _$EnrollStudentDtoSerializer();
 }
 
-class _$EnrollStudentDtoSerializer implements PrimitiveSerializer<EnrollStudentDto> {
+class _$EnrollStudentDtoSerializer
+    implements PrimitiveSerializer<EnrollStudentDto> {
   @override
   final Iterable<Type> types = const [EnrollStudentDto, _$EnrollStudentDto];
 
@@ -66,7 +70,11 @@ class _$EnrollStudentDtoSerializer implements PrimitiveSerializer<EnrollStudentD
     EnrollStudentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -123,4 +131,3 @@ class _$EnrollStudentDtoSerializer implements PrimitiveSerializer<EnrollStudentD
     return result.build();
   }
 }
-

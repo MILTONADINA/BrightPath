@@ -3,7 +3,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import PhoneIcon from "@mui/icons-material/Phone";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { backendApi } from "@/lib/backend-api";
@@ -22,6 +22,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Box } from "@mui/material";
+import MenuItem from "@mui/material/MenuItem";
+import TextField from "@mui/material/TextField";
 
 const airtelMoneySchema = z.object({
     merchantId: z.string().min(1, "Merchant ID is required"),
@@ -49,8 +51,7 @@ export function AirtelMoneyIntegration({
     const {
         register,
         handleSubmit,
-        _setValue,
-        watch,
+        control,
         formState: { errors },
     } = useForm<AirtelMoneyForm>({
         resolver: zodResolver(airtelMoneySchema),
@@ -58,8 +59,6 @@ export function AirtelMoneyIntegration({
             environment: "sandbox",
         },
     });
-
-    const _environment = watch("environment");
 
     const testConnection = async (data: AirtelMoneyForm) => {
         setIsTestingConnection(true);
@@ -126,7 +125,7 @@ export function AirtelMoneyIntegration({
                 "integrations_airtel_money",
                 Date.now(),
                 0,
-                correlationId
+                correlationId ?? crypto.randomUUID()
             );
 
             toast({
@@ -163,7 +162,7 @@ export function AirtelMoneyIntegration({
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <Alert>
                         <CheckCircleIcon sx={{ height: 16, width: 16 }} />
                         <AlertDescription>
@@ -176,14 +175,16 @@ export function AirtelMoneyIntegration({
 
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="environment">Environment *</Label>
-                        <select
-                            id="environment"
-                            {...register("environment")}
-                            sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
-                        >
-                            <option value="sandbox">Sandbox (Testing)</option>
-                            <option value="production">Production (Live)</option>
-                        </select>
+                        <Controller
+                            control={control}
+                            name="environment"
+                            render={({ field }) => (
+                                <TextField {...field} id="environment" select size="small">
+                                    <MenuItem value="sandbox">Sandbox (Testing)</MenuItem>
+                                    <MenuItem value="production">Production (Live)</MenuItem>
+                                </TextField>
+                            )}
+                        />
                         <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             Use sandbox for testing, production for live payments
                         </Box>
@@ -250,7 +251,7 @@ export function AirtelMoneyIntegration({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => handleSubmit(testConnection)()}
+                            onClick={() => { void handleSubmit(testConnection)(); }}
                             disabled={isTestingConnection || isLoading}
                         >
                             {isTestingConnection && <CircularProgress size={16} sx={{ mr: 1 }} />}

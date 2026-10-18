@@ -12,7 +12,8 @@ vi.mock('@/lib/api/grades', () => ({
   }),
 }));
 
-import { useStudentStats, calculateGrade } from '@/hooks/useStudentStats';
+import * as studentStatsModule from '@/hooks/useStudentStats';
+const { useStudentStats } = studentStatsModule;
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -40,56 +41,17 @@ describe('useStudentStats', () => {
   });
 });
 
-describe('calculateGrade', () => {
-  it('returns A for 90 and above', () => {
-    expect(calculateGrade(90)).toBe('A');
-    expect(calculateGrade(100)).toBe('A');
-  });
-
-  it('returns A- for 80–89', () => {
-    expect(calculateGrade(80)).toBe('A-');
-    expect(calculateGrade(89)).toBe('A-');
-  });
-
-  it('returns B+ for 75–79', () => {
-    expect(calculateGrade(75)).toBe('B+');
-    expect(calculateGrade(79)).toBe('B+');
-  });
-
-  it('returns B for 70–74', () => {
-    expect(calculateGrade(70)).toBe('B');
-  });
-
-  it('returns B- for 65–69', () => {
-    expect(calculateGrade(65)).toBe('B-');
-  });
-
-  it('returns C+ for 60–64', () => {
-    expect(calculateGrade(60)).toBe('C+');
-  });
-
-  it('returns C for 55–59', () => {
-    expect(calculateGrade(55)).toBe('C');
-  });
-
-  it('returns C- for 50–54', () => {
-    expect(calculateGrade(50)).toBe('C-');
-  });
-
-  it('returns D+ for 45–49', () => {
-    expect(calculateGrade(45)).toBe('D+');
-  });
-
-  it('returns D for 40–44', () => {
-    expect(calculateGrade(40)).toBe('D');
-  });
-
-  it('returns D- for 35–39', () => {
-    expect(calculateGrade(35)).toBe('D-');
-  });
-
-  it('returns E for below 35', () => {
-    expect(calculateGrade(34)).toBe('E');
-    expect(calculateGrade(0)).toBe('E');
+describe('letter grades (INV-CONTRACT-006)', () => {
+  // This module used to export calculateGrade(percentage), a private 12-band
+  // ladder (A, A-, B+, B, B-, C+, C, C-, D+, D, D-, E) matching no backend
+  // definition and no tenant's grading_systems.grade_ranges. The parent
+  // dashboard lettered its term average through it, so 82% read "A-" to the
+  // parent and the backend-stamped "B" to the student on the same marks.
+  // Letters for aggregates now come from the school's own bands via
+  // letterFromScale; re-adding a hardcoded ladder here re-opens the defect.
+  it('exports no client-side letter-grade ladder', () => {
+    expect(
+      (studentStatsModule as Record<string, unknown>).calculateGrade
+    ).toBeUndefined();
   });
 });

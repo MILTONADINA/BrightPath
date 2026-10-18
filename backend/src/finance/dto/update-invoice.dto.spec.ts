@@ -67,6 +67,24 @@ describe('FinanceUpdateInvoiceDto', () => {
     expect(await validate(dto)).toHaveLength(0);
   });
 
+  it.each([
+    '2026-08-23T00:00:00+03:00',
+    '2026-08-23T00:00:00.000Z',
+    '2026-02-30',
+  ])('rejects non-calendar or impossible due day %s', async (due_date) => {
+    const dto = plainToInstance(FinanceUpdateInvoiceDto, { due_date });
+    expect(
+      (await validate(dto)).find((error) => error.property === 'due_date'),
+    ).toBeDefined();
+  });
+
+  it('accepts a bare Gregorian due day', async () => {
+    const dto = plainToInstance(FinanceUpdateInvoiceDto, {
+      due_date: '2026-08-23',
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
   it('plain instantiation does not throw', () => {
     expect(() => new FinanceUpdateInvoiceDto()).not.toThrow();
   });

@@ -46,12 +46,18 @@ describe('BackupController', () => {
     });
 
     it('getStatus delegates', async () => {
-      await ctrl.getStatus({ user: { tenant_id: 't1' } });
+      await ctrl.getStatus({
+        user: { tenant_id: 't1' },
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      });
       expect(mockSvc.getStatus).toHaveBeenCalledWith('t1');
     });
 
     it('exportData delegates', async () => {
-      await ctrl.exportData({ user: { tenant_id: 't1' } });
+      await ctrl.exportData({
+        user: { tenant_id: 't1' },
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      });
       expect(mockSvc.exportData).toHaveBeenCalledWith('t1');
     });
 
@@ -62,8 +68,25 @@ describe('BackupController', () => {
         tables: {},
         metadata: { version: '1', tableCount: 0, totalRecords: 0 },
       };
-      await ctrl.restoreData(dto, { user: { tenant_id: 't1' } });
+      await ctrl.restoreData(dto, {
+        user: { tenant_id: 't1' },
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      });
       expect(mockSvc.restoreData).toHaveBeenCalledWith('t1', dto);
+    });
+
+    it('rejects a school-scoped principal before any whole-tenant backup read', async () => {
+      mockSvc.getStatus.mockClear();
+      expect(() =>
+        ctrl.getStatus({
+          user: { tenant_id: 't1' },
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['school-a'],
+          },
+        }),
+      ).toThrow('Tenant-wide authority is required');
+      expect(mockSvc.getStatus).not.toHaveBeenCalled();
     });
   });
 

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -19,8 +19,17 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
+const messaging = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock('@/hooks/useMessaging', () => ({
-  useMessaging: () => ({
+  useMessaging: () => messaging.current,
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <button data-testid="preferences-error" onClick={retry}>{title}</button>,
+}));
+
+beforeEach(() => {
+  messaging.current = {
     optIns: [
       { channel_type: 'sms', opted_in: true },
       { channel_type: 'whatsapp', opted_in: false },
@@ -28,8 +37,10 @@ vi.mock('@/hooks/useMessaging', () => ({
     ],
     updateOptIn: vi.fn(),
     isUpdating: false,
-  }),
-}));
+    optInsError: null,
+    refetchOptIns: vi.fn(),
+  };
+});
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children }: any) => <div data-testid="card">{children}</div>,
@@ -142,5 +153,13 @@ describe('MessageOptInSettings', () => {
     expect(screen.getByText(/Receive text messages/)).toBeTruthy();
     expect(screen.getByText(/Get notifications via WhatsApp/)).toBeTruthy();
     expect(screen.getByText(/push notifications on your device/)).toBeTruthy();
+  });
+
+  it('renders a retryable error instead of unchecked consent switches when the read fails', () => {
+    const refetch = vi.fn();
+    messaging.current = { ...messaging.current, optInsError: new Error('offline'), refetchOptIns: refetch };
+    wrap(<MessageOptInSettings />);
+    expect(screen.getByTestId('preferences-error')).toHaveTextContent('Failed to load messaging preferences');
+    expect(screen.queryByTestId('switch-sms')).toBeNull();
   });
 });

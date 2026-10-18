@@ -54,15 +54,31 @@ describe('SettingsIntegrationsExtController', () => {
     expect(mockService.roleDescriptions).toHaveBeenCalledTimes(1);
   });
 
-  it('findEmailSettings passes the JWT sub', () => {
+  it('findEmailSettings passes the guard-established tenant', () => {
     controller.findEmailSettings(req());
-    expect(mockService.findEmailSettings).toHaveBeenCalledWith('u1');
+    expect(mockService.findEmailSettings).toHaveBeenCalledWith('t-1');
   });
 
-  it('upsertEmailSettings passes sub + dto and ignores forged tenant', () => {
+  it('upsertEmailSettings passes request tenant + dto and ignores forged tenant', () => {
     const dto = { provider: 'smtp', tenant_id: 'attacker' } as any;
     controller.upsertEmailSettings(dto, req({ sub: 'u9', tenant_id: 'real' }));
-    expect(mockService.upsertEmailSettings).toHaveBeenCalledWith('u9', dto);
+    expect(mockService.upsertEmailSettings).toHaveBeenCalledWith('real', dto);
+  });
+
+  it('keeps the tenant authorized by the guard if the user tenant later differs', () => {
+    const request = {
+      tenantId: 'tenant-a-authorized-tag',
+      user: { sub: 'u-race', tenant_id: 'tenant-b-mutated-tag' },
+    } as any;
+
+    controller.findEmailSettings(request);
+
+    expect(mockService.findEmailSettings).toHaveBeenCalledWith(
+      'tenant-a-authorized-tag',
+    );
+    expect(mockService.findEmailSettings).not.toHaveBeenCalledWith(
+      'tenant-b-mutated-tag',
+    );
   });
 
   it('testEmailConnection delegates the dto', () => {
@@ -74,14 +90,14 @@ describe('SettingsIntegrationsExtController', () => {
     expect(mockService.testEmailConnection).toHaveBeenCalledWith(dto);
   });
 
-  it('findSsoSettings passes the JWT sub', () => {
+  it('findSsoSettings passes the request tenant', () => {
     controller.findSsoSettings(req());
-    expect(mockService.findSsoSettings).toHaveBeenCalledWith('u1');
+    expect(mockService.findSsoSettings).toHaveBeenCalledWith('t-1');
   });
 
-  it('upsertSsoSettings passes sub + dto', () => {
+  it('upsertSsoSettings passes tenant + dto', () => {
     const dto = { provider_type: 'oauth' } as any;
     controller.upsertSsoSettings(dto, req());
-    expect(mockService.upsertSsoSettings).toHaveBeenCalledWith('u1', dto);
+    expect(mockService.upsertSsoSettings).toHaveBeenCalledWith('t-1', dto);
   });
 });

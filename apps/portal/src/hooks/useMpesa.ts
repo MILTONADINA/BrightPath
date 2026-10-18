@@ -15,15 +15,8 @@ export function useInitiateMpesaPayment() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ 
-      invoiceId, 
-      phoneNumber, 
-      amount 
-    }: { 
-      invoiceId: string; 
-      phoneNumber: string; 
-      amount: number;
-    }) => {
+    mutationFn: async (input: financialApi.MpesaPaymentInput) => {
+      const { invoiceId, phoneNumber, amount } = input;
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       // Authorization check
@@ -44,9 +37,9 @@ export function useInitiateMpesaPayment() {
       return result;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["payments"] });
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      
+      void queryClient.invalidateQueries({ queryKey: ["payments"] });
+      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+
       if (data?.status === "initiated" || data?.status === "pending") {
         toast.success("M-Pesa prompt sent! Please check your phone.");
       } else {

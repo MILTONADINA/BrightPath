@@ -7,6 +7,12 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { BillingContactDto } from './dto/billing-contact.dto';
 import { AssignInstitutionDto } from './dto/assign-institution.dto';
+import { loadAllOrganizationTenantLinks } from './finance-org-links.helper';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import {
+  type ActorOrganizationScope,
+  assertScopeCoversOrganization,
+} from '../common/organization-scope.helper';
 
 /**
  * Organization billing-contact + institution-grouping management. Billing
@@ -27,7 +33,15 @@ export class FinanceOrgMgmtService {
   }
 
   /** Billing contact ({name,email,phone}) for an org in the caller's tenant. */
-  async getBillingContact(userId: string, orgId: string) {
+  async getBillingContact(
+    userId: string,
+    orgId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    if (!actorScope) {
+      throw new ForbiddenException('Billing-contact school scope is required');
+    }
+    assertScopeCoversOrganization(actorScope, orgId, 'that school');
     const t = await this.tenant(userId);
     if (!t) return null;
     const org = await this.prisma.organizations.findFirst({
@@ -47,7 +61,12 @@ export class FinanceOrgMgmtService {
     userId: string,
     orgId: string,
     dto: BillingContactDto,
+    actorScope?: ActorOrganizationScope,
   ) {
+    if (!actorScope) {
+      throw new ForbiddenException('Billing-contact school scope is required');
+    }
+    assertScopeCoversOrganization(actorScope, orgId, 'that school');
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
     const { count } = await this.prisma.organizations.updateMany({
@@ -65,11 +84,7 @@ export class FinanceOrgMgmtService {
 
   /** Tenants not yet linked to the org (platform grouping). */
   async availableTenants(orgId: string) {
-    const linked = await this.prisma.organization_institutions.findMany({
-      where: { organization_id: orgId },
-      select: { tenant_id: true },
-      take: 5000,
-    });
+    const linked = await loadAllOrganizationTenantLinks(this.prisma, orgId);
     const excluded = linked.map((l) => l.tenant_id);
     const rows = await this.prisma.tenants.findMany({
       where: excluded.length ? { id: { notIn: excluded } } : {},
@@ -121,20 +136,29 @@ export class FinanceOrgMgmtService {
       select: { id: true },
     });
     if (!tenant) throw new NotFoundException('Tenant not found');
-    const existing = await this.prisma.organization_institutions.findFirst({
-      where: { organization_id: orgId, tenant_id: dto.tenantId },
-      select: { id: true },
-    });
-    if (existing)
-      throw new ConflictException('Tenant already linked to this organization');
-    const row = await this.prisma.organization_institutions.create({
-      data: {
-        organization_id: orgId,
-        tenant_id: dto.tenantId,
-        institution_type: dto.institutionType ?? null,
+    return withNaturalKeyLock(
+      this.prisma,
+      'organization-institution',
+      [orgId, dto.tenantId],
+      async (tx) => {
+        const existing = await tx.organization_institutions.findFirst({
+          where: { organization_id: orgId, tenant_id: dto.tenantId },
+          select: { id: true },
+        });
+        if (existing) {
+          throw new ConflictException(
+            'Tenant already linked to this organization',
+          );
+        }
+        return tx.organization_institutions.create({
+          data: {
+            organization_id: orgId,
+            tenant_id: dto.tenantId,
+            institution_type: dto.institutionType ?? null,
+          },
+        });
       },
-    });
-    return row;
+    );
   }
 
   /** Unlink a tenant (institution) from an org. */

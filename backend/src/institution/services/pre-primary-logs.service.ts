@@ -30,14 +30,15 @@ export class PrePrimaryLogsService {
     return profile.tenant_id;
   }
 
-  // Resolve staff row id, or null: created_by/recorded_by are nullable @db.Uuid FKs onto `staff` (SetNull) — the auth id is not a staff.id, so a staff-less admin would trip an FK violation.
-  private async resolveStaffId(userId: string): Promise<string | null> {
+  private async resolveStaffId(
+    userId: string,
+    tenantId: string,
+  ): Promise<string | null> {
     const staff = await this.prisma.staff.findFirst({
-      where: { user_id: userId },
+      where: { user_id: userId, tenant_id: tenantId },
     });
     return staff?.id ?? null;
   }
-
   async getDailyReports(userId: string, studentId?: string, date?: string) {
     const tenantId = await this.resolveTenantId(userId);
 
@@ -52,11 +53,10 @@ export class PrePrimaryLogsService {
       take: 100,
     });
   }
-
   async createDailyReport(userId: string, data: CreateDailyReportDto) {
     const tenantId = await this.resolveTenantId(userId);
     await this.assertStudent(tenantId, data.student_id);
-    const staffId = await this.resolveStaffId(userId);
+    const staffId = await this.resolveStaffId(userId, tenantId);
 
     return this.prisma.daily_activity_reports.create({
       data: {
@@ -84,7 +84,7 @@ export class PrePrimaryLogsService {
   async recordFeedingLog(userId: string, data: RecordFeedingLogDto) {
     const tenantId = await this.resolveTenantId(userId);
     await this.assertStudent(tenantId, data.student_id);
-    const staffId = await this.resolveStaffId(userId);
+    const staffId = await this.resolveStaffId(userId, tenantId);
 
     return this.prisma.feeding_logs.create({
       data: {
@@ -133,7 +133,7 @@ export class PrePrimaryLogsService {
   async recordNapLog(userId: string, data: RecordNapLogDto) {
     const tenantId = await this.resolveTenantId(userId);
     await this.assertStudent(tenantId, data.student_id);
-    const staffId = await this.resolveStaffId(userId);
+    const staffId = await this.resolveStaffId(userId, tenantId);
 
     return this.prisma.nap_logs.create({
       data: {
@@ -156,7 +156,7 @@ export class PrePrimaryLogsService {
   async recordToiletLog(userId: string, data: RecordToiletLogDto) {
     const tenantId = await this.resolveTenantId(userId);
     await this.assertStudent(tenantId, data.student_id);
-    const staffId = await this.resolveStaffId(userId);
+    const staffId = await this.resolveStaffId(userId, tenantId);
 
     return this.prisma.toilet_training_logs.create({
       data: {

@@ -21,7 +21,7 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.f
 
 // Mock input-otp since it uses DOM APIs not available in jsdom
 vi.mock('input-otp', () => ({
-  OTPInput: React.forwardRef<HTMLDivElement, any>(({ className, containerClassName, maxLength, children, render: _render, ...props }, ref) => (
+  OTPInput: React.forwardRef<HTMLDivElement, any>(({ className, containerClassName, maxLength, children, render: _render }, ref) => (
     <div ref={ref} className={containerClassName} data-testid="otp-container">
       <div
         className={className}
@@ -44,17 +44,17 @@ const wrap = (ui: React.ReactElement) =>
 
 describe('InputOTP', () => {
   it('renders without crashing', () => {
-    const { container } = wrap(<InputOTP maxLength={6} />);
+    const { container } = wrap(<InputOTP maxLength={6}>{null}</InputOTP>);
     expect(container).toBeTruthy();
   });
 
   it('renders OTP container', () => {
-    wrap(<InputOTP maxLength={6} />);
+    wrap(<InputOTP maxLength={6}>{null}</InputOTP>);
     expect(screen.getByTestId('otp-container')).toBeTruthy();
   });
 
   it('passes maxLength to underlying OTP element', () => {
-    wrap(<InputOTP maxLength={4} />);
+    wrap(<InputOTP maxLength={4}>{null}</InputOTP>);
     const input = screen.getByTestId('otp-input');
     expect(input.getAttribute('data-maxlength')).toBe('4');
   });

@@ -1,6 +1,6 @@
 /**
  * Inventory Hooks
- * 
+ *
  * React Query hooks for inventory management
  */
 
@@ -25,7 +25,7 @@ export function useInventoryItems() {
         queryKey: ['inventory-items', profile?.tenant_id],
         queryFn: () => {
             if (!profile?.tenant_id) throw new Error('No tenant context');
-            return fetchInventoryItems(profile.tenant_id);
+            return fetchInventoryItems();
         },
         enabled: !!profile?.tenant_id,
         staleTime: 5 * 60 * 1000,
@@ -39,9 +39,9 @@ export function useCreateInventoryItem() {
     return useMutation({
         mutationFn: async (item: NewInventoryItem) => {
             if (!profile?.tenant_id || !profile?.id) throw new Error('Not authenticated');
-            
+
             await requirePermission(profile.id, "create", "inventory_item");
-            
+
             const result = await createInventoryItem(item, profile.tenant_id);
 
             await logAuditEvent({
@@ -56,8 +56,8 @@ export function useCreateInventoryItem() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
             toast.success('Item added successfully');
+            void queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
         },
         onError: (error: Error) => {
             toast.error(`Error adding item: ${error.message}`);
@@ -89,8 +89,8 @@ export function useUpdateInventoryItem() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
             toast.success('Item updated successfully');
+            void queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
         },
         onError: (error: Error) => {
             toast.error(`Error updating item: ${error.message}`);
@@ -121,8 +121,8 @@ export function useDeleteInventoryItem() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
             toast.success('Item deleted successfully');
+            void queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
         },
         onError: (error: Error) => {
             toast.error(`Error deleting item: ${error.message}`);

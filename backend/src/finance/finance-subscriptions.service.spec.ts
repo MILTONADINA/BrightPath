@@ -52,8 +52,53 @@ describe('FinanceSubscriptionsService', () => {
       },
     ]);
     const res = await service.listInvoices(U);
-    expect(res[0]).toMatchObject({ id: 'i1', amount: 100, status: 'paid' });
+    expect(res[0]).toMatchObject({
+      id: 'i1',
+      amount: '100.00',
+      status: 'paid',
+    });
     expect(res[0].paid_date).toBeInstanceOf(Date);
+    expect(prisma.subscription_invoices.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ omit: { plan_instance_id: true } }),
+    );
+  });
+
+  it('invoiceDto exposes created_at and the billing period (Date/Period columns)', async () => {
+    // These three were omitted from the DTO, so the portal Billing Dashboard's
+    // "Date" and "Period" columns rendered a permanent "-" for every invoice
+    // while the data existed on the row.
+    //
+    // Note the type split, which the client must respect: created_at is
+    // @db.Timestamptz (a real instant) while billing_period_start/end are
+    // @db.Date (calendar days) — projecting the latter through a timezone is
+    // the defect just fixed across six portal screens.
+    const created = new Date('2026-08-15T09:30:00.000Z');
+    const periodStart = new Date('2026-08-01T00:00:00.000Z');
+    const periodEnd = new Date('2026-08-31T00:00:00.000Z');
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'i-period',
+        tenant_id: T,
+        invoice_number: 'SUB-0007',
+        amount: 100,
+        total_amount: 100,
+        currency: 'KES',
+        status: 'pending',
+        due_date: new Date('2026-09-01T00:00:00.000Z'),
+        paid_at: null,
+        created_at: created,
+        billing_period_start: periodStart,
+        billing_period_end: periodEnd,
+      },
+    ]);
+
+    const [dto] = await service.listInvoices(U);
+
+    expect(dto.created_at).toEqual(created);
+    expect(dto.billing_period_start).toEqual(periodStart);
+    expect(dto.billing_period_end).toEqual(periodEnd);
+    // Fields that already worked must not regress.
+    expect(dto).toMatchObject({ invoice_number: 'SUB-0007', currency: 'KES' });
   });
 
   it('invoiceDto exposes invoice_number on both list and upcoming rows', async () => {
@@ -76,7 +121,7 @@ describe('FinanceSubscriptionsService', () => {
     prisma.subscription_invoices.findMany.mockResolvedValueOnce([row]);
     const upcoming = await service.upcomingInvoices(U, 7);
     expect(upcoming[0].invoice_number).toBe('SUB-INV-0042');
-    expect(upcoming[0].amount).toBe(120);
+    expect(upcoming[0].amount).toBe('120.00');
   });
 
   it('invoiceDto preserves the denomination and defaults a null platform currency to USD', async () => {
@@ -201,7 +246,11 @@ describe('FinanceSubscriptionsService', () => {
     const result = await service.upcomingInvoices(U, 30);
 
     expect(result).toEqual([
-      expect.objectContaining({ id: 'partial', amount: 100, currency: 'USD' }),
+      expect.objectContaining({
+        id: 'partial',
+        amount: '100.00',
+        currency: 'USD',
+      }),
     ]);
     expect(
       prisma.subscription_invoices.findMany.mock.calls.at(-1)[0].where.status,
@@ -241,23 +290,30 @@ describe('FinanceSubscriptionsService', () => {
   });
 
   it('listPayments maps payment_method→method + reference→transaction_id + filters status', async () => {
+    const createdAt = new Date('2026-01-31T23:58:00.000Z');
+    const processedAt = new Date('2026-02-01T00:02:00.000Z');
     prisma.subscription_payments.findMany.mockResolvedValueOnce([
       {
         id: 'p1',
         invoice_id: 'i1',
         tenant_id: T,
         amount: 50,
+        currency: 'GHS',
         payment_method: 'card',
         payment_reference: 'tx_1',
         status: 'completed',
-        created_at: null,
+        processed_at: processedAt,
+        created_at: createdAt,
       },
     ]);
     const res = await service.listPayments(U, 'completed');
     expect(res[0]).toMatchObject({
       method: 'card',
       transaction_id: 'tx_1',
-      amount: 50,
+      amount: '50.00',
+      currency: 'GHS',
+      processed_at: processedAt,
+      created_at: createdAt,
     });
     expect(
       prisma.subscription_payments.findMany.mock.calls.at(-1)[0].where,
@@ -317,14 +373,14 @@ describe('FinanceSubscriptionsService', () => {
     // newest first: payment then invoice
     expect(res[0]).toMatchObject({
       type: 'payment',
-      amount: 40,
-      balance_after: 60,
+      amount: '40.00',
+      balance_after: '60.00',
       currency: 'USD',
     });
     expect(res[1]).toMatchObject({
       type: 'invoice',
-      amount: 100,
-      balance_after: 100,
+      amount: '100.00',
+      balance_after: '100.00',
       currency: 'USD',
     });
   });
@@ -395,7 +451,7 @@ describe('FinanceSubscriptionsService', () => {
     ]);
     expect(result[0]).toMatchObject({
       type: 'payment',
-      balance_after: 60,
+      balance_after: '60.00',
     });
     expect(
       prisma.subscription_payments.findMany.mock.calls[0][0].where,
@@ -438,7 +494,7 @@ describe('FinanceSubscriptionsService', () => {
 
     expect(result[0]).toMatchObject({
       id: 'recent-payment',
-      balance_after: 600,
+      balance_after: '600.00',
     });
     expect(
       prisma.subscription_invoices.findMany.mock.calls.at(-1)[0],
@@ -446,6 +502,52 @@ describe('FinanceSubscriptionsService', () => {
       take: 250,
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     });
+  });
+
+  it('uses one global 250-event page so no omitted newer event corrupts a shown balance', async () => {
+    const invoices = Array.from({ length: 250 }, (_, index) => ({
+      id: `newer-invoice-W007-${index}`,
+      tenant_id: T,
+      invoice_number: `NEW-${index}`,
+      total_amount: 1,
+      currency: 'USD',
+      created_at: new Date(10_000 - index),
+    }));
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce(invoices);
+    prisma.subscription_payments.findMany.mockResolvedValueOnce([
+      {
+        id: 'older-payment-that-must-not-share-page-W007',
+        tenant_id: T,
+        payment_reference: 'OLDER-W007',
+        amount: 5,
+        currency: 'USD',
+        created_at: new Date(1),
+      },
+    ]);
+    prisma.subscription_invoices.groupBy.mockResolvedValueOnce([
+      { currency: 'USD', _sum: { total_amount: 250 } },
+    ]);
+    prisma.subscription_payments.groupBy.mockResolvedValueOnce([
+      { currency: 'USD', _sum: { amount: 5 } },
+    ]);
+
+    const result = await service.billingHistory(U);
+
+    expect(result.length).toBeGreaterThan(0);
+    expect(result).toHaveLength(250);
+    expect(result.map((entry) => entry.id)).not.toContain(
+      'older-payment-that-must-not-share-page-W007',
+    );
+  });
+
+  it('reads rows and aggregate anchors in one repeatable-read snapshot', async () => {
+    await service.billingHistory(U);
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: 'RepeatableRead',
+    });
+    expect(prisma.subscription_invoices.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ omit: { plan_instance_id: true } }),
+    );
   });
 
   it('keeps running balances separate when subscription currencies differ', async () => {
@@ -484,8 +586,8 @@ describe('FinanceSubscriptionsService', () => {
         balance_after,
       })),
     ).toEqual([
-      { currency: 'KES', balance_after: 600 },
-      { currency: 'USD', balance_after: 7 },
+      { currency: 'KES', balance_after: '600.00' },
+      { currency: 'USD', balance_after: '7.00' },
     ]);
   });
 
@@ -512,7 +614,7 @@ describe('FinanceSubscriptionsService', () => {
       },
     ]);
     const res = await service.listInvoices(U);
-    expect(res[0]).toMatchObject({ amount: 75, status: 'pending' });
+    expect(res[0]).toMatchObject({ amount: '75.00', status: 'pending' });
     expect(res[0].paid_date).toBeUndefined();
   });
 
@@ -534,6 +636,7 @@ describe('FinanceSubscriptionsService', () => {
         invoice_id: 'i2',
         tenant_id: T,
         amount: null,
+        currency: null,
         payment_method: 'cash',
         payment_reference: null,
         status: null,
@@ -541,13 +644,37 @@ describe('FinanceSubscriptionsService', () => {
       },
     ]);
     const res = await service.listPayments(U);
-    expect(res[0]).toMatchObject({ amount: 0, status: 'pending' });
+    // INV-MONEY-001: legacy NULL is the platform-billing schema default (USD),
+    // never an omitted unit that leaves the portal to guess.
+    expect(res[0]).toMatchObject({
+      amount: '0.00',
+      currency: 'USD',
+      status: 'pending',
+    });
     expect(res[0].transaction_id).toBeUndefined();
     // no status filter applied when status omitted
     expect(
       prisma.subscription_payments.findMany.mock.calls.at(-1)[0].where,
     ).toEqual({ tenant_id: T });
   });
+
+  it.each(['not-money', {}, []])(
+    'fails closed for malformed stored subscription money %p',
+    async (amount) => {
+      prisma.subscription_payments.findMany.mockResolvedValueOnce([
+        {
+          id: 'poisoned-payment',
+          invoice_id: 'invoice',
+          tenant_id: T,
+          amount,
+          currency: 'USD',
+          payment_method: 'card',
+          status: 'completed',
+        },
+      ]);
+      await expect(service.listPayments(U)).rejects.toThrow(/malformed money/i);
+    },
+  );
 
   it('listPlanInstances blanks plan_name when the definition is missing', async () => {
     prisma.plan_instances.findMany.mockResolvedValueOnce([

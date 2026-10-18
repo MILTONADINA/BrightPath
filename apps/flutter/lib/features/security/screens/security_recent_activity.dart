@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/widgets/data_load_error.dart';
+import '../data/security_api.dart';
 import '../providers/security_providers.dart';
 
+String _roundLabel(TodayRoundsSummary today) => today.serverTotalAvailable
+    ? '${today.total} round${today.total == 1 ? '' : 's'} today'
+        '${today.pendingCount == 0 ? '' : ' (+${today.pendingCount} pending)'}'
+    : '${today.pendingCount} pending round'
+        '${today.pendingCount == 1 ? '' : 's'}; server total unavailable';
+
 /// Today's rounds + recent incidents summary for the Security home dashboard.
-/// Reads [todayRoundsProvider] (including durable queued rounds) and
-/// [incidentsProvider], rendering a calm genuinely-empty state until the first
-/// round or incident is logged.
 class SecurityRecentActivity extends ConsumerWidget {
   const SecurityRecentActivity({super.key});
 
@@ -23,10 +28,25 @@ class SecurityRecentActivity extends ConsumerWidget {
       );
     }
 
-    final rounds = roundsAsync.asData?.value ?? const [];
-    final incidents = incidentsAsync.asData?.value ?? const [];
+    if (incidentsAsync.hasError) {
+      return DataLoadError(
+        compact: true,
+        onRetry: () => ref.invalidate(incidentsProvider),
+      );
+    }
 
-    if (rounds.isEmpty && incidents.isEmpty) {
+    final today = roundsAsync.asData?.value;
+    final rounds = today?.rounds ?? const [];
+    final incidents = incidentsAsync.asData?.value ?? const [];
+    final roundTotalUnavailable = roundsAsync.hasError ||
+        today == null ||
+        (!today.serverTotalAvailable && rounds.isEmpty);
+
+    if (today != null &&
+        today.serverTotalAvailable &&
+        today.total == 0 &&
+        today.pendingCount == 0 &&
+        incidents.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
@@ -51,11 +71,14 @@ class SecurityRecentActivity extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _ActivityRow(
-          icon: Icons.directions_walk,
-          color: theme.colorScheme.primary,
-          label: '${rounds.length} round${rounds.length == 1 ? '' : 's'} today',
-        ),
+        if (roundTotalUnavailable)
+          const _UnavailableRow()
+        else
+          _ActivityRow(
+            icon: Icons.directions_walk,
+            color: theme.colorScheme.primary,
+            label: _roundLabel(today),
+          ),
         if (incidents.isNotEmpty) const SizedBox(height: 8),
         if (incidents.isNotEmpty)
           _ActivityRow(
@@ -67,6 +90,28 @@ class SecurityRecentActivity extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _UnavailableRow extends StatelessWidget {
+  const _UnavailableRow();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Icon(
+              Icons.cloud_off_outlined,
+              color: Theme.of(context).colorScheme.error,
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child:
+                  Text('Today\'s patrol total is unavailable. Please retry.'),
+            ),
+          ],
+        ),
+      );
 }
 
 class _ActivityRow extends StatelessWidget {

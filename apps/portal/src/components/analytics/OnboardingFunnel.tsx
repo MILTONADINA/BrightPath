@@ -8,6 +8,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useOnboardingFunnelData } from '@/hooks/useOnboardingAnalytics';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { formatDuration } from '@/lib/utils/time';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 interface OnboardingFunnelProps {
     startDate?: Date;
@@ -16,7 +17,7 @@ interface OnboardingFunnelProps {
 
 export function OnboardingFunnel({ startDate, endDate }: OnboardingFunnelProps) {
     const theme = useTheme();
-    const { data: funnelData, isLoading } = useOnboardingFunnelData(startDate, endDate);
+    const { data: funnelData, isLoading, error, refetch } = useOnboardingFunnelData(startDate, endDate);
 
     if (isLoading) {
         return (
@@ -27,6 +28,11 @@ export function OnboardingFunnel({ startDate, endDate }: OnboardingFunnelProps) 
                 </CardContent>
             </Card>
         );
+    }
+
+    if (error) {
+        // INV-TRUTH-001: a rejected funnel read is not an absent funnel.
+        return <ErrorState error={error} title="Failed to load onboarding funnel" retry={() => void refetch()} />;
     }
 
     if (!funnelData) {

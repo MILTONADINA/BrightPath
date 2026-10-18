@@ -57,8 +57,10 @@ describe('LmsSubmissionsService', () => {
       lms_assignments: { findFirst: jest.fn() },
       assignment_submissions: {
         findFirst: jest.fn(),
+        findUnique: jest.fn(),
         create: jest.fn(),
         update: jest.fn(),
+        updateMany: jest.fn(),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -86,6 +88,76 @@ describe('LmsSubmissionsService', () => {
   function noWrite() {
     expect(prisma.assignment_submissions.create).not.toHaveBeenCalled();
     expect(prisma.assignment_submissions.update).not.toHaveBeenCalled();
+    expect(prisma.assignment_submissions.updateMany).not.toHaveBeenCalled();
+  }
+
+  const T0 = new Date('2026-02-01T09:00:00.000Z');
+  const T1 = new Date('2026-02-01T09:00:05.000Z');
+
+  function same(a: unknown, b: unknown): boolean {
+    if (a instanceof Date && b instanceof Date)
+      return a.getTime() === b.getTime();
+    return (a ?? null) === (b ?? null);
+  }
+
+  /**
+   * Back the mocked Prisma with ONE mutable row so the compare-and-set is
+   * exercised for real rather than asserted on as a query shape: updateMany
+   * applies its data ONLY when every sampled column still matches, exactly as
+   * Postgres would. `update` stays wired to the unconditional
+   * overwrite-by-id it used to be, so a reverted fix visibly clobbers the row
+   * instead of silently no-op'ing.
+   */
+  function wireRow(row: Record<string, unknown>) {
+    prisma.assignment_submissions.findFirst.mockImplementation(async () => ({
+      ...row,
+    }));
+    prisma.assignment_submissions.findUnique.mockImplementation(async () => ({
+      ...submissionRow(),
+      ...row,
+    }));
+    prisma.assignment_submissions.updateMany.mockImplementation(
+      async ({ where, data }: any) => {
+        const cas = [
+          'id',
+          'tenant_id',
+          'student_id',
+          'status',
+          'updated_at',
+          'graded_at',
+        ];
+        const matched = cas.every(
+          (col) => !(col in where) || same(where[col], row[col]),
+        );
+        if (!matched) return { count: 0 };
+        Object.assign(row, data);
+        return { count: 1 };
+      },
+    );
+    prisma.assignment_submissions.update.mockImplementation(
+      async ({ data }: any) => {
+        Object.assign(row, data);
+        return { ...submissionRow(), ...row };
+      },
+    );
+    return row;
+  }
+
+  /** A live, ungraded submission row for `stud1` in tenant `t1`. */
+  function liveRow(over: Record<string, unknown> = {}) {
+    return wireRow({
+      id: 'sub1',
+      tenant_id: 't1',
+      student_id: 'stud1',
+      status: 'submitted',
+      updated_at: T0,
+      graded_at: null,
+      submission_text: 'ORIGINAL-WORK',
+      score: null,
+      feedback: null,
+      graded_by: null,
+      ...over,
+    });
   }
 
   it('throws 400 when the caller has no tenant', async () => {
@@ -213,14 +285,90 @@ describe('LmsSubmissionsService', () => {
 
   it('updates the existing row on re-submit instead of duplicating', async () => {
     arrange();
-    prisma.assignment_submissions.findFirst.mockResolvedValue({ id: 'sub1' });
-    prisma.assignment_submissions.update.mockResolvedValue(submissionRow());
+    const row = liveRow();
     await service.submit('u1', 'a1', dto);
-    expect(prisma.assignment_submissions.update).toHaveBeenCalledWith({
-      where: { id: 'sub1' },
-      data: expect.objectContaining({ status: 'submitted' }),
-    });
     expect(prisma.assignment_submissions.create).not.toHaveBeenCalled();
+    expect(prisma.assignment_submissions.updateMany).toHaveBeenCalledTimes(1);
+    expect(row.submission_text).toBe('answer');
+    expect(row.status).toBe('submitted');
+  });
+
+  // ---- R86 concurrent-grade CAS (F0923) ------------------------------------
+  // The sampled `status === 'graded'` check alone is a TOCTOU: a teacher who
+  // grades between the student's policy read and their write was overwritten by
+  // an unconditional update({ where: { id } }). Both requests reported success
+  // and the fresh work kept the teacher's score/feedback/graded_by/graded_at.
+  it('rejects the re-submit when the row is graded between the policy read and the write', async () => {
+    arrange();
+    const row = liveRow();
+    // Interleave: the grader commits AFTER the student's sample, BEFORE the write.
+    prisma.assignment_submissions.findFirst.mockImplementation(async () => {
+      const sample = { ...row };
+      Object.assign(row, {
+        status: 'graded',
+        score: 88,
+        feedback: 'TEACHER-FEEDBACK',
+        graded_by: 'teacher-9',
+        graded_at: T1,
+        updated_at: T1,
+      });
+      return sample;
+    });
+
+    await expect(service.submit('u1', 'a1', dto)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+
+    // The grade survived intact and the new work was NOT written.
+    expect(row.status).toBe('graded');
+    expect(row.score).toBe(88);
+    expect(row.graded_by).toBe('teacher-9');
+    expect(row.feedback).toBe('TEACHER-FEEDBACK');
+    expect(row.graded_at).toBe(T1);
+    expect(row.submission_text).toBe('ORIGINAL-WORK');
+  });
+
+  it('rejects the re-submit when the row changed under it without a status change', async () => {
+    arrange();
+    const row = liveRow();
+    prisma.assignment_submissions.findFirst.mockImplementation(async () => {
+      const sample = { ...row };
+      // Teacher returns feedback only — status stays 'submitted', row moves on.
+      Object.assign(row, { feedback: 'SEE-ME', updated_at: T1 });
+      return sample;
+    });
+
+    await expect(service.submit('u1', 'a1', dto)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(row.feedback).toBe('SEE-ME');
+    expect(row.submission_text).toBe('ORIGINAL-WORK');
+  });
+
+  it('re-submits successfully when no concurrent write occurred (uncontended path)', async () => {
+    arrange();
+    const row = liveRow();
+
+    const out = await service.submit('u1', 'a1', dto);
+
+    expect(prisma.assignment_submissions.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'sub1',
+          tenant_id: 't1',
+          student_id: 'stud1',
+          status: 'submitted',
+          updated_at: T0,
+          graded_at: null,
+        }),
+      }),
+    );
+    expect(row.submission_text).toBe('answer');
+    expect(out).toMatchObject({
+      id: 'sub1',
+      submission_text: 'answer',
+      status: 'submitted',
+    });
   });
 
   // Grade-immutability (R43): once a submission is graded it must not be
@@ -242,13 +390,15 @@ describe('LmsSubmissionsService', () => {
   // re-grading, so the stale grade must not survive alongside the new work.
   it("clears the stale grade when re-submitting a 'returned' submission", async () => {
     arrange();
-    prisma.assignment_submissions.findFirst.mockResolvedValue({
-      id: 'sub1',
+    const row = liveRow({
       status: 'returned',
+      score: 42,
+      feedback: 'REDO-THIS',
+      graded_by: 'teacher-9',
+      graded_at: T0,
     });
-    prisma.assignment_submissions.update.mockResolvedValue(submissionRow());
     await service.submit('u1', 'a1', dto);
-    const data = prisma.assignment_submissions.update.mock.calls[0][0].data;
+    const data = prisma.assignment_submissions.updateMany.mock.calls[0][0].data;
     expect(data).toMatchObject({
       status: 'submitted',
       score: null,
@@ -256,19 +406,28 @@ describe('LmsSubmissionsService', () => {
       graded_by: null,
       graded_at: null,
     });
+    expect(row.score).toBeNull();
+    expect(row.graded_by).toBeNull();
   });
 
   it('leaves the grade columns untouched on a normal re-submit', async () => {
     arrange();
-    prisma.assignment_submissions.findFirst.mockResolvedValue({
-      id: 'sub1',
-      status: 'submitted',
-    });
-    prisma.assignment_submissions.update.mockResolvedValue(submissionRow());
+    liveRow();
     await service.submit('u1', 'a1', dto);
-    const data = prisma.assignment_submissions.update.mock.calls[0][0].data;
+    const data = prisma.assignment_submissions.updateMany.mock.calls[0][0].data;
     expect(data).not.toHaveProperty('score');
     expect(data).not.toHaveProperty('graded_by');
+  });
+
+  it('reports a conflict when the row disappears between the write and the reload', async () => {
+    arrange();
+    liveRow();
+    prisma.assignment_submissions.findUnique.mockResolvedValue(null);
+
+    await expect(service.submit('u1', 'a1', dto)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(prisma.assignment_submissions.updateMany).toHaveBeenCalledTimes(1);
   });
 
   it('defaults submission_text to null and file_urls to [] when omitted', async () => {

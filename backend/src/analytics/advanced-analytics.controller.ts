@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Query,
+  Req,
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
@@ -13,13 +14,14 @@ import {
 } from '@nestjs/swagger';
 import { AdvancedAnalyticsService } from './advanced-analytics.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import {
   FeatureEntitlementGuard,
   RequireEntitlement,
 } from '../entitlements/feature-entitlement.guard';
+import { analyticsAccessContext } from './analytics-access-scope.helper';
 
 interface AuthenticatedUser {
   sub: string;
@@ -41,6 +43,7 @@ export class AdvancedAnalyticsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   async getPerformanceTrends(
     @CurrentUser() user: AuthenticatedUser,
+    @Req() req: RoleScopedRequest,
     // optional UUID pipes: a malformed id 400s instead of 500ing in Prisma;
     // omitting either stays valid (Prisma ignores an undefined filter).
     @Query('studentId', new ParseUUIDPipe({ optional: true }))
@@ -51,6 +54,7 @@ export class AdvancedAnalyticsController {
       user.sub,
       studentId,
       termId,
+      analyticsAccessContext(req),
     );
   }
 
@@ -65,8 +69,14 @@ export class AdvancedAnalyticsController {
     UserRole.HOD,
     UserRole.COUNSELOR,
   )
-  async getStudentsAtRisk(@CurrentUser() user: AuthenticatedUser) {
-    return this.analyticsService.getStudentsAtRisk(user.sub);
+  async getStudentsAtRisk(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.analyticsService.getStudentsAtRisk(
+      user.sub,
+      analyticsAccessContext(req),
+    );
   }
 
   @Get('student-engagement')
@@ -74,8 +84,14 @@ export class AdvancedAnalyticsController {
   @ApiResponse({ status: 200, description: 'Engagement metrics returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
-  async getStudentEngagement(@CurrentUser() user: AuthenticatedUser) {
-    return this.analyticsService.getStudentEngagement(user.sub);
+  async getStudentEngagement(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.analyticsService.getStudentEngagement(
+      user.sub,
+      analyticsAccessContext(req),
+    );
   }
 
   @Get('overview')
@@ -83,8 +99,14 @@ export class AdvancedAnalyticsController {
   @ApiResponse({ status: 200, description: 'Analytics overview returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  async getAdvancedAnalytics(@CurrentUser() user: AuthenticatedUser) {
-    return this.analyticsService.getAdvancedAnalytics(user.sub);
+  async getAdvancedAnalytics(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.analyticsService.getAdvancedAnalytics(
+      user.sub,
+      analyticsAccessContext(req),
+    );
   }
 
   @Get('class-performance')
@@ -97,6 +119,7 @@ export class AdvancedAnalyticsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   async getClassPerformanceComparison(
     @CurrentUser() user: AuthenticatedUser,
+    @Req() req: RoleScopedRequest,
     // optional:true keeps the "omitted → all sections" behavior while 400ing a
     // malformed UUID instead of letting Postgres 22P02 surface as a 500.
     @Query('academicYearId', new ParseUUIDPipe({ optional: true }))
@@ -105,6 +128,7 @@ export class AdvancedAnalyticsController {
     return this.analyticsService.getClassPerformanceComparison(
       user.sub,
       academicYearId,
+      analyticsAccessContext(req),
     );
   }
 }

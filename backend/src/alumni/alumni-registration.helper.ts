@@ -2,6 +2,21 @@ import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 /**
+ * Columns present in the applied alumni_event_registrations contract.
+ * `created_at` is in schema.prisma but its migration is not live yet, so every
+ * read/write projection must remain explicit until the applied DDL catches up.
+ */
+export const ALUMNI_EVENT_REGISTRATION_LIVE_SELECT = {
+  id: true,
+  event_id: true,
+  alumni_id: true,
+  registration_date: true,
+  attendance_status: true,
+  updated_at: true,
+  tenant_id: true,
+} as const;
+
+/**
  * R65: capacity-checked, dedup-safe, cancel-reactivating alumni-event
  * registration, run inside a Serializable $transaction by the caller.
  *
@@ -15,11 +30,17 @@ import { Prisma } from '@prisma/client';
  */
 export async function registerForEventTx(
   tx: Prisma.TransactionClient,
-  args: { alumniId: string; eventId: string; maxAttendees: number | null },
+  args: {
+    alumniId: string;
+    eventId: string;
+    tenantId: string;
+    maxAttendees: number | null;
+  },
 ) {
-  const { alumniId, eventId, maxAttendees } = args;
+  const { alumniId, eventId, tenantId, maxAttendees } = args;
   const existing = await tx.alumni_event_registrations.findFirst({
     where: { alumni_id: alumniId, event_id: eventId },
+    select: { id: true, attendance_status: true },
   });
   const reactivating = !existing || existing.attendance_status === 'cancelled';
   if (maxAttendees != null && reactivating) {
@@ -37,13 +58,16 @@ export async function registerForEventTx(
     return tx.alumni_event_registrations.update({
       where: { id: existing.id },
       data: { attendance_status: 'registered' },
+      select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
     });
   }
   return tx.alumni_event_registrations.create({
     data: {
       alumni_id: alumniId,
       event_id: eventId,
+      tenant_id: tenantId,
       attendance_status: 'registered',
     },
+    select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
   });
 }

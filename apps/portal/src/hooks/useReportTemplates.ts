@@ -16,7 +16,7 @@ export function useReportTemplates() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: templates, isLoading, error } = useQuery({
+  const { data: templates, isLoading, error, refetch } = useQuery({
     queryKey: ["report-templates", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
@@ -44,8 +44,8 @@ export function useReportTemplates() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["report-templates"] });
       toast({ title: "Report template created", description: "You can now use this template to generate reports." });
+      void queryClient.invalidateQueries({ queryKey: ["report-templates"] });
     },
     onError: (error: unknown) => {
       toast({ title: "Failed to create template", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });
@@ -67,8 +67,8 @@ export function useReportTemplates() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["report-templates"] });
       toast({ title: "Template updated" });
+      void queryClient.invalidateQueries({ queryKey: ["report-templates"] });
     },
     onError: (error: unknown) => {
       toast({ title: "Failed to update template", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });
@@ -88,8 +88,8 @@ export function useReportTemplates() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["report-templates"] });
       toast({ title: "Template deleted" });
+      void queryClient.invalidateQueries({ queryKey: ["report-templates"] });
     },
     onError: (error: unknown) => {
       toast({ title: "Failed to delete template", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });
@@ -97,7 +97,7 @@ export function useReportTemplates() {
   });
 
   return {
-    templates: templates || [], isLoading, error: (error as Error),
+    templates: templates || [], isLoading, error: (error as Error | null), refetch,
     createTemplate: createMutation.mutate, updateTemplate: updateMutation.mutate, deleteTemplate: deleteMutation.mutate,
     isCreating: createMutation.isPending, isUpdating: updateMutation.isPending, isDeleting: deleteMutation.isPending,
   };

@@ -74,6 +74,7 @@ describe('useStripe', () => {
       mockCreateStripePaymentIntent.mockResolvedValue({
         clientSecret: 'cs_backend_123',
         paymentIntentId: 'pi_backend_123',
+        publishableKey: 'pk_test_tenant',
       });
       mockGetInvoiceTenantId.mockResolvedValue('tenant1');
       mockCreatePendingPayment.mockResolvedValue('duplicate-payment-row');
@@ -84,7 +85,7 @@ describe('useStripe', () => {
       await act(async () => {
         response = await result.current.mutateAsync({
           invoiceId: 'inv-1',
-          amount: 50000,
+          amount: '50000.00',
         });
       });
 
@@ -92,6 +93,7 @@ describe('useStripe', () => {
         success: true,
         clientSecret: 'cs_backend_123',
         paymentIntentId: 'pi_backend_123',
+        publishableKey: 'pk_test_tenant',
       });
       expect(mockCreatePendingPayment).not.toHaveBeenCalled();
     });
@@ -100,6 +102,7 @@ describe('useStripe', () => {
       mockCreateStripePaymentIntent.mockResolvedValue({
         paymentIntentId: 'pi_123',
         clientSecret: 'cs_123',
+        publishableKey: 'pk_test_tenant',
       });
 
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
@@ -107,15 +110,16 @@ describe('useStripe', () => {
       await act(async () => {
         const res = await result.current.mutateAsync({
           invoiceId: 'inv-1',
-          amount: 50000,
+          amount: '50000.00',
         });
         expect(res.success).toBe(true);
-        expect(res.paymentId).toBeUndefined();
         expect(res.clientSecret).toBe('cs_123');
         expect(res.paymentIntentId).toBe('pi_123');
+        expect(res.publishableKey).toBe('pk_test_tenant');
       });
 
-      expect(mockCreateStripePaymentIntent).toHaveBeenCalledWith('inv-1', 50000);
+      // INV-MONEY-002: the amount reaches the API client as an exact decimal string.
+      expect(mockCreateStripePaymentIntent).toHaveBeenCalledWith('inv-1', '50000.00');
       expect(mockGetInvoiceTenantId).not.toHaveBeenCalled();
       expect(mockCreatePendingPayment).not.toHaveBeenCalled();
     });
@@ -129,7 +133,7 @@ describe('useStripe', () => {
 
       await act(async () => {
         try {
-          await result.current.mutateAsync({ invoiceId: 'inv-1', amount: 50000 });
+          await result.current.mutateAsync({ invoiceId: 'inv-1', amount: '50000.00' });
         } catch (e) {
           expect((e as Error).message).toBe('Not authenticated');
         }
@@ -143,7 +147,7 @@ describe('useStripe', () => {
 
       await act(async () => {
         try {
-          await result.current.mutateAsync({ invoiceId: 'inv-bad', amount: 50000 });
+          await result.current.mutateAsync({ invoiceId: 'inv-bad', amount: '50000.00' });
         } catch (e) {
           expect((e as Error).message).toBe('Invoice not found');
         }
@@ -154,6 +158,7 @@ describe('useStripe', () => {
       mockCreateStripePaymentIntent.mockResolvedValue({
         paymentIntentId: 'pi_1',
         clientSecret: 'cs_1',
+        publishableKey: 'pk_test_tenant',
       });
 
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
@@ -204,7 +209,7 @@ describe('useStripe', () => {
 
       await act(async () => {
         await expect(
-          result.current.mutateAsync({ invoiceId: 'inv-1', amount: 5000 })
+          result.current.mutateAsync({ invoiceId: 'inv-1', amount: '5000.00' })
         ).rejects.toThrow('Stripe did not return a usable payment intent');
       });
 
@@ -215,6 +220,7 @@ describe('useStripe', () => {
       mockCreateStripePaymentIntent.mockResolvedValue({
         paymentIntentId: 'pi_1',
         clientSecret: 'cs_1',
+        publishableKey: 'pk_test_tenant',
       });
 
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
@@ -226,7 +232,7 @@ describe('useStripe', () => {
 
       expect(res!.clientSecret).toBe('cs_1');
       expect(res!.paymentIntentId).toBe('pi_1');
-      expect(res!.checkoutUrl).toBeUndefined();
+      expect(res!.publishableKey).toBe('pk_test_tenant');
     });
   });
 

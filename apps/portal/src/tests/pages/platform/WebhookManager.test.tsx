@@ -27,7 +27,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -90,5 +90,14 @@ describe('WebhookManager', () => {
     const { getByLabelText } = wrap(<WebhookManager />);
     fireEvent.click(getByLabelText('Test Slack'));
     expect(testMutate).toHaveBeenCalledWith('wh-1');
+  });
+
+  it('does not claim automatic dispatch state that no dispatcher implements', () => {
+    const { getByText, queryByText } = wrap(<WebhookManager />);
+    expect(getByText('Saved Probe Targets')).toBeTruthy();
+    expect(queryByText('Active')).toBeNull();
+    expect(queryByText('Failing')).toBeNull();
+    expect(queryByText('Events')).toBeNull();
+    expect(queryByText('Status')).toBeNull();
   });
 });

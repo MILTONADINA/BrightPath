@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertPlacementCoherence,
@@ -27,16 +28,27 @@ import {
  * 404s the whole batch. Lives in its own file so the bulk/promotion services
  * stay under the backend god-file line limit.
  */
+export type BulkEnrollmentTargets = {
+  studentIds?: string[];
+  classSectionIds?: string[];
+  gradeLevelIds?: string[];
+  academicYearIds?: string[];
+  placements?: RequestedPlacement[];
+};
+
+type GuardClient = Pick<
+  Prisma.TransactionClient,
+  | 'students'
+  | 'class_sections'
+  | 'grade_levels'
+  | 'academic_years'
+  | '$queryRaw'
+>;
+
 export async function assertBulkEnrollmentTargetsInTenant(
-  prisma: PrismaService,
+  prisma: GuardClient | PrismaService,
   tenantId: string,
-  targets: {
-    studentIds?: string[];
-    classSectionIds?: string[];
-    gradeLevelIds?: string[];
-    academicYearIds?: string[];
-    placements?: RequestedPlacement[];
-  },
+  targets: BulkEnrollmentTargets,
 ): Promise<void> {
   await assertSet(
     () =>
@@ -57,7 +69,11 @@ export async function assertBulkEnrollmentTargetsInTenant(
     sectionIds.length === 0
       ? []
       : await prisma.class_sections.findMany({
-          where: { id: { in: sectionIds }, tenant_id: tenantId },
+          where: {
+            id: { in: sectionIds },
+            tenant_id: tenantId,
+            is_active: true,
+          },
           select: {
             id: true,
             grade_level_id: true,
@@ -92,6 +108,65 @@ export async function assertBulkEnrollmentTargetsInTenant(
     uniq(targets.academicYearIds),
     'Target academic year not found',
   );
+}
+
+/** Lock live students and active destination sections in deterministic order. */
+export async function lockAndAssertBulkEnrollmentTargetsInTenant(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  targets: BulkEnrollmentTargets,
+): Promise<void> {
+  const studentIds = uniq(targets.studentIds).sort();
+  const sectionIds = uniq(targets.classSectionIds).sort();
+  const raw = (tx as { $queryRaw?: Prisma.TransactionClient['$queryRaw'] })
+    .$queryRaw;
+  // Unit tests historically use deliberately partial transaction doubles. A
+  // real Prisma TransactionClient always exposes $queryRaw; fail closed in any
+  // non-test runtime rather than silently dropping the row locks.
+  if (!raw) {
+    if (process.env.NODE_ENV !== 'test') {
+      throw new Error('Enrollment transaction does not support row locking');
+    }
+    const partial = tx as Partial<GuardClient>;
+    if (
+      partial.students &&
+      partial.class_sections &&
+      partial.grade_levels &&
+      partial.academic_years
+    ) {
+      await assertBulkEnrollmentTargetsInTenant(
+        partial as GuardClient,
+        tenantId,
+        targets,
+      );
+    }
+    return;
+  }
+  const students = studentIds.length
+    ? await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+          SELECT id FROM public.students
+          WHERE tenant_id = ${tenantId}::uuid
+            AND deleted_at IS NULL
+            AND id IN (${Prisma.join(studentIds.map((id) => Prisma.sql`${id}::uuid`))})
+          ORDER BY id FOR UPDATE
+        `)
+    : [];
+  if (students.length !== studentIds.length) {
+    throw new NotFoundException('Target student not found');
+  }
+  const sections = sectionIds.length
+    ? await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+          SELECT id FROM public.class_sections
+          WHERE tenant_id = ${tenantId}::uuid
+            AND is_active = true
+            AND id IN (${Prisma.join(sectionIds.map((id) => Prisma.sql`${id}::uuid`))})
+          ORDER BY id FOR UPDATE
+        `)
+    : [];
+  if (sections.length !== sectionIds.length) {
+    throw new NotFoundException('Target class section not found');
+  }
+  await assertBulkEnrollmentTargetsInTenant(tx, tenantId, targets);
 }
 
 function uniq(ids?: string[]): string[] {

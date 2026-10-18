@@ -8,6 +8,9 @@ import {
 } from './invitation-preview.helper';
 import { ensureInvitationPublicUser } from './onboarding-invitation-public-user.helper';
 import { recordInvitationAcceptanceAudit } from './onboarding-invitation-audit.helper';
+import { provisionInvitedPrincipal } from './onboarding-principal-invitation.helper';
+import { toInvitationAcceptanceFailure } from './onboarding-invitation-acceptance-failure.helper';
+import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 export interface AuthenticatedUser {
   sub: string;
@@ -28,7 +31,6 @@ export class OnboardingInvitationAcceptanceService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Look up a pending invitation by its token. Public — pre-auth. */
   async getInvitationByToken(token: string) {
     try {
       const invitation = await this.prisma.user_invitations_v2.findFirst({
@@ -46,7 +48,6 @@ export class OnboardingInvitationAcceptanceService {
     }
   }
 
-  /** Accept an invitation by token and authenticated user. */
   // envelope: intentional 200 — the portal accept-invitation flow branches
   // on the body (setup.ts acceptInvitation: `if (data.error) throw ...`),
   // not the HTTP status; switching these negative outcomes to thrown 4xx
@@ -55,6 +56,7 @@ export class OnboardingInvitationAcceptanceService {
     try {
       const invitation = await this.prisma.user_invitations_v2.findFirst({
         where: { invitation_token: dto.invitationToken, status: 'pending' },
+        omit: USER_INVITATIONS_V2_UNAPPLIED_OMIT,
       });
       if (!invitation)
         return {
@@ -86,13 +88,16 @@ export class OnboardingInvitationAcceptanceService {
 
       const accepted = await this.prisma.$transaction(async (tx) => {
         const acceptedAt = new Date();
-        const { organizationId, role: acceptedRole } =
-          await acceptanceGuard.claimInvitation(
-            tx,
-            invitation,
-            dto.invitationToken,
-            acceptedAt,
-          );
+        const {
+          organizationId,
+          role: acceptedRole,
+          provisionsPrincipal,
+        } = await acceptanceGuard.claimInvitation(
+          tx,
+          invitation,
+          dto.invitationToken,
+          acceptedAt,
+        );
 
         // This deliberately reads the caller's own globally-unique profile id
         // without tenant scope so an existing foreign tenant is detected rather
@@ -119,9 +124,6 @@ export class OnboardingInvitationAcceptanceService {
 
         const profileData = {
           tenant_id: invitation.tenant_id,
-          // Dual-write during the school_id → organization_id transition
-          // (Q-3). Both columns share the same FK target (organizations.id).
-          school_id: organizationId,
           organization_id: organizationId,
           full_name: invitation.display_name,
           email: invitation.email,
@@ -144,20 +146,30 @@ export class OnboardingInvitationAcceptanceService {
             data: { id: user.sub, ...profileData },
           });
         }
+        let staffId: string | null = null;
+        if (provisionsPrincipal) {
+          if (!organizationId) {
+            throw new acceptanceGuard.InvitationAcceptanceGuardError(
+              acceptanceGuard.INVALID_ORGANIZATION,
+            );
+          }
+          staffId = await provisionInvitedPrincipal(
+            tx,
+            invitation,
+            user.sub,
+            organizationId,
+            acceptedAt,
+          );
+        }
         await tx.user_roles.create({
           data: {
             user_id: user.sub,
             tenant_id: invitation.tenant_id,
-            // invitation.school_id is itself an organization_id (the
-            // user_invitations_v2.school_id column also FKs to
-            // organizations(id), pending its own rename — see
-            // docs/CTO_QUALITY_STATE.md). Drop the value into the now
-            // correctly-named user_roles.organization_id field.
             organization_id: organizationId,
             role: acceptedRole,
           },
         });
-        return { acceptedRole, organizationId, auditUserId };
+        return { acceptedRole, organizationId, auditUserId, staffId };
       });
 
       await recordInvitationAcceptanceAudit(this.prisma, this.logger, {
@@ -167,17 +179,11 @@ export class OnboardingInvitationAcceptanceService {
 
       return { success: true };
     } catch (error) {
-      if (error instanceof acceptanceGuard.InvitationAcceptanceGuardError) {
-        return { success: false, error: error.message };
-      }
-      // R71-12: the role-grant onboarding transaction failing was swallowed with
-      // no operator observability — log it (Sentry picks up logger.error) before
-      // returning the {success:false,error} envelope the portal branches on.
-      this.logger.error(
-        `acceptInvitation failed (user=${user.sub})`,
-        error instanceof Error ? error.stack : String(error),
-      );
-      return { success: false, error: String(error) };
+      // INV-SEC-005: a guard message is ours and safe to surface; anything else
+      // is logged server-side and answered generically. String(error) here fed
+      // the raw Prisma invocation text (query + tenant_id) into a 200 body the
+      // global filter never gets to redact.
+      return toInvitationAcceptanceFailure(this.logger, user.sub, error);
     }
   }
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import ChatIcon from "@mui/icons-material/Chat";
 import {
@@ -31,16 +31,35 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { ConversationList } from "./ConversationList";
 import { MessageThread } from "./MessageThread";
 
 export default function ConversationsPage() {
-  const { profile } = useAuth();
-  const isParent = profile?.role === "parent";
+  const { hasRole } = useAuth();
+  // INV-CONTRACT-004: /users/me/profile carries identity and tenant context,
+  // while the independently fetched /auth/roles payload carries roles.
+  const isParent = hasRole("parent");
 
-  const { data: conversations, isLoading } = useConversations();
-  const { data: unreadCount } = useUnreadMessageCount();
-  const { data: availableRecipients } = useAvailableTeachers();
+  const {
+    data: conversations,
+    isLoading,
+    error: conversationsError,
+    refetch: refetchConversations,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useConversations();
+  const {
+    data: unreadCount,
+    error: unreadCountError,
+    refetch: refetchUnreadCount,
+  } = useUnreadMessageCount();
+  const {
+    data: availableRecipients,
+    error: recipientsError,
+    refetch: refetchRecipients,
+  } = useAvailableTeachers();
   const createConversation = useCreateConversation();
 
   const recipients = (availableRecipients ?? []) as Array<{
@@ -59,6 +78,10 @@ export default function ConversationsPage() {
     student_id: "",
     initial_message: "",
   });
+  const initialMessageAttempt = useRef<{
+    fingerprint: string;
+    clientMessageId: string;
+  } | null>(null);
 
   const handleStartConversation = () => {
     if (
@@ -67,6 +90,14 @@ export default function ConversationsPage() {
       !newConversation.recipient_id
     )
       return;
+
+    const fingerprint = JSON.stringify(newConversation);
+    if (initialMessageAttempt.current?.fingerprint !== fingerprint) {
+      initialMessageAttempt.current = {
+        fingerprint,
+        clientMessageId: crypto.randomUUID(),
+      };
+    }
 
     createConversation.mutate(
       {
@@ -78,9 +109,11 @@ export default function ConversationsPage() {
         student_id: newConversation.student_id,
         subject_line: newConversation.subject_line,
         initial_message: newConversation.initial_message,
+        client_message_id: initialMessageAttempt.current.clientMessageId,
       },
       {
         onSuccess: (data) => {
+          initialMessageAttempt.current = null;
           setIsNewConversationOpen(false);
           setNewConversation({
             subject_line: "",
@@ -93,6 +126,24 @@ export default function ConversationsPage() {
       }
     );
   };
+
+  const readError = conversationsError ?? unreadCountError ?? recipientsError;
+  if (readError) {
+    // INV-TRUTH-001: a failed conversation, unread-count, or recipient read leaves
+    // those facts unknown; it must not become an empty inbox, zero badge, or empty picker.
+    return (
+      <ErrorState
+        error={readError}
+        title="Messages unavailable"
+        message="We couldn't load your messaging data. Please try again."
+        retry={() => {
+          if (conversationsError) void refetchConversations();
+          if (unreadCountError) void refetchUnreadCount();
+          if (recipientsError) void refetchRecipients();
+        }}
+      />
+    );
+  }
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3 }}>
@@ -198,6 +249,9 @@ export default function ConversationsPage() {
           onSearchChange={setSearchTerm}
           selectedConversation={selectedConversation}
           onSelectConversation={setSelectedConversation}
+          hasMore={hasNextPage}
+          isLoadingMore={isFetchingNextPage}
+          onLoadMore={() => void fetchNextPage()}
         />
 
         <Card sx={{ gridColumn: { md: 'span 2' } }}>

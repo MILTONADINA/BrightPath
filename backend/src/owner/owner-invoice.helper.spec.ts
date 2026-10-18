@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { BadRequestException } from '@nestjs/common';
 import {
   assertOverageLinesCoherent,
+  existingPlanInvoiceWhere,
   existingOverageInvoiceWhere,
   listPlanInstances,
   runGenerateOverageInvoice,
@@ -75,6 +76,9 @@ describe('owner-invoice.helper — overage idempotency key', () => {
       },
     };
     const prisma = {
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
       $transaction: jest.fn(async (cb: (t: unknown) => unknown) => cb(tx)),
     } as unknown as PrismaService;
 
@@ -103,6 +107,9 @@ describe('owner-invoice.helper — overage idempotency key', () => {
       },
     };
     const prisma = {
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
       $transaction: jest.fn(async (cb: (t: unknown) => unknown) => cb(tx)),
     } as unknown as PrismaService;
 
@@ -111,6 +118,64 @@ describe('owner-invoice.helper — overage idempotency key', () => {
     ]);
     expect(res).toBe(existing);
     expect(tx.subscription_invoices.create).not.toHaveBeenCalled();
+  });
+
+  it('dedups a Nairobi overage against the tenant-local September period at the UTC August tail', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-08-31T22:30:00.000Z'));
+    const tx = {
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      subscription_invoices: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }) => ({ id: 'ovg', ...data })),
+      },
+    };
+    const prisma = {
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
+      $transaction: jest.fn(async (cb: (t: unknown) => unknown) => cb(tx)),
+    } as unknown as PrismaService;
+
+    try {
+      await runGenerateOverageInvoice(prisma, 't1', [
+        { description: 'Extra SMS', quantity: 1, unit_price: 5, amount: 5 },
+      ]);
+      const where = tx.subscription_invoices.findFirst.mock.calls[0][0].where;
+      expect(where.billing_period_start).toEqual(
+        new Date('2026-09-01T00:00:00.000Z'),
+      );
+      expect(where.billing_period_end).toEqual(
+        new Date('2026-09-30T00:00:00.000Z'),
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+describe('owner-invoice.helper — plan-period identity', () => {
+  it('keeps two legitimate plan instances in the same period distinct', () => {
+    const periodStart = new Date('2026-08-01');
+    const periodEnd = new Date('2026-08-31');
+    const first = existingPlanInvoiceWhere({
+      tenantId: 'tenant-tagged',
+      planInstanceId: 'plan-instance-alpha',
+      periodStart,
+      periodEnd,
+    });
+    const second = existingPlanInvoiceWhere({
+      tenantId: 'tenant-tagged',
+      planInstanceId: 'plan-instance-beta',
+      periodStart,
+      periodEnd,
+    });
+
+    expect(first.plan_instance_id).toBe('plan-instance-alpha');
+    expect(second.plan_instance_id).toBe('plan-instance-beta');
+    expect(first).not.toEqual(second);
   });
 });
 

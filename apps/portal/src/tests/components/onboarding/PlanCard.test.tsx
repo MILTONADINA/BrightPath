@@ -98,6 +98,17 @@ describe('PlanCard', () => {
     expect(screen.getByText('student management')).toBeTruthy();
   });
 
+  it('omits disabled boolean entitlements and displays numeric limits with units', () => {
+    const entitlementPlan = {
+      ...basePlan,
+      features: { sms: true, storage_gb: 50, reports: false },
+    };
+    wrap(<PlanCard plan={entitlementPlan} isSelected={false} onSelect={vi.fn()} />);
+    expect(screen.getByText('sms')).toBeTruthy();
+    expect(screen.getByText('storage: 50 GB')).toBeTruthy();
+    expect(screen.queryByText('reports')).toBeNull();
+  });
+
   it('falls back to the canonical name when display name is empty', () => {
     wrap(<PlanCard plan={{ ...basePlan, display_name: '' }} isSelected={false} onSelect={vi.fn()} />);
     expect(screen.getByText('Gold')).toBeTruthy();

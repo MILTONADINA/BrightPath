@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { useBillingExport } from "@/hooks/useBillingExport";
-import { Payment } from "@/types/common";
 import { Box } from "@mui/material";
 
 import { BillingAnalyticsCard } from "./billing/BillingAnalyticsCard";
@@ -25,33 +24,86 @@ import { PaymentMethodsCard } from "./billing/PaymentMethodsCard";
 import { NotificationPreferencesCard } from "./billing/NotificationPreferencesCard";
 import { EmailTemplateManager } from "./billing/EmailTemplateManager";
 import { AutomationSettingsCard } from "./billing/AutomationSettingsCard";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { normalizeExactMoney } from "@/lib/exact-money";
+import { useCompleteSubscriptionBilling } from "@/hooks/useCompleteSubscriptionBilling";
+import { SubscriptionLedgerPageControls } from "./billing/SubscriptionLedgerPageControls";
 
 export function SubscriptionBillingTab() {
   const [generateDialogOpen, setGenerateDialogOpen] = useState(false);
   const [bulkGenerateDialogOpen, setBulkGenerateDialogOpen] = useState(false);
   const [selectedTab, setSelectedTab] = useState("overview");
 
-  const { invoices, payments, billingHistory } = useSubscriptionBilling();
+  const {
+    invoices,
+    payments,
+    billingHistory,
+    invoiceTotal,
+    paymentTotal,
+    hasMoreInvoices,
+    hasMorePayments,
+    loadMoreInvoices,
+    loadMorePayments,
+    isLoadingMoreInvoices,
+    isLoadingMorePayments,
+    isLoading: isPageLoading,
+    error: pageError,
+    retry: retryPages,
+  } = useSubscriptionBilling();
+  const {
+    invoices: completeInvoices,
+    payments: completePayments,
+    isLoading: isCompleteLedgerLoading,
+    error: completeLedgerError,
+    retry: retryCompleteLedger,
+  } = useCompleteSubscriptionBilling();
   const { exportInvoices, exportPayments, exportBillingHistory } = useBillingExport();
 
+  const isLoading = isPageLoading || isCompleteLedgerLoading;
+  const error = pageError ?? completeLedgerError;
+  const retry = () => {
+    retryPages();
+    void retryCompleteLedger();
+  };
+
   const handleExport = () => {
-    if (selectedTab === "invoices" && invoices) {
-      exportInvoices.mutate(invoices.map(inv => ({
+    if (selectedTab === "invoices") {
+      exportInvoices.mutate(completeInvoices.map(inv => ({
         ...inv,
+        amount: normalizeExactMoney(inv.amount) ?? "0.00",
         due_date: inv.due_date ?? undefined,
-        paid_amount: inv.paid_amount ?? 0
+        paid_amount: normalizeExactMoney(inv.paid_amount) ?? "0.00"
       })));
-    } else if (selectedTab === "payments" && payments) {
-      // @ts-expect-error - Payment type mismatch between subscription and invoice payments
-      exportPayments.mutate(payments.map(p => ({
-        ...p,
-        invoice_id: p.subscription_invoice_id ?? '',
-        method: p.payment_method as 'cash' | 'mpesa' | 'bank_transfer' | 'card' | 'airtel_money' | 'mtn_momo'
+    } else if (selectedTab === "payments") {
+      exportPayments.mutate(completePayments.map(p => ({
+        payment_reference: p.transaction_id ?? p.id,
+        subscription_invoice_id: p.invoice_id,
+        paid_at: p.processed_at ?? undefined,
+        created_at: p.created_at,
+        amount: p.amount,
+        payment_method: p.method,
+        transaction_ref: p.transaction_id ?? undefined,
+        status: p.status,
       })));
     } else if (selectedTab === "activity" && billingHistory) {
       exportBillingHistory.mutate(billingHistory);
     }
   };
+
+  if (isLoading) {
+    return <Box role="status" sx={{ p: 4, textAlign: "center" }}>Loading billing data…</Box>;
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Subscription billing could not be loaded"
+        message="No invoice, payment, or export result is available until the ledger reloads."
+        retry={retry}
+      />
+    );
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -70,7 +122,7 @@ export function SubscriptionBillingTab() {
             </Button>
             <Button variant="outline" onClick={handleExport}>
               <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              Export
+              {selectedTab === "activity" ? "Export recent activity" : "Export"}
             </Button>
           </Box>
         }
@@ -94,30 +146,50 @@ export function SubscriptionBillingTab() {
         <TabsContent value="invoices" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <InvoiceListCard invoices={(invoices || []).map(inv => ({
             ...inv,
-            paid_amount: inv.paid_amount ?? 0
+            amount: normalizeExactMoney(inv.amount) ?? "0.00",
+            paid_amount: normalizeExactMoney(inv.paid_amount) ?? "0.00"
           }))} />
+          <SubscriptionLedgerPageControls
+            loaded={invoices.length}
+            total={invoiceTotal}
+            hasMore={hasMoreInvoices}
+            isLoadingMore={isLoadingMoreInvoices}
+            noun="invoices"
+            onLoadMore={() => { void loadMoreInvoices(); }}
+          />
         </TabsContent>
 
         <TabsContent value="payments" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <PaymentHistoryCard payments={(payments as Payment[]) || []} />
+          <PaymentHistoryCard payments={payments} />
+          <SubscriptionLedgerPageControls
+            loaded={payments.length}
+            total={paymentTotal}
+            hasMore={hasMorePayments}
+            isLoadingMore={isLoadingMorePayments}
+            noun="payments"
+            onLoadMore={() => { void loadMorePayments(); }}
+          />
         </TabsContent>
 
         <TabsContent value="dunning" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <DunningManagementCard />
-          <CollectionReportCard invoices={(invoices || []).map(inv => ({
+          <CollectionReportCard invoices={completeInvoices.map(inv => ({
             ...inv,
-            paid_amount: inv.paid_amount ?? 0
+            amount: normalizeExactMoney(inv.amount) ?? "0.00",
+            paid_amount: normalizeExactMoney(inv.paid_amount) ?? "0.00"
           }))} />
         </TabsContent>
 
         <TabsContent value="reports" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <BillingAnalyticsCard invoices={(invoices || []).map(inv => ({
+          <BillingAnalyticsCard invoices={completeInvoices.map(inv => ({
             ...inv,
-            paid_amount: inv.paid_amount ?? 0
+            amount: normalizeExactMoney(inv.amount) ?? "0.00",
+            paid_amount: normalizeExactMoney(inv.paid_amount) ?? "0.00"
           }))} />
-          <RevenueReportCard invoices={(invoices || []).map(inv => ({
+          <RevenueReportCard invoices={completeInvoices.map(inv => ({
             ...inv,
-            paid_amount: inv.paid_amount ?? 0
+            amount: normalizeExactMoney(inv.amount) ?? "0.00",
+            paid_amount: normalizeExactMoney(inv.paid_amount) ?? "0.00"
           }))} />
         </TabsContent>
 

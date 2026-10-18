@@ -44,13 +44,23 @@ export class InstitutionJssPathwayService {
     await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
     // academic_years is tenant-scoped — a caller-supplied academic_year_id must
     // belong to the caller's tenant too (mirrors enrollment-bulk-fk-guard R18-05),
-    // else a tenant could reference another tenant's academic year. pathway_id has
-    // no tenant-scoped backing table, so it cannot be similarly verified.
+    // else a tenant could reference another tenant's academic year.
     const ay = await this.prisma.academic_years.findFirst({
       where: { id: dto.academic_year_id, tenant_id: tenantId },
       select: { id: true },
     });
     if (!ay) throw new BadRequestException('Academic year not found in tenant');
+    const pathway = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT id
+      FROM subject_pathways
+      WHERE id = ${dto.pathway_id}::uuid
+        AND tenant_id = ${tenantId}::uuid
+        AND is_active = TRUE
+      LIMIT 1
+    `;
+    if (pathway.length === 0) {
+      throw new BadRequestException('Active pathway not found in tenant');
+    }
     return this.prisma.student_pathway_selections.create({
       data: {
         tenant_id: tenantId,

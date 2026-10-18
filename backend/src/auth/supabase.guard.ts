@@ -6,6 +6,7 @@ import { IS_PUBLIC_KEY } from './public.decorator';
 import { AuthenticatedRequest } from './authenticated-request.interface';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
 
 @Injectable()
 export class SupabaseGuard extends AuthGuard('jwt') {
@@ -16,6 +17,13 @@ export class SupabaseGuard extends AuthGuard('jwt') {
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<Request>();
+    // Not a caller-controlled flag or merely request.user. Only the preceding
+    // BFF intake can register this exact request/principal pair.
+    if (hasValidatedBffPrincipal(request)) {
+      this.assertSyncReplayIdentity(context);
+      return true;
+    }
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),

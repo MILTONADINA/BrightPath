@@ -27,6 +27,7 @@ interface DataTableProps<T> {
   searchable?: boolean;
   searchFields?: (keyof T)[];
   pageSize?: number;
+  onRowClick?: (row: T) => void;
 }
 
 function DataTableInner<T extends { id: string }>({
@@ -35,6 +36,7 @@ function DataTableInner<T extends { id: string }>({
   searchable = false,
   searchFields = [],
   pageSize = 10,
+  onRowClick,
 }: DataTableProps<T>) {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -97,7 +99,23 @@ function DataTableInner<T extends { id: string }>({
                 </TableRow>
               ) : (
                 paginatedData.map((row, ri) => (
-                  <TableRow key={String(row.id ?? ri)} sx={{ transition: 'color 150ms, background-color 150ms', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
+                  <TableRow
+                    key={String(row.id ?? ri)}
+                    {...(onRowClick
+                      ? {
+                          role: "button",
+                          tabIndex: 0,
+                          onClick: () => onRowClick(row),
+                          onKeyDown: (event: React.KeyboardEvent) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              onRowClick(row);
+                            }
+                          },
+                        }
+                      : {})}
+                    sx={onRowClick ? { transition: 'background-color 150ms', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } } : undefined}
+                  >
                     {columns.map((column, ci) => (
                       <TableCell key={`${String(row.id ?? ri)}-${String(column.key ?? ci)}`}>
                         {column.render

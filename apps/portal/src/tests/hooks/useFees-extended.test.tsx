@@ -9,13 +9,13 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // ---------- mocks ----------
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user1' } }, error: null }),
@@ -45,8 +45,15 @@ vi.mock('@/lib/api/financial', () => ({
   createInvoiceFromHook: vi.fn().mockResolvedValue({ id: 'inv1' }),
   fetchInvoiceById: vi.fn().mockResolvedValue({ id: 'inv1', total_amount: 1000 }),
   fetchInvoices: vi.fn().mockResolvedValue([{ id: 'inv1' }]),
+  fetchInvoicePage: vi.fn().mockResolvedValue({
+    data: [{ id: 'inv1' }],
+    meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+  }),
   cancelInvoice: vi.fn().mockResolvedValue({ id: 'inv1' }),
-  fetchPayments: vi.fn().mockResolvedValue([{ id: 'pay1' }]),
+  fetchPaymentsPage: vi.fn().mockResolvedValue({
+    data: [{ id: 'pay1' }],
+    meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+  }),
   recordPaymentFromHook: vi.fn().mockResolvedValue({ id: 'pay1', amount: 500 }),
   sendReceiptEmail: vi.fn().mockResolvedValue({ success: true }),
   fetchInvoicesForExport: vi.fn().mockResolvedValue([{ id: 'inv1' }]),
@@ -134,6 +141,15 @@ describe('useFees extended hooks', () => {
     expect(result.current.data).toEqual([{ id: 'ay1', name: '2026', is_current: true }]);
   });
 
+  it('useAcademicYearsDirect exposes a read failure instead of an empty selector (INV-TRUTH-001)', async () => {
+    const failure = new Error('database unavailable');
+    vi.mocked(financialApi.fetchAcademicYears).mockRejectedValueOnce(failure);
+    const { result } = renderHook(() => useAcademicYearsDirect(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toBe(failure);
+    expect(result.current.data).toBeUndefined();
+  });
+
   it('useFeeStructures fetches and maps description', async () => {
     const { result } = renderHook(() => useFeeStructures(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -158,20 +174,39 @@ describe('useFees extended hooks', () => {
     expect(result.current.data).toHaveLength(1);
   });
 
-  // Contract test: fetchInvoices takes ONE argument — the axios `params` object.
-  // Passing the tenant id as that argument made axios throw
-  // "target must be an object" before the request was sent (every invoice list
-  // 500'd in the UI) and dropped the filters. Wire names must be snake_case so
-  // the backend InvoicesQueryDto whitelist does not 400 them.
-  it('useInvoices calls fetchInvoices with a single snake_case params object', async () => {
+  it('useInvoices requests a bounded page with server-side filters', async () => {
     const { result } = renderHook(
       () => useInvoices({ status: 'pending', student_id: 'stu1' }),
       { wrapper: createWrapper() },
     );
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(financialApi.fetchInvoices).toHaveBeenCalledWith({
+    expect(financialApi.fetchInvoicePage).toHaveBeenCalledWith({
       status: 'pending',
       student_id: 'stu1',
+      limit: 100,
+      after: undefined,
+    });
+  });
+
+  it('useInvoices follows the authoritative cursor instead of materializing the tenant', async () => {
+    vi.mocked(financialApi.fetchInvoicePage)
+      .mockResolvedValueOnce({
+        data: [{ id: 'inv-new' }] as never[],
+        meta: { total: 10_001, limit: 100, generation: 'a'.repeat(32), hasMore: true, nextCursor: 'next-invoice' },
+      })
+      .mockResolvedValueOnce({
+        data: [{ id: 'inv-old' }] as never[],
+        meta: { total: 10_001, limit: 100, generation: 'a'.repeat(32), hasMore: true, nextCursor: 'third-invoice' },
+      });
+    const { result } = renderHook(() => useInvoices(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+    await result.current.fetchNextPage();
+    await waitFor(() => expect(result.current.data).toHaveLength(2));
+    expect(financialApi.fetchInvoicePage).toHaveBeenLastCalledWith({
+      status: undefined,
+      student_id: undefined,
+      limit: 100,
+      after: 'next-invoice',
     });
   });
 
@@ -185,18 +220,106 @@ describe('useFees extended hooks', () => {
     const { result } = renderHook(() => usePayments(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toHaveLength(1);
+    expect(financialApi.fetchPaymentsPage).toHaveBeenCalledWith({
+      method: undefined,
+      limit: 100,
+      after: undefined,
+    });
   });
 
-  it('useFinanceExportInvoices fetches export data', async () => {
-    const { result } = renderHook(() => useFinanceExportInvoices(), { wrapper: createWrapper() });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toHaveLength(1);
+  it('usePayments follows the authoritative cursor when older rows are requested', async () => {
+    vi.mocked(financialApi.fetchPaymentsPage)
+      .mockResolvedValueOnce({
+        data: [{ id: 'pay-new' }] as never[],
+        meta: { total: 2, limit: 100, generation: 'a'.repeat(32), hasMore: true, nextCursor: 'next-pay' },
+      })
+      .mockResolvedValueOnce({
+        data: [{ id: 'pay-old' }] as never[],
+        meta: { total: 2, limit: 100, generation: 'a'.repeat(32), hasMore: false, nextCursor: null },
+      });
+    const { result } = renderHook(() => usePayments(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+    await result.current.fetchNextPage();
+    await waitFor(() => expect(result.current.data).toHaveLength(2));
+    expect(financialApi.fetchPaymentsPage).toHaveBeenLastCalledWith({
+      method: undefined,
+      limit: 100,
+      after: 'next-pay',
+    });
   });
 
-  it('useFinanceExportPayments fetches export data', async () => {
-    const { result } = renderHook(() => useFinanceExportPayments(), { wrapper: createWrapper() });
+  it('usePayments quarantines a 409 snapshot and restarts without the stale cursor', async () => {
+    const conflict = Object.assign(new Error('payment snapshot changed'), {
+      response: { status: 409 },
+    });
+    vi.mocked(financialApi.fetchPaymentsPage)
+      .mockResolvedValueOnce({
+        data: [{ id: 'pay-generation-a' }] as never[],
+        meta: {
+          total: 2,
+          limit: 100,
+          generation: 'a'.repeat(32),
+          hasMore: true,
+          nextCursor: 'stale-pay-cursor',
+        },
+      })
+      .mockRejectedValueOnce(conflict)
+      .mockResolvedValueOnce({
+        data: [{ id: 'pay-generation-b' }] as never[],
+        meta: {
+          total: 1,
+          limit: 100,
+          generation: 'b'.repeat(32),
+          hasMore: false,
+          nextCursor: null,
+        },
+      });
+
+    const { result } = renderHook(() => usePayments(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.data).toEqual([{ id: 'pay-generation-a' }]));
+
+    await act(async () => {
+      await result.current.fetchNextPage();
+    });
+    await waitFor(() => expect(result.current.snapshotConflict).toBe(true));
+    expect(result.current.data).toEqual([]);
+    expect(result.current.loadMoreError).toBeNull();
+
+    await act(async () => {
+      await result.current.restartFromFirstPage();
+    });
+    await waitFor(() => expect(result.current.data).toEqual([{ id: 'pay-generation-b' }]));
+    expect(financialApi.fetchPaymentsPage).toHaveBeenNthCalledWith(3, {
+      method: undefined,
+      limit: 100,
+      after: undefined,
+    });
+  });
+
+  it('useFinanceExportInvoices maps the date range without sending school scope on the wire', async () => {
+    const { result } = renderHook(
+      () => useFinanceExportInvoices({ start: '2026-01-01', end: '2026-01-31' }),
+      { wrapper: createWrapper() },
+    );
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toHaveLength(1);
+    expect(financialApi.fetchInvoicesForExport).toHaveBeenCalledWith({
+      fromDate: '2026-01-01',
+      toDate: '2026-01-31',
+    });
+  });
+
+  it('useFinanceExportPayments maps the date range without sending school scope on the wire', async () => {
+    const { result } = renderHook(
+      () => useFinanceExportPayments({ start: '2026-02-01', end: '2026-02-28' }),
+      { wrapper: createWrapper() },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toHaveLength(1);
+    expect(financialApi.fetchPaymentsForExport).toHaveBeenCalledWith({
+      fromDate: '2026-02-01',
+      toDate: '2026-02-28',
+    });
   });
 
   it('useStudentStatement fetches statement', async () => {
@@ -215,18 +338,22 @@ describe('useFees extended hooks', () => {
   it('useReconcilePayment calls reconcilePayment API', async () => {
     const { result } = renderHook(() => useReconcilePayment(), { wrapper: createWrapper() });
 
-    await result.current.mutateAsync({ paymentId: 'p1', invoiceId: 'inv1', amount: 500 });
-    expect(reconcilePayment).toHaveBeenCalledWith('p1', 'inv1', 500);
+    await result.current.mutateAsync({ paymentId: 'p1', invoiceId: 'inv1', amount: '500.00' });
+    expect(reconcilePayment).toHaveBeenCalledWith('p1', 'inv1', '500.00');
   });
 
   it('useCreateFeeStructure creates fee structure', async () => {
     const { result } = renderHook(() => useCreateFeeStructure(), { wrapper: createWrapper() });
 
     await result.current.mutateAsync({
-      name: 'Lab Fee', category: 'tuition' as never, amount: 200,
-      billing_frequency: 'termly' as never, academic_year_id: 'ay1',
+      // INV-MONEY-002: amount is an exact decimal STRING all the way to the
+      // request body — FinanceCreateFeeStructureDto.amount is @IsExactMoney.
+      name: 'Lab Fee', category: 'tuition', amount: '200.00',
+      billing_frequency: 'per_term', academic_year_id: 'ay1', is_mandatory: true,
     });
-    expect(financialApi.createFeeStructure).toHaveBeenCalled();
+    expect(financialApi.createFeeStructure).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: '200.00' }),
+    );
   });
 
   it('useCreateFeeStructure throws when not authenticated', async () => {
@@ -235,16 +362,16 @@ describe('useFees extended hooks', () => {
 
     // missing academic_year_id should throw
     await expect(result.current.mutateAsync({
-      name: 'Lab Fee', category: 'tuition' as never, amount: 200,
-      billing_frequency: 'termly' as never, academic_year_id: '',
+      name: 'Lab Fee', category: 'tuition', amount: '200.00',
+      billing_frequency: 'per_term', academic_year_id: '', is_mandatory: true,
     })).rejects.toThrow('Academic Year ID is required');
   });
 
   it('useUpdateFeeStructure updates fee structure', async () => {
     const { result } = renderHook(() => useUpdateFeeStructure(), { wrapper: createWrapper() });
 
-    await result.current.mutateAsync({ id: 'fs1', data: { amount: 300 } });
-    expect(financialApi.updateFeeStructure).toHaveBeenCalledWith('fs1', { amount: 300 });
+    await result.current.mutateAsync({ id: 'fs1', data: { amount: '300.00' } });
+    expect(financialApi.updateFeeStructure).toHaveBeenCalledWith('fs1', { amount: '300.00' });
   });
 
   it('useDeleteFeeStructure deletes fee structure', async () => {
@@ -261,7 +388,7 @@ describe('useFees extended hooks', () => {
     // (the hook + dialogs build this shape, not the old nested { invoice, items }).
     await result.current.mutateAsync({
       student_id: 's1', due_date: '2026-12-31', school_id: 'school1', academic_year_id: 'ay1',
-      items: [{ description: 'Tuition', amount: 5000, quantity: 1 }],
+      items: [{ description: 'Tuition', amount: '5000.00', quantity: 1 }],
     });
     expect(financialApi.createInvoiceFromHook).toHaveBeenCalled();
   });
@@ -272,7 +399,7 @@ describe('useFees extended hooks', () => {
 
     await expect(result.current.mutateAsync({
       student_id: 's1', due_date: '2026-12-31', school_id: 'school1', academic_year_id: 'ay1',
-      items: [{ description: 'Tuition', amount: 5000, quantity: 1 }],
+      items: [{ description: 'Tuition', amount: '5000.00', quantity: 1 }],
     })).rejects.toThrow('API unavailable');
 
     await waitFor(() => {
@@ -293,11 +420,13 @@ describe('useFees extended hooks', () => {
     const { result } = renderHook(() => useRecordPayment(), { wrapper: createWrapper() });
 
     await result.current.mutateAsync({
-      invoice_id: 'inv1', student_id: 's1', amount: 500, payment_method: 'mpesa',
+      invoice_id: 'inv1', student_id: 's1', amount: '500.00', payment_method: 'mpesa',
+      receipt_number: 'RCP-1', payment_date: '2026-08-25',
     });
     // Single-arg: the tenant/actor are derived from the JWT server-side.
     expect(financialApi.recordPaymentFromHook).toHaveBeenCalledWith({
-      invoice_id: 'inv1', student_id: 's1', amount: 500, payment_method: 'mpesa',
+      invoice_id: 'inv1', student_id: 's1', amount: '500.00', payment_method: 'mpesa',
+      receipt_number: 'RCP-1', payment_date: '2026-08-25',
     });
   });
 

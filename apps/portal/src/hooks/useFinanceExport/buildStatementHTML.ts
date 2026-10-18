@@ -1,10 +1,13 @@
-import { escapeHtml } from "@/lib/html/escapeHtml";
-import { feeLedgerMatchesSummary, formatFeeAggregate, formatStoredFeeBalance, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
+import { escapeHtml } from '@/lib/html/escapeHtml';
+import {
+  formatFeeAggregate,
+  formatStoredFeeBalance,
+  formatStoredFeeMoney,
+} from '@/lib/fee-currency';
+import { resolveStatementSummaryCurrency } from './statement-currency';
+import { formatDbDate } from '@/lib/db-calendar-date';
 
-import type {
-  InvoiceWithStudentRelations,
-  PaymentWithInvoiceRelations,
-} from "@/types/database";
+import type { InvoiceWithStudentRelations, PaymentWithInvoiceRelations } from '@/types/database';
 
 export interface StatementStudent {
   id: string;
@@ -16,15 +19,19 @@ export interface StatementData {
   invoices: unknown[];
   payments: unknown[];
   summary: {
-    totalInvoiced: number;
-    totalPaid: number;
-    totalOutstanding: number;
+    totalInvoiced: string;
+    totalPaid: string;
+    totalOutstanding: string;
   };
 }
 
 type StatementInvoice = InvoiceWithStudentRelations & { currency?: string | null };
-type StatementPayment = PaymentWithInvoiceRelations & { currency?: string | null };
-const NON_OWING_STATUSES = new Set(["draft", "cancelled", "refunded"]);
+type StatementPayment = PaymentWithInvoiceRelations & {
+  currency?: string | null;
+  invoice_id?: string | null;
+  payment_method?: string | null;
+  payment_date?: string | null;
+};
 
 /**
  * Build the account-statement HTML document.
@@ -40,58 +47,58 @@ export function buildStatementHTML(
   student: StatementStudent,
   statementData: StatementData
 ): string {
-  const studentName = escapeHtml(student.profiles?.full_name || "Student");
-  const admissionNumber = escapeHtml(student.admission_number || "N/A");
-  const email = escapeHtml(student.profiles?.email || "N/A");
+  const studentName = escapeHtml(student.profiles?.full_name || 'Student');
+  const admissionNumber = escapeHtml(student.admission_number || 'N/A');
+  const email = escapeHtml(student.profiles?.email || 'N/A');
   const invoices = statementData.invoices as StatementInvoice[];
   const payments = statementData.payments as StatementPayment[];
-  const owingInvoices = invoices.filter((invoice) => !NON_OWING_STATUSES.has(invoice.status));
-  const hasCompleteLedger = invoices.length < 100 && feeLedgerMatchesSummary(
-    owingInvoices,
-    statementData.summary,
+  const invoiceNumbersById = new Map(
+    invoices.map((invoice) => [invoice.id, invoice.invoice_number] as const)
   );
-  const summaryCurrency = resolveFeeAggregateCurrency(owingInvoices, hasCompleteLedger);
+  // Shared with StatementDialog so the on-screen summary and the generated
+  // document can never state different units for the same numbers.
+  const summaryCurrency = resolveStatementSummaryCurrency(invoices, statementData.summary);
 
   const invoiceRows = invoices
     .map((invoice) => {
       return `
                     <tr>
-                      <td>${escapeHtml(invoice.invoice_number || "N/A")}</td>
-                      <td>${escapeHtml(invoice.terms?.name || "N/A")}</td>
+                      <td>${escapeHtml(invoice.invoice_number || 'N/A')}</td>
+                      <td>${escapeHtml(invoice.terms?.name || 'N/A')}</td>
                       <td class="amount">${formatStoredFeeMoney(invoice.total_amount, invoice.currency)}</td>
                       <td class="amount">${formatStoredFeeMoney(invoice.paid_amount ?? 0, invoice.currency)}</td>
                       <td class="amount">${formatStoredFeeBalance(invoice.total_amount, invoice.paid_amount, invoice.currency)}</td>
-                      <td>${escapeHtml(invoice.status || "N/A")}</td>
-                      <td>${
-                        invoice.due_date
-                          ? new Date(invoice.due_date).toLocaleDateString()
-                          : "N/A"
-                      }</td>
+                      <td>${escapeHtml(invoice.status || 'N/A')}</td>
+                      <td>${invoice.due_date ? formatDbDate(invoice.due_date, 'PP') : 'N/A'}</td>
                     </tr>
                   `;
     })
-    .join("");
+    .join('');
 
   const paymentRows = payments
     .map((payment) => {
+      const invoiceNumber =
+        payment.invoices?.invoice_number ??
+        (payment.invoice_id ? invoiceNumbersById.get(payment.invoice_id) : undefined);
+      const paymentMethod = payment.payment_method ?? payment.method;
       return `
                     <tr>
-                      <td>${escapeHtml(payment.payment_reference || "N/A")}</td>
-                      <td>${escapeHtml(
-                        payment.invoices?.invoice_number || "N/A"
-                      )}</td>
+                      <td>${escapeHtml(payment.payment_reference || 'N/A')}</td>
+                      <td>${escapeHtml(invoiceNumber || 'N/A')}</td>
                       <td class="amount">${formatStoredFeeMoney(payment.amount, payment.currency)}</td>
-                      <td>${escapeHtml(payment.method || "N/A")}</td>
-                      <td>${escapeHtml(payment.status || "N/A")}</td>
+                      <td>${escapeHtml(paymentMethod || 'N/A')}</td>
+                      <td>${escapeHtml(payment.status || 'N/A')}</td>
                       <td>${
-                        payment.paid_at
-                          ? new Date(payment.paid_at).toLocaleDateString()
-                          : "N/A"
+                        payment.payment_date
+                          ? formatDbDate(payment.payment_date, 'P')
+                          : payment.paid_at
+                            ? new Date(payment.paid_at).toLocaleDateString()
+                            : 'N/A'
                       }</td>
                     </tr>
                   `;
     })
-    .join("");
+    .join('');
 
   return `
         <!DOCTYPE html>

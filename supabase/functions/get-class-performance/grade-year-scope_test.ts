@@ -14,7 +14,9 @@ async function readSource(): Promise<string> {
 }
 
 function queryBlock(source: string, table: string): string {
-  const start = source.indexOf(`.from('${table}')`);
+  const start = [`.from('${table}')`, `.from("${table}")`]
+    .map((needle) => source.indexOf(needle))
+    .find((index) => index >= 0) ?? -1;
   assert(start >= 0, `expected a ${table} query`);
   return source.slice(start, start + 650);
 }

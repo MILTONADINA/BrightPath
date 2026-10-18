@@ -1,11 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
+import { ForbiddenException } from '@nestjs/common';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FinanceFeeReminderTriggerController } from './finance-fee-reminder-trigger.controller';
 import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const req = {
+  user: { sub: 'u-1', tenant_id: 'tenant-1' },
+  organizationScope: { tenantWide: true, organizationIds: [] },
+} as RoleScopedRequest;
 
 describe('FinanceFeeReminderTriggerController', () => {
   let controller: FinanceFeeReminderTriggerController;
@@ -41,8 +45,19 @@ describe('FinanceFeeReminderTriggerController', () => {
     expect(svc.trigger).toHaveBeenCalledWith('u-1', undefined);
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
-    await controller.trigger({ user: {} } as unknown as Request, {});
-    expect(svc.trigger).toHaveBeenCalledWith('', undefined);
+  it('denies a school-scoped caller before tenant-wide dispatch', async () => {
+    expect(() =>
+      controller.trigger(
+        {
+          user: { sub: 'u-1', tenant_id: 'tenant-1' },
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['school-a'],
+          },
+        } as RoleScopedRequest,
+        {},
+      ),
+    ).toThrow(ForbiddenException);
+    expect(svc.trigger).not.toHaveBeenCalled();
   });
 });

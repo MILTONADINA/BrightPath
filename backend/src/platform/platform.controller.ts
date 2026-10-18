@@ -21,6 +21,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SavePlatformSettingDto } from './dto/save-platform-setting.dto';
+import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -35,10 +36,7 @@ export class PlatformController {
     private readonly publicSettings: PlatformPublicSettingsService,
   ) {}
 
-  // ============================================
   // Public platform Stripe settings (publishable key only)
-  // ============================================
-
   @Get('stripe-settings')
   @ApiOperation({
     summary:
@@ -52,10 +50,7 @@ export class PlatformController {
     return this.publicSettings.getStripeSettings();
   }
 
-  // ============================================
   // Integration Health (real probe — no fabricated statuses)
-  // ============================================
-
   @Get('integrations/health')
   @ApiOperation({
     summary: 'Probe third-party integration health (real signals only)',
@@ -65,15 +60,12 @@ export class PlatformController {
     return this.integrationHealth.getHealth();
   }
 
-  // ============================================
   // Platform Settings (durable tenant-scoped key/value JSON store)
-  // ============================================
-
   @Get('settings/:key')
   @ApiOperation({ summary: 'Get a stored platform-settings value by key' })
   @Roles(UserRole.PLATFORM_ADMIN)
   async getSettingsValue(@Param('key') key: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = req.user?.tenant_id ?? null;
     return this.settingsJson.getValue(tenantId, key);
   }
 
@@ -85,7 +77,7 @@ export class PlatformController {
     @Body() dto: SavePlatformSettingDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = req.user?.tenant_id ?? null;
     return this.settingsJson.setValue(tenantId, key, dto.value);
   }
 
@@ -96,12 +88,13 @@ export class PlatformController {
   })
   @Roles(UserRole.PLATFORM_ADMIN)
   async testWebhook(@Param('id') id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = req.user?.tenant_id ?? null;
     return this.webhookTest.testWebhook(tenantId, id);
   }
 
   @Get('stats')
   @ApiOperation({ summary: 'Get platform-wide statistics' })
+  @PlatformDocs.ApiPlatformStatsResponse()
   // PLATFORM_ADMIN only: getPlatformStats returns cross-tenant global
   // aggregates. A tenant-scoped UserRole.ADMIN must not see platform-wide data.
   @Roles(UserRole.PLATFORM_ADMIN)
@@ -111,6 +104,7 @@ export class PlatformController {
 
   @Get('revenue')
   @ApiOperation({ summary: 'Get platform revenue data' })
+  @PlatformDocs.ApiPlatformRevenueResponse()
   @Roles(UserRole.PLATFORM_ADMIN)
   async getPlatformRevenue(
     @Query('startDate') startDate: string,
@@ -121,13 +115,20 @@ export class PlatformController {
 
   @Get('metrics')
   @ApiOperation({ summary: 'Get platform metrics' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @PlatformDocs.ApiPlatformMetricsResponse()
+  // INV-AUTHZ-002: VENDOR is "platform vendor (metrics access, no school data)"
+  // (app-roles.ts) and a PLATFORM_ADMIN can grant it via POST
+  // /auth/roles-contexts, but its dashboard's only call was PLATFORM_ADMIN-only,
+  // so /vendor/dashboard rendered "Failed to load metrics" for every holder.
+  // These are cross-tenant platform aggregates with no per-school rows in them.
+  @Roles(UserRole.PLATFORM_ADMIN, UserRole.VENDOR)
   async getPlatformMetrics() {
     return this.platformService.getPlatformMetrics();
   }
 
   @Get('payment-issues')
   @ApiOperation({ summary: 'Get payment issues' })
+  @PlatformDocs.ApiPlatformFailedPaymentsResponse()
   @Roles(UserRole.PLATFORM_ADMIN)
   async getPaymentIssues() {
     return this.platformService.getPaymentIssues();

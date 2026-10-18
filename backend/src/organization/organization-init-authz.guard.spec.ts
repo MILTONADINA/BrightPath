@@ -99,6 +99,23 @@ describe('resolveInitializationScope (fail-closed /organization/initialize)', ()
     },
   );
 
+  it.each(['school_admin', 'admin', 'org_admin'])(
+    'DENIES existing %s membership instead of letting request setupType grant owner',
+    async (role) => {
+      const { prisma } = makePrisma(null, {
+        tenant_id: 'tenant-school-a',
+        role,
+      });
+
+      await expect(
+        resolveInitializationScope(prisma, 'school-admin-user', logger),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining(`as role=${role}`),
+      );
+    },
+  );
+
   it('DENIES a member of an existing tenant that holds no tenant-owning role', async () => {
     const { prisma } = makePrisma(null, {
       tenant_id: 'tenant-victim',

@@ -22,9 +22,9 @@ import {
   assertFalse,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
+  _resetRateLimit,
   authorizeSendCaller,
   checkRateLimit,
-  _resetRateLimit,
 } from "./send-auth.ts";
 
 const SERVICE_KEY = "service-stub-key";
@@ -34,7 +34,8 @@ type Scenario = {
   /** null => getUser() returns no user (invalid/expired token). */
   user: { id: string } | null;
   /** the profile row returned for the user, or null when there is no tenant. */
-  profile: { tenant_id: string | null } | null;
+  profile: { tenant_id: string | null; status?: string | null } | null;
+  profileHttpStatus?: number;
 };
 
 const realFetch = globalThis.fetch;
@@ -50,7 +51,9 @@ function installFetchStub(s: Scenario) {
     if (url.includes("/auth/v1/user")) {
       if (!s.user) {
         return Promise.resolve(
-          new Response(JSON.stringify({ msg: "invalid token" }), { status: 401 }),
+          new Response(JSON.stringify({ msg: "invalid token" }), {
+            status: 401,
+          }),
         );
       }
       return Promise.resolve(
@@ -65,7 +68,7 @@ function installFetchStub(s: Scenario) {
       const rows = s.profile ? [s.profile] : [];
       return Promise.resolve(
         new Response(JSON.stringify(rows), {
-          status: 200,
+          status: s.profileHttpStatus ?? 200,
           headers: { "Content-Type": "application/json" },
         }),
       );
@@ -166,6 +169,39 @@ Deno.test("R9-23/24: the trusted service-role token is accepted as a service cal
   try {
     const res = await authorizeSendCaller(reqWith(`Bearer ${SERVICE_KEY}`));
     assertEquals(res.kind, "service");
+  } finally {
+    restoreFetch();
+  }
+});
+
+Deno.test("disabled profiles cannot use a still-valid JWT for paid relays", async () => {
+  setEnv();
+  for (const status of ["suspended", "archived", "disabled"]) {
+    installFetchStub({
+      user: { id: "revoked-user" },
+      profile: { tenant_id: "tenant-1", status },
+    });
+    try {
+      const res = await authorizeSendCaller(reqWith("Bearer still-valid"));
+      assertEquals(res.kind, "error");
+      assertEquals((res as { status: number }).status, 401);
+    } finally {
+      restoreFetch();
+    }
+  }
+});
+
+Deno.test("send auth reports profile lookup outages as retryable", async () => {
+  setEnv();
+  installFetchStub({
+    user: { id: "active-user" },
+    profile: null,
+    profileHttpStatus: 503,
+  });
+  try {
+    const res = await authorizeSendCaller(reqWith("Bearer valid-user"));
+    assertEquals(res.kind, "error");
+    assertEquals((res as { status: number }).status, 503);
   } finally {
     restoreFetch();
   }

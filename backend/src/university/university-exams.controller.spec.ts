@@ -5,6 +5,8 @@ import { UniversityExamsService } from './university-exams.service';
 import { UniversityExamVenuesService } from './university-exam-venues.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ForbiddenException } from '@nestjs/common';
+import { universityTestRequest } from './university-test-context.spec-helper';
 
 describe('UniversityExamsController', () => {
   // Venues/invigilators moved to UniversityExamVenuesController (god-files
@@ -58,39 +60,54 @@ describe('UniversityExamsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req: any = { user: { sub: 'u1' } };
+  const req: any = universityTestRequest('t1', 'u1');
 
   it('listPeriods delegates with the JWT subject + semesterId', async () => {
     exams.listPeriods.mockResolvedValue([{ id: 'p1' }]);
     expect(await controller.listPeriods(req, 's1')).toEqual([{ id: 'p1' }]);
-    expect(exams.listPeriods).toHaveBeenCalledWith('u1', 's1');
+    expect(exams.listPeriods).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 't1', userId: 'u1' }),
+      's1',
+    );
   });
 
   it('listTimetable delegates with the JWT subject + examPeriodId', async () => {
     exams.listTimetable.mockResolvedValue([{ id: 'tt1' }]);
     expect(await controller.listTimetable(req, 'p1')).toEqual([{ id: 'tt1' }]);
-    expect(exams.listTimetable).toHaveBeenCalledWith('u1', 'p1');
+    expect(exams.listTimetable).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 't1', userId: 'u1' }),
+      'p1',
+    );
   });
 
   it('createPeriod delegates with the JWT subject', async () => {
     exams.createPeriod.mockResolvedValue({ id: 'p1' });
     const dto: any = { semester_id: 's1', name: 'Sem' };
     expect(await controller.createPeriod(dto, req)).toEqual({ id: 'p1' });
-    expect(exams.createPeriod).toHaveBeenCalledWith('u1', dto);
+    expect(exams.createPeriod).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 't1', userId: 'u1' }),
+      dto,
+    );
   });
 
   it('listRegistrations delegates with the query', async () => {
     exams.listRegistrations.mockResolvedValue([]);
     const q: any = { examPeriodId: 'p1' };
     expect(await controller.listRegistrations(q, req)).toEqual([]);
-    expect(exams.listRegistrations).toHaveBeenCalledWith('u1', q);
+    expect(exams.listRegistrations).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 't1', userId: 'u1' }),
+      q,
+    );
   });
 
   it('createRegistration delegates with the dto', async () => {
     exams.createRegistration.mockResolvedValue({ id: 'r1' });
     const dto: any = { exam_period_id: 'p1', course_registration_id: 'cr1' };
     expect(await controller.createRegistration(dto, req)).toEqual({ id: 'r1' });
-    expect(exams.createRegistration).toHaveBeenCalledWith('u1', dto);
+    expect(exams.createRegistration).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 't1', userId: 'u1' }),
+      dto,
+    );
   });
 
   it('createTimetableEntry delegates with the dto', async () => {
@@ -99,35 +116,48 @@ describe('UniversityExamsController', () => {
     expect(await controller.createTimetableEntry(dto, req)).toEqual({
       id: 'tt1',
     });
-    expect(exams.createTimetableEntry).toHaveBeenCalledWith('u1', dto);
+    expect(exams.createTimetableEntry).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 't1', userId: 'u1' }),
+      dto,
+    );
   });
 
   it('listVenues delegates to the venues service', async () => {
     venues.listVenues.mockResolvedValue([]);
     expect(await controller.listVenues(req)).toEqual([]);
-    expect(venues.listVenues).toHaveBeenCalledWith('u1');
+    expect(venues.listVenues).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 't1', userId: 'u1' }),
+    );
   });
 
   it('createVenue delegates to the venues service', async () => {
     venues.createVenue.mockResolvedValue({ id: 'v1' });
     const dto: any = { venue_name: 'Hall', capacity: 100 };
     expect(await controller.createVenue(dto, req)).toEqual({ id: 'v1' });
-    expect(venues.createVenue).toHaveBeenCalledWith('u1', dto);
+    expect(venues.createVenue).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 't1', userId: 'u1' }),
+      dto,
+    );
   });
 
   it('assignInvigilator delegates to the venues service', async () => {
     venues.assignInvigilator.mockResolvedValue({ id: 'i1' });
     const dto: any = { tertiary_exam_timetable_id: 'tt1', staff_id: 'st1' };
     expect(await controller.assignInvigilator(dto, req)).toEqual({ id: 'i1' });
-    expect(venues.assignInvigilator).toHaveBeenCalledWith('u1', dto);
+    expect(venues.assignInvigilator).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 't1', userId: 'u1' }),
+      dto,
+    );
   });
 
-  it('falls back to an empty subject when the JWT user is absent', async () => {
+  it('fails closed when the JWT/guard context is absent', async () => {
     exams.createPeriod.mockResolvedValue({});
     venues.listVenues.mockResolvedValue([]);
-    await controller.createPeriod({} as any, {} as any);
-    await controller.listVenues({} as any);
-    expect(exams.createPeriod).toHaveBeenCalledWith('', {});
-    expect(venues.listVenues).toHaveBeenCalledWith('');
+    expect(() => controller.createPeriod({} as any, {} as any)).toThrow(
+      ForbiddenException,
+    );
+    expect(() => controller.listVenues({} as any)).toThrow(ForbiddenException);
+    expect(exams.createPeriod).not.toHaveBeenCalled();
+    expect(venues.listVenues).not.toHaveBeenCalled();
   });
 });

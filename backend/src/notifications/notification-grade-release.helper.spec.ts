@@ -1,0 +1,55 @@
+import { PrismaService } from '../prisma/prisma.service';
+import { NotificationDeliveryService } from './notification-delivery.service';
+import { fanOutGradeRelease } from './notification-grade-release.helper';
+
+describe('fanOutGradeRelease completeness', () => {
+  it('INV-TRUTH-004: duplicate completed rows cannot hide another completed recipient', async () => {
+    const prisma = {
+      assessments: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'assessment-1',
+          is_published: true,
+        }),
+      },
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([
+          { profile_id: 'profile-1' },
+          { profile_id: 'profile-2' },
+        ]),
+      notifications: {
+        findMany: jest
+          .fn()
+          .mockImplementation(async (args) =>
+            args.distinct?.includes('recipient_id')
+              ? [{ recipient_id: 'profile-1' }, { recipient_id: 'profile-2' }]
+              : [
+                  { recipient_id: 'profile-1' },
+                  { recipient_id: 'profile-1' },
+                ].slice(0, args.take),
+          ),
+      },
+      notification_preferences: { findMany: jest.fn().mockResolvedValue([]) },
+      message_opt_ins: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const delivery = {
+      sendNotification: jest.fn().mockResolvedValue('sent'),
+    };
+
+    const result = await fanOutGradeRelease(
+      prisma as unknown as PrismaService,
+      delivery as unknown as NotificationDeliveryService,
+      'tenant-1',
+      'assessment-1',
+      'Midterm',
+      'Math',
+      'Class A',
+    );
+
+    expect(result).toBe(2);
+    expect(delivery.sendNotification).not.toHaveBeenCalled();
+    expect(prisma.notifications.findMany.mock.calls[0][0].distinct).toEqual([
+      'recipient_id',
+    ]);
+  });
+});

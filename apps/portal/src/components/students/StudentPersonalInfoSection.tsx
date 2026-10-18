@@ -11,12 +11,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { GENDER_OPTIONS } from "@/lib/constants/people";
+import type { StudentFormData } from "@/lib/validations/student";
 
 interface StudentPersonalInfoSectionProps {
   values: Record<string, unknown>;
-  handleChange: (field: string, value: unknown) => void;
-  hasError: (field: string) => boolean;
-  getFieldError: (field: string) => string | undefined;
+  handleChange: (field: keyof StudentFormData, value: StudentFormData[keyof StudentFormData]) => void;
+  hasError: (field: keyof StudentFormData) => boolean;
+  getFieldError: (field: keyof StudentFormData) => string | undefined;
 }
 
 export function StudentPersonalInfoSection({ values, handleChange, hasError, getFieldError }: StudentPersonalInfoSectionProps) {

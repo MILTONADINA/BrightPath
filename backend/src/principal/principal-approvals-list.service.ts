@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { requirePrincipalApprovalScope } from './principal-approval-scope.helper';
 
 /** An assessment awaiting principal sign-off. */
 export interface PendingAssessment {
@@ -44,21 +45,19 @@ export interface RecentCommunication {
 export class PrincipalApprovalsListService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   /** Assessments awaiting sign-off (unpublished, pending/submitted). */
   async pendingAssessments(userId: string): Promise<PendingAssessment[]> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
+    const scope = await requirePrincipalApprovalScope(this.prisma, userId);
     const rows = await this.prisma.assessments.findMany({
       where: {
-        tenant_id: tenantId,
+        tenant_id: scope.tenantId,
+        ...(scope.tenantWide
+          ? {}
+          : {
+              classes: {
+                is: { organization_id: { in: scope.organizationIds } },
+              },
+            }),
         is_published: false,
         status: { in: ['pending', 'submitted'] },
       },
@@ -80,10 +79,19 @@ export class PrincipalApprovalsListService {
 
   /** Staff leave requests awaiting approval, with requester name. */
   async pendingLeaveRequests(userId: string): Promise<PendingLeaveRequest[]> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
+    const scope = await requirePrincipalApprovalScope(this.prisma, userId);
     const rows = await this.prisma.staff_leave_requests.findMany({
-      where: { tenant_id: tenantId, status: 'pending' },
+      where: {
+        tenant_id: scope.tenantId,
+        status: 'pending',
+        ...(scope.tenantWide
+          ? {}
+          : {
+              staff: {
+                is: { organization_id: { in: scope.organizationIds } },
+              },
+            }),
+      },
       select: {
         id: true,
         start_date: true,
@@ -121,10 +129,12 @@ export class PrincipalApprovalsListService {
    * returned as null by contract.
    */
   async recentCommunications(userId: string): Promise<RecentCommunication[]> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
+    const scope = await requirePrincipalApprovalScope(this.prisma, userId);
+    // Communications carry no organization key. A school-scoped principal
+    // cannot safely receive a tenant-wide fallback view.
+    if (!scope.tenantWide) return [];
     const rows = await this.prisma.communications.findMany({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: scope.tenantId },
       select: {
         id: true,
         subject: true,

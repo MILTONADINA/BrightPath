@@ -6,6 +6,8 @@ describe('TimetableStudentService', () => {
   let service: TimetableStudentService;
   const prisma = {
     profiles: { findUnique: jest.fn() },
+    students: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     student_enrollments: { findFirst: jest.fn() },
     timetables: { findFirst: jest.fn() },
     timetable_entries: { findMany: jest.fn() },
@@ -20,6 +22,10 @@ describe('TimetableStudentService', () => {
       ],
     }).compile();
     service = module.get(TimetableStudentService);
+    prisma.students.findFirst.mockResolvedValue({ organization_id: 'org-1' });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'student', organization_id: 'org-1' },
+    ]);
   });
 
   it('should be defined', () => {
@@ -45,6 +51,12 @@ describe('TimetableStudentService', () => {
         student_id: 's1',
         deleted_at: null,
         status: { in: ['enrolled', 'active'] },
+        class_sections: {
+          OR: [
+            { classes: { organization_id: 'org-1' } },
+            { programs: { organization_id: 'org-1' } },
+          ],
+        },
       },
       select: { class_section_id: true },
       orderBy: { enrollment_date: 'desc' },
@@ -61,7 +73,11 @@ describe('TimetableStudentService', () => {
     const result = await service.getStudentSchedule('u1', 's1');
     expect(result).toEqual([]);
     expect(prisma.timetables.findFirst).toHaveBeenCalledWith({
-      where: { tenant_id: 't1', is_active: true },
+      where: {
+        tenant_id: 't1',
+        organization_id: 'org-1',
+        is_active: true,
+      },
       select: { id: true },
     });
     expect(prisma.timetable_entries.findMany).not.toHaveBeenCalled();

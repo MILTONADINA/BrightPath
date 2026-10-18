@@ -9,6 +9,7 @@ import { backendApi } from "@/lib/api/backend-api-client";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { Program, ApiError } from "./types";
+import { fetchAllAcademicPrograms } from "@/lib/api/academic-program-pages";
 
 /**
  * Backend `programs` rows use program_name/program_code/program_type, but this
@@ -75,10 +76,10 @@ export function usePrograms() {
   return useQuery({
     queryKey: ["programs", profile?.school_id],
     queryFn: async () => {
-      const { data } = await backendApi.get("/academic/programs");
-      return Array.isArray(data)
-        ? (data as BackendProgramRow[]).map(toSimpleProgram)
-        : [];
+      const rows = await fetchAllAcademicPrograms<BackendProgramRow>(
+        profile?.school_id ?? undefined,
+      );
+      return rows.map(toSimpleProgram);
     },
     enabled: !!profile?.school_id,
   });
@@ -111,8 +112,8 @@ export function useCreateProgram() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["programs"] });
       toast.success("Program created successfully");
+      void queryClient.invalidateQueries({ queryKey: ["programs"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;
@@ -155,8 +156,8 @@ export function useUpdateProgram() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["programs"] });
       toast.success("Program updated successfully");
+      void queryClient.invalidateQueries({ queryKey: ["programs"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;
@@ -187,8 +188,8 @@ export function useDeleteProgram() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["programs"] });
       toast.success("Program deleted successfully");
+      void queryClient.invalidateQueries({ queryKey: ["programs"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;

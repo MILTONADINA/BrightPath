@@ -6,10 +6,21 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import Box from "@mui/material/Box";
+
+/**
+ * INV-TRUTH-003: there is NO outgoing-webhook dispatcher in this monorepo.
+ * The `webhooks` platform-settings key is read by exactly one backend consumer,
+ * platform-webhook-test.service.ts, and that is the manual "Test" probe — it
+ * reads `url` and `secret` and never looks at `events` or `is_active`. Nothing
+ * enumerates configured webhooks on a domain event and POSTs to them, so an
+ * event subscription and the Active switch capture intent and change no
+ * delivery. INV-TRUTH-003 requires such controls to be removed or disabled,
+ * not merely accompanied by a warning, so this dialog edits only the fields
+ * consumed by the real manual probe: name, URL and signing secret.
+ */
 
 interface WebhookConfig {
   id: string;
@@ -21,17 +32,6 @@ interface WebhookConfig {
   failure_count: number;
   created_at: string;
 }
-
-const WEBHOOK_EVENTS = [
-  { value: "tenant.created", label: "Tenant Created" },
-  { value: "tenant.suspended", label: "Tenant Suspended" },
-  { value: "subscription.created", label: "Subscription Created" },
-  { value: "subscription.cancelled", label: "Subscription Cancelled" },
-  { value: "payment.received", label: "Payment Received" },
-  { value: "payment.failed", label: "Payment Failed" },
-  { value: "user.created", label: "User Created" },
-  { value: "support.ticket", label: "Support Ticket" },
-];
 
 interface WebhookEditDialogProps {
   open: boolean;
@@ -58,6 +58,14 @@ export function WebhookEditDialog({
         </DialogHeader>
         {editing && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Alert variant="destructive" data-testid="webhook-events-not-applied">
+              <AlertDescription>
+                Manual probe only. BrightPath has no outgoing-webhook
+                dispatcher: no domain event — an invoice paid, a tenant created —
+                POSTs anywhere. Saving makes this URL and secret available to the
+                manual Test button; it does not subscribe the endpoint to events.
+              </AlertDescription>
+            </Alert>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Name</Label>
               <Input
@@ -75,26 +83,6 @@ export function WebhookEditDialog({
               />
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>Events</Label>
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                {WEBHOOK_EVENTS.map((event) => (
-                  <Badge
-                    key={event.value}
-                    variant={editing.events.includes(event.value) ? "default" : "outline"}
-                    sx={{ cursor: 'pointer' }}
-                    onClick={() => {
-                      const events = editing.events.includes(event.value)
-                        ? editing.events.filter(e => e !== event.value)
-                        : [...editing.events, event.value];
-                      onEditingChange({ ...editing, events });
-                    }}
-                  >
-                    {event.label}
-                  </Badge>
-                ))}
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Secret (optional)</Label>
               <Input
                 type="password"
@@ -102,13 +90,6 @@ export function WebhookEditDialog({
                 onChange={(e) => onEditingChange({ ...editing, secret: e.target.value })}
                 placeholder="For signature verification"
               />
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Switch
-                checked={editing.is_active}
-                onCheckedChange={(v) => onEditingChange({ ...editing, is_active: v })}
-              />
-              <Label>Active</Label>
             </Box>
           </Box>
         )}

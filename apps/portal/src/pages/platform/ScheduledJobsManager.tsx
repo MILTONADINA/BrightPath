@@ -33,79 +33,7 @@ interface ScheduledJob {
   category: "billing" | "reports" | "cleanup" | "notifications" | "sync";
 }
 
-const DEFAULT_JOBS: ScheduledJob[] = [
-  {
-    id: "job-1",
-    name: "Daily Backup",
-    description: "Automated database backup",
-    cron: "0 2 * * *",
-    next_run_at: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
-    last_run_at: new Date(Date.now() - 16 * 60 * 60 * 1000).toISOString(),
-    last_status: "success",
-    last_duration_ms: 45000,
-    is_enabled: true,
-    category: "sync",
-  },
-  {
-    id: "job-2",
-    name: "Invoice Generation",
-    description: "Generate monthly invoices for all tenants",
-    cron: "0 0 1 * *",
-    next_run_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-    last_run_at: new Date(Date.now() - 23 * 24 * 60 * 60 * 1000).toISOString(),
-    last_status: "success",
-    last_duration_ms: 120000,
-    is_enabled: true,
-    category: "billing",
-  },
-  {
-    id: "job-3",
-    name: "Payment Reminders",
-    description: "Send payment reminder emails/SMS",
-    cron: "0 9 * * 1,4",
-    next_run_at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
-    last_run_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-    last_status: "success",
-    last_duration_ms: 30000,
-    is_enabled: true,
-    category: "notifications",
-  },
-  {
-    id: "job-4",
-    name: "Audit Log Cleanup",
-    description: "Remove audit logs older than 90 days",
-    cron: "0 3 * * 0",
-    next_run_at: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
-    last_run_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    last_status: "success",
-    last_duration_ms: 15000,
-    is_enabled: true,
-    category: "cleanup",
-  },
-  {
-    id: "job-5",
-    name: "Analytics Aggregation",
-    description: "Aggregate daily analytics data",
-    cron: "0 1 * * *",
-    next_run_at: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(),
-    last_run_at: new Date(Date.now() - 18 * 60 * 60 * 1000).toISOString(),
-    last_status: "failed",
-    is_enabled: true,
-    category: "reports",
-  },
-  {
-    id: "job-6",
-    name: "Subscription Expiry Check",
-    description: "Check and notify expiring subscriptions",
-    cron: "0 8 * * *",
-    next_run_at: new Date(Date.now() + 10 * 60 * 60 * 1000).toISOString(),
-    last_run_at: new Date(Date.now() - 14 * 60 * 60 * 1000).toISOString(),
-    last_status: "success",
-    last_duration_ms: 8000,
-    is_enabled: true,
-    category: "billing",
-  },
-];
+
 
 export default function ScheduledJobsManager() {
 
@@ -113,7 +41,13 @@ export default function ScheduledJobsManager() {
   const { data: jobs, isLoading, refetch, error } = usePlatformSettingsValue<ScheduledJob[]>("scheduled_jobs");
   const saveMutation = useSavePlatformSettingsArrayItem<ScheduledJob>();
 
-  const jobsList = jobs || DEFAULT_JOBS;
+  // No fabricated fallback. With nothing stored the tiles read Enabled 6 and
+  // Failing 1 off a hard-coded array while the Total Jobs tile beside them read
+  // 0 and the table below was empty — a red "Failing 1" that came from no
+  // tenant's data. It was also a persistence hazard: handleToggle writes
+  // `existingItems: jobsList`, so toggling once would have saved all six fakes
+  // into tenant_admin_settings.
+  const jobsList = jobs ?? [];
 
   const handleToggle = (jobId: string) => {
     const job = jobsList.find(j => j.id === jobId);
@@ -170,7 +104,7 @@ export default function ScheduledJobsManager() {
               View and manage background tasks
             </Box>
           </div>
-          <Button variant="outline" onClick={() => refetch()}>
+          <Button variant="outline" onClick={() => { void refetch(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }}>
             <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Refresh
           </Button>

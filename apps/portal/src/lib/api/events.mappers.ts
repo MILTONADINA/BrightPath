@@ -35,6 +35,47 @@ export interface CreateCalendarEventBody {
   metadata?: Record<string, unknown>;
 }
 
+export interface CalendarEventResponse {
+  id: string;
+  tenantId?: string;
+  title: string;
+  description?: string;
+  startDate: string;
+  endDate: string;
+  type: string;
+  allDay?: boolean;
+  location?: string;
+  recurrence?: unknown;
+  metadata?: Record<string, unknown>;
+}
+
+/** Decode CalendarEventsService.rowToEvent into the portal event view. */
+export function fromCalendarEventResponse(row: CalendarEventResponse): Event {
+  const metadata = row.metadata ?? {};
+  const eventType: Event['event_type'] =
+    row.type === 'event' || row.type === 'custom'
+      ? 'other'
+      : row.type === 'assembly'
+        ? 'meeting'
+        : row.type === 'term_start' || row.type === 'term_end'
+          ? 'academic'
+          : row.type as Event['event_type'];
+  return {
+    id: row.id,
+    ...(row.tenantId ? { tenant_id: row.tenantId } : {}),
+    ...(typeof metadata.organization_id === 'string'
+      ? { organization_id: metadata.organization_id }
+      : {}),
+    title: row.title,
+    description: row.description ?? null,
+    event_type: eventType,
+    start_date: row.startDate.slice(0, 10),
+    end_date: row.endDate.slice(0, 10),
+    location: row.location ?? null,
+    is_recurring: row.recurrence != null,
+  };
+}
+
 /**
  * Map the portal event_type onto the backend allowlist. Types the DTO does not
  * recognize (parent_teacher, other) fall through to the generic 'event'.

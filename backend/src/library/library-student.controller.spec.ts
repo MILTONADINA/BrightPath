@@ -9,7 +9,7 @@ describe('LibraryStudentController', () => {
   let controller: LibraryStudentController;
 
   const mockService = {
-    findBorrowings: jest.fn(),
+    findStudentBorrowings: jest.fn(),
   };
 
   const req: any = { user: { tenant_id: 't1', sub: 'u1' } };
@@ -40,28 +40,37 @@ describe('LibraryStudentController', () => {
 
   describe('findStudentBorrowings', () => {
     it('scopes the borrowings query to the path studentId and the caller tenant', () => {
-      mockService.findBorrowings.mockReturnValue([{ id: 'b1' }]);
+      mockService.findStudentBorrowings.mockReturnValue([{ id: 'b1' }]);
       const result = controller.findStudentBorrowings('s1', req);
-      expect(mockService.findBorrowings).toHaveBeenCalledWith('t1', {
-        borrowerId: 's1',
-      });
+      expect(mockService.findStudentBorrowings).toHaveBeenCalledWith(
+        't1',
+        'u1',
+        's1',
+        [],
+      );
       expect(result).toEqual([{ id: 'b1' }]);
     });
 
     it('falls back to empty tenant when req.user has no tenant_id', () => {
-      mockService.findBorrowings.mockReturnValue([]);
+      mockService.findStudentBorrowings.mockReturnValue([]);
       controller.findStudentBorrowings('s2', noTenantReq());
-      expect(mockService.findBorrowings).toHaveBeenCalledWith('', {
-        borrowerId: 's2',
-      });
+      expect(mockService.findStudentBorrowings).toHaveBeenCalledWith(
+        '',
+        'u1',
+        's2',
+        [],
+      );
     });
 
     it('falls back to empty tenant when req.user is undefined', () => {
-      mockService.findBorrowings.mockReturnValue([]);
+      mockService.findStudentBorrowings.mockReturnValue([]);
       controller.findStudentBorrowings('s3', reqNoUser());
-      expect(mockService.findBorrowings).toHaveBeenCalledWith('', {
-        borrowerId: 's3',
-      });
+      expect(mockService.findStudentBorrowings).toHaveBeenCalledWith(
+        '',
+        '',
+        's3',
+        [],
+      );
     });
   });
 });

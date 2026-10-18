@@ -5,12 +5,16 @@ import '../../helpers/fake_secure_storage.dart';
 
 void main() {
   group('ApiClient', () {
-    test('baseUrl uses dev URL in non-release mode', () {
-      // In test/debug mode, kReleaseMode is false, so the dev URL is used.
+    test('baseUrl uses the HTTPS production fallback in non-release mode', () {
+      // Debug/test builds share the release transport policy. Local development
+      // supplies a platform-trusted HTTPS endpoint through API_BASE_URL.
       final fakeStorage = FakeSecureStorage();
       final client = ApiClient(storage: fakeStorage);
 
-      expect(client.dio.options.baseUrl, 'http://10.0.2.2:3000/api/v1');
+      expect(
+        client.dio.options.baseUrl,
+        'https://brightpath-backend-delta.vercel.app/api/v1',
+      );
     });
 
     test('Dio instance has correct default headers', () {
@@ -61,10 +65,12 @@ void main() {
   });
 
   group('ApiClient constants', () {
-    test('dev base URL points to Android emulator host', () {
+    test('default base URL is an absolute HTTPS API endpoint', () {
       final client = ApiClient(storage: FakeSecureStorage());
-      expect(client.dio.options.baseUrl, contains('10.0.2.2'));
-      expect(client.dio.options.baseUrl, endsWith('/api/v1'));
+      final endpoint = Uri.parse(client.dio.options.baseUrl);
+      expect(endpoint.isAbsolute, isTrue);
+      expect(endpoint.scheme, 'https');
+      expect(endpoint.path, '/api/v1');
     });
   });
 }

@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/useToast";
 import { getFeaturesByCategory } from "@/lib/features/featureRegistry";
 import { getUsageSummary } from "@/lib/features/usageTracking";
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 import { AISettingsUsageSection } from "./AISettingsUsageSection";
 import { AISettingsFeatureToggles } from "./AISettingsFeatureToggles";
@@ -29,7 +30,12 @@ export default function AISettings() {
   const { data: tenantPlan } = useTenantPlan();
 
   // Fetch AI settings
-  const { data: settings, isLoading } = useQuery({
+  const {
+    data: settings,
+    isLoading,
+    error: settingsError,
+    refetch: refetchSettings,
+  } = useQuery({
     queryKey: ["ai-settings", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
@@ -72,7 +78,7 @@ export default function AISettings() {
 
   // Update settings mutation
   const updateSettings = useMutation({
-    mutationFn: async (updates: Partial<typeof settings>) => {
+    mutationFn: async (updates: Parameters<typeof updateAISettingsDetailed>[0]) => {
       if (!profile?.tenant_id) {
         toast({
           title: "Configuration Error",
@@ -85,7 +91,7 @@ export default function AISettings() {
       await updateAISettingsDetailed(updates);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ai-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["ai-settings"] });
       toast({
         title: "Settings Updated",
         description: "AI settings have been saved successfully.",
@@ -102,14 +108,24 @@ export default function AISettings() {
 
   const handleToggle = async (key: string, value: boolean) => {
     setIsSaving(true);
-    await updateSettings.mutateAsync({ [key]: value });
-    setIsSaving(false);
+    try {
+      await updateSettings.mutateAsync({ [key]: value });
+    } catch {
+      // updateSettings.onError already toasts the failure.
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleLanguageChange = async (key: string, value: string) => {
     setIsSaving(true);
-    await updateSettings.mutateAsync({ [key]: value });
-    setIsSaving(false);
+    try {
+      await updateSettings.mutateAsync({ [key]: value });
+    } catch {
+      // updateSettings.onError already toasts the failure.
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   if (isLoading) {
@@ -117,6 +133,17 @@ export default function AISettings() {
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <CircularProgress size={32} />
       </Box>
+    );
+  }
+
+  if (settingsError) {
+    return (
+      <ErrorState
+        error={settingsError}
+        title="AI settings unavailable"
+        message="Your saved configuration could not be loaded. Retry before making changes."
+        retry={() => void refetchSettings()}
+      />
     );
   }
 
@@ -153,13 +180,13 @@ export default function AISettings() {
 
       <AISettingsFeatureToggles
         settings={settings as Record<string, unknown> | null}
-        onToggle={handleToggle}
+        onToggle={(key, value) => { void handleToggle(key, value); }}
         isSaving={isSaving}
       />
 
       <AISettingsLanguageCard
         settings={settings as Record<string, unknown> | null}
-        onLanguageChange={handleLanguageChange}
+        onLanguageChange={(key, value) => { void handleLanguageChange(key, value); }}
         aiFeatures={aiFeatures}
       />
     </Box>

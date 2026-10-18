@@ -13,6 +13,7 @@ import { Invoice } from "@/types/common";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { fetchStudentInvoices, fetchStudentInvoicePdf } from "@/lib/api/parent";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface FeePaymentCardProps {
   studentId: string;
@@ -99,7 +100,7 @@ export function FeePaymentCard({ studentId }: FeePaymentCardProps) {
                         {invoice.status}
                       </Badge>
                     </Box>
-                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Due: {new Date(invoice.due_date).toLocaleDateString()}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Due: {formatDbDate(invoice.due_date, "PP")}</Box>
                     <Box component="p" sx={{ fontSize: '0.875rem' }}>
                       Balance: <Box component="span" sx={{ fontWeight: 700 }}>{formatCurrency(invoice.balance)}</Box>
                     </Box>
@@ -107,7 +108,7 @@ export function FeePaymentCard({ studentId }: FeePaymentCardProps) {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleDownload(invoice)}
+                    onClick={() => { void handleDownload(invoice); /* handleDownload catches its own errors */ }}
                     disabled={downloadingId === invoice.id}
                   >
                     <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />

@@ -1,270 +1,115 @@
-# Cloud Infrastructure Setup Guide
+# BrightPath Cloud Infrastructure Setup
 
-## Overview
+> **Current architecture.** The production API runs on Vercel, not Render.
+> [`ADR-002`](architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md) is the hosting
+> decision; [`DEPLOYMENT_GUIDE.md`](deployment/DEPLOYMENT_GUIDE.md) is the
+> executable release procedure. This page is a concise provisioning inventory,
+> not an authorization to deploy or alter production.
 
-BrightPath uses cloud-managed services instead of Docker for production deployments. All infrastructure runs on managed platforms for reliability and scalability.
+## Managed services
 
----
+| Boundary | Provider | Repository configuration | Required state |
+| --- | --- | --- | --- |
+| Marketing | Vercel | `apps/marketing/` | Git-integrated project with production and preview environments |
+| Portal/PWA | Vercel | root `vercel.json`, `apps/portal/` | Git-integrated project with production and preview environments |
+| NestJS API | Vercel Functions | `backend/vercel.json`, `backend/api/index.js` | Git-integrated project rooted at `backend/`; frequent crons require a plan that supports the checked-in schedules |
+| Database, Auth, Storage | Supabase | `supabase/migrations/`, `supabase/functions/` | PostgreSQL project, ordered migrations, RLS, backups, and least-privilege keys |
+| Native delivery | Apple App Store / Google Play | `apps/flutter/` | iOS and Android signing/release accounts |
+| Search | Meilisearch-compatible managed service | backend environment | Optional until a release requirement depends on search; omission must degrade explicitly |
 
-## Required Services
+BrightPath has no Redis runtime dependency. Disposable cache entries live in
+each Vercel instance; durable jobs, idempotency, and distributed throttling use
+PostgreSQL. MySQL Workbench is neither required nor suitable for the Supabase
+PostgreSQL schema.
 
-### 1. ✅ Database - Supabase PostgreSQL
+## Provisioning invariants
 
-**Status:** Already configured ✅
+- Connect every Vercel production project to the approved `main` promotion
+  path. Preview deployments come from reviewed pull requests.
+- Root the API project at `backend/`; its serverless adapter must never depend
+  on a long-lived process, in-memory queue, or local disk surviving a request.
+- Enable Vercel deployment metadata so `/api/v1/health/detailed` can expose the
+  exact 40-character `VERCEL_GIT_COMMIT_SHA`. Missing or malformed artifact
+  identity makes readiness fail closed.
+- Use Supabase's transaction pooler connection string for Vercel Functions.
+- Never expose `SUPABASE_SERVICE_ROLE_KEY`, database credentials, signing keys,
+  provider secrets, or production `.env` files to a client bundle or Git.
+- Route client business data through NestJS. Supabase clients on web/mobile are
+  limited to approved authentication operations.
+- Apply database changes only through ordered files in
+  `supabase/migrations/`; new transactional tables require `tenant_id`, RLS,
+  explicit grants, rollback/forward-recovery planning, and verification.
+- Treat native push as a wake-up hint. Durable realtime recovery uses the
+  backend-mediated event contract in
+  [`ADR-003`](architecture/ADR/ADR-003-DURABLE-REALTIME-ON-VERCEL.md).
 
-Your `.env` file already has Supabase credentials.
+## Backend environment
 
----
+Use [`backend/.env.production.example`](../backend/.env.production.example) as
+the variable inventory and configure real values in Vercel's encrypted
+environment settings. At minimum, production needs:
 
-### 2. 🔴 Redis - For Caching & Queues
+```text
+NODE_ENV
+DATABASE_URL
+SUPABASE_URL
+SUPABASE_SERVICE_ROLE_KEY
+SUPABASE_JWT_SECRET
+ENCRYPTION_KEY
+FRONTEND_URL
+APP_VERSION_ANDROID_CURRENT
+APP_VERSION_ANDROID_MINIMUM
+APP_VERSION_IOS_CURRENT
+APP_VERSION_IOS_MINIMUM
+APP_STORE_URL_ANDROID
+APP_STORE_URL_IOS
+```
 
-**Recommended:** Upstash Redis (Serverless)
+Provider credentials are required only for capabilities approved for that
+release. Their absence must be visible as unavailable/degraded behavior, never
+fabricated success. Do not manually define `VERCEL_GIT_COMMIT_SHA`; it must be
+deployment metadata bound to the deployed Git source.
 
-#### Setup Upstash Redis (Free Tier - 10K commands/day)
+## Local verification
 
-1. **Sign up:** https://upstash.com
-2. **Create Redis database:**
-   - Go to Console → Redis
-   - Click "Create Database"
-   - Choose region (closest to your users)
-   - Select "Free" tier
-3. **Get credentials:**
-   - Copy `Endpoint` (your Redis host)
-   - Copy `Password`
-   - Copy `REST URL` and `REST Token` (for serverless)
-4. **Update `.env`:**
-   ```env
-   REDIS_HOST=your-endpoint.upstash.io
-   REDIS_PORT=6379
-   REDIS_PASSWORD=your_password_here
-   REDIS_TLS=true
-   UPSTASH_REDIS_REST_URL=https://your-redis.upstash.io
-   UPSTASH_REDIS_REST_TOKEN=your_token_here
-   ```
-
-#### Alternative: Redis Cloud
-
-1. Sign up: https://redis.com/try-free
-2. Create free database (30MB)
-3. Get connection details
-4. Update `.env` with host, port, password
-
----
-
-### 3. 🔴 Meilisearch - For Full-Text Search
-
-**Recommended:** Meilisearch Cloud
-
-#### Setup Meilisearch Cloud (Free Tier - 100K documents)
-
-1. **Sign up:** https://meilisearch.com/cloud
-2. **Create project:**
-   - Select region
-   - Choose "Sandbox" (free tier)
-3. **Get credentials:**
-   - Copy `Host URL`
-   - Copy `Master Key`
-4. **Update `.env`:**
-   ```env
-   MEILISEARCH_HOST=https://ms-abc123xyz-456.sfo.meilisearch.io
-   MEILISEARCH_API_KEY=your_master_key_here
-   ```
-
-#### Alternative: Self-Hosted Meilisearch
-
-Deploy to Railway, Render, or your own server:
+Local development uses the checked-in package commands and Docker only for the
+isolated verification database. Docker is not the production host.
 
 ```bash
-# Railway
-railway up
-
-# Docker on your server (if available)
-docker run -d -p 7700:7700 \
-  -e MEILI_MASTER_KEY=your_key \
-  getmeili/meilisearch:latest
+pnpm install
+pnpm --filter backend start:dev
+pnpm --filter @brightpath/portal dev
+pnpm --filter marketing dev
 ```
 
----
-
-## Environment Setup Checklist
-
-- [x] **Supabase** - Already configured
-- [ ] **Redis** - Sign up for Upstash/Redis Cloud
-- [ ] **Meilisearch** - Sign up for Meilisearch Cloud
-- [ ] **Update `.env` files** - Add all credentials
-
----
-
-## Update Backend .env File
-
-Copy `backend/.env.example` to `backend/.env` and fill in:
-
-```env
-# Database (Already done)
-DATABASE_URL=your_supabase_url
-
-# Redis (New - add Upstash credentials)
-REDIS_HOST=your-upstash.upstash.io
-REDIS_PORT=6379
-REDIS_PASSWORD=your_password
-REDIS_TLS=true
-
-# Meilisearch (New - add cloud credentials)
-MEILISEARCH_HOST=https://your-instance.meilisearch.io
-MEILISEARCH_API_KEY=your_api_key
-
-# Supabase
-SUPABASE_URL=your_supabase_url
-SUPABASE_ANON_KEY=your_anon_key
-SUPABASE_SERVICE_KEY=your_service_key
-```
-
----
-
-## Update Frontend .env File
-
-Add to `/Users/milto/Projects/BrightPath/.env`:
-
-```env
-# Backend API
-VITE_API_URL=http://localhost:3000
-VITE_GRAPHQL_URL=http://localhost:3000/graphql
-
-# Supabase (Already configured)
-VITE_SUPABASE_URL=your_url
-VITE_SUPABASE_ANON_KEY=your_key
-```
-
----
-
-## Testing Infrastructure
-
-### Test Redis Connection
+Before release, run the canonical battery from
+[`docs/audit/VERIFICATION.md`](audit/VERIFICATION.md). A basic infrastructure
+smoke check is:
 
 ```bash
-cd backend
-npm install
-node -e "
-const Redis = require('ioredis');
-const redis = new Redis({
-  host: 'your-host.upstash.io',
-  port: 6379,
-  password: 'your-password',
-  tls: {}
-});
-redis.ping().then(r => console.log('Redis:', r));
-"
+curl --fail-with-body https://brightpath-backend-delta.vercel.app/api/v1/health
+curl --fail-with-body https://brightpath-backend-delta.vercel.app/api/v1/health/detailed
 ```
 
-Expected output: `Redis: PONG`
+The detailed response must identify provider `vercel`, report the approved Git
+SHA as `version`, and show required checks healthy. Availability alone does not
+prove that the approved artifact is live.
 
-### Test Meilisearch Connection
+## Promotion and recovery
 
-```bash
-curl https://your-instance.meilisearch.io/health \
-  -H "Authorization: Bearer your_api_key"
+Deployment is performed by the approved Git/Vercel integration after all
+required GitHub checks and human approval gates pass. The release record binds:
+
+```text
+approved commit
+→ tested immutable artifact
+→ Vercel deployment
+→ database migration state
+→ post-deploy user-journey evidence
+→ monitoring window
+→ rollback or forward-recovery decision
 ```
 
-Expected: `{"status":"available"}`
-
----
-
-## Start Application
-
-Once all services are configured:
-
-```bash
-# Backend
-cd backend
-npm install
-npm run start:dev
-
-# Frontend (in new terminal)
-cd ..
-npm install  
-npm run dev
-```
-
----
-
-## Production Deployment
-
-### Deploy Backend
-
-**Options:**
-- **Vercel** (recommended for Next.js/Node.js)
-- **Railway** (easy deployment)
-- **Render** (free tier available)
-- **Heroku**
-
-### Environment Variables
-
-Set these in your deployment platform:
-- All Redis credentials
-- All Meilisearch credentials  
-- All Supabase credentials
-- JWT secrets
-- CORS origins
-
-### Deploy Frontend
-
-**Options:**
-- **Vercel** (recommended)
-- **Netlify**
-- **Cloudflare Pages**
-
----
-
-## Cost Estimation
-
-| Service | Free Tier | Paid (if needed) |
-|---------|-----------|------------------|
-| **Supabase** | 500MB DB, 2GB storage | $25/mo (Pro) |
-| **Upstash Redis** | 10K commands/day | $0.20/100K commands |
-| **Meilisearch Cloud** | 100K documents | $29/mo (Production) |
-| **Total** | **$0/month** 🎉 | ~$54/mo (if scaling) |
-
-Free tier is sufficient for development and small deployments!
-
----
-
-## Troubleshooting
-
-### Redis Connection Issues
-
-- ✅ Check TLS is enabled for Upstash
-- ✅ Verify password and host
-- ✅ Check firewall/network access
-
-### Meilisearch Issues
-
-- ✅ Verify Master Key is correct
-- ✅ Check HTTPS URL (not HTTP)
-- ✅ Ensure indexes are created
-
-### Database Issues
-
-- ✅ Supabase credentials correct
-- ✅ Run Prisma migrations: `npx prisma migrate dev`
-- ✅ Check connection pooling settings
-
----
-
-## Next Steps
-
-1. ✅ Sign up for Upstash Redis
-2. ✅ Sign up for Meilisearch Cloud
-3. ✅ Update `.env` files with credentials
-4. ✅ Test connections
-5. ✅ Run migrations: `cd backend && npx prisma migrate dev`
-6. ✅ Start development servers
-7. ✅ Run E2E tests: `npm run test:e2e`
-
----
-
-## Support & Resources
-
-- **Upstash Docs:** https://docs.upstash.com/redis
-- **Meilisearch Docs:** https://docs.meilisearch.com
-- **Supabase Docs:** https://supabase.com/docs
-- **BrightPath Issues:** [Open an issue if needed]
+Vercel rollback does not automatically restore the cron definitions associated
+with the old deployment. Follow the cron reconciliation and database recovery
+steps in the deployment guide before declaring rollback complete.

@@ -23,13 +23,14 @@ import { Box } from "@mui/material";
 import { prodConsole } from "@/lib/production-logger";
 import { FacultyFormDialog, FacultyFormData, FormErrors } from "./FacultyFormDialog";
 import { FacultyTable, FacultyDeleteDialog } from "./FacultyTable";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 // Constants
 const CODE_PATTERN = /^[A-Z0-9]+$/;
 const QUERY_STALE_TIME = 5 * 60 * 1000; // 5 minutes
 
 export function FacultyList() {
-  const { profile } = useAuth();
+  const { profile, hasRole } = useAuth();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -39,6 +40,8 @@ export function FacultyList() {
   const [formErrors, setFormErrors] = useState<FormErrors>({});
 
   const tenantId = profile?.tenant_id;
+  const organizationId = profile?.organization_id ?? profile?.school_id;
+  const canMutateFaculties = hasRole("admin");
 
   const { data: faculties = [], isLoading, isError, error } = useQuery({
     queryKey: ["faculties", tenantId],
@@ -51,7 +54,13 @@ export function FacultyList() {
     retry: 2
   });
 
-  const { data: potentialDeans = [] } = useQuery({
+  const {
+    data: potentialDeans = [],
+    isError: isPotentialDeansError,
+    error: potentialDeansError,
+    isFetching: isFetchingPotentialDeans,
+    refetch: refetchPotentialDeans,
+  } = useQuery({
     queryKey: ["potential-deans", tenantId],
     queryFn: async () => {
       if (!tenantId) return [];
@@ -80,15 +89,16 @@ export function FacultyList() {
 
   const createMutation = useMutation({
     mutationFn: async (data: FacultyFormData) => {
-      if (!tenantId) throw new Error("No tenant context");
+      if (!tenantId || !organizationId) throw new Error("No school context");
       const payload: CreateFacultyPayload = {
+        organization_id: organizationId,
         faculty_name: data.name.trim(),
         faculty_code: data.code.trim().toUpperCase(),
         ...(data.dean_id ? { dean_id: data.dean_id } : {})
       };
       return createFaculty(payload);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["faculties", tenantId] }); toast.success("Faculty created successfully"); closeDialog(); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["faculties", tenantId] }); toast.success("Faculty created successfully"); closeDialog(); },
     onError: (error: Error) => {
       prodConsole.error("Error creating faculty:", error);
       toast.error(error.message.includes("duplicate") || error.message.includes("already exists") ? "A faculty with this code already exists" : "Failed to create faculty. Please try again.");
@@ -101,7 +111,7 @@ export function FacultyList() {
       const payload: UpdateFacultyPayload = { faculty_name: data.name.trim(), faculty_code: data.code.trim().toUpperCase(), dean_id: data.dean_id || null };
       return updateFaculty(id, payload);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["faculties", tenantId] }); toast.success("Faculty updated successfully"); closeDialog(); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["faculties", tenantId] }); toast.success("Faculty updated successfully"); closeDialog(); },
     onError: (error: Error) => {
       prodConsole.error("Error updating faculty:", error);
       toast.error(error.message.includes("duplicate") || error.message.includes("already exists") ? "A faculty with this code already exists" : "Failed to update faculty. Please try again.");
@@ -113,7 +123,7 @@ export function FacultyList() {
       if (!tenantId) throw new Error("No tenant context");
       return deleteFaculty(id);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["faculties", tenantId] }); toast.success("Faculty deleted successfully"); setDeleteDialogOpen(false); setPendingDeleteId(null); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["faculties", tenantId] }); toast.success("Faculty deleted successfully"); setDeleteDialogOpen(false); setPendingDeleteId(null); },
     onError: (error: Error) => {
       prodConsole.error("Error deleting faculty:", error);
       toast.error(error.message.includes("foreign key") || error.message.includes("departments") ? "Cannot delete faculty with associated departments. Remove departments first." : "Failed to delete faculty. Please try again.");
@@ -165,37 +175,52 @@ export function FacultyList() {
           <SchoolIcon sx={{ height: 20, width: 20 }} />
           Faculties
         </CardTitle>
-        <DialogTrigger asChild>
-          <Button onClick={() => { openCreate(); setIsDialogOpen(true); }}>
-            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
-            Add Faculty
-          </Button>
-        </DialogTrigger>
+        {canMutateFaculties && (
+          <DialogTrigger asChild>
+            <Button onClick={() => { openCreate(); setIsDialogOpen(true); }}>
+              <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
+              Add Faculty
+            </Button>
+          </DialogTrigger>
+        )}
       </CardHeader>
       <CardContent>
-        <FacultyTable faculties={faculties} onEdit={openEdit} onDeleteClick={handleDeleteClick} />
+        {canMutateFaculties ? (
+          <FacultyTable faculties={faculties} onEdit={openEdit} onDeleteClick={handleDeleteClick} />
+        ) : (
+          <Table>
+            <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead>Dean</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {faculties.map((faculty) => (
+                <TableRow key={faculty.id}>
+                  <TableCell sx={{ fontWeight: 500 }}>{faculty.code}</TableCell>
+                  <TableCell>{faculty.name}</TableCell>
+                  <TableCell>{faculty.dean ? `${faculty.dean.first_name} ${faculty.dean.last_name}` : "Unassigned"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </CardContent>
 
-      <FacultyFormDialog
-        isOpen={isDialogOpen}
-        onClose={closeDialog}
-        editingFaculty={editingFaculty}
-        formData={formData}
-        formErrors={formErrors}
-        potentialDeans={potentialDeans}
-        isMutating={isMutating}
-        onSubmit={handleSubmit}
-        onInputChange={handleInputChange}
-        onOpenCreate={openCreate}
-      />
-
-      <FacultyDeleteDialog
-        open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-        facultyName={pendingDeleteFaculty?.name || "this faculty"}
-        isPending={deleteMutation.isPending}
-        onConfirm={confirmDelete}
-      />
+      {canMutateFaculties && (
+        <>
+          <FacultyFormDialog
+            isOpen={isDialogOpen} onClose={closeDialog} editingFaculty={editingFaculty}
+            formData={formData} formErrors={formErrors} potentialDeans={potentialDeans}
+            potentialDeansError={isPotentialDeansError ? potentialDeansError : null}
+            isFetchingPotentialDeans={isFetchingPotentialDeans}
+            onRetryPotentialDeans={() => { void refetchPotentialDeans(); }}
+            isMutating={isMutating} onSubmit={handleSubmit} onInputChange={handleInputChange}
+            onOpenCreate={openCreate}
+          />
+          <FacultyDeleteDialog
+            open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}
+            facultyName={pendingDeleteFaculty?.name || "this faculty"}
+            isPending={deleteMutation.isPending} onConfirm={confirmDelete}
+          />
+        </>
+      )}
     </Card>
   );
 }

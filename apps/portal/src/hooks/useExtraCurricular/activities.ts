@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { fetchAllNumberedRows } from "@/lib/api/pagination";
 import type { Activity, ActivityParticipation } from './types';
 
 // R71-04: the backend read path (findAllActivities/findActivityById) returns raw
@@ -31,14 +32,12 @@ export function useActivities(filters?: { category?: string; status?: string; se
   return useQuery({
     queryKey: ["activities", filters],
     queryFn: async () => {
-      const params = new URLSearchParams();
-      if (filters?.category) params.append("category", filters.category);
-      if (filters?.status) params.append("status", filters.status);
-      if (filters?.search) params.append("search", filters.search);
-      const { data } = await backendApi.get(`/activities?${params}`);
-      // backendApi unwraps the {success,data} envelope; /activities is paginated
-      // ({data,meta}) so tolerate both a bare array and the inner object.
-      const rows = (Array.isArray(data) ? data : (data?.data ?? [])) as Record<string, unknown>[];
+      const rows = await fetchAllNumberedRows<Record<string, unknown>>(
+        (page) => backendApi.get("/activities", {
+          params: { ...filters, page, limit: 100 },
+        }),
+        { resource: "Extra-curricular activities", maxRows: 10_000 },
+      );
       return rows.map(normalizeActivity) as Activity[];
     },
   });
@@ -84,9 +83,11 @@ export function useCreateActivity() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Activity created successfully" });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
+      ]);
     },
     onError: () => { toast({ title: "Failed to create activity", variant: "destructive" }); },
   });
@@ -110,9 +111,11 @@ export function useUpdateActivity() {
       return response.data?.data ?? response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Activity updated successfully" });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
+      ]);
     },
     onError: () => { toast({ title: "Failed to update activity", variant: "destructive" }); },
   });
@@ -150,10 +153,12 @@ export function useEnrollInActivity() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["activity-participation"] });
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Student enrolled successfully" });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["activity-participation"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
+      ]);
     },
     onError: () => { toast({ title: "Failed to enroll student", variant: "destructive" }); },
   });
@@ -177,10 +182,12 @@ export function useUnenrollFromActivity() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["activity-participation"] });
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Student unenrolled" });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["activity-participation"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
+      ]);
     },
     onError: () => { toast({ title: "Failed to unenroll student", variant: "destructive" }); },
   });

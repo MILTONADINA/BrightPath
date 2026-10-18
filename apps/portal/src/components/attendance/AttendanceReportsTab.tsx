@@ -27,16 +27,30 @@ import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { Progress } from "@/components/ui/progress";
 import { exportToExcel } from "@/lib/excel-utils";
 import type { ClassSectionWithProgram } from "@/types/database";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function AttendanceReportsTab() {
   const [selectedClass, setSelectedClass] = useState<string>("");
-  const [startDate, setStartDate] = useState<string>("");
-  const [endDate, setEndDate] = useState<string>("");
   const [isExporting, setIsExporting] = useState<boolean>(false);
 
   const { data: classSections } = useClassSections();
-  const { data: classStats } = useClassAttendanceStats(selectedClass);
-  const { data: enrollments } = useClassEnrollments(selectedClass);
+  const {
+    data: classStats,
+    error: classStatsError,
+    refetch: refetchClassStats,
+  } = useClassAttendanceStats(selectedClass);
+  const {
+    data: enrollments,
+    error: enrollmentsError,
+    refetch: refetchEnrollments,
+  } = useClassEnrollments(selectedClass);
+
+  if (selectedClass && classStatsError) {
+    return <ErrorState error={classStatsError} title="Class attendance unavailable" retry={() => void refetchClassStats()} />;
+  }
+  if (selectedClass && enrollmentsError) {
+    return <ErrorState error={enrollmentsError} title="Class roster unavailable" retry={() => void refetchEnrollments()} />;
+  }
 
   const handleExport = async () => {
     if (!selectedClass || !classStats) {
@@ -51,8 +65,6 @@ export function AttendanceReportsTab() {
     const rows = [
       {
         Class: className,
-        "Start Date": startDate || "All",
-        "End Date": endDate || "All",
         "Total Records": classStats.total,
         Present: classStats.present,
         Absent: classStats.absent,
@@ -89,7 +101,7 @@ export function AttendanceReportsTab() {
           </CardDescription>
         </CardHeader>
         <CardContent sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: { xs: 3, sm: 2.5, md: 2 } }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(240px, 1fr)' }, gap: { xs: 3, sm: 2.5, md: 2 } }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="class-report">Class *</Label>
               <Select value={selectedClass} onValueChange={setSelectedClass}>
@@ -106,36 +118,11 @@ export function AttendanceReportsTab() {
               </Select>
             </Box>
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="start-date">Start Date</Label>
-              <Box
-                component="input"
-                id="start-date"
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                aria-label="Start date for attendance report"
-                sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: '1px solid', borderColor: 'divider', bgcolor: 'background.default', pl: 1.5, pr: 1.5, pt: 1, pb: 1, fontSize: '0.875rem' }}
-              />
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="end-date">End Date</Label>
-              <Box
-                component="input"
-                id="end-date"
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                aria-label="End date for attendance report"
-                sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: '1px solid', borderColor: 'divider', bgcolor: 'background.default', pl: 1.5, pr: 1.5, pt: 1, pb: 1, fontSize: '0.875rem' }}
-              />
-            </Box>
           </Box>
 
           <Button
             variant="outline"
-            onClick={handleExport}
+            onClick={() => { void handleExport(); /* handleExport catches its own errors */ }}
             disabled={!selectedClass || !classStats || isExporting}
             sx={{ width: { sm: 'auto' }, height: { lg: 36 }, fontSize: { md: '0.875rem' } }}
           >
@@ -155,7 +142,7 @@ export function AttendanceReportsTab() {
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: { xs: 3, sm: 2.5, md: 2 } }}>
               <Box>
                 <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem', md: '0.75rem' }, color: 'text.secondary' }}>Total Sessions</Box>
-                <Box component="p" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem', lg: '1.125rem' }, fontWeight: 700 }}>{classStats.totalSessions}</Box>
+                <Box component="p" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem', lg: '1.125rem' }, fontWeight: 700 }}>{classStats.total}</Box>
               </Box>
               <Box>
                 <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem', md: '0.75rem' }, color: 'text.secondary' }}>Present</Box>

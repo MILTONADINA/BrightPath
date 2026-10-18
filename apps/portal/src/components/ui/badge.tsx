@@ -1,5 +1,6 @@
 import * as React from "react";
 import Chip, { ChipProps } from "@mui/material/Chip";
+import type { SxProps, Theme } from "@mui/material/styles";
 
 type BadgeVariant =
   | "default"
@@ -14,6 +15,7 @@ export interface BadgeProps
   variant?: BadgeVariant;
   className?: string;
   children?: React.ReactNode;
+  sx?: SxProps<Theme>;
 }
 
 // Maps our variant names to MUI Chip props
@@ -37,24 +39,12 @@ function variantToChipProps(variant: BadgeVariant = "default"): Pick<ChipProps, 
 }
 
 const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
-  ({ className, variant = "default", children, style, ...rest }, ref) => {
+  ({ className, variant = "default", children, style, sx, ...rest }, ref) => {
     const chipProps = variantToChipProps(variant);
 
-    // Strip HTML-only props that Chip doesn't accept but BadgeProps inherits
-    // (onClick, onMouseEnter, etc. are fine — Chip forwards them)
-    const {
-      // These are not valid on Chip — consume silently
-      _onCopy, _onCut, _onPaste, _onCompositionEnd, _onCompositionStart,
-      _onCompositionUpdate, _onKeyDown, _onKeyUp, _onFocus, _onBlur,
-      _onMouseDown, _onMouseEnter, _onMouseLeave, _onMouseMove, _onMouseOut,
-      _onMouseOver, _onMouseUp, _onTouchCancel, _onTouchEnd, _onTouchMove,
-      _onTouchStart, _onScroll, _onWheel, _onPointerDown, _onPointerMove,
-      _onPointerUp, _onPointerCancel, _onPointerEnter, _onPointerLeave,
-      _onPointerOver, _onPointerOut, _onGotPointerCapture, _onLostPointerCapture,
-      _onDrag, _onDragEnd, _onDragEnter, _onDragExit, _onDragLeave, _onDragOver,
-      _onDragStart, _onDrop, _onContextMenu, _onDoubleClick,
-      ...domProps
-    } = rest;
+    // Chip's root supports clicks, while the remaining div-only attributes are
+    // intentionally not forwarded to a component whose root element may vary.
+    const onClick = rest.onClick;
 
     return (
       <Chip
@@ -64,17 +54,20 @@ const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
         className={className}
         size="small"
         style={style}
-        onClick={(domProps as { onClick?: React.MouseEventHandler<HTMLDivElement> }).onClick}
-        sx={{
-          fontWeight: 600,
-          fontSize: "0.75rem",
-          height: "auto",
-          minHeight: 20,
-          "& .MuiChip-label": {
-            px: 1.25,
-            py: 0.25,
+        onClick={onClick}
+        sx={[
+          {
+            fontWeight: 600,
+            fontSize: "0.75rem",
+            height: "auto",
+            minHeight: 20,
+            "& .MuiChip-label": {
+              px: 1.25,
+              py: 0.25,
+            },
           },
-        }}
+          ...(Array.isArray(sx) ? sx : [sx]),
+        ]}
       />
     );
   }

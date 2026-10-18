@@ -7,20 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/useToast";
-import {
-  invokeOnboardingStandalone,
-  type StandaloneSchoolType,
-} from "@/lib/services/edgeFunctionService";
+import { useAuth } from "@/contexts/AuthContext";
+import { setupService } from "@/lib/api/setup";
+import { fetchCountries } from "@/lib/api/settings";
+import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
-
-const COUNTRIES = [
-  { code: "KE", name: "Kenya", currency: "KES" },
-  { code: "UG", name: "Uganda", currency: "UGX" },
-  { code: "TZ", name: "Tanzania", currency: "TZS" },
-  { code: "RW", name: "Rwanda", currency: "RWF" },
-];
 
 const INSTITUTION_LEVELS = [
   { value: "primary", label: "Primary School" },
@@ -29,9 +21,7 @@ const INSTITUTION_LEVELS = [
   { value: "combined", label: "Combined (Primary & Secondary)" },
 ];
 
-// Map this form's institution-level values to the edge function's
-// school_type enum. tertiary/combined have no 1:1 member, so map explicitly.
-const LEVEL_TO_SCHOOL_TYPE: Record<string, StandaloneSchoolType> = {
+const LEVEL_TO_SCHOOL_TYPE: Record<string, string> = {
   primary: "primary",
   secondary: "secondary",
   tertiary: "university",
@@ -41,7 +31,16 @@ const LEVEL_TO_SCHOOL_TYPE: Record<string, StandaloneSchoolType> = {
 export default function StandaloneSchool() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user, profile } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const {
+    data: countries = [],
+    isLoading: countriesLoading,
+    error: countriesError,
+  } = useQuery({
+    queryKey: ["country-presets", "onboarding"],
+    queryFn: fetchCountries,
+  });
 
   const [formData, setFormData] = useState({
     schoolName: "",
@@ -75,32 +74,42 @@ export default function StandaloneSchool() {
     setIsLoading(true);
 
     try {
-      const { data: session } = await supabase.auth.getSession();
-      const user = session.session?.user;
       if (!user) {
         throw new Error("No active session");
       }
 
-      // The edge function requires admin_email + admin_name. Derive both from
-      // the authenticated session/metadata (the form never collects them).
-      const adminEmail = user.email;
+      const country = countries.find((candidate) => candidate.id === formData.countryCode);
+      if (!country) {
+        throw new Error("The selected country is no longer available");
+      }
+      const currency = typeof country.currency === "string"
+        ? country.currency
+        : country.currency.code;
+      if (!currency) {
+        throw new Error("The selected country has no configured currency");
+      }
+
+      const adminEmail = user.email ?? profile?.email;
       if (!adminEmail) {
         throw new Error("Your account has no email address on file");
       }
       const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
       const adminName =
+        profile?.full_name?.trim() ||
         (typeof metadata.full_name === "string" && metadata.full_name.trim()) ||
         (typeof metadata.name === "string" && metadata.name.trim()) ||
         adminEmail.split("@")[0];
 
-      // region is not part of the function contract; pass it via `address`.
-      await invokeOnboardingStandalone({
-        school_name: formData.schoolName,
-        school_type: schoolType,
-        country: formData.countryCode,
-        admin_email: adminEmail,
-        admin_name: adminName,
-        address: formData.region || undefined,
+      await setupService.initializeTenant({
+        p_user_id: user.id,
+        p_school_name: formData.schoolName,
+        p_country_code: country.id,
+        p_currency: currency,
+        p_school_type: schoolType,
+        p_full_name: adminName,
+        p_email: adminEmail,
+        p_timezone: country.timezone,
+        p_address: formData.region || undefined,
       });
 
       toast({
@@ -109,7 +118,7 @@ export default function StandaloneSchool() {
       });
 
       // Navigate to dashboard or setup checklist
-      navigate("/dashboard");
+      void navigate("/dashboard"); // void: navigate does not reject
     } catch (error: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error creating school:", error);
@@ -128,7 +137,7 @@ export default function StandaloneSchool() {
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', p: { xs: 2, md: 4 } }}>
       <Box sx={{ maxWidth: '48rem', mx: 'auto' }}>
-        <Button variant="ghost" onClick={() => navigate("/onboarding/welcome")} sx={{ mb: 3 }}>
+        <Button variant="ghost" onClick={() => { void navigate("/onboarding/welcome"); }} sx={{ mb: 3 }}>
           <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Back
         </Button>
@@ -144,7 +153,7 @@ export default function StandaloneSchool() {
             <CardDescription>Enter your school's basic information to get started</CardDescription>
           </CardHeader>
           <CardContent>
-            <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box component="form" onSubmit={(e) => { void handleSubmit(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="schoolName">School name *</Label>
                 <Input
@@ -167,8 +176,8 @@ export default function StandaloneSchool() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {COUNTRIES.map((country) => (
-                        <SelectItem key={country.code} value={country.code}>
+                      {countries.map((country) => (
+                        <SelectItem key={country.id} value={country.id}>
                           {country.name}
                         </SelectItem>
                       ))}
@@ -206,16 +215,25 @@ export default function StandaloneSchool() {
                 </Select>
               </Box>
 
+              {countriesLoading && (
+                <Box role="status" sx={{ color: "text.secondary" }}>Loading supported countries…</Box>
+              )}
+              {countriesError && (
+                <Box role="alert" sx={{ color: "error.main" }}>
+                  Supported countries could not be loaded. Reload before continuing.
+                </Box>
+              )}
+
               <Box sx={{ display: 'flex', gap: 1.5, pt: 2 }}>
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigate("/onboarding/welcome")}
+                  onClick={() => { void navigate("/onboarding/welcome"); }}
                   sx={{ flex: 1 }}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isLoading} sx={{ flex: 1 }}>
+                <Button type="submit" disabled={isLoading || countriesLoading || !!countriesError} sx={{ flex: 1 }}>
                   {isLoading ? "Creating School..." : "Continue"}
                 </Button>
               </Box>

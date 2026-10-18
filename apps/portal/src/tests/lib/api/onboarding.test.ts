@@ -257,22 +257,19 @@ describe('onboarding API', () => {
       expect(mockGet).toHaveBeenCalledWith('/organization/settings');
     });
 
-    it('returns USD as default when currency is missing', async () => {
+    it('rejects when the authoritative currency is missing', async () => {
       mockGet.mockResolvedValue({ data: {} });
-      const result = await getTenantCurrency();
-      expect(result).toBe('USD');
+      await expect(getTenantCurrency()).rejects.toThrow('currency is unavailable');
     });
 
-    it('returns USD on error', async () => {
+    it('propagates a read error instead of inventing USD', async () => {
       mockGet.mockRejectedValue(new Error('Not found'));
-      const result = await getTenantCurrency();
-      expect(result).toBe('USD');
+      await expect(getTenantCurrency()).rejects.toThrow('Not found');
     });
 
-    it('returns USD when data is null', async () => {
+    it('rejects when the response body is null', async () => {
       mockGet.mockResolvedValue({ data: null });
-      const result = await getTenantCurrency();
-      expect(result).toBe('USD');
+      await expect(getTenantCurrency()).rejects.toThrow('currency is unavailable');
     });
   });
 });

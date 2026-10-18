@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/useToast";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { Progress } from "@/components/ui/progress";
 import {
   parseCSV,
@@ -29,6 +30,7 @@ import {
 } from "@/lib/csvParser";
 import { useAuth } from "@/contexts/AuthContext";
 import { downloadBlob } from "@/lib/utils/download";
+import { tenantToday } from "@/lib/date/tenant-day";
 import { CSVImportResult } from "./CSVImportResult";
 
 import { safeLogger } from "@/lib/pii-safe-logger";
@@ -50,6 +52,7 @@ export function CSVImportWizard() {
   const [result, setResult] = useState<LocalImportResult | null>(null);
   const { toast } = useToast();
   const { profile } = useAuth();
+  const { locale, isLoading: isTenantConfigLoading } = useTenantConfig();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -69,7 +72,7 @@ export function CSVImportWizard() {
     }
 
     // Preflight: ensure school context
-    if (!profile?.school_id) {
+    if (!profile?.id || !profile?.tenant_id || !profile?.school_id) {
       toast({
         title: "School Context Required",
         description:
@@ -83,6 +86,10 @@ export function CSVImportWizard() {
           "School context missing. You must have a school assigned to import data.",
         ],
       });
+      return;
+    }
+    if (isTenantConfigLoading) {
+      toast({ title: "Import Not Ready", description: "Tenant calendar configuration is still loading", variant: "destructive" });
       return;
     }
 
@@ -101,14 +108,21 @@ export function CSVImportWizard() {
 
       // Import based on entity type
       let importResult;
+      const context = {
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        schoolId: profile.school_id,
+        // One tenant day spans the whole batch (INV-TIME-001/003).
+        tenantDay: tenantToday(locale.timezone),
+      };
 
       safeLogger.log("Executing bulk import for:", entityType);
       if (entityType === "students") {
-        importResult = await bulkImportStudents(data, (prog) => {
+        importResult = await bulkImportStudents(data, context, (prog) => {
           setProgress(prog);
         });
       } else if (entityType === "staff") {
-        importResult = await bulkImportStaff(data, (prog) => {
+        importResult = await bulkImportStaff(data, context, (prog) => {
           setProgress(prog);
         });
       } else if (entityType === "courses") {
@@ -266,7 +280,7 @@ export function CSVImportWizard() {
 
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
-            onClick={handleImport}
+            onClick={() => { void handleImport(); }}
             disabled={!file || importing}
             size="sm"
           >

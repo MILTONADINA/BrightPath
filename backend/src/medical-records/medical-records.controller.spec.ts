@@ -1,6 +1,7 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MedicalRecordsController } from './medical-records.controller';
+import { MedicalRecordsReadController } from './medical-records-read.controller';
 import { MedicalRecordsService } from './medical-records.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -8,12 +9,13 @@ import { AuditService } from '../audit/audit.service';
 
 describe('MedicalRecordsController', () => {
   let controller: MedicalRecordsController;
+  let readController: MedicalRecordsReadController;
   // R70: READ audits are AWAITED via logAwait (durable on serverless).
   const mockAuditService = { log: jest.fn(), logAwait: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [MedicalRecordsController],
+      controllers: [MedicalRecordsController, MedicalRecordsReadController],
       providers: [
         { provide: MedicalRecordsService, useValue: {} },
         { provide: AuditService, useValue: mockAuditService },
@@ -26,11 +28,13 @@ describe('MedicalRecordsController', () => {
       .compile();
 
     controller = module.get<MedicalRecordsController>(MedicalRecordsController);
+    readController = module.get(MedicalRecordsReadController);
   });
 
   const mockMedRecordsService = {
     create: jest.fn(),
     findAll: jest.fn(),
+    getStatistics: jest.fn(),
     findByStudent: jest.fn(),
     getEmergencyInfo: jest.fn(),
     update: jest.fn(),
@@ -39,7 +43,7 @@ describe('MedicalRecordsController', () => {
 
   beforeEach(async () => {
     const module2: TestingModule = await Test.createTestingModule({
-      controllers: [MedicalRecordsController],
+      controllers: [MedicalRecordsController, MedicalRecordsReadController],
       providers: [
         { provide: MedicalRecordsService, useValue: mockMedRecordsService },
         { provide: AuditService, useValue: mockAuditService },
@@ -54,6 +58,7 @@ describe('MedicalRecordsController', () => {
     controller = module2.get<MedicalRecordsController>(
       MedicalRecordsController,
     );
+    readController = module2.get(MedicalRecordsReadController);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -62,7 +67,14 @@ describe('MedicalRecordsController', () => {
     expect(controller).toBeDefined();
   });
 
-  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+  const organizationScope = {
+    tenantWide: false,
+    organizationIds: ['school-a'],
+  };
+  const req: any = {
+    user: { sub: 'u1', tenant_id: 't1' },
+    organizationScope,
+  };
 
   describe('create', () => {
     it('should create a medical record with tenant', async () => {
@@ -80,6 +92,7 @@ describe('MedicalRecordsController', () => {
       expect(dto.tenant_id).toBe('t1');
       expect(mockMedRecordsService.create).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 't1' }),
+        organizationScope,
       );
     });
 
@@ -140,13 +153,17 @@ describe('MedicalRecordsController', () => {
   describe('findAll', () => {
     it('should list medical records for tenant', async () => {
       mockMedRecordsService.findAll.mockResolvedValue([]);
-      await controller.findAll(req);
-      expect(mockMedRecordsService.findAll).toHaveBeenCalledWith('t1');
+      await readController.findAll(req, {});
+      expect(mockMedRecordsService.findAll).toHaveBeenCalledWith(
+        't1',
+        {},
+        organizationScope,
+      );
     });
 
     it('emits a READ audit row for the tenant-wide list access', async () => {
       mockMedRecordsService.findAll.mockResolvedValue([]);
-      await controller.findAll(req);
+      await readController.findAll(req, {});
       expect(mockAuditService.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'READ',
@@ -157,22 +174,41 @@ describe('MedicalRecordsController', () => {
         }),
       );
     });
+
+    it('returns the authoritative safety aggregates through a separate route', async () => {
+      mockMedRecordsService.getStatistics.mockResolvedValue({
+        totalRecords: 205,
+        conditionsFlagged: 17,
+        allergiesFlagged: 101,
+      });
+
+      await expect(readController.statistics(req)).resolves.toEqual({
+        totalRecords: 205,
+        conditionsFlagged: 17,
+        allergiesFlagged: 101,
+      });
+      expect(mockMedRecordsService.getStatistics).toHaveBeenCalledWith(
+        't1',
+        organizationScope,
+      );
+    });
   });
 
   describe('findByStudent', () => {
     it('should get records for a student', async () => {
       mockMedRecordsService.findByStudent.mockResolvedValue([{ id: 'mr1' }]);
-      const result = await controller.findByStudent('s1', req);
+      const result = await readController.findByStudent('s1', req);
       expect(result).toHaveLength(1);
       expect(mockMedRecordsService.findByStudent).toHaveBeenCalledWith(
         's1',
         't1',
+        organizationScope,
       );
     });
 
     it('emits a READ audit row carrying the actor, student and category', async () => {
       mockMedRecordsService.findByStudent.mockResolvedValue([{ id: 'mr1' }]);
-      await controller.findByStudent('s1', req);
+      await readController.findByStudent('s1', req);
       expect(mockAuditService.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'READ',
@@ -183,6 +219,17 @@ describe('MedicalRecordsController', () => {
         }),
       );
     });
+
+    it('does not log a successful PHI read when the record is missing', async () => {
+      mockMedRecordsService.findByStudent.mockRejectedValue(
+        new NotFoundException('tagged missing record'),
+      );
+
+      await expect(
+        readController.findByStudent('missing-s1', req),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockAuditService.logAwait).not.toHaveBeenCalled();
+    });
   });
 
   describe('getEmergencyInfo', () => {
@@ -190,13 +237,18 @@ describe('MedicalRecordsController', () => {
       mockMedRecordsService.getEmergencyInfo.mockResolvedValue({
         allergies: ['peanuts'],
       });
-      const result = await controller.getEmergencyInfo('s1', req);
+      const result = await readController.getEmergencyInfo('s1', req);
       expect(result.allergies).toEqual(['peanuts']);
+      expect(mockMedRecordsService.getEmergencyInfo).toHaveBeenCalledWith(
+        's1',
+        't1',
+        organizationScope,
+      );
     });
 
     it('emits a READ audit row for emergency-info access', async () => {
       mockMedRecordsService.getEmergencyInfo.mockResolvedValue({});
-      await controller.getEmergencyInfo('s1', req);
+      await readController.getEmergencyInfo('s1', req);
       expect(mockAuditService.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'READ',
@@ -204,6 +256,17 @@ describe('MedicalRecordsController', () => {
           changes: { category: 'emergency-info' },
         }),
       );
+    });
+
+    it('does not log a successful emergency PHI read on 404', async () => {
+      mockMedRecordsService.getEmergencyInfo.mockRejectedValue(
+        new NotFoundException('tagged missing emergency record'),
+      );
+
+      await expect(
+        readController.getEmergencyInfo('missing-s1', req),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockAuditService.logAwait).not.toHaveBeenCalled();
     });
   });
 
@@ -219,6 +282,12 @@ describe('MedicalRecordsController', () => {
         req,
       );
       expect(result.notes).toBe('Updated');
+      expect(mockMedRecordsService.update).toHaveBeenCalledWith(
+        's1',
+        't1',
+        { notes: 'Updated' },
+        organizationScope,
+      );
     });
 
     it('emits an UPDATE audit row and flags fields the caller BLANKED', async () => {
@@ -248,65 +317,32 @@ describe('MedicalRecordsController', () => {
 
   describe('remove', () => {
     it('should delete medical record', async () => {
-      mockMedRecordsService.findByStudent.mockResolvedValue({ id: 'mr1' });
       mockMedRecordsService.remove.mockResolvedValue({ count: 1 });
       const result = await controller.remove('s1', req);
       expect(result).toEqual({ count: 1 });
+      expect(mockMedRecordsService.remove).toHaveBeenCalledWith(
+        's1',
+        't1',
+        'u1',
+        organizationScope,
+      );
     });
 
-    it('writes a DELETE audit row describing the destroyed record BEFORE destroying it', async () => {
-      const order: string[] = [];
-      mockMedRecordsService.findByStudent.mockResolvedValue({
-        id: 'mr1',
-        blood_group: 'O+',
-        known_allergies: 'peanuts',
-        medical_conditions: null,
-      });
-      mockAuditService.logAwait.mockImplementation(() => {
-        order.push('audit');
-        return Promise.resolve();
-      });
-      mockMedRecordsService.remove.mockImplementation(() => {
-        order.push('delete');
-        return Promise.resolve({ count: 1 });
-      });
-
+    it('delegates atomic delete+audit and never pre-logs success', async () => {
+      mockMedRecordsService.remove.mockResolvedValue({ count: 1 });
       await controller.remove('s1', req);
-
-      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
-        expect.objectContaining({
-          action: 'DELETE',
-          resourceType: 'MedicalRecord',
-          resourceId: 's1',
-          userId: 'u1',
-          tenantId: 't1',
-          changes: {
-            fields: ['blood_group', 'known_allergies'],
-            hardDelete: true,
-          },
-        }),
-      );
-      // The trail must exist before the row is irreversibly destroyed.
-      expect(order).toEqual(['audit', 'delete']);
-      // and it must not republish the medical values themselves
-      const payload = JSON.stringify(
-        mockAuditService.logAwait.mock.calls[0][0],
-      );
-      expect(payload).not.toContain('O+');
-      expect(payload).not.toContain('peanuts');
-      mockAuditService.logAwait.mockReset();
-      mockMedRecordsService.remove.mockReset();
+      expect(mockMedRecordsService.findByStudent).not.toHaveBeenCalled();
+      expect(mockAuditService.logAwait).not.toHaveBeenCalled();
     });
 
-    it('does not destroy anything when the record is not in the caller tenant', async () => {
-      mockMedRecordsService.findByStudent.mockRejectedValue(
+    it('propagates an atomic delete miss without a controller success audit', async () => {
+      mockMedRecordsService.remove.mockRejectedValue(
         new NotFoundException('nope'),
       );
       await expect(controller.remove('s1', req)).rejects.toThrow(
         NotFoundException,
       );
-      expect(mockMedRecordsService.remove).not.toHaveBeenCalled();
-      mockMedRecordsService.findByStudent.mockReset();
+      expect(mockAuditService.logAwait).not.toHaveBeenCalled();
     });
   });
 

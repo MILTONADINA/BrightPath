@@ -15,6 +15,7 @@ import {
   MaxLength,
   Matches,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 // R91: the persisted competency result vocabulary. tvet-assessments.service
 // derives overall_result purely from `=== 'competent'`, so a free-text result
@@ -24,6 +25,29 @@ const COMPETENCY_RESULTS = [
   'not_yet_competent',
   'absent',
 ] as const;
+
+export class TvetCatalogPageQueryDto {
+  @ApiPropertyOptional({
+    description: 'Number of records per page',
+    default: 100,
+    minimum: 1,
+    maximum: 100,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  @Transform(({ value }) => Number.parseInt(String(value), 10))
+  limit?: number = 100;
+
+  @ApiPropertyOptional({ description: 'Opaque cursor from the previous page' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  after?: string;
+}
+
+export class TvetCatalogQueryDto extends TvetCatalogPageQueryDto {}
 
 // ============ COMPETENCY UNITS ============
 
@@ -63,17 +87,22 @@ export class CreateCompetencyUnitDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  // INV-CONTRACT-007 / INV-VERIFY-013: competency-unit hour fields are int4;
+  // bound every create/update writer before Prisma can raise 22003.
+  @Max(100_000)
   theory_hours?: number;
 
   @ApiPropertyOptional({ description: 'Practical hours', example: 60 })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   practical_hours?: number;
 
   @ApiProperty({ description: 'Total hours', example: 100 })
   @IsInt()
   @Min(0)
+  @Max(100_000)
   total_hours!: number;
 
   @ApiProperty({ description: 'Level (1-5)', example: 3 })
@@ -124,16 +153,19 @@ export class UpdateCompetencyUnitDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   theory_hours?: number;
   @ApiPropertyOptional({ description: 'Practical hours' })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   practical_hours?: number;
   @ApiPropertyOptional({ description: 'Total hours' })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   total_hours?: number;
   @ApiPropertyOptional({ description: 'Level' })
   @IsOptional()
@@ -155,7 +187,7 @@ export class UpdateCompetencyUnitDto {
   assessment_criteria?: string;
 }
 
-export class CompetencyUnitsQueryDto {
+export class CompetencyUnitsQueryDto extends TvetCatalogPageQueryDto {
   @ApiPropertyOptional({ description: 'Filter by program', format: 'uuid' })
   @IsOptional()
   @IsUUID()
@@ -219,6 +251,8 @@ export class CreateCompetencyAssessmentDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  // competency_assessments.attempt_number is int4; bound the create writer.
+  @Max(10_000)
   attempt_number?: number;
 }
 
@@ -401,6 +435,9 @@ export class CreateLogbookEntryDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  // attachment_logbooks.week_number is int4; mirror CreateLogbookEntriesDto's
+  // established 0..104 domain on both nested-route writers.
+  @Max(104)
   week_number?: number;
   @ApiPropertyOptional({ description: 'Supervisor comments' })
   @IsOptional()
@@ -419,7 +456,12 @@ export class UpdateLogbookEntryDto {
   @IsString()
   activities_description?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() skills_learned?: string;
-  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) week_number?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(104)
+  week_number?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() supervisor_comments?: string;
   @ApiPropertyOptional()
   @IsOptional()
@@ -560,7 +602,7 @@ const PLACEMENT_STATUSES = [
   'cancelled',
 ] as const;
 
-export class PlacementsQueryDto {
+export class PlacementsQueryDto extends TvetCatalogPageQueryDto {
   @ApiPropertyOptional({
     description: 'Filter placements by status',
     enum: PLACEMENT_STATUSES,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n_context.dart';
 import '../data/timetable_cache.dart';
 
 /// Formats cache age compactly so the timetable warning stays unobtrusive.
@@ -9,6 +10,14 @@ String formatTimetableCacheAge(DateTime cachedAt, {DateTime? now}) {
   if (elapsed.inHours < 1) return '${elapsed.inMinutes}m ago';
   if (elapsed.inDays < 1) return '${elapsed.inHours}h ago';
   return '${elapsed.inDays}d ago';
+}
+
+String _localizedTimetableCacheAge(BuildContext context, DateTime cachedAt) {
+  final elapsed = DateTime.now().toUtc().difference(cachedAt.toUtc());
+  if (elapsed.isNegative || elapsed.inMinutes < 1) return context.l10n.justNow;
+  if (elapsed.inHours < 1) return context.l10n.minutesAgo(elapsed.inMinutes);
+  if (elapsed.inDays < 1) return context.l10n.hoursAgo(elapsed.inHours);
+  return context.l10n.daysAgo(elapsed.inDays);
 }
 
 /// Builds the source-status strip for [feed].
@@ -43,7 +52,9 @@ class TimetableOfflineBanner extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             Text(
-              'Offline — last synced ${formatTimetableCacheAge(cachedAt)}',
+              context.l10n.offlineLastSynced(
+                _localizedTimetableCacheAge(context, cachedAt),
+              ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

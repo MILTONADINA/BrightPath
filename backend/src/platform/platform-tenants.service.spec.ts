@@ -3,6 +3,7 @@ import { ConflictException } from '@nestjs/common';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { encodeCreatedAtCursor } from '../common/keyset-pagination.helper';
 
 describe('PlatformTenantsService create/delete', () => {
   let service: PlatformTenantsService;
@@ -10,8 +11,11 @@ describe('PlatformTenantsService create/delete', () => {
   let prisma: {
     tenants: {
       findUnique: jest.Mock;
+      findMany: jest.Mock;
+      count: jest.Mock;
       create: jest.Mock;
       delete: jest.Mock;
+      update: jest.Mock;
     };
   };
 
@@ -19,6 +23,9 @@ describe('PlatformTenantsService create/delete', () => {
     prisma = {
       tenants: {
         findUnique: jest.fn(),
+        update: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
         create: jest.fn(),
         delete: jest.fn(),
       },
@@ -83,13 +90,128 @@ describe('PlatformTenantsService create/delete', () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('deletes a tenant by id', async () => {
-    prisma.tenants.delete.mockResolvedValue({ id: 'd-1' });
-    const res = await service.deleteTenant('d-1');
-    expect(prisma.tenants.delete).toHaveBeenCalledWith({
-      where: { id: 'd-1' },
+  it('REGRESSION: reactivating a tenant clears is_active, not just status', async () => {
+    // assertTenantActive refuses on EITHER signal and the decommission write
+    // sets both, but PATCH wrote status alone and UpdateTenantDto has no
+    // is_active field — so nothing could ever clear the flag and a
+    // "reversible" decommission locked out an entire school permanently,
+    // recoverable only by direct SQL.
+    prisma.tenants.update.mockResolvedValue({ id: 't-1' });
+
+    await service.updateTenant('t-1', { status: 'active' });
+
+    expect(prisma.tenants.update).toHaveBeenCalledWith({
+      where: { id: 't-1' },
+      data: expect.objectContaining({ status: 'active', is_active: true }),
     });
-    expect(res).toEqual({ success: true, id: 'd-1' });
+  });
+
+  it('keeps is_active false when the status is itself an inactive one', async () => {
+    prisma.tenants.update.mockResolvedValue({ id: 't-1' });
+
+    await service.updateTenant('t-1', { status: 'suspended' });
+
+    expect(prisma.tenants.update).toHaveBeenCalledWith({
+      where: { id: 't-1' },
+      data: expect.objectContaining({ status: 'suspended', is_active: false }),
+    });
+  });
+
+  it('does not touch is_active when the caller is not changing status', async () => {
+    prisma.tenants.update.mockResolvedValue({ id: 't-1' });
+
+    await service.updateTenant('t-1', { name: 'Renamed' });
+
+    const data = prisma.tenants.update.mock.calls.at(-1)![0].data;
+    expect(data).not.toHaveProperty('is_active');
+  });
+
+  it('REGRESSION: DECOMMISSIONS a tenant instead of hard-deleting it', async () => {
+    // 325 tables carry ON DELETE CASCADE to tenants(id), so the old
+    // prisma.tenants.delete() erased an entire school — students, grades,
+    // payments, medical records — from one unconfirmed DELETE, with no
+    // dependant count and nothing to restore from (tenants has no deleted_at).
+    // This spec previously ASSERTED that behaviour, which is how it survived.
+    prisma.tenants.findUnique.mockResolvedValue({ id: 'd-1' });
+    prisma.tenants.update.mockResolvedValue({ id: 'd-1' });
+
+    const res = await service.deleteTenant('d-1');
+
+    expect(prisma.tenants.delete).not.toHaveBeenCalled();
+    expect(prisma.tenants.update).toHaveBeenCalledWith({
+      where: { id: 'd-1' },
+      data: expect.objectContaining({
+        status: 'decommissioned',
+        is_active: false,
+      }),
+    });
+    expect(res).toEqual({ success: true, id: 'd-1', decommissioned: true });
+  });
+
+  it('404s an unknown tenant rather than reporting a successful no-op', async () => {
+    prisma.tenants.findUnique.mockResolvedValue(null);
+    await expect(service.deleteTenant('nope')).rejects.toThrow(
+      'Tenant not found',
+    );
+    expect(prisma.tenants.update).not.toHaveBeenCalled();
+  });
+
+  it('cursor-paginates tenants and signals a multi-page first result', async () => {
+    const rows = Array.from({ length: 101 }, (_, index) => ({
+      id: `t-${index + 1}`,
+      created_at: new Date('2026-01-01T00:00:00.000Z'),
+    }));
+    prisma.tenants.findMany.mockResolvedValue(rows);
+    prisma.tenants.count.mockResolvedValue(250);
+
+    const result = await service.getTenants(100);
+
+    expect(result.data).toHaveLength(100);
+    expect(result.data.at(-1)?.id).toBe('t-100');
+    expect(result.meta).toMatchObject({
+      total: 250,
+      limit: 100,
+      hasMore: true,
+    });
+    expect(result.meta.nextCursor).toEqual(expect.any(String));
+    expect(prisma.tenants.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 101, where: {} }),
+    );
+  });
+
+  it('honours an explicit limit, search, and cursor on an empty page', async () => {
+    prisma.tenants.count.mockResolvedValue(40);
+    const after = encodeCreatedAtCursor({
+      id: 't-37',
+      created_at: new Date('2026-01-02T00:00:00.000Z'),
+    });
+
+    const result = await service.getTenants(37, 'academy', after);
+
+    expect(result.data).toEqual([]);
+    expect(result.meta).toEqual({
+      total: 40,
+      limit: 37,
+      hasMore: false,
+      nextCursor: null,
+    });
+    expect(prisma.tenants.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        take: 38,
+        where: { name: { contains: 'academy', mode: 'insensitive' } },
+        cursor: { id: 't-37' },
+        skip: 1,
+      }),
+    );
+  });
+
+  it('preserves a single-page tenant result', async () => {
+    prisma.tenants.findMany.mockResolvedValue([{ id: 'only' }]);
+    prisma.tenants.count.mockResolvedValue(1);
+    await expect(service.getTenants()).resolves.toEqual({
+      data: [{ id: 'only' }],
+      meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+    });
   });
 
   describe('upsertTenantSubscription cache invalidation', () => {

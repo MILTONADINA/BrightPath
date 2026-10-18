@@ -11,6 +11,7 @@ describe('TvetIndustryFacade', () => {
 
   const mockPrismaService = {
     $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
     competency_units: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -49,6 +50,7 @@ describe('TvetIndustryFacade', () => {
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
     },
     tvet_equipment: {
@@ -60,6 +62,7 @@ describe('TvetIndustryFacade', () => {
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
     },
     attachment_placements: {
@@ -79,9 +82,14 @@ describe('TvetIndustryFacade', () => {
       count: jest.fn(),
       findFirst: jest.fn(),
     },
+    user_roles: { findMany: jest.fn() },
   };
 
   beforeEach(async () => {
+    mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'locked-parent' }]);
+    mockPrismaService.$transaction.mockImplementation(async (work) =>
+      work(mockPrismaService as never),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TvetIndustryFacade,
@@ -96,6 +104,9 @@ describe('TvetIndustryFacade', () => {
     }).compile();
 
     facade = module.get<TvetIndustryFacade>(TvetIndustryFacade);
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
   });
 
   afterEach(() => {
@@ -175,6 +186,56 @@ describe('TvetIndustryFacade', () => {
       expect(result.partners).toBe(4);
       expect(mockPrismaService.trade_departments.count).toHaveBeenCalledWith({
         where: { tenant_id: 't1' },
+      });
+    });
+
+    it('scopes a school principal dashboard to its authorized organization', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'principal', organization_id: 'school-a' },
+      ]);
+      mockPrismaService.students.count.mockResolvedValue(20);
+      mockPrismaService.staff.count.mockResolvedValue(3);
+      mockPrismaService.competency_units.count.mockResolvedValue(5);
+      mockPrismaService.industry_attachments.count.mockResolvedValue(2);
+
+      const result = await facade.getPrincipalStats('tenant-1', 'principal-a');
+
+      expect(mockPrismaService.students.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          organization_id: { in: ['school-a'] },
+        },
+      });
+      expect(mockPrismaService.staff.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          organization_id: { in: ['school-a'] },
+        },
+      });
+      expect(mockPrismaService.competency_units.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          programs: { organization_id: { in: ['school-a'] } },
+        },
+      });
+      expect(mockPrismaService.industry_attachments.count).toHaveBeenCalledWith(
+        {
+          where: {
+            tenant_id: 'tenant-1',
+            status: 'ongoing',
+            students: { organization_id: { in: ['school-a'] } },
+          },
+        },
+      );
+      expect(result).toEqual({
+        students: 20,
+        instructors: 3,
+        trades: 0,
+        partners: 0,
+        activeAttachments: 2,
+        competencyUnits: 5,
       });
     });
   });
@@ -265,12 +326,11 @@ describe('TvetIndustryFacade', () => {
   // ===== REPORTING =====
 
   describe('getInstructorAssignedUnits', () => {
-    it('resolves the caller staff.id and filters assessments by it', async () => {
+    it('resolves staff.id and returns directly assigned active units', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-99' });
-      mockPrismaService.competency_assessments.findMany.mockResolvedValue([
-        { unit_id: 'cu1' },
-        { unit_id: 'cu2' },
-      ]);
+      mockPrismaService.tvet_unit_instructor_assignments.findMany.mockResolvedValue(
+        [{ competency_unit_id: 'cu1' }, { competency_unit_id: 'cu2' }],
+      );
       mockPrismaService.competency_units.findMany.mockResolvedValue([
         { id: 'cu1', unit_title: 'Unit 1' },
         { id: 'cu2', unit_title: 'Unit 2' },
@@ -283,20 +343,32 @@ describe('TvetIndustryFacade', () => {
         where: { user_id: 'user-1', tenant_id: 't1', deleted_at: null },
         select: { id: true },
       });
-      // ...and assessments are filtered by staff.id, never the raw user id.
+      // ...and active assignments are filtered by staff.id, never user id.
       expect(
-        mockPrismaService.competency_assessments.findMany,
+        mockPrismaService.tvet_unit_instructor_assignments.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 't1', assessor_id: 'staff-99' },
+          where: {
+            tenant_id: 't1',
+            instructor_id: 'staff-99',
+            is_active: true,
+            competency_units: { tenant_id: 't1' },
+          },
+        }),
+      );
+      expect(mockPrismaService.competency_units.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 't1', id: { in: ['cu1', 'cu2'] } },
         }),
       );
       expect(result).toHaveLength(2);
     });
 
-    it('should return empty array when instructor has no assessments', async () => {
+    it('should return empty array when instructor has no assignments', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-99' });
-      mockPrismaService.competency_assessments.findMany.mockResolvedValue([]);
+      mockPrismaService.tvet_unit_instructor_assignments.findMany.mockResolvedValue(
+        [],
+      );
 
       const result = await facade.getInstructorAssignedUnits('t1', 'user-1');
 
@@ -310,7 +382,7 @@ describe('TvetIndustryFacade', () => {
 
       expect(result).toEqual([]);
       expect(
-        mockPrismaService.competency_assessments.findMany,
+        mockPrismaService.tvet_unit_instructor_assignments.findMany,
       ).not.toHaveBeenCalled();
     });
   });
@@ -347,23 +419,13 @@ describe('TvetIndustryFacade', () => {
   });
 
   describe('getInstructorTraineeCount', () => {
-    it('should return unique student count', async () => {
+    it('should return assigned-program unique student count', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-99' });
-      mockPrismaService.competency_assessments.groupBy.mockResolvedValue([
-        { student_id: 's1' },
-        { student_id: 's2' },
-        { student_id: 's3' },
-      ]);
+      mockPrismaService.$queryRaw.mockResolvedValue([{ count: 3 }]);
 
       const result = await facade.getInstructorTraineeCount('t1', 'user-1');
 
-      expect(
-        mockPrismaService.competency_assessments.groupBy,
-      ).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { tenant_id: 't1', assessor_id: 'staff-99' },
-        }),
-      );
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
       expect(result).toBe(3);
     });
 
@@ -373,9 +435,7 @@ describe('TvetIndustryFacade', () => {
       const result = await facade.getInstructorTraineeCount('t1', 'user-1');
 
       expect(result).toBe(0);
-      expect(
-        mockPrismaService.competency_assessments.groupBy,
-      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
     });
   });
 
@@ -386,6 +446,29 @@ describe('TvetIndustryFacade', () => {
       const result = await facade.getPendingLogbooksCount('t1');
 
       expect(result).toBe(7);
+    });
+
+    it('scopes an instructor-only count through active unit assignments', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-99' });
+      mockPrismaService.$queryRaw.mockResolvedValue([{ count: 5 }]);
+
+      const result = await facade.getPendingLogbooksCount('t1', 'user-1');
+
+      expect(result).toBe(5);
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: { user_id: 'user-1', tenant_id: 't1', deleted_at: null },
+        select: { id: true },
+      });
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns zero scoped logbooks when the caller has no tenant staff row', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        facade.getPendingLogbooksCount('t1', 'user-missing'),
+      ).resolves.toBe(0);
+      expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
     });
   });
 
@@ -439,7 +522,9 @@ describe('TvetIndustryFacade', () => {
 
       const result = await facade.getPlacements('t1');
 
-      expect(result).toEqual(rows);
+      expect(result.data).not.toHaveLength(0);
+      expect(result.data).toEqual(rows);
+      expect(result.meta.hasMore).toBe(false);
       expect(
         mockPrismaService.attachment_placements.findMany,
       ).toHaveBeenCalledWith(
@@ -514,11 +599,16 @@ describe('TvetIndustryFacade', () => {
       // LIMIT/row cap driving the reported figure.
       expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
       const sqlParts = mockPrismaService.$queryRaw.mock.calls[0][0];
+      const fragments = (sqlParts as { strings?: string[] }).strings;
       const sql = (
-        Array.isArray(sqlParts) ? sqlParts.join(' ') : String(sqlParts)
-      ).toLowerCase();
+        fragments ?? (Array.isArray(sqlParts) ? sqlParts : [String(sqlParts)])
+      )
+        .join(' ')
+        .toLowerCase();
       expect(sql).toContain('group by');
-      expect(sql).toContain('count(*)');
+      expect(sql).toContain('count(u.id)');
+      expect(sql).toContain('inner join competency_units');
+      expect(sql).not.toContain('left join competency_units');
       expect(sql).not.toContain('limit');
     });
   });
@@ -537,7 +627,9 @@ describe('TvetIndustryFacade', () => {
 
       const result = await facade.getTrades('tenant-1');
 
-      expect(result).toHaveLength(2);
+      expect(result.data).not.toHaveLength(0);
+      expect(result.data).toHaveLength(2);
+      expect(result.meta.hasMore).toBe(false);
     });
   });
 
@@ -756,13 +848,10 @@ describe('TvetIndustryFacade', () => {
 
   describe('deleteTrade', () => {
     it('should delete a trade with no placements', async () => {
-      mockPrismaService.trade_departments.findFirst.mockResolvedValue({
-        id: 'td1',
-      });
       mockPrismaService.attachment_placements.count.mockResolvedValue(0);
-      (mockPrismaService.trade_departments as any).deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
+      mockPrismaService.trade_departments.deleteMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await facade.deleteTrade('td1', 't1');
 
@@ -770,10 +859,20 @@ describe('TvetIndustryFacade', () => {
         success: true,
         message: 'Trade deleted successfully',
       });
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(
+        mockPrismaService.attachment_placements.count,
+      ).toHaveBeenCalledWith({
+        where: { trade_department_id: 'td1', tenant_id: 't1' },
+      });
+      expect(
+        mockPrismaService.trade_departments.deleteMany,
+      ).toHaveBeenCalledWith({ where: { id: 'td1', tenant_id: 't1' } });
     });
 
     it('should throw NotFoundException when trade not found', async () => {
-      mockPrismaService.trade_departments.findFirst.mockResolvedValue(null);
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       await expect(facade.deleteTrade('nonexistent', 't1')).rejects.toThrow(
         'Trade with ID nonexistent not found',
@@ -781,9 +880,6 @@ describe('TvetIndustryFacade', () => {
     });
 
     it('should throw BadRequestException when trade has placements', async () => {
-      mockPrismaService.trade_departments.findFirst.mockResolvedValue({
-        id: 'td1',
-      });
       mockPrismaService.attachment_placements.count.mockResolvedValue(3);
 
       await expect(facade.deleteTrade('td1', 't1')).rejects.toThrow(
@@ -802,7 +898,9 @@ describe('TvetIndustryFacade', () => {
 
       const result = await facade.getPartners('t1');
 
-      expect(result).toHaveLength(1);
+      expect(result.data).not.toHaveLength(0);
+      expect(result.data).toHaveLength(1);
+      expect(result.meta.hasMore).toBe(false);
     });
 
     it('passes dashboard fields through and normalizes rating to a number', async () => {
@@ -817,7 +915,9 @@ describe('TvetIndustryFacade', () => {
         },
       ]);
 
-      const [p] = await facade.getPartners('t1');
+      const { data } = await facade.getPartners('t1');
+      expect(data).not.toHaveLength(0);
+      const [p] = data;
 
       expect(p.current_attachments).toBe(3);
       expect(p.partnership_type).toBe('attachment');
@@ -831,7 +931,9 @@ describe('TvetIndustryFacade', () => {
         { id: 'ip1', company_name: 'Acme Corp', rating: null },
       ]);
 
-      const [p] = await facade.getPartners('t1');
+      const { data } = await facade.getPartners('t1');
+      expect(data).not.toHaveLength(0);
+      const [p] = data;
 
       expect(p.rating).toBeNull();
     });
@@ -1002,13 +1104,10 @@ describe('TvetIndustryFacade', () => {
 
   describe('deletePartner', () => {
     it('should delete a partner with no placements', async () => {
-      mockPrismaService.industry_partners.findFirst.mockResolvedValue({
-        id: 'ip1',
-      });
       mockPrismaService.attachment_placements.count.mockResolvedValue(0);
-      (mockPrismaService.industry_partners as any).deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
+      mockPrismaService.industry_partners.deleteMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await facade.deletePartner('ip1', 't1');
 
@@ -1016,10 +1115,18 @@ describe('TvetIndustryFacade', () => {
         success: true,
         message: 'Partner deleted successfully',
       });
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(
+        mockPrismaService.attachment_placements.count,
+      ).toHaveBeenCalledWith({ where: { partner_id: 'ip1', tenant_id: 't1' } });
+      expect(
+        mockPrismaService.industry_partners.deleteMany,
+      ).toHaveBeenCalledWith({ where: { id: 'ip1', tenant_id: 't1' } });
     });
 
     it('should throw NotFoundException when not found', async () => {
-      mockPrismaService.industry_partners.findFirst.mockResolvedValue(null);
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       await expect(facade.deletePartner('nonexistent', 't1')).rejects.toThrow(
         'Partner with ID nonexistent not found',
@@ -1027,9 +1134,6 @@ describe('TvetIndustryFacade', () => {
     });
 
     it('should throw BadRequestException when partner has placements', async () => {
-      mockPrismaService.industry_partners.findFirst.mockResolvedValue({
-        id: 'ip1',
-      });
       mockPrismaService.attachment_placements.count.mockResolvedValue(2);
 
       await expect(facade.deletePartner('ip1', 't1')).rejects.toThrow(

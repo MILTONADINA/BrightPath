@@ -88,7 +88,8 @@ const mockReceipt = {
   id: 'r1',
   receipt_number: 'RCP-001',
   receipt_type: 'bank_transfer',
-  amount: 5000,
+  amount: '5000.00',
+  currency: 'GHS',
   payer_name: 'John Doe',
   payer_phone: '+254700000001',
   transaction_date: '2024-01-15T10:00:00Z',
@@ -128,9 +129,10 @@ describe('ReceiptVerificationDialog', () => {
     expect(screen.getByText('John Doe')).toBeInTheDocument();
   });
 
-  it('shows amount formatted', () => {
+  it('shows the amount in the receipt row currency', () => {
     wrap(<ReceiptVerificationDialog open={true} onOpenChange={vi.fn()} receipt={mockReceipt} />);
-    expect(screen.getByText(/5,000/)).toBeInTheDocument();
+    expect(screen.getByText('GH₵ 5,000')).toBeInTheDocument();
+    expect(screen.queryByText(/KSh|KES/)).not.toBeInTheDocument();
   });
 
   it('shows verification notes textarea', () => {

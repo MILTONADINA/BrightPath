@@ -12,8 +12,8 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 
 // Re-export types from API
-export type { 
-  StoreItem, 
+export type {
+  StoreItem,
   StoreTransaction,
   StoreRequisition,
   StoresStats,
@@ -42,17 +42,30 @@ export function useStoresStats() {
 // Store Item Hooks
 // ============================================
 
-export function useStoreItems(searchTerm?: string, limit?: number) {
+export function useStoreItems(searchTerm?: string, limit = 50, page = 1) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["store-items", profile?.tenant_id, searchTerm, limit],
+    queryKey: ["store-items", profile?.tenant_id, searchTerm, limit, page],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return storesApi.fetchStoreItems(profile.tenant_id, searchTerm, limit);
+      return storesApi.fetchStoreItems(profile.tenant_id, searchTerm, limit, page);
     },
     enabled: !!profile?.tenant_id,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useCompleteStoreItemsForReport(enabled: boolean, searchTerm?: string) {
+  const { profile } = useAuth();
+  return useQuery({
+    queryKey: ["store-items-complete-report", profile?.tenant_id, searchTerm],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("No tenant context");
+      return storesApi.fetchAllStoreItemsForReport(profile.tenant_id, searchTerm);
+    },
+    enabled: enabled && !!profile?.tenant_id,
+    staleTime: 60 * 1000,
   });
 }
 
@@ -123,9 +136,11 @@ export function useAdjustStock() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["store-items"] });
-      queryClient.invalidateQueries({ queryKey: ["store-transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["stores-stats"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["store-items"] }),
+        queryClient.invalidateQueries({ queryKey: ["store-transactions"] }),
+        queryClient.invalidateQueries({ queryKey: ["stores-stats"] }),
+      ]);
       toast.success(variables.action === 'in' ? "Stock added successfully" : "Stock issued successfully");
     },
     onError: (error: Error) => {
@@ -176,8 +191,10 @@ export function useProcessRequisition() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["store-requisitions"] });
-      queryClient.invalidateQueries({ queryKey: ["stores-stats"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["store-requisitions"] }),
+        queryClient.invalidateQueries({ queryKey: ["stores-stats"] }),
+      ]);
       toast.success(`Requisition ${variables.status}`);
     },
     onError: (error: Error) => {

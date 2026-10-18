@@ -8,12 +8,21 @@ describe('MiscEmailWhitelistService', () => {
   let service: MiscEmailWhitelistService;
   const prisma = {
     profiles: { findUnique: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     email_whitelist: {
       findMany: jest.fn(),
+      count: jest.fn(),
       create: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
+    $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
+    $transaction: jest.fn((work: unknown) =>
+      typeof work === 'function'
+        ? (work as (tx: unknown) => unknown)(prisma)
+        : Promise.all(work as Promise<unknown>[]),
+    ),
   };
 
   beforeEach(async () => {
@@ -26,6 +35,10 @@ describe('MiscEmailWhitelistService', () => {
     service = module.get(MiscEmailWhitelistService);
     jest.clearAllMocks();
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+    prisma.email_whitelist.updateMany.mockResolvedValue({ count: 1 });
   });
 
   it('throws Forbidden when no tenant', async () => {
@@ -58,15 +71,16 @@ describe('MiscEmailWhitelistService', () => {
   });
 
   it('create dedups on (tenant_id, email_pattern): re-activates in place, no new row', async () => {
-    prisma.email_whitelist.findFirst.mockResolvedValueOnce({ id: 'w1' });
-    prisma.email_whitelist.update.mockResolvedValue({
-      id: 'w1',
-      tenant_id: 't1',
-      email_pattern: 'a@b.com',
-      description: JSON.stringify({ user_type: 'staff' }),
-      is_active: true,
-      created_at: new Date(),
-    });
+    prisma.email_whitelist.findFirst
+      .mockResolvedValueOnce({ id: 'w1' })
+      .mockResolvedValueOnce({
+        id: 'w1',
+        tenant_id: 't1',
+        email_pattern: 'a@b.com',
+        description: JSON.stringify({ user_type: 'staff' }),
+        is_active: true,
+        created_at: new Date(),
+      });
 
     const res = await service.create('u1', {
       email: 'a@b.com',
@@ -74,20 +88,76 @@ describe('MiscEmailWhitelistService', () => {
     });
 
     expect(prisma.email_whitelist.findFirst).toHaveBeenCalledWith({
-      where: { tenant_id: 't1', email_pattern: 'a@b.com' },
+      where: {
+        tenant_id: 't1',
+        email_pattern: { equals: 'a@b.com', mode: 'insensitive' },
+      },
+      orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
       select: { id: true },
     });
-    expect(prisma.email_whitelist.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: 'w1' },
-        data: expect.objectContaining({ is_active: true }),
-      }),
-    );
+    expect(prisma.email_whitelist.updateMany).toHaveBeenCalledWith({
+      where: { id: 'w1', tenant_id: 't1' },
+      data: expect.objectContaining({ is_active: true }),
+    });
     expect(prisma.email_whitelist.create).not.toHaveBeenCalled();
     expect(res.email).toBe('a@b.com');
+    expect(prisma.$queryRaw).toHaveBeenCalled();
+  });
+
+  it('database-serializes two concurrent creates to one logical row', async () => {
+    let row: any = null;
+    let transactionTail = Promise.resolve();
+    prisma.$transaction.mockImplementation((work: unknown) => {
+      if (typeof work !== 'function') {
+        return Promise.all(work as Promise<unknown>[]);
+      }
+      const run = transactionTail.then(() =>
+        (work as (tx: unknown) => unknown)(prisma),
+      );
+      transactionTail = run.then(
+        () => undefined,
+        () => undefined,
+      );
+      return run;
+    });
+    prisma.email_whitelist.findFirst.mockImplementation(async (args: any) =>
+      args.select ? (row ? { id: row.id } : null) : row,
+    );
+    prisma.email_whitelist.create.mockImplementation(async ({ data }: any) => {
+      row = { id: 'winner', created_at: new Date(), ...data };
+      return row;
+    });
+    prisma.email_whitelist.updateMany.mockImplementation(
+      async ({ data }: any) => {
+        row = { ...row, ...data };
+        return { count: 1 };
+      },
+    );
+
+    const [first, second] = await Promise.all([
+      service.create('u1', { email: 'Same@School.test' }),
+      service.create('u1', { email: 'same@school.test' }),
+    ]);
+
+    expect(first.id).toBe('winner');
+    expect(second.id).toBe('winner');
+    expect(prisma.email_whitelist.create).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects a school-scoped admin before the tenant-wide whitelist write', async () => {
+    prisma.user_roles.findMany.mockResolvedValueOnce([
+      { role: 'admin', organization_id: 'school-a' },
+    ]);
+
+    await expect(
+      service.create('u1', { email: 'a@b.com' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.email_whitelist.create).not.toHaveBeenCalled();
   });
 
   it('list presents tenant rows and survives malformed metadata JSON', async () => {
+    prisma.email_whitelist.count.mockResolvedValue(1);
     prisma.email_whitelist.findMany.mockResolvedValue([
       {
         id: 'w1',
@@ -107,14 +177,43 @@ describe('MiscEmailWhitelistService', () => {
       }),
     );
     // bad JSON -> meta defaults to {} so fields fall back to '' / null / true.
-    expect(res[0]).toMatchObject({
+    expect(res.data[0]).toMatchObject({
       email: 'a@b.com',
       user_type: '',
       first_name: '',
       is_active: true,
       expires_at: null,
     });
-    expect(typeof res[0].created_at).toBe('string');
+    expect(typeof res.data[0].created_at).toBe('string');
+    expect(res.meta).toEqual({ total: 1, hasMore: false, nextCursor: null });
+  });
+
+  it('returns a stable cursor that keeps the 101st active email reachable', async () => {
+    const rows = Array.from({ length: 101 }, (_, index) => ({
+      id: `w${101 - index}`,
+      tenant_id: 't1',
+      email_pattern: `person${101 - index}@school.test`,
+      description: null,
+      is_active: true,
+      created_at: new Date(2026, 0, 101 - index),
+    }));
+    prisma.email_whitelist.count.mockResolvedValue(101);
+    prisma.email_whitelist.findMany
+      .mockResolvedValueOnce(rows.slice(0, 101))
+      .mockResolvedValueOnce([rows[100]]);
+
+    const first = await service.list('u1', { limit: 100 });
+    const second = await service.list('u1', {
+      limit: 100,
+      after: first.meta.nextCursor ?? undefined,
+    });
+
+    expect(first.data).toHaveLength(100);
+    expect(first.meta).toEqual({ total: 101, hasMore: true, nextCursor: 'w2' });
+    expect(second.data[0].id).toBe('w1');
+    expect(prisma.email_whitelist.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cursor: { id: 'w2' }, skip: 1, take: 101 }),
+    );
   });
 
   it('remove 404s when not in tenant', async () => {
@@ -123,16 +222,19 @@ describe('MiscEmailWhitelistService', () => {
   });
 
   it('remove flips is_active=false (soft delete)', async () => {
-    prisma.email_whitelist.findFirst.mockResolvedValueOnce({ id: 'w1' });
-    prisma.email_whitelist.update.mockResolvedValue({});
+    prisma.email_whitelist.findFirst.mockResolvedValueOnce({
+      email_pattern: 'A@B.com',
+    });
     const res = await service.remove('u1', 'w1');
     expect(res).toEqual({ success: true });
-    expect(prisma.email_whitelist.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: 'w1' },
-        data: expect.objectContaining({ is_active: false }),
-      }),
-    );
+    expect(prisma.email_whitelist.updateMany).toHaveBeenCalledWith({
+      where: {
+        tenant_id: 't1',
+        email_pattern: { equals: 'a@b.com', mode: 'insensitive' },
+        is_active: true,
+      },
+      data: { is_active: false, updated_at: expect.any(Date) },
+    });
   });
 });
 
@@ -170,13 +272,13 @@ describe('MiscContractOverridesService', () => {
       override_type: 'max_seats',
       new_value: { is_enabled: true, override_value: 5 },
       expiry_date: null,
-      approved_by: 'u1',
+      approved_by: 'platform-admin-auth-tag',
       created_at: new Date(),
       updated_at: new Date(),
     });
     // The override must land on dto.tenant_id (the selected customer tenant),
     // NOT the platform admin's own profile tenant.
-    const res = await service.create('u1', {
+    const res = await service.create('platform-admin-auth-tag', {
       tenant_id: 'target-tenant',
       feature_key: 'max_seats',
       is_enabled: true,
@@ -190,7 +292,8 @@ describe('MiscContractOverridesService', () => {
       expect.objectContaining({
         data: expect.objectContaining({
           tenant_id: 'target-tenant',
-          staff_id: 'u1',
+          staff_id: null,
+          approved_by: 'platform-admin-auth-tag',
         }),
       }),
     );

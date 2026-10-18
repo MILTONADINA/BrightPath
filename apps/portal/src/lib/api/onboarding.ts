@@ -212,10 +212,10 @@ export async function getUserTenantId(): Promise<string | null> {
  * Get tenant's currency
  */
 export async function getTenantCurrency(): Promise<string> {
-  try {
-    const { data } = await backendApi.get<{ currency: string }>('/organization/settings');
-    return data?.currency || 'USD';
-  } catch {
-    return 'USD';
-  }
+  const { data } = await backendApi.get<{ currency?: string | null }>(
+    '/organization/settings',
+  );
+  const currency = data?.currency?.trim();
+  if (!currency) throw new Error('Tenant currency is unavailable');
+  return currency;
 }

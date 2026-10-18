@@ -12,8 +12,13 @@ export function useInitiateMTNPayment() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ invoiceId, phoneNumber, amount, currency = "UGX" }: { invoiceId: string; phoneNumber: string; amount: number; currency?: string }) => {
+    // INV-MONEY-002: MobileMoneyInitiateDto.amount is @IsExactMoney — an exact
+    // decimal string, never a JSON number.
+    mutationFn: async ({ invoiceId, phoneNumber, amount, currency }: { invoiceId: string; phoneNumber: string; amount: string; currency: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      // INV-MONEY-001: missing invoice currency is a broken wire contract; it
+      // must fail closed instead of silently relabeling the payment as UGX.
+      if (!currency) throw new Error("Payment currency is required");
       await requirePermission(profile.id, "create", "payments");
       // reference is the idempotency key the backend persists as
       // payment_reference/receipt_number and the gateway echoes back to the
@@ -24,10 +29,21 @@ export function useInitiateMTNPayment() {
       return result;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["payments"] });
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      if (data?.success) toast.success("MTN Mobile Money payment request sent! Please check your phone.");
-      else if (data?.error) toast.error(data.error);
+      if (data?.success) {
+        toast.success("MTN Mobile Money payment request sent! Please check your phone.");
+      } else {
+        // The backend answers 200 with `{ success: false, error_message }` on a
+        // domain failure ("Gateway not configured", "Invalid amount", "Payment
+        // already pending for invoice"), by design — so react-query's onError
+        // never runs. This branch read `data.error`, a field the envelope has
+        // never carried, and an UNCONDITIONAL else is what makes a missing or
+        // renamed message impossible to swallow.
+        toast.error(data?.error_message ?? "Payment request failed. Please try again.");
+      }
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["payments"] }),
+        queryClient.invalidateQueries({ queryKey: ["invoices"] }),
+      ]);
     },
     onError: (error: unknown) => {
       const errorMessage = getErrorMessage(error);

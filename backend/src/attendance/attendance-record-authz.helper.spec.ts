@@ -17,6 +17,23 @@ describe('assertAttendanceRecordMutable', () => {
   ) =>
     ({
       attendance_records: { findFirst: jest.fn().mockResolvedValue(record) },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'teacher', organization_id: null },
+          { role: 'admin', organization_id: null },
+        ]),
+      },
+      staff: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue(section ? { id: 'staff-homeroom-tag' } : null),
+      },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({
+          class_teacher_id: section ? 'staff-homeroom-tag' : null,
+          organization_id: null,
+        }),
+      },
       class_sections: {
         findMany: jest.fn().mockResolvedValue(section ? [section] : []),
       },
@@ -49,7 +66,7 @@ describe('assertAttendanceRecordMutable', () => {
     const prisma = makePrisma(
       { id: 'r1', class_id: 'c1' },
       {
-        class_teacher_id: 'u1',
+        class_teacher_id: 'staff-homeroom-tag',
       },
     );
     await expect(

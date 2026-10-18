@@ -131,4 +131,24 @@ describe('EquipmentTab', () => {
     expect(queryByText('Condition')).toBeNull();
     expect(queryByText('Location')).toBeNull();
   });
+
+  it('filters the rendered rows by the controlled search term', () => {
+    const equipment = [
+      { id: 'eq1', name: 'Lathe Machine', asset_code: 'LM-001', status: 'available' },
+      { id: 'eq2', name: 'Arc Welder', asset_code: 'AW-002', status: 'maintenance' },
+    ];
+
+    const { getByText, queryByText } = wrap(
+      <EquipmentTab
+        equipment={equipment as any}
+        equipmentLoading={false}
+        searchTerm="welder"
+        onSearchTermChange={vi.fn()}
+        onLogMaintenance={vi.fn()}
+      />,
+    );
+
+    expect(getByText('Arc Welder')).toBeTruthy();
+    expect(queryByText('Lathe Machine')).toBeNull();
+  });
 });

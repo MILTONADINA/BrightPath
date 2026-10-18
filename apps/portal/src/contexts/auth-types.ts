@@ -91,7 +91,6 @@ export interface AuthContextType {
   hasRole: (role: string) => boolean;
   hasAnyRole: (roles: string[]) => boolean;
   hasPermission: (permission: string) => boolean;
-  getRoleHierarchy: () => number;
   getCurrentTenantId: () => string | null;
   /**
    * @deprecated Prefer `getCurrentOrganizationId()`. Both return the

@@ -27,6 +27,27 @@ class _OfflineApi extends ApiClient {
       );
 }
 
+class _ComplianceGuardApi extends ApiClient {
+  _ComplianceGuardApi(this.code) : super(storage: FakeSecureStorage());
+
+  final String code;
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async =>
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(path: path),
+          statusCode: 403,
+          data: {'code': code},
+        ),
+        type: DioExceptionType.badResponse,
+      );
+}
+
 class _HydratingAuth extends AuthNotifier {
   final FlutterSecureStorage storage;
 
@@ -37,6 +58,21 @@ class _HydratingAuth extends AuthNotifier {
 
   @override
   AuthState build() => const AuthState();
+}
+
+class _UnwritableStorage extends FakeSecureStorage {
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async =>
+      throw StateError('keystore unavailable');
 }
 
 class _BuildPathAuth extends AuthNotifier {
@@ -72,6 +108,8 @@ class _ColdStartBuildAuth extends AuthNotifier {
       user: session.user,
       roles: const ['teacher'],
       tenantId: 'tenant-1',
+      // tenantClockProvider fails closed for a signed-in tenant with no zone
+      tenantTimezone: 'Africa/Nairobi',
     );
     state = next;
     initialized.complete(next);
@@ -147,7 +185,9 @@ void main() {
           ? {
               'roles': ['teacher'],
             }
-          : {'tenant_id': 'tenant-1'},
+          : path == '/users/me/profile'
+              ? {'id': 'user-1', 'tenant_id': 'tenant-1'}
+              : {'timezone': 'Africa/Nairobi'},
       storage: storage,
       userId: 'user-1',
       now: () => now,
@@ -172,6 +212,8 @@ void main() {
       status: AuthStatus.authenticated,
       roles: identity.roles,
       tenantId: identity.tenantId,
+      // tenantClockProvider fails closed for a signed-in tenant with no zone
+      tenantTimezone: 'Africa/Nairobi',
     );
 
     expect(identity.tenantId, 'tenant-1');
@@ -210,6 +252,8 @@ void main() {
           status: AuthStatus.authenticated,
           roles: identity.roles,
           tenantId: identity.tenantId,
+          // tenantClockProvider fails closed for a signed-in tenant with no zone
+          tenantTimezone: 'Africa/Nairobi',
         ),
         '/attendance',
       ),
@@ -251,6 +295,7 @@ void main() {
       jsonEncode({
         'roles': ['teacher'],
         'tenant_id': 'tenant-1',
+        'tenant_timezone': 'Africa/Nairobi',
         'saved_at': now.add(const Duration(minutes: 2)).toIso8601String(),
       }),
     );
@@ -321,6 +366,7 @@ void main() {
       jsonEncode({
         'roles': ['teacher'],
         'tenant_id': 'tenant-1',
+        'tenant_timezone': 'Africa/Nairobi',
         'saved_at': DateTime.now().toUtc().toIso8601String(),
       }),
     );
@@ -368,6 +414,47 @@ void main() {
           .every((state) => state.roles.contains('teacher')),
       isTrue,
     );
+  });
+
+  test(
+      'keystore failure reaches identity-unavailable instead of staying unknown',
+      () async {
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(_OfflineApi()),
+        authProvider.overrideWith(() => _HydratingAuth(_UnwritableStorage())),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container
+        .read(authProvider.notifier)
+        .hydrateSession(_session('user-1'));
+
+    expect(container.read(authProvider).status, AuthStatus.identityUnavailable);
+  });
+
+  test('notifier publishes forced-password state instead of authenticated',
+      () async {
+    final storage = FakeSecureStorage();
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(
+          _ComplianceGuardApi('FORCE_PASSWORD_CHANGE'),
+        ),
+        authProvider.overrideWith(() => _HydratingAuth(storage)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container
+        .read(authProvider.notifier)
+        .hydrateSession(_session('user-1'));
+
+    final state = container.read(authProvider);
+    expect(state.status, AuthStatus.passwordChangeRequired);
+    expect(state.roles, isEmpty);
+    expect(redirectForAuthState(state, '/home'), isNotNull);
   });
 
   test('token cleanup removes the current user identity namespace', () async {

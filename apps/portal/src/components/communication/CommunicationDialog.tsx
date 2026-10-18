@@ -15,6 +15,7 @@ import { useCommunicationDialog, getCommunicationIcon } from "./hooks/useCommuni
 import { CommunicationComposeForm } from "./CommunicationComposeForm";
 import { CommunicationRecipientSelect } from "./CommunicationRecipientSelect";
 import { CommunicationViewOnly, CommunicationReview } from "./CommunicationHistory";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface CreateCommunicationDialogProps {
   open: boolean;
@@ -43,6 +44,14 @@ export function CreateCommunicationDialog({
     isViewOnly,
     initialMessage,
   });
+  const submitError =
+    hook.createMutation.error ??
+    hook.addRecipientsMutation.error ??
+    hook.sendMutation.error;
+  const isSubmitting =
+    hook.createMutation.isPending ||
+    hook.addRecipientsMutation.isPending ||
+    hook.sendMutation.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -63,7 +72,7 @@ export function CreateCommunicationDialog({
         {isViewOnly ? (
           <CommunicationViewOnly communication={communication} />
         ) : (
-          <form onSubmit={hook.handleSubmit}>
+          <form onSubmit={(e) => { void hook.handleSubmit(e); }}>
             <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 }, py: { sm: 2 } }}>
               {hook.step === 1 && (
                 <CommunicationComposeForm
@@ -91,8 +100,8 @@ export function CreateCommunicationDialog({
                   getFilteredStaff={hook.getFilteredStaff}
                   handleRecipientChange={hook.handleRecipientChange}
                   handleSelectAll={hook.handleSelectAll}
-                  handleSelectByClass={hook.handleSelectByClass}
-                  handleSelectByDepartment={hook.handleSelectByDepartment}
+                  handleSelectByClass={(e) => { void hook.handleSelectByClass(e); }}
+                  handleSelectByDepartment={(e) => { void hook.handleSelectByDepartment(e); }}
                 />
               )}
 
@@ -107,6 +116,13 @@ export function CreateCommunicationDialog({
             </Box>
 
             <DialogFooter>
+              {submitError && (
+                <Alert variant="destructive">
+                  <AlertDescription>
+                    {submitError instanceof Error ? submitError.message : "Communication could not be sent."}
+                  </AlertDescription>
+                </Alert>
+              )}
               {hook.step === 1 && (
                 <>
                   <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
@@ -148,9 +164,9 @@ export function CreateCommunicationDialog({
                   </Button>
                   <Button
                     type="submit"
-                    disabled={hook.createMutation.isPending || hook.addRecipientsMutation.isPending || hook.getTotalRecipients() === 0}
+                    disabled={isSubmitting || hook.getTotalRecipients() === 0}
                   >
-                    {(hook.createMutation.isPending || hook.addRecipientsMutation.isPending) && (
+                    {isSubmitting && (
                       <CircularProgress size={16} sx={{ mr: 1 }} />
                     )}
                     <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />

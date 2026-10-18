@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "audited": {},
+  "migration": {
+    "from": "legacy_provenance_free_path_list",
+    "legacy_sha256": "00f9d2aa5c7f9d35d8e6921e1562dcda8f32c7e9544f609b5c42a215016b51a5",
+    "reason": "The legacy list had no content digests and could not prove that current bytes were audited. Coverage is intentionally reset until a validated COMPLETE round records digest-bound evidence."
+  }
+}

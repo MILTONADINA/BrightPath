@@ -1,178 +1,96 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
-import React from 'react';
+import { act, renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import React from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { EventFeedListener } from '@/lib/api/realtime';
 
-// Supabase Realtime mock
-let channelCallback: ((payload: unknown) => void) | null = null;
-let subscribeStatusCallback: ((status: string) => void) | null = null;
+const realtime = vi.hoisted(() => ({
+  listener: undefined as EventFeedListener | undefined,
+  unsubscribe: vi.fn(),
+}));
 
-const { mockRemoveChannel, mockChannelFn, mockChannel } = vi.hoisted(() => {
-  const mockRemoveChannel = vi.fn();
-  const mockChannel: {
-    on: ReturnType<typeof vi.fn>;
-    subscribe: ReturnType<typeof vi.fn>;
-  } = {
-    on: vi.fn().mockReturnThis(),
-    subscribe: vi.fn(),
-  };
-  const mockChannelFn = vi.fn(() => mockChannel);
-  return { mockRemoveChannel, mockChannelFn, mockChannel };
-});
-
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    channel: mockChannelFn,
-    removeChannel: mockRemoveChannel,
-  },
+vi.mock('@/lib/api/realtime', () => ({
+  subscribeToEventFeed: vi.fn((next: EventFeedListener) => {
+    realtime.listener = next;
+    return { unsubscribe: realtime.unsubscribe, refresh: vi.fn() };
+  }),
 }));
 
 import { useRealtimeMessages } from '@/hooks/useRealtimeMessages';
+import { subscribeToEventFeed } from '@/lib/api/realtime';
 
-function makeWrapper() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function wrapperFor(client: QueryClient) {
   return ({ children }: { children: React.ReactNode }) =>
-    React.createElement(QueryClientProvider, { client: qc }, children);
+    React.createElement(QueryClientProvider, { client }, children);
 }
 
+const messageEvent = (conversationId: string) => ({
+  id: 'event-1',
+  type: 'new_message' as const,
+  entity_type: 'conversation_message',
+  entity_id: 'message-1',
+  payload: { conversationId },
+  occurred_at: '2026-09-04T00:00:00.000Z',
+});
+
 describe('useRealtimeMessages', () => {
+  let client: QueryClient;
+
   beforeEach(() => {
     vi.clearAllMocks();
-    channelCallback = null;
-    subscribeStatusCallback = null;
-    // Re-apply implementation after clearAllMocks
-    mockChannelFn.mockImplementation(() => {
-      mockChannel.on.mockImplementation(
-        (_event: unknown, _filter: unknown, cb: (p: unknown) => void) => {
-          channelCallback = cb;
-          return mockChannel;
-        }
-      );
-      mockChannel.subscribe.mockImplementation((cb?: (status: string) => void) => {
-        subscribeStatusCallback = cb ?? null;
-        return mockChannel;
-      });
-      return mockChannel;
-    });
+    realtime.listener = undefined;
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   });
 
-  describe('when conversationId is undefined', () => {
-    it('does not subscribe to channel', () => {
-      renderHook(() => useRealtimeMessages(undefined), {
-        wrapper: makeWrapper(),
-      });
-
-      expect(mockChannel.subscribe).not.toHaveBeenCalled();
+  it('does not subscribe without a conversation', () => {
+    renderHook(() => useRealtimeMessages(undefined), {
+      wrapper: wrapperFor(client),
     });
+    expect(subscribeToEventFeed).not.toHaveBeenCalled();
   });
 
-  describe('when conversationId is provided', () => {
-    it('subscribes to the correct channel', () => {
-      renderHook(() => useRealtimeMessages('conv-123'), {
-        wrapper: makeWrapper(),
-      });
-
-      expect(mockChannelFn).toHaveBeenCalledWith('portal-messages:conv-123');
+  it('invalidates message and conversation REST caches for its conversation', async () => {
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    renderHook(() => useRealtimeMessages('conversation-1'), {
+      wrapper: wrapperFor(client),
     });
 
-    it('sets up postgres_changes listener for INSERT events', () => {
-      renderHook(() => useRealtimeMessages('conv-123'), {
-        wrapper: makeWrapper(),
-      });
+    await act(async () =>
+      realtime.listener?.onEvent(messageEvent('conversation-1')),
+    );
 
-      expect(mockChannel.on).toHaveBeenCalledWith(
-        'postgres_changes',
-        expect.objectContaining({
-          event: 'INSERT',
-          table: 'conversation_messages',
-          filter: 'conversation_id=eq.conv-123',
-        }),
-        expect.any(Function)
-      );
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ['messages', 'conversation-1'],
     });
-
-    it('calls subscribe after configuring listener', () => {
-      renderHook(() => useRealtimeMessages('conv-456'), {
-        wrapper: makeWrapper(),
-      });
-
-      expect(mockChannel.subscribe).toHaveBeenCalled();
-    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['conversations'] });
+    expect(client.getQueryData(['messages', 'conversation-1'])).toBeUndefined();
   });
 
-  describe('new message handling', () => {
-    it('appends new message to query cache', async () => {
-      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-      qc.setQueryData(['messages', 'conv-789'], [{ id: 'm1', body: 'hello' }]);
-
-      const wrapper = ({ children }: { children: React.ReactNode }) =>
-        React.createElement(QueryClientProvider, { client: qc }, children);
-
-      renderHook(() => useRealtimeMessages('conv-789'), { wrapper });
-
-      await act(async () => {
-        channelCallback?.({ new: { id: 'm2', body: 'world' } });
-      });
-
-      const cached = qc.getQueryData<{ id: string }[]>(['messages', 'conv-789']);
-      expect(cached).toHaveLength(2);
-      expect(cached?.find((m) => m.id === 'm2')).toBeTruthy();
+  it('ignores another conversation and non-conversation message hints', async () => {
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    renderHook(() => useRealtimeMessages('conversation-1'), {
+      wrapper: wrapperFor(client),
     });
-
-    it('deduplicates messages already in cache', async () => {
-      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-      qc.setQueryData(['messages', 'conv-789'], [{ id: 'm1', body: 'hello' }]);
-
-      const wrapper = ({ children }: { children: React.ReactNode }) =>
-        React.createElement(QueryClientProvider, { client: qc }, children);
-
-      renderHook(() => useRealtimeMessages('conv-789'), { wrapper });
-
-      await act(async () => {
-        channelCallback?.({ new: { id: 'm1', body: 'hello' } });
-      });
-
-      const cached = qc.getQueryData<{ id: string }[]>(['messages', 'conv-789']);
-      expect(cached).toHaveLength(1); // no duplicate
-    });
-
-    it('initializes cache with first message when cache is empty', async () => {
-      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
-      const wrapper = ({ children }: { children: React.ReactNode }) =>
-        React.createElement(QueryClientProvider, { client: qc }, children);
-
-      renderHook(() => useRealtimeMessages('conv-new'), { wrapper });
-
-      await act(async () => {
-        channelCallback?.({ new: { id: 'm1', body: 'first' } });
-      });
-
-      const cached = qc.getQueryData<{ id: string }[]>(['messages', 'conv-new']);
-      expect(cached).toHaveLength(1);
-    });
+    await act(async () =>
+      realtime.listener?.onEvent(messageEvent('conversation-2')),
+    );
+    await act(async () =>
+      realtime.listener?.onEvent({
+        ...messageEvent('conversation-1'),
+        entity_type: 'message',
+      }),
+    );
+    expect(invalidate).not.toHaveBeenCalled();
   });
 
-  describe('cleanup', () => {
-    it('removes channel on unmount', () => {
-      const { unmount } = renderHook(() => useRealtimeMessages('conv-123'), {
-        wrapper: makeWrapper(),
-      });
-
-      unmount();
-      expect(mockRemoveChannel).toHaveBeenCalledWith(mockChannel);
+  it('authoritatively refreshes on bootstrap/resync and unsubscribes', async () => {
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const rendered = renderHook(() => useRealtimeMessages('conversation-1'), {
+      wrapper: wrapperFor(client),
     });
-  });
-
-  describe('CHANNEL_ERROR status', () => {
-    it('does not crash when channel errors', () => {
-      renderHook(() => useRealtimeMessages('conv-123'), {
-        wrapper: makeWrapper(),
-      });
-
-      expect(() => {
-        subscribeStatusCallback?.('CHANNEL_ERROR');
-      }).not.toThrow();
-    });
+    await act(async () => realtime.listener?.onResync?.());
+    expect(invalidate).toHaveBeenCalledTimes(2);
+    rendered.unmount();
+    expect(realtime.unsubscribe).toHaveBeenCalledTimes(1);
   });
 });

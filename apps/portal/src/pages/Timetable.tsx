@@ -11,7 +11,7 @@ const Timetable = () => {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
         <div>
-          <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Timetable & Schedule</Box>
+          <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Timetable &amp; Schedule</Box>
           <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
             Manage class schedules, periods, and teacher assignments
           </Box>

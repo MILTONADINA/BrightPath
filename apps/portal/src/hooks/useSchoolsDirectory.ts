@@ -33,32 +33,19 @@ export function useSchoolsDirectory() {
   const [formData, setFormData] = useState<SchoolFormData>({ ...emptyFormData });
 
   // Get organization context for owner
-  const { data: ownerContext } = useQuery({
+  const { data: ownerContext, error: contextError, refetch: refetchContext } = useQuery({
     queryKey: ["owner-organization", user?.id],
-    queryFn: async () => {
-      try {
-        return await fetchOwnerContext();
-      } catch {
-        toast.error("Failed to load organization context");
-        return null;
-      }
-    },
+    queryFn: fetchOwnerContext,
     enabled: !!user?.id,
   });
 
   const organizationId = ownerContext?.organization_id;
 
   // Get schools list with stats
-  const { data: schoolsList, isLoading: schoolsLoading } = useQuery({
+  const { data: schoolsList, isLoading: schoolsLoading, error: schoolsError, refetch: refetchSchools } = useQuery({
     queryKey: ["owner-schools", organizationId, searchQuery],
-    queryFn: async (): Promise<SchoolDirectoryItem[]> => {
-      try {
-        return await fetchSchoolsDirectoryList(searchQuery || undefined);
-      } catch {
-        toast.error("Failed to load schools directory");
-        return [];
-      }
-    },
+    queryFn: async (): Promise<SchoolDirectoryItem[]> =>
+      fetchSchoolsDirectoryList(searchQuery || undefined),
     enabled: !!organizationId,
   });
 
@@ -69,7 +56,7 @@ export function useSchoolsDirectory() {
       return await createSchool(organizationId, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
+      void queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
       toast.success("School created successfully");
       setIsAddDialogOpen(false);
       setFormData({ ...emptyFormData });
@@ -86,7 +73,7 @@ export function useSchoolsDirectory() {
       return await updateSchool(id, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
+      void queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
       toast.success("School updated successfully");
       setIsEditDialogOpen(false);
       setSelectedSchool(null);
@@ -102,7 +89,7 @@ export function useSchoolsDirectory() {
       return await suspendSchool(id, isSuspend);
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
+      void queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
       toast.success(`School ${variables.suspend ? "suspended" : "reactivated"} successfully`);
       setIsSuspendDialogOpen(false);
       setSelectedSchool(null);
@@ -134,7 +121,7 @@ export function useSchoolsDirectory() {
       address: school.address || "",
       phone: school.phone || "",
       email: school.email || "",
-      school_type: school.school_type || "secondary",
+      school_type: school.school_type ?? "",
     });
     setIsEditDialogOpen(true);
   };
@@ -149,6 +136,12 @@ export function useSchoolsDirectory() {
     setSearchQuery,
     schoolsList,
     schoolsLoading,
+    // A rejected read is not an empty directory (INV-TRUTH-001).
+    schoolsError: contextError || schoolsError,
+    refetchSchools: () => {
+      void refetchContext();
+      void refetchSchools();
+    },
     isAddDialogOpen,
     setIsAddDialogOpen,
     isEditDialogOpen,

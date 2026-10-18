@@ -1,5 +1,6 @@
+import { prodConsole } from "@/lib/production-logger";
 import { useState, useEffect } from "react";
-import { useCreateCommunication, useStudentsForCommunication, useParentsForCommunication, useStaffForCommunication, useAddCommunicationRecipients } from "@/hooks/useCommunication";
+import { useCreateCommunication, useStudentsForCommunication, useParentsForCommunication, useStaffForCommunication, useAddCommunicationRecipients, useSendCommunication } from "@/hooks/useCommunication";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/queries/useStaff";
 import {
@@ -7,6 +8,7 @@ import {
   fetchDepartmentStaffIds,
   RECIPIENT_GROUP_RESOLUTION_UNAVAILABLE,
 } from "@/lib/api/communication";
+import { toast } from "@/hooks/useToast";
 import type {
   StudentRecipient,
   ParentRecipient,
@@ -14,6 +16,8 @@ import type {
   CommunicationFormData,
   UseCommunicationDialogOptions,
 } from "./types";
+
+const MAX_RECIPIENTS_PER_COMMUNICATION = 100;
 
 export function useCommunicationDialog({
   open,
@@ -24,6 +28,7 @@ export function useCommunicationDialog({
 }: UseCommunicationDialogOptions) {
   const createMutation = useCreateCommunication();
   const addRecipientsMutation = useAddCommunicationRecipients();
+  const sendMutation = useSendCommunication();
   const { data: students } = useStudentsForCommunication();
   const { data: parents } = useParentsForCommunication();
   const { data: staff } = useStaffForCommunication();
@@ -43,6 +48,9 @@ export function useCommunicationDialog({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClass, setSelectedClass] = useState<string>("");
   const [selectedDepartment, setSelectedDepartment] = useState<string>("");
+  const [draftIdempotencyKey, setDraftIdempotencyKey] = useState(() =>
+    crypto.randomUUID(),
+  );
 
   useEffect(() => {
     if (communication) {
@@ -62,6 +70,7 @@ export function useCommunicationDialog({
         parent_id: null,
       });
       setStep(1);
+      setDraftIdempotencyKey(crypto.randomUUID());
     } else if (open && initialMessage) {
       setFormData({
         type: "sms",
@@ -84,19 +93,27 @@ export function useCommunicationDialog({
       return;
     }
 
+    const allRecipients = [
+      ...formData.recipients.students.map(id => ({ recipient_id: id, recipient_type: "student" as const })),
+      ...formData.recipients.parents.map(id => ({ recipient_id: id, recipient_type: "parent" as const })),
+      ...formData.recipients.staff.map(id => ({ recipient_id: id, recipient_type: "staff" as const })),
+    ];
+    if (allRecipients.length > MAX_RECIPIENTS_PER_COMMUNICATION) {
+      toast({
+        title: "Too many recipients",
+        description: `Select no more than ${MAX_RECIPIENTS_PER_COMMUNICATION} recipients per communication.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
       const result = await createMutation.mutateAsync({
         type: formData.type,
         subject: formData.subject,
         body: formData.body,
+        idempotencyKey: draftIdempotencyKey,
       });
-
-      const allRecipients = [
-        ...formData.recipients.students.map(id => ({ recipient_id: id, recipient_type: "student" as const })),
-        ...formData.recipients.parents.map(id => ({ recipient_id: id, recipient_type: "parent" as const })),
-        ...formData.recipients.staff.map(id => ({ recipient_id: id, recipient_type: "staff" as const })),
-      ];
-
       if (allRecipients.length > 0) {
         await addRecipientsMutation.mutateAsync({
           communicationId: result.id,
@@ -104,11 +121,10 @@ export function useCommunicationDialog({
         });
       }
 
+      await sendMutation.mutateAsync(result.id);
       onOpenChange(false);
     } catch (error) {
-      import('@/lib/production-logger').then(({ prodConsole }) => {
-        prodConsole.error('Failed to create communication:', error);
-      });
+      prodConsole.error('Failed to create communication:', error);
     }
   };
 
@@ -127,11 +143,11 @@ export function useCommunicationDialog({
   const handleSelectAll = (type: "students" | "parents" | "staff") => {
     let ids: string[] = [];
     if (type === "students") {
-      ids = students?.map((s: StudentRecipient) => s.id) || [];
+      ids = students?.map((s: StudentRecipient) => s.recipient_id).filter((id): id is string => !!id) || [];
     } else if (type === "parents") {
       ids = parents?.map((p: ParentRecipient) => p.recipient_id).filter(Boolean) as string[] || [];
     } else if (type === "staff") {
-      ids = staff?.map((s: StaffRecipient) => s.id) || [];
+      ids = staff?.map((s: StaffRecipient) => s.recipient_id).filter((id): id is string => !!id) || [];
     }
     setFormData(prev => ({
       ...prev,
@@ -161,6 +177,7 @@ export function useCommunicationDialog({
       if (isGroupResolutionUnavailable(error)) return;
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error selecting students by class:", error);
+      toast({ title: "Selection failed", description: "Could not select students for that class. Please try again.", variant: "destructive" });
     }
   };
 
@@ -178,16 +195,16 @@ export function useCommunicationDialog({
       if (isGroupResolutionUnavailable(error)) return;
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error selecting staff by department:", error);
+      toast({ title: "Selection failed", description: "Could not select staff for that department. Please try again.", variant: "destructive" });
     }
   };
 
   const getFilteredStudents = () => {
     if (!students) return [];
-    return students.filter((s: StudentRecipient) =>
-      s.profiles?.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.profiles?.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    return students.filter((s: StudentRecipient) => !!s.recipient_id && (
+      s.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.admission_number?.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    ));
   };
 
   const getFilteredParents = () => {
@@ -205,10 +222,10 @@ export function useCommunicationDialog({
 
   const getFilteredStaff = () => {
     if (!staff) return [];
-    return staff.filter((s: StaffRecipient) =>
-      s.profiles?.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.profiles?.email?.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    return staff.filter((s: StaffRecipient) => !!s.recipient_id && (
+      s.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.staff_number?.toLowerCase().includes(searchQuery.toLowerCase())
+    ));
   };
 
   const getTotalRecipients = () => {
@@ -219,9 +236,9 @@ export function useCommunicationDialog({
 
   const getRecipientDetails = () => {
     const studentDetails = formData.recipients.students
-      .map(id => students?.find((s: StudentRecipient) => s.id === id))
+      .map(id => students?.find((s: StudentRecipient) => s.recipient_id === id))
       .filter(Boolean)
-      .map((s) => ({ name: s?.profiles?.full_name, type: "Student" }));
+      .map((s) => ({ name: s?.full_name, type: "Student" }));
 
     const parentDetails = formData.recipients.parents
       .map(recipientId => (parents as ParentRecipient[] | undefined)?.find((p) => p.recipient_id === recipientId))
@@ -229,9 +246,9 @@ export function useCommunicationDialog({
       .map((p) => ({ name: p?.full_name, type: "Parent" }));
 
     const staffDetails = formData.recipients.staff
-      .map(id => staff?.find((s: StaffRecipient) => s.id === id))
+      .map(id => staff?.find((s: StaffRecipient) => s.recipient_id === id))
       .filter(Boolean)
-      .map((s) => ({ name: s?.profiles?.full_name, type: "Staff" }));
+      .map((s) => ({ name: s?.full_name, type: "Staff" }));
 
     return [...studentDetails, ...parentDetails, ...staffDetails];
   };
@@ -256,6 +273,7 @@ export function useCommunicationDialog({
     departments,
     createMutation,
     addRecipientsMutation,
+    sendMutation,
     handleSubmit,
     handleRecipientChange,
     handleSelectAll,

@@ -1,5 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { BillingRateLimitController } from './billing-rate-limit.controller';
 import { BillingRateLimitService } from './billing-rate-limit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -8,15 +11,28 @@ import { RolesGuard } from '../auth/roles.guard';
 
 describe('BillingRateLimitController', () => {
   let controller: BillingRateLimitController;
-  let prisma: { $queryRaw: jest.Mock; $executeRaw: jest.Mock };
+  let prisma: {
+    $queryRaw: jest.Mock;
+    $executeRaw: jest.Mock;
+    tenants: { findUnique: jest.Mock };
+  };
 
-  const req = (tenant_id?: string) =>
-    ({ user: { sub: 'u1', tenant_id } }) as any;
+  const req = (tenant_id?: string, tenantWide = true) =>
+    ({
+      user: { sub: 'u1', tenant_id },
+      organizationScope: {
+        tenantWide,
+        organizationIds: tenantWide ? [] : ['school-a'],
+      },
+    }) as any;
 
   beforeEach(async () => {
     prisma = {
       $queryRaw: jest.fn(),
       $executeRaw: jest.fn(),
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [BillingRateLimitController],
@@ -34,17 +50,18 @@ describe('BillingRateLimitController', () => {
   });
 
   describe('checkRateLimit', () => {
-    it('allows when no tenant_id (early return)', async () => {
-      const r = await controller.checkRateLimit(req(), {
-        operation: 'export',
-        count: 5,
-      } as any);
-      expect(r).toEqual({ allowed: true });
+    it('fails closed when no tenant_id is present', async () => {
+      await expect(
+        controller.checkRateLimit(req(), {
+          operation: 'export',
+          count: 5,
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
 
     it('allows when usage + count is within the limit', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ current_value: 10 }]);
+      prisma.$queryRaw.mockResolvedValue([{ current_value: 10n }]);
       const r = await controller.checkRateLimit(req('t1'), {
         operation: 'bulk_import',
         count: 5,
@@ -53,7 +70,7 @@ describe('BillingRateLimitController', () => {
     });
 
     it('rejects when usage + count exceeds the limit', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ current_value: 49 }]);
+      prisma.$queryRaw.mockResolvedValue([{ current_value: 49n }]);
       const r = await controller.checkRateLimit(req('t1'), {
         operation: 'export',
         count: 2,
@@ -80,19 +97,14 @@ describe('BillingRateLimitController', () => {
       expect(r).toEqual({ allowed: true, available: 50, limit: 50 });
     });
 
-    // R78: still degrades OPEN (an infra blip must not block all billing traffic),
-    // but the result is now explicitly marked degraded so callers/monitoring can
-    // tell "verified under quota" from "we could not check".
-    it('degrades open on DB errors but FLAGS the result as unverified', async () => {
+    it('fails closed on DB errors', async () => {
       prisma.$queryRaw.mockRejectedValue(new Error('db down'));
-      const r = await controller.checkRateLimit(req('t1'), {
-        operation: 'export',
-        count: 1,
-      } as any);
-      expect(r).toMatchObject({ allowed: true, limit: 50, degraded: true });
-      expect(String((r as { reason?: string }).reason)).toMatch(
-        /could not be verified/i,
-      );
+      await expect(
+        controller.checkRateLimit(req('t1'), {
+          operation: 'export',
+          count: 1,
+        } as any),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
     });
   });
 
@@ -116,25 +128,26 @@ describe('BillingRateLimitController', () => {
       expect(prisma.$executeRaw).toHaveBeenCalled();
     });
 
-    it('reports a benign success on DB error (rate-limiting is best-effort)', async () => {
+    it('fails when usage could not be recorded', async () => {
       prisma.$executeRaw.mockRejectedValue(new Error('table missing'));
-      const r = await controller.recordUsage(req('t1'), {
-        operation: 'export',
-        count: 1,
-      } as any);
-      expect(r.success).toBe(true);
-      expect(r.note).toContain('not configured');
+      await expect(
+        controller.recordUsage(req('t1'), {
+          operation: 'export',
+          count: 1,
+        } as any),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
     });
   });
 
   describe('getUsageStats', () => {
-    it('returns "unlimited" stats when no tenant_id', async () => {
-      const r = await controller.getUsageStats(req(), 'export');
-      expect(r.unlimited).toBe(true);
+    it('fails closed when no tenant_id is present', async () => {
+      await expect(controller.getUsageStats(req(), 'export')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('returns current/limit/percent when usage exists', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ current_value: 25 }]);
+      prisma.$queryRaw.mockResolvedValue([{ current_value: 25n }]);
       const r = await controller.getUsageStats(req('t1'), 'export');
       expect(r).toEqual({
         current: 25,
@@ -165,15 +178,21 @@ describe('BillingRateLimitController', () => {
       expect(r.percent_used).toBe(0);
     });
 
-    it('returns safe defaults on DB errors', async () => {
+    it('fails rather than inventing zero usage on DB errors', async () => {
       prisma.$queryRaw.mockRejectedValue(new Error('db down'));
-      const r = await controller.getUsageStats(req('t1'), 'export');
-      expect(r).toEqual({
-        current: 0,
-        limit: 50,
-        percent_used: 0,
-        unlimited: false,
-      });
+      await expect(
+        controller.getUsageStats(req('t1'), 'export'),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
     });
+  });
+
+  it('denies a school-scoped route-authorizing role', async () => {
+    await expect(
+      controller.checkRateLimit(req('t1', false), {
+        operation: 'export',
+        count: 1,
+      }),
+    ).rejects.toThrow(ForbiddenException);
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
 });

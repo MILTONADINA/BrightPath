@@ -13,11 +13,11 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { KcseAnalyticsService } from './kcse-analytics.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { analyticsAccessContext } from './analytics-access-scope.helper';
 
 /**
  * KcseAnalyticsController — aggregated Kenya KCSE results for a year
@@ -46,7 +46,14 @@ export class KcseAnalyticsController {
     status: 200,
     description: 'KCSE analytics returned (or null)',
   })
-  getYear(@Param('year', ParseIntPipe) year: number, @Req() req: Request) {
-    return this.service.getYear(req.user?.sub ?? '', year);
+  getYear(
+    @Param('year', ParseIntPipe) year: number,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.getYear(
+      req.user.sub,
+      year,
+      analyticsAccessContext(req),
+    );
   }
 }

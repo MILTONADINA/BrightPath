@@ -25,6 +25,24 @@ import { Roles, UserRole } from '../../auth/roles.decorator';
 import { ParentChildGuard } from '../../common/guards/parent-child.guard';
 import { QueueService } from '../../queues/queue.service';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
+import {
+  FeatureEntitlementGuard,
+  RequireEntitlement,
+} from '../../entitlements/feature-entitlement.guard';
+import { PrismaService } from '../../prisma/prisma.service';
+import {
+  assertReportCardClassAccess,
+  assertReportCardStudentAccess,
+} from './report-card-class-authz.helper';
+
+const REPORT_CARD_STAFF_ROLES = [
+  UserRole.TEACHER,
+  UserRole.ADMIN,
+  UserRole.SCHOOL_ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.DEPUTY_ACADEMICS,
+  UserRole.DIRECTOR_OF_STUDIES,
+] as const;
 
 @ApiTags('Report Cards')
 @ApiBearerAuth('supabase-jwt')
@@ -34,6 +52,7 @@ export class ReportCardsController {
   constructor(
     private readonly reportCardsService: ReportCardsService,
     private readonly queueService: QueueService,
+    private readonly prisma: PrismaService,
   ) {}
 
   @Get('student/:studentId')
@@ -50,14 +69,7 @@ export class ReportCardsController {
   @ApiResponse({ status: 200, description: 'PDF report card file' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Student or term not found' })
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-  )
+  @Roles(...REPORT_CARD_STAFF_ROLES, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
   async generateReportCard(
     @Param('studentId', ParseUUIDPipe) studentId: string,
@@ -66,7 +78,14 @@ export class ReportCardsController {
     @Res() res: Response,
   ) {
     const tenantId = req.user.tenant_id || '';
-    // For single report, generate synchronously and stream back
+    await assertReportCardStudentAccess(
+      this.prisma,
+      tenantId,
+      studentId,
+      termId,
+      req.user.sub,
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
     const pdfBuffer = await this.reportCardsService.generateReportCard(
       studentId,
       termId,
@@ -83,6 +102,8 @@ export class ReportCardsController {
   }
 
   @Get('class/:classId/bulk')
+  @UseGuards(FeatureEntitlementGuard)
+  @RequireEntitlement('custom_reports')
   @ApiOperation({ summary: 'Generate bulk report cards for a class' })
   @ApiParam({ name: 'classId', format: 'uuid' })
   @ApiQuery({
@@ -93,12 +114,7 @@ export class ReportCardsController {
   @ApiResponse({ status: 200, description: 'Bulk generation job started' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Class not found' })
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-  )
+  @Roles(...REPORT_CARD_STAFF_ROLES)
   async generateBulkReportCards(
     @Param('classId', ParseUUIDPipe) classId: string,
     @Query('termId', ParseUUIDPipe) termId: string,
@@ -107,7 +123,15 @@ export class ReportCardsController {
     const userId = req.user.sub;
     const tenantId = req.user.tenant_id || '';
 
-    // For bulk reports, offload to queue via QueueService
+    await assertReportCardClassAccess(
+      this.prisma,
+      tenantId,
+      classId,
+      userId,
+      req.authorizedRoles ?? req.userRoles ?? [],
+      termId,
+    );
+
     const job = await this.queueService.generateBulkReportCards({
       classId,
       termId,

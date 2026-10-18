@@ -20,6 +20,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 
 import {
   fetchSubjects,
+  fetchSubjectsPage,
   createSubject,
   updateSubject,
   deleteSubject,
@@ -31,10 +32,14 @@ import {
   updateSubjectSimple,
 } from '@/lib/api/subjects';
 
+const page = <T,>(data: T[], categoryCounts = [{ category: 'core', count: data.length }], total = data.length, pageNumber = 1, hasMore = false) => ({
+  data: { data, meta: { total, page: pageNumber, limit: 100, hasMore }, categoryCounts },
+});
+
 describe('api/subjects', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue(page([]));
     mockPost.mockResolvedValue({ data: { id: 'new' } });
     mockPatch.mockResolvedValue({ data: { id: 'updated' } });
     mockDelete.mockResolvedValue({});
@@ -43,25 +48,21 @@ describe('api/subjects', () => {
   // ---- fetchSubjects ----
 
   it('fetchSubjects calls GET /academic/subjects and maps code to subject_code', async () => {
-    mockGet.mockResolvedValue({
-      data: [{ id: 's1', code: 'MATH', name: 'Mathematics', category: 'core', is_active: true, tenant_id: 't1', created_at: '', updated_at: '' }],
-    });
+    mockGet.mockResolvedValue(page([{ id: 's1', code: 'MATH', name: 'Mathematics', category: 'core', is_active: true, tenant_id: 't1', created_at: '', updated_at: '' }]));
     const result = await fetchSubjects();
-    expect(mockGet).toHaveBeenCalledWith('/academic/subjects');
+    expect(mockGet).toHaveBeenCalledWith('/academic/subjects', { params: { page: 1, limit: 100 } });
     expect(result[0].subject_code).toBe('MATH');
     expect(result[0].is_core).toBe(true);
   });
 
   it('fetchSubjects maps non-core category to is_core=false', async () => {
-    mockGet.mockResolvedValue({
-      data: [{ id: 's2', code: 'ART', name: 'Art', category: 'elective', is_active: true, tenant_id: 't1', created_at: '', updated_at: '' }],
-    });
+    mockGet.mockResolvedValue(page([{ id: 's2', code: 'ART', name: 'Art', category: 'elective', is_active: true, tenant_id: 't1', created_at: '', updated_at: '' }]));
     const result = await fetchSubjects();
     expect(result[0].is_core).toBe(false);
   });
 
   it('fetchSubjects returns empty array when data is empty', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue(page([]));
     const result = await fetchSubjects();
     expect(result).toEqual([]);
   });
@@ -141,15 +142,12 @@ describe('api/subjects', () => {
   // ---- fetchOptionGroups ----
 
   it('fetchOptionGroups groups subjects by category and returns counts', async () => {
-    mockGet.mockResolvedValue({
-      data: [
-        { id: 's1', code: 'MATH', name: 'Math', category: 'core', is_active: true, tenant_id: 't1', created_at: '', updated_at: '' },
-        { id: 's2', code: 'SCI', name: 'Science', category: 'core', is_active: true, tenant_id: 't1', created_at: '', updated_at: '' },
-        { id: 's3', code: 'ART', name: 'Art', category: 'elective', is_active: true, tenant_id: 't1', created_at: '', updated_at: '' },
-      ],
-    });
+    mockGet.mockResolvedValue(page([], [
+      { category: 'core', count: 2 },
+      { category: 'elective', count: 1 },
+    ]));
     const result = await fetchOptionGroups();
-    expect(mockGet).toHaveBeenCalledWith('/academic/subjects');
+    expect(mockGet).toHaveBeenCalledWith('/academic/subjects', { params: { page: 1, limit: 1 } });
     const core = result.find((g) => g.category === 'core');
     expect(core?.subjects_count).toBe(2);
     const elective = result.find((g) => g.category === 'elective');
@@ -160,25 +158,45 @@ describe('api/subjects', () => {
 
   it('fetchActiveSubjects calls GET /academic/subjects with isActive=true param', async () => {
     const subjects = [{ id: 's1', code: 'MATH', name: 'Math', category: 'core', is_active: true, tenant_id: 't1', created_at: '', updated_at: '' }];
-    mockGet.mockResolvedValue({ data: subjects });
+    mockGet.mockResolvedValue(page(subjects));
     const result = await fetchActiveSubjects();
-    expect(mockGet).toHaveBeenCalledWith('/academic/subjects', { params: { isActive: 'true' } });
+    expect(mockGet).toHaveBeenCalledWith('/academic/subjects', { params: { page: 1, limit: 100, isActive: 'true' } });
     expect(result[0].is_active).toBe(true);
   });
 
   // ---- fetchSubjectCategories ----
 
   it('fetchSubjectCategories returns categories with counts', async () => {
-    mockGet.mockResolvedValue({
-      data: [
-        { id: 's1', code: 'MATH', name: 'Math', category: 'core', is_active: true, tenant_id: 't1', created_at: '', updated_at: '' },
-        { id: 's2', code: 'ART', name: 'Art', category: 'elective', is_active: true, tenant_id: 't1', created_at: '', updated_at: '' },
-        { id: 's3', code: 'SCI', name: 'Science', category: 'core', is_active: true, tenant_id: 't1', created_at: '', updated_at: '' },
-      ],
-    });
+    mockGet.mockResolvedValue(page([], [
+      { category: 'core', count: 2 },
+      { category: 'elective', count: 1 },
+    ]));
     const result = await fetchSubjectCategories();
     const core = result.find((c) => c.category === 'core');
     expect(core?.count).toBe(2);
+  });
+
+  it('reaches subject 201 and uses server category totals', async () => {
+    const rows = (start: number, count: number) => Array.from({ length: count }, (_, index) => ({
+      id: `s${start + index}`, code: `S${start + index}`, name: `Subject ${start + index}`,
+      category: 'core' as const, is_active: true, tenant_id: 't1', created_at: '', updated_at: '',
+    }));
+    mockGet
+      .mockResolvedValueOnce(page(rows(1, 100), [{ category: 'core', count: 201 }], 201, 1, true))
+      .mockResolvedValueOnce(page(rows(101, 100), [{ category: 'core', count: 201 }], 201, 2, true))
+      .mockResolvedValueOnce(page(rows(201, 1), [{ category: 'core', count: 201 }], 201, 3, false))
+      .mockResolvedValueOnce({ data: { data: rows(201, 1), meta: { total: 201, page: 5, limit: 50, hasMore: false }, categoryCounts: [{ category: 'core', count: 201 }] } });
+
+    const all = await fetchSubjects();
+    const catalogPage = await fetchSubjectsPage(5, 'core');
+
+    expect(all).toHaveLength(201);
+    expect(all[200].id).toBe('s201');
+    expect(catalogPage.meta.total).toBe(201);
+    expect(catalogPage.categoryCounts).toEqual([{ category: 'core', count: 201 }]);
+    expect(mockGet).toHaveBeenLastCalledWith('/academic/subjects', {
+      params: { page: 5, limit: 50, category: 'core' },
+    });
   });
 
   // ---- createSubjectSimple ----

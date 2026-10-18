@@ -1,12 +1,22 @@
-import {
-  Injectable,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantTimezone, tenantDayStartUtc } from '../common/tenant-timezone.util'; // prettier-ignore
 import { countTicketStats } from './it-support-stats.helper';
+import { ItTicketQueryDto } from './dto/it-ticket-query.dto';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
+import {
+  organizationSettingsWhere,
+  requireItSupportScope,
+  resolveTicketOrganization,
+  ticketReadScopeWhere,
+  updateTicketStatusAtomically,
+} from './it-support-ticket-scope.helper';
 
 @Injectable()
 export class ItSupportService {
@@ -14,7 +24,11 @@ export class ItSupportService {
 
   // Stats (using tenant_settings to track IT tickets)
 
-  async getStats(tenantId: string) {
+  async getStats(
+    tenantId: string,
+    organizationScope: ActorOrganizationScope | undefined,
+  ) {
+    const scope = requireItSupportScope(organizationScope);
     // Ticket buckets are counted DB-side over the FULL set (helper) — a capped
     // findMany page silently under-counts past the cap. R75: the "resolved
     // today" boundary is the tenant-LOCAL day start, not server-UTC.
@@ -23,6 +37,7 @@ export class ItSupportService {
       this.prisma,
       tenantId,
       tenantDayStartUtc(tz),
+      scope,
     );
 
     // Count devices from tenant_settings
@@ -30,6 +45,7 @@ export class ItSupportService {
       where: {
         tenant_id: tenantId,
         setting_category: { startsWith: 'it_device_' },
+        ...organizationSettingsWhere(scope),
       },
     });
 
@@ -41,21 +57,32 @@ export class ItSupportService {
     };
   }
 
-  // ============================================
   // Tickets
-  // ============================================
 
-  async findTickets(tenantId: string, limit: number) {
-    const records = await this.prisma.tenant_settings.findMany({
-      where: {
-        tenant_id: tenantId,
-        setting_category: { startsWith: 'it_ticket_' },
-      },
-      orderBy: { created_at: 'desc' },
-      take: Math.min(100, Math.max(1, Math.trunc(limit) || 30)),
-    });
+  async findTickets(
+    tenantId: string,
+    actorUserId: string,
+    queryOrLimit: ItTicketQueryDto | number = {},
+  ) {
+    const query =
+      typeof queryOrLimit === 'number' ? { limit: queryOrLimit } : queryOrLimit;
+    const limit = Math.min(Math.max(query.limit ?? 30, 1), 100);
+    const where = {
+      tenant_id: tenantId,
+      setting_category: { startsWith: 'it_ticket_' },
+      ...(await ticketReadScopeWhere(this.prisma, tenantId, actorUserId)),
+    };
+    const [records, total] = await Promise.all([
+      this.prisma.tenant_settings.findMany({
+        where,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        ...createdAtCursorArgs(decodeCreatedAtCursor(query.after)),
+      }),
+      this.prisma.tenant_settings.count({ where }),
+    ]);
 
-    return records.map((r) => {
+    const data = records.map((r) => {
       const data = r.settings as Record<string, unknown>;
       return {
         id: r.id,
@@ -72,6 +99,7 @@ export class ItSupportService {
         updated_at: r.updated_at?.toISOString() ?? '',
       };
     });
+    return toCursorPage(data, limit, total);
   }
 
   async createTicket(
@@ -84,6 +112,11 @@ export class ItSupportService {
       priority: string;
     },
   ) {
+    const organizationId = await resolveTicketOrganization(
+      this.prisma,
+      tenantId,
+      userId,
+    );
     // UUID key — Date.now() collided on concurrent creates (@@unique → P2002).
     const ticketId = `it_ticket_${randomUUID()}`;
 
@@ -98,6 +131,7 @@ export class ItSupportService {
           priority: data.priority,
           status: 'open',
           requested_by: userId, // authoritative from JWT sub — never client-supplied (anti-spoof)
+          organization_id: organizationId,
         },
       },
     });
@@ -111,50 +145,33 @@ export class ItSupportService {
     };
   }
 
-  async updateTicketStatus(ticketId: string, status: string, tenantId: string) {
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    // Scope to it_ticket_ rows: tenant_settings is a shared KV store, so a bare
-    // id+tenant lookup would let a PATCH clobber a dunning/ai_settings/consent/
-    // device row by passing its UUID.
-    const ticket = await this.prisma.tenant_settings.findFirst({
-      where: { id: ticketId, tenant_id: tenantId, setting_category: { startsWith: 'it_ticket_' } }, // prettier-ignore
-    });
-    if (!ticket) throw new NotFoundException('Ticket not found');
-
-    const currentData = ticket.settings as Record<string, unknown>;
-    const updateData: Record<string, unknown> = {
-      ...currentData,
+  async updateTicketStatus(
+    ticketId: string,
+    status: string,
+    tenantId: string,
+    organizationScope: ActorOrganizationScope | undefined,
+  ) {
+    const updated = await updateTicketStatusAtomically(
+      this.prisma,
+      ticketId,
+      tenantId,
       status,
-    };
-
-    if (status === 'resolved') {
-      updateData.resolved_at = new Date().toISOString();
-    }
-
-    const updated = await this.prisma.tenant_settings.update({
-      where: { id: ticketId },
-      data: {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- cast required by the Prisma Json input type; the lint rule's analysis disagrees with the build tsc here
-        settings: updateData as object,
-        updated_at: new Date(),
-      },
-    });
-
-    return {
-      id: updated.id,
-      ...updateData,
-    };
+      organizationScope,
+    );
+    return { id: updated.id, ...updated.settings };
   }
 
-  // ============================================
   // Devices
-  // ============================================
 
-  async findDevices(tenantId: string) {
+  async findDevices(
+    tenantId: string,
+    organizationScope: ActorOrganizationScope | undefined,
+  ) {
     const records = await this.prisma.tenant_settings.findMany({
       where: {
         tenant_id: tenantId,
         setting_category: { startsWith: 'it_device_' },
+        ...organizationSettingsWhere(organizationScope),
       },
       orderBy: { created_at: 'desc' },
       take: 100,

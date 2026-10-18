@@ -32,16 +32,19 @@ export interface SportsTeam {
 export interface SportsEvent {
   id: string;
   tenant_id: string;
-  team_id: string;
+  team_id?: string | null;
   event_type: string;
+  /** Event title as stored (sports_events.name) — the honest label for a row. */
+  name?: string | null;
+  /** Sport as stored (sports_events.sport); the API writes event_type=sport. */
+  sport?: string | null;
   opponent?: string | null;
-  venue?: string | null;
+  location?: string | null;
   event_date: string;
   result?: 'win' | 'loss' | 'draw' | null;
   score_for?: number | null;
   score_against?: number | null;
   notes?: string | null;
-  sports_teams?: { name: string; sport: string };
 }
 
 export interface SportsStats {
@@ -52,10 +55,7 @@ export interface SportsStats {
 }
 
 export interface CreateEventInput {
-  /** Owning team (UI selection). Not a CreateSportsEventDto field, but used to
-   *  derive the required `name`/`sport` when those are not supplied directly. */
-  teamId: string;
-  /** Match category (UI selection); folded into the derived event name. */
+  /** Match category; folded into the derived event name and stored as sport. */
   eventType: string;
   /**
    * Event title — REQUIRED by the backend CreateSportsEventDto (@IsNotEmpty).
@@ -68,7 +68,7 @@ export interface CreateEventInput {
    */
   sport?: string;
   opponent?: string;
-  venue?: string;
+  location?: string;
   date: string;
   notes?: string;
 }
@@ -141,8 +141,8 @@ export async function createSportsEvent(
   input: CreateEventInput
 ): Promise<SportsEvent> {
   // The backend CreateSportsEventDto whitelists ONLY: name, sport, opponent,
-  // location, event_date, notes (global ValidationPipe is forbidNonWhitelisted,
-  // so team_id/event_type/venue would be rejected with 400). Map the UI input
+  // location, event_date, notes (global ValidationPipe is forbidNonWhitelisted).
+  // Map the UI input
   // onto the real DTO field names/casing. `name` and `sport` are required: fall
   // back to deriving a sensible title and using the eventType as the sport when
   // the caller has not supplied them.
@@ -156,7 +156,7 @@ export async function createSportsEvent(
       name: derivedName,
       sport: input.sport ?? input.eventType,
       opponent: input.opponent,
-      location: input.venue,
+      location: input.location,
       event_date: input.date,
       notes: input.notes,
     }

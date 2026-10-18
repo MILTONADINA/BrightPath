@@ -1,4 +1,5 @@
-import { round2 } from './revenue-math.util';
+import { Prisma } from '@prisma/client';
+import { exactDecimal, fixedMoney } from './revenue-math.util';
 
 /**
  * The single currency every platform-wide revenue figure is reported in.
@@ -34,12 +35,8 @@ export const PLATFORM_REPORTING_CURRENCY = 'KES';
 /** A revenue subtotal in the currency it was actually collected in. */
 export interface CurrencyBucket {
   currency: string;
-  /**
-   * justified: display projection only — `payments.amount` is
-   * `Decimal @db.Decimal(15, 2)` in the database and stays Decimal in every
-   * write path. This is the read-only number the API boundary already emitted.
-   */
-  revenue: number;
+  /** Exact fixed-scale native-currency subtotal. */
+  revenue: string;
 }
 
 /**
@@ -52,7 +49,7 @@ export interface ConvertedRevenue {
    * rate (those are listed in `unconvertedCurrencies`) — the one thing we must
    * never do is treat 1 NGN as 1 KES to keep a tidy scalar.
    */
-  revenue: number;
+  revenue: string;
   /** The reporting currency `revenue` is denominated in. */
   currency: string;
   /** Untouched native subtotals, one per collected currency, sorted by code. */
@@ -75,13 +72,13 @@ export interface FxRates {
    * Multiplier from `from` into `currency`, or null when no rate pair exists.
    * A null MUST propagate as "unconverted"; callers must not default it to 1.
    */
-  rate(from: string | null): number | null;
+  rate(from: string | null): Prisma.Decimal | null;
 }
 
 /** One native-currency subtotal fed into the fold. */
 export interface CurrencyRevenueRow {
   currency: string | null;
-  revenue: number;
+  revenue: unknown;
 }
 
 /**
@@ -100,29 +97,34 @@ export function foldRevenueByCurrency(
   rows: CurrencyRevenueRow[],
   fx: FxRates,
 ): ConvertedRevenue {
-  const native = new Map<string, number>();
+  const native = new Map<string, Prisma.Decimal>();
   for (const row of rows) {
     const currency = normaliseCurrency(row.currency);
-    native.set(currency, (native.get(currency) ?? 0) + row.revenue);
+    native.set(
+      currency,
+      (native.get(currency) ?? new Prisma.Decimal(0)).plus(
+        exactDecimal(row.revenue),
+      ),
+    );
   }
 
   const byCurrency: CurrencyBucket[] = [];
   const unconvertedCurrencies: string[] = [];
-  let total = 0;
+  let total = new Prisma.Decimal(0);
   for (const [currency, revenue] of [...native.entries()].sort((a, b) =>
     a[0].localeCompare(b[0]),
   )) {
-    byCurrency.push({ currency, revenue: round2(revenue) });
+    byCurrency.push({ currency, revenue: fixedMoney(revenue) });
     const rate = fx.rate(currency);
     if (rate === null) {
       unconvertedCurrencies.push(currency);
       continue;
     }
-    total += revenue * rate;
+    total = total.plus(revenue.times(rate));
   }
 
   return {
-    revenue: round2(total),
+    revenue: fixedMoney(total),
     currency: fx.currency,
     byCurrency,
     mixedCurrency: byCurrency.length > 1,
@@ -135,7 +137,7 @@ export function emptyConvertedRevenue(
   currency: string = PLATFORM_REPORTING_CURRENCY,
 ): ConvertedRevenue {
   return {
-    revenue: 0,
+    revenue: '0.00',
     currency,
     byCurrency: [],
     mixedCurrency: false,
@@ -153,24 +155,29 @@ export function mergeConvertedRevenue(
   parts: ConvertedRevenue[],
   currency: string = PLATFORM_REPORTING_CURRENCY,
 ): ConvertedRevenue {
-  const native = new Map<string, number>();
+  const native = new Map<string, Prisma.Decimal>();
   const unconverted = new Set<string>();
-  let total = 0;
+  let total = new Prisma.Decimal(0);
   for (const part of parts) {
-    total += part.revenue;
+    total = total.plus(exactDecimal(part.revenue));
     for (const bucket of part.byCurrency) {
       native.set(
         bucket.currency,
-        (native.get(bucket.currency) ?? 0) + bucket.revenue,
+        (native.get(bucket.currency) ?? new Prisma.Decimal(0)).plus(
+          exactDecimal(bucket.revenue),
+        ),
       );
     }
     for (const code of part.unconvertedCurrencies) unconverted.add(code);
   }
   const byCurrency = [...native.entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([code, revenue]) => ({ currency: code, revenue: round2(revenue) }));
+    .map(([code, revenue]) => ({
+      currency: code,
+      revenue: fixedMoney(revenue),
+    }));
   return {
-    revenue: round2(total),
+    revenue: fixedMoney(total),
     currency: parts[0]?.currency ?? currency,
     byCurrency,
     mixedCurrency: byCurrency.length > 1,
@@ -181,8 +188,8 @@ export function mergeConvertedRevenue(
 /** One month of the platform revenue series, in the reporting currency. */
 export interface MonthlyCurrencyRevenue extends ConvertedRevenue {
   month: string;
-  new_revenue: number;
-  churned_revenue: number;
+  new_revenue: string;
+  churned_revenue: string;
 }
 
 /** A completed payment as the revenue series reads it. */
@@ -214,20 +221,21 @@ export function foldMonthlyRevenue(
     if (!rows) continue;
     rows.push({
       currency: payment.currency,
-      revenue: Number(payment.amount ?? 0),
+      revenue: payment.amount ?? 0,
     });
   }
 
-  let previous = 0;
+  let previous = new Prisma.Decimal(0);
   return [...buckets.entries()].map(([month, rows]) => {
     const folded = foldRevenueByCurrency(rows, fx);
-    const delta = round2(folded.revenue - previous);
-    previous = folded.revenue;
+    const current = exactDecimal(folded.revenue);
+    const delta = current.minus(previous);
+    previous = current;
     return {
       month,
       ...folded,
-      new_revenue: delta > 0 ? delta : 0,
-      churned_revenue: delta < 0 ? Math.abs(delta) : 0,
+      new_revenue: fixedMoney(delta.gt(0) ? delta : 0),
+      churned_revenue: fixedMoney(delta.lt(0) ? delta.abs() : 0),
     };
   });
 }

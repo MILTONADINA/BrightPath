@@ -22,7 +22,8 @@ import { Request } from 'express';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
 import {
   EnrollStudentDto,
   UpdateParticipationDto,
@@ -40,7 +41,7 @@ export class ActivitiesParticipationController {
   constructor(private readonly activitiesService: ActivitiesService) {}
 
   @Post(':activityId/enroll')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Enroll a student in an activity' })
   @ApiParam({ name: 'activityId', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Student enrolled' })
@@ -56,11 +57,12 @@ export class ActivitiesParticipationController {
       ...dto,
       activityId,
       tenantId,
+      actorUserId: req.user?.sub ?? '',
     });
   }
 
   @Delete('participation/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Remove a student from an activity' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Student removed from activity' })
@@ -68,11 +70,15 @@ export class ActivitiesParticipationController {
   @ApiResponse({ status: 404, description: 'Participation record not found' })
   unenrollStudent(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.unenrollStudent(id, tenantId);
+    return this.activitiesService.unenrollStudent(
+      id,
+      tenantId,
+      req.user?.sub ?? '',
+    );
   }
 
   @Patch('participation/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Update participation details (role, status)' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Participation updated' })
@@ -85,11 +91,16 @@ export class ActivitiesParticipationController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateParticipation(id, tenantId, dto);
+    return this.activitiesService.updateParticipation(
+      id,
+      tenantId,
+      dto,
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('participation/list')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'List participation records with filters' })
   @ApiResponse({ status: 200, description: 'List of participation records' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -98,6 +109,10 @@ export class ActivitiesParticipationController {
     @Query() query: ParticipationQueryDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.findParticipation(tenantId, query);
+    return this.activitiesService.findParticipation(
+      tenantId,
+      query,
+      req.user?.sub ?? '',
+    );
   }
 }

@@ -5,40 +5,41 @@ import {
   settleMobileMoneySubscriptionPayment,
 } from "./mobile-money-settlement.ts";
 
-type RpcCall = {
-  functionName: string;
-  args: Record<string, unknown>;
-};
-
 function fakeClient(result: { data: unknown; error: unknown }) {
-  const calls: RpcCall[] = [];
+  const calls: Array<Record<string, unknown>> = [];
   const client: MobileMoneySettlementClient = {
-    rpc(functionName, args) {
-      calls.push({ functionName, args });
+    settleMobileMoney(request) {
+      calls.push(request);
       return Promise.resolve(result);
     },
   };
   return { client, calls };
 }
 
-Deno.test("fee settlement uses the one transactional RPC with authoritative identifiers", async () => {
+Deno.test("fee settlement uses the canonical transaction with authoritative identifiers", async () => {
   const { client, calls } = fakeClient({ data: "settled", error: null });
   const result = await settleMobileMoneyFeePayment(client, {
     paymentId: "payment-1",
     tenantId: "tenant-1",
+    providerAmount: "10.00",
+    providerCurrency: "UGX",
+    providerReference: "mtn-reference-1",
+    provider: "mtn",
     metadata: { provider: "mtn" },
     processedAt: "2026-07-31T09:00:00.000Z",
   });
 
   assertEquals(result.state, "settled");
   assertEquals(calls, [{
-    functionName: "settle_mobile_money_fee_payment",
-    args: {
-      p_payment_id: "payment-1",
-      p_tenant_id: "tenant-1",
-      p_metadata: { provider: "mtn" },
-      p_processed_at: "2026-07-31T09:00:00.000Z",
-    },
+    kind: "fee",
+    payment_id: "payment-1",
+    tenant_id: "tenant-1",
+    provider_amount: "10.00",
+    provider_currency: "UGX",
+    provider_reference: "mtn-reference-1",
+    provider: "mtn",
+    metadata: { provider: "mtn" },
+    processed_at: "2026-07-31T09:00:00.000Z",
   }]);
 });
 
@@ -49,21 +50,27 @@ Deno.test("subscription settlement uses the same provider-neutral primitive for 
     (await settleMobileMoneySubscriptionPayment(client, {
       paymentId: "subscription-payment-1",
       tenantId: "tenant-1",
+      providerAmount: "10.00",
+      providerCurrency: "KES",
+      providerReference: "airtel-reference-1",
+      provider: "airtel",
       processedAt: "2026-07-31T09:00:00.000Z",
     })).state,
     "settled",
   );
   assertEquals(calls[0], {
-    functionName: "settle_mobile_money_subscription_payment",
-    args: {
-      p_payment_id: "subscription-payment-1",
-      p_tenant_id: "tenant-1",
-      p_processed_at: "2026-07-31T09:00:00.000Z",
-    },
+    kind: "subscription",
+    payment_id: "subscription-payment-1",
+    tenant_id: "tenant-1",
+    provider_amount: "10.00",
+    provider_currency: "KES",
+    provider_reference: "airtel-reference-1",
+    provider: "airtel",
+    processed_at: "2026-07-31T09:00:00.000Z",
   });
 });
 
-Deno.test("database errors and malformed RPC outcomes are retryable, never acknowledged", async () => {
+Deno.test("transport errors and malformed settlement outcomes are retryable, never acknowledged", async () => {
   const databaseFailure = fakeClient({
     data: null,
     error: { message: "invoice write aborted transaction" },
@@ -74,6 +81,10 @@ Deno.test("database errors and malformed RPC outcomes are retryable, never ackno
     (await settleMobileMoneyFeePayment(databaseFailure.client, {
       paymentId: "payment-1",
       tenantId: "tenant-1",
+      providerAmount: "10.00",
+      providerCurrency: "KES",
+      providerReference: "mtn-reference-1",
+      provider: "mtn",
       metadata: {},
       processedAt: "2026-07-31T09:00:00.000Z",
     })).state,
@@ -83,21 +94,46 @@ Deno.test("database errors and malformed RPC outcomes are retryable, never ackno
     (await settleMobileMoneySubscriptionPayment(invalidOutcome.client, {
       paymentId: "subscription-payment-1",
       tenantId: "tenant-1",
+      providerAmount: "10.00",
+      providerCurrency: "KES",
+      providerReference: "airtel-reference-1",
+      provider: "airtel",
       processedAt: "2026-07-31T09:00:00.000Z",
     })).state,
     "retryable-error",
   );
 });
 
-Deno.test("a clean lost race is the only unchanged settlement outcome", async () => {
+Deno.test("zero base or a lost nonterminal claim remains unchanged", async () => {
   const { client } = fakeClient({ data: "unchanged", error: null });
   assertEquals(
     (await settleMobileMoneyFeePayment(client, {
       paymentId: "payment-1",
       tenantId: "tenant-1",
+      providerAmount: "10.00",
+      providerCurrency: "KES",
+      providerReference: "mtn-reference-1",
+      provider: "mtn",
       metadata: {},
       processedAt: "2026-07-31T09:00:00.000Z",
     })).state,
     "unchanged",
+  );
+});
+
+Deno.test("provider-confirmed relation poison is a distinct terminal quarantine", async () => {
+  const { client } = fakeClient({ data: "quarantined", error: null });
+  assertEquals(
+    (await settleMobileMoneyFeePayment(client, {
+      paymentId: "payment-1",
+      tenantId: "tenant-1",
+      providerAmount: "10.00",
+      providerCurrency: "UGX",
+      providerReference: "mtn-reference-1",
+      provider: "mtn",
+      metadata: { provider: "mtn" },
+      processedAt: "2026-07-31T09:00:00.000Z",
+    })).state,
+    "quarantined",
   );
 });

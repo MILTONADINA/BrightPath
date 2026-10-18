@@ -71,6 +71,19 @@ describe('CalendarAcademicService', () => {
   });
 
   describe('exportToICal', () => {
+    it('exports all-day @db.Date values as DATE with an exclusive end', async () => {
+      const ical = await service.exportToICal([
+        baseEvent({
+          allDay: true,
+          startDate: new Date('2026-08-15T00:00:00.000Z'),
+          endDate: new Date('2026-08-15T00:00:00.000Z'),
+        }),
+      ]);
+      expect(ical).toContain('DTSTART;VALUE=DATE:20260815');
+      expect(ical).toContain('DTEND;VALUE=DATE:20260816');
+      expect(ical).not.toContain('DTSTART:20260815T000000Z');
+    });
+
     it('escapes special RFC 5545 characters in SUMMARY', async () => {
       const ical = await service.exportToICal([
         baseEvent({ title: 'Math; Class, Room\\A' }),

@@ -15,13 +15,25 @@ import { logAuditEvent } from '@/lib/audit/auditLogger';
 import { toast } from 'sonner';
 
 type BehaviorIncidentParams = Record<string, string | boolean | undefined>;
-type IncidentStatus = 'pending' | 'investigating' | 'resolved' | 'dismissed';
+type IncidentStatus = _BehaviorTypes.BehaviorIncident['status'];
 type ExamSessionInput = Omit<ExamTypes.ExamSession, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'created_by'>;
 type ClinicVisitParams = Record<string, string | boolean | undefined>;
 
 // ============= BEHAVIOR & HOUSES HOOKS =============
 export const behaviorKeys = { all: ['behavior'] as const, houses: (orgId?: string) => [...behaviorKeys.all, 'houses', orgId] as const, houseLeaderboard: (yearId?: string) => [...behaviorKeys.all, 'leaderboard', yearId] as const, incidents: (params: BehaviorIncidentParams) => [...behaviorKeys.all, 'incidents', params] as const, incidentSummary: (studentId: string) => [...behaviorKeys.all, 'summary', studentId] as const };
-export function useHouses(organizationId?: string) { return useQuery({ queryKey: behaviorKeys.houses(organizationId), queryFn: () => fetchHouses(organizationId) }); }
+export function useHouses(organizationId?: string) {
+  const { profile, isLoading } = useAuth();
+  const resolvedOrganizationId =
+    organizationId ?? profile?.organization_id ?? profile?.school_id;
+  return useQuery({
+    queryKey: behaviorKeys.houses(resolvedOrganizationId),
+    queryFn: () => {
+      if (!resolvedOrganizationId) throw new Error('School context is required');
+      return fetchHouses(resolvedOrganizationId);
+    },
+    enabled: !isLoading,
+  });
+}
 export function useHouseLeaderboard(academicYearId?: string) { return useQuery({ queryKey: behaviorKeys.houseLeaderboard(academicYearId), queryFn: () => getHousePointsLeaderboard(academicYearId) }); }
 export function useBehaviorIncidents(params: BehaviorIncidentParams = {}) { return useQuery({ queryKey: behaviorKeys.incidents(params), queryFn: () => fetchBehaviorIncidents(params) }); }
 export function useStudentBehaviorSummary(studentId: string) { return useQuery({ queryKey: behaviorKeys.incidentSummary(studentId), queryFn: () => getStudentBehaviorSummary(studentId), enabled: !!studentId }); }
@@ -37,7 +49,7 @@ export function useCreateHouse() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "house.created", entityType: "house", entityId: result?.id, details: { name: house.name } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
     // Both house screens previously swallowed create failures, leaving the dialog as the only signal.
     onError: (error: Error) => { toast.error(error.message || 'Failed to create house'); },
   });
@@ -54,7 +66,7 @@ export function useAwardHousePoints() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "house_points.awarded", entityType: "house_points", entityId: result?.id, details: { houseId: award.house_id, points: award.points } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
     // Award failures were rejected from mutateAsync with no user-visible feedback.
     onError: (error: Error) => { toast.error(error.message || 'Failed to award house points'); },
   });
@@ -71,7 +83,7 @@ export function useCreateBehaviorIncident() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "behavior_incident.created", entityType: "behavior_incident", entityId: result?.id, details: { studentId: incident.student_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
   });
 }
 
@@ -86,7 +98,7 @@ export function useUpdateIncidentStatus() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "behavior_incident.status_updated", entityType: "behavior_incident", entityId: id, details: { status } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
   });
 }
 
@@ -101,13 +113,13 @@ export function useCreateDisciplineAction() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "discipline_action.created", entityType: "discipline_action", entityId: result?.id, details: { incidentId: action.incident_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
   });
 }
 
 // ============= EXAM HOOKS =============
-export const examKeys = { all: ['exams'] as const, sessions: (orgId?: string, yearId?: string) => [...examKeys.all, 'sessions', orgId, yearId] as const, session: (id: string) => [...examKeys.all, 'session', id] as const, timetable: (sessionId: string) => [...examKeys.all, 'timetable', sessionId] as const, seating: (entryId: string) => [...examKeys.all, 'seating', entryId] as const, studentSeating: (studentId: string, sessionId: string) => [...examKeys.all, 'student-seating', studentId, sessionId] as const, invigilators: (entryId: string) => [...examKeys.all, 'invigilators', entryId] as const, staffSchedule: (staffId: string, sessionId: string) => [...examKeys.all, 'staff-schedule', staffId, sessionId] as const, stats: (sessionId: string) => [...examKeys.all, 'stats', sessionId] as const };
-export function useExamSessions(organizationId?: string, academicYearId?: string) { return useQuery({ queryKey: examKeys.sessions(organizationId, academicYearId), queryFn: () => fetchExamSessions(organizationId, academicYearId) }); }
+export const examKeys = { all: ['exams'] as const, sessions: (yearId?: string) => [...examKeys.all, 'sessions', yearId] as const, session: (id: string) => [...examKeys.all, 'session', id] as const, timetable: (sessionId: string) => [...examKeys.all, 'timetable', sessionId] as const, seating: (entryId: string) => [...examKeys.all, 'seating', entryId] as const, studentSeating: (studentId: string, sessionId: string) => [...examKeys.all, 'student-seating', studentId, sessionId] as const, invigilators: (entryId: string) => [...examKeys.all, 'invigilators', entryId] as const, staffSchedule: (staffId: string, sessionId: string) => [...examKeys.all, 'staff-schedule', staffId, sessionId] as const, stats: (sessionId: string) => [...examKeys.all, 'stats', sessionId] as const };
+export function useExamSessions(academicYearId?: string) { return useQuery({ queryKey: examKeys.sessions(academicYearId), queryFn: () => fetchExamSessions(academicYearId) }); }
 export function useExamTimetable(examSessionId: string) { return useQuery({ queryKey: examKeys.timetable(examSessionId), queryFn: () => fetchExamTimetable(examSessionId), enabled: !!examSessionId }); }
 export function useExamSeating(examTimetableEntryId: string) { return useQuery({ queryKey: examKeys.seating(examTimetableEntryId), queryFn: () => fetchExamSeating(examTimetableEntryId), enabled: !!examTimetableEntryId }); }
 export function useStudentExamSeating(studentId: string, examSessionId: string) { return useQuery({ queryKey: examKeys.studentSeating(studentId, examSessionId), queryFn: () => getStudentExamSeating(studentId, examSessionId), enabled: !!studentId && !!examSessionId }); }
@@ -126,7 +138,7 @@ export function useCreateExamSession() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam_session.created", entityType: "exam_session", entityId: result?.id, details: { name: input.session_name } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: examKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: examKeys.all }); },
   });
 }
 
@@ -141,7 +153,7 @@ export function usePublishExamSession() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam_session.published", entityType: "exam_session", entityId: id, details: { published: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: examKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: examKeys.all }); },
   });
 }
 
@@ -156,7 +168,7 @@ export function useCreateExamTimetableEntry() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam_timetable_entry.created", entityType: "exam_timetable_entry", entityId: result?.id, details: { examSessionId: entry.exam_session_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: examKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: examKeys.all }); },
   });
 }
 
@@ -171,7 +183,7 @@ export function useGenerateExamSeating() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam_seating.generated", entityType: "exam_seating", details: { entryId: params.exam_timetable_entry_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: examKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: examKeys.all }); },
   });
 }
 
@@ -186,7 +198,7 @@ export function useAssignInvigilator() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "invigilator.assigned", entityType: "invigilator_assignment", entityId: result?.id, details: { staffId: assignment.staff_id, entryId: assignment.exam_timetable_entry_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: examKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: examKeys.all }); },
   });
 }
 
@@ -211,7 +223,7 @@ export function useRecordClinicVisit() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "clinic_visit.recorded", entityType: "clinic_visit", entityId: result?.id, details: { studentId: visit.student_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: healthKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: healthKeys.all }); },
   });
 }
 
@@ -226,7 +238,7 @@ export function useRecordImmunization() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "immunization.recorded", entityType: "immunization_record", entityId: result?.id, details: { studentId: immunization.student_id, vaccineName: immunization.vaccine_name } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: healthKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: healthKeys.all }); },
   });
 }
 
@@ -241,6 +253,6 @@ export function useVerifyImmunization() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "immunization.verified", entityType: "immunization_record", entityId: id, details: { verified: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: healthKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: healthKeys.all }); },
   });
 }

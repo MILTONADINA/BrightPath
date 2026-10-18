@@ -25,11 +25,14 @@
 //   - authProvider      → a fake AuthNotifier returning a fixed AuthState
 //                         (so build() never calls Supabase.instance)
 
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
@@ -39,11 +42,50 @@ import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/grades/models/grade_entry.dart';
+import 'package:brightpath/features/grades/models/grade_scale.dart';
+import 'package:brightpath/features/grades/data/grade_scale_cache.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 
 import '../../../core/offline/sync_service_test_helpers.dart';
 import '../../../helpers/fake_auth_notifier.dart';
 import '../../../helpers/fake_secure_storage.dart';
+
+// ---------------------------------------------------------------------------
+// Server fixtures
+// ---------------------------------------------------------------------------
+
+/// The real body of `GET /grading/scale`.
+///
+/// backend/src/grades/grades-grading-scale.controller.ts routes it to
+/// GradesGradingScaleService.getScale, which returns a bare `GradeScaleBand[]`
+/// (`Array.isArray(ranges) ? ranges : []` — never null), and
+/// backend/src/common/interceptors/response.interceptor.ts wraps every array
+/// result as `{success: true, data: [...], meta: {...}}`. A null body is a
+/// shape this endpoint has never sent, so the fake must not model one.
+final Map<String, dynamic> kGradingScaleResponse = {
+  'success': true,
+  'data': [for (final band in defaultGradeScaleBands) band.toJson()],
+  'meta': {'total': defaultGradeScaleBands.length},
+};
+
+/// The real body of `GET /grades`.
+///
+/// backend/src/grades/grades-read.controller.ts `findAll` returns the service's
+/// `{data, meta}` page, and the ResponseInterceptor wraps that object again —
+/// so rows live at `body.data.data`. An assessment nobody has graded yet
+/// answers with an EMPTY page, never a null body.
+Map<String, dynamic> kGradesPage(List<Map<String, dynamic>> rows) => {
+      'success': true,
+      'data': {
+        'data': rows,
+        'meta': {
+          'total': rows.length,
+          'page': 1,
+          'limit': 100,
+          'hasMore': false,
+        },
+      },
+    };
 
 // ---------------------------------------------------------------------------
 // Fakes
@@ -66,6 +108,10 @@ class _FakeApiClient extends ApiClient {
   /// Recorded POSTs.
   final List<({String path, dynamic data})> posts = [];
   bool postThrows = false;
+  String? rejectStaleGradeBase;
+  Completer<void>? bulkGate;
+  final bulkStarted = Completer<void>();
+  int _serverVersion = 0;
 
   @override
   Future<Response<T>> get<T>(
@@ -80,11 +126,13 @@ class _FakeApiClient extends ApiClient {
       );
     }
     final page = queryParameters?['page'] ?? 1;
-    final data = path == '/students' &&
-            page is int &&
-            studentPageResponses.containsKey(page)
-        ? studentPageResponses[page]
-        : getResponses[path];
+    final data = path.startsWith('/teacher/assessments/')
+        ? _assessmentRoster(path)
+        : path == '/students' &&
+                page is int &&
+                studentPageResponses.containsKey(page)
+            ? studentPageResponses[page]
+            : getResponses[path];
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
@@ -92,9 +140,66 @@ class _FakeApiClient extends ApiClient {
     );
   }
 
+  Map<String, dynamic> _assessmentRoster(String path) {
+    final assessmentId = path.split('/')[3];
+    final assessments = _rows(getResponses['/grades/assessments/list']);
+    final assessment = assessments.where((row) => row['id'] == assessmentId);
+    final termId = assessment.isEmpty ? null : assessment.first['term_id'];
+    final students = _rows(getResponses['/students']);
+    return {
+      'data': {
+        'students': [
+          for (final student in students)
+            {
+              ...student,
+              'student_id': student['student_id'] ?? student['id'],
+              'class_section_id':
+                  student['class_section_id'] ?? _sectionId(student, termId),
+            },
+        ],
+        'hasMore': false,
+        'nextCursor': null,
+      },
+    };
+  }
+
+  List<Map<String, dynamic>> _rows(dynamic body) {
+    dynamic rows = body;
+    if (rows is Map) rows = rows['data'];
+    if (rows is Map) rows = rows['data'];
+    if (rows is! List) return const [];
+    return [
+      for (final row in rows)
+        if (row is Map) Map<String, dynamic>.from(row),
+    ];
+  }
+
+  String? _sectionId(Map<String, dynamic> student, Object? termId) {
+    final enrollments = student['student_enrollments'];
+    if (enrollments is! List) return null;
+    final matching = enrollments.whereType<Map<String, dynamic>>().where(
+          (row) => termId == null || row['term_id'] == termId,
+        );
+    if (matching.isEmpty) return null;
+    final section = matching.first['class_sections'];
+    return section is Map ? section['id']?.toString() : null;
+  }
+
   @override
   Future<Response<T>> post<T>(String path, {dynamic data}) async {
     posts.add((path: path, data: data));
+    if (path == '/sync/record/grades' &&
+        data is Map &&
+        data['_base_updated_at'] == rejectStaleGradeBase) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        response: Response<void>(
+          requestOptions: RequestOptions(path: path),
+          statusCode: 409,
+        ),
+        type: DioExceptionType.badResponse,
+      );
+    }
     if (postThrows) {
       // R9-22: GradeSaveService now only falls back to offline on a genuine
       // connectivity drop (a 4xx/5xx badResponse surfaces as a real failure),
@@ -103,6 +208,13 @@ class _FakeApiClient extends ApiClient {
         requestOptions: RequestOptions(path: path),
         type: DioExceptionType.connectionError,
         message: 'network down',
+      );
+    }
+    if (path == '/sync/record/grades' && data is Map) {
+      _commitGrade(
+        studentId: data['student_id'] as String,
+        marks: data['marks_obtained'] as num,
+        remarks: data['remarks'] as String?,
       );
     }
     return Response<T>(
@@ -115,6 +227,8 @@ class _FakeApiClient extends ApiClient {
   Future<Response<void>> bulkUpsertGrades(List<CreateGradeDto> grades) async {
     const path = '/grades/bulk-upsert';
     posts.add((path: path, data: grades));
+    if (!bulkStarted.isCompleted) bulkStarted.complete();
+    await bulkGate?.future;
     if (postThrows) {
       throw DioException(
         requestOptions: RequestOptions(path: path),
@@ -122,10 +236,65 @@ class _FakeApiClient extends ApiClient {
         message: 'network down',
       );
     }
+    for (final grade in grades) {
+      _commitGrade(
+        studentId: grade.studentId,
+        marks: grade.marksObtained,
+        remarks: grade.remarks,
+      );
+    }
     return Response<void>(
       requestOptions: RequestOptions(path: path),
       statusCode: 201,
     );
+  }
+
+  String? serverVersionFor(String studentId) {
+    for (final row in _gradeRows()) {
+      if (row['student_id'] == studentId) return row['updated_at'] as String?;
+    }
+    return null;
+  }
+
+  num? serverMarksFor(String studentId) {
+    for (final row in _gradeRows()) {
+      if (row['student_id'] == studentId) {
+        return num.tryParse(row['marks_obtained'].toString());
+      }
+    }
+    return null;
+  }
+
+  void correctGradeExternally(String studentId, num marks) {
+    _commitGrade(studentId: studentId, marks: marks, remarks: 'external');
+  }
+
+  void _commitGrade({
+    required String studentId,
+    required num marks,
+    required String? remarks,
+  }) {
+    final rows = _gradeRows()
+      ..removeWhere((row) => row['student_id'] == studentId)
+      ..add({
+        'student_id': studentId,
+        'marks_obtained': marks.toString(),
+        'remarks': remarks,
+        'updated_at':
+            '2026-08-14T12:00:${(++_serverVersion).toString().padLeft(2, '0')}.000Z',
+      });
+    getResponses['/grades'] = kGradesPage(rows);
+  }
+
+  List<Map<String, dynamic>> _gradeRows() {
+    final response = getResponses['/grades'];
+    final page = response is Map ? response['data'] : null;
+    final data = page is Map ? page['data'] : page;
+    if (data is! List) return [];
+    return [
+      for (final row in data)
+        if (row is Map) Map<String, dynamic>.from(row),
+    ];
   }
 }
 
@@ -139,6 +308,18 @@ class _FakeAuthNotifier extends FakeAuthNotifier {
           fakeRoles: const ['teacher'],
           fakeUserId: 'grade-entry-test-user',
         );
+
+  void switchUser(String userId) {
+    state = state.copyWith(
+      user: User(
+        id: userId,
+        appMetadata: const {},
+        userMetadata: const {},
+        aud: 'authenticated',
+        createdAt: '2026-08-14T00:00:00Z',
+      ),
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -155,6 +336,10 @@ Future<
   String? tenantId = 'tenant-1',
 }) async {
   final api = _FakeApiClient();
+  api.getResponses['/grading/scale/effective'] = kGradingScaleResponse;
+  // No grade has been recorded for the assessment under test unless a case
+  // seeds one: the server answers with an empty page, not a null body.
+  api.getResponses['/grades'] = kGradesPage(const []);
   final queue = SyncQueueManager(
     storage: FakeSecureStorage(),
     lock: InMemorySyncQueueLock(),
@@ -162,6 +347,13 @@ Future<
   await queue.init();
   final db = AppDatabase(NativeDatabase.memory());
   addTearDown(db.close);
+  if (tenantId != null) {
+    await GradeScaleCache(
+      db.gradesDao,
+      tenantId: tenantId,
+      userId: 'grade-entry-test-user',
+    ).write(defaultGradeScaleBands);
+  }
 
   final container = ProviderContainer(
     overrides: [
@@ -277,17 +469,17 @@ void main() {
       expect(s.selectedClassId, 'class-9');
     });
 
-    test('falls back to empty list for an unexpected payload shape', () async {
+    test('sets error for an unexpected assessment payload shape', () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      // A Map without a `data` List → empty.
+      // A malformed response is not evidence that the class has no assessments.
       ctx.api.getResponses['/grades/assessments/list'] = {'unexpected': true};
 
       await _notifier(ctx.container).loadAssessments('class-x');
 
       final s = _state(ctx.container);
       expect(s.assessments, isEmpty);
-      expect(s.error, isNull);
+      expect(s.error, 'Failed to load assessments');
       expect(s.isLoadingAssessments, isFalse);
     });
 
@@ -382,7 +574,12 @@ void main() {
       expect(studentGets.map((call) => call.query?['page']), [1, 2]);
     });
 
-    test('falls back to empty entries for an unexpected payload', () async {
+    test('surfaces an error for an unexpected payload, not an empty class',
+        () async {
+      // A body that carries no student list is a broken read, NOT a class with
+      // no learners. Rendering it as a calm empty roster invited the teacher to
+      // save an incomplete class over the real one, so decodeGradeRosterPage
+      // throws and loadStudents reports the failure.
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
       ctx.api.getResponses['/students'] = 42; // neither List nor Map-with-data
@@ -392,7 +589,7 @@ void main() {
       final s = _state(ctx.container);
       expect(s.entries, isEmpty);
       expect(s.isLoadingStudents, isFalse);
-      expect(s.error, isNull);
+      expect(s.error, 'Failed to load students');
     });
 
     test('sets error when the GET throws', () async {
@@ -471,7 +668,9 @@ void main() {
       expect(s.error, 'Failed to load existing grades');
       expect(s.entries, isEmpty);
       expect(
-          ctx.api.getCalls.where((call) => call.path == '/students'), isEmpty);
+        ctx.api.getCalls.where((call) => call.path == '/students'),
+        isEmpty,
+      );
     });
 
     test('does nothing when no class has been selected', () async {
@@ -498,11 +697,17 @@ void main() {
         () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {'id': 'a1', 'name': 'Midterm', 'max_marks': 100},
+      ];
       ctx.api.getResponses['/students'] = [
         {'student_id': 's1', 'student_name': 'Alice'},
       ];
 
       final n = _notifier(ctx.container);
+      // The tenant scale is the authority for the letter, so it must be loaded
+      // (as the real screen does) before marks are labelled at all.
+      await n.loadAssessments('class-1');
       await n.loadStudents('class-1', 100);
       n.updateMarks('s1', 85);
 
@@ -730,6 +935,193 @@ void main() {
       expect((ctx.queue).pendingCount, 0);
     });
 
+    test('online save sends only the populated row the teacher changed',
+        () async {
+      final ctx = await _makeContainer(isOnline: true);
+      addTearDown(ctx.container.dispose);
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {
+          'id': kAssess,
+          'name': 'Midterm',
+          'max_marks': 100,
+          'subject_id': kSubj,
+          'term_id': kTerm,
+          'class_section_id': kClass,
+        },
+      ];
+      ctx.api.getResponses['/grades'] = kGradesPage([
+        {
+          'student_id': kStu1,
+          'marks_obtained': '70.00',
+          'updated_at': '2026-08-01T10:00:00.000Z',
+        },
+        {
+          'student_id': kStu2,
+          'marks_obtained': '60.00',
+          'updated_at': '2026-08-01T10:00:00.000Z',
+        },
+      ]);
+      ctx.api.getResponses['/students'] = [
+        rosterStudent(studentId: kStu1, name: 'Alice', sectionId: kSec),
+        rosterStudent(studentId: kStu2, name: 'Bob', sectionId: kSec2),
+      ];
+      final notifier = _notifier(ctx.container);
+      await notifier.loadAssessments(kClass);
+      await notifier.selectAssessment(kAssess);
+      final loaded = _state(ctx.container).entries;
+      expect(loaded, hasLength(2));
+      expect(loaded.map((entry) => entry.marksObtained), [70, 60]);
+
+      notifier.updateMarks(kStu2, 85);
+      expect(await notifier.saveGrades(), isTrue);
+
+      expect(ctx.api.posts, hasLength(1));
+      expect(ctx.api.posts.single.path, '/sync/record/grades');
+      final sent = ctx.api.posts.single.data;
+      expect(sent, isA<Map<String, dynamic>>());
+      expect((sent as Map<String, dynamic>)['student_id'], kStu2);
+      expect(sent['_base_updated_at'], '2026-08-01T10:00:00.000Z');
+      expect(_state(ctx.container).dirtyStudentIds, isEmpty);
+    });
+
+    test(
+        '[R101 grade base regression] a second existing-grade edit sends the '
+        'version accepted by the first save', () async {
+      final ctx = await _makeContainer(isOnline: true);
+      addTearDown(ctx.container.dispose);
+      const t0 = '2026-08-01T10:00:00.000Z';
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {
+          'id': kAssess,
+          'name': 'Midterm',
+          'max_marks': 100,
+          'subject_id': kSubj,
+          'term_id': kTerm,
+          'class_section_id': kClass,
+        },
+      ];
+      ctx.api.getResponses['/grades'] = kGradesPage([
+        {
+          'student_id': kStu1,
+          'marks_obtained': '70.00',
+          'remarks': 'server-t0',
+          'updated_at': t0,
+        },
+      ]);
+      ctx.api.getResponses['/students'] = [
+        rosterStudent(studentId: kStu1, name: 'Alice', sectionId: kSec),
+      ];
+      final notifier = _notifier(ctx.container);
+      await notifier.loadAssessments(kClass);
+      await notifier.selectAssessment(kAssess);
+
+      notifier.updateMarks(kStu1, 75);
+      expect(await notifier.saveGrades(), isTrue);
+      final t1 = ctx.api.serverVersionFor(kStu1);
+      expect(t1, isNotNull);
+      expect(t1, isNot(t0));
+
+      ctx.api.rejectStaleGradeBase = t0;
+      notifier.updateMarks(kStu1, 80);
+      expect(await notifier.saveGrades(), isTrue);
+
+      expect(ctx.api.posts, hasLength(2));
+      final second = ctx.api.posts[1].data as Map<String, dynamic>;
+      expect(second['student_id'], kStu1);
+      expect(second['marks_obtained'], 80);
+      expect(second['_base_updated_at'], t1);
+      expect(ctx.api.serverMarksFor(kStu1), 80);
+      expect(_state(ctx.container).dirtyStudentIds, isEmpty);
+    });
+
+    test(
+        '[R101 grade base preservation] a newly created grade becomes '
+        'versioned and cannot overwrite a later correction', () async {
+      final ctx = await _makeContainer(isOnline: true);
+      addTearDown(ctx.container.dispose);
+      final notifier = await seedSelectionWithMarks(ctx.container, ctx.api);
+
+      expect(await notifier.saveGrades(), isTrue);
+      final t1 = ctx.api.serverVersionFor(kStu1);
+      expect(t1, isNotNull);
+      expect(ctx.api.posts, hasLength(1));
+      expect(ctx.api.posts.single.path, '/grades/bulk-upsert');
+
+      ctx.api.correctGradeExternally(kStu1, 91);
+      expect(ctx.api.serverMarksFor(kStu1), 91);
+      ctx.api.rejectStaleGradeBase = t1;
+      notifier.updateMarks(kStu1, 82);
+      expect(await notifier.saveGrades(), isFalse);
+
+      expect(ctx.api.posts, hasLength(2));
+      expect(ctx.api.posts[1].path, '/sync/record/grades');
+      final attempted = ctx.api.posts[1].data as Map<String, dynamic>;
+      expect(attempted['_base_updated_at'], t1);
+      expect(attempted['marks_obtained'], 82);
+      expect(ctx.api.serverMarksFor(kStu1), 91);
+      expect(_state(ctx.container).dirtyStudentIds, {kStu1});
+      expect(ctx.queue.pending, isEmpty);
+    });
+
+    test(
+        '[R101 grade base preservation] an accepted row with no refreshed '
+        'version is blocked from a second write', () async {
+      final ctx = await _makeContainer(isOnline: true);
+      addTearDown(ctx.container.dispose);
+      final notifier = await seedSelectionWithMarks(ctx.container, ctx.api);
+      ctx.api.throwGetPaths.add('/grades');
+
+      expect(await notifier.saveGrades(), isFalse);
+      expect(ctx.api.posts, hasLength(1));
+      expect(ctx.api.serverMarksFor(kStu1), 75);
+      expect(_state(ctx.container).error, contains('Reload'));
+
+      notifier.updateMarks(kStu1, 79);
+      expect(await notifier.saveGrades(), isFalse);
+      expect(ctx.api.posts, hasLength(1));
+      expect(ctx.api.serverMarksFor(kStu1), 75);
+      expect(ctx.queue.all, isEmpty);
+    });
+
+    test('stale expected version preserves the dirty edit and never queues',
+        () async {
+      final ctx = await _makeContainer(isOnline: true);
+      addTearDown(ctx.container.dispose);
+      const base = '2026-08-01T10:00:00.000Z';
+      ctx.api.rejectStaleGradeBase = base;
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {
+          'id': kAssess,
+          'name': 'Midterm',
+          'max_marks': 100,
+          'subject_id': kSubj,
+          'term_id': kTerm,
+          'class_section_id': kClass,
+        },
+      ];
+      ctx.api.getResponses['/grades'] = kGradesPage([
+        {
+          'student_id': kStu1,
+          'marks_obtained': '70.00',
+          'updated_at': base,
+        },
+      ]);
+      ctx.api.getResponses['/students'] = [
+        rosterStudent(studentId: kStu1, name: 'Alice', sectionId: kSec),
+      ];
+      final notifier = _notifier(ctx.container);
+      await notifier.loadAssessments(kClass);
+      await notifier.selectAssessment(kAssess);
+      notifier.updateMarks(kStu1, 75);
+
+      expect(await notifier.saveGrades(), isFalse);
+
+      final state = _state(ctx.container);
+      expect(state.dirtyStudentIds, contains(kStu1));
+      expect(state.error, isNotEmpty);
+      expect(ctx.queue.pending, isEmpty);
+    });
+
     test(
         'online DTO uses each student enrollment section, not assessment class',
         () async {
@@ -816,6 +1208,33 @@ void main() {
       final op = ctx.queue.pending.single;
       expect(op.table, 'grades');
       expect(op.tenantId, 'tenant-1');
+      expect(op.userId, 'grade-entry-test-user');
+    });
+
+    test(
+        '[R101 author regression] production notifier keeps the pre-await '
+        'teacher when the session changes before fallback', () async {
+      final ctx = await _makeContainer(isOnline: true);
+      addTearDown(ctx.container.dispose);
+      await seedSelectionWithMarks(ctx.container, ctx.api);
+      ctx.api
+        ..postThrows = true
+        ..bulkGate = Completer<void>();
+
+      final save = _notifier(ctx.container).saveGrades();
+      await ctx.api.bulkStarted.future;
+      (ctx.container.read(authProvider.notifier) as _FakeAuthNotifier)
+          .switchUser('replacement-teacher');
+      ctx.api.bulkGate!.complete();
+
+      expect(await save, isTrue);
+      expect(ctx.queue.pending, hasLength(1));
+      final operation = ctx.queue.pending.single;
+      expect(operation.userId, 'grade-entry-test-user');
+      expect(operation.userId, isNot('replacement-teacher'));
+      expect(operation.tenantId, 'tenant-1');
+      expect(operation.data['student_id'], kStu1);
+      expect(operation.data['marks_obtained'], 75);
     });
 
     test('offline path enqueues without hitting the network', () async {
@@ -882,6 +1301,10 @@ void main() {
         {'id': 'c1', 'name': 'Grade 5A'},
         {'id': 'c2', 'name': 'Grade 5B'},
       ];
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {'id': 'a1', 'name': 'A1', 'max_marks': 100, 'class_section_id': 'c1'},
+        {'id': 'a2', 'name': 'A2', 'max_marks': 100, 'class_section_id': 'c2'},
+      ];
 
       final classes = await ctx.container.read(gradeClassesProvider.future);
 
@@ -897,6 +1320,9 @@ void main() {
           {'id': 'c9', 'name': 'Grade 6'},
         ],
       };
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {'id': 'a9', 'name': 'A9', 'max_marks': 100, 'class_section_id': 'c9'},
+      ];
 
       final classes = await ctx.container.read(gradeClassesProvider.future);
 

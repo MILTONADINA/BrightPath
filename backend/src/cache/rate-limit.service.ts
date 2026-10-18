@@ -1,4 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -51,12 +55,17 @@ export class RateLimitService {
         current,
         remaining: Math.max(0, maxRequests - current),
       };
-    } catch (error) {
-      // Fail-open: a limiter outage must not take down the request path.
-      this.logger.warn(
-        `Rate-limit check failed for "${identifier}" (failing open): ${String(error)}`,
-      );
-      return { allowed: true, current: 0, remaining: maxRequests };
+    } catch {
+      // INV-TRUTH-001: storage failure is not an unused quota. Returning
+      // allowed:true/current:0 fabricated a healthy counter and disabled OTP
+      // protection. Keep the operator diagnostic fixed (the raw Postgres error
+      // and identifier may contain PII), and make the error structurally
+      // distinct from both an allowed and an exhausted limit.
+      this.logger.warn('Rate-limit storage unavailable; request rejected');
+      throw new ServiceUnavailableException({
+        code: 'RATE_LIMIT_STORAGE_UNAVAILABLE',
+        message: 'Request limits could not be verified. Please try again.',
+      });
     }
   }
 }

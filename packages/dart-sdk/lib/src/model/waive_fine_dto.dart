@@ -13,7 +13,8 @@ part 'waive_fine_dto.g.dart';
 /// Properties:
 /// * [reason] - Reason for waiving the fine
 @BuiltValue()
-abstract class WaiveFineDto implements Built<WaiveFineDto, WaiveFineDtoBuilder> {
+abstract class WaiveFineDto
+    implements Built<WaiveFineDto, WaiveFineDtoBuilder> {
   /// Reason for waiving the fine
   @BuiltValueField(wireName: r'reason')
   String get reason;
@@ -54,7 +55,11 @@ class _$WaiveFineDtoSerializer implements PrimitiveSerializer<WaiveFineDto> {
     WaiveFineDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -104,4 +109,3 @@ class _$WaiveFineDtoSerializer implements PrimitiveSerializer<WaiveFineDto> {
     return result.build();
   }
 }
-

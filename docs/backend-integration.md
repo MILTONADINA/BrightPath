@@ -20,15 +20,31 @@ This document describes how the frontend and backend are integrated in BrightPat
 
 ## Authentication Flow
 
-1. **User logs in** via Supabase Auth (frontend)
-2. **Supabase returns JWT** token stored in session
-3. **Frontend API calls** include JWT in `Authorization: Bearer <token>` header
-4. **NestJS validates JWT** using Supabase JWT secret
-5. **User context** is available in controllers via `@Request()` decorator
+Authentication has one server authorization model but two approved credential
+intake paths:
+
+1. **Portal/PWA:** the browser calls same-origin, versioned NestJS auth
+   endpoints. NestJS performs the Supabase Auth exchange/refresh and returns
+   only an opaque `__Host-bp_session` HttpOnly cookie. Unsafe requests also
+   carry the session-bound CSRF header. Browser JavaScript never receives a
+   Supabase access or refresh token.
+2. **Flutter/authorized non-browser clients:** the native client may establish
+   and refresh a Supabase Auth session, keeps provider tokens only in platform
+   secure storage, and sends the short-lived access token to NestJS as
+   `Authorization: Bearer <token>`.
+3. **NestJS:** accepts exactly one approved credential form, rejects a request
+   carrying both cookie and Bearer credentials, and derives one canonical
+   principal before revalidating current user, tenant, organization, role,
+   subscription, MFA, and revocation state.
+
+The portal currently uses direct Supabase Auth and persists its session in
+browser `localStorage`. That is an ADR-005 migration non-conformance and release
+blocker, not a second permitted production design.
 
 ### JWT Validation (Backend)
 
-The `SupabaseStrategy` validates JWTs using the `SUPABASE_JWT_SECRET`:
+The implemented native-Bearer branch currently uses `SupabaseStrategy`. This
+snippet describes that branch only; it is not the complete portal target:
 
 ```typescript
 // backend/src/auth/supabase.strategy.ts
@@ -66,41 +82,35 @@ await backendApi.delete(`/students/${id}`);
 ```
 
 Features:
-- Automatically includes Supabase JWT token
-- Handles token refresh on 401 errors
+- Portal/PWA target: sends same-origin cookie credentials and the current
+  session-bound CSRF value for unsafe requests; it never reads or attaches a
+  provider token
+- Flutter: attaches its short-lived Supabase Bearer token through the generated
+  Dart SDK interceptor
+- Handles the surface-appropriate expired-session response without granting
+  authority from cached client state
 - Configurable timeout and retry logic
 
-### Direct Supabase Client (`src/integrations/supabase/client.ts`)
+### Direct Supabase Business Clients Are Prohibited
 
-Use for direct database access (when backend isn't needed):
+Clients must not use PostgREST, database RPC, Edge Functions, Realtime, or a
+general Storage SDK for application records or business effects. Add or extend
+a validated NestJS endpoint and regenerate the OpenAPI clients instead.
 
-```typescript
-import { supabase } from '@/integrations/supabase/client';
-
-const { data, error } = await supabase
-  .from('students')
-  .select('*')
-  .eq('tenant_id', tenantId);
-```
-
-### Edge Functions
-
-Use Supabase Functions SDK for Edge Functions:
-
-```typescript
-import { supabase } from '@/integrations/supabase/client';
-
-const { data, error } = await supabase.functions.invoke('function-name', {
-  body: { key: 'value' },
-});
-```
+The narrow data-plane exception is a byte transfer to the exact short-lived,
+one-purpose Storage capability returned by an authorized NestJS reservation.
+The client cannot choose the bucket/path or perform metadata/business calls and
+must confirm the result through NestJS. Direct provider Auth is limited to
+Flutter/explicitly authorized non-browser clients; portal identity operations
+are mediated by the BFF.
 
 ## Environment Variables
 
 ### Frontend (`.env.local`)
 
 ```bash
-# Supabase
+# Transitional portal Auth variables — remove from the browser bundle when
+# ADR-005 migration completes; never use them for business data
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=your-anon-key
 
@@ -143,21 +153,12 @@ FRONTEND_URL=http://localhost:5173
 | `/attendance/records` | GET | List attendance | Yes |
 | `/attendance/stats/*` | GET | Attendance statistics | Yes |
 
-### GraphQL Endpoint
+### API contract
 
-Available at `/graphql` for complex queries:
-
-```graphql
-query GetStudentGrades {
-  student(id: "uuid") {
-    name
-    grades {
-      course
-      score
-    }
-  }
-}
-```
+The NestJS REST API and its generated OpenAPI document are the canonical
+contract. Do not add an auxiliary server that calls Supabase business tables
+directly; new application flows belong in validated NestJS DTOs/controllers and
+must be reflected in `backend/openapi.json`.
 
 ## Role-Based Access Control
 
@@ -179,6 +180,11 @@ query GetStudentGrades {
 | `parent` | Parent/guardian access |
 
 ### Using Roles in Controllers
+
+The class name below reflects the current Bearer implementation. ADR-005
+requires this protected boundary to be composed behind the canonical
+BFF-session/native-Bearer principal before portal release; controllers must not
+derive authority directly from raw JWT claims.
 
 ```typescript
 @Controller('students')
@@ -314,8 +320,10 @@ npm run start:prod
 ### 401 Unauthorized
 
 1. Verify user is logged in
-2. Check if token is being sent
-3. Verify `SUPABASE_JWT_SECRET` matches Supabase project
+2. Portal/PWA: verify same-origin routing, BFF cookie attributes, server session,
+   Origin/Fetch Metadata, and CSRF state; do not inspect or add a browser JWT
+3. Flutter: verify a non-expired Bearer token is supplied from secure storage
+4. Verify backend provider-validation and current-authority configuration
 
 ### 403 Forbidden
 
@@ -328,4 +336,3 @@ npm run start:prod
 1. Verify `DATABASE_URL` is correct
 2. Check Supabase project is active
 3. Run health check: `GET /health/db`
-

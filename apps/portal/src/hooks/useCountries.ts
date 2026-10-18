@@ -48,7 +48,7 @@ export function useCountries() {
       }
     }
 
-    fetchCountries();
+    void fetchCountries(); // fetchCountries catches its own errors
   }, []);
 
   return { countries, isLoading, error };

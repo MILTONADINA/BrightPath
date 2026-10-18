@@ -13,6 +13,11 @@ import type {
   ImportWizardState,
   ImportWizardActions,
 } from "./ImportWizard.types";
+import {
+  detectImportMapping,
+  mapValidImportRows,
+  skippedCanonicalOptionalFields,
+} from "./import-mapping-helper";
 
 export function useImportWizard(
   props: Pick<
@@ -50,21 +55,6 @@ export function useImportWizard(
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const { toast } = useToast();
 
-  const normalizeHeader = (h: string): string => {
-    return h.toLowerCase().replace(/\W+/g, "_").trim();
-  };
-
-  const findBestMatch = (header: string): string | null => {
-    const normalized = normalizeHeader(header);
-    if (requiredFields.includes(normalized)) return normalized;
-    for (const [field, aliases] of Object.entries(fieldAliases)) {
-      if (aliases.some((alias) => normalizeHeader(alias) === normalized)) {
-        return field;
-      }
-    }
-    return null;
-  };
-
   const cleanData = (data: unknown[]): Record<string, unknown>[] => {
     return data.map((row) => {
       const cleaned: Record<string, unknown> = {};
@@ -82,6 +72,9 @@ export function useImportWizard(
     });
   };
 
+  const reportDownloadFailure = (title: string, error: unknown) =>
+    toast({ title, description: error instanceof Error ? error.message : "Unknown error", variant: "destructive" });
+
   const downloadTemplate = async () => {
     const allFields = [...requiredFields, ...optionalFields];
     const templateRows =
@@ -94,16 +87,20 @@ export function useImportWizard(
             }, {} as Record<string, string>),
           ];
 
-    await exportToExcel(
-      templateRows,
-      `${title.replace(/\s+/g, "_")}_Template`,
-      "Template"
-    );
+    try {
+      await exportToExcel(
+        templateRows,
+        `${title.replace(/\s+/g, "_")}_Template`,
+        "Template"
+      );
 
-    toast({
-      title: "Template downloaded",
-      description: "Fill in the template and upload it to import data",
-    });
+      toast({
+        title: "Template downloaded",
+        description: "Fill in the template and upload it to import data",
+      });
+    } catch (error) {
+      reportDownloadFailure("Template download failed", error);
+    }
   };
 
   const handleFileUpload = async (uploadedFile: File) => {
@@ -124,14 +121,12 @@ export function useImportWizard(
 
       const cleanedData = cleanData(jsonData);
       const detectedHeaders = Object.keys(cleanedData[0] || {});
-      const autoMapping: Record<string, string> = {};
-
-      detectedHeaders.forEach((header) => {
-        const match = findBestMatch(header);
-        if (match) {
-          autoMapping[match] = header;
-        }
-      });
+      const autoMapping = detectImportMapping(
+        detectedHeaders,
+        requiredFields,
+        optionalFields,
+        fieldAliases,
+      );
 
       setFile(uploadedFile);
       setRows(cleanedData as Record<string, unknown>[]);
@@ -155,6 +150,20 @@ export function useImportWizard(
       toast({
         title: "Missing required fields",
         description: `Please map: ${missingFields.join(", ")}`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const skippedCanonicalOptional = skippedCanonicalOptionalFields(
+      headers,
+      optionalFields,
+      mapping,
+    );
+    if (skippedCanonicalOptional.length > 0) {
+      toast({
+        title: "Known columns were skipped",
+        description: `Map or remove: ${skippedCanonicalOptional.join(", ")}`,
         variant: "destructive",
       });
       return;
@@ -199,15 +208,13 @@ export function useImportWizard(
   };
 
   const handleImport = async () => {
-    const validRows = editedRows
-      .filter((_, idx) => !validationErrors.some((e) => e.row === idx + 2))
-      .map((row) => {
-        const mapped: Record<string, unknown> = {};
-        Object.entries(mapping).forEach(([field, headerName]) => {
-          mapped[field] = row[headerName];
-        });
-        return mapped;
-      });
+    // Importers consume `_rowNumber` and strip/ignore it at their DTO boundary.
+    // Filtering must never renumber a later backend error.
+    const validRows = mapValidImportRows(
+      editedRows,
+      mapping,
+      new Set(validationErrors.map((error) => error.row)),
+    );
 
     try {
       const result = await onImport(validRows);
@@ -240,16 +247,20 @@ export function useImportWizard(
       ...e.data,
     }));
 
-    await exportToExcel(
-      errorData,
-      `${title.replace(/\s+/g, "_")}_Import_Errors`,
-      "Errors"
-    );
+    try {
+      await exportToExcel(
+        errorData,
+        `${title.replace(/\s+/g, "_")}_Import_Errors`,
+        "Errors"
+      );
 
-    toast({
-      title: "Error report downloaded",
-      description: `${validationErrors.length} rows with errors exported`,
-    });
+      toast({
+        title: "Error report downloaded",
+        description: `${validationErrors.length} rows with errors exported`,
+      });
+    } catch (error) {
+      reportDownloadFailure("Error report download failed", error);
+    }
   };
 
   const resetWizard = () => {

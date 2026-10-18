@@ -4,7 +4,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { sendMessage, fetchInbox, fetchSentMessages, markMessageRead, deleteMessage, createAnnouncement, fetchAnnouncements, updateAnnouncement, deleteAnnouncement, fetchNotifications, markNotificationRead, markAllNotificationsRead, getUnreadNotificationCount, type SendMessageInput, type CreateAnnouncementInput } from '@/lib/api/communication';
+import { sendMessage, fetchInbox, fetchSentMessages, fetchMessageStats, markMessageRead, deleteMessage, createAnnouncement, fetchAnnouncements, updateAnnouncement, deleteAnnouncement, fetchNotifications, markNotificationRead, markAllNotificationsRead, getUnreadNotificationCount, type SendMessageInput, type CreateAnnouncementInput } from '@/lib/api/communication';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
@@ -17,6 +17,7 @@ export const communicationKeys = {
   announcements: (params?: AnnouncementParams) => [...communicationKeys.all, 'announcements', params] as const,
   notifications: (userId: string) => [...communicationKeys.all, 'notifications', userId] as const,
   unreadCount: (userId: string) => [...communicationKeys.all, 'unread', userId] as const,
+  messageStats: (userId: string) => [...communicationKeys.all, 'message-stats', userId] as const,
 };
 
 // Queries
@@ -25,6 +26,7 @@ export function useSentMessages(limit = 50) { const { user } = useAuth(); return
 export function useAnnouncements(params?: AnnouncementParams) { return useQuery({ queryKey: communicationKeys.announcements(params), queryFn: () => fetchAnnouncements(params) }); }
 export function useNotifications(limit = 50) { const { user } = useAuth(); return useQuery({ queryKey: communicationKeys.notifications(user?.id || ''), queryFn: () => fetchNotifications(user?.id || '', limit), enabled: !!user?.id, refetchInterval: 30000 }); }
 export function useUnreadNotificationCount() { const { user } = useAuth(); return useQuery({ queryKey: communicationKeys.unreadCount(user?.id || ''), queryFn: () => getUnreadNotificationCount(user?.id || ''), enabled: !!user?.id, refetchInterval: 30000 }); }
+export function useMessageStats() { const { user } = useAuth(); return useQuery({ queryKey: communicationKeys.messageStats(user?.id || ''), queryFn: fetchMessageStats, enabled: !!user?.id, refetchInterval: 30000 }); }
 
 // Mutations
 export function useSendMessage() {
@@ -38,7 +40,7 @@ export function useSendMessage() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "message.sent", entityType: "message", entityId: result?.id, details: { recipientCount: input.recipient_ids?.length || 0 } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.sent(user?.id || '') }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: communicationKeys.sent(user?.id || '') }); },
   });
 }
 
@@ -51,7 +53,7 @@ export function useMarkMessageRead() {
       await requirePermission(profile.id, "update", "messages", messageId);
       return markMessageRead(messageId);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.inbox(user?.id || '') }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: communicationKeys.inbox(user?.id || '') }); },
   });
 }
 
@@ -66,7 +68,7 @@ export function useDeleteMessage() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "message.deleted", entityType: "message", entityId: messageId, details: { deleted: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.inbox(user?.id || '') }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: communicationKeys.inbox(user?.id || '') }); },
   });
 }
 
@@ -81,7 +83,7 @@ export function useCreateAnnouncement() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "announcement.created", entityType: "announcement", entityId: result?.id, details: { title: input.title } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: communicationKeys.all }); },
   });
 }
 
@@ -96,7 +98,7 @@ export function useUpdateAnnouncement() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "announcement.updated", entityType: "announcement", entityId: id, details: { updates: Object.keys(data) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: communicationKeys.all }); },
   });
 }
 
@@ -111,7 +113,7 @@ export function useDeleteAnnouncement() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "announcement.deleted", entityType: "announcement", entityId: id, details: { deleted: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: communicationKeys.all }); },
   });
 }
 
@@ -124,7 +126,7 @@ export function useMarkNotificationRead() {
       await requirePermission(profile.id, "update", "notifications", notificationId);
       return markNotificationRead(notificationId);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.notifications(user?.id || '') }); queryClient.invalidateQueries({ queryKey: communicationKeys.unreadCount(user?.id || '') }); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: communicationKeys.notifications(user?.id || '') }), queryClient.invalidateQueries({ queryKey: communicationKeys.unreadCount(user?.id || '') })]); },
   });
 }
 
@@ -139,6 +141,6 @@ export function useMarkAllNotificationsRead() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "notifications.marked_all_read", entityType: "notification", details: { all: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.notifications(user?.id || '') }); queryClient.invalidateQueries({ queryKey: communicationKeys.unreadCount(user?.id || '') }); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: communicationKeys.notifications(user?.id || '') }), queryClient.invalidateQueries({ queryKey: communicationKeys.unreadCount(user?.id || '') })]); },
   });
 }

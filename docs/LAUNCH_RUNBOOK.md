@@ -1,5 +1,12 @@
 # BrightPath — Launch Runbook
 
+> **HISTORICAL — DO NOT EXECUTE.** This 2026-05-28 runbook targets the retired
+> Render deployment. The canonical backend is Vercel serverless under
+> [`ADR-002`](architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md). Use
+> [`RELEASE_PROCESS.md`](ops/RELEASE_PROCESS.md) and
+> [`DEPLOYMENT_GUIDE.md`](deployment/DEPLOYMENT_GUIDE.md) for current release
+> and recovery work.
+
 > **Audience:** the operator (Milton or anyone with Render/Vercel/Supabase/GitHub access) executing the unblock sequence the moment Q-1 (Render billing) and/or Q-2 (GitHub Actions billing) lift. Every step has an exact command and a verification check. Do not skip verifications.
 
 > **Last revised:** 2026-05-28
@@ -242,7 +249,7 @@ Track each split per file in `docs/Q10_INVENTORY.md` (strike through the row + r
 refactor(<module>): split <ParentService> via <SiblingService> (Q-10) — <LOC_before> → <LOC_parent>+<LOC_sibling>
 ```
 
-Use the splitter agent (preferred for isolation) or the `/split-god-file <path>` skill (preferred for single-file inline work). See [`.claude/agents/god-file-splitter.md`](../.claude/agents/god-file-splitter.md) for the established pattern + reference commits.
+Use the splitter agent (preferred for isolation) or the `/split-god-file <path>` skill (preferred for single-file inline work). See [`.claude/agents/god-file-splitter.md`](../.claude/agents/god-file-splitter.md) for the established pattern and reference implementations.
 
 Priority sequence per `docs/Q10_INVENTORY.md §Splitting order`:
 
@@ -372,10 +379,13 @@ Independent of 1-8. Cf. `docs/deployment/DOMAIN_SETUP.md`:
 2. DNS:
    - `@` and `www` → Vercel (marketing)
    - `app.<domain>` → Vercel (portal)
-   - `api.<domain>` → Render (backend)
-3. Update `FRONTEND_URL` on Render to the new portal URL.
+   - `api.<domain>` → Vercel (backend)
+3. Update `FRONTEND_URL` on the Vercel backend to the new portal URL.
 4. Update `VITE_API_URL` on Vercel portal/marketing projects to the new API URL.
-5. Update Flutter cert pins in `apps/flutter/lib/core/network/certificate_pinner.dart` for the new API hostname, rebuild + redistribute.
+5. Keep Flutter on platform TLS, set an HTTPS `API_BASE_URL`, verify the public
+   chain/hostname/expiry on supported real devices, and run
+   `node scripts/check-flutter-transport-trust.mjs`. Do not add pins without an
+   accepted mobile transport-trust ADR and recovery evidence.
 6. Update M-Pesa callback URL with Safaricom developer portal.
 7. Update Stripe webhook endpoint to the new API host.
 

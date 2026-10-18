@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -45,19 +45,27 @@ describe('PaymentInsights', () => {
     expect(container.textContent).toContain('Loading payment analytics');
   });
 
+  it('renders a retryable error instead of a blank panel when analytics fails', () => {
+    const refetch = vi.fn();
+    mockState.current = { data: null, isLoading: false, error: new Error('analytics read failed'), refetch };
+    const { container } = wrap(<PaymentInsights startDate={undefined as any} endDate={undefined as any} />);
+    expect(container.textContent).toContain('Payment analytics unavailable');
+    expect(container.textContent).not.toContain('No payment transactions yet');
+  });
+
   it('renders the real /finance/analytics/payments shape (total_collected + payment_method_breakdown)', () => {
     mockState.current = {
       isLoading: false,
       error: null,
       data: {
-        total_collected: 12500,
-        total_pending: 3000,
-        total_overdue: 1500,
+        total_collected: '12500.00',
+        total_pending: '3000.00',
+        total_overdue: '1500.00',
         collection_rate: 82.5,
         avg_payment_time_days: 4.2,
         payment_method_breakdown: [
-          { method: 'mpesa', amount: 8000, count: 40 },
-          { method: 'card', amount: 4500, count: 10 },
+          { method: 'mpesa', amount: '8000.00', count: 40 },
+          { method: 'card', amount: '4500.00', count: 10 },
         ],
       },
     };
@@ -75,9 +83,9 @@ describe('PaymentInsights', () => {
       isLoading: false,
       error: null,
       data: {
-        total_collected: 0,
-        total_pending: 0,
-        total_overdue: 0,
+        total_collected: '0.00',
+        total_pending: '0.00',
+        total_overdue: '0.00',
         collection_rate: 0,
         avg_payment_time_days: 0,
         payment_method_breakdown: [],
@@ -85,5 +93,50 @@ describe('PaymentInsights', () => {
     };
     const { container } = wrap(<PaymentInsights startDate={undefined as any} endDate={undefined as any} />);
     expect(container.textContent).toContain('No payment transactions yet');
+  });
+
+  // This panel hard-coded en-US/USD: a Kenyan school's collections rendered
+  // "$12,500" for a KES figure — roughly a 130x misstatement. The endpoint
+  // narrows its aggregate to ONE currency and returns which one.
+  describe('REGRESSION: currency label', () => {
+    const payload = (currency: string | null) => ({
+      isLoading: false,
+      error: null,
+      data: {
+        currency,
+        total_collected: '12500.00',
+        total_pending: '0.00',
+        total_overdue: '0.00',
+        collection_rate: 50,
+        avg_payment_time_days: 1,
+        payment_method_breakdown: [{ method: 'mpesa', amount: '12500.00', count: 5 }],
+      },
+    });
+
+    it('labels a KES tenant in shillings, never dollars', () => {
+      mockState.current = payload('KES');
+      const { container } = wrap(
+        <PaymentInsights startDate={undefined as any} endDate={undefined as any} />,
+      );
+      expect(container.textContent).toContain('KSh 12,500');
+      expect(container.textContent).not.toContain('$12,500');
+    });
+
+    it('labels a naira tenant in naira', () => {
+      mockState.current = payload('NGN');
+      const { container } = wrap(
+        <PaymentInsights startDate={undefined as any} endDate={undefined as any} />,
+      );
+      expect(container.textContent).toContain('₦ 12,500');
+    });
+
+    it('fails closed instead of inventing a currency when the aggregate unit is absent', () => {
+      mockState.current = payload(null);
+      const { container } = wrap(
+        <PaymentInsights startDate={undefined as any} endDate={undefined as any} />,
+      );
+      expect(container.textContent).toContain('Currency unavailable');
+      expect(container.textContent).not.toContain('KSh 12,500');
+    });
   });
 });

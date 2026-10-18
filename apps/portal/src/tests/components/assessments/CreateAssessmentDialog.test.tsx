@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,6 +15,27 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/lib/backend-api', () => ({ backendApi: { get: vi.fn().mockResolvedValue({ data: [] }), post: vi.fn().mockResolvedValue({ data: {} }) } }));
 
 vi.mock('@/lib/constants/grades', () => ({ ASSESSMENT_STATUS: { DRAFT: 'draft' } }));
+
+const formValues = vi.hoisted(() => ({
+  name: 'Mid-term',
+  assessment_type: 'exam',
+  class_section_id: 'class-section-1',
+  course_id: 'course-1',
+  term_id: 'term-1',
+  date: '2026-08-20',
+  max_marks: '100',
+  passing_marks: '40.5',
+}));
+vi.mock('react-hook-form', () => ({
+  useForm: () => ({
+    handleSubmit: (submit: (values: typeof formValues) => void) =>
+      (event: React.FormEvent) => {
+        event.preventDefault();
+        submit({ ...formValues });
+      },
+    reset: vi.fn(),
+  }),
+}));
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
@@ -111,5 +132,24 @@ describe('CreateAssessmentDialog', () => {
     const getMock = vi.mocked(backendApi.get);
     const calledPaths = getMock.mock.calls.map((c) => c[0]);
     expect(calledPaths).not.toContain('/settings/academic-years');
+  });
+
+  it('submits every assessment field the form promises to collect', async () => {
+    const { getAllByText } = wrap(<CreateAssessmentDialog />);
+    const submit = getAllByText('Create Assessment')
+      .map((node) => node.closest('button'))
+      .find((button) => button?.getAttribute('type') === 'submit');
+    fireEvent.click(submit!);
+    await waitFor(() => expect(backendApi.post).toHaveBeenCalledWith('/assessments', {
+      name: 'Mid-term',
+      type: 'exam',
+      class_section_id: 'class-section-1',
+      term_id: 'term-1',
+      course_id: 'course-1',
+      total_marks: 100,
+      passing_marks: 40.5,
+      date: '2026-08-20',
+      status: 'draft',
+    }));
   });
 });

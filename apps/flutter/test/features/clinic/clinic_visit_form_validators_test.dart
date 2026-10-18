@@ -28,6 +28,11 @@ void main() {
       expect(validateClinicTemperature('45'), isNull);
     });
 
+    test('comma-locale and Arabic decimal notation are accepted', () {
+      expect(validateClinicTemperature('37,5'), isNull);
+      expect(validateClinicTemperature('٣٧٫٥'), isNull);
+    });
+
     test('non-numeric input is rejected', () {
       expect(validateClinicTemperature('abc'), isNotNull);
       expect(validateClinicTemperature('3x'), isNotNull);

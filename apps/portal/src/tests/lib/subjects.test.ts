@@ -64,15 +64,23 @@ describe('getSubjectCatalog', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('returns subjects from backend', async () => {
-    mockGet.mockResolvedValue({ data: [SAMPLE_SUBJECT] });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [SAMPLE_SUBJECT],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+        categoryCounts: [],
+      },
+    });
     const result = await getSubjectCatalog();
     expect(result).toEqual([SAMPLE_SUBJECT]);
-    expect(mockGet).toHaveBeenCalledWith('/academic/subjects');
+    expect(mockGet).toHaveBeenCalledWith('/academic/subjects', {
+      params: { page: 1, limit: 100 },
+    });
   });
 
-  it('returns empty array when data is null', async () => {
+  it('fails closed when the subject page contract is missing', async () => {
     mockGet.mockResolvedValue({ data: null });
-    expect(await getSubjectCatalog()).toEqual([]);
+    await expect(getSubjectCatalog()).rejects.toThrow('Subject page contract is unavailable');
   });
 });
 

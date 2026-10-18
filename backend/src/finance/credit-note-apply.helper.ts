@@ -1,10 +1,16 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { APP_ROLES, normalizeRole } from '../auth/app-roles';
+import { APP_ROLES } from '../auth/app-roles';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
+import { setLockedInvoiceStatusFromCurrentPaid } from './credit-invoice';
 import { assertNoOverCredit } from './credit-overcredit-guard';
-import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
+import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+import {
+  LockedInvoiceRelations,
+  lockAndAssertInvoiceRelations,
+} from './finance-exact-relation-guard.helper';
 
 /**
  * Money-write guards for the finance module, extracted from
@@ -30,13 +36,45 @@ export async function creditInvoiceOrFail(
   tx: Prisma.TransactionClient,
   tenantId: string,
   invoiceId: string,
-  amt: number,
+  amt: Prisma.Decimal.Value,
+  actorScope?: ActorOrganizationScope,
 ): Promise<void> {
+  const locked = await lockAndAssertInvoiceRelations(tx, {
+    tenantId,
+    invoiceId,
+    context: 'Credit-note invoice',
+    actorScope,
+  });
+  return creditLockedInvoiceOrFail(tx, locked, amt);
+}
+
+/**
+ * Apply the scalar half of an already-staged credit-note constituent.  The
+ * branded capability can only be obtained from the same-transaction exact
+ * relation guard, preventing a caller from bypassing the required preflight
+ * merely to avoid observing its deliberate intermediate state.
+ */
+export async function creditLockedInvoiceOrFail(
+  tx: Prisma.TransactionClient,
+  locked: LockedInvoiceRelations,
+  amt: Prisma.Decimal.Value,
+): Promise<void> {
+  if (locked.tx !== tx) {
+    throw new ConflictException(
+      'Credit-note invoice lock does not belong to this transaction',
+    );
+  }
+  const { tenantId, invoiceId, actorScope } = locked;
+  const scopeWhere: Prisma.invoicesWhereInput = {
+    deleted_at: null,
+    ...invoiceOrganizationWhere(actorScope, tenantId),
+  };
   const credited = await tx.invoices.updateMany({
     where: {
       id: invoiceId,
       tenant_id: tenantId,
-      status: { notIn: TERMINAL_CREDIT_STATUSES },
+      status: { in: OUTSTANDING_INVOICE_STATUSES },
+      ...scopeWhere,
     },
     data: {
       amount_paid: { increment: amt },
@@ -45,12 +83,21 @@ export async function creditInvoiceOrFail(
   });
   if (credited.count === 0) {
     throw new ConflictException(
-      `Invoice ${invoiceId} was cancelled or removed while the credit note was being applied; the credit note was not consumed`,
+      `Invoice ${invoiceId} became unpayable or was removed while the credit note was being applied; the credit note was not consumed`,
     );
   }
   // Cap: the increment has no balance cap; fail closed if paid > total.
-  await assertNoOverCredit(tx, tenantId, invoiceId);
-  await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
+  await assertNoOverCredit(tx, tenantId, invoiceId, scopeWhere);
+  await setLockedInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId, {
+    scopeWhere,
+    requireMatch: true,
+  });
+  await lockAndAssertInvoiceRelations(tx, {
+    tenantId,
+    invoiceId,
+    context: 'Credit-note invoice post-state',
+    actorScope,
+  });
 }
 
 /**
@@ -65,15 +112,19 @@ export async function assertPlatformAdminCaller(
   prisma: PrismaService,
   userId: string,
 ): Promise<void> {
-  const roles = await prisma.user_roles.findMany({
-    where: { user_id: userId },
-    select: { role: true },
-    take: 100,
+  // INV-TRUTH-004: push the capability predicate into the query; a capped role
+  // prefix could hide the authorizing platform_admin/super_admin row.
+  const grant = await prisma.user_roles.findFirst({
+    where: {
+      user_id: userId,
+      role: {
+        in: [APP_ROLES.PLATFORM_ADMIN, 'super_admin'],
+        mode: 'insensitive',
+      },
+    },
+    select: { id: true },
   });
-  const ok = roles.some(
-    (r) => normalizeRole(r.role) === APP_ROLES.PLATFORM_ADMIN,
-  );
-  if (!ok) {
+  if (!grant) {
     throw new ForbiddenException(
       'Only platform administrators can record subscription-invoice payments',
     );

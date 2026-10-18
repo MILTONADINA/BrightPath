@@ -4,9 +4,10 @@ import { UpdateCommunicationSettingsDto } from './comm-settings.dto';
 import { UpsertRolePermissionDto } from './comm-role-permission.dto';
 import { ReviewApprovalDto, ApprovalDecision } from './comm-approval.dto';
 import { SetupDefaultTemplatesDto } from './comm-templates.dto';
-import { TrackDeliveryDto, UpdateBroadcastDto } from './comm-delivery.dto';
 import { CommCreateBroadcastDto } from './comm-broadcast.dto';
 import { CommunicationCreateMessageDto } from './create-message.dto';
+import { RecipientType, SendEmailDto } from './communications.dto';
+import { DeliveryRecipientListQueryDto } from './communication-list-query.dto';
 
 const UUID = '11111111-1111-4111-8111-111111111111';
 
@@ -260,25 +261,40 @@ describe('CommunicationCreateMessageDto', () => {
   });
 });
 
-describe('delivery DTOs', () => {
-  it('TrackDeliveryDto requires a uuid messageId', async () => {
+describe('SendEmailDto', () => {
+  it('accepts an authoritative recipient identity and bounded content', async () => {
     expect(
-      await errs(TrackDeliveryDto, { messageId: UUID, status: 'sent' }),
-    ).toEqual([]);
-    expect(await errs(TrackDeliveryDto, { messageId: 'x' })).toContain(
-      'messageId',
-    );
-  });
-  it('UpdateBroadcastDto bounds counters', async () => {
-    expect(
-      await errs(UpdateBroadcastDto, {
-        sentCount: 5,
-        deliveredCount: 3,
-        failedCount: 0,
+      await errs(SendEmailDto, {
+        recipient_id: UUID,
+        recipient_type: RecipientType.PARENT,
+        subject: 'Fee notice',
+        htmlContent: '<p>Your invoice is ready.</p>',
+        textContent: 'Your invoice is ready.',
       }),
     ).toEqual([]);
-    expect(await errs(UpdateBroadcastDto, { sentCount: -1 })).toContain(
-      'sentCount',
+  });
+
+  it('rejects client-supplied addresses and malformed recipient identities', async () => {
+    const errors = await errs(SendEmailDto, {
+      to: 'arbitrary@example.test',
+      recipient_id: 'not-a-uuid',
+      recipient_type: 'outsider',
+      subject: 'Subject',
+      htmlContent: '<p>Body</p>',
+    });
+    expect(errors).toEqual(
+      expect.arrayContaining(['to', 'recipient_id', 'recipient_type']),
     );
+  });
+});
+
+describe('DeliveryRecipientListQueryDto', () => {
+  it('accepts supported delivery channels and rejects recipient categories', async () => {
+    expect(
+      await errs(DeliveryRecipientListQueryDto, { channel: 'whatsapp' }),
+    ).toEqual([]);
+    expect(
+      await errs(DeliveryRecipientListQueryDto, { channel: 'parent' }),
+    ).toContain('channel');
   });
 });

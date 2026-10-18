@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart';
 import 'package:path/path.dart' as path;
+import '../database/app_database.dart';
 import 'sync_queue_isolate_lock.dart';
 
 /// Serializes whole-blob sync-queue storage access across Flutter isolates.
@@ -12,16 +14,36 @@ import 'sync_queue_isolate_lock.dart';
 /// same-process-isolate hole before this class takes the cross-process lock.
 class SyncQueueLock {
   final String lockPath;
+  final AppDatabase? _database;
   final SyncQueueIsolateLock _isolateLock;
 
   SyncQueueLock({
     String? lockPath,
+    AppDatabase? database,
     SyncQueueIsolateLock? isolateLock,
   })  : lockPath = lockPath ??
             path.join(Directory.systemTemp.path, 'brightpath_sync_queue.lock'),
+        _database = database,
         _isolateLock = isolateLock ?? SyncQueueIsolateLock();
 
   Future<T> synchronized<T>(Future<T> Function() action) async {
+    final database = _database;
+    if (database != null) {
+      return database.transaction(() async {
+        await database.into(database.syncQueueMutexes).insert(
+              SyncQueueMutexesCompanion.insert(id: 'secure-storage'),
+              mode: InsertMode.insertOrIgnore,
+            );
+        await database.customUpdate(
+          'UPDATE sync_queue_mutexes '
+          'SET generation = generation + 1 WHERE id = ?',
+          variables: [const Variable<String>('secure-storage')],
+          updates: {database.syncQueueMutexes},
+        );
+        return action();
+      });
+    }
+
     final isolateLease = await _isolateLock.acquire();
     RandomAccessFile? handle;
     var locked = false;

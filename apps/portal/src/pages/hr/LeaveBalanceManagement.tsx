@@ -26,9 +26,9 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { useLeaveRequests, useApproveLeave, useRejectLeave, type LeaveRequest } from "@/hooks/useLeave";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
   pending: "warning",
@@ -169,7 +169,7 @@ export default function LeaveBalanceManagement() {
                   <TableRow key={request.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{leaveTypeLabels[request.leave_type] || request.leave_type}</TableCell>
                     <TableCell>
-                      {format(new Date(request.start_date), "MMM d")} - {format(new Date(request.end_date), "MMM d, yyyy")}
+                      {formatDbDate(request.start_date, "MMM d")} - {formatDbDate(request.end_date, "MMM d, yyyy")}
                     </TableCell>
                     <TableCell>{request.days_requested}</TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{request.reason}</TableCell>

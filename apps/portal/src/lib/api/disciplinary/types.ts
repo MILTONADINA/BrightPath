@@ -181,5 +181,6 @@ export interface StudentBehaviorSummary {
   totalIncidents: number;
   openIncidents: number;
   activeSanctions: number;
+  totalSanctions?: number;
   counselingSessions: number;
 }

@@ -86,7 +86,7 @@ export function AppHeader() {
       setImpersonationTarget(null);
       toast.success("Exited impersonation mode");
       // Redirect to platform admin dashboard
-      navigate("/platform-admin/dashboard");
+      void navigate("/platform-admin/dashboard"); // void: navigate does not reject
       // Force page reload to restore admin context
       window.location.reload();
     } catch (error) {
@@ -98,8 +98,12 @@ export function AppHeader() {
   }, [navigate]);
 
   const handleSignOut = async () => {
-    await signOut();
-    navigate("/auth");
+    try {
+      await signOut();
+      void navigate("/auth"); // void: navigate does not reject
+    } catch {
+      toast.error("Failed to sign out");
+    }
   };
 
   const initials =
@@ -110,7 +114,11 @@ export function AppHeader() {
       .toUpperCase() || "U";
 
   // Count unread notifications
-  const { data: unreadCount } = useQuery({
+  const {
+    data: unreadCount,
+    isError: unreadCountError,
+    refetch: refetchUnreadCount,
+  } = useQuery({
     queryKey: ["unread-notifications", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return 0;
@@ -129,7 +137,7 @@ export function AppHeader() {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <WarningIcon sx={{ height: 20, width: 20 }} />
               <Box component="span" sx={{ fontWeight: 500, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
-                Impersonating: <strong>{impersonationTarget || profile?.full_name}</strong>
+                Impersonating: <Box component="strong">{impersonationTarget || profile?.full_name}</Box>
               </Box>
               <Box component="span" sx={{ color: 'warning.dark', fontSize: { xs: '0.75rem', sm: '0.875rem' }, display: { xs: 'none', sm: 'inline' } }}>
                 • All actions are logged
@@ -138,7 +146,7 @@ export function AppHeader() {
             <Button
               variant="outline"
               size="sm"
-              onClick={handleExitImpersonation}
+              onClick={() => { void handleExitImpersonation(); }}
               disabled={exitingImpersonation}
               sx={{ color: 'warning.dark', bgcolor: 'warning.light', borderColor: 'warning.dark', '&:hover': { bgcolor: 'warning.200' } }}
             >
@@ -172,13 +180,31 @@ export function AppHeader() {
           <Button
             variant="ghost"
             size="icon"
+            aria-label={
+              unreadCountError && unreadCount === undefined
+                ? "Notification count unavailable; open notifications and retry"
+                : "Open notifications"
+            }
             sx={{ position: 'relative', height: { sm: 40 }, width: { sm: 40 }, touchAction: 'manipulation' }}
-            onClick={() => setNotificationsOpen(true)}
+            onClick={() => {
+              setNotificationsOpen(true);
+              if (unreadCountError) void refetchUnreadCount();
+            }}
           >
             <NotificationsIcon sx={{ height: { sm: 20 }, width: { sm: 20 } }} />
             {unreadCount && unreadCount > 0 && (
               <Box component="span" sx={{ position: 'absolute', right: -4, top: -4, display: 'flex', height: { xs: 28, sm: 20 }, width: { xs: 28, sm: 20 }, alignItems: 'center', justifyContent: 'center', borderRadius: '50%', bgcolor: 'error.main', fontSize: { xs: '0.75rem', sm: '10px' }, fontWeight: 700, color: 'error.contrastText' }}>
                 {unreadCount > 9 ? "9+" : unreadCount}
+              </Box>
+            )}
+            {unreadCountError && unreadCount === undefined && (
+              <Box
+                component="span"
+                role="status"
+                title="Notification count unavailable — select to retry"
+                sx={{ position: 'absolute', right: -4, top: -4, display: 'flex', height: 20, width: 20, alignItems: 'center', justifyContent: 'center', borderRadius: '50%', bgcolor: 'warning.main', fontSize: '0.75rem', fontWeight: 700, color: 'warning.contrastText' }}
+              >
+                !
               </Box>
             )}
             <Box component="span" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)' }}>Notifications</Box>
@@ -212,14 +238,14 @@ export function AppHeader() {
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => navigate("/settings")}
+                onClick={() => { void navigate("/settings"); }}
                 sx={{ cursor: 'pointer', py: { sm: 1 }, touchAction: 'manipulation' }}
               >
                 <PersonIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
                 <Box component="span" sx={{ fontSize: { xs: '1.125rem', sm: '0.875rem' } }}>My Profile</Box>
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => navigate("/settings")}
+                onClick={() => { void navigate("/settings"); }}
                 sx={{ cursor: 'pointer', py: { sm: 1 }, touchAction: 'manipulation' }}
               >
                 <SettingsIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
@@ -227,7 +253,7 @@ export function AppHeader() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={handleSignOut}
+                onClick={() => { void handleSignOut(); }}
                 sx={{ cursor: 'pointer', color: 'error.main', py: { sm: 1 }, touchAction: 'manipulation' }}
               >
                 <LogoutIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />

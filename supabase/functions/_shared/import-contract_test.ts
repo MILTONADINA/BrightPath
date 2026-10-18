@@ -9,9 +9,7 @@
 // shape and never exercised the real { data, type } contract.
 //
 // Run: deno test supabase/functions/_shared/import-contract_test.ts
-import {
-  assertEquals,
-} from "https://deno.land/std@0.220.0/assert/mod.ts";
+import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
   normalizeImportEnvelope,
   resolveDisplayName,
@@ -65,6 +63,34 @@ Deno.test("normalizeImportEnvelope rejects an unknown runtime import type", () =
   assertEquals(legacyUnknown.type, undefined);
 });
 
+Deno.test("normalizeImportEnvelope rejects string-valued and conflicting dry-run flags", () => {
+  assertEquals(
+    normalizeImportEnvelope({
+      entityType: "students",
+      rows: [{}],
+      isDryRun: "false",
+    }).contractError,
+    "isDryRun must be a boolean",
+  );
+  assertEquals(
+    normalizeImportEnvelope({
+      type: "students",
+      data: [{}],
+      options: { dry_run: "true" },
+    }).contractError,
+    "dry_run must be a boolean",
+  );
+  assertEquals(
+    normalizeImportEnvelope({
+      type: "students",
+      data: [{}],
+      isDryRun: false,
+      options: { dry_run: true },
+    }).contractError,
+    "dry_run and isDryRun must agree",
+  );
+});
+
 Deno.test("resolvePersonName splits a full_name into first/last", () => {
   assertEquals(resolvePersonName({ full_name: "Ada Lovelace" }), {
     firstName: "Ada",
@@ -98,7 +124,10 @@ Deno.test("resolvePersonName returns null firstName when no name supplied", () =
 });
 
 Deno.test("resolveDisplayName prefers full_name then first/last", () => {
-  assertEquals(resolveDisplayName({ full_name: "Grace Hopper" }), "Grace Hopper");
+  assertEquals(
+    resolveDisplayName({ full_name: "Grace Hopper" }),
+    "Grace Hopper",
+  );
   assertEquals(
     resolveDisplayName({ first_name: "Grace", last_name: "Hopper" }),
     "Grace Hopper",

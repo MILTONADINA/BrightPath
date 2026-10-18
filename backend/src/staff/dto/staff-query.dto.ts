@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, IsIn, MaxLength } from 'class-validator';
+import { IsOptional, IsString, IsIn, IsUUID, MaxLength } from 'class-validator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 /**
@@ -21,4 +21,11 @@ export class StaffQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsIn(['true', 'false'])
   isTeachingStaff?: string;
+}
+
+export class StaffStatsQueryDto {
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  organizationId?: string;
 }

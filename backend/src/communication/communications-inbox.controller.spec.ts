@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { Request } from 'express';
 import { CommunicationsInboxController } from './communications-inbox.controller';
+import { DECORATORS } from '@nestjs/swagger';
 import { CommunicationsInboxService } from './communications-inbox.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -110,6 +111,17 @@ describe('CommunicationsInboxController', () => {
   it('studentAnnouncements delegates with tenant', async () => {
     await controller.studentAnnouncements(req());
     expect(inbox.studentAnnouncements).toHaveBeenCalledWith('t-1');
+  });
+
+  it('does not advertise the ignored studentId query parameter', () => {
+    const parameters =
+      Reflect.getMetadata(
+        DECORATORS.API_PARAMETERS,
+        CommunicationsInboxController.prototype.studentAnnouncements,
+      ) ?? [];
+    expect(
+      parameters.map((parameter: { name?: string }) => parameter.name),
+    ).not.toContain('studentId');
   });
 
   it('throws Forbidden without tenant context', () => {

@@ -35,7 +35,7 @@ export function useOwnerPolicies(options: UseOwnerPoliciesOptions = {}) {
   const createMutation = useMutation({
     mutationFn: (data: PolicyTemplateInput) => createPolicyTemplate(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['policy-templates'] });
+      void queryClient.invalidateQueries({ queryKey: ['policy-templates'] });
       toast({ title: 'Template created successfully' });
     },
     onError: (error: Error) => {
@@ -72,6 +72,8 @@ export function useOwnerPolicies(options: UseOwnerPoliciesOptions = {}) {
     isLoading: templatesQuery.isLoading,
     isError: templatesQuery.isError,
     error: templatesQuery.error,
+    // INV-TRUTH-001: a failed template read remains retryable to every owner UI.
+    refetch: templatesQuery.refetch,
 
     // Mutations
     createTemplate: createMutation.mutate,

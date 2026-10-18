@@ -9,7 +9,16 @@
  */
 
 import { backendApi } from '../backend-api-client';
+import { unwrapPage, type PageMeta } from '../pagination';
+import { toExactMoneyString } from '@/lib/exact-money';
 import type { Payment } from './types';
+import {
+  assertRefundPage,
+  type RefundPageWireItem,
+} from './refund-page-validation';
+import { fetchAllPaymentExportRows } from './payment-export-pages';
+import { fetchAllPaymentRows } from './payment-pages';
+import { fetchPaymentAnalytics, type PaymentAnalytics } from './payment-analytics';
 
 // ---------------------------------------------------------------------------
 // UI-facing shapes
@@ -20,7 +29,7 @@ import type { Payment } from './types';
 // and `students`; fetchRefunds() maps that into this flattened shape.
 export interface RefundListItem {
   id: string;
-  amount: number;
+  amount: string;
   currency: string;
   reason: string | null;
   status: string;
@@ -30,15 +39,23 @@ export interface RefundListItem {
 }
 
 export interface RefundsPageParams {
-  page: number;
   limit: number;
+  after?: string;
+  status?: string;
+}
+
+export interface RefundsPage {
+  data: RefundListItem[];
+  meta: Required<Pick<PageMeta, 'hasMore' | 'nextCursor' | 'total' | 'limit'>> & {
+    generation: string;
+  };
 }
 
 // UI-facing payment-history row consumed by PaymentHistoryView.
 export interface PaymentHistoryRow {
   id: string;
-  amount: number;
-  currency: string;
+  amount: string;
+  currency: string | null;
   payment_type: string;
   payment_method: string;
   status: string;
@@ -48,53 +65,9 @@ export interface PaymentHistoryRow {
   created_at: string;
 }
 
-// Aggregate payment statistics (GET /finance/analytics/payments).
-export interface PaymentStats {
-  total_collected: number;
-  total_pending: number;
-  total_overdue: number;
-  collection_rate: number;
-  avg_payment_time_days: number;
-  payment_method_breakdown: Array<{
-    method: string;
-    amount: number;
-    count: number;
-  }>;
-}
-
-// Raw backend row shapes (subset of fields we read).
-interface RawRefund {
-  id: string;
-  amount: number | string;
-  currency?: string | null;
-  reason?: string | null;
-  status: string;
-  created_at: string;
-  payments?: { receipt_number?: string | null } | null;
-  students?: {
-    first_name?: string | null;
-    last_name?: string | null;
-  } | null;
-}
-
-interface RawPaymentRow {
-  id: string;
-  amount: number | string;
-  currency?: string | null;
-  payment_method?: string | null;
-  status?: string | null;
-  receipt_number?: string | null;
-  payment_reference?: string | null;
-  notes?: string | null;
-  created_at?: string | null;
-  payment_date?: string | null;
-}
-
-function asArray<T>(data: unknown): T[] {
-  if (Array.isArray(data)) return data as T[];
-  const wrapped = (data as { data?: unknown })?.data;
-  return Array.isArray(wrapped) ? (wrapped as T[]) : [];
-}
+// Legacy alias retained for callers of the older stats name. The analytics
+// contract carries the currency unit alongside every aggregate.
+export type PaymentStats = PaymentAnalytics;
 
 // ---------------------------------------------------------------------------
 // Refunds
@@ -103,45 +76,56 @@ function asArray<T>(data: unknown): T[] {
 /** List one backend page of refunds for the current tenant. */
 export async function fetchRefunds(
   params?: RefundsPageParams,
-): Promise<RefundListItem[]> {
-  const { data } = params
-    ? await backendApi.get('/finance/refunds', { params })
-    : await backendApi.get('/finance/refunds');
-  return asArray<RawRefund>(data).map((r) => ({
+): Promise<RefundsPage> {
+  const page = unwrapPage(
+    params
+      ? await backendApi.get<unknown>('/finance/refunds', { params })
+      : await backendApi.get<unknown>('/finance/refunds'),
+  );
+  assertRefundPage(page, { firstPage: !params?.after });
+  const data = page.data.map((r: RefundPageWireItem) => ({
     id: r.id,
-    amount: Number(r.amount),
-    currency: r.currency ?? 'KES',
-    reason: r.reason ?? null,
+    amount: toExactMoneyString(r.amount, 'refund amount'),
+    currency: r.currency,
+    reason: r.reason,
     status: r.status,
     created_at: r.created_at,
     student: {
-      full_name:
-        [r.students?.first_name, r.students?.last_name]
-          .filter(Boolean)
-          .join(' ')
-          .trim() || 'Unknown',
+      full_name: `${r.students.first_name} ${r.students.last_name}`.trim(),
     },
-    payment: { reference: r.payments?.receipt_number ?? '-' },
+    payment: { reference: r.payments.receipt_number },
   }));
+  return {
+    data,
+    meta: {
+      hasMore: page.meta.hasMore,
+      nextCursor: page.meta.nextCursor ?? null,
+      total: page.meta.total,
+      limit: page.meta.limit,
+      generation: page.meta.generation,
+    },
+  };
 }
 
 /**
- * Request a full refund for a payment (POST /finance/refunds). The backend
- * derives requested_by from the JWT; the refundable amount is the payment's
- * outstanding amount, so we resolve it from the payment record.
+ * Request a full refund for a payment (POST /finance/refunds/full). The
+ * backend derives requested_by and the exact remaining refundable headroom
+ * under the payment lock, so a prior manual/provider/dispute reversal cannot
+ * make this client submit the stale gross capture.
  */
 export async function refundPayment(
   paymentId: string,
   reason: string,
+  operationId = 'full',
 ): Promise<unknown> {
-  const { data: payment } = await backendApi.get<Payment>(
-    `/finance/payments/${paymentId}`,
+  const { data } = await backendApi.post(
+    '/finance/refunds/full',
+    {
+      payment_id: paymentId,
+      reason,
+    },
+    { headers: { 'idempotency-key': `refund:${paymentId}:${operationId}` } },
   );
-  const { data } = await backendApi.post('/finance/refunds', {
-    payment_id: paymentId,
-    amount: Number(payment.amount),
-    reason,
-  });
   return data;
 }
 
@@ -167,6 +151,15 @@ export async function rejectRefund(refundId: string): Promise<unknown> {
   return data;
 }
 
+/** Execute the accounting transition for an approved refund. */
+export async function processApprovedRefund(refundId: string): Promise<unknown> {
+  const { data } = await backendApi.post(
+    `/finance/refunds/${refundId}/process`,
+    {},
+  );
+  return data;
+}
+
 // ---------------------------------------------------------------------------
 // Overdue payments / stats / history / tenant payments
 // ---------------------------------------------------------------------------
@@ -179,44 +172,48 @@ export async function fetchOverduePayments(): Promise<unknown> {
 
 /** Aggregate payment statistics (GET /finance/analytics/payments). */
 export async function getPaymentStats(
-  _startDate?: string,
-  _endDate?: string,
+  startDate?: Date,
+  endDate?: Date,
+  timezone?: string,
 ): Promise<PaymentStats> {
-  const { data } = await backendApi.get<PaymentStats>(
-    '/finance/analytics/payments',
-  );
-  return data;
+  // Keep this legacy export on the same canonical path as the newer analytics
+  // helper. In particular, never accept dates and then silently omit them from
+  // the request; @db.Date fields require tenant-calendar conversion.
+  return fetchPaymentAnalytics(startDate, endDate, timezone);
 }
 
 /** All payments for the current tenant (GET /finance/payments). */
-export async function fetchTenantPayments(): Promise<unknown[]> {
-  const { data } = await backendApi.get('/finance/payments');
-  return asArray<unknown>(data);
+export async function fetchTenantPayments(): Promise<Payment[]> {
+  return fetchAllPaymentRows();
 }
 
 /**
  * Payment history for the current tenant, mapped into the PaymentHistoryView
- * row shape. Sourced from the payments list (GET /finance/payments); optional
- * method/status filters are forwarded (the backend payments DTO honours both).
+ * row shape. Sourced from the complete cursor-paginated payment export;
+ * optional method/status filters are forwarded on every page.
  */
 export async function fetchPaymentHistory(filters?: {
   method?: string;
   status?: string;
 }): Promise<PaymentHistoryRow[]> {
-  const params: Record<string, string> = {};
-  if (filters?.method && filters.method !== 'all') params.method = filters.method;
-  if (filters?.status && filters.status !== 'all') params.status = filters.status;
-  const { data } = await backendApi.get('/finance/payments', { params });
-  return asArray<RawPaymentRow>(data).map((p) => ({
+  const payments = await fetchAllPaymentExportRows({
+    ...(filters?.method && filters.method !== 'all'
+      ? { method: filters.method }
+      : {}),
+    ...(filters?.status && filters.status !== 'all'
+      ? { status: filters.status }
+      : {}),
+  });
+  return payments.map((p) => ({
     id: p.id,
-    amount: Number(p.amount),
-    currency: p.currency ?? 'KES',
+    amount: toExactMoneyString(p.amount, 'payment amount'),
+    currency: p.currency ?? null,
     payment_type: 'payment',
-    payment_method: p.payment_method ?? 'unknown',
-    status: p.status ?? 'completed',
-    transaction_id: p.receipt_number ?? null,
+    payment_method: p.payment_method,
+    status: p.status,
+    transaction_id: p.receipt_number,
     transaction_ref: p.payment_reference ?? null,
     description: p.notes ?? null,
-    created_at: p.created_at ?? p.payment_date ?? new Date().toISOString(),
+    created_at: p.created_at,
   }));
 }

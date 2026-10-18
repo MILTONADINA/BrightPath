@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AnalyticsController } from './analytics.controller';
 import { AnalyticsOnboardingController } from './analytics-onboarding.controller';
 import { AnalyticsMetricsController } from './analytics-metrics.controller';
+import { AnalyticsPlatformMetricsController } from './analytics-platform-metrics.controller';
 import { AnalyticsEngagementController } from './analytics-engagement.controller';
 import { AnalyticsActivityController } from './analytics-activity.controller';
 import { AnalyticsGradeLevelsController } from './analytics-grade-levels.controller';
@@ -40,6 +41,8 @@ import { AnalyticsPredictiveService } from './analytics-predictive.service';
 import { AnalyticsListsService } from './analytics-lists.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
+import { ReportDatasetsController } from './report-datasets.controller';
+import { ReportDatasetsService } from './report-datasets.service';
 
 @Module({
   imports: [PrismaModule, EntitlementsModule],
@@ -47,6 +50,7 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
     AnalyticsController,
     AnalyticsOnboardingController,
     AnalyticsMetricsController,
+    AnalyticsPlatformMetricsController,
     AnalyticsEngagementController,
     AnalyticsActivityController,
     ReportTemplatesController,
@@ -57,6 +61,7 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
     AnalyticsGradeLevelsController,
     AnalyticsRiskController,
     AnalyticsPredictiveController,
+    ReportDatasetsController,
   ],
   providers: [
     ActivityFeedService,
@@ -85,6 +90,7 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
     AnalyticsRiskService,
     AnalyticsPredictiveService,
     AnalyticsListsService,
+    ReportDatasetsService,
   ],
 })
 export class AnalyticsModule {}

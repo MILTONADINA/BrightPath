@@ -20,10 +20,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import Box from "@mui/material/Box";
+import type { CommunicationTemplate } from "@/types/communication";
 
-interface TemplateFormData {
+export interface TemplateFormData {
   template_name: string;
-  template_type: string;
+  template_type: CommunicationTemplate["template_type"];
   subject_template: string;
   body_template: string;
   default_channels: string[];
@@ -36,7 +37,7 @@ interface CreateTemplateDialogProps {
   onOpenChange: (open: boolean) => void;
   formData: TemplateFormData;
   setFormData: React.Dispatch<React.SetStateAction<TemplateFormData>>;
-  templateTypes: { id: string; label: string }[];
+  templateTypes: { id: CommunicationTemplate["template_type"]; label: string }[];
   channels: string[];
   channelIcons: Record<string, React.ElementType>;
   onSubmit: () => void;
@@ -79,7 +80,10 @@ export function CreateTemplateDialog({
             <Label htmlFor="type">Template Type</Label>
             <Select
               value={formData.template_type}
-              onValueChange={(value) => setFormData({ ...formData, template_type: value })}
+              onValueChange={(value) => {
+                const type = templateTypes.find((candidate) => candidate.id === value);
+                if (type) setFormData({ ...formData, template_type: type.id });
+              }}
             >
               <SelectTrigger>
                 <SelectValue />
@@ -127,10 +131,10 @@ export function CreateTemplateDialog({
                       checked={formData.default_channels.includes(channel)}
                       onCheckedChange={() => toggleChannel(channel)}
                     />
-                    <label htmlFor={channel} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.875rem' }}>
+                    <Label htmlFor={channel} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.875rem' }}>
                       <Icon sx={{ height: 16, width: 16 }} />
                       <Box component="span" sx={{ textTransform: 'capitalize' }}>{channel}</Box>
-                    </label>
+                    </Label>
                   </Box>
                 );
               })}
@@ -144,9 +148,9 @@ export function CreateTemplateDialog({
                 setFormData({ ...formData, requires_approval: !!checked })
               }
             />
-            <label htmlFor="approval" sx={{ fontSize: '0.875rem' }}>
+            <Label htmlFor="approval" sx={{ fontSize: '0.875rem' }}>
               Require approval before sending
-            </label>
+            </Label>
           </Box>
         </Box>
         <DialogFooter>

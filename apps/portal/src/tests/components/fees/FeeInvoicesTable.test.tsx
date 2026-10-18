@@ -57,8 +57,9 @@ const sampleInvoices = [
   {
     id: 'inv-1',
     invoice_number: 'INV-001',
-    total_amount: 10000,
-    paid_amount: 5000,
+    total_amount: '10000.00',
+    paid_amount: '5000.00',
+    currency: 'NGN',
     status: 'pending',
     due_date: '2026-05-01',
     created_at: '2026-01-01',
@@ -67,8 +68,9 @@ const sampleInvoices = [
   {
     id: 'inv-2',
     invoice_number: 'INV-002',
-    total_amount: 8000,
-    paid_amount: 8000,
+    total_amount: '8000.00',
+    paid_amount: '8000.00',
+    currency: 'NGN',
     status: 'paid',
     due_date: '2026-03-01',
     created_at: '2026-01-15',
@@ -79,7 +81,8 @@ const sampleInvoices = [
 const samplePayments = [
   {
     id: 'pay-1',
-    amount: 5000,
+    amount: '5000.00',
+    currency: 'NGN',
     method: 'mpesa',
     status: 'completed',
     payment_reference: 'MPE123',
@@ -139,9 +142,10 @@ describe('FeeInvoicesTable', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/invoice/inv-1');
   });
 
-  it('shows KES amounts in table cells', () => {
+  it('shows invoice amounts in their stored currency', () => {
     wrap(<FeeInvoicesTable invoices={sampleInvoices} />);
-    expect(screen.getByText('KES 10,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 10,000')).toBeInTheDocument();
+    expect(screen.queryByText(/KES 10,000/)).toBeNull();
   });
 
   it('shows status badges', () => {
@@ -178,7 +182,7 @@ describe('FeeRecentPaymentsTable', () => {
 
   it('shows payment amount', () => {
     wrap(<FeeRecentPaymentsTable payments={samplePayments} />);
-    expect(screen.getByText('KES 5,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 5,000')).toBeInTheDocument();
   });
 
   it('shows table headers', () => {

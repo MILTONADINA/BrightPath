@@ -81,7 +81,7 @@ describe('CreateFuelLogDto', () => {
       vehicle_id: UUID,
       date: '2026-07-14',
       liters: 45.5,
-      cost: 6800,
+      cost: '6800.00',
     });
     expect(await validate(dto)).toHaveLength(0);
   });
@@ -91,7 +91,7 @@ describe('CreateFuelLogDto', () => {
       vehicle_id: UUID,
       date: '2026-07-14',
       liters: -1,
-      cost: 10,
+      cost: '10.00',
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'liters')).toBe(true);
@@ -102,7 +102,7 @@ describe('CreateFuelLogDto', () => {
       vehicle_id: UUID,
       date: '2026-07-14',
       liters: 100_000_000, // > Decimal(10,2)
-      cost: 10,
+      cost: '10.00',
     });
     expect(
       (await validate(litersDto)).some((e) => e.property === 'liters'),
@@ -111,7 +111,7 @@ describe('CreateFuelLogDto', () => {
       vehicle_id: UUID,
       date: '2026-07-14',
       liters: 10,
-      cost: 1e13, // > Decimal(12,2)
+      cost: '10000000000.00', // > Decimal(12,2)
     });
     expect((await validate(costDto)).some((e) => e.property === 'cost')).toBe(
       true,

@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useAuth } from "@/contexts/AuthContext";
-// import { supabase } from "@/integrations/supabase/client";
+// import { supabase } from "@/lib/auth/supabase-client";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
 import { Button } from "@/components/ui/button";
@@ -91,17 +91,17 @@ export default function PostSignupSetup() {
       // The RPC creates the tenant, but we need the local profile to reflect it for RBAC
       let retries = 0;
       const profileUpdated = false;
-      
+
       while (retries < 5 && !profileUpdated) {
         await new Promise((resolve) => setTimeout(resolve, 1000));
         await refreshUserData();
-        // Check if we have the tenant_id in the newly refreshed profile? 
+        // Check if we have the tenant_id in the newly refreshed profile?
         // We rely on AuthContext's refreshProfile updating the state.
         // For simplicity, we just wait a bit and assume success if no error thrown earlier.
         // Ideally we check `profile` from useAuth() but it might be stale in this closure.
         retries++;
       }
-      
+
       toast.success("School setup complete!");
       // Force hard reload to ensure all contexts pick up the new tenant
       window.location.href = "/";
@@ -136,7 +136,7 @@ export default function PostSignupSetup() {
           </Alert>
 
           <Form {...form}>
-            <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <FormField
                 control={form.control}
                 name="schoolName"

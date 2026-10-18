@@ -13,10 +13,6 @@ import {
   attendanceSessionSchema,
 } from '@/lib/validations/index';
 
-// Note: Zod v4 stores issues in .issues not .errors.
-// formatValidationErrors in the source reads error.errors (undefined in Zod v4),
-// so we test the actual runtime behavior rather than ideal behavior.
-
 describe('formatValidationErrors()', () => {
   it('is a function that accepts a ZodError-like argument', () => {
     expect(typeof formatValidationErrors).toBe('function');
@@ -30,31 +26,23 @@ describe('formatValidationErrors()', () => {
     } catch (e) {
       caughtError = e;
     }
-    // The source uses error.errors which is undefined in Zod v4;
-    // we verify the function is callable and returns an object (even if empty)
-    try {
-      const result = formatValidationErrors(caughtError as Parameters<typeof formatValidationErrors>[0]);
-      expect(typeof result).toBe('object');
-    } catch {
-      // Acceptable if Zod v4 .errors is undefined — source has a known compat issue
-    }
+    const result = formatValidationErrors(caughtError as z.ZodError);
+    expect(result).toEqual({ name: 'Too small: expected string to have >=1 characters' });
   });
 
   it('returns an empty object for an error with no issues', () => {
-    // Simulate a ZodError-like object with empty errors array for Zod v3 compat
-    const fakeError = { errors: [] } as Parameters<typeof formatValidationErrors>[0];
-    const result = formatValidationErrors(fakeError);
+    const result = formatValidationErrors(new z.ZodError([]));
     expect(result).toEqual({});
   });
 
-  it('flattens nested paths with dot notation using errors array', () => {
-    const fakeError = {
-      errors: [
-        { path: ['address', 'city'], message: 'Required' },
-        { path: ['name'], message: 'Too short' },
-      ],
-    } as Parameters<typeof formatValidationErrors>[0];
-    const result = formatValidationErrors(fakeError);
+  it('flattens nested paths with dot notation from actual schema issues', () => {
+    const parsed = z.object({
+      address: z.object({ city: z.string().min(1, 'Required') }),
+      name: z.string().min(2, 'Too short'),
+    }).safeParse({ address: { city: '' }, name: '' });
+    expect(parsed.success).toBe(false);
+    if (parsed.success) throw new Error('Invalid fixture unexpectedly passed');
+    const result = formatValidationErrors(parsed.error);
     expect(result['address.city']).toBe('Required');
     expect(result['name']).toBe('Too short');
   });
@@ -71,17 +59,12 @@ describe('validateWithErrors()', () => {
     }
   });
 
-  it('returns a non-success result for invalid input (graceful on Zod v4)', () => {
-    // In Zod v4, error.errors is undefined, causing formatValidationErrors to throw.
-    // validateWithErrors catches any error and returns { success: false, errors: { _general: ... } }
-    // only if the error is not ZodError — but since it IS ZodError, it crashes.
-    // We test that the function either returns success:false OR throws (both are honest behaviors).
-    try {
-      const result = validateWithErrors(schema, { name: '', age: 'not-a-number' });
-      expect(result.success).toBe(false);
-    } catch {
-      // Zod v4 compat: acceptable crash path when error.errors is undefined
-    }
+  it('returns both field errors for invalid input without throwing', () => {
+    const result = validateWithErrors(schema, { name: '', age: 'not-a-number' });
+    expect(result).toEqual({ success: false, errors: {
+      name: expect.stringContaining('>=1'),
+      age: expect.stringContaining('expected number'),
+    } });
   });
 
   it('returns _general error for non-Zod errors', () => {
@@ -109,15 +92,10 @@ describe('validateRequest()', () => {
     }
   });
 
-  it('returns valid: false or throws for invalid input (Zod v4 compat)', () => {
-    // In Zod v4, error.errors[0] crashes because .errors is undefined.
-    // The function either returns { valid: false } or propagates the crash.
-    try {
-      const result = validateRequest(schema, { token: 'bad-uuid' });
-      expect(result.valid).toBe(false);
-    } catch {
-      // Zod v4 compat: acceptable crash path when error.errors is undefined
-    }
+  it('returns the field and validation issue for invalid input', () => {
+    expect(validateRequest(schema, { token: 'bad-uuid' })).toEqual({
+      valid: false, error: 'token: Invalid UUID',
+    });
   });
 
   it('returns valid: false with generic message for non-Zod errors', () => {
@@ -131,14 +109,17 @@ describe('validateRequest()', () => {
     }
   });
 
-  it('returns a non-success path for invalid data (Zod v4 compat)', () => {
+  it('returns a nested field path for invalid data without throwing', () => {
     const nested = z.object({ user: z.object({ id: z.string().uuid() }) });
-    try {
-      const result = validateRequest(nested, { user: { id: 'bad' } });
-      expect(result.valid).toBe(false);
-    } catch {
-      // Zod v4 compat: acceptable crash path when error.errors is undefined
-    }
+    expect(validateRequest(nested, { user: { id: 'bad' } })).toEqual({
+      valid: false, error: 'user.id: Invalid UUID',
+    });
+  });
+
+  it('returns a safe failure when a validator throws an empty issue collection', () => {
+    expect(validateRequest({ parse: () => { throw new z.ZodError([]); } }, {})).toEqual({
+      valid: false, error: 'Invalid request data',
+    });
   });
 });
 

@@ -35,5 +35,8 @@ export class TrackMaterialProgressDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  // INV-CONTRACT-007 / INV-VERIFY-013: this increments material_progress.
+  // time_spent_seconds (int4); one access cannot add an out-of-range value.
+  @Max(86_400)
   time_spent_seconds?: number;
 }

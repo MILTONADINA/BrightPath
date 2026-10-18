@@ -1,22 +1,27 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const feeState = vi.hoisted(() => ({
+  invoices: [] as Array<Record<string, unknown>>,
+  summaryProps: null as Record<string, unknown> | null,
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/hooks/useStudents', () => ({
-  useChildrenForParent: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useChildrenForParent: () => ({ data: [{ id: 'child-1', admission_number: 'A-1', profiles: { full_name: 'Ayo Student' } }], isLoading: false, error: null })
 }));
 
 vi.mock('@/hooks/usePdf', () => ({
@@ -24,7 +29,7 @@ vi.mock('@/hooks/usePdf', () => ({
 }));
 
 vi.mock('@/hooks/useFinance', () => ({
-  useInvoices: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useInvoices: () => ({ invoices: feeState.invoices, isLoading: false, error: null })
 }));
 
 vi.mock('@/hooks/useFeatureConfigurationPrompt', () => ({
@@ -36,7 +41,7 @@ vi.mock('@/lib/api/student-portal', () => ({
 }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
+  formatCurrency: vi.fn((amount: number, currency: string) => `${currency} ${amount}`)
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -68,7 +73,10 @@ vi.mock('@/components/fees/PaymentHistoryTimeline', () => ({
 }));
 
 vi.mock('@/pages/parent/FeesSummaryStats', () => ({
-  FeesSummaryStats: (props: any) => <div data-testid="FeesSummaryStats">{props.children || 'FeesSummaryStats'}</div>
+  FeesSummaryStats: (props: any) => {
+    feeState.summaryProps = props;
+    return <div data-testid="FeesSummaryStats">FeesSummaryStats</div>;
+  }
 }));
 
 vi.mock('@/pages/parent/FeesPaymentDialogs', () => ({
@@ -82,9 +90,26 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  feeState.invoices = [];
+  feeState.summaryProps = null;
+});
+
 describe('ParentFees', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ParentFees />);
     expect(container).toBeTruthy();
+  });
+
+  it('uses each invoice currency and reports mixed aggregates without reading profile.currency', async () => {
+    feeState.invoices = [
+      { id: 'usd-1', invoice_number: 'USD-1', total_amount: 100, paid_amount: 20, currency: 'USD', status: 'partial', due_date: '2026-09-01', student_id: 'child-1' },
+      { id: 'ngn-1', invoice_number: 'NGN-1', total_amount: 200, paid_amount: 50, currency: 'NGN', status: 'partial', due_date: '2026-09-01', student_id: 'child-1' },
+    ];
+    wrap(<ParentFees />);
+
+    await waitFor(() => expect(screen.getByText('USD 100.00')).toBeInTheDocument());
+    expect(screen.getByText('NGN 200.00')).toBeInTheDocument();
+    expect(feeState.summaryProps?.currencyResolution).toEqual({ kind: 'mixed' });
   });
 });

@@ -1,10 +1,12 @@
 import axios from 'axios';
+import { Prisma } from '@prisma/client';
+import { currencyFractionDigits } from './payment-plan-money.helper';
 
 export type MomoRequestToPayArgs = {
   collectionUrl: string;
   apiKey: string;
   subscriptionKey?: string;
-  amount: number; // justified: validated invoice charge forwarded unchanged to the provider boundary
+  amount: string;
   currency: string;
   phone: string;
   reference: string;
@@ -13,7 +15,7 @@ export type MomoRequestToPayArgs = {
 export function momoRequestToPayArgs(
   config: Record<string, unknown>,
   request: {
-    amount: number; // justified: validated invoice amount forwarded to the provider
+    amount: string;
     phone: string;
     reference: string;
   },
@@ -65,28 +67,74 @@ export function invalidMomoCurrencyResult() {
   };
 }
 
+/** Provider rails that settle only whole currency units must never be rounded. */
+export function isValidMomoSettlementAmount(
+  gateway: 'mtn' | 'airtel',
+  currency: string,
+  amount: string,
+): boolean {
+  const wholeUnitRail =
+    (gateway === 'airtel' && currency === 'KES') ||
+    currencyFractionDigits(currency) === 0;
+  if (!wholeUnitRail) return true;
+  try {
+    return new Prisma.Decimal(amount).isInteger();
+  } catch {
+    return false;
+  }
+}
+
+export function invalidMomoSettlementAmountResult() {
+  return {
+    success: false as const,
+    status: 'failed' as const,
+    error_message:
+      'This mobile-money rail accepts whole currency units only; choose a whole amount or another payment method',
+  };
+}
+
 /** Contact an MTN/Airtel-compatible request-to-pay endpoint. */
 export async function raiseMomoRequestToPay(
   args: MomoRequestToPayArgs,
-): Promise<{ transactionId?: string; reference?: string }> {
-  const res = await axios.post(
-    args.collectionUrl,
-    {
-      amount: args.amount,
-      currency: args.currency,
-      phone: args.phone,
-      externalId: args.reference,
-      payerMessage: 'Fee payment',
-    },
-    {
-      headers: {
-        Authorization: `Bearer ${args.apiKey}`,
-        ...(args.subscriptionKey
-          ? { 'Ocp-Apim-Subscription-Key': args.subscriptionKey }
-          : {}),
+): Promise<{
+  transactionId?: string;
+  reference?: string;
+  providerOutcome: 'accepted' | 'unknown';
+}> {
+  try {
+    const res = await axios.post(
+      args.collectionUrl,
+      {
+        amount: args.amount,
+        currency: args.currency,
+        phone: args.phone,
+        externalId: args.reference,
+        payerMessage: 'Fee payment',
       },
-      timeout: 15000,
-    },
-  );
-  return res.data as { transactionId?: string; reference?: string };
+      {
+        headers: {
+          Authorization: `Bearer ${args.apiKey}`,
+          ...(args.subscriptionKey
+            ? { 'Ocp-Apim-Subscription-Key': args.subscriptionKey }
+            : {}),
+        },
+        timeout: 15000,
+      },
+    );
+    return {
+      ...(res.data as { transactionId?: string; reference?: string }),
+      providerOutcome: 'accepted',
+    };
+  } catch (error) {
+    // Once axios has attempted the POST, no-response transport failures cannot
+    // prove rejection. Return the stable externalId so the caller persists the
+    // webhook-reconcilable pending row and retains its invoice reservation.
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status;
+      if (!status || status >= 500) {
+        return { reference: args.reference, providerOutcome: 'unknown' };
+      }
+    }
+    throw error;
+  }
 }

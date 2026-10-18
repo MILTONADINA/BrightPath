@@ -3,6 +3,7 @@
  * View and grade student submissions for an assignment
  */
 
+import { toast } from "sonner";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -46,7 +47,7 @@ export default function AssignmentSubmissions() {
   if (data.error) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <Button variant="ghost" onClick={() => navigate("/teacher/assignments")}>
+        <Button variant="ghost" onClick={() => { void navigate("/teacher/assignments"); }}>
           <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Back to Assignments
         </Button>
@@ -60,7 +61,7 @@ export default function AssignmentSubmissions() {
   if (!data.assignment) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <Button variant="ghost" onClick={() => navigate("/teacher/assignments")}>
+        <Button variant="ghost" onClick={() => { void navigate("/teacher/assignments"); }}>
           <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Back to Assignments
         </Button>
@@ -76,7 +77,7 @@ export default function AssignmentSubmissions() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Button variant="ghost" onClick={() => navigate("/teacher/assignments")}>
+      <Button variant="ghost" onClick={() => { void navigate("/teacher/assignments"); }}>
         <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
         Back to Assignments
       </Button>
@@ -166,7 +167,7 @@ export default function AssignmentSubmissions() {
         totalPoints={Number(data.assignment.max_score)}
         total={data.stats.total}
         assignmentId={assignmentId || ""}
-        onNavigate={navigate}
+        onNavigate={(e) => { void navigate(e); }}
         onGrade={data.openGradeDialog}
         onReturn={data.openReturnDialog}
       />
@@ -182,7 +183,11 @@ export default function AssignmentSubmissions() {
         onGradeGradeChange={data.setGradeGrade}
         gradeFeedback={data.gradeFeedback}
         onGradeFeedbackChange={data.setGradeFeedback}
-        onSubmit={data.handleGrade}
+        onSubmit={() => {
+          data.handleGrade().catch((error: unknown) => {
+            toast.error(error instanceof Error ? error.message : "Failed to grade submission");
+          });
+        }}
         isPending={data.gradeSubmission.isPending}
       />
 
@@ -192,7 +197,9 @@ export default function AssignmentSubmissions() {
         selectedSubmission={data.selectedSubmission}
         returnFeedback={data.returnFeedback}
         onReturnFeedbackChange={data.setReturnFeedback}
-        onSubmit={data.handleReturn}
+        onSubmit={() => {
+          data.handleReturn().catch(() => { /* useReturnSubmission onError already shows the failure toast */ });
+        }}
         isPending={data.returnSubmission.isPending}
       />
     </Box>

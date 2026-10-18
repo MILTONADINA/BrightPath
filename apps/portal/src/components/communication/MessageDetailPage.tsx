@@ -20,6 +20,7 @@ import { MessageDeliveryStatus } from "./MessageDeliveryStatus";
 import { format } from "date-fns";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface BroadcastMessage {
   id: string;
@@ -37,10 +38,20 @@ export function MessageDetailPage() {
   const navigate = useNavigate();
 
   // Try fetching as internal message
-  const { data: internalMessage, isLoading: isInternalLoading } = useMessage(messageId);
+  const {
+    data: internalMessage,
+    isLoading: isInternalLoading,
+    error: internalError,
+    refetch: refetchInternal,
+  } = useMessage(messageId);
 
   // Fetch as broadcast log (fallback)
-  const { data: broadcastMessage, isLoading: isBroadcastLoading } = useQuery({
+  const {
+    data: broadcastMessage,
+    isLoading: isBroadcastLoading,
+    error: broadcastError,
+    refetch: refetchBroadcast,
+  } = useQuery({
     queryKey: ["message-detail-broadcast", messageId],
     queryFn: async () => {
       if (!messageId) throw new Error("Message ID required");
@@ -50,6 +61,22 @@ export function MessageDetailPage() {
   });
 
   const isLoading = isInternalLoading || (isBroadcastLoading && !internalMessage && !broadcastMessage);
+
+  if (!isLoading && internalError && broadcastError && !internalMessage && !broadcastMessage) {
+    return (
+      <DashboardLayout>
+        <ErrorState
+          error={internalError}
+          title="Message details unavailable"
+          message="We couldn't load this message or its broadcast record."
+          retry={() => {
+            void refetchInternal();
+            void refetchBroadcast();
+          }}
+        />
+      </DashboardLayout>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -93,7 +120,7 @@ export function MessageDetailPage() {
     // For broadcast messages, try to determine channel from status or message content
     const status = (broadcastMessage as { status?: string }).status?.toLowerCase() || "";
     const preview = (broadcastMessage as { message_preview?: string }).message_preview?.toLowerCase() || "";
-    
+
     // Check status for channel hints (e.g., "sms_sent", "email_delivered", "whatsapp_pending")
     if (status.includes("email") || preview.includes("email")) {
       channel = "email";
@@ -115,7 +142,7 @@ export function MessageDetailPage() {
             aria-label="Go back"
             onClick={() => {
               try {
-                navigate(-1);
+                void navigate(-1); // void: navigate does not reject
               } catch {
                 // Ignore navigation errors
               }

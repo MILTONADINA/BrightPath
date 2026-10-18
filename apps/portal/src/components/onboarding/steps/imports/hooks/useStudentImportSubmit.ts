@@ -7,7 +7,9 @@ import {
   assignStudentToClass,
 } from "@/lib/api/student-import";
 import { useToast } from "@/hooks/useToast";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { Analytics } from "@/lib/analytics";
+import { tenantToday } from "@/lib/date/tenant-day";
 import type { ParsedStudent, ValidationError } from "./useStudentImportParse";
 
 export interface ImportResult {
@@ -22,6 +24,7 @@ export function useStudentImportSubmit(correlationId: string, onComplete: () => 
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [progress, setProgress] = useState(0);
   const { toast } = useToast();
+  const { locale, isLoading: isTenantConfigLoading } = useTenantConfig();
 
   const handleImport = async (
     parsedData: ParsedStudent[],
@@ -35,9 +38,20 @@ export function useStudentImportSubmit(correlationId: string, onComplete: () => 
       });
       return;
     }
+    if (isTenantConfigLoading) {
+      toast({
+        title: "Cannot Import",
+        description: "Tenant calendar configuration is still loading",
+        variant: "destructive",
+      });
+      return;
+    }
 
     setIsImporting(true);
     setProgress(0);
+    // Resolve one tenant calendar day for the whole batch so a midnight
+    // rollover cannot split defaulted @db.Date rows (INV-TIME-001/003).
+    const tenantDay = tenantToday(locale.timezone);
 
     try {
       const { profile } = await getStudentImportContext();
@@ -83,7 +97,7 @@ export function useStudentImportSubmit(correlationId: string, onComplete: () => 
             guardian_email: student.guardian_email || null,
             guardian_relationship: student.guardian_relationship || null,
             medical_info: student.medical_info || null,
-          });
+          }, tenantDay);
           if (!created?.id) throw new Error("Failed to create student");
 
           // Class assignment keys off the student's linked profile id. Skip

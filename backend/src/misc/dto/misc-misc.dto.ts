@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -85,6 +86,9 @@ export class CourseUnitImportRowDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  // INV-CONTRACT-007 / INV-VERIFY-013: course_units.credits is int4; a bad
+  // import row must 400 instead of being reported as a generic row failure.
+  @Max(10_000)
   credits?: number;
 
   @ApiPropertyOptional()
@@ -97,6 +101,8 @@ export class CourseUnitImportRowDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  // course_units.order_number is int4; keep the batch writer bounded too.
+  @Max(100_000)
   order_number?: number;
 }
 

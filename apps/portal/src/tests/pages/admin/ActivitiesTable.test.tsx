@@ -190,7 +190,7 @@ describe('ParticipantsPanel', () => {
         onRemoveParticipant={vi.fn()}
       />
     );
-    expect(screen.getByText('No students enrolled yet')).toBeTruthy();
+    expect(screen.getByText('No matching participants')).toBeTruthy();
   });
 
   it('renders a participant using the backend students + joined_date shape', () => {
@@ -217,5 +217,38 @@ describe('ParticipantsPanel', () => {
     expect(screen.getByText('captain')).toBeTruthy();
     expect(screen.queryByText('Invalid Date')).toBeNull();
     expect(screen.getByLabelText('Remove Ada Lovelace')).toBeTruthy();
+  });
+
+  it('keeps a participant after the first 100 reachable and removable', () => {
+    const remove = vi.fn();
+    wrap(
+      <ParticipantsPanel
+        selectedActivityName="Basketball Club"
+        participation={[{
+          id: 'p101',
+          student_id: 'student-101',
+          activity_id: 'activity-1',
+          role: 'member',
+          status: 'active',
+          joined_date: '2026-01-16T12:00:00.000Z',
+          tenant_id: 'tenant-1',
+          students: { id: 'student-101', first_name: 'Row', last_name: 'One Hundred One', admission_number: 'ADM-101' },
+        }]}
+        meta={{ total: 101, page: 2, limit: 100, hasMore: false }}
+        search=""
+        status="active"
+        isLoading={false}
+        onClose={vi.fn()}
+        onEnrollStudent={vi.fn()}
+        onRemoveParticipant={remove}
+        onSearchChange={vi.fn()}
+        onStatusChange={vi.fn()}
+        onPageChange={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText('Remove Row One Hundred One'));
+    expect(remove).toHaveBeenCalledWith('p101', 'Row One Hundred One');
+    expect(screen.getByText('101 matching participants')).toBeTruthy();
   });
 });

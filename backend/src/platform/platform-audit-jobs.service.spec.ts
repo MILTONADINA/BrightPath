@@ -1,11 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformAuditJobsService } from './platform-audit-jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { encodeCreatedAtCursor } from '../common/keyset-pagination.helper';
 
 describe('PlatformAuditJobsService', () => {
   let service: PlatformAuditJobsService;
   let prisma: {
-    audit_log_entries: { findMany: jest.Mock };
+    audit_log_entries: { findMany: jest.Mock; count: jest.Mock };
     $queryRaw: jest.Mock;
     $executeRaw: jest.Mock;
   };
@@ -16,7 +17,7 @@ describe('PlatformAuditJobsService', () => {
 
   beforeEach(async () => {
     prisma = {
-      audit_log_entries: { findMany: jest.fn() },
+      audit_log_entries: { findMany: jest.fn(), count: jest.fn() },
       $queryRaw: jest.fn(),
       $executeRaw: jest.fn(),
     };
@@ -84,28 +85,80 @@ describe('PlatformAuditJobsService', () => {
   });
 
   describe('getSecurityAuditLogs', () => {
-    it('returns the raw query result on success', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ id: 'a-1' }]);
-      const res = await service.getSecurityAuditLogs(50);
-      expect(res).toEqual([{ id: 'a-1' }]);
+    it('returns a bounded raw cursor page on success', async () => {
+      const createdAt = new Date('2026-01-01T00:00:00.000Z');
+      prisma.$queryRaw
+        .mockResolvedValueOnce([
+          { id: 'a-1', created_at: createdAt },
+          { id: 'a-2', created_at: createdAt },
+          { id: 'a-3', created_at: createdAt },
+        ])
+        .mockResolvedValueOnce([{ total: 4n }]);
+      const res = await service.getSecurityAuditLogs(2);
+      expect(res).toEqual({
+        data: [
+          { id: 'a-1', created_at: createdAt },
+          { id: 'a-2', created_at: createdAt },
+        ],
+        meta: {
+          total: 4,
+          limit: 2,
+          hasMore: true,
+          nextCursor: expect.any(String),
+        },
+      });
       expect(prisma.audit_log_entries.findMany).not.toHaveBeenCalled();
     });
 
-    it('falls back to the ORM when the raw query throws', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('relation missing'));
-      prisma.audit_log_entries.findMany.mockResolvedValue([{ id: 'orm-1' }]);
-      const res = await service.getSecurityAuditLogs();
-      expect(res).toEqual([{ id: 'orm-1' }]);
-      expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith({
-        take: 100,
-        orderBy: { created_at: 'desc' },
-      });
+    it('fails closed when the canonical security ledger read throws', async () => {
+      const failure = new Error('relation missing');
+      prisma.$queryRaw.mockRejectedValue(failure);
+      await expect(service.getSecurityAuditLogs()).rejects.toBe(failure);
+      expect(prisma.audit_log_entries.findMany).not.toHaveBeenCalled();
     });
 
     it('logs the non-Error rejection branch (error?.message ?? error)', async () => {
       prisma.$queryRaw.mockRejectedValue('boom-string');
       prisma.audit_log_entries.findMany.mockResolvedValue([]);
-      await expect(service.getSecurityAuditLogs()).resolves.toEqual([]);
+      prisma.audit_log_entries.count.mockResolvedValue(0);
+      await expect(service.getSecurityAuditLogs()).rejects.toBe('boom-string');
+    });
+
+    it('binds an explicit cursor into the canonical raw security query', async () => {
+      prisma.$queryRaw
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ total: 40n }]);
+      const after = encodeCreatedAtCursor({
+        id: 'audit-37',
+        created_at: new Date('2026-01-01T00:00:00.000Z'),
+      });
+
+      const res = await service.getSecurityAuditLogs(37, after);
+
+      expect(res.meta).toEqual({
+        total: 40,
+        limit: 37,
+        hasMore: false,
+        nextCursor: null,
+      });
+      const sql = prisma.$queryRaw.mock.calls[0][0] as {
+        values: unknown[];
+        strings: string[];
+      };
+      expect(sql.values).toContain('audit-37');
+      expect(sql.strings.join(' ')).toContain('security_audit_events');
+    });
+
+    it('preserves a single-page raw audit result', async () => {
+      const createdAt = new Date('2026-01-01T00:00:00.000Z');
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ id: 'only-audit', created_at: createdAt }])
+        .mockResolvedValueOnce([{ total: 1n }]);
+
+      await expect(service.getSecurityAuditLogs(100)).resolves.toEqual({
+        data: [{ id: 'only-audit', created_at: createdAt }],
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      });
     });
   });
 
@@ -117,9 +170,25 @@ describe('PlatformAuditJobsService', () => {
       ]);
     });
 
-    it('soft-fails to [] when the scheduled_jobs table is absent', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('no such table'));
-      await expect(service.getScheduledJobs()).resolves.toEqual([]);
+    it('propagates a scheduled-jobs database failure instead of returning []', async () => {
+      const databaseFailure = new Error('no such table');
+      prisma.$queryRaw.mockRejectedValue(databaseFailure);
+
+      await expect(service.getScheduledJobs()).rejects.toBe(databaseFailure);
+      expect((service as any).logger.error).toHaveBeenCalledWith(
+        'getScheduledJobs failed',
+        'no such table',
+      );
+    });
+
+    // R113-05: the write speaks `is_active`; the table only has `status`. The
+    // read must project the same boolean so both halves of the platform-admin
+    // toggle agree on one contract.
+    it('projects status back to the is_active boolean the DTO speaks', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
+      await service.getScheduledJobs();
+      const sql = (prisma.$queryRaw.mock.calls[0][0] as string[]).join(' ');
+      expect(sql).toContain("(status = 'active') AS is_active");
     });
   });
 
@@ -142,13 +211,56 @@ describe('PlatformAuditJobsService', () => {
       expect(res).toEqual({ success: true });
     });
 
-    it('soft-fails when the update throws', async () => {
-      prisma.$executeRaw.mockRejectedValue(new Error('relation missing'));
+    // ---- R113-05 regression ------------------------------------------------
+    // The UPDATE named `is_active`, a column scheduled_jobs has never had
+    // (baseline migration.sql:5364-5378 defines `status` TEXT DEFAULT 'active';
+    // no ADD COLUMN is_active exists anywhere). Every toggle AND the schedule
+    // edit riding in the same statement raised 42703 and were discarded behind
+    // a 200 envelope.
+    it('writes the status column, never the phantom is_active', async () => {
+      prisma.$executeRaw.mockResolvedValue(1);
+      await service.updateScheduledJob('job-1', { is_active: true });
+      const sql = (prisma.$executeRaw.mock.calls[0][0] as string[]).join(' ');
+      expect(sql).toContain('status = COALESCE(');
+      expect(sql).not.toContain('is_active');
+    });
+
+    it('maps is_active true→active, false→paused, absent→no status change', async () => {
+      prisma.$executeRaw.mockResolvedValue(1);
+      await service.updateScheduledJob('job-1', { is_active: true });
+      expect(prisma.$executeRaw.mock.calls[0][1]).toBe('active');
+
+      await service.updateScheduledJob('job-2', { is_active: false });
+      expect(prisma.$executeRaw.mock.calls[1][1]).toBe('paused');
+
+      // No is_active in the patch → null → COALESCE keeps the stored status.
+      await service.updateScheduledJob('job-3', { schedule: '0 3 * * *' });
+      expect(prisma.$executeRaw.mock.calls[2][1]).toBeNull();
+    });
+
+    it('soft-fails only when the relation itself is absent', async () => {
+      prisma.$executeRaw.mockRejectedValue(
+        new Error('db error: ERROR: relation "scheduled_jobs" does not exist'),
+      );
       const res = await service.updateScheduledJob('job-3', {});
       expect(res).toEqual({
         success: false,
         message: 'Scheduled jobs table not available',
       });
+    });
+
+    // The blanket catch is what let the phantom column hide: 42703 was
+    // laundered into "table not available" on every single call.
+    it('rethrows a phantom-column (42703) failure instead of soft-failing', async () => {
+      prisma.$executeRaw.mockRejectedValue(
+        Object.assign(new Error('db error'), {
+          code: 'P2010',
+          meta: { code: '42703' },
+        }),
+      );
+      await expect(
+        service.updateScheduledJob('job-4', { is_active: true }),
+      ).rejects.toThrow('db error');
     });
   });
 
@@ -251,9 +363,15 @@ describe('PlatformAuditJobsService', () => {
       ]);
     });
 
-    it('soft-fails to [] when the feed query throws', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('relation missing'));
-      await expect(service.getLiveActivityFeed()).resolves.toEqual([]);
+    it('propagates a live-feed database failure instead of returning []', async () => {
+      const databaseFailure = new Error('relation missing');
+      prisma.$queryRaw.mockRejectedValue(databaseFailure);
+
+      await expect(service.getLiveActivityFeed()).rejects.toBe(databaseFailure);
+      expect((service as any).logger.error).toHaveBeenCalledWith(
+        'getLiveActivityFeed failed',
+        'relation missing',
+      );
     });
   });
 });

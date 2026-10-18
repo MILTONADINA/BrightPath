@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
+import '../auth/auth_service.dart';
 import '../auth/sync_session_fence.dart';
+import 'sync_failed_operations_copy.dart';
+import 'sync_failure_banner_view.dart';
 import 'sync_queue.dart';
 import 'sync_service.dart';
 
@@ -10,7 +14,12 @@ import 'sync_service.dart';
 
 class _BannerDismissedNotifier extends Notifier<bool> {
   @override
-  bool build() => false;
+  bool build() {
+    ref.watch(
+      authProvider.select((auth) => (auth.user?.id, auth.tenantId)),
+    );
+    return false;
+  }
 
   void dismiss() => state = true;
   void show() => state = false;
@@ -23,7 +32,12 @@ final _bannerDismissedProvider =
 
 class _LastSeenFailedCountNotifier extends Notifier<int> {
   @override
-  int build() => 0;
+  int build() {
+    ref.watch(
+      authProvider.select((auth) => (auth.user?.id, auth.tenantId)),
+    );
+    return 0;
+  }
 
   void update(int count) => state = count;
 }
@@ -38,7 +52,7 @@ final _lastSeenFailedCountProvider =
 /// Production-ready banner that appears at the top of the screen when sync
 /// operations have permanently failed (exceeded max retries).
 ///
-/// - Shows: "{N} changes couldn't sync. Tap to retry."
+/// - Shows: "{N} changes couldn't sync" with Retry and Copy recovery actions.
 /// - Retry button triggers an immediate [SyncService.processQueue].
 /// - Dismiss hides until the next *new* failure.
 /// - Uses the app's error color scheme for visibility.
@@ -70,9 +84,11 @@ class SyncStatusBanner extends ConsumerWidget {
     return Column(
       children: [
         if (showBanner)
-          _SyncFailureBanner(
+          SyncFailureBannerView(
             failedCount: syncState.failedCount,
             onRetry: () => _retrySyncOperations(ref),
+            onCopy: () => _copyFailedOperations(context, ref),
+            onDiscard: () => _discardFailedOperations(context, ref),
             onDismiss: () {
               ref.read(_bannerDismissedProvider.notifier).dismiss();
             },
@@ -104,74 +120,69 @@ class SyncStatusBanner extends ConsumerWidget {
       // the periodic sync will pick the requeued ops up next cycle regardless.
     }
   }
-}
 
-class _SyncFailureBanner extends StatelessWidget {
-  final int failedCount;
-  final VoidCallback onRetry;
-  final VoidCallback onDismiss;
+  Future<void> _copyFailedOperations(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final auth = ref.read(authProvider);
+    final userId = auth.user?.id;
+    final tenantId = auth.tenantId;
+    final copyText = userId == null || tenantId == null
+        ? null
+        : buildFailedOperationsCopyText(
+            operations: ref.read(syncQueueProvider).all,
+            tenantId: tenantId,
+            userId: userId,
+          );
+    if (copyText == null) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed change details unavailable')),
+        );
+      }
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: copyText));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed change details copied')),
+      );
+    }
+  }
 
-  const _SyncFailureBanner({
-    required this.failedCount,
-    required this.onRetry,
-    required this.onDismiss,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final errorColor = theme.colorScheme.error;
-    final onErrorColor = theme.colorScheme.onError;
-
-    return Material(
-      elevation: 2,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        color: errorColor,
-        child: SafeArea(
-          bottom: false,
-          child: Row(
-            children: [
-              Icon(Icons.sync_problem, color: onErrorColor, size: 20),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  '$failedCount ${failedCount == 1 ? 'change' : 'changes'}'
-                  ' couldn\'t sync. Tap to retry.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: onErrorColor,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
+  Future<void> _discardFailedOperations(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Discard failed changes?'),
+            content: const Text(
+              'Copy the details first if you may need them. Discarding cannot '
+              'be undone.',
+            ),
+            actions: [
               TextButton(
-                onPressed: onRetry,
-                style: TextButton.styleFrom(
-                  foregroundColor: onErrorColor,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text(
-                  'Retry',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
               ),
-              const SizedBox(width: 4),
-              IconButton(
-                onPressed: onDismiss,
-                icon: Icon(Icons.close, color: onErrorColor, size: 18),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                tooltip: 'Dismiss',
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Discard'),
               ),
             ],
           ),
-        ),
-      ),
-    );
+        ) ??
+        false;
+    if (!confirmed) return;
+    final auth = ref.read(authProvider);
+    final userId = auth.user?.id;
+    final tenantId = auth.tenantId;
+    if (userId == null || tenantId == null) return;
+    await ref
+        .read(syncQueueProvider)
+        .discardFailed(userId: userId, tenantId: tenantId);
   }
 }

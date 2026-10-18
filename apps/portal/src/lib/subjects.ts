@@ -4,6 +4,7 @@
  */
 
 import { backendApi } from "@/lib/api/backendApi";
+import { fetchAllSubjectRows } from "@/lib/api/subject-pages";
 
 export interface SubjectCatalog {
   id: string;
@@ -58,8 +59,7 @@ export interface CreateOptionGroupData {
  * Get all subjects in catalog
  */
 export async function getSubjectCatalog(): Promise<SubjectCatalog[]> {
-  const { data } = await backendApi.get<SubjectCatalog[]>('/academic/subjects');
-  return data || [];
+  return fetchAllSubjectRows<SubjectCatalog>();
 }
 
 /**

@@ -39,7 +39,7 @@ export function useUploadAssignmentFile() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["assignment", variables.assignmentId] });
+      void queryClient.invalidateQueries({ queryKey: ["assignment", variables.assignmentId] });
       toast.success("File uploaded");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -73,8 +73,8 @@ export function useUploadSubmissionFile() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["submission", variables.submissionId] });
-      queryClient.invalidateQueries({ queryKey: ["student-submission"] });
+      void queryClient.invalidateQueries({ queryKey: ["submission", variables.submissionId] });
+      void queryClient.invalidateQueries({ queryKey: ["student-submission"] });
       toast.success("File uploaded");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -103,9 +103,9 @@ export function useDeleteFile() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assignment"] });
-      queryClient.invalidateQueries({ queryKey: ["submission"] });
-      queryClient.invalidateQueries({ queryKey: ["student-submission"] });
+      void queryClient.invalidateQueries({ queryKey: ["assignment"] });
+      void queryClient.invalidateQueries({ queryKey: ["submission"] });
+      void queryClient.invalidateQueries({ queryKey: ["student-submission"] });
       toast.success("File deleted");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },

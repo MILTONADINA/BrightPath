@@ -36,17 +36,10 @@ export function useActiveSessions() {
       // Get the current auth session (flat shape from the backend API).
       const currentSession = await sessionsApi.getAuthSession();
 
-      // Fetch from our custom sessions table if the endpoint exists. This is
-      // best-effort: when the backend has no session-detail endpoint we fall
-      // back to surfacing just the current session instead of erroring out.
-      let sessions: Awaited<
-        ReturnType<typeof sessionsApi.fetchUserSessionsWithDetails>
-      > = [];
-      try {
-        sessions = await sessionsApi.fetchUserSessionsWithDetails(user.id);
-      } catch {
-        sessions = [];
-      }
+      // The server inventory is authoritative. A locally known browser session
+      // is not evidence that the inventory is complete, so detail failures must
+      // remain query errors rather than becoming a successful one-device list.
+      const sessions = await sessionsApi.fetchUserSessionsWithDetails(user.id);
 
       // If we have custom sessions, use those
       if (sessions?.length) {
@@ -100,20 +93,14 @@ export function useSessionSettings() {
     queryFn: async () => {
       if (!profile?.tenant_id) return DEFAULT_SESSION_SETTINGS;
 
-      // Best-effort: fall back to defaults when the tenant has no stored
-      // session settings (or the endpoint is unavailable) instead of erroring.
-      try {
-        const [sessionSettings, securitySettings] = await Promise.all([
-          sessionsApi.fetchTenantSessionSettings(),
-          sessionsApi.fetchSecuritySettings(),
-        ]);
-        return {
-          ...(sessionSettings as unknown as SessionSettings),
-          enforcement: securitySettings.enforcement,
-        };
-      } catch {
-        return DEFAULT_SESSION_SETTINGS;
-      }
+      const [sessionSettings, securitySettings] = await Promise.all([
+        sessionsApi.fetchTenantSessionSettings(),
+        sessionsApi.fetchSecuritySettings(),
+      ]);
+      return {
+        ...(sessionSettings as unknown as SessionSettings),
+        enforcement: securitySettings.enforcement,
+      };
     },
     enabled: !!profile?.tenant_id,
   });
@@ -143,7 +130,7 @@ export function useUpdateSessionSettings() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["session-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["session-settings"] });
       toast.success("Session settings updated");
     },
     onError: (error: Error) => {
@@ -175,7 +162,7 @@ export function useRevokeSession() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
       toast.success("Session revoked");
     },
     onError: (error: Error) => {
@@ -224,7 +211,7 @@ export function useLogoutAllDevices() {
       }
     },
     onSuccess: (_, { keepCurrent }) => {
-      queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
       toast.success(
         keepCurrent ? "All other devices logged out" : "Logged out of all devices",
       );

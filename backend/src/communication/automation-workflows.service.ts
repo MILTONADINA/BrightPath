@@ -1,14 +1,15 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateAutomationWorkflowDto,
   UpdateAutomationWorkflowDto,
 } from './dto/automation-workflow.dto';
+import {
+  toggleAutomationWorkflow,
+  updateAutomationWorkflow,
+} from './automation-workflow-write.helper';
+import type { TenantWideWorkflowAuthority } from './automation-workflow-authority.helper';
 
 export interface AutomationWorkflowResponse {
   id: string;
@@ -27,29 +28,19 @@ export interface AutomationWorkflowResponse {
 
 /**
  * Automation-workflow engine backing the portal integrations-and-workflows page.
- * Tenant is always resolved from the caller JWT (sub -> profiles.tenant_id),
- * never from the request body. The automation_workflows model has no deleted_at
- * column, so delete is a hard delete (executions removed in the same tx). The DB
- * column is `is_active`; the portal contract uses `is_enabled`, so this service
- * maps between the two.
+ * Tenant is the already-authenticated JWT snapshot carried with the controller's
+ * tenant-wide authority proof, never a request-body value or a later mutable
+ * profile lookup. The model has no deleted_at column, so delete is a hard delete
+ * (executions are removed in the same transaction).
  */
 @Injectable()
 export class AutomationWorkflowsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async resolveTenant(userId: string): Promise<string> {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!profile?.tenant_id) {
-      throw new ForbiddenException('User not found or no tenant assigned');
-    }
-    return profile.tenant_id;
-  }
-
-  async list(userId: string): Promise<AutomationWorkflowResponse[]> {
-    const tenantId = await this.resolveTenant(userId);
+  async list(
+    authority: TenantWideWorkflowAuthority,
+  ): Promise<AutomationWorkflowResponse[]> {
+    const { tenantId } = authority;
     const rows = await this.prisma.automation_workflows.findMany({
       where: { tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
@@ -59,10 +50,10 @@ export class AutomationWorkflowsService {
   }
 
   async create(
-    userId: string,
+    authority: TenantWideWorkflowAuthority,
     dto: CreateAutomationWorkflowDto,
   ): Promise<AutomationWorkflowResponse> {
-    const tenantId = await this.resolveTenant(userId);
+    const { tenantId, userId } = authority;
     const row = await this.prisma.automation_workflows.create({
       data: {
         tenant_id: tenantId,
@@ -79,15 +70,16 @@ export class AutomationWorkflowsService {
   }
 
   async update(
-    userId: string,
+    authority: TenantWideWorkflowAuthority,
     workflowId: string,
     dto: UpdateAutomationWorkflowDto,
   ): Promise<AutomationWorkflowResponse> {
-    const tenantId = await this.resolveTenant(userId);
-    await this.requireWorkflow(tenantId, workflowId);
-    const row = await this.prisma.automation_workflows.update({
-      where: { id: workflowId },
-      data: {
+    const { tenantId } = authority;
+    const row = await updateAutomationWorkflow(
+      this.prisma,
+      tenantId,
+      workflowId,
+      {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
         ...(dto.description !== undefined
           ? { description: dto.description }
@@ -106,25 +98,24 @@ export class AutomationWorkflowsService {
         ...(dto.is_enabled !== undefined ? { is_active: dto.is_enabled } : {}),
         updated_at: new Date(),
       },
-    });
+    );
     return this.toResponse(row);
   }
 
   async toggle(
-    userId: string,
+    authority: TenantWideWorkflowAuthority,
     workflowId: string,
     enabled: boolean,
   ): Promise<void> {
-    const tenantId = await this.resolveTenant(userId);
-    await this.requireWorkflow(tenantId, workflowId);
-    await this.prisma.automation_workflows.update({
-      where: { id: workflowId },
-      data: { is_active: enabled, updated_at: new Date() },
-    });
+    const { tenantId } = authority;
+    await toggleAutomationWorkflow(this.prisma, tenantId, workflowId, enabled);
   }
 
-  async remove(userId: string, workflowId: string): Promise<void> {
-    const tenantId = await this.resolveTenant(userId);
+  async remove(
+    authority: TenantWideWorkflowAuthority,
+    workflowId: string,
+  ): Promise<void> {
+    const { tenantId } = authority;
     await this.requireWorkflow(tenantId, workflowId);
     const now = new Date();
     // No deleted_at column on automation_workflows -> hard delete. Stop any
@@ -150,10 +141,6 @@ export class AutomationWorkflowsService {
       select: { id: true },
     });
     if (!existing) throw new NotFoundException('Workflow not found');
-  }
-
-  resolveTenantFor(userId: string): Promise<string> {
-    return this.resolveTenant(userId);
   }
 
   private toResponse(row: Record<string, unknown>): AutomationWorkflowResponse {

@@ -5,6 +5,7 @@ import {
   UseGuards,
   Request,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
@@ -76,9 +77,11 @@ export class LogsController {
       `;
       return { success: true };
     } catch {
-      // Fallback: just log to console if DB fails
       this.logger.error('Error logging failed:', data.message);
-      return { success: true, note: 'Logged to console' };
+      throw new ServiceUnavailableException({
+        code: 'ERROR_LOG_PERSISTENCE_FAILED',
+        message: 'Error report could not be persisted',
+      });
     }
   }
 
@@ -96,6 +99,8 @@ export class LogsController {
 
     if (level === 'warn') {
       this.logger.warn(`[frontend:${userId}] ${data.message}`, data.context);
+    } else if (level === 'info') {
+      this.logger.log(`[frontend:${userId}] ${data.message}`, data.context);
     } else {
       this.logger.debug(`[frontend:${userId}] ${data.message}`, data.context);
     }

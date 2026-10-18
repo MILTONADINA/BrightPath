@@ -18,7 +18,7 @@ vi.mock('@/lib/api/backend-api-client', () => ({
   },
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getUser: vi.fn(),
@@ -33,7 +33,7 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import {
   getCurrentUser,
   fetchUserProfile,
@@ -80,10 +80,9 @@ describe('auth API', () => {
       expect(profile).toEqual({ id: 'u1', full_name: 'Alice' });
     });
 
-    it('returns null on error', async () => {
+    it('INV-TRUTH-001: propagates an error instead of reporting no profile', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      const profile = await fetchUserProfile('u1');
-      expect(profile).toBeNull();
+      await expect(fetchUserProfile('u1')).rejects.toThrow('fail');
     });
   });
 
@@ -193,6 +192,22 @@ describe('auth API', () => {
       const result = await signInWithPassword('a@b.com', 'pass');
       expect(result.user!.id).toBe('u1');
     });
+
+    it('maps resolved and thrown provider diagnostics to one stable failure', async () => {
+      vi.mocked(supabase.auth.signInWithPassword)
+        .mockResolvedValueOnce({
+          data: { user: null, session: null },
+          error: { message: 'User not found' },
+        } as never)
+        .mockRejectedValueOnce(new Error('account disabled internally'));
+
+      await expect(signInWithPassword('a@b.com', 'pass')).rejects.toThrow(
+        'Invalid email or password',
+      );
+      await expect(signInWithPassword('a@b.com', 'pass')).rejects.toThrow(
+        'Invalid email or password',
+      );
+    });
   });
 
   describe('initializeStandaloneTenant', () => {
@@ -230,9 +245,14 @@ describe('auth API', () => {
     });
 
     it('returns false after max retries when no profile', async () => {
-      mockGet.mockRejectedValue(new Error('Not found'));
+      mockGet.mockResolvedValue({ data: null });
       const result = await verifyProfileSetup('u1', false, 1, 10);
       expect(result).toBe(false);
+    });
+
+    it('INV-TRUTH-001: propagates a profile outage instead of reporting setup incomplete', async () => {
+      mockGet.mockRejectedValue(new Error('profile unavailable'));
+      await expect(verifyProfileSetup('u1', false, 1, 10)).rejects.toThrow('profile unavailable');
     });
 
     it('requires tenant_id when requireSchoolId=true', async () => {

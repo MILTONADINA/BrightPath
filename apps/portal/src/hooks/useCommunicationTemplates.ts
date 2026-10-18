@@ -10,6 +10,10 @@ import { useToast } from "@/hooks/useToast";
 import type { CommunicationTemplate, MessageApproval } from "@/types/communication";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import {
+  fetchAllCommunicationTemplates,
+  fetchAllPendingMessageApprovals,
+} from "@/lib/api/communication/list-pages";
 
 export type { CommunicationTemplate, MessageApproval };
 
@@ -18,31 +22,20 @@ export function useCommunicationTemplates() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: templates, isLoading } = useQuery({
+  const { data: templates, isLoading: templatesLoading, error: templatesError, refetch: refetchTemplates } = useQuery({
     queryKey: ["communication-templates", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [] as CommunicationTemplate[];
-      // NOTE: there is no GET /communication/templates on the backend yet.
-      // Degrade gracefully to an empty list instead of crashing the page.
-      try {
-        const response = await backendApi.get<CommunicationTemplate[] | { data?: CommunicationTemplate[] }>('/communication/templates');
-        const body = response.data;
-        return (Array.isArray(body) ? body : (body?.data ?? [])) as CommunicationTemplate[];
-      } catch {
-        return [] as CommunicationTemplate[];
-      }
+      return fetchAllCommunicationTemplates<CommunicationTemplate>();
     },
     enabled: !!profile?.tenant_id,
   });
 
-  const { data: pendingApprovals } = useQuery({
+  const { data: pendingApprovals, isLoading: approvalsLoading, error: approvalsError, refetch: refetchApprovals } = useQuery({
     queryKey: ["pending-approvals", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [] as MessageApproval[];
-      // Backend route is GET /communication/approvals (returns the approval queue).
-      const response = await backendApi.get<MessageApproval[] | { data?: MessageApproval[] }>('/communication/approvals');
-      const body = response.data;
-      return (Array.isArray(body) ? body : (body?.data ?? [])) as MessageApproval[];
+      return fetchAllPendingMessageApprovals<MessageApproval>();
     },
     enabled: !!profile?.tenant_id,
   });
@@ -64,7 +57,7 @@ export function useCommunicationTemplates() {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["communication-templates"] });
+      void queryClient.invalidateQueries({ queryKey: ["communication-templates"] });
       toast({ title: "Template created", description: "Communication template is now available." });
     },
     onError: (error: unknown) => {
@@ -91,7 +84,7 @@ export function useCommunicationTemplates() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-approvals"] });
+      void queryClient.invalidateQueries({ queryKey: ["pending-approvals"] });
       toast({ title: "Approval requested", description: "Your message has been submitted for approval." });
     },
     onError: (error: unknown) => {
@@ -114,7 +107,7 @@ export function useCommunicationTemplates() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-approvals"] });
+      void queryClient.invalidateQueries({ queryKey: ["pending-approvals"] });
       toast({ title: "Approval processed", description: "The message approval has been updated." });
     },
     onError: (error: unknown) => {
@@ -123,7 +116,12 @@ export function useCommunicationTemplates() {
   });
 
   return {
-    templates: templates || [], pendingApprovals: pendingApprovals || [], isLoading,
+    // INV-TRUTH-001: both reads feed visible empty states/KPIs; preserve one
+    // aggregate error/loading/retry contract rather than hiding approvals loss.
+    templates: templates ?? [], pendingApprovals: pendingApprovals ?? [],
+    isLoading: templatesLoading || approvalsLoading,
+    error: templatesError ?? approvalsError,
+    refetch: () => Promise.all([refetchTemplates(), refetchApprovals()]),
     createTemplate: createTemplateMutation.mutate, requestApproval: requestApprovalMutation.mutate, reviewApproval: reviewApprovalMutation.mutate,
     isCreating: createTemplateMutation.isPending, isRequesting: requestApprovalMutation.isPending, isReviewing: reviewApprovalMutation.isPending,
   };

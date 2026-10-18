@@ -1,9 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
 import { timetableTimeToDate } from './timetable-time-coerce';
-
+import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
+import { MISSING_TIMETABLE_ACTOR } from './timetable-organization-scope.helper';
+import {
+  assignTimetableTeacher,
+  TimetableTeacherAssignmentInput,
+} from './timetable-teacher-assignment.helper';
 const STANDARD_SLOTS = [
   { periodNumber: 1, start: '08:00', end: '08:40', name: 'Period 1' },
   { periodNumber: 2, start: '08:40', end: '09:20', name: 'Period 2' },
@@ -14,7 +19,6 @@ const STANDARD_SLOTS = [
   { periodNumber: 7, start: '13:00', end: '13:40', name: 'Period 7' },
   { periodNumber: 8, start: '13:40', end: '14:20', name: 'Period 8' },
 ];
-
 @Injectable()
 export class TimetableSchedulesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -43,7 +47,7 @@ export class TimetableSchedulesService {
         teacher_id: staffId,
       },
       take: 100,
-      include: { class_sections: true, subjects: true },
+      include: { class_sections: true, subjects: { select: SUBJECT_APPLIED_SELECT } }, // prettier-ignore
       orderBy: [{ day_of_week: 'asc' }, { period_number: 'asc' }],
     });
   }
@@ -61,7 +65,7 @@ export class TimetableSchedulesService {
         class_section_id: classSectionId,
       },
       take: 100,
-      include: { subjects: true, staff: { select: STAFF_IDENTITY_SELECT } },
+      include: { subjects: { select: SUBJECT_APPLIED_SELECT }, staff: { select: STAFF_IDENTITY_SELECT } }, // prettier-ignore
       orderBy: [{ day_of_week: 'asc' }, { period_number: 'asc' }],
     });
   }
@@ -94,11 +98,8 @@ export class TimetableSchedulesService {
       ],
     };
 
-    if (data.periodNumber) {
-      if (where.OR && Array.isArray(where.OR)) {
-        where.OR.push({ period_number: data.periodNumber });
-      }
-    }
+    if (data.periodNumber && where.OR && Array.isArray(where.OR))
+      where.OR.push({ period_number: data.periodNumber });
 
     const resourceConditions: Prisma.timetable_entriesWhereInput[] = [];
     if (data.classSectionId)
@@ -133,15 +134,17 @@ export class TimetableSchedulesService {
       bookedConditions.push({ teacher_id: filters.teacherId });
     if (bookedConditions.length === 0) return allSlots;
 
-    const bookedEntries = await this.prisma.timetable_entries.findMany({
+    // INV-TRUTH-004: aggregate the final distinct period set in SQL; duplicate
+    // entries for one period must not consume a capped sample before the Set.
+    const bookedEntries = await this.prisma.timetable_entries.groupBy({
+      by: ['period_number'],
       where: {
         tenant_id: tenantId,
         timetable_id: activeTimetableId,
         day_of_week: filters.dayOfWeek,
         OR: bookedConditions,
+        period_number: { in: STANDARD_SLOTS.map((slot) => slot.periodNumber) },
       },
-      select: { period_number: true, start_time: true, end_time: true },
-      take: 200,
     });
 
     const bookedPeriods = new Set(bookedEntries.map((e) => e.period_number));
@@ -152,49 +155,10 @@ export class TimetableSchedulesService {
 
   async assignTeacher(
     tenantId: string,
-    data: {
-      userId: string;
-      subjectId: string;
-      classId: string;
-      timetableId?: string;
-    },
+    data: TimetableTeacherAssignmentInput,
     _activeTimetableId: string | null,
+    actorUserId = MISSING_TIMETABLE_ACTOR,
   ) {
-    // Verify teacher/class-section/subject belong to the caller's tenant — the
-    // upsert key is a GLOBAL @@unique + Prisma bypasses RLS (cross-tenant guard).
-    const [staff, classSection, subject] = await Promise.all([
-      this.prisma.staff.findFirst({
-        where: { user_id: data.userId, tenant_id: tenantId },
-        select: { id: true },
-      }),
-      this.prisma.class_sections.findFirst({
-        where: { id: data.classId, tenant_id: tenantId },
-        select: { id: true },
-      }),
-      this.prisma.subjects.findFirst({
-        where: { id: data.subjectId, tenant_id: tenantId },
-        select: { id: true },
-      }),
-    ]);
-    if (!staff) throw new NotFoundException('Staff profile not found');
-    if (!classSection) throw new NotFoundException('Class section not found');
-    if (!subject) throw new NotFoundException('Subject not found');
-
-    // Persist in class_subjects (upsert on unique class+subject), not a junk row.
-    return this.prisma.class_subjects.upsert({
-      where: {
-        class_section_id_subject_id: {
-          class_section_id: data.classId,
-          subject_id: data.subjectId,
-        },
-      },
-      update: { teacher_id: data.userId },
-      create: {
-        tenant_id: tenantId,
-        class_section_id: data.classId,
-        subject_id: data.subjectId,
-        teacher_id: data.userId,
-      },
-    });
+    return assignTimetableTeacher(this.prisma, tenantId, data, actorUserId);
   }
 }

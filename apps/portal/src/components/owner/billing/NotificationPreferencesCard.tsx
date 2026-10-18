@@ -27,15 +27,19 @@ export function NotificationPreferencesCard() {
   const [preferences, setPreferences] = useState<BillingNotificationPreferences>(DEFAULTS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setLoadError(null);
     fetchBillingNotificationPreferences()
       .then((prefs) => {
         if (active) setPreferences(prefs);
       })
-      .catch(() => {
-        // Self-read failed (offline/unauthorized) — keep defaults rendered.
+      .catch((error: unknown) => {
+        if (active) setLoadError(error instanceof Error ? error.message : "Notification preferences could not be loaded");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -43,7 +47,7 @@ export function NotificationPreferencesCard() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadToken]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -85,6 +89,13 @@ export function NotificationPreferencesCard() {
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
             <CircularProgress size={24} />
           </Box>
+        ) : loadError ? (
+          <Box role="alert" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box>Notification preferences could not be loaded. Saved settings have not been replaced by defaults.</Box>
+            <Box sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>{loadError}</Box>
+            <Button variant="outline" onClick={() => setReloadToken((token) => token + 1)}>Retry</Button>
+            <Button disabled>Save Preferences</Button>
+          </Box>
         ) : (
           <>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, pb: 2, borderBottom: 1, borderColor: 'divider' }}>
@@ -116,7 +127,7 @@ export function NotificationPreferencesCard() {
             </Box>
 
             <Box sx={{ pt: 2 }}>
-              <Button onClick={handleSave} disabled={saving} sx={{ width: '100%' }}>
+              <Button onClick={() => { void handleSave(); /* handleSave catches its own errors */ }} disabled={saving || !!loadError} sx={{ width: '100%' }}>
                 {saving ? (
                   <CircularProgress size={16} sx={{ mr: 1, color: 'inherit' }} />
                 ) : (

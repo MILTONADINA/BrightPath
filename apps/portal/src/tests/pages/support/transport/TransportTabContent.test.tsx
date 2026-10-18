@@ -46,7 +46,7 @@ const defaultProps = {
   trips: [],
   fuelLogs: [],
   getStatusBadge: (status: string) => <span>{status}</span>,
-  formatCurrency: (amount: number) => `KES ${amount}`,
+  formatCurrency: (amount: unknown) => `KES ${String(amount)}`,
   onUpdateTripStatus: vi.fn(),
 };
 

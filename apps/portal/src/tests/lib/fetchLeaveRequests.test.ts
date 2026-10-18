@@ -13,12 +13,16 @@ describe('fetchLeaveRequests status normalization', () => {
 
   it("maps the 'all' sentinel to undefined so the backend omits the status filter", async () => {
     await fetchLeaveRequests({ status: 'all' as never });
-    expect(get).toHaveBeenCalledWith('/staff/leave/requests', { params: { status: undefined } });
+    expect(get).toHaveBeenCalledWith('/staff/leave/requests', {
+      params: { status: undefined, limit: 100, after: undefined },
+    });
   });
 
   it('forwards a concrete status verbatim', async () => {
     await fetchLeaveRequests({ status: 'pending' });
-    expect(get).toHaveBeenCalledWith('/staff/leave/requests', { params: { status: 'pending' } });
+    expect(get).toHaveBeenCalledWith('/staff/leave/requests', {
+      params: { status: 'pending', limit: 100, after: undefined },
+    });
   });
 
   it("does not client-filter staff results when status is the 'all' sentinel", async () => {

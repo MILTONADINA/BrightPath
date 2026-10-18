@@ -2,60 +2,68 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TvetCompetencyService } from './tvet-competency.service';
 import { TvetAssessmentsService } from './tvet-assessments.service';
-import {
-  TvetAttachmentsService,
-  AttachmentUpdateInput,
-} from './tvet-attachments.service';
-import {
-  TvetLogbookService,
-  AddLogbookEntryInput,
-  UpdateLogbookEntryInput,
-} from './tvet-logbook.service';
-import {
-  AttachmentCreateInput,
-  AttachmentOwnershipContext,
-} from './tvet-attachments.helpers';
+import { TvetAttachmentsService } from './tvet-attachments.service';
+import { TvetLogbookService } from './tvet-logbook.service';
 import { CompetencyAssessmentCaller } from './tvet-assessment-ownership';
+import { TvetPageQuery } from './tvet-catalog-pagination.helper';
+import { TvetUnitCaller } from './tvet-competency-scope.helper';
+import { TvetAttachmentFacadeHelper } from './tvet-attachment-facade.helper';
 
 // TvetService — thin facade delegating to focused sub-services.
 @Injectable()
-export class TvetService {
+export class TvetService extends TvetAttachmentFacadeHelper {
   constructor(
     private readonly competency: TvetCompetencyService,
     private readonly assessments: TvetAssessmentsService,
-    private readonly attachments: TvetAttachmentsService,
-    private readonly logbook: TvetLogbookService,
-  ) {}
+    attachments: TvetAttachmentsService,
+    logbook: TvetLogbookService,
+  ) {
+    super(attachments, logbook);
+  }
 
   // ---- COMPETENCY UNITS ----
-  createCompetencyUnit(data: Prisma.competency_unitsUncheckedCreateInput) {
-    return this.competency.createCompetencyUnit(data);
+  createCompetencyUnit(
+    data: Prisma.competency_unitsUncheckedCreateInput,
+    caller?: TvetUnitCaller,
+  ) {
+    return this.competency.createCompetencyUnit(data, caller);
   }
   findAllCompetencyUnits(
     tenantId: string,
-    filters?: { programId?: string; level?: string; search?: string },
+    filters?: {
+      programId?: string;
+      level?: string;
+      search?: string;
+    } & TvetPageQuery,
+    caller?: TvetUnitCaller,
   ) {
-    return this.competency.findAllCompetencyUnits(tenantId, filters);
+    return this.competency.findAllCompetencyUnits(tenantId, filters, caller);
   }
-  findCompetencyUnitById(id: string, tenantId: string) {
-    return this.competency.findCompetencyUnitById(id, tenantId);
+  findCompetencyUnitById(
+    id: string,
+    tenantId: string,
+    caller?: TvetUnitCaller,
+  ) {
+    return this.competency.findCompetencyUnitById(id, tenantId, caller);
   }
   updateCompetencyUnit(
     id: string,
     tenantId: string,
     data: Prisma.competency_unitsUncheckedUpdateInput,
+    caller?: TvetUnitCaller,
   ) {
-    return this.competency.updateCompetencyUnit(id, tenantId, data);
+    return this.competency.updateCompetencyUnit(id, tenantId, data, caller);
   }
-  deleteCompetencyUnit(id: string, tenantId: string) {
-    return this.competency.deleteCompetencyUnit(id, tenantId);
+  deleteCompetencyUnit(id: string, tenantId: string, caller?: TvetUnitCaller) {
+    return this.competency.deleteCompetencyUnit(id, tenantId, caller);
   }
 
   // ---- COMPETENCY ASSESSMENTS ----
   createCompetencyAssessment(
     data: Prisma.competency_assessmentsUncheckedCreateInput,
+    caller?: CompetencyAssessmentCaller,
   ) {
-    return this.assessments.createCompetencyAssessment(data);
+    return this.assessments.createCompetencyAssessment(data, caller);
   }
   findCompetencyAssessments(
     tenantId: string,
@@ -67,8 +75,13 @@ export class TvetService {
       fromDate?: Date;
       toDate?: Date;
     },
+    caller?: CompetencyAssessmentCaller,
   ) {
-    return this.assessments.findCompetencyAssessments(tenantId, filters);
+    return this.assessments.findCompetencyAssessments(
+      tenantId,
+      filters,
+      caller,
+    );
   }
   updateCompetencyAssessment(
     id: string,
@@ -83,81 +96,24 @@ export class TvetService {
       caller,
     );
   }
-  deleteCompetencyAssessment(id: string, tenantId: string) {
-    return this.assessments.deleteCompetencyAssessment(id, tenantId);
+  deleteCompetencyAssessment(
+    id: string,
+    tenantId: string,
+    caller?: CompetencyAssessmentCaller,
+  ) {
+    return this.assessments.deleteCompetencyAssessment(id, tenantId, caller);
   }
   getStudentCompetencyProgress(
     studentId: string,
     tenantId: string,
     programId?: string,
+    actorUserId?: string,
   ) {
     return this.assessments.getStudentCompetencyProgress(
       studentId,
       tenantId,
       programId,
+      actorUserId,
     );
-  }
-
-  // ---- ATTACHMENTS ----
-  createAttachment(data: AttachmentCreateInput) {
-    return this.attachments.createAttachment(data);
-  }
-  findAttachments(
-    tenantId: string,
-    filters?: {
-      studentId?: string;
-      status?: string;
-      supervisorId?: string;
-      upcoming?: boolean;
-      ongoing?: boolean;
-    },
-  ) {
-    return this.attachments.findAttachments(tenantId, filters);
-  }
-  findAttachmentById(id: string, tenantId: string) {
-    return this.attachments.findAttachmentById(id, tenantId);
-  }
-  updateAttachment(id: string, tenantId: string, data: AttachmentUpdateInput) {
-    return this.attachments.updateAttachment(id, tenantId, data);
-  }
-  approveAttachment(id: string, tenantId: string, approverId: string) {
-    return this.attachments.approveAttachment(id, tenantId, approverId);
-  }
-  startAttachment(id: string, tenantId: string) {
-    return this.attachments.startAttachment(id, tenantId);
-  }
-  completeAttachment(id: string, tenantId: string, evaluationScore: number) {
-    return this.attachments.completeAttachment(id, tenantId, evaluationScore);
-  }
-  gradeAttachment(
-    id: string,
-    tenantId: string,
-    scores: {
-      industry_supervisor_score: number;
-      institution_assessor_score: number;
-    },
-  ) {
-    return this.attachments.gradeAttachment(id, tenantId, scores);
-  }
-
-  // ---- LOGBOOKS ----
-  addLogbookEntry(
-    data: AddLogbookEntryInput,
-    owner: AttachmentOwnershipContext,
-  ) {
-    return this.logbook.addLogbookEntry(data, owner);
-  }
-  findLogbookEntries(attachmentId: string, tenantId = '') {
-    return this.logbook.findLogbookEntries(attachmentId, tenantId);
-  }
-  updateLogbookEntry(
-    id: string,
-    data: UpdateLogbookEntryInput,
-    owner: AttachmentOwnershipContext,
-  ) {
-    return this.logbook.updateLogbookEntry(id, data, owner);
-  }
-  approveLogbookEntry(id: string, approverId: string, tenantId: string) {
-    return this.logbook.approveLogbookEntry(id, approverId, tenantId);
   }
 }

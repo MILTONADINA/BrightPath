@@ -7,10 +7,15 @@ import {
   MessageResponseDto,
   PaginatedMessagesResponseDto,
 } from './dto/message-response.dto';
+import { FilesStorageService } from '../files/files-storage.service';
+import { freshMessageAttachmentUrl } from './messages-attachment.helper';
 
 @Injectable()
 export class MessagesConversationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: FilesStorageService,
+  ) {}
 
   async listMessages(
     query: MessagesQueryDto,
@@ -55,7 +60,9 @@ export class MessagesConversationsService {
     const pageMessages = hasMore ? messages.slice(0, limit) : messages;
 
     return {
-      data: pageMessages.map((m) => this.toMessageResponse(m)),
+      data: await Promise.all(
+        pageMessages.map((m) => this.toMessageResponse(m, tenantId)),
+      ),
       nextCursor:
         hasMore && pageMessages.length > 0
           ? pageMessages[pageMessages.length - 1].id
@@ -64,7 +71,10 @@ export class MessagesConversationsService {
     };
   }
 
-  toMessageResponse(message: Record<string, unknown>): MessageResponseDto {
+  async toMessageResponse(
+    message: Record<string, unknown>,
+    tenantId: string,
+  ): Promise<MessageResponseDto> {
     const attachments = message['attachments'] as Record<
       string,
       unknown
@@ -75,7 +85,12 @@ export class MessagesConversationsService {
       sender: { id: message['sender_id'] as string, displayName: undefined },
       content: message['content'] as string,
       contentType: (message['message_type'] as string) || 'text',
-      attachmentUrl: attachments?.['url'] as string | null,
+      attachmentUrl: await freshMessageAttachmentUrl(
+        this.prisma,
+        this.storage,
+        attachments,
+        tenantId,
+      ),
       clientMessageId: attachments?.['clientMessageId'] as string | null,
       replyToId: (message['reply_to_id'] as string) || null,
       isEdited: (message['is_edited'] as boolean) || false,

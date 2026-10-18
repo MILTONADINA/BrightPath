@@ -16,7 +16,7 @@ import { PlanCard } from "./PlanCard";
 
 interface PlanSelectionStepProps {
   onNext: (planId: string, isCustom?: boolean) => void | Promise<void>;
-  onBack: () => void;
+  onBack?: () => void;
 }
 
 interface GroupConfig {
@@ -46,7 +46,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const state = await getMyOnboardingState().catch(() => null);
+      const state = await getMyOnboardingState();
       const metadata = state?.metadata ?? {};
       const config = metadata.group_configuration as GroupConfig | undefined;
       setGroupConfig(config ?? null);
@@ -131,35 +131,41 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         </Box>
       )}
 
-      <Box sx={{ display: "grid", gridTemplateColumns: { md: "repeat(2, 1fr)", lg: "repeat(4, 1fr)" }, gap: { xs: 3, sm: 2.5, md: 2 }, mt: { xs: 4, sm: 3.5, md: 3 } }}>
-        <CustomPlanCard
-          isSelected={selectedPlan === "custom"}
-          onSelect={() => setSelectedPlan("custom")}
-        />
-        {plans.map((plan) => (
-          <PlanCard
-            key={plan.id}
-            plan={plan}
-            isSelected={selectedPlan === plan.id}
-            onSelect={() => setSelectedPlan(plan.id)}
-          />
-        ))}
-      </Box>
+      {!loadError && (
+        <>
+          <Box sx={{ display: "grid", gridTemplateColumns: { md: "repeat(2, 1fr)", lg: "repeat(4, 1fr)" }, gap: { xs: 3, sm: 2.5, md: 2 }, mt: { xs: 4, sm: 3.5, md: 3 } }}>
+            <CustomPlanCard
+              isSelected={selectedPlan === "custom"}
+              onSelect={() => setSelectedPlan("custom")}
+            />
+            {plans.map((plan) => (
+              <PlanCard
+                key={plan.id}
+                plan={plan}
+                isSelected={selectedPlan === plan.id}
+                onSelect={() => setSelectedPlan(plan.id)}
+              />
+            ))}
+          </Box>
 
-      <Box sx={{ display: "flex", justifyContent: "space-between", pt: 3 }}>
-        <Button variant="outline" onClick={onBack}>
-          {t("back", "Back")}
-        </Button>
-        <Button onClick={() => void handleContinue()} disabled={!selectedPlan || isSubmitting}>
-          {isSubmitting ? (
-            <><CircularProgress size={16} sx={{ mr: 1 }} />{t("processing", "Processing...")}</>
-          ) : selectedPlan === "custom" ? (
-            t("contact_sales", "Contact Sales")
-          ) : (
-            t("continue", "Continue")
-          )}
-        </Button>
-      </Box>
+          <Box sx={{ display: "flex", justifyContent: "space-between", pt: 3 }}>
+            {onBack ? (
+              <Button variant="outline" onClick={onBack}>
+                {t("back", "Back")}
+              </Button>
+            ) : <span />}
+            <Button onClick={() => void handleContinue()} disabled={!selectedPlan || isSubmitting}>
+              {isSubmitting ? (
+                <><CircularProgress size={16} sx={{ mr: 1 }} />{t("processing", "Processing...")}</>
+              ) : selectedPlan === "custom" ? (
+                t("contact_sales", "Contact Sales")
+              ) : (
+                t("continue", "Continue")
+              )}
+            </Button>
+          </Box>
+        </>
+      )}
     </Box>
   );
 }

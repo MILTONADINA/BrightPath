@@ -35,6 +35,37 @@ describe('TimetableEntriesService — updateEntry conflict guard', () => {
         count: jest.fn().mockResolvedValue(0),
         update: jest.fn().mockResolvedValue({ id: 'entry-1' }),
       },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: 'org-1' }]),
+      },
+      timetables: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'tt-1', organization_id: 'org-1' }]),
+      },
+      class_sections: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'sec-1',
+            classes: { organization_id: 'org-1' },
+            programs: null,
+          },
+        ]),
+      },
+      subjects: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'sub-1', departments: { organization_id: 'org-1' } },
+          ]),
+      },
+      staff: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'teach-1', organization_id: 'org-1' }]),
+      },
       $queryRaw: jest.fn().mockResolvedValue([]),
     };
     prisma.$transaction = jest.fn((callback: any) => callback(prisma));

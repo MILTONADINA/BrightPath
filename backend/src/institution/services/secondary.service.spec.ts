@@ -55,8 +55,9 @@ describe('SecondaryService', () => {
       update: jest.fn(),
     },
     academic_years: { findFirst: jest.fn() },
-    staff: { findFirst: jest.fn() },
+    staff: { findFirst: jest.fn(), findMany: jest.fn() },
     students: { findFirst: jest.fn(), count: jest.fn() },
+    guardians: { findFirst: jest.fn() },
     class_sections: { findMany: jest.fn() },
     // R5-18 IDOR guard resolves the caller's roles from user_roles; an empty
     // result means non-restricted (staff/internal) so tenant scoping is unchanged.
@@ -96,6 +97,12 @@ describe('SecondaryService', () => {
 
   it('getFormStreams scopes to tenant via class_sections', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.staff.findMany.mockResolvedValue([
+      {
+        id: 'tch-1',
+        users: { first_name: 'Amina', last_name: 'Njeri' },
+      },
+    ]);
     mockPrisma.class_sections.findMany.mockResolvedValue([
       {
         id: 'cs-1',
@@ -114,8 +121,26 @@ describe('SecondaryService', () => {
         where: { tenant_id: tenantId, is_active: true },
       }),
     );
+    // INV-CONTRACT-004 + INV-TENANCY-001: the response name must come from
+    // the real staff identity, and that lookup must carry the caller's tenant.
+    expect(mockPrisma.staff.findMany).toHaveBeenCalledWith({
+      where: {
+        id: { in: ['tch-1'] },
+        tenant_id: tenantId,
+        deleted_at: null,
+        users: { tenant_id: tenantId },
+      },
+      select: {
+        id: true,
+        users: { select: { first_name: true, last_name: true } },
+      },
+    });
     expect(result).toEqual([
-      expect.objectContaining({ id: 'cs-1', stream_name: 'Form 4 East' }),
+      expect.objectContaining({
+        id: 'cs-1',
+        stream_name: 'Form 4 East',
+        class_teacher_name: 'Amina Njeri',
+      }),
     ]);
   });
 
@@ -150,6 +175,7 @@ describe('SecondaryService', () => {
       stream_name: 'Form 3 West',
     });
     expect(result[0].class_teacher_id).toBeUndefined();
+    expect(result[0].class_teacher_name).toBeNull();
     expect(result[0].max_capacity).toBeUndefined();
   });
 
@@ -220,6 +246,27 @@ describe('SecondaryService', () => {
         where: expect.objectContaining({ tenant_id: tenantId }),
       }),
     );
+  });
+
+  it('threads route-authorized learner roles through the career ownership guard', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'nurse' }]);
+    mockPrisma.students.findFirst.mockResolvedValue(null);
+    mockPrisma.guardians.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.getCareerAssessments(userId, 'other-student', ['parent']),
+    ).rejects.toThrow(ForbiddenException);
+    expect(mockPrisma.career_assessments.findMany).not.toHaveBeenCalled();
+  });
+
+  it('retains career access for a staff role that authorized the route', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.career_assessments.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.getCareerAssessments(userId, 'student-1', ['teacher']),
+    ).resolves.toEqual([]);
   });
 
   it('listCareerAssessments delegates and scopes to tenant', async () => {
@@ -350,6 +397,58 @@ describe('SecondaryService', () => {
         expect.objectContaining({
           orderBy: { combination_name: 'asc' },
           take: 100,
+        }),
+      );
+    });
+
+    /**
+     * The portal's "Total Students" tile and each combination card read
+     * `student_count`. It is neither a column on subject_combinations
+     * (baseline migration.sql has no such column, and applied-ddl.sql never
+     * adds one) nor anything this method returned — so every school saw 0
+     * students on every combination, which reads as "nobody has chosen this"
+     * rather than "we never counted".
+     */
+    it('REGRESSION: returns the real active-enrolment count per combination', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.subject_combinations.findMany.mockResolvedValue([
+        {
+          id: 'sc-1',
+          combination_name: 'Sciences',
+          _count: { student_subject_combinations: 37 },
+        },
+      ]);
+
+      const rows = (await service.getSubjectCombinations(userId)) as Array<
+        Record<string, unknown>
+      >;
+
+      expect(rows[0].student_count).toBe(37);
+      // The raw Prisma aggregate is not leaked onto the wire shape.
+      expect(rows[0]._count).toBeUndefined();
+      expect(rows[0].combination_name).toBe('Sciences');
+    });
+
+    /**
+     * A row survives a combination CHANGE (`change_reason` exists for exactly
+     * that), so an unfiltered count would keep charging a leaver against the
+     * combination's max_capacity.
+     */
+    it('counts only CURRENT members, not historical rows', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.subject_combinations.findMany.mockResolvedValue([]);
+
+      await service.getSubjectCombinations(userId);
+
+      expect(mockPrisma.subject_combinations.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: {
+            _count: {
+              select: {
+                student_subject_combinations: { where: { status: 'active' } },
+              },
+            },
+          },
         }),
       );
     });
@@ -717,7 +816,7 @@ describe('SecondaryService', () => {
       );
     });
 
-    it('defaults studentId to userId when not provided', async () => {
+    it('resolves an omitted studentId from the profile to students.id', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.student_subject_combinations.findMany.mockResolvedValue([]);
 
@@ -727,7 +826,7 @@ describe('SecondaryService', () => {
         mockPrisma.student_subject_combinations.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: tenantId, student_id: userId },
+          where: { tenant_id: tenantId, student_id: 'stu-1' },
         }),
       );
     });

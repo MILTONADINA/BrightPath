@@ -51,19 +51,24 @@ export function addPlatformOwnerNavItems(addItem: AddItemFn, canAccessRoute: Can
       icon: ToggleOnIcon,
     });
     addItem({
-      label: "Deployments",
-      href: "/platform-admin/deployments",
-      icon: TimelineIcon,
-    });
-    addItem({
       label: "Audit Logs",
       href: "/platform-admin/audit-logs",
       icon: DescriptionIcon,
     });
+  }
+
+  // INV-AUTHZ-011: the assignable vendor role owns registered vendor routes;
+  // it must not inherit a platform-only home or receive an empty sidebar.
+  if (canAccessRoute("/vendor")) {
     addItem({
-      label: "Payment Settings",
-      href: "/platform-admin/payment-settings",
-      icon: AttachMoneyIcon,
+      label: "Vendor",
+      href: "/vendor/dashboard",
+      icon: DashboardIcon,
+    });
+    addItem({
+      label: "Transfer Requests",
+      href: "/vendor/transfer-requests",
+      icon: SwapHorizIcon,
     });
   }
 

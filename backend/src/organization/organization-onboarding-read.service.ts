@@ -7,13 +7,21 @@ export class OrganizationOnboardingReadService {
 
   constructor(private prisma: PrismaService) {}
 
-  async getUserOnboardingState(userId: string, persona = 'school_admin') {
+  async getUserOnboardingState(
+    userId: string,
+    persona = 'school_admin',
+    tenantId?: string,
+  ) {
     this.logger.log(
       `getUserOnboardingState called for: ${JSON.stringify({ userId, persona })}`,
     );
 
     const state = await this.prisma.onboarding_state.findFirst({
-      where: { user_id: userId, persona },
+      where: {
+        user_id: userId,
+        persona,
+        ...(tenantId ? { tenant_id: tenantId } : {}),
+      },
       select: {
         id: true,
         user_id: true,
@@ -35,7 +43,7 @@ export class OrganizationOnboardingReadService {
     );
 
     const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
+      where: { id: userId, ...(tenantId ? { tenant_id: tenantId } : {}) },
       select: { onboarding_complete: true, tenant_id: true },
     });
 

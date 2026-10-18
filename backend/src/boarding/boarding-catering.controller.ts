@@ -17,12 +17,16 @@ import {
   ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { BoardingCateringService } from './boarding-catering.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { CreateMealPlanDto } from './dto/catering.dto';
+import { CATERING_MANAGE_ROLES, CATERING_READ_ROLES } from './catering.access';
+import {
+  type BoardingRequest,
+  boardingRequestScope,
+} from './boarding-request-scope.helper';
 
 /**
  * BoardingCateringController — Catering Dashboard endpoints (R5-03), wired to
@@ -37,50 +41,67 @@ export class BoardingCateringController {
   constructor(private readonly service: BoardingCateringService) {}
 
   @Get('catering/stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...CATERING_READ_ROLES)
   @ApiOperation({ summary: 'Catering dashboard summary stats' })
   @ApiResponse({ status: 200, description: 'Catering stats' })
-  getStats(@Req() req: Request) {
-    return this.service.getStats(req.user?.tenant_id ?? '');
+  getStats(@Req() req: BoardingRequest) {
+    return this.service.getStats(
+      req.user?.tenant_id ?? '',
+      boardingRequestScope(req),
+    );
   }
 
   @Get('catering/meal-plans')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...CATERING_READ_ROLES)
   @ApiOperation({ summary: 'List planned meals' })
   @ApiQuery({ name: 'limit', required: false })
   @ApiResponse({ status: 200, description: 'Meal plans' })
   listMealPlans(
-    @Req() req: Request,
+    @Req() req: BoardingRequest,
     // DefaultValuePipe(14) covers an absent param; ParseIntPipe 400s a
     // non-numeric value instead of forwarding NaN into the raw SQL LIMIT → 500.
     @Query('limit', new DefaultValuePipe(14), ParseIntPipe) limit: number,
   ) {
-    return this.service.listMealPlans(req.user?.tenant_id ?? '', limit);
+    return this.service.listMealPlans(
+      req.user?.tenant_id ?? '',
+      limit,
+      boardingRequestScope(req),
+    );
   }
 
   @Post('catering/meal-plans')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...CATERING_MANAGE_ROLES)
   @ApiOperation({ summary: 'Create a planned meal' })
   @ApiResponse({ status: 201, description: 'Meal plan created' })
-  createMealPlan(@Body() data: CreateMealPlanDto, @Req() req: Request) {
+  createMealPlan(@Body() data: CreateMealPlanDto, @Req() req: BoardingRequest) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.service.createMealPlan(tenantId, data);
+    return this.service.createMealPlan(
+      tenantId,
+      data,
+      boardingRequestScope(req),
+    );
   }
 
   @Get('catering/inventory')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...CATERING_READ_ROLES)
   @ApiOperation({ summary: 'List kitchen inventory' })
   @ApiResponse({ status: 200, description: 'Kitchen inventory' })
-  listInventory(@Req() req: Request) {
-    return this.service.listInventory(req.user?.tenant_id ?? '');
+  listInventory(@Req() req: BoardingRequest) {
+    return this.service.listInventory(
+      req.user?.tenant_id ?? '',
+      boardingRequestScope(req),
+    );
   }
 
   @Get('catering/dietary-requirements')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...CATERING_READ_ROLES)
   @ApiOperation({ summary: 'Aggregate per-student dietary requirements' })
   @ApiResponse({ status: 200, description: 'Dietary requirement counts' })
-  listDietaryRequirements(@Req() req: Request) {
-    return this.service.listDietaryRequirements(req.user?.tenant_id ?? '');
+  listDietaryRequirements(@Req() req: BoardingRequest) {
+    return this.service.listDietaryRequirements(
+      req.user?.tenant_id ?? '',
+      boardingRequestScope(req),
+    );
   }
 }

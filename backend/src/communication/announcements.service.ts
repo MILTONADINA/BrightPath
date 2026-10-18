@@ -6,28 +6,33 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import {
-  buildAudienceWhere,
-  nonStaffFallbackAudienceWhere,
-} from './announcement-audience.guard';
+  ANNOUNCEMENTS_UNAPPLIED_OMIT,
+  PENDING_MIGRATION,
+  requireAppliedSchema,
+} from '../common/pending-schema.helper';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
+import {
+  createOrganizationAnnouncement,
+  removeOrganizationAnnouncement,
+  updateOrganizationAnnouncement,
+} from './announcement-organization-scope.helper';
+import { announcementViewerWhere } from './announcement-organization-visibility.helper';
 
 @Injectable()
 export class AnnouncementsService {
   constructor(private prisma: PrismaService) {}
 
-  async create(data: Prisma.announcementsUncheckedCreateInput, userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!user?.tenant_id)
-      throw new ForbiddenException('User not found or no tenant assigned');
-
-    return this.prisma.announcements.create({
-      data: {
-        ...data,
-        tenant_id: user.tenant_id,
-        author_id: userId,
-      },
-    });
+  async create(
+    data: Prisma.announcementsUncheckedCreateInput,
+    userId: string,
+    authorizedRoleRows: readonly ActorRoleRow[] = [],
+  ) {
+    return createOrganizationAnnouncement(
+      this.prisma,
+      data,
+      userId,
+      authorizedRoleRows,
+    );
   }
 
   async findAll(
@@ -35,94 +40,85 @@ export class AnnouncementsService {
     page = 1,
     limit = 25,
     targetAudience?: string,
-    includeUnpublished = false,
+    _includeUnpublished = false,
+    authorizedRoleRows: readonly ActorRoleRow[] = [],
   ) {
+    // Projected: profiles.school_id is not an applied column (see create()).
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
+      select: { tenant_id: true },
     });
-    if (!user?.tenant_id)
+    const tenantId = user?.tenant_id;
+    if (!tenantId)
       throw new ForbiddenException('User not found or no tenant assigned');
 
-    // Audience is derived from the CALLER'S roles + enrolment server-side; the
-    // client-supplied targetAudience may only narrow it, never widen it.
-    const audience = await buildAudienceWhere(this.prisma, {
-      userId,
-      tenantId: user.tenant_id,
-      isStaff: includeUnpublished,
-      requestedAudience: targetAudience,
-    });
-
-    const where: Prisma.announcementsWhereInput = {
-      tenant_id: user.tenant_id,
-      ...audience,
-      // Non-staff callers only see announcements that are published AND whose
-      // scheduled publish_at has already elapsed — never drafts or future posts.
-      ...(includeUnpublished
-        ? {}
-        : { is_published: true, publish_at: { lte: new Date() } }),
-    };
-
-    const [data, total] = await Promise.all([
-      this.prisma.announcements.findMany({
-        where,
-        skip: (page - 1) * limit,
-        take: limit,
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        include: {
-          users: { select: { first_name: true, last_name: true } },
-        },
-      }),
-      this.prisma.announcements.count({ where }),
-    ]);
-
-    return {
-      data,
-      meta: {
-        total,
-        page,
-        limit,
-        hasMore: page * limit < total,
+    return requireAppliedSchema(
+      'Announcement organization visibility',
+      PENDING_MIGRATION.HOD_AUTHORITY_AND_SCOPING,
+      async () => {
+        // Client audience may narrow server-derived visibility, never widen it.
+        const visibility = await announcementViewerWhere(this.prisma, {
+          tenantId,
+          userId,
+          roleRows: authorizedRoleRows,
+          requestedAudience: targetAudience,
+        });
+        const where: Prisma.announcementsWhereInput = {
+          tenant_id: tenantId,
+          ...visibility,
+        };
+        const [data, total] = await Promise.all([
+          this.prisma.announcements.findMany({
+            where,
+            skip: (page - 1) * limit,
+            take: limit,
+            orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+            omit: ANNOUNCEMENTS_UNAPPLIED_OMIT,
+            include: {
+              users: { select: { first_name: true, last_name: true } },
+            },
+          }),
+          this.prisma.announcements.count({ where }),
+        ]);
+        return {
+          data,
+          meta: {
+            total,
+            page,
+            limit,
+            hasMore: page * limit < total,
+          },
+        };
       },
-    };
+    );
   }
 
   async findOne(
     id: string,
     tenantId: string,
-    includeUnpublished = false,
+    _includeUnpublished = false,
     userId?: string,
+    authorizedRoleRows: readonly ActorRoleRow[] = [],
   ) {
-    const now = new Date();
-    // A non-staff caller may not fetch a draft / not-yet-published post by id,
-    // NOR a staff-only, expired, or wrong-class one. When the caller's user id
-    // is available we build the EXACT same per-role + per-enrolment predicate
-    // findAll uses, so a direct id fetch cannot bypass the list gate (a parent
-    // could otherwise read a 'students'-targeted post, and anyone could read a
-    // post targeted at a class they are not in). The coarse allowlist is only
-    // the fallback for internal callers that have no user id (update/remove,
-    // which pass includeUnpublished=true anyway).
-    const audience = !includeUnpublished
-      ? userId
-        ? await buildAudienceWhere(this.prisma, {
-            userId,
-            tenantId,
-            isStaff: false,
-            now,
-          })
-        : nonStaffFallbackAudienceWhere(now)
-      : {};
-    const announcement = await this.prisma.announcements.findFirst({
-      where: {
-        id,
-        tenant_id: tenantId,
-        ...(includeUnpublished
-          ? {}
-          : { is_published: true, publish_at: { lte: now } }),
-        ...audience,
+    return requireAppliedSchema(
+      'Announcement organization visibility',
+      PENDING_MIGRATION.HOD_AUTHORITY_AND_SCOPING,
+      async () => {
+        const visibility = await announcementViewerWhere(this.prisma, {
+          tenantId,
+          userId,
+          roleRows: authorizedRoleRows,
+        });
+        const announcement = await this.prisma.announcements.findFirst({
+          where: { id, tenant_id: tenantId, ...visibility },
+          omit: ANNOUNCEMENTS_UNAPPLIED_OMIT,
+        });
+        if (!announcement) {
+          throw new NotFoundException('Announcement not found');
+        }
+        return announcement;
       },
-    });
-    if (!announcement) throw new NotFoundException('Announcement not found');
-    return announcement;
+    );
   }
 
   async update(
@@ -134,28 +130,27 @@ export class AnnouncementsService {
       is_published?: boolean;
     },
     tenantId: string,
+    authorizedRoleRows: readonly ActorRoleRow[] = [],
   ) {
-    // Staff (ADMIN/PRINCIPAL only — enforced at the controller) must be able to
-    // edit drafts and future-scheduled posts, so bypass the published-only gate.
-    await this.findOne(id, tenantId, true);
-    // Explicit allowlist — never spread caller data straight into Prisma so a
-    // phantom field (e.g. is_active / is_pinned) can never 500 the update.
-    const update: Prisma.announcementsUpdateInput = {};
-    if (data.title !== undefined) update.title = data.title;
-    if (data.content !== undefined) update.content = data.content;
-    if (data.target_audience !== undefined)
-      update.target_audience = data.target_audience;
-    if (data.is_published !== undefined)
-      update.is_published = data.is_published;
-    return this.prisma.announcements.update({ where: { id }, data: update });
+    return updateOrganizationAnnouncement(
+      this.prisma,
+      id,
+      data,
+      tenantId,
+      authorizedRoleRows,
+    );
   }
 
-  async remove(id: string, tenantId: string) {
-    // Staff-only path (controller @Roles ADMIN/PRINCIPAL) — allow deleting
-    // drafts and future-scheduled posts, not just live ones.
-    await this.findOne(id, tenantId, true);
-    return this.prisma.announcements.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+  async remove(
+    id: string,
+    tenantId: string,
+    authorizedRoleRows: readonly ActorRoleRow[] = [],
+  ) {
+    return removeOrganizationAnnouncement(
+      this.prisma,
+      id,
+      tenantId,
+      authorizedRoleRows,
+    );
   }
 }

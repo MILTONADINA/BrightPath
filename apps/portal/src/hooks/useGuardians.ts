@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { fetchAllRows } from '@/lib/api/pagination';
 
 interface ApiError {
     response?: { data?: { message?: string } };
@@ -87,9 +88,9 @@ export function useGuardians(organizationId?: string) {
     return useQuery({
         queryKey: ['guardians', organizationId],
         queryFn: async () => {
-            const params = organizationId ? `?organizationId=${organizationId}` : '';
-            const { data } = await backendApi.get<Guardian[]>(`/guardians${params}`);
-            return Array.isArray(data) ? data : (((data as unknown) as { data?: Guardian[] })?.data ?? []);
+            return fetchAllRows<Guardian>((after) => backendApi.get('/guardians', {
+                params: { organizationId, limit: 100, after },
+            }), { resource: 'Guardian register' });
         },
     });
 }
@@ -141,7 +142,7 @@ export function useCreateGuardian() {
             return guardian;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['guardians'] });
+            void queryClient.invalidateQueries({ queryKey: ['guardians'] });
             toast.success('Guardian created successfully');
         },
         onError: (error: unknown) => {
@@ -175,7 +176,7 @@ export function useUpdateGuardian() {
             return (((res as unknown) as { data?: Guardian })?.data ?? res) as Guardian;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['guardians'] });
+            void queryClient.invalidateQueries({ queryKey: ['guardians'] });
             toast.success('Guardian updated successfully');
         },
         onError: (error: unknown) => {
@@ -207,7 +208,7 @@ export function useDeleteGuardian() {
             });
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['guardians'] });
+            void queryClient.invalidateQueries({ queryKey: ['guardians'] });
             toast.success('Guardian deleted successfully');
         },
         onError: (error: unknown) => {
@@ -242,8 +243,10 @@ export function useLinkGuardianToStudent() {
             return link;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['guardians'] });
-            queryClient.invalidateQueries({ queryKey: ['students'] });
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['guardians'] }),
+              queryClient.invalidateQueries({ queryKey: ['students'] }),
+            ]);
             toast.success('Guardian linked to student successfully');
         },
         onError: (error: unknown) => {
@@ -274,8 +277,10 @@ export function useUnlinkGuardianFromStudent() {
             });
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['guardians'] });
-            queryClient.invalidateQueries({ queryKey: ['students'] });
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['guardians'] }),
+              queryClient.invalidateQueries({ queryKey: ['students'] }),
+            ]);
             toast.success('Guardian unlinked from student');
         },
         onError: (error: unknown) => {

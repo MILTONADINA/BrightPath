@@ -1,0 +1,72 @@
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
+
+/**
+ * Department delete — the exact twin of the faculty delete, one level down.
+ *
+ * BOTH children of a department are ON DELETE CASCADE in the LIVE contract, not
+ * just in schema.prisma:
+ *
+ *   academic_programs.department_id     -> baseline.sql:10755  ON DELETE CASCADE
+ *   university_courses.department_id    -> baseline.sql:13707  ON DELETE CASCADE
+ *
+ * and no migration in supabase/migrations/ alters either constraint, so the
+ * unapplied-migration backlog does not change this. university_courses in turn
+ * cascades to course_sections (baseline.sql:11436), so the blast radius of a
+ * missed course is a whole section tree.
+ *
+ * The shape this replaces read the counts and deleted in separate statements:
+ *
+ *   const existing = await prisma.academic_departments.findFirst({ where: { id, tenant_id } });
+ *   const [programCount, courseCount] = await Promise.all([
+ *     prisma.academic_programs.count({ where: { department_id: id } }),
+ *     prisma.university_courses.count({ where: { department_id: id } }),
+ *   ]);
+ *   if (programCount > 0 || courseCount > 0) throw new ConflictException(...);
+ *   await prisma.academic_departments.deleteMany({ where: { id, tenant_id } });
+ *
+ * A program or course committed between the counts and the delete is not
+ * counted, and the cascade then erases it. Both requests report success and the
+ * newly created programme is gone with no error anywhere.
+ *
+ * Holding SELECT ... FOR UPDATE on the department across the counts AND the
+ * delete closes the window: PostgreSQL takes a key-share lock on the FK target
+ * when the child row is inserted, so the inserting transaction either commits
+ * before the guard counts (-> ConflictException, nothing deleted) or blocks
+ * until the delete commits (-> its FK target is gone, the insert fails).
+ *
+ * Living in a helper also keeps university-departments.service.ts under the
+ * 200-line backend service cap; helpers are uncapped.
+ */
+export function deleteDepartmentLocked(
+  prisma: PrismaService,
+  tenantId: string,
+  id: string,
+) {
+  return deleteParentWithLockedGuard(
+    prisma,
+    'academic_departments',
+    id,
+    tenantId,
+    () => new NotFoundException(`Department with ID ${id} not found`),
+    async (tx) => {
+      // Deliberately keyed on department_id alone, exactly like the unlocked
+      // counts this replaces: a child row whose tenant_id drifted from its
+      // department's would still be cascade-erased, so it must still block.
+      const [programCount, courseCount] = await Promise.all([
+        tx.academic_programs.count({ where: { department_id: id } }),
+        tx.university_courses.count({ where: { department_id: id } }),
+      ]);
+      if (programCount > 0 || courseCount > 0) {
+        throw new ConflictException(
+          `Cannot delete department with ${programCount} programs and ${courseCount} courses. Remove them first.`,
+        );
+      }
+      await tx.academic_departments.deleteMany({
+        where: { id, tenant_id: tenantId },
+      });
+      return { success: true, message: 'Department deleted successfully' };
+    },
+  );
+}

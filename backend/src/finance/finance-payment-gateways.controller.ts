@@ -1,22 +1,11 @@
-import {
-  Controller,
-  Get,
-  Query,
-  Req,
-  UseGuards,
-  ParseUUIDPipe,
-} from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiBearerAuth,
-  ApiQuery,
-} from '@nestjs/swagger';
-import { Request } from 'express';
+import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { FinancePaymentGatewaysService } from './finance-payment-gateways.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { PaymentTransactionQueryDto } from './dto/payment-transaction-query.dto';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -27,7 +16,7 @@ const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 export class FinancePaymentGatewaysController {
   constructor(private readonly service: FinancePaymentGatewaysService) {}
 
-  private sub(req: Request): string {
+  private sub(req: RoleScopedRequest): string {
     return req.user?.sub ?? '';
   }
 
@@ -36,7 +25,11 @@ export class FinancePaymentGatewaysController {
   @ApiOperation({
     summary: 'List payment gateways with enablement/config state',
   })
-  listGateways(@Req() req: Request) {
+  listGateways(@Req() req: RoleScopedRequest) {
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'A tenant-wide finance role is required to view payment gateway configuration',
+    );
     return this.service.listGateways(this.sub(req));
   }
 
@@ -45,21 +38,19 @@ export class FinancePaymentGatewaysController {
   @ApiOperation({
     summary: 'Gateway transaction feed (from recorded payments)',
   })
-  @ApiQuery({ name: 'status', required: false })
-  @ApiQuery({ name: 'invoice_id', required: false })
-  @ApiQuery({ name: 'limit', required: false })
   listTransactions(
-    @Req() req: Request,
-    @Query('status') status?: string,
-    @Query('invoice_id', new ParseUUIDPipe({ optional: true }))
-    invoiceId?: string,
-    @Query('limit') limit?: string,
+    @Req() req: RoleScopedRequest,
+    @Query() query: PaymentTransactionQueryDto = {},
   ) {
-    const n = limit ? parseInt(limit, 10) : 100;
-    return this.service.listTransactions(this.sub(req), {
-      status,
-      invoiceId,
-      limit: Number.isNaN(n) ? 100 : n,
-    });
+    return this.service.listTransactions(
+      this.sub(req),
+      {
+        status: query.status,
+        invoiceId: query.invoice_id,
+        limit: query.limit,
+        after: query.after,
+      },
+      req.organizationScope,
+    );
   }
 }

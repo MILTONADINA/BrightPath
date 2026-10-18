@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,11 +9,24 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+const reads = vi.hoisted(() => ({ term: vi.fn(), courses: vi.fn(), slots: vi.fn() }));
+vi.mock('@/lib/api/exams', () => ({
+  fetchCurrentTermForExams: (...args: unknown[]) => reads.term(...args),
+  fetchCoursesForExams: (...args: unknown[]) => reads.courses(...args),
+}));
+vi.mock('@/lib/api/teacher', () => ({
+  fetchExamSlots: (...args: unknown[]) => reads.slots(...args),
+  saveExamSlot: vi.fn(), deleteExamSlotById: vi.fn(),
+}));
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title }: any) => <div data-testid="exam-error">{title}</div>,
+}));
+
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -47,9 +60,24 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  qc.clear();
+  reads.term.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
+  reads.courses.mockResolvedValue([]);
+  reads.slots.mockResolvedValue([]);
+});
+
 describe('ExamTimetable', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ExamTimetable />);
     expect(container).toBeTruthy();
+  });
+
+  it.each(Object.entries(reads))('renders a distinct error when the %s timetable read rejects', async (_name, read) => {
+    read.mockRejectedValue(new Error('database unavailable'));
+    const { getByTestId, queryByText } = wrap(<ExamTimetable />);
+    await waitFor(() => expect(getByTestId('exam-error')).toHaveTextContent('Failed to load exam timetable'));
+    expect(queryByText('No active term found. Please set a current term to manage exams.')).toBeNull();
+    expect(queryByText('Scheduled Exams')).toBeNull();
   });
 });

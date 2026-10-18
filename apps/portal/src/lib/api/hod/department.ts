@@ -85,6 +85,11 @@ export interface HodStats {
   pendingGrades: number;
 }
 
+export interface HodCapabilities {
+  verifyGrades: boolean;
+  departmentIds: string[];
+}
+
 // ============================================================================
 // DEPARTMENT
 // ============================================================================
@@ -97,6 +102,11 @@ export async function fetchHodDepartment(): Promise<Department | null> {
 export async function fetchHodDepartmentId(): Promise<string | null> {
   const dept = await fetchHodDepartment();
   return dept?.id ?? null;
+}
+
+export async function fetchHodCapabilities(): Promise<HodCapabilities> {
+  const { data } = await backendApi.get<HodCapabilities>('/hod/capabilities');
+  return data;
 }
 
 export async function fetchDepartmentById(departmentId: string): Promise<Department> {
@@ -185,15 +195,26 @@ export async function verifyGrades(gradeIds: string[]): Promise<number> {
 // ============================================================================
 
 export async function fetchHODAnnouncements(): Promise<HODAnnouncement[]> {
-  const { data } = await backendApi.get<HODAnnouncement[]>('/hod/announcements');
+  const departmentId = await fetchHodDepartmentId();
+  if (!departmentId) return [];
+  const { data } = await backendApi.get<HODAnnouncement[]>(
+    `/hod/department/${departmentId}/announcements`,
+  );
   return data;
 }
 
 export async function createHODAnnouncement(announcement: {
   title: string; content: string; targetAudience: string;
 }): Promise<HODAnnouncement> {
-  const { data } = await backendApi.post<HODAnnouncement>('/hod/announcements', {
-    title: announcement.title, content: announcement.content, target_audience: announcement.targetAudience,
-  });
+  const departmentId = await fetchHodDepartmentId();
+  if (!departmentId) throw new Error('No HOD department is assigned');
+  const { data } = await backendApi.post<HODAnnouncement>(
+    `/hod/department/${departmentId}/announcements`,
+    {
+      title: announcement.title,
+      content: announcement.content,
+      target_audience: announcement.targetAudience,
+    },
+  );
   return data;
 }

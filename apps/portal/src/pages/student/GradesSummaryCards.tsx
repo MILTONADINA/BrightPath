@@ -35,7 +35,9 @@ export function GradesSummaryCards({ overallStats, subjectCount }: GradesSummary
           <EmojiEventsIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{overallStats.grade}</Box>
+          {/* No tenant scale configured -> no band label. The page used to
+              print one from a private ladder no school set up. */}
+          <Box sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{overallStats.grade ?? '—'}</Box>
           <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
             Based on {subjectCount} subjects
           </Box>

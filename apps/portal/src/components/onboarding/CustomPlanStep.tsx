@@ -37,10 +37,10 @@ export interface CustomPlanConfig {
     sms_quota: number;
     whatsapp_quota: number;
   };
-  estimatedPrice: number;
+  estimatedPrice: number; // justified: presentation-only whole-KES safe-integer estimate; it is never sent as a charge.
 }
 
-const FEATURE_PRICING: Record<string, { name: string; price: number; included?: boolean }> = {
+const FEATURE_PRICING: Record<string, { name: string; price: number; included?: boolean }> = { // justified: authored whole-KES safe-integer quote catalog, not Decimal ledger data.
   core_sis: { name: "Student Information System", price: 0, included: true },
   email_comms: { name: "Email Communications", price: 0, included: true },
   sms_comms: { name: "SMS Communications", price: 1000, included: false },
@@ -63,6 +63,10 @@ const PARAMETER_PRICING = {
   sms_quota: { name: "SMS Quota", basePrice: 0, pricePerUnit: 1 },
   whatsapp_quota: { name: "WhatsApp Quota", basePrice: 0, pricePerUnit: 2 },
 };
+
+// This legacy onboarding quote table is authored as a KES platform price
+// book; its numeric constants are not tenant fee-ledger amounts.
+const CUSTOM_PLAN_CURRENCY = "KES" as const;
 
 export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
   const [features, setFeatures] = useState({
@@ -164,7 +168,9 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
         </Box>
         <Box sx={{ mt: { sm: 1.5 }, display: 'inline-flex', alignItems: 'center', gap: { sm: 0.75 }, px: { sm: 1.5 }, py: { sm: 0.75 }, borderRadius: 2, bgcolor: 'action.selected' }}>
           <InfoIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, color: 'primary.main' }} />
-          <Box component="span" sx={{ fontSize: { sm: '0.75rem' }, fontWeight: 500 }}>Base platform fee: 2,000 KES/month</Box>
+          <Box component="span" sx={{ fontSize: { sm: '0.75rem' }, fontWeight: 500 }}>
+            Base platform fee: 2,000 {CUSTOM_PLAN_CURRENCY}/month
+          </Box>
         </Box>
       </Box>
 
@@ -193,7 +199,7 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
                   </Label>
                 </Box>
                 <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
-                  {config.included ? 'Included' : `+${config.price.toLocaleString()} KES`}
+                  {config.included ? 'Included' : `+${config.price.toLocaleString()} ${CUSTOM_PLAN_CURRENCY}`}
                 </Box>
               </Box>
             ))}
@@ -212,7 +218,7 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Label htmlFor={key}>{config.name}</Label>
                   <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    {config.pricePerUnit > 0 && `${config.pricePerUnit} KES per unit`}
+                    {config.pricePerUnit > 0 && `${config.pricePerUnit} ${CUSTOM_PLAN_CURRENCY} per unit`}
                   </Box>
                 </Box>
                 <Input
@@ -223,7 +229,7 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
                   onChange={(e) => handleParameterChange(key as keyof typeof parameters, e.target.value)}
                 />
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                  Cost: {(config.basePrice + (parameters[key as keyof typeof parameters] * config.pricePerUnit)).toLocaleString()} KES
+                  Cost: {(config.basePrice + (parameters[key as keyof typeof parameters] * config.pricePerUnit)).toLocaleString()} {CUSTOM_PLAN_CURRENCY}
                 </Box>
               </Box>
             ))}
@@ -238,6 +244,7 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
         featurePricing={FEATURE_PRICING}
         parameterPricing={PARAMETER_PRICING}
         estimatedPrice={estimatedPrice}
+        currency={CUSTOM_PLAN_CURRENCY}
       />
 
       <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 3 }}>

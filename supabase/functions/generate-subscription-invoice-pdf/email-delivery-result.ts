@@ -21,7 +21,8 @@ export function classifyInvoiceEmailDelivery(
     typeof data === "object" &&
     data !== null &&
     "success" in data &&
-    data.success === true;
+    data.success === true &&
+    (!("simulation" in data) || data.simulation !== true);
 
   if (deliveryConfirmed) {
     return {

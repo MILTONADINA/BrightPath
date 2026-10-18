@@ -25,7 +25,7 @@ export const TENANT_TIERS = [
 // );
 
 // Additional constants from constants.ts
-export const APP_NAME = "SchoolHub";
+export const APP_NAME = "BrightPath";
 export const APP_VERSION = "1.0.0";
 export const DEFAULT_CURRENCY = "KES";
 export const SUPPORTED_CURRENCIES = ["KES", "USD", "EUR", "GBP"] as const;
@@ -47,14 +47,6 @@ export const ASSESSMENT_TYPES = [
   { value: "cat", label: "CAT" },
   { value: "midterm", label: "Midterm" },
   { value: "final", label: "Final" },
-] as const;
-
-export const GRADE_RANGES = [
-  { min: 90, max: 100, grade: "A", color: "text-success" },
-  { min: 80, max: 89, grade: "B", color: "text-primary" },
-  { min: 70, max: 79, grade: "C", color: "text-muted-foreground" },
-  { min: 60, max: 69, grade: "D", color: "text-accent" },
-  { min: 0, max: 59, grade: "F", color: "text-destructive" },
 ] as const;
 
 export const NOTIFICATION_CHANNELS = [

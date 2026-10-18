@@ -4,6 +4,7 @@ import { EmailService } from '../communication/email/email.service';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { OnboardingOtpService } from './onboarding-otp.service';
+import type { OnboardingOtpActor } from './onboarding-otp-ownership.helper';
 import { assertInviterCanGrant } from './invitation-role-ceiling';
 import { deriveInvitationUsername } from './invitation-username';
 import { buildInvitationEmailHtml } from './invitation-email.template';
@@ -45,10 +46,6 @@ export class OnboardingService {
 
     const lowerEmail = email.trim().toLowerCase();
 
-    // R18-11: enforce the role ceiling BEFORE persisting (the controller's
-    // @Roles gate only checks who may call, not which role they may grant).
-    await assertInviterCanGrant(this.prisma, tenantId, invitedByUserId, role);
-    assertCustomInvitationRoleSupported(role);
     const normalizedRole = normalizeRole(role);
     if (!normalizedRole) {
       throw new BadRequestException(`Unknown role: ${role}`);
@@ -59,6 +56,20 @@ export class OnboardingService {
       invitedByUserId,
       normalizedRole,
     );
+    // R18-11 / INV-TENANCY-002: enforce the ceiling in the exact school where
+    // the invitation will grant authority. Governance grants resolve to null
+    // and therefore require a genuinely tenant-wide inviter row.
+    await assertInviterCanGrant(
+      this.prisma,
+      tenantId,
+      invitedByUserId,
+      normalizedRole,
+      organizationId,
+    );
+    // The hierarchy check runs before the product-surface check so an actor
+    // cannot probe unsupported high-authority roles without first satisfying
+    // the same ceiling that every grant path enforces.
+    assertCustomInvitationRoleSupported(normalizedRole);
 
     const username = deriveInvitationUsername(
       providedUsername,
@@ -139,17 +150,17 @@ export class OnboardingService {
 
   // ── Delegated to OnboardingOtpService ──
 
-  sendOtp(identifier: string, ip?: string, actorUserId?: string) {
-    return this.otpService.sendOtp(identifier, ip, actorUserId);
+  sendOtp(identifier: string, actor?: OnboardingOtpActor) {
+    return this.otpService.sendOtp(identifier, actor);
   }
 
   verifyOtp(
     verificationId: string,
     code: string,
     identifier: string,
-    ip?: string,
+    actor?: OnboardingOtpActor,
   ) {
-    return this.otpService.verifyOtp(verificationId, code, identifier, ip);
+    return this.otpService.verifyOtp(verificationId, code, identifier, actor);
   }
 
   getIncompleteState(userId: string) {

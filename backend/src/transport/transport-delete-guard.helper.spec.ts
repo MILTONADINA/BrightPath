@@ -11,6 +11,9 @@ describe('transport-delete-guard.helper', () => {
     fuel_logs: { count: jest.fn() },
     transport_trips: { count: jest.fn() },
     transport_assignments: { count: jest.fn() },
+    // student_transport has no Prisma model — the guard reaches it with a raw,
+    // tenant-scoped COUNT, so the mock must answer one.
+    $queryRaw: jest.fn().mockResolvedValue([{ n: BigInt(0) }]),
   };
   const db = prisma as unknown as PrismaService;
 
@@ -76,7 +79,49 @@ describe('transport-delete-guard.helper', () => {
     it('blocks with the referencing count (R28-02 contract preserved)', async () => {
       prisma.transport_assignments.count.mockResolvedValue(5);
       await expect(assertRouteHasNoAssignments(db, 'r1', 't1')).rejects.toThrow(
-        'Cannot delete route: 5 student transport assignment(s) reference it. Reassign or remove those first.',
+        /Cannot delete route: 5 student transport assignment\(s\)/,
+      );
+    });
+
+    // student_transport_route_id_fkey is ON DELETE CASCADE in the live DDL and
+    // the table has NO model in schema.prisma, so transport_assignments.count()
+    // could never see it. A route with only legacy riders deleted cleanly, 200,
+    // and their pickup/dropoff stops and morning/afternoon flags went with it.
+    it('REGRESSION: blocks on model-less student_transport rows alone', async () => {
+      prisma.transport_assignments.count.mockResolvedValue(0);
+      prisma.$queryRaw.mockResolvedValue([{ n: BigInt(3) }]);
+      await expect(assertRouteHasNoAssignments(db, 'r1', 't1')).rejects.toThrow(
+        /3 legacy student_transport record\(s\)/,
+      );
+    });
+
+    it('counts student_transport scoped by route AND tenant', async () => {
+      prisma.transport_assignments.count.mockResolvedValue(0);
+      prisma.$queryRaw.mockResolvedValue([{ n: BigInt(0) }]);
+      await assertRouteHasNoAssignments(db, 'r1', 't1');
+      const call = prisma.$queryRaw.mock.calls[0];
+      expect(JSON.stringify(call[0])).toMatch(/student_transport/);
+      expect(call.slice(1)).toEqual(['r1', 't1']);
+    });
+
+    it('names both counts when a route has each kind of rider', async () => {
+      prisma.transport_assignments.count.mockResolvedValue(2);
+      prisma.$queryRaw.mockResolvedValue([{ n: BigInt(4) }]);
+      await expect(assertRouteHasNoAssignments(db, 'r1', 't1')).rejects.toThrow(
+        /2 student transport assignment\(s\) and 4 legacy student_transport record\(s\)/,
+      );
+    });
+
+    it("does NOT block on route_stops/transport_stops — the route's own definition", async () => {
+      // Those are lifecycle children, like dormitory_rooms in boarding: blocking
+      // on them would make every route with a stop undeletable.
+      prisma.transport_assignments.count.mockResolvedValue(0);
+      prisma.$queryRaw.mockResolvedValue([{ n: BigInt(0) }]);
+      await expect(
+        assertRouteHasNoAssignments(db, 'r1', 't1'),
+      ).resolves.toBeUndefined();
+      expect(JSON.stringify(prisma.$queryRaw.mock.calls)).not.toMatch(
+        /route_stops|transport_stops/,
       );
     });
   });

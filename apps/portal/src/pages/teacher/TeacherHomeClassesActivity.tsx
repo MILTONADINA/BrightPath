@@ -23,14 +23,13 @@ interface ClassItem {
   gradeLevel?: string;
   subject?: string;
   studentCount: number;
-  [key: string]: unknown;
 }
 
 interface ActivityItem {
   id: string;
   action: string;
   created_at: string;
-  metadata?: { description?: string };
+  metadata?: { description?: string } | null;
 }
 
 interface PerformanceItem {
@@ -81,7 +80,7 @@ export function ClassesAndActivity({
           {teacherClasses && teacherClasses.length > 0 ? (
             <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' }, display: 'grid', gap: 2 }}>
               {teacherClasses.map((classItem) => (
-                <Card key={classItem.id} sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => navigate(`/teacher/my-classes?class=${classItem.id}`)} role="button" tabIndex={0} onKeyDown={onActivate(() => { navigate(`/teacher/my-classes?class=${classItem.id}`) })}>
+                <Card key={classItem.id} sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => { void navigate(`/teacher/my-classes?class=${classItem.id}`); }} role="button" tabIndex={0} onKeyDown={onActivate(() => { void navigate(`/teacher/my-classes?class=${classItem.id}`); })}>
                   <CardHeader>
                     <CardTitle sx={{ fontSize: '1rem' }}>{classItem.name}</CardTitle>
                     <CardDescription>{classItem.gradeLevel}</CardDescription>
@@ -95,7 +94,7 @@ export function ClassesAndActivity({
                           size="sm"
                           onClick={(e) => {
                             e.stopPropagation();
-                            navigate(`/teacher/attendance?class=${classItem.id}`);
+                            void navigate(`/teacher/attendance?class=${classItem.id}`); // void: navigate does not reject
                           }}
                         >
                           <AssignmentTurnedInIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
@@ -106,7 +105,7 @@ export function ClassesAndActivity({
                           size="sm"
                           onClick={(e) => {
                             e.stopPropagation();
-                            navigate(`/teacher/grade-entry?class=${classItem.id}`);
+                            void navigate(`/teacher/grade-entry?class=${classItem.id}`); // void: navigate does not reject
                           }}
                         >
                           <DescriptionIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
@@ -157,7 +156,7 @@ export function ClassesAndActivity({
             ) : (
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No recent activity</Box>
             )}
-            <Button variant="ghost" size="sm" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/teacher/home")}>
+            <Button variant="ghost" size="sm" sx={{ width: '100%', mt: 1 }} onClick={() => { void navigate("/teacher/home"); }}>
               View All Activity <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
           </CardContent>
@@ -199,7 +198,7 @@ export function ClassesAndActivity({
                 <p>No performance data available yet</p>
               </Box>
             )}
-            <Button variant="ghost" size="sm" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/teacher/analytics")}>
+            <Button variant="ghost" size="sm" sx={{ width: '100%', mt: 1 }} onClick={() => { void navigate("/teacher/analytics"); }}>
               View Detailed Analytics <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
           </CardContent>
@@ -226,7 +225,7 @@ export function ClassesAndActivity({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => navigate(`/teacher/grade-entry/${assessment.id}`)}
+                    onClick={() => { void navigate(`/teacher/grade-entry/${assessment.id}`); }}
                   >
                     Grade
                   </Button>
@@ -239,7 +238,7 @@ export function ClassesAndActivity({
               <p>All assessments are up to date</p>
             </Box>
           )}
-          <Button variant="ghost" size="sm" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/teacher/assessments")}>
+          <Button variant="ghost" size="sm" sx={{ width: '100%', mt: 1 }} onClick={() => { void navigate("/teacher/assessments"); }}>
             View All Assessments <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
           </Button>
         </CardContent>

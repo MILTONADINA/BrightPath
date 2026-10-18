@@ -10,6 +10,7 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -25,6 +26,7 @@ import {
   CreateInventoryItemDto,
   UpdateInventoryItemDto,
 } from './dto/assets.dto';
+import { InventoryListQueryDto } from './dto/inventory-list-query.dto';
 
 /**
  * Inventory items controller backing the portal "/admin/inventory" board.
@@ -44,8 +46,11 @@ export class AssetInventoryController {
   @Get('inventory')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'List inventory items' })
-  list(@Request() req: { user: { sub: string } }) {
-    return this.inventoryService.list(req.user.sub);
+  list(
+    @Query() query: InventoryListQueryDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.inventoryService.list(req.user.sub, query);
   }
 
   @Post('inventory')

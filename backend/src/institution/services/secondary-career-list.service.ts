@@ -27,7 +27,12 @@ export class SecondaryCareerListService {
   /** Tenant-scoped list of every career assessment (newest first). */
   async listCareerAssessments(userId: string, limit = 100) {
     const tenantId = await this.resolveTenant(userId);
-    const take = Math.min(Math.max(limit, 1), 200);
+    // The controller rejects malformed query strings. Keep this service-level
+    // boundary honest for internal callers too: NaN/Infinity must never reach
+    // Prisma as `take`.
+    const take = Number.isFinite(limit)
+      ? Math.min(Math.max(Math.trunc(limit), 1), 200)
+      : 100;
     return this.prisma.career_assessments.findMany({
       where: { tenant_id: tenantId },
       orderBy: { assessment_date: 'desc' },
@@ -64,11 +69,12 @@ export class SecondaryCareerListService {
           where: { tenant_id: tenantId, follow_up_date: { gte: startOfToday } },
         }),
         // "Form 4" maps to the final secondary form; we approximate the eligible
-        // cohort as active secondary students in the tenant. A missing grade model
-        // must never throw the dashboard, so this is a best-effort count.
-        this.prisma.students
-          .count({ where: { tenant_id: tenantId, deleted_at: null } })
-          .catch(() => 0),
+        // cohort as active secondary students in the tenant. INV-TRUTH-001: this
+        // count is rendered as "of N Form 4s", so a failed read must reject; `0`
+        // would falsely report a genuinely empty cohort during a database outage.
+        this.prisma.students.count({
+          where: { tenant_id: tenantId, deleted_at: null },
+        }),
       ]);
 
     const studentsCounseled = Number(distinctRows[0]?.students_counseled) || 0;

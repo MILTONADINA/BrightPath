@@ -3,6 +3,7 @@ import { StaffHodController } from './staff-hod.controller';
 import { StaffHodService } from './staff-hod.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('StaffHodController', () => {
   let controller: StaffHodController;
@@ -33,7 +34,14 @@ describe('StaffHodController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as never;
+  const organizationScope = {
+    tenantWide: false,
+    organizationIds: ['school-1'],
+  };
+  const req = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope,
+  } as never;
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
@@ -51,7 +59,8 @@ describe('StaffHodController', () => {
       );
       expect(mockHodService.listAssignments).toHaveBeenCalledWith(
         'tenant-1',
-        'd1',
+        { departmentId: 'd1' },
+        organizationScope,
       );
       expect(result).toEqual([{ id: 'a1' }]);
     });
@@ -61,7 +70,8 @@ describe('StaffHodController', () => {
       await controller.listAssignments(req, {});
       expect(mockHodService.listAssignments).toHaveBeenCalledWith(
         'tenant-1',
-        undefined,
+        {},
+        organizationScope,
       );
     });
 
@@ -79,7 +89,10 @@ describe('StaffHodController', () => {
     it('returns the orphaned count', async () => {
       mockHodService.orphanedCount.mockResolvedValue({ count: 2 });
       const result = await controller.orphanedCount(req);
-      expect(mockHodService.orphanedCount).toHaveBeenCalledWith('tenant-1');
+      expect(mockHodService.orphanedCount).toHaveBeenCalledWith(
+        'tenant-1',
+        organizationScope,
+      );
       expect(result).toEqual({ count: 2 });
     });
 
@@ -100,6 +113,7 @@ describe('StaffHodController', () => {
       expect(mockHodService.eligibleHod).toHaveBeenCalledWith(
         'tenant-1',
         'sch-1',
+        organizationScope,
       );
       expect(result).toEqual([{ id: 's1' }]);
     });
@@ -110,6 +124,7 @@ describe('StaffHodController', () => {
       expect(mockHodService.eligibleHod).toHaveBeenCalledWith(
         'tenant-1',
         undefined,
+        organizationScope,
       );
     });
 
@@ -144,7 +159,10 @@ describe('StaffHodController', () => {
     it('returns the resolved level', async () => {
       mockHodService.institutionLevel.mockResolvedValue({ level: 'secondary' });
       const result = await controller.institutionLevel(req);
-      expect(mockHodService.institutionLevel).toHaveBeenCalledWith('tenant-1');
+      expect(mockHodService.institutionLevel).toHaveBeenCalledWith(
+        'tenant-1',
+        organizationScope,
+      );
       expect(result).toEqual({ level: 'secondary' });
     });
 
@@ -156,5 +174,19 @@ describe('StaffHodController', () => {
         undefined,
       );
     });
+  });
+
+  it.each([
+    'listAssignments',
+    'orphanedCount',
+    'eligibleHod',
+    'departmentPresets',
+    'institutionLevel',
+  ] as const)('%s admits the contracted leadership roles', (method) => {
+    expect(Reflect.getMetadata(ROLES_KEY, controller[method])).toEqual([
+      UserRole.ADMIN,
+      UserRole.PRINCIPAL,
+      UserRole.DEPUTY_PRINCIPAL,
+    ]);
   });
 });

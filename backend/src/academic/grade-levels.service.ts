@@ -2,11 +2,34 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
-  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
+import { deleteGradeLevelSafely } from './academic-delete-guard';
+import {
+  organizationRecordScopeWhere,
+  assertScopeCoversOrganization,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { toIdCursorPage } from '../common/id-cursor-page.helper';
+import {
+  requestedGradeOrganization,
+  updateGradeLevelWithFeeGuard,
+} from './grade-level-reparent.helper';
+
+const GRADE_LEVEL_READ_ROLES = [
+  'admin',
+  'principal',
+  'teacher',
+  'hod',
+  'parent',
+  'student',
+  'finance',
+  'exam_officer',
+  'owner',
+] as const;
 
 @Injectable()
 export class GradeLevelsService {
@@ -24,13 +47,14 @@ export class GradeLevelsService {
       );
     }
 
-    // R53-01: organization_id is a client-supplied FK to the cross-tenant
-    // organizations table; the Prisma DB role bypasses RLS, so validate it
-    // belongs to the caller's tenant before the write (no-op when absent).
+    // Validate the client-supplied organization against tenant and actor scope
+    // before the BYPASSRLS write (no-op when absent).
     await assertOrganizationInTenant(
       this.prisma,
       user.tenant_id,
       data.organization_id,
+      userId,
+      ['admin'],
     );
 
     return this.prisma.grade_levels.create({
@@ -41,7 +65,7 @@ export class GradeLevelsService {
     });
   }
 
-  async findAll(userId: string) {
+  async findAll(userId: string, query: PaginationQueryDto = {}) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -53,20 +77,44 @@ export class GradeLevelsService {
       );
     }
 
-    return this.prisma.grade_levels.findMany({
-      where: {
-        tenant_id: user.tenant_id,
-      },
-      orderBy: {
-        level: 'asc',
-      },
-      take: 100,
-    });
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      user.tenant_id,
+      userId,
+      GRADE_LEVEL_READ_ROLES,
+    );
+    const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
+    const baseWhere: Prisma.grade_levelsWhereInput = {
+      tenant_id: user.tenant_id,
+      ...organizationRecordScopeWhere(scope),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.grade_levels.findMany({
+        where: {
+          ...baseWhere,
+          ...(query.after ? { id: { gt: query.after } } : {}),
+        },
+        orderBy: { id: 'asc' },
+        take: limit + 1,
+      }),
+      this.prisma.grade_levels.count({ where: baseWhere }),
+    ]);
+    return toIdCursorPage(rows, limit, total);
   }
 
-  async findOne(id: string, tenantId: string) {
+  async findOne(id: string, tenantId: string, actorUserId: string) {
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      GRADE_LEVEL_READ_ROLES,
+    );
     const gradeLevel = await this.prisma.grade_levels.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...organizationRecordScopeWhere(scope),
+      },
     });
     if (!gradeLevel) {
       throw new NotFoundException('Grade level not found');
@@ -78,41 +126,44 @@ export class GradeLevelsService {
     id: string,
     tenantId: string,
     data: Prisma.grade_levelsUncheckedUpdateInput,
+    actorUserId: string,
   ) {
-    await this.findOne(id, tenantId);
-    // R53-01: validate a re-pointed organization_id stays in the caller's tenant.
-    await assertOrganizationInTenant(
+    const scope = await resolveActorCapabilityOrganizationScope(
       this.prisma,
       tenantId,
-      typeof data.organization_id === 'string'
-        ? data.organization_id
-        : undefined,
+      actorUserId,
+      ['admin'],
     );
-    return this.prisma.grade_levels.update({ where: { id }, data });
+    const requestedOrganization = requestedGradeOrganization(
+      data.organization_id,
+    );
+    return updateGradeLevelWithFeeGuard(this.prisma, {
+      id,
+      tenantId,
+      actorUserId,
+      requestedOrganization,
+      data,
+      scope,
+    });
   }
 
-  async remove(id: string, tenantId: string) {
-    await this.findOne(id, tenantId);
-    // R9-10: grade_levels has no deleted_at (hard-delete only) and
-    // student_enrollments.grade_level_id is onDelete: Cascade — deleting a grade
-    // level cascade-wipes every enrollment (and class) on it. Block the delete
-    // when dependent enrollments or classes exist.
-    const [enrollments, classes] = await Promise.all([
-      this.prisma.student_enrollments.count({
-        where: { grade_level_id: id, tenant_id: tenantId },
-      }),
-      this.prisma.classes.count({
-        where: { grade_level_id: id, tenant_id: tenantId },
-      }),
-    ]);
-    const dependents = enrollments + classes;
-    if (dependents > 0) {
-      throw new ConflictException(
-        `Cannot delete grade level: ${dependents} dependent record(s) (enrollments or classes) reference it. Remove those first.`,
-      );
-    }
-    return this.prisma.grade_levels.deleteMany({
+  async remove(id: string, tenantId: string, actorUserId: string) {
+    const existing = await this.prisma.grade_levels.findFirst({
       where: { id, tenant_id: tenantId },
+      select: { organization_id: true },
     });
+    if (!existing) throw new NotFoundException('Grade level not found');
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      ['admin'],
+    );
+    assertScopeCoversOrganization(
+      scope,
+      existing.organization_id,
+      'the grade-level school',
+    );
+    return deleteGradeLevelSafely(this.prisma, id, tenantId);
   }
 }

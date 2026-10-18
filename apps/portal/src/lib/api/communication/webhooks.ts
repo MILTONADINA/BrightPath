@@ -9,6 +9,8 @@
  * once the backend ships these routes.
  */
 
+import { WHATSAPP_CAPABILITY } from '@/lib/communication-channel-capabilities';
+
 const NOT_AVAILABLE = 'This feature is not available yet.';
 
 /**
@@ -17,7 +19,8 @@ const NOT_AVAILABLE = 'This feature is not available yet.';
  * cleanly disable the send UI instead of advertising a "Ready" state that can
  * never succeed. Flip to true once the backend ships the route.
  */
-export const WHATSAPP_AVAILABLE = false;
+export { WHATSAPP_CAPABILITY };
+export const WHATSAPP_AVAILABLE = WHATSAPP_CAPABILITY.available;
 
 // ============================================================================
 // WHATSAPP
@@ -32,7 +35,7 @@ export interface SendWhatsAppParams {
 }
 
 export async function sendWhatsAppMessage(_params: SendWhatsAppParams): Promise<never> {
-  throw new Error(NOT_AVAILABLE);
+  throw new Error(WHATSAPP_CAPABILITY.reason);
 }
 
 // ============================================================================

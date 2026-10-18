@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
-import { useNotifications, useUnreadNotificationsCount, useMarkNotificationAsRead, useMarkAllNotificationsAsRead } from "@/hooks/useNotifications";
+import { useNotificationPreview, useUnreadNotificationsCount, useMarkNotificationAsRead, useMarkAllNotificationsAsRead } from "@/hooks/useNotifications";
 import { Box } from "@mui/material";
 
 /** Format a timestamp safely — guards against undefined/invalid created_at so
@@ -34,7 +34,7 @@ interface NotificationDisplay {
 
 export const NotificationBadge = React.memo(function NotificationBadge() {
   const [open, setOpen] = useState(false);
-  const { data: notifications = [], isLoading } = useNotifications(20);
+  const { data: notifications = [], isLoading } = useNotificationPreview(20);
   const { data: unreadCount = 0 } = useUnreadNotificationsCount();
   const markAsReadMutation = useMarkNotificationAsRead();
   const markAllAsReadMutation = useMarkAllNotificationsAsRead();

@@ -20,8 +20,9 @@ import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ASSIGNMENT_MANAGER_ROLES } from './assignment-route-roles';
 
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
@@ -31,7 +32,7 @@ export class AssignmentsAdminController {
   constructor(private readonly assignmentsService: AssignmentsService) {}
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ASSIGNMENT_MANAGER_ROLES)
   @ApiOperation({ summary: 'Create a new assignment' })
   @ApiResponse({ status: 201, description: 'Assignment created successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
@@ -47,11 +48,12 @@ export class AssignmentsAdminController {
       createAssignmentDto,
       tenantId,
       userId,
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ASSIGNMENT_MANAGER_ROLES)
   @ApiOperation({ summary: 'Update an assignment' })
   @ApiResponse({ status: 200, description: 'Assignment updated successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
@@ -69,12 +71,12 @@ export class AssignmentsAdminController {
       tenantId,
       updateAssignmentDto,
       req.user?.sub,
-      req.userRoles ?? [],
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
   @Patch(':id/publish')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ASSIGNMENT_MANAGER_ROLES)
   @ApiOperation({ summary: 'Publish an assignment' })
   @ApiResponse({
     status: 200,
@@ -92,12 +94,12 @@ export class AssignmentsAdminController {
       id,
       tenantId,
       req.user?.sub,
-      req.userRoles ?? [],
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
   @Patch(':id/close')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ASSIGNMENT_MANAGER_ROLES)
   @ApiOperation({ summary: 'Close an assignment' })
   @ApiResponse({ status: 200, description: 'Assignment closed successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -112,12 +114,12 @@ export class AssignmentsAdminController {
       id,
       tenantId,
       req.user?.sub,
-      req.userRoles ?? [],
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
   @Delete(':id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ASSIGNMENT_MANAGER_ROLES)
   @ApiOperation({ summary: 'Delete an assignment' })
   @ApiResponse({ status: 200, description: 'Assignment deleted successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -132,7 +134,7 @@ export class AssignmentsAdminController {
       id,
       tenantId,
       req.user?.sub,
-      req.userRoles ?? [],
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 }

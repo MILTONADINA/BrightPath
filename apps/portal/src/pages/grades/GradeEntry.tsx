@@ -38,11 +38,15 @@ export default function GradeEntry() {
   const [subjectId, setSubjectId] = useState("");
   const [assessmentId, setAssessmentId] = useState("");
 
-  const { data: grades, isLoading, error } = useClassGrades(classId, subjectId, assessmentId);
-  const { data: stats, } = useGradeStatistics(classId, subjectId, assessmentId);
+  const { data: grades, isLoading, error: gradesError, refetch: refetchGrades } = useClassGrades(classId, subjectId, assessmentId);
+  const { data: stats, error: statsError, refetch: refetchStats } = useGradeStatistics(classId, subjectId, assessmentId);
 
   const typedGrades = (grades || []) as unknown as GradeRow[];
   const typedStats = (stats || { average: 0, highest: 0, lowest: 0, passRate: 0 }) as unknown as GradeStats;
+
+  const error = gradesError || statsError;
+  // INV-TRUTH-001: failed grade/statistics reads cannot become zero achievement KPIs.
+  if (error) return <ErrorState error={error} retry={() => { void Promise.all([refetchGrades(), refetchStats()]); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -128,7 +132,7 @@ export default function GradeEntry() {
         <Card>
           <CardContent sx={{ py: 6, textAlign: 'center' }}>
             <GradeIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, color: 'text.secondary', opacity: 0.3 }} />
-            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>Select Class, Subject & Assessment</Box>
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>Select Class, Subject &amp; Assessment</Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>Enter the IDs above to view and manage grades</Box>
           </CardContent>
         </Card>

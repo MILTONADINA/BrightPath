@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { assetSchema, type AssetFormData } from './assetSchema';
+import { assetSchema, assetPriceText, type AssetFormData } from './assetSchema';
+import { toAssetPayload } from './assetPayload';
 import { Button } from '@/components/ui/button';
 import {
     Form,
@@ -20,10 +21,9 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useCreateAsset, useUpdateAsset, useAssetCategories } from '@/hooks/useAssets';
-import { TablesInsert, Tables } from '@/types/database.types';
+import type { Asset } from '@/hooks/useAssets';
 import { Box } from "@mui/material";
 
-type Asset = Tables<'assets'>;
 
 export function AssetForm({ asset, onSuccess }: { asset?: Asset; onSuccess: () => void }) {
     const { data: categories } = useAssetCategories();
@@ -44,7 +44,9 @@ export function AssetForm({ asset, onSuccess }: { asset?: Asset; onSuccess: () =
                 manufacturer: asset.manufacturer ?? '',
                 model: asset.model ?? '',
                 purchase_date: asset.purchase_date ?? '',
-                purchase_price: asset.purchase_price ?? undefined,
+                // @db.Decimal arrives as an exact string — seed the text input
+                // with those digits verbatim, never through a float.
+                purchase_price: assetPriceText(asset.purchase_price),
                 supplier: asset.supplier ?? '',
                 location: asset.location ?? '',
                 condition: (asset.condition ?? 'good') as AssetFormData['condition'],
@@ -57,14 +59,12 @@ export function AssetForm({ asset, onSuccess }: { asset?: Asset; onSuccess: () =
     });
 
     const onSubmit = (data: AssetFormData) => {
-        // Drop empty-string optionals so class-validator's @IsOptional (which
-        // only skips null/undefined, not '') doesn't 400 on cleared fields.
-        const clean = Object.fromEntries(
-            Object.entries(data).filter(([, v]) => v !== ''),
-        );
+        // Field-by-field build (see assetPayload): the DTO whitelist and the
+        // ''-vs-undefined rule are then checked by the compiler.
+        const payload = toAssetPayload(data);
         if (isEdit && asset) {
             updateAsset.mutate(
-                { id: asset.id, updates: clean as Partial<Asset> },
+                { id: asset.id, updates: payload },
                 {
                     onSuccess: () => {
                         form.reset();
@@ -74,7 +74,7 @@ export function AssetForm({ asset, onSuccess }: { asset?: Asset; onSuccess: () =
             );
             return;
         }
-        createAsset.mutate(clean as TablesInsert<'assets'>, {
+        createAsset.mutate(payload, {
             onSuccess: () => {
                 form.reset();
                 onSuccess();
@@ -84,7 +84,7 @@ export function AssetForm({ asset, onSuccess }: { asset?: Asset; onSuccess: () =
 
     return (
         <Form {...form}>
-            <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
                     <FormField
                         control={form.control}

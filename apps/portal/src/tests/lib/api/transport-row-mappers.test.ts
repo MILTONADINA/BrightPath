@@ -317,7 +317,10 @@ describe('transport fetchers apply the mappers', () => {
 
   it('fetchTransportRoutes exposes stops on every route and keeps route_stops', async () => {
     mockGet.mockResolvedValue({
-      data: [{ id: 'r1', route_stops: [{ id: 's1' }, { id: 's2' }] }],
+      data: {
+        data: [{ id: 'r1', route_stops: [{ id: 's1' }, { id: 's2' }] }],
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      },
     });
     const [route] = await fetchTransportRoutes();
     expect(route.stops).toHaveLength(2);

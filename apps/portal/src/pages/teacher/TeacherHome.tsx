@@ -10,6 +10,7 @@ import { useAssessments, useTeacherAssessmentStats, useClassPerformanceOverview 
 import { useTeacherAttendanceStats } from "@/hooks/useAttendanceStats";
 import { useRecentTeacherActivity } from "@/hooks/useActivityFeed";
 import { useTeacherClasses } from "@/hooks/useTeacherPortal";
+import { useTenantTimetableClock } from "@/hooks/useTenantTimetableClock";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -21,9 +22,8 @@ import { ClassesAndActivity } from "./TeacherHomeClassesActivity";
 export default function TeacherHome() {
   const { user } = useAuth();
 
-  // Get current day of week (0 = Sunday, 1 = Monday, etc.)
-  const today = new Date();
-  const dayOfWeekNum = today.getDay() === 0 ? 7 : today.getDay();
+  const { weekday: dayOfWeekNum, minuteOfDay: currentTime } =
+    useTenantTimetableClock();
 
   // Get teacher's timetable for today
   const { data: todaySchedule, isLoading: scheduleLoading, error: scheduleError, refetch: refetchSchedule } = useTeacherTimetable(user?.id || "");
@@ -45,11 +45,16 @@ export default function TeacherHome() {
 
   // Use new hooks for teacher stats
   const { data: teacherAttendanceStats, error: attendanceStatsError } = useTeacherAttendanceStats(user?.id || "");
-  const { data: teacherAssessmentStats, error: assessmentStatsError } = useTeacherAssessmentStats(user?.id || "");
+  const {
+    data: teacherAssessmentStats,
+    error: assessmentStatsError,
+    isLoading: assessmentStatsLoading,
+    refetch: refetchAssessmentStats,
+  } = useTeacherAssessmentStats(user?.id || "");
   const { data: recentActivity, error: activityError } = useRecentTeacherActivity(user?.id || "", 5);
   const { data: classPerformance, error: classPerformanceError } = useClassPerformanceOverview(user?.id || "");
 
-  const ungradedCount = teacherAssessmentStats?.ungradedSubmissions || 0;
+  const ungradedCount = teacherAssessmentStats?.ungradedSubmissions ?? null;
   const pendingAttendance = teacherAttendanceStats?.pendingSessions || 0;
 
   // Collect all errors
@@ -59,9 +64,6 @@ export default function TeacherHome() {
   ].filter(Boolean);
 
   const criticalError = (scheduleError || classesError) && !todaySchedule && !teacherClasses && !scheduleLoading;
-
-  // Get current period
-  const currentTime = today.getHours() * 60 + today.getMinutes();
 
   const todaySlots: TimetableSlotWithTime[] = (todaySchedule || []).filter(
     (slot: TimetableSlotWithTime) => slot.day_of_week === dayOfWeekNum
@@ -93,8 +95,8 @@ export default function TeacherHome() {
           title="Failed to load dashboard"
           message="We couldn't load your dashboard data. Please try again."
           retry={() => {
-            if (scheduleError) refetchSchedule();
-            if (classesError) refetchClasses();
+            if (scheduleError) void refetchSchedule(); // void: react-query refetch does not reject by default
+            if (classesError) void refetchClasses(); // void: react-query refetch does not reject by default
           }}
         />
       )}
@@ -118,6 +120,9 @@ export default function TeacherHome() {
             studentCount={studentCount}
             attendanceToMark={pendingAttendance}
             ungradedCount={ungradedCount}
+            assessmentStatsError={assessmentStatsError}
+            assessmentStatsLoading={assessmentStatsLoading}
+            retryAssessmentStats={() => void refetchAssessmentStats()}
             pendingAssessmentCount={pendingAssessments.length}
             todaySlotsCount={todaySlots.length}
           />

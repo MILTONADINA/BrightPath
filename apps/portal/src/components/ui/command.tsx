@@ -47,15 +47,15 @@ export const CommandDialog = ({ children, open, onOpenChange }: CommandDialogPro
   </Dialog>
 );
 
-export const CommandInput = ({ placeholder, className, ...props }: { placeholder?: string; className?: string; value?: string; onValueChange?: (value: string) => void }) => (
+export const CommandInput = ({ placeholder, className, value, onValueChange }: { placeholder?: string; className?: string; value?: string; onValueChange?: (value: string) => void }) => (
   <TextField
     fullWidth
     placeholder={placeholder}
     variant="outlined"
     size="small"
     className={className}
-    onChange={(e) => props.onValueChange?.(e.target.value)}
-    {...props}
+    value={value}
+    onChange={(e) => onValueChange?.(e.target.value)}
   />
 );
 

@@ -4,20 +4,23 @@
  */
 
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import { useDeferredValue, useEffect, useState } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import DateRangeIcon from "@mui/icons-material/DateRange";
 import SchoolIcon from "@mui/icons-material/School";
 import BookIcon from "@mui/icons-material/Book";
 import CircularProgress from "@mui/material/CircularProgress";
+import TextField from "@mui/material/TextField";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAcademicYears, useTerms, usePrograms, useCourses } from "@/hooks/useAcademicData";
-import { format } from "date-fns";
+import { useAcademicYears, useTerms, usePrograms, useCourseCount, useCoursePage } from "@/hooks/useAcademicData";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface Year { id: string; name: string; start_date?: string; end_date?: string; is_current?: boolean; }
 interface Term { id: string; name: string; start_date?: string; end_date?: string; is_current?: boolean; }
@@ -32,32 +35,42 @@ const formatProgramDuration = (duration: Program["duration_years"]): string => {
 };
 
 export default function AcademicDataManager() {
-  const { data: years, isLoading: yearsLoading, } = useAcademicYears();
-  const { data: terms, isLoading: termsLoading, } = useTerms();
-  const { data: programs, isLoading: programsLoading, } = usePrograms();
-  const { data: courses, isLoading: coursesLoading, error, } = useCourses();
+  const [coursePage, setCoursePage] = useState(1);
+  const [courseSearch, setCourseSearch] = useState("");
+  const deferredCourseSearch = useDeferredValue(courseSearch.trim());
+  const { data: years, isLoading: yearsLoading, error: yearsError, refetch: refetchYears } = useAcademicYears();
+  const { data: terms, isLoading: termsLoading, error: termsError, refetch: refetchTerms } = useTerms();
+  const { data: programs, isLoading: programsLoading, error: programsError, refetch: refetchPrograms } = usePrograms();
+  const { data: coursesPage, isLoading: coursesLoading, error: coursesError, refetch: refetchCourses } = useCoursePage({ page: coursePage, limit: 20, search: deferredCourseSearch || undefined });
+  const { data: courseCount, isLoading: courseCountLoading, error: courseCountError, refetch: refetchCourseCount } = useCourseCount();
 
-  const isLoading = yearsLoading || termsLoading || programsLoading || coursesLoading;
+  useEffect(() => setCoursePage(1), [deferredCourseSearch]);
+
+  const isLoading = yearsLoading || termsLoading || programsLoading || coursesLoading || courseCountLoading;
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
-  // Error state
+  const error = yearsError || termsError || programsError || coursesError || courseCountError;
+  // INV-TRUTH-001: failed academic reads are unavailable, not empty years/terms/programs.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchYears(), refetchTerms(), refetchPrograms(), refetchCourses(), refetchCourseCount()]); }}
       />
     );
   }
   const typedYears = (years || []) as Year[];
   const typedTerms = (terms || []) as Term[];
   const typedPrograms = (programs || []) as Program[];
-  const typedCourses = (courses || []) as Course[];
+  const typedCourses = (coursesPage?.data || []) as Course[];
+  const courseMeta = coursesPage?.meta ?? { total: 0, page: 1, limit: 20, hasMore: false };
+  const coursePageCount = Math.max(1, Math.ceil(courseMeta.total / courseMeta.limit));
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -90,7 +103,7 @@ export default function AcademicDataManager() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Courses</CardTitle>
             <BookIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{typedCourses.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{courseCount ?? 0}</Box></CardContent>
         </Card>
       </Box>
 
@@ -108,8 +121,8 @@ export default function AcademicDataManager() {
                     {typedYears.map((y) => (
                       <TableRow key={y.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{y.name}</TableCell>
-                        <TableCell>{y.start_date ? format(new Date(y.start_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell>{y.end_date ? format(new Date(y.end_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{y.start_date ? formatDbDate(y.start_date, "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{y.end_date ? formatDbDate(y.end_date, "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{y.is_current ? <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
                       </TableRow>
                     ))}
@@ -131,8 +144,8 @@ export default function AcademicDataManager() {
                     {typedTerms.map((t) => (
                       <TableRow key={t.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{t.name}</TableCell>
-                        <TableCell>{t.start_date ? format(new Date(t.start_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell>{t.end_date ? format(new Date(t.end_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{t.start_date ? formatDbDate(t.start_date, "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{t.end_date ? formatDbDate(t.end_date, "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{t.is_current ? <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
                       </TableRow>
                     ))}
@@ -167,13 +180,23 @@ export default function AcademicDataManager() {
 
         <TabsContent value="courses">
           <Card>
-            <CardHeader><CardTitle>Courses</CardTitle><CardDescription>{typedCourses.length} courses</CardDescription></CardHeader>
+            <CardHeader>
+              <CardTitle>Courses</CardTitle>
+              <CardDescription>{courseMeta.total} matching courses</CardDescription>
+              <TextField
+                label="Search course code or name"
+                value={courseSearch}
+                onChange={(event) => setCourseSearch(event.target.value)}
+                size="small"
+                sx={{ maxWidth: 360, mt: 1 }}
+              />
+            </CardHeader>
             <CardContent>
               {typedCourses.length > 0 ? (
                 <Table>
                   <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Code</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits</TableHead></TableRow></TableHeader>
                   <TableBody>
-                    {typedCourses.slice(0, 20).map((c) => (
+                    {typedCourses.map((c) => (
                       <TableRow key={c.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{c.course_name}</TableCell>
                         <TableCell><Badge variant="outline">{c.course_code || "-"}</Badge></TableCell>
@@ -183,6 +206,11 @@ export default function AcademicDataManager() {
                   </TableBody>
                 </Table>
               ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No courses</Box>)}
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 2 }}>
+                <Button variant="outline" disabled={coursePage <= 1} onClick={() => setCoursePage((value) => Math.max(1, value - 1))}>Previous</Button>
+                <Box sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>Page {courseMeta.page} of {coursePageCount}</Box>
+                <Button variant="outline" disabled={!courseMeta.hasMore} onClick={() => setCoursePage((value) => value + 1)}>Next</Button>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>

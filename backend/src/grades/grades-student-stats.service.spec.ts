@@ -56,6 +56,35 @@ describe('GradesStudentStatsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
+  const mockGradeReads = (rows: Array<ReturnType<typeof grade>>) => {
+    const identified = rows.map((row, index) => ({
+      id: `grade-${index}`,
+      ...row,
+    }));
+    prisma.grades.findMany.mockImplementation(
+      ({
+        orderBy,
+        cursor,
+        skip = 0,
+        take,
+      }: {
+        orderBy?: { entered_at?: string };
+        cursor?: { id: string };
+        skip?: number;
+        take: number;
+      }) => {
+        if (orderBy?.entered_at) {
+          return Promise.resolve(identified.slice(0, take));
+        }
+        const cursorIndex = cursor
+          ? identified.findIndex((row) => row.id === cursor.id)
+          : 0;
+        const start = cursor ? cursorIndex + skip : 0;
+        return Promise.resolve(identified.slice(start, start + take));
+      },
+    );
+  };
+
   it('fails closed (empty result) without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
     const res = await service.studentStats(U, 'stu-1');
@@ -79,13 +108,13 @@ describe('GradesStudentStatsService', () => {
 
   it('aggregates average, pass rate, subjects and recent assessments', async () => {
     // Totals/avg/passRate come from the uncapped count()/aggregate() calls;
-    // subjects + recent list come from the bounded window rows.
+    // subjects come from a complete paged read; recent list keeps its window.
     prisma.grades.count.mockImplementation(
       ({ where }: { where: { percentage?: { gte?: number } } }) =>
         Promise.resolve(where.percentage?.gte === 50 ? 1 : 2),
     );
     prisma.grades.aggregate.mockResolvedValueOnce({ _avg: { percentage: 60 } });
-    prisma.grades.findMany.mockResolvedValueOnce([
+    mockGradeReads([
       grade({ percentage: 80, marks_obtained: 80 }),
       grade({
         subject_id: 's2',
@@ -117,7 +146,7 @@ describe('GradesStudentStatsService', () => {
     // first half (recent) is high, the second half low.
     prisma.grades.count.mockResolvedValue(2);
     prisma.grades.aggregate.mockResolvedValueOnce({ _avg: { percentage: 70 } });
-    prisma.grades.findMany.mockResolvedValueOnce([
+    mockGradeReads([
       grade({ percentage: 90, marks_obtained: 90 }),
       grade({ percentage: 50, marks_obtained: 50 }),
     ]);
@@ -129,7 +158,7 @@ describe('GradesStudentStatsService', () => {
   it('flags a declining trend when recent grades trail older ones', async () => {
     prisma.grades.count.mockResolvedValue(2);
     prisma.grades.aggregate.mockResolvedValueOnce({ _avg: { percentage: 65 } });
-    prisma.grades.findMany.mockResolvedValueOnce([
+    mockGradeReads([
       grade({ percentage: 40, marks_obtained: 40 }),
       grade({ percentage: 90, marks_obtained: 90 }),
     ]);
@@ -140,7 +169,7 @@ describe('GradesStudentStatsService', () => {
   it('passes the term filter through to every query and tolerates null relations', async () => {
     prisma.grades.count.mockResolvedValue(1);
     prisma.grades.aggregate.mockResolvedValueOnce({ _avg: { percentage: 50 } });
-    prisma.grades.findMany.mockResolvedValueOnce([
+    mockGradeReads([
       grade({
         percentage: null,
         marks_obtained: 30,
@@ -186,7 +215,7 @@ describe('GradesStudentStatsService', () => {
     prisma.grades.aggregate.mockResolvedValueOnce({
       _avg: { percentage: 72.5 },
     });
-    prisma.grades.findMany.mockResolvedValueOnce([
+    mockGradeReads([
       grade({ percentage: 80, marks_obtained: 80 }),
       grade({ percentage: 40, marks_obtained: 40 }),
     ]);
@@ -202,5 +231,39 @@ describe('GradesStudentStatsService', () => {
     prisma.grades.count.mock.calls.forEach(([arg]) =>
       expect(arg).not.toHaveProperty('take'),
     );
+  });
+
+  it('builds per-subject statistics from every page, not the recent 1000 rows', async () => {
+    const rows = Array.from({ length: 1001 }, (_, index) =>
+      grade(
+        index === 1000
+          ? {
+              subject_id: 'science',
+              percentage: 20,
+              marks_obtained: 20,
+              subjects: { name: 'Science', code: 'SCI' },
+            }
+          : { percentage: 80, marks_obtained: 80 },
+      ),
+    );
+    prisma.grades.count.mockImplementation(
+      ({ where }: { where: { percentage?: { gte?: number } } }) =>
+        Promise.resolve(where.percentage?.gte === 50 ? 1000 : 1001),
+    );
+    prisma.grades.aggregate.mockResolvedValueOnce({
+      _avg: { percentage: 79.94 },
+    });
+    mockGradeReads(rows);
+
+    const result = await service.studentStats(U, 'stu-1');
+
+    // INV-TRUTH-004 regression: the 1001st row creates a real second subject.
+    expect(result.subjectStats).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: 'SCI', count: 1, average: 20 }),
+      ]),
+    );
+    expect(result.subjectStats).toHaveLength(2);
+    expect(prisma.grades.findMany).toHaveBeenCalledTimes(4);
   });
 });

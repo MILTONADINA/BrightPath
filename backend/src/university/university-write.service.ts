@@ -8,6 +8,11 @@ import {
   CreateCourseOfferingDto,
   CreateProgramEnrollmentDto,
 } from './dto/university-write.dto';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import {
+  assertScopeCoversOrganization,
+  assertTenantWideOrganizationScope,
+} from '../common/organization-scope.helper';
 
 /**
  * UniversityWriteService — tertiary write paths for the portal: create a
@@ -21,16 +26,8 @@ import {
 export class UniversityWriteService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async resolveTenant(userId: string): Promise<string | null> {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return profile?.tenant_id ?? null;
-  }
-
   private async assertInTenant(
-    model: 'courses' | 'academic_years' | 'staff' | 'students' | 'programs',
+    model: 'courses' | 'academic_years',
     tenantId: string,
     id: string,
     label: string,
@@ -48,9 +45,32 @@ export class UniversityWriteService {
     if (!row) throw new NotFoundException(`${label} not found`);
   }
 
-  async createCourseOffering(userId: string, dto: CreateCourseOfferingDto) {
-    const tenantId = await this.resolveTenant(userId);
-    if (!tenantId) throw new NotFoundException('No tenant for user');
+  private async assertLiveStaff(
+    tenantId: string,
+    id: string,
+    label: string,
+  ): Promise<void> {
+    const row = await this.prisma.staff.findFirst({
+      where: {
+        id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        employment_status: { in: ['active', 'probation', 'on_leave'] },
+      },
+      select: { id: true },
+    });
+    if (!row) throw new NotFoundException(`${label} not found`);
+  }
+
+  async createCourseOffering(
+    context: UniversityAuthorizationContext,
+    dto: CreateCourseOfferingDto,
+  ) {
+    assertTenantWideOrganizationScope(
+      context.organizationScope,
+      'Course offerings have no school key and require tenant-wide authority',
+    );
+    const { tenantId } = context;
     await this.assertInTenant('courses', tenantId, dto.course_id, 'Course');
     await this.assertInTenant(
       'academic_years',
@@ -59,7 +79,7 @@ export class UniversityWriteService {
       'Academic year',
     );
     if (dto.lecturer_id)
-      await this.assertInTenant('staff', tenantId, dto.lecturer_id, 'Lecturer');
+      await this.assertLiveStaff(tenantId, dto.lecturer_id, 'Lecturer');
     return this.prisma.course_offerings.create({
       data: {
         tenant_id: tenantId,
@@ -76,11 +96,35 @@ export class UniversityWriteService {
     });
   }
 
-  async createEnrollment(userId: string, dto: CreateProgramEnrollmentDto) {
-    const tenantId = await this.resolveTenant(userId);
-    if (!tenantId) throw new NotFoundException('No tenant for user');
-    await this.assertInTenant('students', tenantId, dto.student_id, 'Student');
-    await this.assertInTenant('programs', tenantId, dto.program_id, 'Program');
+  async createEnrollment(
+    context: UniversityAuthorizationContext,
+    dto: CreateProgramEnrollmentDto,
+  ) {
+    const { tenantId } = context;
+    const student = await this.prisma.students.findFirst({
+      where: {
+        id: dto.student_id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        current_status: { in: ['active', 'enrolled'] },
+      },
+      select: { id: true, organization_id: true },
+    });
+    if (!student) throw new NotFoundException('Student not found');
+    assertScopeCoversOrganization(
+      context.organizationScope,
+      student.organization_id,
+      'that student organization',
+    );
+    const program = await this.prisma.programs.findFirst({
+      where: {
+        id: dto.program_id,
+        tenant_id: tenantId,
+        organization_id: student.organization_id,
+      },
+      select: { id: true, organization_id: true },
+    });
+    if (!program) throw new NotFoundException('Program not found');
     const registrationNumber = dto.registration_number.trim();
     const existing = await this.prisma.student_program_enrollments.findFirst({
       where: { tenant_id: tenantId, registration_number: registrationNumber },

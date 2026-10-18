@@ -197,6 +197,23 @@ describe("AcceptInvitation", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows account setup for a group-onboarding principal invitation", () => {
+    setupMocks.useInvitation.mockReturnValue({
+      data: { ...invitation, role: "principal" },
+      isLoading: false,
+      error: null,
+    });
+
+    renderPage();
+
+    expect(screen.getByText(/Create Password/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Accept Invitation & Create Account",
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps the form available and succeeds when backend acceptance is retried", async () => {
     setupMocks.useInvitation.mockReturnValue({
       data: invitation,

@@ -21,8 +21,13 @@ part 'create_calendar_event_dto.g.dart';
 /// * [allDay] - Is this an all-day event
 /// * [location] - Event location
 /// * [metadata] - Additional metadata
+/// * [meetingPlatform]
+/// * [syncToCalendar]
+/// * [reminderEnabled]
+/// * [reminderHoursBefore]
 @BuiltValue()
-abstract class CreateCalendarEventDto implements Built<CreateCalendarEventDto, CreateCalendarEventDtoBuilder> {
+abstract class CreateCalendarEventDto
+    implements Built<CreateCalendarEventDto, CreateCalendarEventDtoBuilder> {
   /// Event title
   @BuiltValueField(wireName: r'title')
   String get title;
@@ -42,7 +47,7 @@ abstract class CreateCalendarEventDto implements Built<CreateCalendarEventDto, C
   /// Event type
   @BuiltValueField(wireName: r'type')
   CreateCalendarEventDtoTypeEnum? get type;
-  // enum typeEnum {  academic,  holiday,  exam,  event,  meeting,  };
+  // enum typeEnum {  academic,  holiday,  exam,  event,  meeting,  term_start,  term_end,  sports,  cultural,  custom,  assembly,  };
 
   /// Is this an all-day event
   @BuiltValueField(wireName: r'allDay')
@@ -56,21 +61,44 @@ abstract class CreateCalendarEventDto implements Built<CreateCalendarEventDto, C
   @BuiltValueField(wireName: r'metadata')
   JsonObject? get metadata;
 
+  @BuiltValueField(wireName: r'meetingPlatform')
+  CreateCalendarEventDtoMeetingPlatformEnum? get meetingPlatform;
+  // enum meetingPlatformEnum {  google_meet,  zoom,  teams,  other,  };
+
+  @BuiltValueField(wireName: r'syncToCalendar')
+  bool? get syncToCalendar;
+
+  @BuiltValueField(wireName: r'reminderEnabled')
+  bool? get reminderEnabled;
+
+  @BuiltValueField(wireName: r'reminderHoursBefore')
+  num? get reminderHoursBefore;
+
   CreateCalendarEventDto._();
 
-  factory CreateCalendarEventDto([void updates(CreateCalendarEventDtoBuilder b)]) = _$CreateCalendarEventDto;
+  factory CreateCalendarEventDto([
+    void updates(CreateCalendarEventDtoBuilder b),
+  ]) = _$CreateCalendarEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateCalendarEventDtoBuilder b) => b
-      ..allDay = false;
+    ..allDay = false
+    ..syncToCalendar = false
+    ..reminderEnabled = false
+    ..reminderHoursBefore = 24;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateCalendarEventDto> get serializer => _$CreateCalendarEventDtoSerializer();
+  static Serializer<CreateCalendarEventDto> get serializer =>
+      _$CreateCalendarEventDtoSerializer();
 }
 
-class _$CreateCalendarEventDtoSerializer implements PrimitiveSerializer<CreateCalendarEventDto> {
+class _$CreateCalendarEventDtoSerializer
+    implements PrimitiveSerializer<CreateCalendarEventDto> {
   @override
-  final Iterable<Type> types = const [CreateCalendarEventDto, _$CreateCalendarEventDto];
+  final Iterable<Type> types = const [
+    CreateCalendarEventDto,
+    _$CreateCalendarEventDto,
+  ];
 
   @override
   final String wireName = r'CreateCalendarEventDto';
@@ -130,6 +158,36 @@ class _$CreateCalendarEventDtoSerializer implements PrimitiveSerializer<CreateCa
         specifiedType: const FullType(JsonObject),
       );
     }
+    if (object.meetingPlatform != null) {
+      yield r'meetingPlatform';
+      yield serializers.serialize(
+        object.meetingPlatform,
+        specifiedType: const FullType(
+          CreateCalendarEventDtoMeetingPlatformEnum,
+        ),
+      );
+    }
+    if (object.syncToCalendar != null) {
+      yield r'syncToCalendar';
+      yield serializers.serialize(
+        object.syncToCalendar,
+        specifiedType: const FullType(bool),
+      );
+    }
+    if (object.reminderEnabled != null) {
+      yield r'reminderEnabled';
+      yield serializers.serialize(
+        object.reminderEnabled,
+        specifiedType: const FullType(bool),
+      );
+    }
+    if (object.reminderHoursBefore != null) {
+      yield r'reminderHoursBefore';
+      yield serializers.serialize(
+        object.reminderHoursBefore,
+        specifiedType: const FullType(num),
+      );
+    }
   }
 
   @override
@@ -138,7 +196,11 @@ class _$CreateCalendarEventDtoSerializer implements PrimitiveSerializer<CreateCa
     CreateCalendarEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -209,6 +271,36 @@ class _$CreateCalendarEventDtoSerializer implements PrimitiveSerializer<CreateCa
           ) as JsonObject;
           result.metadata = valueDes;
           break;
+        case r'meetingPlatform':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CreateCalendarEventDtoMeetingPlatformEnum,
+            ),
+          ) as CreateCalendarEventDtoMeetingPlatformEnum;
+          result.meetingPlatform = valueDes;
+          break;
+        case r'syncToCalendar':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.syncToCalendar = valueDes;
+          break;
+        case r'reminderEnabled':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.reminderEnabled = valueDes;
+          break;
+        case r'reminderHoursBefore':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.reminderHoursBefore = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -239,28 +331,93 @@ class _$CreateCalendarEventDtoSerializer implements PrimitiveSerializer<CreateCa
 }
 
 class CreateCalendarEventDtoTypeEnum extends EnumClass {
-
   /// Event type
   @BuiltValueEnumConst(wireName: r'academic')
-  static const CreateCalendarEventDtoTypeEnum academic = _$createCalendarEventDtoTypeEnum_academic;
+  static const CreateCalendarEventDtoTypeEnum academic =
+      _$createCalendarEventDtoTypeEnum_academic;
+
   /// Event type
   @BuiltValueEnumConst(wireName: r'holiday')
-  static const CreateCalendarEventDtoTypeEnum holiday = _$createCalendarEventDtoTypeEnum_holiday;
+  static const CreateCalendarEventDtoTypeEnum holiday =
+      _$createCalendarEventDtoTypeEnum_holiday;
+
   /// Event type
   @BuiltValueEnumConst(wireName: r'exam')
-  static const CreateCalendarEventDtoTypeEnum exam = _$createCalendarEventDtoTypeEnum_exam;
+  static const CreateCalendarEventDtoTypeEnum exam =
+      _$createCalendarEventDtoTypeEnum_exam;
+
   /// Event type
   @BuiltValueEnumConst(wireName: r'event')
-  static const CreateCalendarEventDtoTypeEnum event = _$createCalendarEventDtoTypeEnum_event;
+  static const CreateCalendarEventDtoTypeEnum event =
+      _$createCalendarEventDtoTypeEnum_event;
+
   /// Event type
   @BuiltValueEnumConst(wireName: r'meeting')
-  static const CreateCalendarEventDtoTypeEnum meeting = _$createCalendarEventDtoTypeEnum_meeting;
+  static const CreateCalendarEventDtoTypeEnum meeting =
+      _$createCalendarEventDtoTypeEnum_meeting;
 
-  static Serializer<CreateCalendarEventDtoTypeEnum> get serializer => _$createCalendarEventDtoTypeEnumSerializer;
+  /// Event type
+  @BuiltValueEnumConst(wireName: r'term_start')
+  static const CreateCalendarEventDtoTypeEnum termStart =
+      _$createCalendarEventDtoTypeEnum_termStart;
 
-  const CreateCalendarEventDtoTypeEnum._(String name): super(name);
+  /// Event type
+  @BuiltValueEnumConst(wireName: r'term_end')
+  static const CreateCalendarEventDtoTypeEnum termEnd =
+      _$createCalendarEventDtoTypeEnum_termEnd;
 
-  static BuiltSet<CreateCalendarEventDtoTypeEnum> get values => _$createCalendarEventDtoTypeEnumValues;
-  static CreateCalendarEventDtoTypeEnum valueOf(String name) => _$createCalendarEventDtoTypeEnumValueOf(name);
+  /// Event type
+  @BuiltValueEnumConst(wireName: r'sports')
+  static const CreateCalendarEventDtoTypeEnum sports =
+      _$createCalendarEventDtoTypeEnum_sports;
+
+  /// Event type
+  @BuiltValueEnumConst(wireName: r'cultural')
+  static const CreateCalendarEventDtoTypeEnum cultural =
+      _$createCalendarEventDtoTypeEnum_cultural;
+
+  /// Event type
+  @BuiltValueEnumConst(wireName: r'custom')
+  static const CreateCalendarEventDtoTypeEnum custom =
+      _$createCalendarEventDtoTypeEnum_custom;
+
+  /// Event type
+  @BuiltValueEnumConst(wireName: r'assembly')
+  static const CreateCalendarEventDtoTypeEnum assembly =
+      _$createCalendarEventDtoTypeEnum_assembly;
+
+  static Serializer<CreateCalendarEventDtoTypeEnum> get serializer =>
+      _$createCalendarEventDtoTypeEnumSerializer;
+
+  const CreateCalendarEventDtoTypeEnum._(String name) : super(name);
+
+  static BuiltSet<CreateCalendarEventDtoTypeEnum> get values =>
+      _$createCalendarEventDtoTypeEnumValues;
+  static CreateCalendarEventDtoTypeEnum valueOf(String name) =>
+      _$createCalendarEventDtoTypeEnumValueOf(name);
 }
 
+class CreateCalendarEventDtoMeetingPlatformEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'google_meet')
+  static const CreateCalendarEventDtoMeetingPlatformEnum googleMeet =
+      _$createCalendarEventDtoMeetingPlatformEnum_googleMeet;
+  @BuiltValueEnumConst(wireName: r'zoom')
+  static const CreateCalendarEventDtoMeetingPlatformEnum zoom =
+      _$createCalendarEventDtoMeetingPlatformEnum_zoom;
+  @BuiltValueEnumConst(wireName: r'teams')
+  static const CreateCalendarEventDtoMeetingPlatformEnum teams =
+      _$createCalendarEventDtoMeetingPlatformEnum_teams;
+  @BuiltValueEnumConst(wireName: r'other')
+  static const CreateCalendarEventDtoMeetingPlatformEnum other =
+      _$createCalendarEventDtoMeetingPlatformEnum_other;
+
+  static Serializer<CreateCalendarEventDtoMeetingPlatformEnum> get serializer =>
+      _$createCalendarEventDtoMeetingPlatformEnumSerializer;
+
+  const CreateCalendarEventDtoMeetingPlatformEnum._(String name) : super(name);
+
+  static BuiltSet<CreateCalendarEventDtoMeetingPlatformEnum> get values =>
+      _$createCalendarEventDtoMeetingPlatformEnumValues;
+  static CreateCalendarEventDtoMeetingPlatformEnum valueOf(String name) =>
+      _$createCalendarEventDtoMeetingPlatformEnumValueOf(name);
+}

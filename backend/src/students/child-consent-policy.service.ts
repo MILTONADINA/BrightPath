@@ -13,6 +13,7 @@ import {
 } from './child-consent-policy.types';
 
 type Tx = Prisma.TransactionClient;
+type PolicyReader = Pick<PrismaService, 'tenant_settings'>;
 
 // Types, defaults and clampInt live in child-consent-policy.types.ts (keeps this
 // service under the god-file line limit). Re-exported so existing imports of
@@ -28,8 +29,11 @@ export class ChildConsentPolicyService {
   constructor(private prisma: PrismaService) {}
 
   /** Resolve a tenant's policy, merged over safe defaults (never throws). */
-  async getPolicy(tenantId: string): Promise<ChildConsentPolicy> {
-    const row = await this.prisma.tenant_settings.findFirst({
+  async getPolicy(
+    tenantId: string,
+    reader: PolicyReader = this.prisma,
+  ): Promise<ChildConsentPolicy> {
+    const row = await reader.tenant_settings.findFirst({
       where: {
         tenant_id: tenantId,
         setting_category: CHILD_CONSENT_SETTING_CATEGORY,
@@ -167,20 +171,22 @@ export class ChildConsentPolicyService {
     },
   ): Promise<void> {
     const { tenantId, studentId, policy, age, recordedBy } = params;
+    const granted = policy.consentBasis === 'school_authorization';
     await tx.parental_consents.create({
       data: {
         tenant_id: tenantId,
         student_id: studentId,
         parent_id: null,
         consent_type: policy.consentBasis,
-        granted: true,
-        granted_at: new Date(),
+        granted,
+        granted_at: granted ? new Date() : null,
         notes: JSON.stringify({
           basis: policy.consentBasis,
           minor_age_threshold: policy.minorAgeThreshold,
           age_at_enrollment: age,
           recorded_by: recordedBy,
           source: 'student_creation',
+          status: granted ? 'granted' : 'pending_verification',
         }),
       },
     });

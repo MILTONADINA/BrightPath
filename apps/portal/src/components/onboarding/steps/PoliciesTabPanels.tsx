@@ -76,12 +76,12 @@ export function GradingTabPanel({ form, formValues }: TabPanelProps) {
 
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="passingGrade">Passing Grade (%)</Label>
-          <Input id="passingGrade" type="number" min="0" max="100" {...register("passingGrade", { valueAsNumber: true })} />
+          <Input id="passingGrade" type="number" min="0" max="100" disabled {...register("passingGrade", { valueAsNumber: true })} />
           {errors.passingGrade && (
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.passingGrade.message}</Box>
           )}
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-            Students scoring below this will be marked as failing
+            Passing-grade policy is not written by onboarding yet. Configure it after setup.
           </Box>
         </Box>
       </CardContent>

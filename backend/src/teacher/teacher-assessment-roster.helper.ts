@@ -52,6 +52,7 @@ async function scanResolvedEnrollments(
     classId: string;
     termId: string;
     after?: string;
+    classSectionIds?: string[] | null;
   },
   wanted: number,
 ): Promise<EnrollmentRef[]> {
@@ -77,6 +78,9 @@ async function scanResolvedEnrollments(
           tenant_id: context.tenantId,
           class_id: context.classId,
         },
+        class_section_id: context.classSectionIds
+          ? { in: context.classSectionIds }
+          : undefined,
         students: { deleted_at: null },
       },
       select: { id: true, student_id: true, term_id: true },
@@ -120,6 +124,7 @@ export async function loadAssessmentRosterPage(
     tenantId: string;
     classId: string;
     termId: string;
+    classSectionIds?: string[] | null;
   },
   query: AssessmentRosterPageQuery = {},
 ) {
@@ -176,6 +181,7 @@ export async function loadAssessmentRosterPage(
         {
           id: enrollment.id,
           student_id: enrollment.student_id,
+          class_section_id: enrollment.class_section_id,
           name: enrollment.students?.profiles?.full_name ?? '',
           admission_number: enrollment.students?.admission_number,
           marks: grade?.marks_obtained?.toNumber(),

@@ -32,8 +32,8 @@ export function FormPage({ title, description, breadcrumbs, onBack, backHref, ac
 
   const handleBack = () => {
     if (onBack) onBack();
-    else if (backHref) navigate(backHref);
-    else navigate(-1);
+    else if (backHref) void navigate(backHref); // navigate result is handled by the router
+    else void navigate(-1); // navigate result is handled by the router
   };
 
   return (

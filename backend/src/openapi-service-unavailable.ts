@@ -27,7 +27,6 @@ export function applyGlobalServiceUnavailable(
   document: OpenAPIObject,
 ): OpenAPIObject {
   for (const pathItem of Object.values(document.paths)) {
-    if (!pathItem) continue;
     for (const method of HTTP_METHODS) {
       const operation = pathItem[method];
       if (!operation) continue;

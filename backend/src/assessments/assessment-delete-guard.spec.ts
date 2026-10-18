@@ -41,6 +41,25 @@ describe('assessment delete precondition (soft-delete read boundary)', () => {
     expect(db.updateMany).not.toHaveBeenCalled();
   });
 
+  it('reports not-found when the live parent row is absent or already tombstoned', async () => {
+    const db = dbWith(0);
+    const tx = { $queryRaw: jest.fn().mockResolvedValue([]) };
+    const prisma = {
+      $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
+    };
+    const missing = new Error('not found');
+
+    await expect(
+      deleteAssessmentWithoutGrades(
+        prisma as never,
+        ASSESSMENT,
+        TENANT,
+        () => missing,
+      ),
+    ).rejects.toBe(missing);
+    expect(db.updateMany).not.toHaveBeenCalled();
+  });
+
   it('counts every grade for the assessment, including tombstoned ones', async () => {
     const db = dbWith(1);
 

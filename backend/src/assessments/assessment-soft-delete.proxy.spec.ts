@@ -124,4 +124,40 @@ describe('assessment soft-delete proxy (pending assessments.deleted_at column)',
     ).toThrow(/assessments\.upsert is not supported/);
     expect(upsert).not.toHaveBeenCalled();
   });
+
+  it('refuses a client with no assessments delegate instead of silently skipping the filter', () => {
+    expect(() => applyAssessmentSoftDelete({ other: {} })).toThrow(
+      'Prisma assessments delegate is unavailable',
+    );
+  });
+
+  it('passes through non-function delegate members untouched', () => {
+    const scoped = applyAssessmentSoftDelete({
+      assessments: { findMany: jest.fn(), name: 'assessments' },
+    });
+
+    expect(scoped.assessments.name).toBe('assessments');
+  });
+
+  it('fails loudly when a delete cannot be rewritten to its tombstone update', () => {
+    const scoped = applyAssessmentSoftDelete({
+      assessments: { delete: jest.fn() },
+    });
+
+    expect(() => scoped.assessments.delete({ where: { id: 'a1' } })).toThrow(
+      'Prisma assessments.update is unavailable',
+    );
+  });
+
+  it('passes a non-function $transaction and other client members through', () => {
+    const queryRaw = jest.fn();
+    const scoped = applyAssessmentSoftDelete({
+      assessments: { findMany: jest.fn() },
+      $transaction: 'not-callable',
+      $queryRaw: queryRaw,
+    });
+
+    expect(scoped.$transaction).toBe('not-callable');
+    expect(scoped.$queryRaw).toBe(queryRaw);
+  });
 });

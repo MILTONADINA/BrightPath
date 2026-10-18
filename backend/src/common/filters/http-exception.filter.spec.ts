@@ -117,6 +117,27 @@ describe('HttpExceptionFilter', () => {
       );
     });
 
+    it('puts the SubscriptionGuard denial code in the { error: { code } } envelope with 402', () => {
+      const exception = new HttpException(
+        {
+          statusCode: HttpStatus.PAYMENT_REQUIRED,
+          error: 'Payment Required',
+          code: ErrorCode.SUBSCRIPTION_INACTIVE,
+          message: 'Your subscription is not active.',
+        },
+        HttpStatus.PAYMENT_REQUIRED,
+      );
+
+      filter.catch(exception, mockHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(402);
+      expect(mockResponse.json.mock.calls[0][0]).toEqual(
+        expect.objectContaining({
+          error: expect.objectContaining({ code: 'SUBSCRIPTION.INACTIVE' }),
+        }),
+      );
+    });
+
     it('should handle string response exceptions', () => {
       const exception = new HttpException('Not found', HttpStatus.NOT_FOUND);
 

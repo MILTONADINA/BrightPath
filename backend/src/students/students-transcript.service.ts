@@ -7,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from './enrollment-status';
 import {
   type ActorOrganizationScope,
-  organizationRecordScopeWhere,
+  requiredOrganizationRecordScopeWhere,
 } from '../common/organization-scope.helper';
 
 /**
@@ -44,7 +44,7 @@ export class StudentsTranscriptService {
         id: studentId,
         tenant_id: tenantId,
         deleted_at: null,
-        ...organizationRecordScopeWhere(organizationScope),
+        ...requiredOrganizationRecordScopeWhere(organizationScope),
       },
       select: {
         first_name: true,
@@ -96,7 +96,7 @@ export class StudentsTranscriptService {
         id: studentId,
         tenant_id: tenantId,
         deleted_at: null,
-        ...organizationRecordScopeWhere(organizationScope),
+        ...requiredOrganizationRecordScopeWhere(organizationScope),
       },
       select: { id: true },
     });

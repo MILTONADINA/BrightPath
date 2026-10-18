@@ -64,7 +64,6 @@ export function PaymentHistoryView() {
     const variants: Record<string, 'default' | 'secondary' | 'destructive'> = {
       completed: 'default',
       pending: 'secondary',
-      processing: 'secondary',
       failed: 'destructive',
       refunded: 'secondary',
       cancelled: 'destructive',
@@ -142,7 +141,6 @@ export function PaymentHistoryView() {
               <SelectItem value="all">All Statuses</SelectItem>
               <SelectItem value="completed">Completed</SelectItem>
               <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="processing">Processing</SelectItem>
               <SelectItem value="failed">Failed</SelectItem>
               <SelectItem value="refunded">Refunded</SelectItem>
             </SelectContent>

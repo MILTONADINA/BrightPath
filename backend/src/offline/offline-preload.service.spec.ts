@@ -95,14 +95,7 @@ describe('OfflinePreloadService', () => {
       await service.preload('user-1');
       const arg = prisma.students.findMany.mock.calls[0][0];
       expect(arg.where).toMatchObject({ tenant_id: 't1', deleted_at: null });
-      expect(arg.where.AND).toEqual([
-        {
-          OR: [
-            { organization_id: { in: ['school-a'] } },
-            { organization_id: null },
-          ],
-        },
-      ]);
+      expect(arg.where.organization_id).toEqual({ in: ['school-a'] });
       expect(arg.orderBy).toEqual({ updated_at: 'desc' });
       expect(arg.take).toBe(1000);
     });
@@ -113,7 +106,7 @@ describe('OfflinePreloadService', () => {
         { id: 'school-b-row', organization_id: 'school-b' },
       ];
       const filterFor = (where: any) => {
-        const allowed = where.AND?.[0]?.OR?.[0]?.organization_id?.in;
+        const allowed = where.organization_id?.in;
         return allowed
           ? rows.filter((row) => allowed.includes(row.organization_id))
           : rows;
@@ -148,14 +141,7 @@ describe('OfflinePreloadService', () => {
       await service.preload('user-1');
       expect(prisma.classes.findMany.mock.calls[0][0].where).toEqual({
         tenant_id: 't1',
-        AND: [
-          {
-            OR: [
-              { organization_id: { in: ['school-a'] } },
-              { organization_id: null },
-            ],
-          },
-        ],
+        organization_id: { in: ['school-a'] },
       });
       expect(prisma.classes.findMany.mock.calls[0][0].take).toBe(500);
       expect(prisma.subjects.findMany.mock.calls[0][0].where).toEqual({
@@ -178,8 +164,10 @@ describe('OfflinePreloadService', () => {
       expect(arg.where.attendance_records.classes).toMatchObject({
         tenant_id: 't1',
       });
-      expect(arg.where.students.AND).toBeDefined();
-      expect(arg.where.attendance_records.classes.AND).toBeDefined();
+      expect(arg.where.students.organization_id).toEqual({ in: ['school-a'] });
+      expect(arg.where.attendance_records.classes.organization_id).toEqual({
+        in: ['school-a'],
+      });
       const since = (arg.where.attendance_records.date.gte as Date).getTime();
       const expected = before - 30 * 24 * 60 * 60 * 1000;
       // within a day's tolerance of the 30-day cutoff

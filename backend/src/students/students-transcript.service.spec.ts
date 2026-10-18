@@ -132,14 +132,7 @@ describe('StudentsTranscriptService', () => {
             id: 's-other-org',
             tenant_id: 't-1',
             deleted_at: null,
-            AND: [
-              {
-                OR: [
-                  { organization_id: { in: ['org-allowed'] } },
-                  { organization_id: null },
-                ],
-              },
-            ],
+            organization_id: { in: ['org-allowed'] },
           },
         }),
       );

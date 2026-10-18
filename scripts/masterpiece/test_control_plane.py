@@ -11,6 +11,7 @@ import ast
 import inspect
 import base64
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -18,6 +19,7 @@ import tempfile
 import unittest
 import stat
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 
@@ -62,6 +64,7 @@ FIXTURE_ARTIFACT_PATHS = frozenset({"artifact.txt"})
 FAKE_DETECTOR = r'''#!/usr/bin/env python3
 import base64
 import json
+import os
 import pathlib
 import re
 import sys
@@ -3641,6 +3644,35 @@ class ControlPlaneTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(control.ContractError, "stale after a non-control source edit"):
             control.validate_reconciliation(fixture.wrapper, fixture.root)
+
+    def test_roll_forward_survives_shared_temp_dir_churn(self) -> None:
+        """RetainedTreeCapture records the staging root's parent identity
+        (mtime/ctime/nlink...) and _validate_reconciliation_transition
+        re-asserts it strictly after reading the tree. Another process
+        creating/removing an entry in the shared temp dir inside that window
+        must not trip it. The churn is injected deterministically into a call
+        made between the capture and the assertion; it only fails if the
+        staging root's parent is the shared temp dir."""
+        fixture = TransitionFixture(self.base)
+        real_captured_tree_file = control._captured_tree_file
+        shared = Path(tempfile.gettempdir())
+        churned: list[int] = []
+
+        def churn_then_read(*args: Any, **kwargs: Any) -> Any:
+            # Exclusive allocation: never truncate, follow or race a name another process owns.
+            handle, name = tempfile.mkstemp(prefix="foreign-process-", suffix=".tmp", dir=shared)
+            os.write(handle, b"other process\n")
+            os.close(handle)
+            os.unlink(name)
+            churned.append(1)
+            return real_captured_tree_file(*args, **kwargs)
+
+        with mock.patch.object(control, "_captured_tree_file", churn_then_read):
+            wrapper = fixture.roll_forward()
+
+        self.assertTrue(churned)
+        self.assertEqual(wrapper["kind"], "RECONCILIATION_ROLL_FORWARD")
+        control.validate_reconciliation(fixture.wrapper, fixture.root)
 
     def test_archive_import_is_provenance_bound_but_never_terminal(self) -> None:
         fixture = LaneFixture(self.base)

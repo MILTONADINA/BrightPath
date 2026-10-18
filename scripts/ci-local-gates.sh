@@ -1319,6 +1319,8 @@ python3 scripts/test-security-workflow-guards.py
 [ $? -ne 0 ] && fail=1
 python3 scripts/test-schema-validation-guards.py
 [ $? -ne 0 ] && fail=1
+python3 scripts/test-branch-graph-recurrence.py
+[ $? -ne 0 ] && fail=1
 python3 scripts/test_brightpath_semgrep_rules.py
 [ $? -ne 0 ] && fail=1
 

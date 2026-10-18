@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { PendingMigrationException } from '../common/pending-schema.helper';
 import {
   assertAssessmentHasNoGrades,
   deleteAssessmentWithoutGrades,
@@ -67,5 +68,46 @@ describe('assessment delete precondition (soft-delete read boundary)', () => {
       ),
     ).resolves.toEqual({ count: 1 });
     expect(db.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails closed with a 503 naming the migration when deleted_at is not applied', async () => {
+    const db = dbWith(0);
+    const tx = {
+      $queryRaw: jest
+        .fn()
+        .mockRejectedValue({ code: 'P2010', meta: { code: '42703' } }),
+    };
+    const prisma = {
+      $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
+    };
+
+    const result = deleteAssessmentWithoutGrades(
+      prisma as never,
+      ASSESSMENT,
+      TENANT,
+      () => new Error('not found'),
+    );
+    await expect(result).rejects.toBeInstanceOf(PendingMigrationException);
+    await expect(result).rejects.toThrow(
+      /20261016090000_assessment_soft_delete\.sql/,
+    );
+    expect(db.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('does not launder an unrelated database fault into a pending migration', async () => {
+    const fault = new Error('connection reset');
+    const tx = { $queryRaw: jest.fn().mockRejectedValue(fault) };
+    const prisma = {
+      $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
+    };
+
+    await expect(
+      deleteAssessmentWithoutGrades(
+        prisma as never,
+        ASSESSMENT,
+        TENANT,
+        () => new Error('not found'),
+      ),
+    ).rejects.toBe(fault);
   });
 });

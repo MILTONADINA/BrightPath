@@ -1053,7 +1053,7 @@ function assessmentPrismaProxyIsGuarded(sources) {
     /return\s+requireAppliedSchema\s*\(/.test(helper) &&
     /PENDING_MIGRATION\.ASSESSMENT_SOFT_DELETE/.test(helper) &&
     /deleted_at\s*:\s*null/.test(helper) &&
-    /if\s*\(WHERE_OPERATIONS\.has\(methodName\)\)\s*\{\s*const first = scopedArgs\[0\] \?\? \{\}/.test(
+    /if\s*\(WHERE_OPERATIONS\.has\(methodName\)\)\s*\{\s*const first(?::\s*unknown)? = scopedArgs\[0\] \?\? \{\}/.test(
       helper,
     ) &&
     /scopedArgs\[0\]\s*=\s*nextArgs/.test(helper) &&

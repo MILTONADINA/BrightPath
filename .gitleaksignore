@@ -116,3 +116,8 @@ fa097efd152da28086cae39a38c82ffe1a1df2e1:scripts/ci-local-gates.sh:generic-api-k
 1868c5d56ad6fe75967b8a27d542e6c39d2e5921:scripts/precommit-secret-scan.test.mjs:generic-api-key:24
 2f8c2cda6aa4475b1b295e84ace5e8cc9a371673:backend/src/integrations/integrations-legacy-credentials.helper.spec.ts:generic-api-key:15
 19455010e4e71348d0f628858c96af48e3d96e6b:backend/src/integrations/integrations-credentials.service.spec.ts:generic-api-key:11
+# #316 triage (class FIXTURE): EXPECTED_REQUIRED_JOB_DIGESTS in
+# scripts/test-verification-workflow-guards.py holds SHA-256 digests of workflow job
+# definitions (public, recomputed from the YAML), not credentials. generic-api-key
+# matches the 64-hex value at line 234 of commit 50ebbab36 only.
+50ebbab36d1a35b3b740005df032529acb70ced6:scripts/test-verification-workflow-guards.py:generic-api-key:234

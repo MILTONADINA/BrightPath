@@ -227,7 +227,6 @@ model academic_programs {
   @@unique([tenant_id, code])
   @@index([coordinator_id], map: "idx_academic_programs_coordinator_id_fk")
   @@index([department_id], map: "idx_academic_programs_department")
-  @@index([department_id], map: "idx_academic_programs_dept")
   @@index([tenant_id], map: "idx_academic_programs_tenant")
   @@schema("public")
 }

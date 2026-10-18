@@ -27,11 +27,9 @@ import {
 } from './transport-core.helper';
 
 /**
- * OWNER DECISION (round 16, finding 3): the transport policy is TENANT-WIDE.
- * `tenant_settings` is unique on (tenant_id, setting_category) and has no
- * organization_id, so one row governs every school in the tenant. A per-school
- * policy needs a schema and product decision (LB-07 school policy); it is not
- * invented here.
+ * The transport policy is tenant-wide (API-TRANSPORT-POLICY-001 in
+ * docs/architecture/specs/API_DESIGN_SPEC.md): `tenant_settings` has no
+ * organization_id, so one row governs every school in the tenant.
  */
 export async function readTransportPolicy(db: Db, tenantId: string) {
   const row = await db.tenant_settings.findFirst({

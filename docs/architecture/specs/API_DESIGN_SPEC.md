@@ -662,3 +662,14 @@ or rewrite generated contracts.
 route/body/error schema, stale either Dart surface, substitute the generator or
 skip/empty generation make the canonical pipeline fail; restoring the exact
 contract makes it pass.
+
+## 8. Transport records policy scope
+
+`API-TRANSPORT-POLICY-001` — The transport vehicle-records policy (required
+evidence kinds and `guardian_assignment_enabled`) is tenant-wide. It is read
+from the single `tenant_settings` row keyed `(tenant_id, setting_category)`,
+which has no `organization_id`, so one row governs `records_complete` for every
+school in the tenant. Evidence rows themselves stay school-scoped. A per-school
+policy requires a schema change and an explicit product decision (LB-07 school
+policy) and is not implied by this clause; until that decision is recorded this
+scope is the specified behaviour, not an approved product ruling.

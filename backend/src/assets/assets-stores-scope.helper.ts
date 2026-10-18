@@ -34,8 +34,13 @@ export async function resolveStoreActorContext(
   };
 }
 
-type StoreOrganizationColumn =
-  'organization_id' | 'i.organization_id' | 'r.organization_id';
+const STORE_ORGANIZATION_COLUMNS = [
+  'organization_id',
+  'i.organization_id',
+  'r.organization_id',
+] as const;
+
+type StoreOrganizationColumn = (typeof STORE_ORGANIZATION_COLUMNS)[number];
 
 function scopedOrganizationSql(
   scope: ActorOrganizationScope,
@@ -44,7 +49,7 @@ function scopedOrganizationSql(
   if (scope.tenantWide) return Prisma.empty;
   const identifier = Prisma.raw(
     assertSafeIdentifier(column, 'store organization column', {
-      qualified: true,
+      allowed: STORE_ORGANIZATION_COLUMNS,
     }),
   );
   // A scoped actor with no schools sees and mutates nothing; an empty IN ()

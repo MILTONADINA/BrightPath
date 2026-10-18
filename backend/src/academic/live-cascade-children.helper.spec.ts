@@ -666,6 +666,23 @@ function clientFor(
 }
 
 describe('countLiveCascadeChildren', () => {
+  it('a malformed registry entry is not admitted by the allow-list built from the registry', async () => {
+    const poisoned = {
+      ...LIVE_CASCADE_CHILDREN.terms[0],
+      table: 'terms; DROP TABLE terms',
+    };
+    LIVE_CASCADE_CHILDREN.terms.push(poisoned);
+    const client = clientFor('terms');
+    try {
+      await expect(
+        countLiveCascadeChildren(client, 'terms', 'id', PARENT_ID, TENANT_ID),
+      ).rejects.toThrow();
+      expect(client.calls).toHaveLength(0);
+    } finally {
+      LIVE_CASCADE_CHILDREN.terms.pop();
+    }
+  });
+
   it('counts every covered child in one query, naming each live table', async () => {
     const client = clientFor('terms');
     const result = await countLiveCascadeChildren(
@@ -738,7 +755,7 @@ describe('countLiveCascadeChildren', () => {
     // three), so this branch is exercised through a synthetic parent rather
     // than by claiming a real table has no tenant_id — which is exactly the
     // false assertion that let the stale annotations survive.
-    const PARENT = '__synthetic_tenantless_parent__';
+    const PARENT = 'synthetic_tenantless_parent';
     const children = LIVE_CASCADE_CHILDREN as unknown as Record<
       string,
       LiveCascadeChild[]

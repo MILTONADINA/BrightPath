@@ -70,6 +70,20 @@ describe('analytics authorization edge contracts', () => {
     });
   });
 
+  it('refuses a context with no authenticated user id instead of coercing it to an empty string', () => {
+    for (const user of [
+      { tenant_id: TENANT },
+      { tenant_id: TENANT, sub: '' },
+    ]) {
+      expect(() =>
+        analyticsAccessContext({
+          user,
+          authorizedRoleRows: [{ role: 'admin', organization_id: SCHOOL }],
+        } as unknown as Parameters<typeof analyticsAccessContext>[0]),
+      ).toThrow(ForbiddenException);
+    }
+  });
+
   it('emits fail-closed organization predicates for Prisma and raw SQL', () => {
     const tenantWide = { tenantWide: true, organizationIds: [] };
     const schoolOnly = { tenantWide: false, organizationIds: [SCHOOL] };

@@ -42,9 +42,9 @@ describe('liveStudentSql', () => {
   });
 
   it('interpolates the aliases it is given', () => {
-    const sql = text('stu', 'alloc');
-    expect(sql).toContain('stu.deleted_at IS NULL');
-    expect(sql).toContain('stu.tenant_id = alloc.tenant_id');
+    const sql = text('s', 'a');
+    expect(sql).toContain('s.deleted_at IS NULL');
+    expect(sql).toContain('s.tenant_id = a.tenant_id');
   });
 
   it('refuses an alias that is not a bare identifier', () => {

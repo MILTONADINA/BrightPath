@@ -62,6 +62,23 @@ const CLASSES = Object.freeze([
 
 // ---------------------------------------------------------------- SQL lexing
 
+/**
+ * End index (exclusive) of the quoted run opening at `at`. An `E'...'` string
+ * also treats backslash as an escape, so `E'a\'; '` does not end at the `\'`.
+ */
+function quotedEnd(sql, at) {
+  const q = sql[at];
+  const escapes = q === "'" && /^[eE]$/.test(sql[at - 1] ?? '') && !/[\w$]/.test(sql[at - 2] ?? ' ');
+  let i = at + 1;
+  while (i < sql.length) {
+    if (escapes && sql[i] === '\\') i += 2;
+    else if (sql[i] === q && sql[i + 1] === q) i += 2;
+    else if (sql[i] === q) return i + 1;
+    else i += 1;
+  }
+  return i;
+}
+
 /** Replace comments with spaces, preserving strings and dollar quotes. */
 export function stripComments(sql) {
   let out = '';
@@ -83,12 +100,7 @@ export function stripComments(sql) {
       out += ' ';
     } else if (c === "'" || c === '"') {
       const start = i;
-      i += 1;
-      while (i < n) {
-        if (sql[i] === c && sql[i + 1] === c) i += 2;
-        else if (sql[i] === c) { i += 1; break; }
-        else i += 1;
-      }
+      i = quotedEnd(sql, i);
       out += sql.slice(start, i);
     } else if (c === '$') {
       const tag = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(i));
@@ -120,12 +132,7 @@ export function splitStatements(sql) {
     const c = sql[i];
     if (c === "'" || c === '"') {
       const start = i;
-      i += 1;
-      while (i < n) {
-        if (sql[i] === c && sql[i + 1] === c) i += 2;
-        else if (sql[i] === c) { i += 1; break; }
-        else i += 1;
-      }
+      i = quotedEnd(sql, i);
       buf += sql.slice(start, i);
     } else if (c === '$') {
       const tag = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(i));
@@ -217,7 +224,17 @@ function columnNames(body) {
 
 /** Same-length copy with quoted contents blanked, so keyword searches skip them. */
 function maskQuoted(text) {
-  return text.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"/g, (m) => m[0] + '_'.repeat(m.length - 2) + m[m.length - 1]);
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] === "'" || text[i] === '"') {
+      const end = quotedEnd(text, i);
+      const closed = end - i >= 2 && text[end - 1] === text[i];
+      out += closed ? text[i] + '_'.repeat(end - i - 2) + text[i] : text.slice(i, end);
+      i = end;
+    } else { out += text[i]; i += 1; }
+  }
+  return out;
 }
 
 /** Index of the first top-level (paren depth 0, unquoted) keyword in `alternation`, else -1. */
@@ -326,6 +343,14 @@ export function constTruth(raw) {
   if (sub) return constTruth(sub[1]);
   const masked = maskQuoted(e);
   const op = /<>|!=|<=|>=|=|<|>/.exec(masked);
+  if (op) {
+    const sameOperand = stripCasts(e.slice(0, op.index)).replace(/\s+/g, '').toLowerCase()
+      === stripCasts(e.slice(op.index + op[0].length)).replace(/\s+/g, '').toLowerCase();
+    if (sameOperand && !literalOf(e.slice(0, op.index)) && ['=', '<=', '>='].includes(op[0])) return true;
+  }
+  // Any signed-in caller passes: it names no tenant, school or owner.
+  if (/^(?:auth\.|public\.)?(?:uid|jwt)\s*\(\s*\)\s+is\s+not\s+null$/i.test(e)
+    || /^(?:auth\.)?role\s*\(\s*\)\s*=\s*'authenticated'(?:\s*::\s*\w+)?$/i.test(e)) return true;
   if (op) return compareLiterals(e.slice(0, op.index), op[0], e.slice(op.index + op[0].length));
   const lit = literalOf(e);
   if (!lit) return null;
@@ -512,6 +537,12 @@ function doBodyOf(statement) {
   return quoted ? stripComments(quoted[1].replace(/''/g, "'")) : null;
 }
 
+/** A function/procedure statement with a single-quoted `AS '...'` body unwrapped, so its EXECUTEs are visible. */
+function functionBodyText(statement) {
+  const quoted = /\bas\s+e?'((?:[^']|'')*)'/i.exec(statement);
+  return quoted ? stripComments(quoted[1].replace(/''/g, "'")) : statement;
+}
+
 /** `'CREA'||'TE TABLE x'` is one literal; fold it so the replay sees the statement. */
 const foldConcat = (text) => text.replace(/'\s*\|\|\s*'/g, '');
 
@@ -587,9 +618,10 @@ export function opaqueDdl(sql) {
     if (CREATE_SCHEMA.test(statement) && ANY_CREATE_TABLE.test(statement)) {
       found.push('CREATE TABLE nested inside CREATE SCHEMA');
     }
-    const body = doBodyOf(statement);
+    const isFunction = FUNCTION_DDL.test(statement);
+    const body = isFunction ? functionBodyText(statement) : doBodyOf(statement);
     if (body !== null && /\bexecute\b/i.test(body) && (holdsCreateTableText(foldConcat(body)) || hasNonLiteralExecute(foldConcat(body)))) {
-      found.push('dynamic or non-literal EXECUTE inside a DO block');
+      found.push(`dynamic or non-literal EXECUTE inside a ${isFunction ? 'function or procedure body' : 'DO block'}`);
     }
   }
   return found;

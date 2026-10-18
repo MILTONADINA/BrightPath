@@ -24,6 +24,10 @@ export const TERMINAL_STUDENT_STATUSES = [
   'transferred',
 ] as const;
 
+/** Closed sets of the aliases callers join `students` and the allocation table under. */
+const STUDENT_ALIASES = ['s'] as const;
+const ALLOCATION_ALIASES = ['a', 'x'] as const;
+
 export function liveStudentSql(
   studentAlias: string,
   allocationAlias: string,
@@ -32,9 +36,9 @@ export function liveStudentSql(
   // input; the one shared guard refuses anything else (INV-SEC-033). It is
   // called inline so the raw-SQL sink rule sees every interpolation guarded.
   return Prisma.raw(`
-       AND ${assertSafeIdentifier(studentAlias, 'student alias', { allowUppercase: true })}.tenant_id = ${assertSafeIdentifier(allocationAlias, 'allocation alias', { allowUppercase: true })}.tenant_id
-       AND ${assertSafeIdentifier(studentAlias, 'student alias', { allowUppercase: true })}.deleted_at IS NULL
-       AND (${assertSafeIdentifier(studentAlias, 'student alias', { allowUppercase: true })}.current_status IS NULL
-            OR ${assertSafeIdentifier(studentAlias, 'student alias', { allowUppercase: true })}.current_status NOT IN ('withdrawn','graduated','transferred'))
+       AND ${assertSafeIdentifier(studentAlias, 'student alias', { allowed: STUDENT_ALIASES })}.tenant_id = ${assertSafeIdentifier(allocationAlias, 'allocation alias', { allowed: ALLOCATION_ALIASES })}.tenant_id
+       AND ${assertSafeIdentifier(studentAlias, 'student alias', { allowed: STUDENT_ALIASES })}.deleted_at IS NULL
+       AND (${assertSafeIdentifier(studentAlias, 'student alias', { allowed: STUDENT_ALIASES })}.current_status IS NULL
+            OR ${assertSafeIdentifier(studentAlias, 'student alias', { allowed: STUDENT_ALIASES })}.current_status NOT IN ('withdrawn','graduated','transferred'))
   `);
 }

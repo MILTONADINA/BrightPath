@@ -28,12 +28,13 @@ export function analyticsAccessContext(
 ): AnalyticsAccessContext {
   const tenantId = req?.user?.tenant_id;
   const rows = req?.authorizedRoleRows ?? [];
-  if (!tenantId || rows.length === 0) {
+  const userId = req?.user?.sub;
+  if (!tenantId || !userId || rows.length === 0) {
     throw new ForbiddenException('Analytics authorization scope is required');
   }
   return {
     tenantId,
-    userId: req?.user?.sub ?? '',
+    userId,
     authorizedRoleRows: rows,
     organizationScope: scopeFromRoleRows(rows),
   };
@@ -56,6 +57,14 @@ export function analyticsOrganizationWhere(
   return { organization_id: { in: scope.organizationIds } };
 }
 
+/** Closed set of `alias.organization_id` columns the analytics queries scope by. */
+const ANALYTICS_ORGANIZATION_COLUMNS = [
+  's.organization_id',
+  'st.organization_id',
+  'c.organization_id',
+  'students.organization_id',
+] as const;
+
 /** SQL suffix for an already-tenant-pinned query. `column` is internal only. */
 export function analyticsOrganizationSql(
   scope: ActorOrganizationScope,
@@ -72,8 +81,7 @@ export function analyticsOrganizationSql(
   );
   const field = Prisma.raw(
     assertSafeIdentifier(column, 'analytics organization column', {
-      qualified: true,
-      allowUppercase: true,
+      allowed: ANALYTICS_ORGANIZATION_COLUMNS,
     }),
   );
   return includeTenantGlobalRows

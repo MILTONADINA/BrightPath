@@ -111,6 +111,12 @@ function constraintChanges(o, n) {
     else if (!has(n.pattern)) out.push(["pattern", "loosened"]);
     else out.push(["pattern", "changed"]);
   }
+  if (JSON.stringify(o.not) !== JSON.stringify(n.not)) {
+    // `not` excludes values: adding it tightens, removing it loosens, editing it cannot be ordered.
+    if (!has(o.not)) out.push(["not", "tightened"]);
+    else if (!has(n.not)) out.push(["not", "loosened"]);
+    else out.push(["not", "changed"]);
+  }
   if (o.nullable === true && n.nullable !== true) out.push(["nullable", "tightened"]);
   else if (n.nullable === true && o.nullable !== true) out.push(["nullable", "loosened"]);
   return out;
@@ -169,6 +175,33 @@ function compareSchema(ctx, oldRaw, newRaw, mode, where, visited) {
         detail: `format ${o.format ?? "none"} -> ${n.format ?? "none"}`,
       });
     }
+  }
+  if (mode === "request" && o.default !== undefined && JSON.stringify(o.default) !== JSON.stringify(n.default)) {
+    // A released client that omits the field relied on the released default.
+    ctx.findings.push({
+      kind: "changed-default",
+      where,
+      detail: `default ${JSON.stringify(o.default)} -> ${JSON.stringify(n.default)}`,
+    });
+  }
+  if (o.discriminator !== undefined) {
+    const od = o.discriminator ?? {};
+    const nd = n.discriminator ?? {};
+    const lostMapping = Object.entries(od.mapping ?? {}).filter(([k, v]) => (nd.mapping ?? {})[k] !== v);
+    if (od.propertyName !== nd.propertyName || lostMapping.length > 0) {
+      ctx.findings.push({
+        kind: "changed-discriminator",
+        where,
+        detail: `discriminator ${od.propertyName ?? "none"} -> ${nd.propertyName ?? "none"}` +
+          (lostMapping.length ? ` (mapping ${lostMapping.map(([k]) => k).join(",")} changed or removed)` : ""),
+      });
+    }
+  }
+  if (mode === "request" && o.readOnly !== true && n.readOnly === true) {
+    ctx.findings.push({ kind: "changed-constraint", where, detail: "readOnly added to a request schema" });
+  }
+  if (mode === "response" && o.writeOnly !== true && n.writeOnly === true) {
+    ctx.findings.push({ kind: "changed-constraint", where, detail: "writeOnly added to a response schema" });
   }
   if (!Array.isArray(o.enum) && Array.isArray(n.enum) && mode === "request") {
     // A new request enum rejects values the released contract accepted.
@@ -318,6 +351,12 @@ function paramsOf(doc, pathItem, op) {
   return out;
 }
 
+/** Effective serialization of a parameter, with the OpenAPI defaults filled in. */
+function paramStyle(p) {
+  const style = p.style ?? (p.in === "query" || p.in === "cookie" ? "form" : "simple");
+  return { style, explode: p.explode ?? style === "form" };
+}
+
 function compareOperation(ctx, id, oldPathItem, newPathItem, oldOp, newOp) {
   // Generated clients derive method names from operationId.
   if (oldOp.operationId !== undefined && oldOp.operationId !== newOp.operationId) {
@@ -351,6 +390,14 @@ function compareOperation(ctx, id, oldPathItem, newPathItem, oldOp, newOp) {
       });
     }
     if (op) {
+      const [ostyle, nstyle] = [paramStyle(op), paramStyle(np)];
+      if (ostyle.style !== nstyle.style || ostyle.explode !== nstyle.explode) {
+        ctx.findings.push({
+          kind: "changed-parameter-encoding",
+          where: `${id} param ${key}`,
+          detail: `style/explode ${ostyle.style}/${ostyle.explode} -> ${nstyle.style}/${nstyle.explode}`,
+        });
+      }
       compareSchema(ctx, op.schema, np.schema, "request", `${id} param ${key}`, new Set());
     }
   }
@@ -407,6 +454,18 @@ function compareOperation(ctx, id, oldPathItem, newPathItem, oldOp, newOp) {
       });
       continue;
     }
+    const oldHeaders = resolveRef(ctx.old, rawResp)?.headers ?? {};
+    const newHeaders = resolveRef(ctx.next, newResp)?.headers ?? {};
+    for (const [name, header] of Object.entries(oldHeaders)) {
+      const at = `${id} response ${status} header ${name}`;
+      const next = newHeaders[name];
+      if (next === undefined) {
+        ctx.findings.push({ kind: "removed-response-header", where: at, detail: "response header removed" });
+        continue;
+      }
+      const [oh, nh] = [resolveRef(ctx.old, header), resolveRef(ctx.next, next)];
+      compareSchema(ctx, oh?.schema, nh?.schema, "response", at, new Set());
+    }
     const oc = jsonContent(ctx.old, rawResp);
     const nc = jsonContent(ctx.next, newResp);
     for (const media of Object.keys(oc)) {
@@ -443,6 +502,17 @@ function compareSecuritySchemes(ctx) {
   }
 }
 
+/** A released client's base URL comes from `servers`; dropping one strands it. */
+function compareServers(ctx) {
+  const urls = (doc) => (Array.isArray(doc.servers) && doc.servers.length > 0 ? doc.servers : [{ url: "/" }]).map((x) => x?.url);
+  const kept = new Set(urls(ctx.next));
+  for (const url of urls(ctx.old)) {
+    if (!kept.has(url)) {
+      ctx.findings.push({ kind: "changed-servers", where: "servers", detail: `server ${url} removed` });
+    }
+  }
+}
+
 /** Pure comparison; returns the list of breaking findings (with stable keys). */
 export function compareSpecs(released, current) {
   const ctx = { old: released, next: current, findings: [] };
@@ -465,6 +535,7 @@ export function compareSpecs(released, current) {
     }
   }
   compareSecuritySchemes(ctx);
+  compareServers(ctx);
   return ctx.findings.map((f) => ({ ...f, key: `${f.kind} ${f.where} :: ${f.detail}` }));
 }
 
@@ -575,6 +646,7 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 function baseSpec() {
   return {
     openapi: "3.0.0",
+    servers: [{ url: "https://a.example" }, { url: "https://b.example" }],
     paths: {
       "/items": {
         get: {
@@ -585,6 +657,7 @@ function baseSpec() {
           responses: {
             200: {
               description: "ok",
+              headers: { "X-Total": { schema: { type: "integer" } } },
               content: { "application/json": { schema: { $ref: "#/components/schemas/Page" } } },
             },
             404: { description: "nf" },
@@ -622,6 +695,7 @@ function baseSpec() {
         },
         Item: {
           type: "object",
+          discriminator: { propertyName: "status" },
           properties: {
             id: { type: "string" },
             status: { type: "string", enum: ["open", "closed"] },
@@ -631,7 +705,7 @@ function baseSpec() {
         CreateItem: {
           type: "object",
           required: ["name"],
-          properties: { name: { type: "string" }, note: { type: "string" } },
+          properties: { name: { type: "string" }, note: { type: "string", default: "n" } },
         },
       },
     },
@@ -697,6 +771,45 @@ export function selftest() {
     return compareSpecs(released, next).some((f) => f.kind === "changed-type");
   })());
 
+  // Round-14 review: fields the comparison used to ignore.
+  refused("removed server", "changed-servers", (n) => {
+    n.servers = [{ url: "https://a.example" }];
+  });
+  refused("replaced server", "changed-servers", (n) => {
+    n.servers = [{ url: "https://c.example" }];
+  });
+  check("allows an added server", (() => {
+    const next = baseSpec();
+    next.servers.push({ url: "https://c.example" });
+    return compareSpecs(baseSpec(), next).length === 0;
+  })());
+  refused("parameter style change", "changed-parameter-encoding", (n) => {
+    n.paths["/items"].get.parameters[1].style = "pipeDelimited";
+  });
+  refused("parameter explode change", "changed-parameter-encoding", (n) => {
+    n.paths["/items"].get.parameters[1].explode = false;
+  });
+  refused("request default change", "changed-default", (n) => {
+    S(n).CreateItem.properties.note.default = "x";
+  });
+  refused("request default removal", "changed-default", (n) => {
+    delete S(n).CreateItem.properties.note.default;
+  });
+  refused("added request `not`", "changed-constraint", (n) => {
+    S(n).CreateItem.properties.name.not = { enum: ["root"] };
+  });
+  refused("removed response discriminator", "changed-discriminator", (n) => {
+    delete S(n).Item.discriminator;
+  });
+  refused("readOnly added to a request property", "changed-constraint", (n) => {
+    S(n).CreateItem.properties.note.readOnly = true;
+  });
+  refused("writeOnly added to a response property", "changed-constraint", (n) => {
+    S(n).Item.properties.status.writeOnly = true;
+  });
+  refused("removed response header", "removed-response-header", (n) => {
+    delete n.paths["/items"].get.responses[200].headers;
+  });
   // Round-1 review: removed parameters, tightened constraints, optionality, security, branch order.
   const withReleased = (name, kind, prep, mutate) => {
     const released = baseSpec();

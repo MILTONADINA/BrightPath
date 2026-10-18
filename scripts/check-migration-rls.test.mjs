@@ -202,3 +202,35 @@ test('a branch that creates the table protects it; DROP TABLE hides one only und
   assert.deepEqual(problems(`${bare} DO $$ BEGIN IF to_regclass('public.m') IS NOT NULL THEN DROP TABLE public.m; END IF; END $$;`), []);
   assert.deepEqual(problems(`${bare} DO $$ BEGIN IF to_regclass('public.zzz') IS NOT NULL THEN DROP TABLE public.m; END IF; END $$;`), ['m:no-rls']);
 });
+
+test('a function or procedure body that assembles CREATE TABLE dynamically is opaque', () => {
+  for (const exec of [
+    "'CRE'||'ATE TABLE public.zz (tenant_id uuid)'",
+    "concat('CREATE ', 'TABLE public.zz (tenant_id uuid)')",
+    "format('CREATE %s public.zz (tenant_id uuid)', 'TABLE')",
+  ]) {
+    const fn = `CREATE FUNCTION public.mk() RETURNS void LANGUAGE plpgsql AS $$ BEGIN EXECUTE ${exec}; END $$; SELECT public.mk();`;
+    assert.equal(opaqueDdl(fn).length >= 1, true, exec);
+  }
+  const quoted = "CREATE FUNCTION public.mk() RETURNS void LANGUAGE plpgsql AS ' BEGIN EXECUTE concat(''CREATE '', ''TABLE public.zz (x int)''); END ';";
+  assert.equal(opaqueDdl(quoted).length >= 1, true);
+  const benign = "CREATE FUNCTION public.ok() RETURNS void LANGUAGE plpgsql AS $$ BEGIN EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', 't'); END $$;";
+  assert.equal(opaqueDdl(benign).length, 0);
+});
+
+test('a backslash-escaped quote in E-string does not hide the next statement', () => {
+  const sql = "SELECT E'a\\'; ' ; CREATE TABLE public.esc (tenant_id uuid);";
+  assert.deepEqual(problems(sql), ['esc:no-rls']);
+  assert.deepEqual(problems("SELECT 'a\\'; CREATE TABLE public.plain (tenant_id uuid);"), ['plain:no-rls']);
+});
+
+test('self-comparison and signed-in-only predicates name no tenant and are open', () => {
+  for (const open of ['tenant_id = tenant_id', 'tenant_id=tenant_id', 'auth.uid() IS NOT NULL', "auth.role() = 'authenticated'", '(tenant_id)::uuid = tenant_id']) {
+    assert.equal(isOpenPolicy(`CREATE POLICY p ON public.t USING (${open})`), true, open);
+  }
+  for (const closed of ['tenant_id = other_id', 'tenant_id = auth.uid()', 'tenant_id IS NOT NULL']) {
+    assert.equal(isOpenPolicy(`CREATE POLICY p ON public.t USING (${closed})`), false, closed);
+  }
+  const sql = `CREATE TABLE public.sc (tenant_id uuid); ${enable('sc')} CREATE POLICY p ON public.sc USING (tenant_id = tenant_id);`;
+  assert.deepEqual(problems(sql), ['sc:open-policy']);
+});

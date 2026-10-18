@@ -129,4 +129,19 @@ describe('raw SQL identifier call sites consult assertSafeIdentifier', () => {
     );
     expect(tx.$queryRaw).not.toHaveBeenCalled();
   });
+
+  it('well-formed but unlisted identifiers are refused at every allow-listed call site', () => {
+    expect(() => liveStudentSql('t', 'a')).toThrow(REFUSED);
+    expect(() => liveStudentSql('s', 'zz')).toThrow(REFUSED);
+    expect(() => sameCurrencySql('zz', 'KES')).toThrow(REFUSED);
+    expect(() => analyticsOrganizationSql(scope, 'zz.organization_id')).toThrow(
+      REFUSED,
+    );
+    expect(() =>
+      storeReadScopeSql(
+        scope,
+        'zz.organization_id' as Parameters<typeof storeReadScopeSql>[1],
+      ),
+    ).toThrow(REFUSED);
+  });
 });

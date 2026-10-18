@@ -37,6 +37,15 @@ export async function analyticsScope(
   return { tenantId, currency: await resolveTenantCurrency(prisma, tenantId) };
 }
 
+/** Closed set of table aliases the currency filter is applied to. */
+const CURRENCY_ALIASES = [
+  'i',
+  'p',
+  'invoices',
+  'integrity_base_invoice',
+  'integrity_base_payment',
+] as const;
+
 /**
  * The SQL twin of `sameCurrencyWhere`, for the raw aggregates.
  *
@@ -50,7 +59,7 @@ export function sameCurrencySql(alias: string, currency: string): Prisma.Sql {
   // instead of trusting the caller.
   const column = Prisma.raw(
     `${assertSafeIdentifier(alias, 'currency alias', {
-      allowUppercase: true,
+      allowed: CURRENCY_ALIASES,
     })}.currency`,
   );
   const code = normalizeCurrencyCode(currency);

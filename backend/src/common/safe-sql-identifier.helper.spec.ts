@@ -17,6 +17,9 @@ const REFUSED_BY_EVERY_MODE = [
   'terms)',
   'ter-ms',
   '1_terms',
+  '_terms',
+  '_',
+  '__',
   'public.terms.extra',
   '.terms',
   'public.',
@@ -31,7 +34,7 @@ const REFUSED_BY_EVERY_MODE = [
 describe('assertSafeIdentifier', () => {
   it('returns a plain lower-snake identifier unchanged', () => {
     expect(assertSafeIdentifier('terms', 'table')).toBe('terms');
-    expect(assertSafeIdentifier('_x9_y', 'table')).toBe('_x9_y');
+    expect(assertSafeIdentifier('x9_y', 'table')).toBe('x9_y');
     expect(assertSafeIdentifier('a'.repeat(63), 'table')).toBe('a'.repeat(63));
   });
 
@@ -80,6 +83,50 @@ describe('assertSafeIdentifier', () => {
     expect(() =>
       assertSafeIdentifier('Si.Col', 'column', { allowUppercase: true }),
     ).toThrow(/unsafe/);
+  });
+
+  it('admits only the members of an allow-list, exactly', () => {
+    const lockModes = ['UPDATE', 'SHARE'] as const;
+    for (const mode of lockModes) {
+      expect(
+        assertSafeIdentifier(mode, 'row lock mode', { allowed: lockModes }),
+      ).toBe(mode);
+    }
+    for (const bad of [
+      'update',
+      'Update',
+      'NOWAIT',
+      'UPDATE NOWAIT',
+      'UPDATE;',
+      'SHARE ',
+      'KEY SHARE',
+      '',
+      'terms',
+    ]) {
+      expect(() =>
+        assertSafeIdentifier(bad, 'row lock mode', { allowed: lockModes }),
+      ).toThrow(/unsafe row lock mode identifier/);
+    }
+  });
+
+  it('keeps an allow-list authoritative over the shape options', () => {
+    expect(() =>
+      assertSafeIdentifier('NOWAIT', 'row lock mode', {
+        allowed: ['UPDATE'],
+        allowUppercase: true,
+        qualified: true,
+      }),
+    ).toThrow(/unsafe/);
+  });
+
+  it('prefixes the error with the calling guard when asked', () => {
+    expect(() =>
+      assertSafeIdentifier('x y', 'table', {
+        errorPrefix: 'live cascade guard',
+      }),
+    ).toThrow(
+      'live cascade guard: refusing to build SQL with an unsafe table identifier "x y"',
+    );
   });
 
   it('refuses non-string input at runtime', () => {

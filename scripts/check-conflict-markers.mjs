@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * INV-VERIFY-059 — no tracked or working-tree text file may contain a
- * merge-conflict marker triple (start, separator, end, in that order).
+ * INV-VERIFY-059 — no tracked or working-tree file may contain a merge-conflict
+ * marker: a start/separator/end triple, or a lone start or end marker.
  *
  * Two layers:
  *   1. a content scan of every tracked and untracked-unignored text file;
@@ -38,21 +38,46 @@ export function isBinary(buffer) {
   return buffer.subarray(0, 8000).includes(0);
 }
 
+/** Lines of `text`, splitting on LF, CRLF and bare CR, with a leading BOM removed. */
+export function splitLines(text) {
+  return text.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
+}
+
+// Git treats a marker run followed by a space or the end of the line as a marker.
+const isStart = (line) => line === START.trimEnd() || line.startsWith(START);
+const isEnd = (line) => line === END.trimEnd() || line.startsWith(END);
+const isSeparator = (line) => line.trimEnd() === SEPARATOR;
+
+/**
+ * First conflict marker of any shape: the first ordered triple, otherwise the
+ * first lone start or end marker (a half-resolved conflict). A lone separator
+ * is a setext heading and is not a finding.
+ */
+export function findConflictMarker(text) {
+  const triple = findConflictTriple(text);
+  if (triple) return triple;
+  const lines = splitLines(text);
+  for (let i = 0; i < lines.length; i += 1) {
+    if (isStart(lines[i]) || isEnd(lines[i])) return { start: i + 1, separator: 0, end: i + 1 };
+  }
+  return null;
+}
+
 /** Returns 1-based line numbers of the first ordered marker triple, or null. */
 export function findConflictTriple(text) {
   let start = 0;
   let separator = 0;
-  const lines = text.split("\n");
+  const lines = splitLines(text);
   for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i].endsWith("\r") ? lines[i].slice(0, -1) : lines[i];
+    const line = lines[i];
     if (!start) {
-      if (line.startsWith(START)) start = i + 1;
+      if (isStart(line)) start = i + 1;
     } else if (!separator) {
-      if (line === SEPARATOR) separator = i + 1;
-      else if (line.startsWith(START)) start = i + 1;
-    } else if (line.startsWith(END)) {
+      if (isSeparator(line)) separator = i + 1;
+      else if (isStart(line)) start = i + 1;
+    } else if (isEnd(line)) {
       return { start, separator, end: i + 1 };
-    } else if (line.startsWith(START)) {
+    } else if (isStart(line)) {
       start = i + 1;
       separator = 0;
     }
@@ -72,9 +97,11 @@ export function scanFiles(root, files, allowlist = ALLOWLIST) {
     } catch {
       continue; // deleted in the working tree
     }
-    if (isBinary(buffer)) continue;
-    textFiles += 1;
-    const triple = findConflictTriple(buffer.toString("utf8"));
+    // A NUL byte must not hide a marker: binary files are scanned too (as
+    // latin1, so no byte sequence is lost) but do not count toward the floor.
+    const binary = isBinary(buffer);
+    if (!binary) textFiles += 1;
+    const triple = findConflictMarker(buffer.toString(binary ? "latin1" : "utf8"));
     if (!triple) continue;
     if (allowed.has(rel)) matchedAllow.add(rel);
     else hits.push({ file: rel, ...triple });
@@ -166,9 +193,28 @@ export function selftest() {
   check("ignores out-of-order markers", findConflictTriple([END + "t", SEPARATOR, START + "h", ""].join("\n")) === null);
   check("ignores indented markers", findConflictTriple(["  " + START + "h", "  " + SEPARATOR, "  " + END + "t"].join("\n")) === null);
   check("ignores longer separator runs", findConflictTriple([START + "h", SEPARATOR + "=", END + "t"].join("\n")) === null);
-  check("ignores marker runs without the trailing space", findConflictTriple(["<".repeat(7), SEPARATOR, ">".repeat(7)].join("\n")) === null);
+  check("detects marker runs without the trailing space", findConflictTriple(["<".repeat(7), SEPARATOR, ">".repeat(7)].join("\n")) !== null);
+  check("ignores marker runs with text glued on", findConflictMarker(["<".repeat(7) + "x", SEPARATOR, ">".repeat(7) + "x"].join("\n")) === null);
   check("ignores shorter runs", findConflictTriple(["<".repeat(6) + " h", "=".repeat(6), ">".repeat(6) + " t"].join("\n")) === null);
   check("ignores empty input", findConflictTriple("") === null);
+  check("ignores a separator and end marker with no start", findConflictTriple(["a", SEPARATOR, END + "t"].join("\n")) === null);
+  check("a full triple reports its end line, not the first lone marker", findConflictMarker(triple())?.end === 6);
+  check("ignores 8-character marker runs", findConflictMarker(["<".repeat(8) + " h", "=".repeat(8), ">".repeat(8) + " t"].join("\n")) === null);
+  check("lone separator is not a marker", findConflictMarker(["Title", SEPARATOR, "body"].join("\n")) === null);
+
+  // Review round 1: shapes that used to hide a marker.
+  const bareStart = START.trimEnd();
+  const bareEnd = END.trimEnd();
+  check("detects bare start and end markers", findConflictTriple([bareStart, "a", SEPARATOR, "b", bareEnd].join("\n"))?.end === 5);
+  check("detects a separator with trailing whitespace", findConflictTriple([START + "h", "a", SEPARATOR + " \t", "b", END + "t"].join("\n")) !== null);
+  check("detects CR-only line endings", findConflictTriple(triple().replaceAll("\n", "\r")) !== null);
+  check("detects a triple whose first line follows a BOM", findConflictTriple("\uFEFF" + triple().split("\n").slice(1).join("\n")) !== null);
+  check("BOM before the start marker is stripped", findConflictTriple("\uFEFF" + [START + "h", "a", SEPARATOR, "b", END + "t"].join("\n"))?.start === 1);
+  check("detects a lone start marker", findConflictMarker(["a", START + "HEAD", "b"].join("\n"))?.start === 2);
+  check("detects a lone end marker", findConflictMarker(["a", "b", END + "topic"].join("\n"))?.end === 3);
+  check("detects a lone bare end marker", findConflictMarker(["a", bareEnd].join("\n"))?.end === 2);
+  check("detects a start marker after the first line", findConflictTriple(["keep", "keep", START + "h", "a", SEPARATOR, "b", END + "t"].join("\n"))?.start === 3);
+  check("a restarted start marker resets the separator", findConflictTriple([START + "a", "x", SEPARATOR, START + "b", "y", END + "z"].join("\n")) === null);
 
   // Filesystem scan, binary exclusion, allowlist.
   const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "conflict-gate-"));
@@ -178,13 +224,17 @@ export function selftest() {
     writeFileSync(join(dir, "sub", "ok.txt"), "nothing here\n");
     writeFileSync(join(dir, "fixture.txt"), triple());
     writeFileSync(join(dir, "bin.dat"), Buffer.concat([Buffer.from([0, 1, 2]), Buffer.from(triple())]));
-    const files = ["bad.txt", "sub/ok.txt", "fixture.txt", "bin.dat", "gone.txt"];
+    writeFileSync(join(dir, "plain.bin"), Buffer.from([0, 1, 2, 255, 10, 13, 60, 61, 62, 10]));
+    const files = ["bad.txt", "sub/ok.txt", "fixture.txt", "bin.dat", "plain.bin", "gone.txt"];
     let r = scanFiles(dir, files, []);
-    check("scan flags exactly the text files with a triple", r.hits.map((h) => h.file).sort().join() === "bad.txt,fixture.txt");
-    check("scan excludes binary files and tolerates deleted files", r.textFiles === 3);
+    check("scan flags the text and NUL-bearing files with a triple", r.hits.map((h) => h.file).sort().join() === "bad.txt,bin.dat,fixture.txt");
+    check("scan counts only text files toward the floor and tolerates deleted files", r.textFiles === 3);
     const allow = [{ path: "fixture.txt", reason: "intentional merge-conflict fixture" }];
     r = scanFiles(dir, files, allow);
-    check("allowlist admits only the listed path", r.hits.map((h) => h.file).join() === "bad.txt" && r.stale.length === 0);
+    check("allowlist admits only the listed path", r.hits.map((h) => h.file).sort().join() === "bad.txt,bin.dat" && r.stale.length === 0);
+    check("allowlist entry with a 10-character reason is accepted", validateAllowlist([{ path: "x", reason: "0123456789" }]).length === 0);
+    check("allowlist entry with a 9-character reason is rejected", validateAllowlist([{ path: "x", reason: "012345678" }]).length === 1);
+    check("allowlist entry with a padded short reason is rejected", validateAllowlist([{ path: "x", reason: "   short   " }]).length === 1);
     r = scanFiles(dir, ["sub/ok.txt"], allow);
     check("allowlist entry without a marker triple is stale", r.stale.join() === "fixture.txt");
     check("allowlist entry without a reason is rejected", validateAllowlist([{ path: "x" }]).length === 1);

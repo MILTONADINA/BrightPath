@@ -71,7 +71,7 @@ export function stripComments(sql) {
       }
       out += sql.slice(start, i);
     } else if (c === '$') {
-      const tag = /^\$[A-Za-z_]*\$/.exec(sql.slice(i));
+      const tag = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(i));
       if (tag) {
         const end = sql.indexOf(tag[0], i + tag[0].length);
         const stop = end === -1 ? n : end + tag[0].length;
@@ -108,7 +108,7 @@ export function splitStatements(sql) {
       }
       buf += sql.slice(start, i);
     } else if (c === '$') {
-      const tag = /^\$[A-Za-z_]*\$/.exec(sql.slice(i));
+      const tag = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(i));
       if (tag) {
         const end = sql.indexOf(tag[0], i + tag[0].length);
         const stop = end === -1 ? n : end + tag[0].length;
@@ -195,13 +195,43 @@ function columnNames(body) {
 // ------------------------------------------------------------ chain replay
 
 const CREATE_TABLE = new RegExp(
-  `^create\\s+(?:unlogged\\s+)?table\\s+(?:if\\s+not\\s+exists\\s+)?(${QNAME})\\s*(?=\\(|partition\\s+of|of\\b)`, 'i');
+  `^create\\s+(?:unlogged\\s+)?table\\s+(?:if\\s+not\\s+exists\\s+)?(${QNAME})\\s*(?=\\(|partition\\s+of|of\\b|as\\b|inherits\\b)`, 'i');
 const CREATE_TEMP = /^create\s+(?:global\s+|local\s+)?(?:temp|temporary)\s+table\b/i;
+const SELECT_INTO = new RegExp(
+  `^select\\b[\\s\\S]*?\\binto\\s+(?:(temp|temporary)\\s+)?(?:unlogged\\s+)?(?:table\\s+)?(${QNAME})(?![\\w$.])`, 'i');
 const ALTER_TABLE = new RegExp(
   `^alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:only\\s+)?(${QNAME})\\s+([\\s\\S]*)$`, 'i');
-const CREATE_POLICY = new RegExp(`^create\\s+policy\\s+${IDENT}\\s+on\\s+(?:only\\s+)?(${QNAME})`, 'i');
+const CREATE_POLICY = new RegExp(`^create\\s+policy\\s+(${IDENT})\\s+on\\s+(?:only\\s+)?(${QNAME})`, 'i');
+const DROP_POLICY = new RegExp(`^drop\\s+policy\\s+(?:if\\s+exists\\s+)?(${IDENT})\\s+on\\s+(?:only\\s+)?(${QNAME})`, 'i');
+const RENAME_POLICY = new RegExp(
+  `^alter\\s+policy\\s+(${IDENT})\\s+on\\s+(${QNAME})\\s+rename\\s+to\\s+(${IDENT})`, 'i');
 const DROP_TABLE = /^drop\s+table\s+(?:if\s+exists\s+)?([\s\S]*?)(?:\s+(?:cascade|restrict))?$/i;
-const DO_BLOCK = /^do\s+(?:language\s+\w+\s+)?(\$[A-Za-z_]*\$)([\s\S]*)$/i;
+const DO_BLOCK = /^do\s+(?:language\s+\w+\s+)?(\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$)([\s\S]*)$/i;
+const DDL_START = /\b(?:create\s+(?:unlogged\s+|(?:global\s+|local\s+)?temp(?:orary)?\s+)?(?:table|policy)|alter\s+(?:table|policy)|drop\s+(?:table|policy))\b/i;
+const DEAD_CONDITION = /^\(*\s*(?:false|not\s+true|null|1\s*=\s*0|0\s*=\s*1)\s*\)*(?:\s+and\b[\s\S]*)?$/i;
+const CONTROL_FLOW = /\b(?:if\b([\s\S]*?)\bthen|elsif\b([\s\S]*?)\bthen|else|end\s+if)\b/gi;
+
+/**
+ * Literal DDL inside a DO block is real, except inside a branch whose condition
+ * is a literal falsehood (`IF false THEN ... END IF`), which never runs.
+ */
+function doBlockStatements(inner) {
+  const out = [];
+  const stack = [];
+  for (const piece of splitStatements(inner)) {
+    const start = piece.search(DDL_START);
+    const prefix = start === -1 ? piece : piece.slice(0, start);
+    for (const control of prefix.matchAll(CONTROL_FLOW)) {
+      const word = control[0].toLowerCase();
+      if (word.startsWith('elsif')) stack[stack.length - 1] = DEAD_CONDITION.test(control[2].trim());
+      else if (word.startsWith('if')) stack.push(DEAD_CONDITION.test(control[1].trim()));
+      else if (word === 'else') stack[stack.length - 1] = false;
+      else stack.pop();
+    }
+    if (start !== -1 && !stack.some(Boolean)) out.push(piece.slice(start));
+  }
+  return out;
+}
 
 function statementsOf(sql) {
   const out = [];
@@ -209,26 +239,28 @@ function statementsOf(sql) {
     const block = DO_BLOCK.exec(statement);
     if (block) {
       const tag = block[1];
-      const inner = block[2].slice(0, block[2].lastIndexOf(tag));
-      // Literal DDL inside a DO block is real: split the body and start each
-      // piece at its first DDL keyword, dropping IF/THEN/BEGIN control flow.
-      for (const piece of splitStatements(inner)) {
-        const start = piece.search(/\b(?:create\s+(?:unlogged\s+|(?:global\s+|local\s+)?temp(?:orary)?\s+)?(?:table|policy)|alter\s+table|drop\s+table)\b/i);
-        if (start !== -1) out.push(piece.slice(start));
-      }
+      out.push(...doBlockStatements(block[2].slice(0, block[2].lastIndexOf(tag))));
     } else out.push(statement);
   }
   return out;
 }
 
-/** Replay migrations -> { tables: Map<name, state> }. `files` is [{name, sql}]. */
+const blankStrings = (text) => text.replace(/'(?:[^']|'')*'/g, "''");
+
+/** Replay migrations -> Map<publicTableName, state>. `files` is [{name, sql}]. */
 export function replayChain(files) {
-  const tables = new Map();
-  const rename = (from, to) => {
-    const state = tables.get(from);
+  const all = new Map(); // `${schema}.${name}` -> state, every schema, so SET SCHEMA can move it
+  const keyOf = (q) => `${q.schema}.${q.name}`;
+  const lookup = (q) => all.get(keyOf(q));
+  const move = (from, to) => {
+    const state = all.get(keyOf(from));
     if (!state) return;
-    tables.delete(from);
-    tables.set(to, state);
+    all.delete(keyOf(from));
+    all.set(keyOf(to), state);
+  };
+  const create = (q, file, tenant) => {
+    if (all.has(keyOf(q))) return; // IF NOT EXISTS re-create is a no-op
+    all.set(keyOf(q), { createdIn: file, tenant, rls: false, policies: new Set() });
   };
   for (const { name: file, sql } of [...files].sort((a, b) => a.name.localeCompare(b.name))) {
     for (const statement of statementsOf(sql)) {
@@ -236,33 +268,43 @@ export function replayChain(files) {
       let m = CREATE_TABLE.exec(statement);
       if (m) {
         const q = parseQName(m[1]);
-        if (q.schema !== 'public') continue;
-        if (tables.has(q.name)) continue; // IF NOT EXISTS re-create is a no-op
-        const open = statement.indexOf('(', m[0].length);
-        const cols = open === -1 ? [] : columnNames(balancedBody(statement, open));
-        // `LIKE public.src` copies src's columns, including tenant_id.
-        const likeTenant = open !== -1 && topLevelItems(balancedBody(statement, open)).some((item) => {
-          const like = new RegExp(`^like\\s+(${QNAME})`, 'i').exec(item);
-          if (!like) return false;
-          const source = parseQName(like[1]);
-          return source.schema === 'public' && tables.get(source.name)?.tenant === true;
-        });
-        tables.set(q.name, {
-          createdIn: file,
-          tenant: cols.includes('tenant_id') || likeTenant,
-          rls: false,
-          policies: 0,
-        });
+        const rest = statement.slice(m[0].length);
+        const parentNames = [];
+        const partition = new RegExp(`^partition\\s+of\\s+(${QNAME})`, 'i').exec(rest);
+        if (partition) parentNames.push(partition[1]);
+        const inherits = /\binherits\s*\(([^)]*)\)/i.exec(rest);
+        if (inherits) parentNames.push(...inherits[1].split(','));
+        const parentTenant = parentNames.some((p) => lookup(parseQName(p.trim()))?.tenant === true);
+        let tenant = parentTenant;
+        if (/^as\b/i.test(rest)) tenant = /\btenant_id\b/i.test(rest);
+        else if (!partition) {
+          const open = statement.indexOf('(', m[0].length);
+          const items = open === -1 ? [] : topLevelItems(balancedBody(statement, open));
+          // `LIKE public.src` copies src's columns, including tenant_id.
+          const likeTenant = items.some((item) => {
+            const like = new RegExp(`^like\\s+(${QNAME})`, 'i').exec(item);
+            return like ? lookup(parseQName(like[1]))?.tenant === true : false;
+          });
+          const cols = open === -1 ? [] : columnNames(balancedBody(statement, open));
+          tenant = cols.includes('tenant_id') || likeTenant || parentTenant;
+        }
+        create(q, file, tenant);
+        continue;
+      }
+      m = SELECT_INTO.exec(blankStrings(statement));
+      if (m) {
+        if (!m[1]) create(parseQName(m[2]), file, /\btenant_id\b/i.test(statement));
         continue;
       }
       m = ALTER_TABLE.exec(statement);
       if (m) {
         const q = parseQName(m[1]);
-        if (q.schema !== 'public') continue;
-        const state = tables.get(q.name);
+        const state = lookup(q);
         const actions = m[2];
         const renamed = new RegExp(`^rename\\s+to\\s+(${IDENT})\\s*$`, 'i').exec(actions.trim());
-        if (renamed) { rename(q.name, unquote(renamed[1])); continue; }
+        if (renamed) { move(q, { schema: q.schema, name: unquote(renamed[1]) }); continue; }
+        const moved = new RegExp(`^set\\s+schema\\s+(${IDENT})\\s*$`, 'i').exec(actions.trim());
+        if (moved) { move(q, { schema: unquote(moved[1]), name: q.name }); continue; }
         if (!state) continue;
         if (/\benable\s+row\s+level\s+security\b/i.test(actions)) state.rls = true;
         if (/\bdisable\s+row\s+level\s+security\b/i.test(actions)) state.rls = false;
@@ -274,18 +316,29 @@ export function replayChain(files) {
       }
       m = CREATE_POLICY.exec(statement);
       if (m) {
-        const q = parseQName(m[1]);
-        if (q.schema === 'public' && tables.has(q.name)) tables.get(q.name).policies += 1;
+        lookup(parseQName(m[2]))?.policies.add(unquote(m[1]));
+        continue;
+      }
+      m = DROP_POLICY.exec(statement);
+      if (m) {
+        lookup(parseQName(m[2]))?.policies.delete(unquote(m[1]));
+        continue;
+      }
+      m = RENAME_POLICY.exec(statement);
+      if (m) {
+        const policies = lookup(parseQName(m[2]))?.policies;
+        if (policies?.delete(unquote(m[1]))) policies.add(unquote(m[3]));
         continue;
       }
       m = DROP_TABLE.exec(statement);
       if (m) {
-        for (const part of m[1].split(',')) {
-          const q = parseQName(part.trim());
-          if (q.schema === 'public') tables.delete(q.name);
-        }
+        for (const part of m[1].split(',')) all.delete(keyOf(parseQName(part.trim())));
       }
     }
+  }
+  const tables = new Map();
+  for (const [key, state] of all) {
+    if (key.startsWith('public.')) tables.set(key.slice('public.'.length), state);
   }
   return tables;
 }
@@ -296,7 +349,7 @@ export function findViolations(tables, allowlist) {
   const violations = [];
   for (const [table, state] of tables) {
     if (!state.rls) violations.push({ table, problem: 'no-rls' });
-    else if (state.policies === 0) violations.push({ table, problem: 'no-policy' });
+    else if (state.policies.size === 0) violations.push({ table, problem: 'no-policy' });
     if (!state.tenant && !allowed.has(table)) {
       violations.push({ table, problem: 'unclassified-no-tenant-id' });
     }
@@ -421,6 +474,107 @@ export function selftest() {
     'CREATE TABLE h (tenant_id uuid);',
   ])).includes('h:no-rls'));
 
+  // Round-1 review regressions.
+  const clean = (t) => `CREATE TABLE public.${t} (tenant_id uuid); ALTER TABLE public.${t} ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.${t} USING (true);`;
+  expect('DROP POLICY removes the only policy', probs(run([
+    `${clean('dp')} DROP POLICY p ON public.dp;`,
+  ])).includes('dp:no-policy'));
+  expect('DROP POLICY IF EXISTS of another policy keeps coverage', probs(run([
+    `${clean('dq')} DROP POLICY IF EXISTS other ON public.dq;`,
+  ])).length === 0);
+  expect('policy recreated after a drop is clean', probs(run([
+    `${clean('dr')} DROP POLICY p ON public.dr; CREATE POLICY p2 ON public.dr USING (true);`,
+  ])).length === 0);
+  expect('policy rename keeps coverage', probs(run([
+    `${clean('rn')} ALTER POLICY p ON public.rn RENAME TO p9;`,
+  ])).length === 0);
+  expect('DROP POLICY inside a DO block is replayed', probs(run([
+    `${clean('dd')} DO $x$ BEGIN DROP POLICY p ON public.dd; END $x$;`,
+  ])).includes('dd:no-policy'));
+  expect('CREATE TABLE AS SELECT is seen', probs(run([
+    'CREATE TABLE public.ctas AS SELECT 1 AS tenant_id;',
+  ])).includes('ctas:no-rls'));
+  expect('CREATE TABLE IF NOT EXISTS AS SELECT is seen', probs(run([
+    'CREATE TABLE IF NOT EXISTS public.ctas2 AS SELECT 1 AS tenant_id;',
+  ])).includes('ctas2:no-rls'));
+  expect('SELECT INTO a new public table is seen', probs(run([
+    'SELECT 1 AS tenant_id INTO public.si;',
+  ])).includes('si:no-rls'));
+  expect('SELECT INTO TEMP is ignored', probs(run([
+    'SELECT 1 AS tenant_id INTO TEMP tmp_x;',
+  ])).length === 0);
+  expect('SELECT INTO inside a string literal is ignored', probs(run([
+    "SELECT 'x into public.fake' AS note;",
+  ])).length === 0);
+  expect('DO block with a digit in the dollar tag is scanned', probs(run([
+    'DO $f1$ BEGIN CREATE TABLE public.tagged (tenant_id uuid); END $f1$;',
+  ])).includes('tagged:no-rls'));
+  expect('dollar-quoted body with a digit tag hides no semicolons', probs(run([
+    "CREATE FUNCTION public.fn() RETURNS void AS $b2$ BEGIN CREATE TABLE public.inner_t (id int); END $b2$ LANGUAGE plpgsql; CREATE TABLE public.after_fn (tenant_id uuid);",
+  ])).includes('after_fn:no-rls'));
+  expect('IF false branch does not count as RLS evidence', probs(run([
+    `CREATE TABLE public.dead (tenant_id uuid);
+     DO $$ BEGIN IF false THEN ALTER TABLE public.dead ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.dead USING (true); END IF; END $$;`,
+  ])).includes('dead:no-rls'));
+  expect('ELSE of IF false is live evidence', probs(run([
+    `CREATE TABLE public.alive (tenant_id uuid);
+     DO $$ BEGIN IF false THEN NULL; ELSE ALTER TABLE public.alive ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.alive USING (true); END IF; END $$;`,
+  ])).length === 0);
+  expect('IF cond THEN branch after a dead one is live', probs(run([
+    `CREATE TABLE public.live2 (tenant_id uuid);
+     DO $$ BEGIN IF false THEN NULL; END IF; ALTER TABLE public.live2 ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.live2 USING (true); END $$;`,
+  ])).length === 0);
+  expect('nested IF false keeps the outer branch dead across an inner ELSE', probs(run([
+    `CREATE TABLE public.nest (tenant_id uuid);
+     DO $$ BEGIN IF false THEN IF x THEN NULL; ELSE NULL; END IF; ALTER TABLE public.nest ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.nest USING (true); END IF; END $$;`,
+  ])).includes('nest:no-rls'));
+  expect('SET SCHEMA away from public drops the table from the lint', probs(run([
+    'CREATE TABLE public.mv (tenant_id uuid); ALTER TABLE public.mv SET SCHEMA archive;',
+  ])).length === 0);
+  expect('SET SCHEMA into public brings the table under the lint', probs(run([
+    'CREATE TABLE staging.mv2 (tenant_id uuid); ALTER TABLE staging.mv2 SET SCHEMA public;',
+  ])).includes('mv2:no-rls'));
+  expect('partitioned parent without RLS is flagged', probs(run([
+    'CREATE TABLE public.pt (id int, tenant_id uuid) PARTITION BY LIST (tenant_id);',
+  ])).includes('pt:no-rls'));
+  expect('partition child without RLS is flagged', probs(run([
+    `CREATE TABLE public.pp (id int, tenant_id uuid) PARTITION BY LIST (tenant_id);
+     CREATE TABLE public.pp_1 PARTITION OF public.pp FOR VALUES IN ('a');`,
+  ])).includes('pp_1:no-rls'));
+  expect('partition child inherits tenant_id from its parent', !probs(run([
+    `CREATE TABLE public.pq (id int, tenant_id uuid) PARTITION BY LIST (tenant_id);
+     CREATE TABLE public.pq_1 PARTITION OF public.pq FOR VALUES IN ('a');
+     ALTER TABLE public.pq_1 ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.pq_1 USING (true);`,
+  ])).includes('pq_1:unclassified-no-tenant-id'));
+  expect('INHERITS child takes the parent tenant_id', !probs(run([
+    `CREATE TABLE public.ih (tenant_id uuid);
+     CREATE TABLE public.ih_c () INHERITS (public.ih);
+     ALTER TABLE public.ih_c ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.ih_c USING (true);`,
+  ])).includes('ih_c:unclassified-no-tenant-id'));
+
+  // Floors and ceiling, driven through the same evaluateChain the real run uses.
+  const synth = (count, tablesPerFile) => Array.from({ length: count }, (_, i) => ({
+    name: `20260101${String(i).padStart(6, '0')}_s.sql`,
+    sql: Array.from({ length: tablesPerFile }, (_, k) => clean(`t${i}_${k}`)).join('\n'),
+  }));
+  const floorProblems = (files) => evaluateChain(files, [], []).problems.filter((p) => /scanned only|replayed only/.test(p));
+  expect('too few migrations trips the migration floor',
+    floorProblems(synth(1, MIN_PUBLIC_TABLES)).some((p) => p.includes('scanned only')));
+  expect('exactly MIN_MIGRATIONS migrations clears the migration floor',
+    !floorProblems(synth(MIN_MIGRATIONS, 2)).some((p) => p.includes('scanned only')));
+  expect('too few tables trips the table floor',
+    floorProblems(synth(MIN_MIGRATIONS, 1)).some((p) => p.includes('replayed only')));
+  expect('exactly MIN_PUBLIC_TABLES tables clears the table floor',
+    floorProblems(synth(MIN_MIGRATIONS, MIN_PUBLIC_TABLES / MIN_MIGRATIONS)).length === 0);
+  const committed = loadJson(BASELINE_FILE).entries.length;
+  expect('BASELINE_CEILING equals the committed baseline size', committed === BASELINE_CEILING);
+  expect('baseline above the ceiling is refused', ceilingProblems(5, 4).length === 1);
+  expect('baseline below the ceiling asks to lower it', ceilingProblems(3, 4).length === 1);
+  expect('baseline at the ceiling is accepted', ceilingProblems(4, 4).length === 0);
+  expect('evaluateChain reports a baseline above the ceiling',
+    evaluateChain([], [], Array.from({ length: BASELINE_CEILING + 1 }, (_, i) => ({ table: `x${i}`, problem: 'no-rls' })))
+      .problems.some((p) => p.includes('above its ceiling')));
+
   // Allowlist and baseline mechanics.
   const t = run(['CREATE TABLE public.k (tenant_id uuid);']).tables;
   expect('allowlist entry with tenant_id is rejected',
@@ -435,6 +589,35 @@ export function selftest() {
   return failures;
 }
 
+/**
+ * Floors, allowlist, baseline and ceiling checks over a replayed chain. Pure
+ * so the selftest can drive the same code path the real run uses.
+ */
+export function evaluateChain(files, allowlist, baseline) {
+  const problems = [];
+  if (files.length < MIN_MIGRATIONS) {
+    problems.push(`scanned only ${files.length} migrations (expected >= ${MIN_MIGRATIONS})`);
+  }
+  const tables = replayChain(files);
+  if (tables.size < MIN_PUBLIC_TABLES) {
+    problems.push(`replayed only ${tables.size} public tables (expected >= ${MIN_PUBLIC_TABLES})`);
+  }
+  problems.push(...allowlistProblems(allowlist, tables));
+  const violations = findViolations(tables, allowlist);
+  const { added, stale } = compareBaseline(violations, baseline);
+  problems.push(...ceilingProblems(baseline.length));
+  for (const v of added) problems.push(`new violation ${v.table}: ${v.problem}`);
+  for (const v of stale) problems.push(`stale baseline entry ${v.table}: ${v.problem} (fixed; delete it and lower BASELINE_CEILING)`);
+  return { problems, tables, violations };
+}
+
+/** The ceiling is pinned to the baseline size, so it can neither float up nor lag behind a shrink. */
+export function ceilingProblems(baselineLength, ceiling = BASELINE_CEILING) {
+  if (baselineLength > ceiling) return [`baseline has ${baselineLength} entries, above its ceiling ${ceiling}`];
+  if (baselineLength < ceiling) return [`baseline has ${baselineLength} entries, below its ceiling ${ceiling}: lower BASELINE_CEILING to match`];
+  return [];
+}
+
 function main() {
   if (process.argv.includes('--selftest')) {
     const failures = selftest();
@@ -447,30 +630,14 @@ function main() {
     return;
   }
 
-  const files = readMigrations();
-  if (files.length < MIN_MIGRATIONS) {
-    console.error(`FAIL: migration RLS lint scanned only ${files.length} migrations (expected >= ${MIN_MIGRATIONS})`);
-    process.exit(1);
-  }
-  const tables = replayChain(files);
-  if (tables.size < MIN_PUBLIC_TABLES) {
-    console.error(`FAIL: migration RLS lint replayed only ${tables.size} public tables (expected >= ${MIN_PUBLIC_TABLES})`);
-    process.exit(1);
-  }
   if (!existsSync(join(REPO_ROOT, ALLOWLIST_FILE)) || !existsSync(join(REPO_ROOT, BASELINE_FILE))) {
     console.error(`FAIL: ${ALLOWLIST_FILE} and ${BASELINE_FILE} must both exist`);
     process.exit(1);
   }
+  const files = readMigrations();
   const allowlist = loadJson(ALLOWLIST_FILE).entries;
   const baseline = loadJson(BASELINE_FILE).entries;
-  const problems = allowlistProblems(allowlist, tables);
-  const violations = findViolations(tables, allowlist);
-  const { added, stale } = compareBaseline(violations, baseline);
-  if (baseline.length > BASELINE_CEILING) {
-    problems.push(`baseline has ${baseline.length} entries, above its ceiling ${BASELINE_CEILING}`);
-  }
-  for (const v of added) problems.push(`new violation ${v.table}: ${v.problem}`);
-  for (const v of stale) problems.push(`stale baseline entry ${v.table}: ${v.problem} (fixed; delete it and lower BASELINE_CEILING)`);
+  const { problems, tables, violations } = evaluateChain(files, allowlist, baseline);
   if (problems.length > 0) {
     console.error('FAIL: migration RLS lint');
     for (const p of problems) console.error(`  ${p}`);

@@ -1768,9 +1768,12 @@ of the closed control-plane catalogue, where each entry names one catalogue
 class and a written reason. A table MUST NOT be exempted by omission, by a
 class outside the catalogue, or by an entry that no longer matches a table.
 Statically visible DDL is the only evidence: quoted identifiers,
-`IF NOT EXISTS`, unqualified names, `LIKE` column copies, renames, drops and
-literal DDL inside `DO` blocks are replayed, while a dynamically built
-`EXECUTE format(...)` statement proves nothing. Violations that predate the
+`IF NOT EXISTS`, unqualified names, `LIKE`, `PARTITION OF` and `INHERITS` column
+inheritance, `CREATE TABLE ... AS`, `SELECT ... INTO`, renames, `SET SCHEMA`,
+drops, `DROP POLICY`/policy renames and literal DDL inside `DO` blocks (any
+dollar-quote tag) are replayed, while a dynamically built `EXECUTE format(...)`
+statement and DDL under a literally false `IF` branch prove nothing. Any policy
+satisfies the policy requirement; the content of its predicate is not judged. Violations that predate the
 gate live in a shrink-only baseline: a new violation, a stale entry or a count
 above the pinned ceiling fails.
 
@@ -3509,7 +3512,11 @@ reference snapshot (`backend/openapi.released.json`). Relative to that
 snapshot the current document MUST NOT: remove a path or an operation; remove a
 2xx response; remove a field from a 2xx response schema; add a required request
 body field, a required request body, or a required parameter; narrow an enum;
-or change a type or format. Additions (paths, operations, optional fields,
+change a type or format; tighten a constraint (`maximum`, `minimum`, length,
+item or property bounds, `pattern`, `nullable`) on a request or loosen one on a
+response; remove a parameter or the security requirement; make a guaranteed
+response field optional; or narrow an untyped request schema. Union branches
+are matched regardless of order. Additions (paths, operations, optional fields,
 optional parameters, response fields, response codes) are allowed. A snapshot
 refresh is a deliberate release act, never a side effect of a feature change.
 An intentional break MUST be listed in `scripts/openapi-breaking-exceptions.json`
@@ -5481,7 +5488,8 @@ session conformance.
 Values travel as bound parameters through the `Prisma.sql`, `$queryRaw` and
 `$executeRaw` tagged templates. `$queryRawUnsafe` and `$executeRawUnsafe` MUST
 NOT receive a non-literal SQL string, `Prisma.raw` MUST receive only a literal
-or an identifier that passed `assertSafeIdentifier`, and `Prisma.sql` MUST NOT
+or an identifier that passed `assertSafeIdentifier` (a letter-first plain
+identifier, or a member of a closed `allowed` list such as the row lock modes), and `Prisma.sql` MUST NOT
 be called as a function nor `$queryRaw`/`$executeRaw` be given SQL built by
 interpolation or concatenation. A template passed to `Prisma.raw` is accepted
 only when every interpolation is such a guarded call. No pre-existing finding
@@ -8829,10 +8837,12 @@ truth of the reachability evidence requires semantic review under
 
 **Applies to:** every tracked or untracked-unignored text file in the repository
 
-**Normative:** No such file MAY contain a conflict-marker triple: a line
-beginning with seven `<` characters and a space, followed later by a line of
-exactly seven `=` characters, followed later by a line beginning with seven `>`
-characters and a space. Binary files are excluded. A file that legitimately
+**Normative:** No such file MAY contain a conflict marker: an ordered triple of a line
+beginning with seven `<` characters and a space (or exactly seven), a later line
+of seven `=` characters (trailing whitespace allowed) and a later line beginning
+with seven `>` characters and a space (or exactly seven), or a lone start or end
+marker. LF, CRLF and bare CR line endings and a leading BOM are handled, and
+files containing a NUL byte are scanned too. A file that legitimately
 contains a triple (a merge fixture) MUST be named in the explicit allowlist in
 `scripts/check-conflict-markers.mjs` with a reason, and an allowlist entry that
 no longer matches a triple MUST fail. The working tree MUST also be clean of

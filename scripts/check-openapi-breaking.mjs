@@ -7,7 +7,9 @@
  * (the reference snapshot, refreshed deliberately at release time) and refuses:
  *   removed-path / removed-operation, removed-success-response,
  *   removed-response-field (2xx schemas), new-required-request-field,
- *   new-required-parameter, narrowed-enum, changed-type.
+ *   new-required-parameter, removed-parameter, narrowed-enum, changed-type,
+ *   changed-constraint (max/min/length/items/pattern/nullable drift),
+ *   response-field-optional, removed-security.
  * Additions are allowed. Intentional breaks are listed in
  * scripts/openapi-breaking-exceptions.json with a reason and a clause id.
  *
@@ -51,6 +53,45 @@ function resolveRef(doc, node) {
 const typeSet = (s) =>
   s.type === undefined ? null : [].concat(s.type).map(String).sort().join("|");
 
+const UPPER_BOUNDS = ["maximum", "maxLength", "maxItems", "maxProperties"];
+const LOWER_BOUNDS = ["minimum", "minLength", "minItems", "minProperties"];
+
+/**
+ * Constraint drift between two resolved schemas. "tightened" means the new
+ * schema accepts/emits a strict subset of values; "loosened" a strict superset;
+ * "changed" is a pattern difference that cannot be ordered.
+ */
+function constraintChanges(o, n) {
+  const out = [];
+  const has = (v) => v !== undefined && v !== null;
+  for (const key of UPPER_BOUNDS) {
+    if (has(n[key]) && (!has(o[key]) || n[key] < o[key])) out.push([key, "tightened"]);
+    else if (has(o[key]) && (!has(n[key]) || n[key] > o[key])) out.push([key, "loosened"]);
+  }
+  for (const key of LOWER_BOUNDS) {
+    if (has(n[key]) && (!has(o[key]) || n[key] > o[key])) out.push([key, "tightened"]);
+    else if (has(o[key]) && (!has(n[key]) || n[key] < o[key])) out.push([key, "loosened"]);
+  }
+  for (const key of ["exclusiveMaximum", "exclusiveMinimum"]) {
+    if (typeof o[key] === "number" || typeof n[key] === "number") {
+      const upper = key === "exclusiveMaximum";
+      const a = o[key];
+      const b = n[key];
+      if (has(b) && (!has(a) || (upper ? b < a : b > a))) out.push([key, "tightened"]);
+      else if (has(a) && (!has(b) || (upper ? b > a : b < a))) out.push([key, "loosened"]);
+    } else if (n[key] === true && o[key] !== true) out.push([key, "tightened"]);
+    else if (o[key] === true && n[key] !== true) out.push([key, "loosened"]);
+  }
+  if (o.pattern !== n.pattern) {
+    if (!has(o.pattern)) out.push(["pattern", "tightened"]);
+    else if (!has(n.pattern)) out.push(["pattern", "loosened"]);
+    else out.push(["pattern", "changed"]);
+  }
+  if (o.nullable === true && n.nullable !== true) out.push(["nullable", "tightened"]);
+  else if (n.nullable === true && o.nullable !== true) out.push(["nullable", "loosened"]);
+  return out;
+}
+
 /**
  * Compare two schemas. `mode` is "request" or "response". Findings are pushed
  * as { kind, where, detail }. `visited` stops $ref cycles on (old,new) pairs.
@@ -79,6 +120,17 @@ function compareSchema(ctx, oldRaw, newRaw, mode, where, visited) {
   if (ot !== null && ot !== nt) {
     ctx.findings.push({ kind: "changed-type", where, detail: `${ot} -> ${nt ?? "untyped"}` });
     return;
+  }
+  if (ot === null && nt !== null && mode === "request") {
+    ctx.findings.push({ kind: "changed-type", where, detail: `untyped -> ${nt}` });
+    return;
+  }
+  for (const [key, direction] of constraintChanges(o, n)) {
+    const breaking =
+      direction === "changed" || (mode === "request" ? direction === "tightened" : direction === "loosened");
+    if (breaking) {
+      ctx.findings.push({ kind: "changed-constraint", where, detail: `${key} ${direction}` });
+    }
   }
   if (o.format !== undefined && n.format !== undefined && o.format !== n.format) {
     ctx.findings.push({ kind: "changed-type", where, detail: `format ${o.format} -> ${n.format}` });
@@ -113,6 +165,17 @@ function compareSchema(ctx, oldRaw, newRaw, mode, where, visited) {
     }
     compareSchema(ctx, oProps[name], nProps[name], mode, at, visited);
   }
+  if (mode === "response") {
+    for (const name of oReq) {
+      if (name in nProps && !nReq.has(name)) {
+        ctx.findings.push({
+          kind: "response-field-optional",
+          where: `${where}/properties/${name}`,
+          detail: "guaranteed field became optional",
+        });
+      }
+    }
+  }
   if (mode === "request") {
     for (const name of nReq) {
       if (!oReq.has(name)) {
@@ -144,17 +207,27 @@ function compareSchema(ctx, oldRaw, newRaw, mode, where, visited) {
     const oa = o[key];
     if (!Array.isArray(oa)) continue;
     const na = n[key];
-    if (!Array.isArray(na) || na.length < oa.length) {
+    if (!Array.isArray(na) || na.length === 0) {
       ctx.findings.push({
         kind: "changed-type",
         where: `${where}/${key}`,
-        detail: `${key} branches ${oa.length} -> ${Array.isArray(na) ? na.length : 0}`,
+        detail: `${key} branches ${oa.length} -> 0`,
       });
       continue;
     }
-    oa.forEach((branch, i) =>
-      compareSchema(ctx, branch, na[i], mode, `${where}/${key}/${i}`, visited),
-    );
+    // Order-insensitive: every released branch needs a compatible new branch.
+    oa.forEach((branch, i) => {
+      const at = `${where}/${key}/${i}`;
+      const probes = na.map((candidate, j) => {
+        const sub = { old: ctx.old, next: ctx.next, findings: [] };
+        compareSchema(sub, branch, candidate, mode, at, visited);
+        return { j, sub };
+      });
+      if (probes.some((p) => p.sub.findings.length === 0)) return;
+      // Report the positional counterpart's findings (or the closest) for diagnosis.
+      const best = probes.find((p) => p.j === i) ?? probes[0];
+      ctx.findings.push(...best.sub.findings);
+    });
   }
 }
 
@@ -179,6 +252,15 @@ function compareOperation(ctx, id, oldPathItem, newPathItem, oldOp, newOp) {
   // Parameters: a newly required parameter breaks old callers.
   const oldParams = paramsOf(ctx.old, oldPathItem, oldOp);
   const newParams = paramsOf(ctx.next, newPathItem, newOp);
+  for (const key of oldParams.keys()) {
+    if (!newParams.has(key)) {
+      ctx.findings.push({
+        kind: "removed-parameter",
+        where: `${id} param ${key}`,
+        detail: "parameter removed",
+      });
+    }
+  }
   for (const [key, np] of newParams) {
     const op = oldParams.get(key);
     const wasRequired = op ? op.required === true || op.in === "path" : false;
@@ -193,6 +275,13 @@ function compareOperation(ctx, id, oldPathItem, newPathItem, oldOp, newOp) {
     if (op) {
       compareSchema(ctx, op.schema, np.schema, "request", `${id} param ${key}`, new Set());
     }
+  }
+
+  // Security: dropping every requirement removes a contract clients rely on.
+  const oldSec = oldOp.security ?? ctx.old.security ?? [];
+  const newSec = newOp.security ?? ctx.next.security ?? [];
+  if (oldSec.length > 0 && newSec.length === 0) {
+    ctx.findings.push({ kind: "removed-security", where: `${id} security`, detail: "security requirement removed" });
   }
 
   // Request body.
@@ -479,6 +568,45 @@ export function selftest() {
     const next = baseSpec();
     next.components.schemas.Page.properties.total.format = "int64";
     return compareSpecs(released, next).some((f) => f.kind === "changed-type");
+  })());
+
+  // Round-1 review: removed parameters, tightened constraints, optionality, security, branch order.
+  const withReleased = (name, kind, prep, mutate) => {
+    const released = baseSpec();
+    prep(released);
+    const next = clone(released);
+    mutate(next);
+    check(name, compareSpecs(released, next).some((f) => f.kind === kind));
+  };
+  const lim = (n) => n.paths["/items"].get.parameters[0].schema;
+  refused("removed query parameter", "removed-parameter", (n) => n.paths["/items"].get.parameters.pop());
+  withReleased("refuses lowered maximum", "changed-constraint", (r) => (lim(r).maximum = 100), (n) => (lim(n).maximum = 1));
+  withReleased("refuses removed maximum on response", "changed-constraint", (r) => (S(r).Page.properties.total.maximum = 5), (n) => delete S(n).Page.properties.total.maximum);
+  refused("added maxLength", "changed-constraint", (n) => (S(n).CreateItem.properties.name.maxLength = 10));
+  refused("added minimum", "changed-constraint", (n) => (lim(n).minimum = 1));
+  refused("added pattern", "changed-constraint", (n) => (S(n).CreateItem.properties.name.pattern = "^a$"));
+  withReleased("refuses changed pattern", "changed-constraint", (r) => (S(r).CreateItem.properties.name.pattern = "^a$"), (n) => (S(n).CreateItem.properties.name.pattern = "^b$"));
+  withReleased("refuses nullable removed on request", "changed-constraint", (r) => (S(r).CreateItem.properties.name.nullable = true), (n) => delete S(n).CreateItem.properties.name.nullable);
+  refused("response nullable added", "changed-constraint", (n) => (S(n).Item.properties.id.nullable = true));
+  withReleased("refuses exclusiveMaximum flag", "changed-constraint", (r) => { lim(r).maximum = 5; }, (n) => { lim(n).maximum = 5; lim(n).exclusiveMaximum = true; });
+  refused("response field became optional", "response-field-optional", (n) => (S(n).Page.required = []));
+  withReleased("refuses untyped request schema narrowed", "changed-type", (r) => delete lim(r).type, (n) => (lim(n).type = "integer"));
+  withReleased("refuses removed security", "removed-security", (r) => (r.paths["/items"].get.security = [{ bearer: [] }]), (n) => (n.paths["/items"].get.security = []));
+  withReleased("refuses removed global security", "removed-security", (r) => (r.security = [{ bearer: [] }]), (n) => delete n.security);
+  withReleased("refuses oneOf branch change after reorder", "changed-type", (r) => (S(r).Item.oneOf = [{ type: "string" }, { type: "integer" }]), (n) => (S(n).Item.oneOf = [{ type: "integer" }, { type: "boolean" }]));
+  check("reordered oneOf yields no findings", (() => {
+    const r = baseSpec();
+    S(r).Item.oneOf = [{ type: "string" }, { type: "integer" }];
+    const n = clone(r);
+    S(n).Item.oneOf = [{ type: "integer" }, { type: "string" }];
+    return compareSpecs(r, n).length === 0;
+  })());
+  check("raised request maximum is allowed", (() => {
+    const r = baseSpec();
+    lim(r).maximum = 10;
+    const n = clone(r);
+    lim(n).maximum = 100;
+    return compareSpecs(r, n).length === 0;
   })());
 
   allowed("added path", (n) => (n.paths["/new"] = { get: { responses: { 200: { description: "ok" } } } }));

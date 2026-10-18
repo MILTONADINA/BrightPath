@@ -603,6 +603,7 @@ export interface LiveCascadeCountClient {
   $queryRaw(query: Prisma.Sql, ...values: unknown[]): Promise<unknown>;
 }
 
+const LIVE_CASCADE_GUARD = { errorPrefix: 'live cascade guard' } as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** `null` means "not a usable number" — which must never read as zero. */
@@ -642,9 +643,11 @@ function childCountQuery(
   tenantId: string,
 ): Prisma.Sql {
   const table = Prisma.raw(
-    `public.${assertSafeIdentifier(child.table, 'table')}`,
+    `public.${assertSafeIdentifier(child.table, 'table', LIVE_CASCADE_GUARD)}`,
   );
-  const fk = Prisma.raw(assertSafeIdentifier(child.fkColumn, 'column'));
+  const fk = Prisma.raw(
+    assertSafeIdentifier(child.fkColumn, 'column', LIVE_CASCADE_GUARD),
+  );
   const inTenant = child.hasTenantId
     ? Prisma.sql`count(*) FILTER (WHERE tenant_id = ${tenantId}::uuid)::bigint`
     : Prisma.sql`NULL::bigint`;

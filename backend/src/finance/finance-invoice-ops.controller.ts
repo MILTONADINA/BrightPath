@@ -23,6 +23,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -41,7 +42,7 @@ export class FinanceInvoiceOpsController {
   constructor(private readonly ops: FinanceInvoiceOpsService) {}
 
   private sub(req: RoleScopedRequest): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get('invoices/export')

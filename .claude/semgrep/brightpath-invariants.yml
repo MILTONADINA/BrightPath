@@ -665,3 +665,25 @@ rules:
       include: ["apps/portal/src"]
       exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
     pattern: addDays(new Date(), ...)
+
+  - id: brightpath-no-empty-identity-coercion
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-TENANCY-012: a missing tenant or actor must be refused, not coerced
+      to ''. Use requireTenantId (403) / requireActorId (401) from
+      backend/src/common, or an honest optional type for public/system callers.
+    paths:
+      include: ["backend/src"]
+      exclude: ["**/*.spec.ts"]
+    pattern-either:
+      - pattern: $X.tenant_id ?? ''
+      - pattern: $X?.tenant_id ?? ''
+      - pattern: $X.sub ?? ''
+      - pattern: $X?.sub ?? ''
+      - pattern: $X.tenant_id || ''
+      - pattern: $X?.tenant_id || ''
+      - pattern: $X.sub || ''
+      - pattern: $X?.sub || ''
+      - pattern: tenantId ?? ''
+      - pattern: tenantId || ''

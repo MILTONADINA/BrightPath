@@ -29,6 +29,7 @@ import {
   ImpersonationStatsQueryDto,
 } from './dto/auth.dto';
 import type { RoleScopedRequest } from './roles.guard';
+import { requireTenantId } from '../common/require-tenant-id';
 
 class EndImpersonationDto {
   @ApiPropertyOptional()
@@ -41,6 +42,10 @@ const actorId = (req: RoleScopedRequest) => req.user.actorSub ?? req.user.sub;
 const isGlobalPlatformAdmin = (req: RoleScopedRequest) =>
   !req.user.tenant_id &&
   req.authorizedRoles?.includes(UserRole.PLATFORM_ADMIN) === true;
+// A global platform administrator legitimately carries no tenant; the service
+// derives the target tenant. Every other caller must present a tenant.
+const impersonationTenant = (req: RoleScopedRequest) =>
+  isGlobalPlatformAdmin(req) ? undefined : requireTenantId(req.user.tenant_id);
 
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
@@ -62,7 +67,7 @@ export class AuthImpersonationController {
     @Query() query: ImpersonationLogsQueryDto,
   ) {
     return this.impersonationAudit.fetchLogs(
-      req.user.tenant_id || '',
+      requireTenantId(req.user.tenant_id),
       query,
       req.organizationScope,
     );
@@ -77,7 +82,7 @@ export class AuthImpersonationController {
     @Query() query: ImpersonationStatsQueryDto,
   ) {
     return this.impersonationAudit.fetchStats(
-      req.user.tenant_id || '',
+      requireTenantId(req.user.tenant_id),
       query.periodDays,
       req.organizationScope,
     );
@@ -94,7 +99,7 @@ export class AuthImpersonationController {
   ) {
     return this.impersonation.startImpersonation(
       actorId(req),
-      req.user.tenant_id || '',
+      impersonationTenant(req),
       data,
       isGlobalPlatformAdmin(req),
     );
@@ -112,7 +117,7 @@ export class AuthImpersonationController {
     return this.impersonation.endImpersonation(
       sessionId,
       actorId(req),
-      req.user.tenant_id || '',
+      impersonationTenant(req),
       req.organizationScope,
       isGlobalPlatformAdmin(req),
     );
@@ -130,7 +135,7 @@ export class AuthImpersonationController {
     return this.impersonation.logImpersonationAction(
       sessionId,
       actorId(req),
-      req.user.tenant_id || '',
+      requireTenantId(req.user.tenant_id),
       data,
     );
   }

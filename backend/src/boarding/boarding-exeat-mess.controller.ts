@@ -8,7 +8,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
   ParseIntPipe,
 } from '@nestjs/common';
 import {
@@ -33,6 +32,8 @@ import {
   type BoardingRequest,
   boardingRequestScope,
 } from './boarding-request-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -48,9 +49,8 @@ export class BoardingExeatMessController {
     @Body() data: CreateExeatRequestDto,
     @Req() req: BoardingRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    const callerSub = req.user?.sub ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const callerSub = requireActorId(req.user?.sub);
     return this.boardingService.createExeatRequest(
       { ...data, tenant_id: tenantId, requested_by: callerSub },
       callerSub,
@@ -78,7 +78,7 @@ export class BoardingExeatMessController {
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
     @Query('after') after?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.boardingService.findExeatRequests(
       tenantId,
       {
@@ -102,8 +102,8 @@ export class BoardingExeatMessController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: BoardingRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const approverId = req.user?.sub ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const approverId = requireActorId(req.user?.sub);
     return this.boardingService.approveExeatRequest(
       id,
       tenantId,
@@ -122,7 +122,7 @@ export class BoardingExeatMessController {
     @Body() data: RejectExeatDto,
     @Req() req: BoardingRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.boardingService.rejectExeatRequest(
       id,
       tenantId,
@@ -140,7 +140,7 @@ export class BoardingExeatMessController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: BoardingRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.boardingService.recordExeatReturn(
       id,
       tenantId,

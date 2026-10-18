@@ -14,6 +14,7 @@ import { RequestDataDeletionDto } from './dto/data-privacy.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 
 type AuthedReq = Request & { user?: { sub?: string; tenant_id?: string } };
 
@@ -37,7 +38,7 @@ export class SettingsDataPrivacyController {
     summary: "Record a data deletion request for the caller's tenant",
   })
   requestDeletion(@Body() dto: RequestDataDeletionDto, @Req() req: AuthedReq) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.service.requestDataDeletion(tenantId, req.user?.sub, dto);
   }
 }

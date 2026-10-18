@@ -17,8 +17,10 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Verify2faDto } from './dto/security-extras.dto';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 import * as Mfa from '../auth/mfa-proof.decorator';
+import { requireActorId } from '../common/require-actor-id';
 
-const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+const sub = (req: Request) =>
+  requireActorId((req.user as { sub?: string })?.sub);
 
 /**
  * Self-service two-factor convenience routes. The portal's account-security

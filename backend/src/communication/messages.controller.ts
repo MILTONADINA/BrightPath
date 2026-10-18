@@ -20,6 +20,7 @@ import { CommMessageStatsResponseDto } from './dto/comm-message-stats.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 
 interface AuthenticatedRequest {
   user: {
@@ -77,7 +78,7 @@ export class MessagesController {
   getStats(
     @Request() req: AuthenticatedRequest,
   ): Promise<CommMessageStatsResponseDto> {
-    const tenantId = req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.messagesService.getStats(req.user.sub, tenantId);
   }
 
@@ -91,7 +92,7 @@ export class MessagesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.messagesService.markAsRead(id, req.user.sub, tenantId);
   }
 
@@ -105,7 +106,7 @@ export class MessagesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.messagesService.markAsRead(id, req.user.sub, tenantId);
   }
 
@@ -117,7 +118,7 @@ export class MessagesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.messagesService.markAsUnread(id, req.user.sub, tenantId);
   }
 
@@ -134,7 +135,7 @@ export class MessagesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.messagesService.getThread(id, req.user.sub, tenantId);
   }
 }

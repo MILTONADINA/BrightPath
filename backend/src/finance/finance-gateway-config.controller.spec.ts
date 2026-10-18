@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { FinanceGatewayConfigController } from './finance-gateway-config.controller';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -94,14 +94,16 @@ describe('FinanceGatewayConfigController', () => {
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.getGateway(
-      {
-        user: {},
-        organizationScope: tenantWideScope,
-      } as unknown as RoleScopedRequest,
-      'mpesa',
-    );
-    expect(svc.get).toHaveBeenCalledWith('', 'mpesa');
+    await expect(async () =>
+      controller.getGateway(
+        {
+          user: {},
+          organizationScope: tenantWideScope,
+        } as unknown as RoleScopedRequest,
+        'mpesa',
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.get).not.toHaveBeenCalled();
   });
 
   it('rejects school-scoped changes to tenant-global gateway settings', () => {

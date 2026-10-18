@@ -4,6 +4,7 @@ import { GradesService } from '../grades.service';
 import { GradesAssessmentsListService } from '../grades-assessments-list.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('AssessmentsListController', () => {
   let controller: AssessmentsListController;
@@ -62,18 +63,11 @@ describe('AssessmentsListController', () => {
       expect(result).toEqual([{ id: 'a1' }]);
     });
 
-    it('passes undefined search through and falls back to empty tenant', async () => {
-      listService.listForPortal.mockResolvedValue([]);
-      await controller.list({} as any, { user: { sub: 'u1' } } as any);
-      expect(listService.listForPortal).toHaveBeenCalledWith(
-        '',
-        undefined,
-        undefined,
-        1,
-        25,
-        undefined,
-        { userId: 'u1', roles: [] },
-      );
+    it('rejects with 403 and never calls the service when the tenant is missing', async () => {
+      await expect(async () =>
+        controller.list({} as any, { user: { sub: 'u1' } } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(listService.listForPortal).not.toHaveBeenCalled();
     });
   });
 
@@ -88,13 +82,11 @@ describe('AssessmentsListController', () => {
       expect(result).toEqual([{ id: 'a1' }]);
     });
 
-    it('falls back to empty tenant when missing', async () => {
-      listService.workflowList.mockResolvedValue([]);
-      await controller.workflow({ user: {} } as any);
-      expect(listService.workflowList).toHaveBeenCalledWith('', {
-        userId: undefined,
-        roles: [],
-      });
+    it('rejects with 403 and never calls the service when the tenant is missing', async () => {
+      await expect(async () =>
+        controller.workflow({ user: {} } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(listService.workflowList).not.toHaveBeenCalled();
     });
   });
 
@@ -114,18 +106,11 @@ describe('AssessmentsListController', () => {
       expect(result.total).toBe(1);
     });
 
-    it('falls back to empty tenant when missing', async () => {
-      listService.workflowStats.mockResolvedValue({
-        total: 0,
-        completed: 0,
-        pending: 0,
-        inReview: 0,
-      });
-      await controller.workflowStats({ user: {} } as any);
-      expect(listService.workflowStats).toHaveBeenCalledWith('', {
-        userId: undefined,
-        roles: [],
-      });
+    it('rejects with 403 and never calls the service when the tenant is missing', async () => {
+      await expect(async () =>
+        controller.workflowStats({ user: {} } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(listService.workflowStats).not.toHaveBeenCalled();
     });
   });
 
@@ -141,13 +126,11 @@ describe('AssessmentsListController', () => {
       expect(result).toHaveLength(1);
     });
 
-    it('falls back to empty tenant when missing', async () => {
-      gradesService.getAssessmentGrades.mockResolvedValue([]);
-      await controller.getGrades('a1', { user: {} } as any);
-      expect(gradesService.getAssessmentGrades).toHaveBeenCalledWith('a1', '', {
-        userId: undefined,
-        roles: [],
-      });
+    it('rejects with 403 and never calls the service when the tenant is missing', async () => {
+      await expect(async () =>
+        controller.getGrades('a1', { user: {} } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(gradesService.getAssessmentGrades).not.toHaveBeenCalled();
     });
   });
 
@@ -163,13 +146,11 @@ describe('AssessmentsListController', () => {
       expect(result).toEqual([{ score: 80 }]);
     });
 
-    it('falls back to empty tenant when missing', async () => {
-      gradesService.getAssessmentScores.mockResolvedValue([]);
-      await controller.getScores('a1', { user: {} } as any);
-      expect(gradesService.getAssessmentScores).toHaveBeenCalledWith('a1', '', {
-        userId: undefined,
-        roles: [],
-      });
+    it('rejects with 403 and never calls the service when the tenant is missing', async () => {
+      await expect(async () =>
+        controller.getScores('a1', { user: {} } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(gradesService.getAssessmentScores).not.toHaveBeenCalled();
     });
   });
 });

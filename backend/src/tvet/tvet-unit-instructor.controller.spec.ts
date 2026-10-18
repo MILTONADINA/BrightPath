@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TvetUnitInstructorController } from './tvet-unit-instructor.controller';
 import { TvetUnitInstructorService } from './tvet-unit-instructor.service';
@@ -36,16 +37,14 @@ describe('TvetUnitInstructorController', () => {
     expect(result).toEqual({ id: 'a1' });
   });
 
-  it('passes empty user id when JWT user absent', async () => {
-    service.assign.mockResolvedValue({});
-    await controller.assign(
-      { unitId: 'unit1', instructorId: 'inst1' } as any,
-      {} as any,
-    );
-    expect(service.assign).toHaveBeenCalledWith(
-      { unitId: 'unit1', instructorId: 'inst1' },
-      '',
-      { organizationScope: { tenantWide: false, organizationIds: [] } },
-    );
+  it('refuses a request whose JWT user is absent', async () => {
+    await expect(
+      (async () =>
+        controller.assign(
+          { unitId: 'unit1', instructorId: 'inst1' } as any,
+          {} as any,
+        ))(),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(service.assign).not.toHaveBeenCalled();
   });
 });

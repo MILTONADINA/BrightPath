@@ -9,7 +9,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -31,6 +30,7 @@ import {
   RecordSessionAttendanceDto,
   SessionsQueryDto,
 } from './dto/activities.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
@@ -51,8 +51,7 @@ export class ActivitiesSessionsController {
     @Body() dto: CreateSessionDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.createSession({
       ...dto,
       activity_id: activityId,
@@ -66,7 +65,7 @@ export class ActivitiesSessionsController {
   @ApiResponse({ status: 200, description: 'List of sessions' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findSessions(@Req() req: Request, @Query() query: SessionsQueryDto) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.findSessions(tenantId, {
       activityId: query.activityId,
       fromDate: query.fromDate ? new Date(query.fromDate) : undefined,
@@ -90,7 +89,7 @@ export class ActivitiesSessionsController {
     @Body() dto: UpdateSessionDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.updateSession(id, tenantId, dto);
   }
 
@@ -107,7 +106,7 @@ export class ActivitiesSessionsController {
     @Body() dto: CancelSessionDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.cancelSession(id, tenantId, dto.reason);
   }
 
@@ -124,7 +123,7 @@ export class ActivitiesSessionsController {
     @Body() dto: RecordSessionAttendanceDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.recordSessionAttendance(
       id,
       tenantId,

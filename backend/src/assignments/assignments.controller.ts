@@ -20,6 +20,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { RoleScopedRequest } from '../auth/roles.guard';
 import { AssignmentListQueryDto } from './dto/assignment-list-query.dto';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
@@ -46,7 +47,7 @@ export class AssignmentsController {
     @Query() query: AssignmentListQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     // Forward roles so the service hides draft (unpublished) assignments from
     // non-staff callers (students/parents).
     return this.assignmentsService
@@ -77,7 +78,7 @@ export class AssignmentsController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.assignmentsService.findForChild(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       studentId,
     );
   }
@@ -98,7 +99,7 @@ export class AssignmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     // Forward caller identity so the service scopes submissions: a STUDENT sees
     // only their own; privileged graders see all (object-level auth).
     return this.assignmentsService.findOne(

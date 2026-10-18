@@ -22,9 +22,10 @@ import { ListApiKeysDto } from './dto/security-onprem.dto';
 import { ApiKeyPageResponseDto } from './dto/security-api-key-response.dto';
 import { SecurityApiKeysService } from './security-apikeys.service';
 import { assertTenantWideSecurityAuthority } from './security-tenantwide-authority.helper';
+import { requireActorId } from '../common/require-actor-id';
 
 const subject = (request: Request) =>
-  (request.user as { sub?: string })?.sub ?? '';
+  requireActorId((request.user as { sub?: string })?.sub);
 
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')

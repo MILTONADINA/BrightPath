@@ -21,8 +21,10 @@ import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { LoginAttemptsQueryDto } from './dto/security-extras.dto';
+import { requireActorId } from '../common/require-actor-id';
 
-const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+const sub = (req: Request) =>
+  requireActorId((req.user as { sub?: string })?.sub);
 const ADMINS = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER];
 
 /**

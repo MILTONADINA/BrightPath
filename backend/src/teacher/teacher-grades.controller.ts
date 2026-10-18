@@ -20,6 +20,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { teacherCallerFromRequest } from './teacher-caller';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
@@ -46,7 +47,7 @@ export class TeacherGradesController {
     return this.teacherService.getCATs(
       classId,
       termId,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
     );
   }
@@ -65,7 +66,7 @@ export class TeacherGradesController {
     @Query('classId') classId: string,
     @Query('subjectId') subjectId: string,
   ) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     // Object-level auth (parity with getClassGrades/saveGrades): a plain teacher
     // may only read grade-status for a (class, subject) they teach; privileged
     // roles bypass inside assertCanImport.
@@ -103,7 +104,7 @@ export class TeacherGradesController {
     return this.teacherService.getClassGrades(
       classId,
       subjectId,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
       termId,
     );

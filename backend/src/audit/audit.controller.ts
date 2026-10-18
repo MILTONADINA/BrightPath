@@ -6,6 +6,7 @@ import { CreateAuditLogDto } from './dto/create-audit-log.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Write endpoint for client-recorded audit entries (e.g. "void invoice",
@@ -33,7 +34,7 @@ export class AuditController {
   async create(@Body() dto: CreateAuditLogDto, @Req() req: Request) {
     const caller = req.user as { sub?: string; tenant_id?: string } | undefined;
     return this.auditService.record({
-      tenantId: caller?.tenant_id ?? '',
+      tenantId: requireTenantId(caller?.tenant_id),
       userId: caller?.sub,
       action: dto.action,
       resourceType: dto.entity_type,

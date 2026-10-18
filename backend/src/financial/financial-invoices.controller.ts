@@ -26,6 +26,7 @@ import { resolveParentScope } from './financial-child-scope.helper';
 import { CreateInvoiceDto, UpdateInvoiceDto } from './financial-invoice.dto';
 import { FinancialInvoiceListQueryDto } from './financial-list-query.dto';
 import { FinancialInvoicePageResponseDto } from './financial-ledger-response.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 // Preserve the established import surface while keeping DTOs visible to gate
 // [42]'s *.dto.ts walker (INV-CONTRACT-007 / INV-VERIFY-001).
@@ -50,7 +51,7 @@ export class FinancialInvoicesController {
     @Body() body: CreateInvoiceDto,
   ) {
     return this.financialService.createInvoice(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       req.user.sub,
       body as unknown as Record<string, unknown>,
       req.organizationScope,
@@ -73,7 +74,7 @@ export class FinancialInvoicesController {
     @Query() query: FinancialInvoiceListQueryDto,
   ) {
     return this.financialService.findAllInvoices(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       { ...query },
       resolveParentScope(req),
       req.organizationScope,
@@ -92,7 +93,7 @@ export class FinancialInvoicesController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.financialService.findOneInvoice(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       id,
       resolveParentScope(req),
       req.organizationScope,
@@ -108,7 +109,7 @@ export class FinancialInvoicesController {
     @Body() body: UpdateInvoiceDto,
   ) {
     return this.financialService.updateInvoice(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       id,
       body as unknown as Record<string, unknown>,
       req.organizationScope,

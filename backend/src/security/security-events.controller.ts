@@ -20,6 +20,7 @@ import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { LogSecurityEventDto } from './dto/security.dto';
 import { clamp } from './clamp.util';
 import { SecurityAuditLogPageQueryDto } from './dto/security-audit-log-query.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Security audit events + audit logs. Split out of SecurityController to keep
@@ -44,7 +45,7 @@ export class SecurityEventsController {
   ) {
     return this.securityService.fetchSecurityEvents(
       userId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       clamp(limit, 50),
     );
   }
@@ -57,7 +58,7 @@ export class SecurityEventsController {
     // self-attributed: tenant/user identity always comes from the signed JWT.
     const caller = req.user as { sub?: string; tenant_id?: string };
     return this.securityService.logSecurityEvent({
-      tenant_id: caller?.tenant_id ?? '',
+      tenant_id: requireTenantId(caller?.tenant_id),
       user_id: caller?.sub,
       event_type: dto.event_type,
       severity: dto.severity ?? 'medium',
@@ -74,7 +75,7 @@ export class SecurityEventsController {
     @Query() query: SecurityAuditLogPageQueryDto = {},
   ) {
     return this.securityService.fetchAuditLogs(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query,
     );
   }

@@ -1,3 +1,4 @@
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { GuardianImportController } from './guardian-import.controller';
 import { GuardianImportService } from './guardian-import.service';
 
@@ -38,10 +39,22 @@ describe('GuardianImportController', () => {
     );
   });
 
-  it('fails closed through empty auth context and accepts the fallback header', () => {
-    controller.importLink(dto, {
-      headers: { 'x-idempotency-key': 'operation-fallback' },
-    } as never);
-    expect(importLink).toHaveBeenCalledWith(dto, '', '', 'operation-fallback');
+  it('refuses an empty auth context with 401 and never calls the service', () => {
+    expect(() =>
+      controller.importLink(dto, {
+        headers: { 'x-idempotency-key': 'operation-fallback' },
+      } as never),
+    ).toThrow(UnauthorizedException);
+    expect(importLink).not.toHaveBeenCalled();
+  });
+
+  it('refuses a missing tenant with 403 and never calls the service', () => {
+    expect(() =>
+      controller.importLink(dto, {
+        user: { sub: 'u-1' },
+        headers: { 'x-idempotency-key': 'operation-fallback' },
+      } as never),
+    ).toThrow(ForbiddenException);
+    expect(importLink).not.toHaveBeenCalled();
   });
 });

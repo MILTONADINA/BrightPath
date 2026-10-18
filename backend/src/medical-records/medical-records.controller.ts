@@ -8,7 +8,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -27,6 +26,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
 import { medicalAudit } from './medical-records-audit.helper';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Medical Records')
 @ApiBearerAuth('supabase-jwt')
@@ -49,10 +50,8 @@ export class MedicalRecordsController {
     @Body() createDto: CreateMedicalRecordDto,
     @Req() req: Request & RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id;
-    if (!tenantId) {
-      throw new ForbiddenException('Missing tenant context');
-    }
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    requireActorId(req.user?.sub); // refuse before the mutation, not after it
     createDto.tenant_id = tenantId;
     const created = await this.service.create(createDto, req.organizationScope);
     await medicalAudit(this.auditService).write(
@@ -77,7 +76,8 @@ export class MedicalRecordsController {
     @Body() updateDto: UpdateMedicalRecordDto,
     @Req() req: Request & RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    requireActorId(req.user?.sub); // refuse before the mutation, not after it
     const updated = await this.service.update(
       studentId,
       tenantId,
@@ -104,11 +104,11 @@ export class MedicalRecordsController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request & RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.service.remove(
       studentId,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.organizationScope,
     );
   }

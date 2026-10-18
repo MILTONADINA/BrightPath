@@ -26,6 +26,7 @@ import { InvoicesService } from './invoices.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FinanceTermReportQueryDto } from './dto/finance-student-pagination-query.dto';
 import { TermFinancialReportResponseDto } from './dto/finance-paged-response.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 const REPORT_ROLES = [
   UserRole.ADMIN,
@@ -54,7 +55,7 @@ export class FinanceReportsController {
     @Query() query: FinanceTermReportQueryDto,
   ) {
     return this.invoices.getReportByTerm(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       query.termId,
       req.organizationScope,
       { limit: query.limit ?? 100, after: query.after },

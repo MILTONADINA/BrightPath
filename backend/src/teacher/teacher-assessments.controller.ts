@@ -29,6 +29,7 @@ import {
   AssessmentRosterQueryDto,
   AssessmentRosterResponseDto,
 } from './dto/assessment-roster.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
 @Controller('teacher')
@@ -46,7 +47,7 @@ export class TeacherAssessmentsController {
     @Body() dto: CreateTeacherAssessmentDto,
   ) {
     const caller = teacherCallerFromRequest(req);
-    const data = { ...dto, tenant_id: req.tenantId ?? '' };
+    const data = { ...dto, tenant_id: requireTenantId(req.tenantId) };
     return this.teacherService.createAssessment(data, caller);
   }
   @Delete('assessments/:assessmentId')
@@ -63,7 +64,7 @@ export class TeacherAssessmentsController {
     const caller = teacherCallerFromRequest(req);
     return this.teacherService.deleteAssessment(
       assessmentId,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       caller,
     );
   }
@@ -85,7 +86,7 @@ export class TeacherAssessmentsController {
   ) {
     return this.teacherService.getAssessmentRoster(
       assessmentId,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
       query,
     );
@@ -107,7 +108,7 @@ export class TeacherAssessmentsController {
       assessmentId,
       dto.grades,
       req.user.sub,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req).roles,
     );
   }

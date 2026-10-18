@@ -14,6 +14,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveParentReadOrganizationIds } from './parents-access-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Parents')
 @ApiBearerAuth('supabase-jwt')
@@ -32,10 +34,10 @@ export class ParentsController {
     @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationIds = await resolveParentReadOrganizationIds(
       this.prisma,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       parentId,
       tenantId,
     );
@@ -55,10 +57,10 @@ export class ParentsController {
     @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationIds = await resolveParentReadOrganizationIds(
       this.prisma,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       parentId,
       tenantId,
     );
@@ -78,10 +80,10 @@ export class ParentsController {
     @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationIds = await resolveParentReadOrganizationIds(
       this.prisma,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       parentId,
       tenantId,
     );

@@ -26,6 +26,7 @@ import {
   RegisterDeviceTokenDto,
   UnregisterDeviceTokenDto,
 } from './dto/device-token.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 interface AuthenticatedUser {
   sub: string;
@@ -81,7 +82,7 @@ export class NotificationBroadcastController {
     @Body() dto: NotifyGradeReleaseDto,
   ) {
     const count = await this.notificationService.fanOutGradeRelease(
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
       dto.assessmentId,
       dto.assessmentName,
       dto.courseName,

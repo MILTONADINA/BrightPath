@@ -28,6 +28,7 @@ import { CreateTenantDto } from './dto/create-tenant.dto';
 import { UpdateTenantDto } from './dto/update-tenant.dto';
 import { PlatformTenantsQueryDto } from './dto/platform-tenants-query.dto';
 import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -92,7 +93,11 @@ export class PlatformTenantsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateTenantDto,
   ) {
-    return this.platformService.updateTenant(id, data, req.user?.sub);
+    return this.platformService.updateTenant(
+      id,
+      data,
+      requireActorId(req.user?.sub),
+    );
   }
   @Get('tenants/:id/analytics')
   @ApiOperation({ summary: 'Get analytics for a specific tenant' })

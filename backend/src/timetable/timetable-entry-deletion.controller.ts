@@ -19,6 +19,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { TimetableEntriesService } from './timetable-entries.service';
 import { TIMETABLE_DESTRUCTIVE_ROLES } from './timetable-policy.roles';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Timetables')
 @ApiBearerAuth('supabase-jwt')
@@ -34,8 +36,8 @@ export class TimetableEntryDeletionController {
   removeEntry(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.entries.deleteEntry(
       id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -50,8 +52,8 @@ export class TimetableEntryDeletionController {
   ) {
     return this.entries.clearByClass(
       classId,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 }

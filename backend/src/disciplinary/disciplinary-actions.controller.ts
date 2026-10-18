@@ -7,7 +7,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -30,6 +29,8 @@ import {
   UpdateActionDto,
   CompleteActionDto,
 } from './dto/disciplinary.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Disciplinary Actions Controller (split from DisciplinaryController)
@@ -46,9 +47,8 @@ export class DisciplinaryActionsController {
   @ApiOperation({ summary: 'Create a discipline action' })
   @ApiResponse({ status: 201, description: 'Action created' })
   createAction(@Body() data: CreateActionDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const assignedBy = req.user?.sub ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const assignedBy = requireActorId(req.user?.sub);
     return this.disciplinaryService.createAction({
       ...data,
       tenant_id: tenantId,
@@ -66,7 +66,7 @@ export class DisciplinaryActionsController {
     @Body() data: UpdateActionDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.disciplinaryService.updateAction(id, tenantId, data);
   }
 
@@ -80,7 +80,7 @@ export class DisciplinaryActionsController {
     @Body() data: CompleteActionDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.disciplinaryService.completeAction(id, tenantId, data.notes);
   }
 }

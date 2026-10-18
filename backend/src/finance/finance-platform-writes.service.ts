@@ -70,7 +70,7 @@ export class FinancePlatformWritesService {
     if (!plan) throw new NotFoundException('Plan not found');
     await this.prisma.subscription_plans.deleteMany({ where: { id: planId } });
     this.audit.log({
-      tenantId: (plan as { tenant_id?: string }).tenant_id ?? '',
+      tenantId: null,
       userId,
       action: 'DELETE',
       resourceType: 'SubscriptionPlan',

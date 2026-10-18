@@ -40,7 +40,7 @@ export class OwnerContextService {
       },
       select: { organization_id: true, tenant_id: true },
     });
-    const tenantId = jwtTenantId || profile?.tenant_id || '';
+    const tenantId = jwtTenantId || profile?.tenant_id;
     if (!profile || !tenantId) return empty;
 
     // INV-TRUTH-004: join and tenant-filter memberships before LIMIT 2. The old

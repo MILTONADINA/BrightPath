@@ -4,6 +4,7 @@ import { LibraryResourcesService } from './library-resources.service';
 import { ResourceAccessLevel } from './dto/library-resources.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { UnauthorizedException } from '@nestjs/common';
 
 describe('LibraryResourcesController', () => {
   let controller: LibraryResourcesController;
@@ -73,9 +74,10 @@ describe('LibraryResourcesController', () => {
     expect(service.logUsage).toHaveBeenCalledWith('res1', dto, 'u1');
   });
 
-  it('passes empty user id when JWT user absent', async () => {
-    service.publish.mockResolvedValue({});
-    await controller.publish('res1', {} as any);
-    expect(service.publish).toHaveBeenCalledWith('res1', '');
+  it('rejects with 401 and never calls the service when JWT user absent', async () => {
+    await expect(async () =>
+      controller.publish('res1', {} as any),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(service.publish).not.toHaveBeenCalled();
   });
 });

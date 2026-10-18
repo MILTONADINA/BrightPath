@@ -11,6 +11,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { UniversityPageQueryDto } from './dto/university-page.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 const CHAIR_ROLES = [
   UserRole.ADMIN,
@@ -38,7 +39,7 @@ export class UniversityChairController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getDeptChairStats(@Req() req: AuthenticatedRequest) {
     return this.universityService.getDeptChairStats(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       req.user.sub,
       req.userRoles ?? [],
     );
@@ -54,7 +55,7 @@ export class UniversityChairController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getDeptCourses(@Req() req: AuthenticatedRequest) {
     return this.universityService.getDeptCourses(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       req.user.sub,
       req.userRoles ?? [],
     );
@@ -70,7 +71,7 @@ export class UniversityChairController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getDeptStaff(@Req() req: AuthenticatedRequest) {
     return this.universityService.getDeptStaff(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       req.user.sub,
       req.userRoles ?? [],
     );
@@ -84,7 +85,7 @@ export class UniversityChairController {
     @Query() query: UniversityPageQueryDto,
   ) {
     return this.universityService.getDeptCoursesPage(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       req.user.sub,
       req.userRoles ?? [],
       query,
@@ -99,7 +100,7 @@ export class UniversityChairController {
     @Query() query: UniversityPageQueryDto,
   ) {
     return this.universityService.getDeptStaffPage(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       req.user.sub,
       req.userRoles ?? [],
       query,

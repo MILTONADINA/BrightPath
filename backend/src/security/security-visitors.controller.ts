@@ -20,8 +20,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CheckInVisitorDto } from './dto/security-extras.dto';
+import { requireActorId } from '../common/require-actor-id';
 
-const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+const sub = (req: Request) =>
+  requireActorId((req.user as { sub?: string })?.sub);
 const GUARDS = [
   UserRole.ADMIN,
   UserRole.PRINCIPAL,

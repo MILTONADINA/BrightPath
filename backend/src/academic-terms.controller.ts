@@ -20,6 +20,8 @@ import {
   ApiQuery,
 } from '@nestjs/swagger';
 import { TermsService } from './academic/terms.service';
+import { requireActorId } from './common/require-actor-id';
+import { requireTenantId } from './common/require-tenant-id';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
@@ -44,7 +46,7 @@ export class AcademicTermsController {
     // tenant_id is the caller's JWT tenant — never a body-supplied value.
     return this.termsService.create({
       ...data,
-      tenant_id: req.user.tenant_id || '',
+      tenant_id: requireTenantId(req.user?.tenant_id),
     });
   }
 
@@ -73,7 +75,10 @@ export class AcademicTermsController {
     @Request() req: Express.Request,
     @Query('academic_year_id') academicYearId?: string,
   ) {
-    return this.termsService.findAll(req.user!.sub, academicYearId);
+    return this.termsService.findAll(
+      requireActorId(req.user?.sub),
+      academicYearId,
+    );
   }
 
   @Get('terms/:id')
@@ -96,7 +101,7 @@ export class AcademicTermsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.termsService.findOne(id, req.user!.tenant_id || '');
+    return this.termsService.findOne(id, requireTenantId(req.user?.tenant_id));
   }
 
   @Patch('terms/:id')
@@ -111,7 +116,11 @@ export class AcademicTermsController {
     @Request() req: RoleScopedRequest,
   ) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    return this.termsService.update(id, req.user.tenant_id || '', data);
+    return this.termsService.update(
+      id,
+      requireTenantId(req.user?.tenant_id),
+      data,
+    );
   }
 
   @Delete('terms/:id')
@@ -124,6 +133,6 @@ export class AcademicTermsController {
     @Request() req: RoleScopedRequest,
   ) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    return this.termsService.remove(id, req.user.tenant_id || '');
+    return this.termsService.remove(id, requireTenantId(req.user?.tenant_id));
   }
 }

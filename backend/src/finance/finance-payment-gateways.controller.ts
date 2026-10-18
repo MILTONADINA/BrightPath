@@ -6,6 +6,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PaymentTransactionQueryDto } from './dto/payment-transaction-query.dto';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { requireActorId } from '../common/require-actor-id';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -17,7 +18,7 @@ export class FinancePaymentGatewaysController {
   constructor(private readonly service: FinancePaymentGatewaysService) {}
 
   private sub(req: RoleScopedRequest): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get('payment-gateways')

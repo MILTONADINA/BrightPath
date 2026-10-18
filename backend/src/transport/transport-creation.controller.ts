@@ -1,11 +1,4 @@
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  Post,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -15,6 +8,8 @@ import { resolveActorCapabilityOrganizationId } from '../common/organization-ten
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRouteDto, CreateVehicleDto } from './dto/transport.dto';
 import { TransportService } from './transport.service';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -30,30 +25,28 @@ export class TransportCreationController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a vehicle' })
   createVehicle(@Body() data: CreateVehicleDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.service.createVehicle(
       { ...data, tenant_id: tenantId },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
   @Post('routes')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async createRoute(@Body() data: CreateRouteDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationId =
       data.organization_id ??
       (await resolveActorCapabilityOrganizationId(
         this.prisma,
         tenantId,
-        req.user?.sub ?? '',
+        requireActorId(req.user?.sub),
         ['admin', 'principal'],
       ));
     return this.service.createRoute(
       { ...data, organization_id: organizationId, tenant_id: tenantId },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

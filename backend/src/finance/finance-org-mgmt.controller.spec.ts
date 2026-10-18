@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FinanceOrgMgmtController } from './finance-org-mgmt.controller';
@@ -96,10 +97,12 @@ describe('FinanceOrgMgmtController', () => {
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.getBillingContact(
-      { user: {} } as unknown as RoleScopedRequest,
-      'o-1',
-    );
-    expect(svc.getBillingContact).toHaveBeenCalledWith('', 'o-1', undefined);
+    await expect(async () =>
+      controller.getBillingContact(
+        { user: {} } as unknown as RoleScopedRequest,
+        'o-1',
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.getBillingContact).not.toHaveBeenCalled();
   });
 });

@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniEmploymentController } from './alumni-employment.controller';
 import { AlumniService } from './alumni.service';
@@ -49,10 +50,12 @@ describe('AlumniEmploymentController', () => {
 
     it('should use empty tenantId when user missing', async () => {
       mockAlumniService.addEmployment.mockResolvedValue({ id: 'e1' });
-      await controller.addEmployment('alumni-1', {} as any, {} as any);
-      expect(mockAlumniService.addEmployment).toHaveBeenCalledWith(
-        '',
-        expect.anything(),
+      await expect(
+        (async () =>
+          controller.addEmployment('alumni-1', {} as never, {} as never))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockAlumniService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
   });
@@ -74,11 +77,12 @@ describe('AlumniEmploymentController', () => {
 
     it('should use empty tenantId when user missing', async () => {
       mockAlumniService.updateEmployment.mockResolvedValue({ id: 'e1' });
-      await controller.updateEmployment('e1', {} as any, {} as any);
-      expect(mockAlumniService.updateEmployment).toHaveBeenCalledWith(
-        'e1',
-        '',
-        {},
+      await expect(
+        (async () =>
+          controller.updateEmployment('e1', {} as never, {} as never))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockAlumniService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
   });
@@ -95,8 +99,12 @@ describe('AlumniEmploymentController', () => {
 
     it('should use empty tenantId when user missing', async () => {
       mockAlumniService.deleteEmployment.mockResolvedValue({ id: 'e1' });
-      await controller.deleteEmployment('e1', {} as any);
-      expect(mockAlumniService.deleteEmployment).toHaveBeenCalledWith('e1', '');
+      await expect(
+        (async () => controller.deleteEmployment('e1', {} as never))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockAlumniService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
   });
 });

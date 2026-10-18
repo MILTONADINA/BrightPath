@@ -20,6 +20,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AssignDriverToVehicleDto } from './dto/transport.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -38,10 +40,10 @@ export class TransportAssignmentsController {
     @Body() data: AssignDriverToVehicleDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.assignDriverToVehicle(
       { driverId, vehicleId: data.vehicleId, tenantId },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -54,11 +56,11 @@ export class TransportAssignmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.endDriverAssignment(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniContributionsController } from './alumni-contributions.controller';
 import { AlumniService } from './alumni.service';
@@ -76,7 +77,10 @@ describe('AlumniContributionsController', () => {
           '11111111-1111-1111-1111-111111111111',
           noTenantReq(),
         ),
-      ).toThrow('Tenant ID is required');
+      ).toThrow(ForbiddenException);
+      [mockAlumniService, mockStatsService].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
+      );
     });
   });
 
@@ -135,22 +139,30 @@ describe('AlumniContributionsController', () => {
 
     // ?? '' tenant fallback on the portal-shape read endpoints.
     it('getStatistics falls back to an empty tenant when the JWT carries none', async () => {
-      await controller.getStatistics(noTenantReq());
-      expect(mockStatsService.getStatistics).toHaveBeenCalledWith('');
+      await expect(
+        (async () => controller.getStatistics(noTenantReq()))(),
+      ).rejects.toThrow(ForbiddenException);
+      [mockAlumniService, mockStatsService].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
+      );
     });
 
     it('findDonations falls back to an empty tenant when the JWT carries none', async () => {
-      await controller.findDonations(noTenantReq(), 'al-9', '2030');
-      expect(mockAlumniService.findContributions).toHaveBeenCalledWith('', {
-        alumniId: 'al-9',
-        fromDate: new Date('2030-01-01T00:00:00Z'),
-        toDate: new Date('2030-12-31T00:00:00Z'),
-      });
+      await expect(
+        (async () => controller.findDonations(noTenantReq(), 'al-9', '2030'))(),
+      ).rejects.toThrow(ForbiddenException);
+      [mockAlumniService, mockStatsService].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
+      );
     });
 
     it('getDonationStats falls back to an empty tenant when the JWT carries none', async () => {
-      await controller.getDonationStats(noTenantReq(), '2024');
-      expect(mockStatsService.getDonationStats).toHaveBeenCalledWith('', 2024);
+      await expect(
+        (async () => controller.getDonationStats(noTenantReq(), '2024'))(),
+      ).rejects.toThrow(ForbiddenException);
+      [mockAlumniService, mockStatsService].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
+      );
     });
 
     it('markThankYouSent uses the JWT tenant even when only req.user.sub is set', () => {
@@ -190,13 +202,19 @@ describe('AlumniContributionsController', () => {
           {} as any,
           mockReq({ tenant_id: '' }),
         ),
-      ).toThrow('Tenant ID is required');
+      ).toThrow(ForbiddenException);
+      [mockAlumniService, mockStatsService].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
+      );
     });
 
     it('should throw when req.user has no tenant_id', () => {
       expect(() =>
         controller.addContribution('a1', {} as any, noTenantReq()),
-      ).toThrow('Tenant ID is required');
+      ).toThrow(ForbiddenException);
+      [mockAlumniService, mockStatsService].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
+      );
     });
 
     it('addContribution null', async () => {
@@ -245,10 +263,11 @@ describe('AlumniContributionsController', () => {
 
     it('should fall back to empty tenant when missing', async () => {
       mockAlumniService.findContributions.mockResolvedValue([]);
-      await controller.findContributions(noTenantReq());
-      expect(mockAlumniService.findContributions).toHaveBeenCalledWith(
-        '',
-        expect.any(Object),
+      await expect(
+        (async () => controller.findContributions(noTenantReq()))(),
+      ).rejects.toThrow(ForbiddenException);
+      [mockAlumniService, mockStatsService].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
       );
     });
 
@@ -275,8 +294,12 @@ describe('AlumniContributionsController', () => {
 
     it('should fall back to empty tenant when missing', async () => {
       mockAlumniService.getAlumniStats.mockResolvedValue({});
-      await controller.getStats(noTenantReq());
-      expect(mockAlumniService.getAlumniStats).toHaveBeenCalledWith('');
+      await expect(
+        (async () => controller.getStats(noTenantReq()))(),
+      ).rejects.toThrow(ForbiddenException);
+      [mockAlumniService, mockStatsService].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
+      );
     });
 
     it('getStats null', async () => {

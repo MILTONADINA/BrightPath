@@ -141,6 +141,11 @@ describe('analytics reporting scope', () => {
 
   it('preserves aggregate money above the IEEE-754 safe boundary', async () => {
     const prisma = baseAnalyticsPrisma();
+    prisma.profiles.findUnique.mockResolvedValue({
+      tenant_id: 'tenant-1',
+      organization_id: null,
+      school_id: null,
+    });
     prisma.tenants.findUnique.mockResolvedValue({ currency: 'USD' });
     prisma.students.count.mockResolvedValue(1);
     prisma.staff.count.mockResolvedValue(1);

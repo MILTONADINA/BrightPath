@@ -27,8 +27,10 @@ import {
   assertTenantWideSecurityAuthority,
   securityOrganizationScope as scope,
 } from './security-tenantwide-authority.helper';
+import { requireActorId } from '../common/require-actor-id';
 
-const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+const sub = (req: Request) =>
+  requireActorId((req.user as { sub?: string })?.sub);
 const session = (req: Request) =>
   (req.user as { sessionId?: string | null } | undefined)?.sessionId;
 const ADMINS = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER];

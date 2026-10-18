@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
@@ -215,23 +216,20 @@ describe('FinanceGatewayPaymentsController', () => {
   });
 
   it('mpesaStatus falls back to empty sub when req.user is undefined (?. branch)', async () => {
-    await controller.mpesaStatus({} as unknown as Request, 'chk-2');
-    expect(pay.mpesaStatus).toHaveBeenCalledWith('', 'chk-2', []);
+    await expect(async () =>
+      controller.mpesaStatus({} as unknown as Request, 'chk-2'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(pay.mpesaStatus).not.toHaveBeenCalled();
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.stripe({ user: {} } as unknown as Request, {
-      invoiceId: 'i',
-      amount: 1,
-    });
-    expect(stripeSvc.createStripeIntent).toHaveBeenCalledWith(
-      '',
-      {
+    await expect(async () =>
+      controller.stripe({ user: {} } as unknown as Request, {
         invoiceId: 'i',
         amount: 1,
-      },
-      [],
-    );
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(stripeSvc.createStripeIntent).not.toHaveBeenCalled();
   });
 
   // R63: a logged-in STUDENT must be able to initiate/poll a fee payment for

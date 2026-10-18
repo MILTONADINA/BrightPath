@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BillingOwnerController } from './billing-owner.controller';
 import { BillingUsageHistoryService } from './billing-usage-history.service';
@@ -64,10 +65,12 @@ describe('BillingOwnerController', () => {
     expect(customerOrgs.update).toHaveBeenCalledWith('u1', 'org1', dto, 't1');
   });
 
-  it('falls back to an empty subject when the JWT user is absent', () => {
+  it('falls back to an empty subject when the JWT user is absent', async () => {
     usage.history.mockReturnValue([]);
-    controller.usageHistory({} as any);
-    expect(usage.history).toHaveBeenCalledWith('', '');
+    await expect(async () =>
+      controller.usageHistory({} as any),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(usage.history).not.toHaveBeenCalled();
   });
 
   it.each([

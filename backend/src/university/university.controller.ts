@@ -10,6 +10,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { Request } from 'express';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * UniversityController — VC dashboard stats.
@@ -36,7 +37,7 @@ export class UniversityController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   async getVCStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.universityService.getVCStats(tenantId);
   }
 }

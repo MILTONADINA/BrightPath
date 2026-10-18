@@ -28,6 +28,7 @@ import { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
 import { FinanceStatsResponseDto } from '../finance/dto/finance-stats-response.dto';
 import { FinancialPaymentListQueryDto } from './financial-list-query.dto';
 import { FinancialPaymentPageResponseDto } from './financial-ledger-response.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 export { RecordPaymentDto } from './record-payment.dto';
 export { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
@@ -48,7 +49,7 @@ export class FinancialController {
     // tenant from the JWT (never the user id); null -> '' fails closed so a
     // missing tenant can't drop the filter and return every tenant's rows.
     return this.financialService.getFeeStats(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       req.organizationScope,
     );
   }
@@ -66,7 +67,7 @@ export class FinancialController {
     @Body() body: RecordPaymentDto,
   ) {
     return this.financialService.recordPayment(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       req.user.sub,
       body,
       req.organizationScope,
@@ -82,7 +83,7 @@ export class FinancialController {
     @Query() query: FinancialPaymentListQueryDto,
   ) {
     return this.financialService.findAllPayments(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       { ...query },
       req.organizationScope,
     );
@@ -97,7 +98,7 @@ export class FinancialController {
   ) {
     // R55-01: :id is a PAYMENT id — resolveParentScope clamps to OWN children.
     return this.financialService.getReceipt(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       id,
       resolveParentScope(req),
       req.organizationScope,
@@ -118,7 +119,7 @@ export class FinancialController {
     @Body() body: InitiateMpesaPaymentDto,
   ) {
     return this.financialService.initiateMpesaPayment(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       req.user.sub,
       body,
       req.authorizedRoles ?? req.userRoles ?? [],
@@ -134,7 +135,7 @@ export class FinancialController {
   ) {
     // R55-02: clamp parent/student to OWN children (same as receipt sibling).
     return this.financialService.checkMpesaStatus(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       checkoutRequestId,
       resolveParentScope(req),
       req.organizationScope,

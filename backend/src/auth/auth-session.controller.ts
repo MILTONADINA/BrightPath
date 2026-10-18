@@ -27,6 +27,7 @@ import {
   assertTenantWideOrganizationScope,
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 interface AuthenticatedRequest extends Request {
   user: {
     sub: string;
@@ -90,7 +91,7 @@ export class AuthSessionController {
       { prisma: this.prisma, logger: this.logger, security: this.security },
       {
         userId: req.user.sub,
-        tenantId: req.user.tenant_id || '',
+        tenantId: requireTenantId(req.user.tenant_id),
         ip,
         userAgent:
           (req as unknown as ExpressRequest).headers['user-agent'] ?? null,
@@ -110,7 +111,7 @@ export class AuthSessionController {
     @Body() data: UpdateSessionSettingsDto,
   ) {
     const userId = req.user.sub;
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     assertTenantWideOrganizationScope(req.organizationScope);
     try {
       const profile = await this.prisma.profiles.findUnique({

@@ -25,6 +25,7 @@ import {
   FinanceStudentPaginationQueryDto,
 } from './dto/finance-student-pagination-query.dto';
 import { StudentStatementResponseDto } from './dto/student-statement-response.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -36,7 +37,7 @@ export class FinanceStudentsController {
   constructor(private readonly students: FinanceStudentsService) {}
 
   private sub(req: RoleScopedRequest): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get('students/list-basic')

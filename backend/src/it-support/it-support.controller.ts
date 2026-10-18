@@ -20,6 +20,8 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdateTicketStatusDto } from './dto/update-ticket-status.dto';
 import { ItTicketQueryDto } from './dto/it-ticket-query.dto';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('IT Support')
 @ApiBearerAuth('supabase-jwt')
@@ -36,7 +38,7 @@ export class ItSupportController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TECHNICIAN)
   @ApiOperation({ summary: 'Get IT support statistics' })
   async getStats(@Request() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.itSupportService.getStats(tenantId, req.organizationScope);
   }
 
@@ -51,8 +53,8 @@ export class ItSupportController {
     @Request() req: AuthenticatedRequest,
     @Query() query: ItTicketQueryDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
     return this.itSupportService.findTickets(tenantId, userId, query);
   }
 
@@ -63,8 +65,8 @@ export class ItSupportController {
     @Body() dto: CreateTicketDto,
     @Request() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
     return this.itSupportService.createTicket(tenantId, userId, dto);
   }
 
@@ -76,7 +78,7 @@ export class ItSupportController {
     @Body() dto: UpdateTicketStatusDto,
     @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.itSupportService.updateTicketStatus(
       ticketId,
       dto.status,
@@ -93,7 +95,7 @@ export class ItSupportController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TECHNICIAN)
   @ApiOperation({ summary: 'List managed devices' })
   async findDevices(@Request() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.itSupportService.findDevices(tenantId, req.organizationScope);
   }
 }

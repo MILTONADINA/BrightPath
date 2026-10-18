@@ -20,6 +20,8 @@ import {
 } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { CoursesService } from './academic/courses.service';
+import { requireActorId } from './common/require-actor-id';
+import { requireTenantId } from './common/require-tenant-id';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
@@ -46,7 +48,7 @@ export class AcademicCoursesController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   createCourse(@Request() req: Express.Request, @Body() data: CreateCourseDto) {
     return this.coursesService.create(
-      req.user!.sub,
+      requireActorId(req.user?.sub),
       data as unknown as Prisma.coursesUncheckedCreateInput & {
         program_id?: string;
       },
@@ -75,7 +77,7 @@ export class AcademicCoursesController {
     @Request() req: Express.Request,
     @Query() query: CoursesListQueryDto,
   ) {
-    return this.coursesService.findAll(req.user!.sub, {
+    return this.coursesService.findAll(requireActorId(req.user?.sub), {
       programId: query.program_id,
       search: query.search,
       page: query.page,
@@ -105,8 +107,8 @@ export class AcademicCoursesController {
   ) {
     return this.coursesService.findOne(
       id,
-      req.user!.tenant_id || '',
-      req.user!.sub,
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -123,9 +125,9 @@ export class AcademicCoursesController {
   ) {
     return this.coursesService.update(
       id,
-      req.user!.tenant_id || '',
+      requireTenantId(req.user?.tenant_id),
       data,
-      req.user!.sub,
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -138,6 +140,6 @@ export class AcademicCoursesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.coursesService.remove(id, req.user!.tenant_id || '');
+    return this.coursesService.remove(id, requireTenantId(req.user?.tenant_id));
   }
 }

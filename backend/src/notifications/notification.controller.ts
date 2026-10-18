@@ -21,6 +21,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { NotificationsQueryDto } from './dto/notifications.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 interface AuthenticatedUser {
   sub: string;
@@ -47,7 +48,7 @@ export class NotificationController {
   async getUnreadCount(@CurrentUser() user: AuthenticatedUser) {
     const count = await this.notificationService.getUnreadCount(
       user.sub,
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
     );
     return { count };
   }
@@ -62,7 +63,7 @@ export class NotificationController {
   ) {
     return this.notificationService.getUserNotifications(
       user.sub,
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
       {
         limit: query.limit ?? 25,
         unreadOnly: query.unreadOnly === 'true',
@@ -83,7 +84,7 @@ export class NotificationController {
     await this.notificationService.markAsRead(
       id,
       user.sub,
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
     );
     return { success: true };
   }
@@ -97,7 +98,7 @@ export class NotificationController {
   async markAllAsRead(@CurrentUser() user: AuthenticatedUser) {
     await this.notificationService.markAllAsRead(
       user.sub,
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
     );
     return { success: true };
   }
@@ -111,7 +112,7 @@ export class NotificationController {
   async deleteAllRead(@CurrentUser() user: AuthenticatedUser) {
     await this.notificationService.deleteAllRead(
       user.sub,
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
     );
     return { success: true };
   }
@@ -128,7 +129,7 @@ export class NotificationController {
     await this.notificationService.deleteNotification(
       id,
       user.sub,
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
     );
     return { success: true };
   }

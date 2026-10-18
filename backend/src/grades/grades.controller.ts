@@ -28,6 +28,7 @@ import { Roles } from '../auth/roles.decorator';
 import { GRADE_UPSERT_ROLES, GRADE_WRITE_ROLES } from './grades-access';
 import { ApiBulkGradesBody } from './grades-bulk-api.decorator';
 import { getDetailedStudentGrades } from './grades-detailed-query.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
@@ -54,7 +55,6 @@ export class GradesController {
   }
 
   // ============ GRADE CRUD ============
-
   @Post()
   @Roles(...GRADE_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a single grade entry' })
@@ -120,7 +120,7 @@ export class GradesController {
     @Body() updateDto: UpdateGradeDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     await this.ownership.assertCanMutate(
       id,
       tenantId,
@@ -138,7 +138,7 @@ export class GradesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     await this.ownership.assertCanMutate(
       id,
       tenantId,

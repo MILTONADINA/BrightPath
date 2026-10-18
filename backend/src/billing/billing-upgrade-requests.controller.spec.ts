@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BillingUpgradeRequestsController } from './billing-upgrade-requests.controller';
 import { BillingUpgradeRequestsService } from './billing-upgrade-requests.service';
@@ -49,10 +50,12 @@ describe('BillingUpgradeRequestsController', () => {
     expect(svc.review).toHaveBeenCalledWith('u1', 'ur1', dto, 't1');
   });
 
-  it('falls back to an empty subject when the JWT user is absent', () => {
+  it('falls back to an empty subject when the JWT user is absent', async () => {
     svc.create.mockReturnValue({});
-    controller.create({} as any, {} as any);
-    expect(svc.create).toHaveBeenCalledWith('', {}, '');
+    await expect(async () =>
+      controller.create({} as any, {} as any),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.create).not.toHaveBeenCalled();
   });
 
   it.each(['list', 'review'] as const)(

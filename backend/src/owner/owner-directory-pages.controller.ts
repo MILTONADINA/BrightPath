@@ -14,6 +14,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { OwnerDirectoryPageQueryDto } from './dto/owner-directory-page-query.dto';
 import { OwnerDirectoryPagesService } from './owner-directory-pages.service';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Owner')
 @ApiBearerAuth('supabase-jwt')
@@ -30,7 +31,7 @@ export class OwnerDirectoryPagesController {
     @Query() query: OwnerDirectoryPageQueryDto,
   ) {
     const page = await this.pages.organizations(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query,
     );
     return { success: true, ...page };
@@ -44,7 +45,11 @@ export class OwnerDirectoryPagesController {
     @Req() req: Request,
     @Query() query: OwnerDirectoryPageQueryDto,
   ) {
-    const page = await this.pages.schools(id, req.user?.tenant_id ?? '', query);
+    const page = await this.pages.schools(
+      id,
+      requireTenantId(req.user?.tenant_id),
+      query,
+    );
     return { success: true, ...page };
   }
 }

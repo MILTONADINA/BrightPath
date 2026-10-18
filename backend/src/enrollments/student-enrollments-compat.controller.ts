@@ -11,6 +11,7 @@ import { StudentEnrollmentsCompatService } from './student-enrollments-compat.se
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * StudentEnrollmentsCompatController — legacy top-level GET /student-enrollments
@@ -35,7 +36,7 @@ export class StudentEnrollmentsCompatController {
     @Query('class_section_id') classSectionId?: string,
     @Query('status') status?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.service.list(tenantId, { classSectionId, status });
   }
 }

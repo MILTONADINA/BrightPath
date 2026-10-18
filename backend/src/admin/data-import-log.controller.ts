@@ -19,6 +19,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { QUEUE_NAMES } from '../queues/queue.constants';
 import { importAuditFromPayload } from '../queues/import-job-result';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Records the outcome of a bulk import (staff/students) as an audit_logs row so
@@ -43,7 +44,7 @@ export class DataImportLogController {
   })
   async logImport(@Body() dto: ImportLogDto, @Req() req: Request) {
     const caller = req.user as { sub?: string; tenant_id?: string } | undefined;
-    const tenantId = caller?.tenant_id ?? '';
+    const tenantId = requireTenantId(caller?.tenant_id);
     const job = await this.prisma.job_queue.findFirst({
       where: {
         id: dto.job_id,

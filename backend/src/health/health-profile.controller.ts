@@ -18,6 +18,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 const HEALTH_ROLES = [
   UserRole.ADMIN,
@@ -53,14 +55,14 @@ export class HealthProfileController {
     // (siblings medical-records/clinic-visits both logAwait). Awaited so the
     // row isn't dropped when the serverless instance freezes post-response.
     await this.auditService.logAwait({
-      tenantId: req.user?.tenant_id ?? '',
-      userId: req.user?.sub ?? '',
+      tenantId: requireTenantId(req.user?.tenant_id),
+      userId: requireActorId(req.user?.sub),
       action: 'READ',
       resourceType: 'HealthProfile',
       resourceId: studentId,
     });
     return this.service.getProfile(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       studentId,
       req.organizationScope,
     );

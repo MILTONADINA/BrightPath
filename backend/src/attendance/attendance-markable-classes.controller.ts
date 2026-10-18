@@ -15,6 +15,7 @@ import {
   MarkableAttendanceClassesResponseDto,
 } from './dto/markable-attendance-classes.dto';
 import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')
@@ -35,7 +36,7 @@ export class AttendanceMarkableClassesController {
   ) {
     const result = await this.markable.findPage(
       req.user.sub,
-      req.user.tenant_id ?? req.tenantId ?? '',
+      requireTenantId(req.user.tenant_id ?? req.tenantId),
       req.authorizedRoles ?? req.userRoles ?? [],
       query.page,
       query.limit,

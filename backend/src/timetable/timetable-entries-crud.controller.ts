@@ -34,6 +34,8 @@ import {
   TIMETABLE_READ_ROLES,
   TIMETABLE_WRITE_ROLES,
 } from './timetable-policy.roles';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Timetable Entries CRUD Controller
@@ -55,11 +57,11 @@ export class TimetableEntriesCrudController {
   })
   @ApiResponse({ status: 201, description: 'Entry created' })
   createEntry(@Body() dto: CreateTimetableEntryDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.entriesService.createEntry(
       dto as unknown as Prisma.timetable_entriesUncheckedCreateInput,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -72,11 +74,11 @@ export class TimetableEntriesCrudController {
     @Body(BulkTimetableEntriesArrayPipe) dtos: CreateTimetableEntryDto[],
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.entriesService.bulkCreateEntries(
       dtos as unknown as Prisma.timetable_entriesUncheckedCreateInput[],
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -85,9 +87,9 @@ export class TimetableEntriesCrudController {
   @ApiOperation({ summary: 'List timetable entries with optional filters' })
   findEntries(@Req() req: Request, @Query() query: TimetableEntriesQueryDto) {
     return this.entriesService.findEntries(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -103,9 +105,9 @@ export class TimetableEntriesCrudController {
     @Query() query: TimetableEntriesQueryDto,
   ) {
     return this.entriesService.findEntries(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -116,8 +118,8 @@ export class TimetableEntriesCrudController {
   findEntry(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.entriesService.findEntryById(
       id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -132,9 +134,9 @@ export class TimetableEntriesCrudController {
   ) {
     return this.entriesService.updateEntry(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       dto,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Request } from 'express';
 import { FinanceSubscriptionsController } from './finance-subscriptions.controller';
@@ -100,8 +101,10 @@ describe('FinanceSubscriptionsController', () => {
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.invoices({ user: {} } as unknown as Request);
-    expect(subs.listInvoices).toHaveBeenCalledWith('');
+    await expect(async () =>
+      controller.invoices({ user: {} } as unknown as Request),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(subs.listInvoices).not.toHaveBeenCalled();
   });
 
   it.each(['invoices', 'invoicePdf'] as const)(

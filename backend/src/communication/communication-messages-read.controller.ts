@@ -22,6 +22,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import type { AuthenticatedRequest } from '../types/express';
 import { CommMessagesQueryDto } from './dto/comm-messages.dto';
 import { CommMessageListResponseDto } from './dto/comm-message-list.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -52,8 +54,8 @@ export class CommunicationMessagesReadController {
     @Request() req: AuthenticatedRequest,
     @Query() query: CommMessagesQueryDto,
   ) {
-    const tenantId = req.user?.tenant_id || '';
-    const userId = req.user?.sub || req.user?.userId || '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub || req.user?.userId);
     return this.communicationService.getMessages(tenantId, userId, query);
   }
 
@@ -74,8 +76,8 @@ export class CommunicationMessagesReadController {
     @Request() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    const tenantId = req.user?.tenant_id || '';
-    const userId = req.user?.sub || req.user?.userId || '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub || req.user?.userId);
     return this.communicationService.getMessage(id, tenantId, userId);
   }
 }

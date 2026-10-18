@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthImpersonationController } from './auth-impersonation.controller';
 import { ImpersonationService } from './impersonation.service';
@@ -55,12 +56,14 @@ describe('AuthImpersonationController', () => {
       );
     });
 
-    it('defaults tenant to empty string when missing', async () => {
-      await controller.getImpersonationLogs(
-        { user: { sub: 'admin-1' } } as never,
-        {},
-      );
-      expect(audit.fetchLogs).toHaveBeenCalledWith('', {}, undefined);
+    it('refuses with a 403 when the tenant is missing and does not call the service', async () => {
+      await expect(
+        controller.getImpersonationLogs(
+          { user: { sub: 'admin-1' } } as never,
+          {},
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(audit.fetchLogs).not.toHaveBeenCalled();
     });
   });
 
@@ -106,7 +109,7 @@ describe('AuthImpersonationController', () => {
       );
       expect(impersonation.startImpersonation).toHaveBeenCalledWith(
         'platform-1',
-        '',
+        undefined,
         dto,
         true,
       );

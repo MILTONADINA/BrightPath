@@ -31,6 +31,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantWideBillingAuthority } from './billing-tenant-wide.guard';
 import { FeeReminderRulesPageResponseDto } from './dto/finance-paged-response.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -43,7 +44,7 @@ export class FinanceFeeRemindersController {
 
   private sub(req: RoleScopedRequest): string {
     requireTenantWideBillingAuthority(req);
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get('rules')

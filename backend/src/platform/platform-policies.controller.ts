@@ -18,6 +18,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreatePolicyDto } from './dto/create-policy.dto';
 import { UpdatePolicyDto } from './dto/update-policy.dto';
 import { RoleScopedRequest } from '../auth/roles.guard';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Policy-template CRUD for `platform`. Split out of PlatformController to honour
@@ -35,7 +37,7 @@ export class PlatformPoliciesController {
   @ApiOperation({ summary: 'Get policy templates' })
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)
   async getPolicies(@Req() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.platformService.getPolicies(tenantId, req.organizationScope);
   }
 
@@ -46,8 +48,8 @@ export class PlatformPoliciesController {
     @Body() dto: CreatePolicyDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
     return this.platformService.createPolicy(
       tenantId,
       userId,
@@ -66,7 +68,7 @@ export class PlatformPoliciesController {
   ) {
     return this.platformService.updatePolicy(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       dto,
       req.organizationScope,
     );
@@ -81,7 +83,7 @@ export class PlatformPoliciesController {
   ) {
     return this.platformService.deletePolicy(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope,
     );
   }

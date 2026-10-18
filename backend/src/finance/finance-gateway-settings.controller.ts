@@ -30,7 +30,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { RequireMobileMoney } from './mobile-money-entitlement.guard';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
-
+import { requireActorId } from '../common/require-actor-id';
 const ADMIN_FIN = [UserRole.ADMIN, UserRole.FINANCE];
 const tenantArg = (req: RoleScopedRequest): string[] =>
   req.tenantId === undefined ? [] : [req.tenantId];
@@ -49,7 +49,7 @@ export class FinanceGatewaySettingsController {
       req.organizationScope,
       'A tenant-wide finance role is required to administer payment gateways',
     );
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
   @Get('settings/mpesa')
   @RequireMobileMoney()

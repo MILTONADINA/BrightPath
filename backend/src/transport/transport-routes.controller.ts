@@ -25,6 +25,8 @@ import {
 } from './transport-driver-scope.helper';
 import { TRANSPORT_ROUTE_LIST_ROLES } from './transport-read-organization-scope.helper';
 import { TransportRouteListQueryDto } from './dto/transport-route-list-query.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 type RoleAwareRequest = Request & { authorizedRoles?: string[] };
 
@@ -53,11 +55,11 @@ export class TransportRoutesController {
     @Req() req: RoleAwareRequest,
     @Query() query: TransportRouteListQueryDto = {},
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     if (requiresDriverAssignment(req.authorizedRoles)) {
       const { routeIds } = await assignedTransportIds(
         this.prisma,
-        req.user?.sub ?? '',
+        requireActorId(req.user?.sub),
         tenantId,
       );
       return this.transportService.findAssignedRoutePage(
@@ -68,7 +70,7 @@ export class TransportRoutesController {
     }
     return this.transportService.findAllRoutes(
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       query,
     );
   }
@@ -86,11 +88,11 @@ export class TransportRoutesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleAwareRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     if (requiresDriverAssignment(req.authorizedRoles)) {
       await assertAssignedTransportId(
         this.prisma,
-        req.user?.sub ?? '',
+        requireActorId(req.user?.sub),
         tenantId,
         'route',
         id,
@@ -103,7 +105,7 @@ export class TransportRoutesController {
       id,
       tenantId,
       includeRoster,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -114,19 +116,23 @@ export class TransportRoutesController {
     @Body() data: UpdateRouteDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.updateRoute(
       id,
       tenantId,
       data,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
   @Delete('routes/:id')
   @Roles(UserRole.ADMIN)
   deleteRoute(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.deleteRoute(id, tenantId, req.user?.sub ?? '');
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.transportService.deleteRoute(
+      id,
+      tenantId,
+      requireActorId(req.user?.sub),
+    );
   }
 }

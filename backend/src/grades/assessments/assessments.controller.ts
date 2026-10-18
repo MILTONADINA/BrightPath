@@ -25,6 +25,7 @@ import {
   authorizedAssessmentRoles,
   GRADES_ASSESSMENT_READ_ROLES,
 } from '../grades-assessment-route-caller.helper';
+import { requireTenantId } from '../../common/require-tenant-id';
 
 @ApiTags('Grade Assessments')
 @ApiBearerAuth('supabase-jwt')
@@ -57,7 +58,7 @@ export class GradesAssessmentsController {
     @Query('subjectId') subjectId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.findAllAssessments(
       tenantId,
       {
@@ -76,7 +77,7 @@ export class GradesAssessmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.findAssessmentById(
       id,
       tenantId,
@@ -92,7 +93,7 @@ export class GradesAssessmentsController {
     @Body() updateDto: GradesUpdateAssessmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.updateAssessment(id, tenantId, updateDto, {
       userId: req.user.sub,
       roles: authorizedAssessmentRoles(req),
@@ -106,7 +107,7 @@ export class GradesAssessmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.deleteAssessment(
       id,
       tenantId,
@@ -121,7 +122,7 @@ export class GradesAssessmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.getAssessmentStatistics(
       id,
       tenantId,
@@ -137,7 +138,7 @@ export class GradesAssessmentsController {
     @Body() dto: GradesUpdateAssessmentStatusDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.updateAssessmentStatus(id, tenantId, dto.status, {
       userId: req.user.sub,
       roles: authorizedAssessmentRoles(req),

@@ -34,6 +34,7 @@ import {
   RequireEntitlement,
 } from '../entitlements/feature-entitlement.guard';
 import { runBulkStudentImport } from './students-profile-bulk-import.helper';
+import { requestActorId, requestTenantId } from './student-ids.helper';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -57,7 +58,7 @@ export class StudentsProfileController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.studentsService.getCertificates(id, req.user?.tenant_id ?? '');
+    return this.studentsService.getCertificates(id, requestTenantId(req));
   }
 
   @Get(':id/achievements')
@@ -72,7 +73,7 @@ export class StudentsProfileController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.studentsService.getAchievements(id, req.user?.tenant_id ?? '');
+    return this.studentsService.getAchievements(id, requestTenantId(req));
   }
 
   // Two-segment path: a single-segment literal (e.g. 'counseling-sessions')
@@ -91,7 +92,7 @@ export class StudentsProfileController {
   ) {
     auditCounseling(this.auditService, req, 'READ', 'students-list', studentId);
     return this.studentsService.getCounselingSessions(
-      req.user?.tenant_id ?? '',
+      requestTenantId(req),
       studentId,
       counselorId,
     );
@@ -116,7 +117,7 @@ export class StudentsProfileController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.studentsService.getCoursesCount(id, req.user?.tenant_id ?? '');
+    return this.studentsService.getCoursesCount(id, requestTenantId(req));
   }
 
   @Post('counseling/sessions')
@@ -130,7 +131,7 @@ export class StudentsProfileController {
     auditCounseling(this.auditService, req, 'CREATE', 'create', dto.student_id);
     return this.studentsService.createCounselingSession(
       dto,
-      req.user?.sub ?? '',
+      requestActorId(req),
     );
   }
 

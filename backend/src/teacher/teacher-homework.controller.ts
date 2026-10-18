@@ -19,6 +19,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { CreateHomeworkDto } from './dto/create-homework.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * TeacherHomeworkController — coursework/work-output routes.
@@ -43,7 +44,7 @@ export class TeacherHomeworkController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getTeacherAssignments(@Request() req: RoleScopedRequest) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getTeacherAssignments(req.user.sub, tenantId);
   }
 
@@ -59,7 +60,7 @@ export class TeacherHomeworkController {
     @Request() req: RoleScopedRequest,
     @Query('limit') limit?: number,
   ) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getRecentAssignments(
       req.user.sub,
       tenantId,
@@ -79,7 +80,7 @@ export class TeacherHomeworkController {
     @Request() req: RoleScopedRequest,
     @Query('limit') limit?: number,
   ) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getRecentSubmissions(
       req.user.sub,
       tenantId,
@@ -96,7 +97,7 @@ export class TeacherHomeworkController {
     @Request() req: RoleScopedRequest,
     @Query('classId') classId?: string,
   ) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getHomework(req.user.sub, tenantId, classId);
   }
 
@@ -110,7 +111,7 @@ export class TeacherHomeworkController {
     @Request() req: RoleScopedRequest,
     @Body() dto: CreateHomeworkDto,
   ) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.createHomework({
       ...dto,
       created_by: req.user.sub,

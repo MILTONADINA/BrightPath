@@ -30,9 +30,9 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PaymentExportPageResponseDto } from './dto/finance-paged-response.dto';
-
+import { requireActorId } from '../common/require-actor-id';
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
-const actorId = (req: RoleScopedRequest) => req.user?.sub ?? '';
+const actorId = (req: RoleScopedRequest) => requireActorId(req.user?.sub);
 const tenantArg = (req: RoleScopedRequest): string[] =>
   req.tenantId === undefined ? [] : [req.tenantId];
 @ApiTags('Finance')

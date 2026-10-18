@@ -21,6 +21,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 
 function asString(value: unknown, fallback = ''): string {
   if (value === null || value === undefined) return fallback;
@@ -58,7 +59,7 @@ export class ExportGradesController {
     // Fail closed: never run an unscoped query. The backend uses the
     // service-role key (RLS is bypassed), so tenant isolation MUST be
     // enforced in the query itself — see export-students.controller.ts.
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     if (!tenantId) {
       throw new ForbiddenException('Missing tenant context');
     }

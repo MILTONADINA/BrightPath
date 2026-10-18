@@ -14,6 +14,7 @@ import {
   tvetOrganizationCaller,
   TvetOrganizationRequest,
 } from './tvet-organization-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /** Organization-scoped placement and instructor reporting endpoints. */
 @ApiTags('TVET')
@@ -28,7 +29,7 @@ export class TvetIndustryReportingController {
   @ApiOperation({ summary: 'List industrial-attachment placements' })
   getPlacements(@Req() req: Request, @Query() query: PlacementsQueryDto) {
     return this.tvetService.getPlacements(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query.status,
       query,
       tvetOrganizationCaller(req as Request & TvetOrganizationRequest),
@@ -39,6 +40,8 @@ export class TvetIndustryReportingController {
   @Roles(...TVET_WORKLOAD_READ_ROLES)
   @ApiOperation({ summary: 'Instructor workload by assigned units and hours' })
   getInstructorWorkload(@Req() req: Request) {
-    return this.tvetService.getInstructorWorkload(req.user?.tenant_id ?? '');
+    return this.tvetService.getInstructorWorkload(
+      requireTenantId(req.user?.tenant_id),
+    );
   }
 }

@@ -31,6 +31,8 @@ import {
   authorizeLmsMaterialTarget,
   lmsMaterialIdentityWhere,
 } from './lms-material-authorization.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * LmsMaterialsWriteController — publish-toggle + signed-download operations on
@@ -64,11 +66,11 @@ export class LmsMaterialsWriteController {
     @Body() dto: UpdateMaterialPublishDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const material = await authorizeLmsMaterialTarget(this.prisma, {
       materialId: id,
       tenantId,
-      userId: req.user?.sub ?? '',
+      userId: requireActorId(req.user?.sub),
       authorizedRoleRows: req.authorizedRoleRows ?? [],
       requireOwner: true,
     });
@@ -106,11 +108,11 @@ export class LmsMaterialsWriteController {
     @Req() req: RoleScopedRequest,
     @Query('filePath') filePath?: string,
   ): Promise<{ url: string }> {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const material = await authorizeLmsMaterialTarget(this.prisma, {
       materialId: id,
       tenantId,
-      userId: req.user?.sub ?? '',
+      userId: requireActorId(req.user?.sub),
       authorizedRoleRows: req.authorizedRoleRows ?? [],
       requireOwner: false,
     });

@@ -14,6 +14,7 @@ import {
   type BoardingRequest,
   boardingRequestScope,
 } from './boarding-request-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * BoardingHostelsController — university hostels listing (tertiary boarding).
@@ -36,7 +37,7 @@ export class BoardingHostelsController {
     @Query('type') type?: string,
     @Query('status') status?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.service.findAll(
       tenantId,
       { type, status },

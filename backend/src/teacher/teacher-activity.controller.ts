@@ -14,6 +14,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
@@ -33,7 +34,7 @@ export class TeacherActivityController {
     @Request() req: AuthenticatedRequest,
     @Query() query: TeacherActivityFeedQueryDto,
   ): Promise<ActivityFeedItem[]> {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherActivityService.getFeed(
       req.user.sub,
       tenantId,

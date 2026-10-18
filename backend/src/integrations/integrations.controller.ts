@@ -17,6 +17,7 @@ import { UserRole } from '../auth/roles.decorator';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { SaveCredentialsDto } from './dto/save-credentials.dto';
 import { TestConnectionDto } from './dto/test-connection.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Integrations')
 @ApiBearerAuth('supabase-jwt')
@@ -30,7 +31,7 @@ export class IntegrationsController {
       req.organizationScope,
       'A tenant-wide role is required to administer integrations',
     );
-    return req.user.tenant_id ?? '';
+    return requireTenantId(req.user.tenant_id);
   }
 
   @Post('credentials')

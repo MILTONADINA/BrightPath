@@ -23,6 +23,8 @@ import { MedicalRecordsService } from './medical-records.service';
 import { medicalAudit } from './medical-records-audit.helper';
 import { ListMedicalRecordsQueryDto } from './dto/list-medical-records-query.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Medical Records')
 @ApiBearerAuth('supabase-jwt')
@@ -43,7 +45,7 @@ export class MedicalRecordsReadController {
   ) {
     await medicalAudit(this.auditService).read(req, 'tenant-wide-list');
     return this.service.findAll(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query,
       req.organizationScope,
     );
@@ -54,7 +56,7 @@ export class MedicalRecordsReadController {
   async statistics(@Req() req: Request & RoleScopedRequest) {
     await medicalAudit(this.auditService).read(req, 'tenant-wide-statistics');
     return this.service.getStatistics(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope,
     );
   }
@@ -67,9 +69,10 @@ export class MedicalRecordsReadController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request & RoleScopedRequest,
   ) {
+    requireActorId(req.user?.sub); // audit needs the actor: refuse before reading
     const record = await this.service.findByStudent(
       studentId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope,
     );
     await medicalAudit(this.auditService).read(req, 'full-record', studentId);
@@ -84,9 +87,10 @@ export class MedicalRecordsReadController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request & RoleScopedRequest,
   ) {
+    requireActorId(req.user?.sub); // audit needs the actor: refuse before reading
     const info = await this.service.getEmergencyInfo(
       studentId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope,
     );
     await medicalAudit(this.auditService).read(

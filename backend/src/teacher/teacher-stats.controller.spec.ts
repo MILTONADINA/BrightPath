@@ -139,12 +139,11 @@ describe('TeacherStatsController', () => {
       user: { sub: 'user-1' },
       userRoles: [APP_ROLES.TEACHER],
     } as AuthenticatedRequest;
-
-    await controller.getAssignmentStats('teacher-7', req);
-
-    expect(mockService.getAssignmentStats).toHaveBeenCalledWith(
-      'teacher-7',
-      '',
-    );
+    await expect(
+      Promise.resolve().then(() =>
+        controller.getAssignmentStats('teacher-7', req),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(mockService.getAssignmentStats).not.toHaveBeenCalled();
   });
 });

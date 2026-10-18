@@ -40,6 +40,8 @@ import {
   InvitationLookupErrorResponseDto,
   InvitationPreviewResponseDto,
 } from './dto/invitation-preview-response.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Onboarding')
 @ApiExtraModels(InvitationPreviewResponseDto, InvitationLookupErrorResponseDto)
@@ -61,8 +63,8 @@ export class OnboardingInvitationsController {
     @Request() req: AuthenticatedRequest,
     @Body() dto: CreateInvitationDto,
   ) {
-    const tenantId = req.user?.tenant_id || '';
-    const userId = req.user?.userId || req.user?.sub;
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.userId || req.user?.sub);
 
     return this.onboardingService.createInvitation(tenantId, userId, dto);
   }

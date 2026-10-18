@@ -18,6 +18,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { teacherCallerFromRequest } from './teacher-caller';
 import { TeacherService } from './teacher.service';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
@@ -34,7 +35,7 @@ export class TeacherAssessmentReadsController {
   getAssessments(@Request() req: RoleScopedRequest) {
     return this.teacherService.getTeacherAssessments(
       req.user.sub,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
     );
   }
@@ -52,7 +53,7 @@ export class TeacherAssessmentReadsController {
   ) {
     return this.teacherService.getAssessmentDetail(
       assessmentId,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
     );
   }
@@ -64,7 +65,7 @@ export class TeacherAssessmentReadsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getTermAssessments(@Request() req: RoleScopedRequest) {
     return this.teacherService.getTermAssessments(
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
     );
   }

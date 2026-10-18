@@ -6,8 +6,10 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SecurityPreferencesService } from './security-preferences.service';
 import { UpdateUserSecurityPreferencesDto } from './dto/security-preferences.dto';
+import { requireActorId } from '../common/require-actor-id';
 
-const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+const sub = (req: Request) =>
+  requireActorId((req.user as { sub?: string })?.sub);
 
 /**
  * SecurityPreferencesController — self-service, per-user security & privacy

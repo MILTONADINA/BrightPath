@@ -21,6 +21,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { requireTenantId } from '../common/require-tenant-id';
 
 const ASSESSMENT_READ_ROLES = [
   UserRole.TEACHER,
@@ -63,7 +64,7 @@ export class AssessmentsReadController {
     @Query('after') after: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.assessmentsService.findAll(
       tenantId,
       {
@@ -89,7 +90,7 @@ export class AssessmentsReadController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.assessmentsService.findOne(id, tenantId, this.caller(req));
   }
 
@@ -107,7 +108,7 @@ export class AssessmentsReadController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.assessmentsService.getStatistics(
       id,
       tenantId,
@@ -130,7 +131,7 @@ export class AssessmentsReadController {
     @Query('after') after: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.assessmentsService.findGrades(
       id,
       tenantId,

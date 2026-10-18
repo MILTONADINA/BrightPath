@@ -30,6 +30,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
 import { RequireMobileMoney } from './mobile-money-entitlement.guard';
+import { requireActorId } from '../common/require-actor-id';
 
 const tenantArg = (req: RoleScopedRequest): string[] =>
   req.tenantId === undefined ? [] : [req.tenantId];
@@ -46,7 +47,7 @@ export class FinanceGatewayPaymentsController {
   ) {}
 
   private sub(req: RoleScopedRequest): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
   @Post('mpesa/initiate')
   @RequireMobileMoney()

@@ -7,6 +7,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { toValidDate } from '../common/date-query.helper';
 import { OwnerAggregatedReportResponse } from './owner-money.swagger';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Owner')
 @ApiBearerAuth('supabase-jwt')
@@ -25,7 +26,7 @@ export class OwnerAnalyticsController {
     @Query('end') end?: string,
     @Req() req?: RoleScopedRequest,
   ) {
-    const tenantId = req?.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req?.user?.tenant_id);
     toValidDate(start, 'start');
     toValidDate(end, 'end');
     const dateRange = start && end ? { start, end } : undefined;
@@ -44,7 +45,7 @@ export class OwnerAnalyticsController {
     @Query('end') end?: string,
     @Req() req?: RoleScopedRequest,
   ) {
-    const tenantId = req?.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req?.user?.tenant_id);
     const dateRange = start && end ? { start, end } : undefined;
     return this.ownerService.getSchoolComparison(
       tenantId,
@@ -57,7 +58,7 @@ export class OwnerAnalyticsController {
   @ApiOperation({ summary: 'Get shared resources across the network' })
   @Roles(UserRole.OWNER)
   getSharedResources(@Req() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.ownerService.getSharedResources(tenantId);
   }
 }

@@ -29,6 +29,7 @@ import {
 import { deleteSubjectSafely } from './subject-delete-guard.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { SUBJECTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Subjects Admin Controller
@@ -61,7 +62,7 @@ export class SubjectsAdminController {
     // silently spread into the create.
     const create = await subjectCreateData(
       this.prisma,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       data,
     );
     return this.prisma.subjects.create({

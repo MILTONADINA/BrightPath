@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { GdprMeController } from './gdpr-me.controller';
 import { GdprService } from './gdpr.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -72,18 +72,16 @@ describe('GdprMeController (audit #39 — subject-initiated rights)', () => {
       expect(mockService.requestDataExport).not.toHaveBeenCalled();
     });
 
-    it('falls back to empty tenantId when absent', async () => {
-      await controller.requestMyDataExport(
-        {} as any,
-        {
-          user: { sub: 'subject-1' },
-        } as any,
-      );
-      expect(mockService.requestDataExport).toHaveBeenCalledWith(
-        'subject-1',
-        'json',
-        '',
-      );
+    it('rejects with 403 and never calls the service when tenantId is absent', async () => {
+      await expect(
+        controller.requestMyDataExport(
+          {} as any,
+          {
+            user: { sub: 'subject-1' },
+          } as any,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockService.requestDataExport).not.toHaveBeenCalled();
     });
   });
 
@@ -116,18 +114,16 @@ describe('GdprMeController (audit #39 — subject-initiated rights)', () => {
       expect(mockService.requestDataErasure).not.toHaveBeenCalled();
     });
 
-    it('falls back to empty tenantId when absent', async () => {
-      await controller.requestMyDataErasure(
-        {} as any,
-        {
-          user: { sub: 'subject-1' },
-        } as any,
-      );
-      expect(mockService.requestDataErasure).toHaveBeenCalledWith(
-        'subject-1',
-        null,
-        '',
-      );
+    it('rejects with 403 and never calls the service when tenantId is absent', async () => {
+      await expect(
+        controller.requestMyDataErasure(
+          {} as any,
+          {
+            user: { sub: 'subject-1' },
+          } as any,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockService.requestDataErasure).not.toHaveBeenCalled();
     });
   });
 });

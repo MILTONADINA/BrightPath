@@ -26,8 +26,11 @@ import {
   ListIncidentsDto,
 } from './dto/security-onprem.dto';
 import { securityOrganizationScope } from './security-tenantwide-authority.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
-const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+const sub = (req: Request) =>
+  requireActorId((req.user as { sub?: string })?.sub);
 /** Supabase `session_id` claim — identifies the CALLER'S device session. */
 const sid = (req: Request) =>
   (req.user as { sessionId?: string | null })?.sessionId ?? null;
@@ -119,7 +122,7 @@ export class SecurityOnpremController {
   ) {
     return this.settings.getSessionDetails(
       userId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       undefined,
       securityOrganizationScope(req),
     );

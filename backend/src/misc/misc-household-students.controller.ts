@@ -20,6 +20,7 @@ import { RolesGuard, RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { MiscHouseholdStudentsService } from './misc-household-students.service';
 import { LinkHouseholdStudentDto } from './dto/misc-misc.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -39,7 +40,7 @@ export class MiscHouseholdStudentsController {
     @Request() req: RoleScopedRequest,
   ) {
     return this.service.linkStudent(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       householdId,
       dto.studentId,
       req.organizationScope,

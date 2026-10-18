@@ -23,6 +23,7 @@ import {
   tvetOrganizationCaller,
   TvetOrganizationRequest,
 } from './tvet-organization-scope.helper';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * TvetUnitInstructorController — assign instructors to TVET competency units.
@@ -54,7 +55,7 @@ export class TvetUnitInstructorController {
   ) {
     return this.service.assign(
       dto,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       tvetOrganizationCaller(
         req as AuthenticatedRequest & TvetOrganizationRequest,
       ),

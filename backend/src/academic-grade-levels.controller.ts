@@ -20,6 +20,8 @@ import {
 } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { GradeLevelsService } from './academic/grade-levels.service';
+import { requireActorId } from './common/require-actor-id';
+import { requireTenantId } from './common/require-tenant-id';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
@@ -46,7 +48,7 @@ export class AcademicGradeLevelsController {
     @Body() data: AcademicCreateGradeLevelDto,
   ) {
     return this.gradeLevelsService.create(
-      req.user!.sub,
+      requireActorId(req.user?.sub),
       data as unknown as Prisma.grade_levelsUncheckedCreateInput,
     );
   }
@@ -69,7 +71,10 @@ export class AcademicGradeLevelsController {
     @Request() req: Express.Request,
     @Query() query: PaginationQueryDto,
   ) {
-    return this.gradeLevelsService.findAll(req.user!.sub, query);
+    return this.gradeLevelsService.findAll(
+      requireActorId(req.user?.sub),
+      query,
+    );
   }
 
   @Get('grade-levels/:id')
@@ -94,8 +99,8 @@ export class AcademicGradeLevelsController {
   ) {
     return this.gradeLevelsService.findOne(
       id,
-      req.user!.tenant_id || '',
-      req.user!.sub,
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -112,9 +117,9 @@ export class AcademicGradeLevelsController {
   ) {
     return this.gradeLevelsService.update(
       id,
-      req.user!.tenant_id || '',
+      requireTenantId(req.user?.tenant_id),
       data,
-      req.user!.sub,
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -129,8 +134,8 @@ export class AcademicGradeLevelsController {
   ) {
     return this.gradeLevelsService.remove(
       id,
-      req.user!.tenant_id || '',
-      req.user!.sub,
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 }

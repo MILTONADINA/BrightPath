@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinancePaymentGatewaysController } from './finance-payment-gateways.controller';
 import { FinancePaymentGatewaysService } from './finance-payment-gateways.service';
@@ -72,11 +73,13 @@ describe('FinancePaymentGatewaysController', () => {
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.listGateways({
-      user: {},
-      organizationScope: tenantWideScope,
-    } as unknown as RoleScopedRequest);
-    expect(svc.listGateways).toHaveBeenCalledWith('');
+    await expect(async () =>
+      controller.listGateways({
+        user: {},
+        organizationScope: tenantWideScope,
+      } as unknown as RoleScopedRequest),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.listGateways).not.toHaveBeenCalled();
   });
 
   it('rejects school-scoped access to tenant-global gateway configuration', () => {

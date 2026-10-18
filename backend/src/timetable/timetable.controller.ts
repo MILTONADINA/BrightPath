@@ -33,6 +33,8 @@ import {
   TIMETABLE_READ_ROLES,
   TIMETABLE_WRITE_ROLES,
 } from './timetable-policy.roles';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Timetables')
 @ApiBearerAuth('supabase-jwt')
@@ -48,15 +50,19 @@ export class TimetableController {
   @ApiOperation({ summary: 'Create a timetable' })
   @ApiResponse({ status: 201, description: 'Timetable created' })
   create(@Body() dto: CreateTimetableDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.create(dto, tenantId, req.user?.sub ?? '');
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.timetableService.create(
+      dto,
+      tenantId,
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Get()
   @Roles(...TIMETABLE_READ_ROLES)
   @ApiOperation({ summary: 'List timetables with optional filters' })
   findAll(@Req() req: Request, @Query() query: TimetableQueryDto) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.timetableService.findAll(
       tenantId,
       {
@@ -69,7 +75,7 @@ export class TimetableController {
               ? false
               : undefined,
       },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -80,8 +86,8 @@ export class TimetableController {
   findOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.timetableService.findById(
       id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -96,9 +102,9 @@ export class TimetableController {
   ) {
     return this.timetableService.update(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       dto,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -109,8 +115,8 @@ export class TimetableController {
   remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.timetableService.delete(
       id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -121,8 +127,8 @@ export class TimetableController {
   clearTimetable(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.timetableService.clearTimetable(
       id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 }

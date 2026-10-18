@@ -10,7 +10,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -33,6 +32,8 @@ import {
   UpdateActivityDto,
   ActivitiesQueryDto,
 } from './dto/activities.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
@@ -48,12 +49,11 @@ export class ActivitiesController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   createActivity(@Body() dto: CreateActivityDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.createActivity({
       ...dto,
       tenant_id: tenantId,
-      actor_user_id: req.user?.sub ?? '',
+      actor_user_id: requireActorId(req.user?.sub),
     });
   }
 
@@ -63,13 +63,13 @@ export class ActivitiesController {
   @ApiResponse({ status: 200, description: 'Activity list' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findAllActivities(@Req() req: Request, @Query() query: ActivitiesQueryDto) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.findAllActivities(
       tenantId,
       query,
       query.page ?? 1,
       query.limit ?? 25,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -81,7 +81,7 @@ export class ActivitiesController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Activity not found' })
   findActivity(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.findActivityById(id, tenantId);
   }
 
@@ -98,7 +98,7 @@ export class ActivitiesController {
     @Body() dto: UpdateActivityDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.updateActivity(id, tenantId, dto);
   }
 
@@ -111,7 +111,7 @@ export class ActivitiesController {
   @ApiResponse({ status: 403, description: 'Forbidden — admin only' })
   @ApiResponse({ status: 404, description: 'Activity not found' })
   deleteActivity(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.deleteActivity(id, tenantId);
   }
 }

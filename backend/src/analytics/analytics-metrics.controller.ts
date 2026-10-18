@@ -22,6 +22,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateValidationRulesDto } from './dto/update-validation-rules.dto';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Analytics Metrics Controller
@@ -109,7 +110,7 @@ export class AnalyticsMetricsController {
     // Tenant-scoped: a school ADMIN sees only their own tenant's enrollment
     // counts, never the platform-wide aggregate (audit F-014).
     return this.statsService.getStudentEnrollmentStats(
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
       analyticsAccessContext(req),
     );
   }
@@ -123,6 +124,8 @@ export class AnalyticsMetricsController {
     @CurrentUser() user: { userId: string; tenant_id?: string },
   ) {
     // Tenant-scoped (audit F-014).
-    return this.statsService.getOnboardingFunnelData(user.tenant_id ?? '');
+    return this.statsService.getOnboardingFunnelData(
+      requireTenantId(user.tenant_id),
+    );
   }
 }

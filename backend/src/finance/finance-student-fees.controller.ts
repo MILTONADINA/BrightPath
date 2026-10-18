@@ -19,6 +19,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { StudentFeePageQueryDto } from './dto/student-fee-page-query.dto';
 import { FinanceDashboardService } from './finance-dashboard.service';
+import { requireActorId } from '../common/require-actor-id';
 
 const ROLES = [
   UserRole.ADMIN,
@@ -46,7 +47,7 @@ export class FinanceStudentFeesController {
     @Query() query: StudentFeePageQueryDto,
   ) {
     return this.dashboard.getStudentFeesDetailed(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       studentId,
       query.limit ?? 25,
       query.after,
@@ -64,7 +65,7 @@ export class FinanceStudentFeesController {
     @Query() query: StudentFeePageQueryDto,
   ) {
     return this.dashboard.getStudentFees(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       studentId,
       query.limit ?? 25,
       query.after,

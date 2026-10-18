@@ -11,6 +11,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { RestoreBackupDto } from './dto/restore-backup.dto';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Backup')
 @ApiBearerAuth('supabase-jwt')
@@ -28,7 +29,7 @@ export class BackupController {
   })
   getStatus(@Req() req: RoleScopedRequest) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.backupService.getStatus(tenantId);
   }
 
@@ -37,7 +38,7 @@ export class BackupController {
   @ApiResponse({ status: 201, description: 'Exported tenant data' })
   exportData(@Req() req: RoleScopedRequest) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.backupService.exportData(tenantId);
   }
 
@@ -47,7 +48,7 @@ export class BackupController {
   @ApiResponse({ status: 400, description: 'Invalid backup format' })
   restoreData(@Body() dto: RestoreBackupDto, @Req() req: RoleScopedRequest) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.backupService.restoreData(tenantId, dto);
   }
 }

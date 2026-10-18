@@ -32,6 +32,7 @@ import {
   USER_DIRECTORY_ROLES,
   type UsersAdminPrincipal,
 } from './users-admin.roles';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Users')
 @ApiBearerAuth('supabase-jwt')
@@ -69,8 +70,7 @@ export class UsersAdminController {
     @CurrentUser() user: UsersAdminPrincipal,
     @Body() data: CreateUserDto,
   ) {
-    const tenantId = user.tenant_id ?? '';
-    return this.usersService.create(tenantId, data);
+    return this.usersService.create(requireTenantId(user.tenant_id), data);
   }
 
   @Get()
@@ -82,7 +82,7 @@ export class UsersAdminController {
     @CurrentUser() user: UsersAdminPrincipal,
     @Request() req?: RoleScopedRequest,
   ) {
-    const tenantId = user.tenant_id ?? '';
+    const tenantId = requireTenantId(user.tenant_id);
     return this.usersService.findAll(tenantId, req?.organizationScope);
   }
 
@@ -107,7 +107,7 @@ export class UsersAdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req?: RoleScopedRequest,
   ) {
-    const tenantId = user.tenant_id ?? '';
+    const tenantId = requireTenantId(user.tenant_id);
     return this.usersService.findOne(tenantId, id, req?.organizationScope);
   }
 
@@ -124,7 +124,7 @@ export class UsersAdminController {
     @Body() data: UpdateUserDto,
     @Request() req?: RoleScopedRequest,
   ) {
-    const tenantId = user.tenant_id ?? '';
+    const tenantId = requireTenantId(user.tenant_id);
     return this.usersService.update(tenantId, id, data, req?.organizationScope);
   }
 
@@ -139,7 +139,7 @@ export class UsersAdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req?: RoleScopedRequest,
   ) {
-    const tenantId = user.tenant_id ?? '';
+    const tenantId = requireTenantId(user.tenant_id);
     return this.usersService.remove(
       tenantId,
       id,

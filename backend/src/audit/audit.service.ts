@@ -3,7 +3,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
 export interface AuditLogParams {
-  tenantId: string;
+  /** null only for platform-level rows (e.g. global catalogue changes). */
+  tenantId: string | null;
   userId: string;
   // READ supports access auditing for sensitive PII (e.g. medical records),
   // where merely viewing a record is itself an auditable event.

@@ -6,6 +6,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { StudentsCreateWithProfileService } from './students-create-with-profile.service';
 import { CreateStudentWithProfileDto } from './dto/create-student-with-profile.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -20,6 +21,6 @@ export class StudentsCreateWithProfileController {
     summary: 'Create a student + linked guardian (CSV bulk-import path)',
   })
   create(@Body() dto: CreateStudentWithProfileDto, @Req() req: Request) {
-    return this.service.create(dto, req.user?.sub ?? '');
+    return this.service.create(dto, requireActorId(req.user?.sub));
   }
 }

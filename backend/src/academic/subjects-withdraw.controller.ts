@@ -25,6 +25,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { STUDENT_COURSE_ENROLLMENT_WRITE_ROLES } from './student-course-enrollment-policy.roles';
 import { assertStudentCourseEnrollmentScope } from './student-course-enrollment-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 export class WithdrawCourseEnrollmentDto {
   @ApiPropertyOptional({ maxLength: 500 })
@@ -67,7 +68,7 @@ export class SubjectsWithdrawController {
   ) {
     // tenant_id is the caller's JWT tenant — a caller must not be able to
     // withdraw another tenant's enrollment by passing a foreign id.
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     await assertStudentCourseEnrollmentScope(
       this.prisma,
       tenantId,

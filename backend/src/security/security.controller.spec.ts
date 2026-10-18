@@ -1,3 +1,4 @@
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SecurityController } from './security.controller';
 import { SecurityEventsController } from './security-events.controller';
@@ -181,16 +182,19 @@ describe('SecurityController', () => {
       );
     });
 
-    it('should default userId to empty string when sub is missing', async () => {
+    it('should refuse with a 401 when sub is missing', async () => {
       mockSecurityService.executeTerminateSession.mockResolvedValue({
         success: true,
       });
       const req = { user: {} } as any;
-      await controller.terminateSession('session-1', req);
-      expect(mockSecurityService.executeTerminateSession).toHaveBeenCalledWith(
-        'session-1',
-        '',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.terminateSession('session-1', req),
+        ),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(
+        mockSecurityService.executeTerminateSession,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -233,17 +237,21 @@ describe('SecurityController', () => {
       ).toHaveBeenCalledWith('me-1', 'current');
     });
 
-    it('should default to empty userId when sub is missing', async () => {
+    it('should refuse with a 401 when sub is missing', async () => {
       mockSecurityService.executeTerminateAllOtherSessions.mockResolvedValue({
         terminated: 0,
       });
       const req = { user: {} } as any;
-      await controller.terminateMyOtherSessions(req, {
-        currentSessionId: 'c',
-      } as any);
+      await expect(
+        Promise.resolve().then(() =>
+          controller.terminateMyOtherSessions(req, {
+            currentSessionId: 'c',
+          } as any),
+        ),
+      ).rejects.toThrow(UnauthorizedException);
       expect(
         mockSecurityService.executeTerminateAllOtherSessions,
-      ).toHaveBeenCalledWith('', 'c');
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -260,13 +268,15 @@ describe('SecurityController', () => {
       );
     });
 
-    it('should default to empty userId when sub missing', async () => {
+    it('should refuse with a 401 when sub missing', async () => {
       mockSecurityService.terminateAllSessions.mockResolvedValue({
         terminated: 0,
       });
       const req = { user: {} } as any;
-      await controller.terminateAllMySessions(req);
-      expect(mockSecurityService.terminateAllSessions).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() => controller.terminateAllMySessions(req)),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockSecurityService.terminateAllSessions).not.toHaveBeenCalled();
     });
   });
 
@@ -307,14 +317,15 @@ describe('SecurityController', () => {
       );
     });
 
-    it('passes an empty tenant when the JWT has none (service fails closed)', async () => {
+    it('refuses with a 403 when the JWT has no tenant', async () => {
       mockSecurityService.fetchSecurityEvents.mockResolvedValue([]);
-      await controller.getSecurityEvents('user-1', { user: {} } as any, 10);
-      expect(mockSecurityService.fetchSecurityEvents).toHaveBeenLastCalledWith(
-        'user-1',
-        '',
-        10,
-      );
+      mockSecurityService.fetchSecurityEvents.mockClear();
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getSecurityEvents('user-1', { user: {} } as any, 10),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSecurityService.fetchSecurityEvents).not.toHaveBeenCalled();
     });
 
     it('should clamp 0/NaN to the default and a negative to 1', async () => {
@@ -387,7 +398,7 @@ describe('SecurityController', () => {
       );
     });
 
-    it('should fall back to an empty tenant_id when the JWT has none', async () => {
+    it('should refuse with a 403 when the JWT has no tenant', async () => {
       mockSecurityService.logSecurityEvent.mockResolvedValue({ id: 'e-3' });
       const dto = {
         user_id: 'user-1',
@@ -395,10 +406,11 @@ describe('SecurityController', () => {
         description: 'no tenant on token',
       };
       const req = { user: {} } as any;
-      await controller.logEvent(dto as any, req);
-      expect(mockSecurityService.logSecurityEvent).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: '' }),
-      );
+      mockSecurityService.logSecurityEvent.mockClear();
+      await expect(
+        Promise.resolve().then(() => controller.logEvent(dto as any, req)),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSecurityService.logSecurityEvent).not.toHaveBeenCalled();
     });
 
     it('should fall back to the caller sub when user_id is omitted', async () => {

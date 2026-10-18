@@ -34,6 +34,7 @@ import {
   assertReportCardClassAccess,
   assertReportCardStudentAccess,
 } from './report-card-class-authz.helper';
+import { requireTenantId } from '../../common/require-tenant-id';
 
 const REPORT_CARD_STAFF_ROLES = [
   UserRole.TEACHER,
@@ -77,7 +78,7 @@ export class ReportCardsController {
     @Req() req: AuthenticatedRequest,
     @Res() res: Response,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     await assertReportCardStudentAccess(
       this.prisma,
       tenantId,
@@ -121,7 +122,7 @@ export class ReportCardsController {
     @Req() req: AuthenticatedRequest,
   ) {
     const userId = req.user.sub;
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
 
     await assertReportCardClassAccess(
       this.prisma,

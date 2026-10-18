@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ExamTimetableSlotsController } from './exam-timetable-slots.controller';
 import { ExamTimetableSlotsService } from './exam-timetable-slots.service';
@@ -101,7 +102,9 @@ describe('ExamTimetableSlotsController', () => {
 
   it('falls back to an empty subject when the JWT user is absent', async () => {
     slots.list.mockResolvedValue([]);
-    await controller.listSlots({} as any, {} as any);
-    expect(slots.list).toHaveBeenCalledWith('', {});
+    await expect(
+      Promise.resolve().then(() => controller.listSlots({} as any, {} as any)),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(slots.list).not.toHaveBeenCalled();
   });
 });

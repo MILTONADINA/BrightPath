@@ -23,6 +23,7 @@ import {
   FeatureEntitlementGuard,
   RequireEntitlement,
 } from '../entitlements/feature-entitlement.guard';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
@@ -48,7 +49,7 @@ export class ExportStudentsController {
     @Req() req: AuthenticatedRequest,
     @Res() res: Response,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     // Paged: a single unbounded select is capped at PostgREST max_rows (1000)
     // and comes back with error === null, so a 1,400-student register would
     // download as an official-looking file missing 400 students.

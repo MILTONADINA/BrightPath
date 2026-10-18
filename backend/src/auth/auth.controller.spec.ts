@@ -1324,18 +1324,19 @@ describe('AuthController', () => {
   // Branch coverage — updateSessionSettings tenant_id || ''
   // =========================================================================
   describe('branch coverage — updateSessionSettings tenant_id fallback', () => {
-    it('should use empty string when tenant_id is missing', async () => {
+    it('should refuse with a 403 when tenant_id is missing', async () => {
       (mockPrisma as any).profiles.findUnique.mockResolvedValue({
         tenant_id: '',
       });
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      const result = await controller.updateSessionSettings(
-        mockReq({ tenant_id: undefined }) as any,
-        { session_timeout_minutes: 30 } as any,
-      );
-      // tenant_id = '' and profile.tenant_id = '' so they match
-      expect(result.success).toBe(true);
+      await expect(
+        controller.updateSessionSettings(
+          mockReq({ tenant_id: undefined }) as any,
+          { session_timeout_minutes: 30 } as any,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
     });
   });
 

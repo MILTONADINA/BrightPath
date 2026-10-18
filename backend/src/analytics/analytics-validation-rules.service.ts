@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateValidationRulesDto } from './dto/update-validation-rules.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Write side for the admin Validation-Settings screen. The read
@@ -20,7 +21,7 @@ export class AnalyticsValidationRulesService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-    return profile?.tenant_id || '';
+    return requireTenantId(profile?.tenant_id);
   }
 
   async update(userId: string, rules: UpdateValidationRulesDto) {

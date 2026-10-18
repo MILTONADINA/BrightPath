@@ -140,7 +140,7 @@ describe('OwnerBilling', () => {
     });
 
     it('forbids when tenant context is missing', async () => {
-      await expect(
+      await expect(async () =>
         controller.getEligiblePrincipals('school-1', req(null) as any),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
@@ -284,7 +284,7 @@ describe('OwnerBilling', () => {
     });
 
     it('forbids when tenant context is missing', async () => {
-      await expect(
+      await expect(async () =>
         controller.listPrincipalTransferRequests(req(null) as any),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
@@ -312,7 +312,7 @@ describe('OwnerBilling', () => {
     });
 
     it('forbids when tenant context is missing', async () => {
-      await expect(
+      await expect(async () =>
         controller.getUsageMetrics(req(null) as any),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
@@ -336,13 +336,13 @@ describe('OwnerBilling', () => {
     });
 
     it('forbids when tenant context is missing', async () => {
-      await expect(
+      await expect(async () =>
         controller.generateOverageInvoice({ items } as any, req(null) as any),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
     it('defaults the tenant to empty string when req.user is undefined (?. branch)', async () => {
-      await expect(
+      await expect(async () =>
         controller.generateOverageInvoice({ items } as any, {} as any),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
@@ -439,7 +439,7 @@ describe('OwnerBilling', () => {
     });
 
     it('forbids when tenant context is missing', async () => {
-      await expect(
+      await expect(async () =>
         controller.generateInvoice(dto as any, req(null) as any),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });

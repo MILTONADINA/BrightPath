@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BillingPaymentMethodsController } from './billing-payment-methods.controller';
 import { BillingPaymentMethodsService } from './billing-payment-methods.service';
@@ -40,15 +41,17 @@ describe('BillingPaymentMethodsController', () => {
     expect(svc.setDefault).toHaveBeenCalledWith('u1', 'pm1', 't1');
   });
 
-  it('falls back to an empty subject when the JWT user is absent', () => {
+  it('falls back to an empty subject when the JWT user is absent', async () => {
     svc.remove.mockReturnValue({});
-    controller.remove(
-      {
-        organizationScope: { tenantWide: true, organizationIds: [] },
-      } as any,
-      'pm1',
-    );
-    expect(svc.remove).toHaveBeenCalledWith('', 'pm1', '');
+    await expect(async () =>
+      controller.remove(
+        {
+          organizationScope: { tenantWide: true, organizationIds: [] },
+        } as any,
+        'pm1',
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.remove).not.toHaveBeenCalled();
   });
 
   it('rejects a school-scoped finance role before mutating tenant-global payment methods', () => {

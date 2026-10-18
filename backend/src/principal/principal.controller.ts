@@ -17,6 +17,7 @@ import {
   PrincipalApprovalCountQueryDto,
   PrincipalOrphanedHodQueryDto,
 } from './dto/principal-query.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 type AuthedReq = RoleScopedRequest;
 
@@ -67,7 +68,7 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalTenantQueryDto,
   ) {
-    return this.approvals.countsForUser(req.user?.sub ?? '');
+    return this.approvals.countsForUser(requireActorId(req.user?.sub));
   }
 
   @Get('approvals/assessments/count')
@@ -82,7 +83,9 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalApprovalCountQueryDto,
   ) {
-    return this.approvals.assessmentsCountForUser(req.user?.sub ?? '');
+    return this.approvals.assessmentsCountForUser(
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Get('approvals/expenses/count')
@@ -109,7 +112,9 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalApprovalCountQueryDto,
   ) {
-    return this.approvals.leaveRequestsCountForUser(req.user?.sub ?? '');
+    return this.approvals.leaveRequestsCountForUser(
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Get('system-alerts')
@@ -123,7 +128,7 @@ export class PrincipalController {
   ) {
     return this.principal.systemAlerts(
       await this.tenant(req),
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 

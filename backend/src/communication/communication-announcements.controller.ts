@@ -33,6 +33,8 @@ import {
   CommSendPermissionGuard,
 } from './comm-send-permission.guard';
 import { ANNOUNCEMENT_READER_ROLES } from './communication-announcement-roles.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -51,8 +53,8 @@ export class CommunicationAnnouncementsController {
     @Request() req: RoleScopedRequest,
     @Query() query: CommAnnouncementsQueryDto,
   ) {
-    const tenantId = req.user?.tenant_id || '';
-    const userId = req.user?.sub || req.user?.userId || '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub || req.user?.userId);
     return this.communicationService.getAnnouncements(
       tenantId,
       userId,
@@ -75,8 +77,8 @@ export class CommunicationAnnouncementsController {
     @Request() req: RoleScopedRequest,
     @Body() dto: CommCreateAnnouncementDto,
   ) {
-    const tenantId = req.user?.tenant_id || '';
-    const createdBy = req.user?.sub || req.user?.userId || '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const createdBy = requireActorId(req.user?.sub || req.user?.userId);
     return this.communicationService.createAnnouncement(
       {
         ...dto,
@@ -97,7 +99,7 @@ export class CommunicationAnnouncementsController {
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    const tenantId = req.user?.tenant_id || '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.communicationService.getAnnouncement(
       id,
       tenantId,
@@ -117,7 +119,7 @@ export class CommunicationAnnouncementsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommUpdateAnnouncementDto,
   ) {
-    const tenantId = req.user?.tenant_id || '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.communicationService.updateAnnouncement(
       id,
       dto,
@@ -135,7 +137,7 @@ export class CommunicationAnnouncementsController {
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    const tenantId = req.user?.tenant_id || '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.communicationService.deleteAnnouncement(
       id,
       tenantId,

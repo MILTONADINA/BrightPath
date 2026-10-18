@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Request } from 'express';
 import { FinanceIdempotencyController } from './finance-idempotency.controller';
@@ -41,7 +42,9 @@ describe('FinanceIdempotencyController', () => {
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.check({ user: {} } as unknown as Request, { key: 'k1' });
-    expect(svc.check).toHaveBeenCalledWith('', { key: 'k1' });
+    await expect(async () =>
+      controller.check({ user: {} } as unknown as Request, { key: 'k1' }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.check).not.toHaveBeenCalled();
   });
 });

@@ -33,6 +33,7 @@ import { VerifyReceiptDto } from './dto/verify-receipt.dto';
 import { CreatePaymentPlanDto } from './dto/create-payment-plan.dto';
 import { FinancePaginationQueryDto } from './dto/finance-student-pagination-query.dto';
 import { StudentFinancialSummaryResponseDto } from './dto/student-statement-response.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -119,7 +120,7 @@ export class FinanceStudentFinanceController {
     @Body() dto: VerifyReceiptDto,
     @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     const isUnique = await this.paymentService.verifyReceiptUniqueness(
       dto.receipt_number,
       tenantId,
@@ -136,7 +137,7 @@ export class FinanceStudentFinanceController {
     @Body() dto: CreatePaymentPlanDto,
     @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.paymentService.createPaymentPlan(
       tenantId,
       dto,

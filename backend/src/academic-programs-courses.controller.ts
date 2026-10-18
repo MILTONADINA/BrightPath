@@ -21,6 +21,7 @@ import {
 } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { ProgramsService } from './academic/programs.service';
+import { requireTenantId } from './common/require-tenant-id';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
@@ -34,7 +35,6 @@ import {
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicProgramsCoursesController {
   constructor(private readonly programsService: ProgramsService) {}
-
   @Post('programs')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create a new program' })
@@ -108,7 +108,7 @@ export class AcademicProgramsCoursesController {
   ) {
     return this.programsService.findOne(
       id,
-      req.user!.tenant_id || '',
+      requireTenantId(req.user?.tenant_id),
       req.user!.sub,
     );
   }
@@ -126,7 +126,7 @@ export class AcademicProgramsCoursesController {
   ) {
     return this.programsService.update(
       id,
-      req.user!.tenant_id || '',
+      requireTenantId(req.user?.tenant_id),
       data,
       req.user!.sub,
     );
@@ -143,7 +143,7 @@ export class AcademicProgramsCoursesController {
   ) {
     return this.programsService.remove(
       id,
-      req.user!.tenant_id || '',
+      requireTenantId(req.user?.tenant_id),
       req.user!.sub,
     );
   }

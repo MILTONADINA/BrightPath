@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceProcurementController } from './finance-procurement.controller';
 import { FinanceProcurementService } from './finance-procurement.service';
@@ -78,10 +79,12 @@ describe('FinanceProcurementController', () => {
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.stats({
-      user: {},
-      organizationScope: scope,
-    } as unknown as RoleScopedRequest);
-    expect(svc.stats).toHaveBeenCalledWith('', scope);
+    await expect(async () =>
+      controller.stats({
+        user: {},
+        organizationScope: scope,
+      } as unknown as RoleScopedRequest),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.stats).not.toHaveBeenCalled();
   });
 });

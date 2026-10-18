@@ -8,7 +8,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -27,6 +26,8 @@ import {
   ACTIVITIES_HOUSE_POINTS_WRITE_ROLES,
   ACTIVITIES_HOUSE_READ_ROLES,
 } from './activities-house-policy.roles';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Activities House Points Controller (split from ActivitiesHousesController)
@@ -52,9 +53,8 @@ export class ActivitiesHousePointsController {
     @Body() dto: AwardHousePointsDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const awardedBy = req.user?.sub ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const awardedBy = requireActorId(req.user?.sub);
     return this.activitiesService.awardHousePoints({
       house_id: houseId,
       student_id: dto.studentId,
@@ -78,9 +78,8 @@ export class ActivitiesHousePointsController {
     @Body() dto: AwardHousePointsDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const awardedBy = req.user?.sub ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const awardedBy = requireActorId(req.user?.sub);
     return this.activitiesService.deductHousePoints({
       house_id: houseId,
       student_id: dto.studentId,
@@ -101,10 +100,10 @@ export class ActivitiesHousePointsController {
     @Req() req: Request,
     @Query('academicYearId') academicYearId?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.getHousePointsLeaderboard(
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       academicYearId,
     );
   }
@@ -120,11 +119,11 @@ export class ActivitiesHousePointsController {
     @Param('houseId', ParseUUIDPipe) houseId: string,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.getHousePointsHistory(
       houseId,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

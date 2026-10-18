@@ -106,7 +106,7 @@ describe('TeacherActivityService', () => {
     );
     expect(result[0]).toEqual(
       expect.objectContaining({
-        tenant_id: '',
+        tenant_id: 'tenant-1',
         user_id: '',
         entity_id: '',
         details: undefined,

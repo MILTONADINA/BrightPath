@@ -15,6 +15,8 @@ import {
 } from './university-dashboard-roles';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
@@ -76,10 +78,10 @@ export class UniversityRegistrarController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getLecturerStats(@Req() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.universityService.getLecturerStats(
       tenantId,
-      req.user?.sub || '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -92,10 +94,10 @@ export class UniversityRegistrarController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getLecturerCourses(@Req() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.universityService.getLecturerCourses(
       tenantId,
-      req.user?.sub || '',
+      requireActorId(req.user?.sub),
     );
   }
 }

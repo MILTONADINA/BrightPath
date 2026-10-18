@@ -25,6 +25,8 @@ import {
   ConfirmUploadDto,
   FileResponseDto,
 } from './dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
@@ -71,8 +73,8 @@ export class FilesController {
     @Body() dto: RequestUploadUrlDto,
     @Req() req: Request,
   ): Promise<UploadUrlResponseDto> {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
     return this.filesService.requestUploadUrl(dto, tenantId, userId);
   }
 
@@ -117,8 +119,8 @@ export class FilesController {
     @Body() dto: ConfirmUploadDto,
     @Req() req: Request,
   ): Promise<FileResponseDto> {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
 
     // The client sends the real file name / MIME / size in ConfirmUploadDto;
     // fall back to deriving the name from the path. The service additionally

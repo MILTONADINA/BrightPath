@@ -6,6 +6,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ProgramPagesQueryDto } from './dto/program-pages-query.dto';
 import { ProgramPagesService } from './program-pages.service';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
@@ -25,6 +26,6 @@ export class ProgramPagesController {
   )
   @ApiOperation({ summary: 'List a complete, numbered page of programs' })
   findPage(@Req() req: Request, @Query() query: ProgramPagesQueryDto) {
-    return this.pages.findPage(req.user?.sub ?? '', query);
+    return this.pages.findPage(requireActorId(req.user?.sub), query);
   }
 }

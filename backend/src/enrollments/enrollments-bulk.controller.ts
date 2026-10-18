@@ -17,6 +17,7 @@ import {
   BatchPromoteDto,
 } from './dto/bulk-enroll.dto';
 import { BatchWithdrawEnrollmentDto } from './dto/batch-withdraw-enrollment.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
@@ -36,7 +37,7 @@ export class EnrollmentsBulkController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   async bulkEnroll(@Body() dto: BulkEnrollDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.bulkEnroll(
       dto.enrollments.map((e) => ({ ...e, tenant_id: tenantId })),
     );
@@ -56,7 +57,7 @@ export class EnrollmentsBulkController {
     @Body() dto: BulkEnrollStudentsDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.bulkEnrollStudents(
       dto.studentIds,
       dto.classSectionId,
@@ -74,7 +75,7 @@ export class EnrollmentsBulkController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   async promote(@Req() req: Request, @Body() dto: PromoteEnrollmentsDto) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.promote(
       tenantId,
       dto.fromClassSectionId,
@@ -95,7 +96,7 @@ export class EnrollmentsBulkController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   async batchPromote(@Req() req: Request, @Body() dto: BatchPromoteDto) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.batchPromote(
       tenantId,
       dto.enrollmentIds,
@@ -119,7 +120,7 @@ export class EnrollmentsBulkController {
     @Req() req: Request,
     @Body() dto: BatchWithdrawEnrollmentDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.enrollmentsService.batchWithdraw(
       tenantId,
       dto.enrollmentIds,

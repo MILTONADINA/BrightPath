@@ -25,6 +25,7 @@ import {
   assessmentRouteCaller,
   GRADES_ASSESSMENT_READ_ROLES,
 } from '../grades-assessment-route-caller.helper';
+import { requireTenantId } from '../../common/require-tenant-id';
 
 /**
  * Static + UUID-validated read routes under `/grades/assessments`. The static
@@ -61,7 +62,7 @@ export class AssessmentsListController {
     @Query() query: ListAssessmentsQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.listService.listForPortal(
       tenantId,
       query.search,
@@ -87,7 +88,7 @@ export class AssessmentsListController {
   @ApiOperation({ summary: 'Assessment workflow / approval list' })
   @ApiResponse({ status: 200, description: 'Assessments with workflow status' })
   workflow(@Req() req: AuthenticatedRequest) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.listService.workflowList(tenantId, assessmentRouteCaller(req));
   }
 
@@ -105,7 +106,7 @@ export class AssessmentsListController {
   @ApiOperation({ summary: 'Assessment workflow summary counts' })
   @ApiResponse({ status: 200, description: 'Workflow status totals' })
   workflowStats(@Req() req: AuthenticatedRequest) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.listService.workflowStats(tenantId, assessmentRouteCaller(req));
   }
 
@@ -117,7 +118,7 @@ export class AssessmentsListController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.getAssessmentGrades(
       id,
       tenantId,
@@ -133,7 +134,7 @@ export class AssessmentsListController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.getAssessmentScores(
       id,
       tenantId,

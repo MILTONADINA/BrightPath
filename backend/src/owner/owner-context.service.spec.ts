@@ -126,6 +126,20 @@ describe('OwnerContextService', () => {
     expect(prisma.org_users.findMany).not.toHaveBeenCalled();
   });
 
+  it('returns all-null defaults when neither the JWT nor the profile carries a tenant', async () => {
+    prisma.profiles.findFirst.mockResolvedValue({
+      organization_id: 'org-1',
+      tenant_id: null,
+    });
+    await expect(service.getOwnerContext('owner-1')).resolves.toEqual({
+      organization_id: null,
+      organization_name: null,
+      tenant_id: null,
+      school_id: null,
+    });
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
   it('preserves profile-tenant resolution for trusted internal callers', async () => {
     prisma.profiles.findFirst.mockResolvedValue({
       organization_id: 'org-profile',

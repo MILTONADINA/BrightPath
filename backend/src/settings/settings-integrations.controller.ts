@@ -16,6 +16,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { Public } from '../auth/public.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Settings')
 @ApiBearerAuth('supabase-jwt')
@@ -32,7 +33,7 @@ export class SettingsIntegrationsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findSmsSettings(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.findSmsSettings(tenantId);
   }
 
@@ -43,7 +44,7 @@ export class SettingsIntegrationsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   upsertSmsSettings(@Body() data: UpsertSmsSettingsDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.upsertSmsSettings(tenantId, data);
   }
 
@@ -55,7 +56,7 @@ export class SettingsIntegrationsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findMpesaSettings(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.findMpesaSettings(tenantId);
   }
 
@@ -69,7 +70,7 @@ export class SettingsIntegrationsController {
     @Body() data: UpsertMpesaSettingsDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.upsertMpesaSettings(tenantId, data);
   }
 
@@ -81,7 +82,7 @@ export class SettingsIntegrationsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findWhatsappSettings(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.findWhatsappSettings(tenantId);
   }
 
@@ -95,7 +96,7 @@ export class SettingsIntegrationsController {
     @Body() data: UpsertWhatsappSettingsDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.upsertWhatsappSettings(tenantId, data);
   }
 

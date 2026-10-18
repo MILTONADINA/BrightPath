@@ -22,6 +22,8 @@ import {
   assertParentTargetOrganization,
   resolveParentReadOrganizationIds,
 } from './parents-access-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Parents Consents Controller (split from ParentsController)
@@ -43,10 +45,10 @@ export class ParentsConsentsController {
     @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationIds = await resolveParentReadOrganizationIds(
       this.prisma,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       parentId,
       tenantId,
     );
@@ -65,7 +67,8 @@ export class ParentsConsentsController {
     @Param('consentId', ParseUUIDPipe) consentId: string,
     @Body() dto: RespondToConsentDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const actorId = requireActorId(req.user?.sub);
     const consent = await this.prisma.parental_consents.findFirst({
       where: { id: consentId, tenant_id: tenantId },
       select: {
@@ -78,7 +81,7 @@ export class ParentsConsentsController {
     }
     const organizationIds = await resolveParentReadOrganizationIds(
       this.prisma,
-      req.user?.sub ?? '',
+      actorId,
       consent.parent_id ?? '',
       tenantId,
     );
@@ -101,10 +104,10 @@ export class ParentsConsentsController {
     @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationIds = await resolveParentReadOrganizationIds(
       this.prisma,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       parentId,
       tenantId,
     );
@@ -123,10 +126,10 @@ export class ParentsConsentsController {
     @Param('parentId', ParseUUIDPipe) parentId: string,
     @Body() dto: ParentGrantConsentDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationIds = await resolveParentReadOrganizationIds(
       this.prisma,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       parentId,
       tenantId,
     );

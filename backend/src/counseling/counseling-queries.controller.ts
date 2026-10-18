@@ -23,6 +23,7 @@ import { Roles } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
 import { COUNSELING_ROLES, auditCounseling } from './counseling.access';
 import { CounselingPageQueryDto } from './dto/counseling-page-query.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 /** Counseling read/aggregate endpoints (statistics, history, upcoming). */
 @ApiTags('Counseling')
@@ -95,7 +96,7 @@ export class CounselingQueriesController {
     // evidence. Await persistence before querying/returning the session details.
     await this.auditService.logAwait({
       tenantId,
-      userId: req.user?.sub ?? '',
+      userId: requireActorId(req.user?.sub),
       action: 'READ',
       resourceType: 'CounselingSession',
       resourceId: counselorId,

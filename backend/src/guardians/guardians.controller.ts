@@ -21,6 +21,8 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { GuardianListQueryDto } from './dto/guardian-list-query.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Guardians')
 @ApiBearerAuth('supabase-jwt')
@@ -36,7 +38,7 @@ export class GuardiansController {
     @Body() createGuardianDto: CreateGuardianDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.guardiansService.create(
       createGuardianDto,
       tenantId,
@@ -48,7 +50,7 @@ export class GuardiansController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List all guardians for an organization' })
   findAll(@Query() query: GuardianListQueryDto, @Req() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.guardiansService.findAll(
       tenantId,
       query.organizationId,
@@ -65,11 +67,11 @@ export class GuardiansController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.guardiansService.findByStudentId(
       studentId,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.authorizedRoleRows ?? [],
     );
   }
@@ -78,7 +80,7 @@ export class GuardiansController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Find a guardian by phone number' })
   findByPhone(@Param('phone') phone: string, @Req() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.guardiansService.findByPhone(
       phone,
       tenantId,
@@ -93,7 +95,7 @@ export class GuardiansController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.guardiansService.findOne(id, tenantId, req.organizationScope);
   }
 
@@ -105,7 +107,7 @@ export class GuardiansController {
     @Body() updateGuardianDto: UpdateGuardianDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.guardiansService.update(
       id,
       tenantId,
@@ -121,7 +123,7 @@ export class GuardiansController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.guardiansService.remove(id, tenantId, req.organizationScope);
   }
 }

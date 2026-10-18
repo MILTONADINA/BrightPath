@@ -17,6 +17,7 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
 
 const BILLING_ROLES = [
   UserRole.ADMIN,
@@ -33,7 +34,7 @@ export class FinanceIdempotencyController {
   constructor(private readonly idempotency: FinanceIdempotencyService) {}
 
   private sub(req: Request): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Post('check')

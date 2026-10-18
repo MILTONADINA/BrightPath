@@ -1,3 +1,4 @@
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { OwnerController } from './owner.controller';
 import { OwnerSchoolsController } from './owner-schools.controller';
@@ -127,13 +128,11 @@ describe('OwnerController', () => {
     it('should fall back to empty tenant string when missing', async () => {
       getMockOrgService().updateOrganization = jest.fn().mockResolvedValue({});
 
-      await controller.updateOrganization('org-1', {} as any, noTenantReq());
+      await expect(async () =>
+        controller.updateOrganization('org-1', {} as any, noTenantReq()),
+      ).rejects.toBeInstanceOf(ForbiddenException);
 
-      expect(getMockOrgService().updateOrganization).toHaveBeenCalledWith(
-        'org-1',
-        '',
-        {},
-      );
+      expect(getMockOrgService().updateOrganization).not.toHaveBeenCalled();
     });
   });
 
@@ -467,19 +466,18 @@ describe('OwnerController', () => {
 
       expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
         'uid-2',
-        '',
+        undefined,
       );
     });
 
-    it('should use empty string when both sub and userId are missing', async () => {
+    it('should reject with 401 when both sub and userId are missing', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
 
-      await controller.getOwnerContext({ user: {} } as any);
+      await expect(async () =>
+        controller.getOwnerContext({ user: {} } as any),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
 
-      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
-        '',
-        '',
-      );
+      expect(getMockOwnerService().getOwnerContext).not.toHaveBeenCalled();
     });
   });
 
@@ -633,16 +631,20 @@ describe('OwnerController', () => {
   describe('branch: findOrganizations with no tenant_id', () => {
     it('should fall back to empty string', async () => {
       getMockOwnerService().findOrganizations = jest.fn().mockResolvedValue([]);
-      await controller.findOrganizations(noTenantReq());
-      expect(getMockOwnerService().findOrganizations).toHaveBeenCalledWith('');
+      await expect(async () =>
+        controller.findOrganizations(noTenantReq()),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(getMockOwnerService().findOrganizations).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getNetworkStats with no tenant_id', () => {
     it('should fall back to empty string', async () => {
       getMockOwnerService().getNetworkStats = jest.fn().mockResolvedValue({});
-      await controller.getNetworkStats(noTenantReq());
-      expect(getMockOwnerService().getNetworkStats).toHaveBeenCalledWith('');
+      await expect(async () =>
+        controller.getNetworkStats(noTenantReq()),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(getMockOwnerService().getNetworkStats).not.toHaveBeenCalled();
     });
   });
 
@@ -661,17 +663,16 @@ describe('OwnerController', () => {
       await controller.getOwnerContext({ user: { userId: 'uid1' } } as any);
       expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
         'uid1',
-        '',
+        undefined,
       );
     });
 
-    it('should use empty string when both sub and userId are undefined', async () => {
+    it('should reject with 401 when both sub and userId are missing', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
-      await controller.getOwnerContext({ user: {} } as any);
-      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
-        '',
-        '',
-      );
+      await expect(async () =>
+        controller.getOwnerContext({ user: {} } as any),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(getMockOwnerService().getOwnerContext).not.toHaveBeenCalled();
     });
   });
 

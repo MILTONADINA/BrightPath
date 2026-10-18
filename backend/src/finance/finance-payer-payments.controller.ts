@@ -17,6 +17,7 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { FinancePayerPaymentsService } from './finance-payer-payments.service';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -34,7 +35,7 @@ export class FinancePayerPaymentsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.payments.status(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       id,
       req.authorizedRoles ?? [],
     );
@@ -49,7 +50,7 @@ export class FinancePayerPaymentsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.payments.receipt(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       id,
       req.authorizedRoles ?? [],
     );

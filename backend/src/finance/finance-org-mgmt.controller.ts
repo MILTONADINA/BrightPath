@@ -22,6 +22,7 @@ import { AssignInstitutionDto } from './dto/assign-institution.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -31,7 +32,7 @@ export class FinanceOrgMgmtController {
   constructor(private readonly orgs: FinanceOrgMgmtService) {}
 
   private sub(req: RoleScopedRequest): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get(':orgId/billing-contact')

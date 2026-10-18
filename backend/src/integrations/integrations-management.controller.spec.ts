@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, ForbiddenException } from '@nestjs/common';
 import { IntegrationsManagementController } from './integrations-management.controller';
 import { IntegrationsManagementService } from './integrations-management.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -58,10 +58,10 @@ describe('IntegrationsManagementController', () => {
 
     it('falls back to empty tenant when user absent', async () => {
       prisma.integration_settings.findMany.mockResolvedValue([]);
-      await controller.list({} as any);
-      expect(prisma.integration_settings.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: '' } }),
-      );
+      await expect(async () =>
+        controller.list({} as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.integration_settings.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -171,33 +171,27 @@ describe('IntegrationsManagementController', () => {
   describe('tenant fallback when req.user is undefined', () => {
     it('getByProvider falls back to empty tenant', async () => {
       prisma.integration_settings.findFirst.mockResolvedValue(null);
-      await controller.getByProvider('microsoft_teams', {} as any);
-      expect(prisma.integration_settings.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { tenant_id: '', provider: 'microsoft_teams' },
-        }),
-      );
+      await expect(async () =>
+        controller.getByProvider('microsoft_teams', {} as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.integration_settings.findFirst).not.toHaveBeenCalled();
     });
 
     it('update falls back to empty tenant (and 404s outside it)', async () => {
       prisma.integration_settings.findFirst.mockResolvedValue(null);
-      await expect(
+      await expect(async () =>
         controller.update('i1', { is_active: true }, {} as any),
-      ).rejects.toBeInstanceOf(NotFoundException);
-      expect(prisma.integration_settings.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'i1', tenant_id: '' } }),
-      );
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.integration_settings.findFirst).not.toHaveBeenCalled();
     });
 
     it('syncGoogleClassroom falls back to empty tenant', async () => {
       prisma.integration_settings.findFirst.mockResolvedValue(null);
       prisma.integration_settings.create.mockResolvedValue({});
-      await controller.syncGoogleClassroom({ courses: [{}] }, {} as any);
-      expect(prisma.integration_settings.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({ tenant_id: '' }),
-        }),
-      );
+      await expect(async () =>
+        controller.syncGoogleClassroom({ courses: [{}] }, {} as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.integration_settings.findFirst).not.toHaveBeenCalled();
     });
   });
 });

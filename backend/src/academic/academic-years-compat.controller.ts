@@ -11,6 +11,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * AcademicYearsCompatController — exposes the legacy top-level
@@ -34,7 +35,7 @@ export class AcademicYearsCompatController {
     @Req() req: RoleScopedRequest,
   ) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.yearsService.create({
       tenant_id: tenantId,
       name: dto.name,

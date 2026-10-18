@@ -1755,6 +1755,39 @@ bulk-import discovery, admission, and per-row revalidation are covered by
 gate `[17]` runs both, rejects skipped or shrunken PostgreSQL evidence, and
 destroys the runner-owned database container afterward.
 
+### INV-TENANCY-012 — A missing tenant or actor MUST be refused, never coerced to the empty string
+
+**Applies to:** every `backend/src/**` controller, service and helper that reads
+`tenant_id`, `tenantId` or `sub` from a JWT payload or request context
+
+**Normative:** An authenticated route that needs a tenant MUST obtain it through
+`requireTenantId` (`backend/src/common/require-tenant-id.ts`), which throws 403
+when the tenant is absent, and MUST obtain the acting user through
+`requireActorId` (`backend/src/common/require-actor-id.ts`), which throws 401
+when the actor is absent. A missing tenant or actor MUST NOT be coerced to `''`
+by `?? ''` or `|| ''` (single or double quotes) and forwarded to a service,
+query or audit record: Prisma runs as `service_role` and an empty string is a
+valid-looking but unscoped value. Public and system callers that legitimately
+have no tenant or actor MUST declare an honest optional type (`string |
+undefined`) instead of `''`. Optional non-identity inputs such as a search
+filter `q ?? ''` are outside this clause.
+
+**Falsified by:** `$X.tenant_id ?? ''`, `$X?.tenant_id ?? ''`, `$X.sub ?? ''`,
+`$X?.sub ?? ''`, `tenantId ?? ''`, or their `||` and `""` spellings in
+non-spec `backend/src/**/*.ts`; a request with no tenant reaching a service
+with `''`; a request with no `sub` recorded as an actor of `''`.
+
+**Why:** Coercing a missing identity to `''` turns an authorization failure
+into a silent unscoped read or an unattributed write, and the type system no
+longer records that the value may be absent.
+
+**Enforced by:** Semgrep rule `brightpath-no-empty-identity-coercion` in
+`.claude/semgrep/brightpath-invariants.yml`, run by ratchet gate `[8]`
+(`scripts/semgrep-invariants-ratchet.sh`) against a zero baseline, with a
+positive and negative fixture in `scripts/tests/semgrep-gates-regression.sh`;
+helper behavior is covered by
+`backend/src/common/require-request-identity.spec.ts`.
+
 ---
 
 ## INV-AUTHZ — who may do what

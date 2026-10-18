@@ -10,7 +10,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -26,9 +25,11 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 // prettier-ignore
 import { CreateCompetencyUnitDto, UpdateCompetencyUnitDto, CompetencyUnitsQueryDto } from './dto/tvet.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 const unitCaller = (req: Request) => ({
-  actorUserId: req.user?.sub ?? '',
+  actorUserId: requireActorId(req.user?.sub),
   roles:
     (req as Request & { authorizedRoles?: string[] }).authorizedRoles ??
     req.userRoles,
@@ -49,8 +50,7 @@ export class TvetController {
     @Body() dto: CreateCompetencyUnitDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     // R55-sib: typed (not `as unknown`) so a phantom DTO field now fails tsc.
     // CreateCompetencyUnitDto's field names match competency_units 1:1.
     const data: Prisma.competency_unitsUncheckedCreateInput = {
@@ -83,7 +83,7 @@ export class TvetController {
     @Query() query: CompetencyUnitsQueryDto,
   ) {
     return this.tvetService.findAllCompetencyUnits(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query,
       unitCaller(req),
     );
@@ -108,7 +108,7 @@ export class TvetController {
   ) {
     return this.tvetService.findCompetencyUnitById(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       unitCaller(req),
     );
   }
@@ -124,7 +124,7 @@ export class TvetController {
   ) {
     return this.tvetService.updateCompetencyUnit(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       dto,
       unitCaller(req),
     );
@@ -140,7 +140,7 @@ export class TvetController {
   ) {
     return this.tvetService.deleteCompetencyUnit(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       unitCaller(req),
     );
   }

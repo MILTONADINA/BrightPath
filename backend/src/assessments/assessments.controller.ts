@@ -23,6 +23,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Assessments')
 @ApiBearerAuth('supabase-jwt')
@@ -63,7 +64,7 @@ export class AssessmentsController {
     @Body() updateDto: UpdateAssessmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.assessmentsService.update(id, tenantId, updateDto, {
       userId: req.user.sub,
       roles: req.authorizedRoles ?? req.userRoles,
@@ -92,7 +93,7 @@ export class AssessmentsController {
     @Body() dto: UpdateAssessmentStatusDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.assessmentsService.updateStatus(id, tenantId, dto.status, {
       userId: req.user.sub,
       roles: req.authorizedRoles ?? req.userRoles,
@@ -110,7 +111,7 @@ export class AssessmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.assessmentsService.delete(id, tenantId, {
       userId: req.user.sub,
       roles: req.authorizedRoles ?? req.userRoles,

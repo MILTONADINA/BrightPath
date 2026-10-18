@@ -28,6 +28,7 @@ import {
   PaginatedConversationsResponseDto,
 } from './dto/message-response.dto';
 import { ConversationListQueryDto } from './dto/conversation-list-query.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 interface AuthenticatedRequest {
   user: {
@@ -60,7 +61,7 @@ export class MessagesConversationsController {
     @Request() req: AuthenticatedRequest,
     @Query() query: ConversationListQueryDto = new ConversationListQueryDto(),
   ): Promise<PaginatedConversationsResponseDto> {
-    const tenantId = req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.messagesService.listConversations(
       req.user.sub,
       tenantId,
@@ -73,7 +74,7 @@ export class MessagesConversationsController {
   unreadCount(@Request() req: AuthenticatedRequest) {
     return this.messagesService.unreadConversationCount(
       req.user.sub,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 
@@ -95,7 +96,7 @@ export class MessagesConversationsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
   ): Promise<ConversationResponseDto> {
-    const tenantId = req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.messagesService.getConversation(id, req.user.sub, tenantId);
   }
 
@@ -126,7 +127,7 @@ export class MessagesConversationsController {
     @Body() dto: UpdateReadReceiptDto,
     @Request() req: AuthenticatedRequest,
   ): Promise<{ success: boolean; readAt: string }> {
-    const tenantId = req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.messagesService.markAsRead(
       id,
       dto.lastReadMessageId,

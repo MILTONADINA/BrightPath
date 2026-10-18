@@ -10,6 +10,7 @@ const T = 'tenant-1';
 describe('FinancePlatformWritesService', () => {
   let service: FinancePlatformWritesService;
   let prisma: any;
+  let audit: { log: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -53,11 +54,12 @@ describe('FinancePlatformWritesService', () => {
     // fully-covered invoice 'partial' forever.
     prisma.$queryRaw = jest.fn().mockResolvedValue([]);
     prisma.$transaction = jest.fn((cb: any) => cb(prisma));
+    audit = { log: jest.fn() };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinancePlatformWritesService,
         { provide: PrismaService, useValue: prisma },
-        { provide: AuditService, useValue: { log: jest.fn() } },
+        { provide: AuditService, useValue: audit },
       ],
     }).compile();
     service = module.get(FinancePlatformWritesService);
@@ -95,6 +97,16 @@ describe('FinancePlatformWritesService', () => {
     expect(prisma.subscription_plans.deleteMany).toHaveBeenCalledWith({
       where: { id: 'p-1' },
     });
+    // subscription_plans is a global catalogue (no tenant column): the audit
+    // row is platform-level (null tenant), never a fabricated '' tenant.
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: null,
+        userId: 'admin-1',
+        resourceType: 'SubscriptionPlan',
+        resourceId: 'p-1',
+      }),
+    );
     prisma.subscription_plans.findUnique.mockResolvedValueOnce(null);
     await expect(
       service.deleteSubscriptionPlan('admin-1', 'p-x'),

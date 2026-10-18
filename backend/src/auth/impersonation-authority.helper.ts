@@ -29,7 +29,7 @@ export async function resolveImpersonationAuthority(
   prisma: PrismaService,
   adminId: string,
   targetUserId: string,
-  tenantId: string,
+  tenantId: string | undefined,
   allowGlobalPlatformAdmin = false,
 ): Promise<ImpersonationAuthority> {
   if (!adminId || !targetUserId) denyUnavailableTarget();

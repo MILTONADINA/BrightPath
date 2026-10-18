@@ -9,6 +9,7 @@ import {
   AlumniDonationPageQueryDto,
   AlumniEventPageQueryDto,
 } from './dto/alumni-collection-page-query.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
@@ -25,7 +26,7 @@ export class AlumniCollectionPagesController {
     @Query() query: AlumniDonationPageQueryDto,
   ) {
     const page = await this.pages.donations(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope,
       query,
     );
@@ -40,7 +41,7 @@ export class AlumniCollectionPagesController {
     @Query() query: AlumniEventPageQueryDto,
   ) {
     const page = await this.pages.events(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope,
       query,
     );

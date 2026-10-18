@@ -22,6 +22,7 @@ import {
   DVCPendingKind,
   DVCPendingQueryDto,
 } from './dto/dvc-pending-query.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
@@ -43,6 +44,10 @@ export class UniversityDVCPendingController {
     @Param('kind', new ParseEnumPipe(DVCPendingKind)) kind: DVCPendingKind,
     @Query() query: DVCPendingQueryDto,
   ) {
-    return this.dashboard.getDVCPending(req.user?.tenant_id ?? '', kind, query);
+    return this.dashboard.getDVCPending(
+      requireTenantId(req.user?.tenant_id),
+      kind,
+      query,
+    );
   }
 }

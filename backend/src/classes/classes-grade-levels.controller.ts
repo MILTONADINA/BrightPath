@@ -33,6 +33,8 @@ import {
   CLASSES_READ_ROLES,
   CLASSES_WRITE_ROLES,
 } from './classes-policy.roles';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Classes')
 @ApiBearerAuth('supabase-jwt')
@@ -94,9 +96,9 @@ export class ClassesGradeLevelsController {
   ) {
     return this.classesService.updateGradeLevel(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       data,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     ); // DTO→Prisma type bridge
   }
 
@@ -113,8 +115,8 @@ export class ClassesGradeLevelsController {
   ) {
     return this.classesService.removeGradeLevel(
       id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 }

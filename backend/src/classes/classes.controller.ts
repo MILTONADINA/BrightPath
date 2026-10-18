@@ -15,6 +15,10 @@ import {
   CLASSES_READ_ROLES,
   CLASSES_WRITE_ROLES,
 } from './classes-policy.roles';
+import { requireTenantId } from '../common/require-tenant-id';
+
+const tenantOf = (req: RoleScopedRequest) =>
+  requireTenantId(req.user?.tenant_id);
 
 const requestScope = (req: RoleScopedRequest) =>
   req.organizationScope ?? { tenantWide: false, organizationIds: [] };
@@ -33,7 +37,7 @@ export class ClassesController {
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   create(@Req() req: RoleScopedRequest, @Body() data: CreateClassDto) {
     return this.classesService.create(
-      { ...data, tenant_id: req.user.tenant_id ?? '' },
+      { ...data, tenant_id: requireTenantId(req.user.tenant_id) },
       requestScope(req),
     );
   }
@@ -65,11 +69,7 @@ export class ClassesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.classesService.findOne(
-      id,
-      req.user?.tenant_id ?? '',
-      requestScope(req),
-    );
+    return this.classesService.findOne(id, tenantOf(req), requestScope(req));
   }
 
   @Patch(':id')
@@ -87,7 +87,7 @@ export class ClassesController {
   ) {
     return this.classesService.update(
       id,
-      req.user?.tenant_id ?? '',
+      tenantOf(req),
       data,
       requestScope(req),
     ); // DTO→Prisma type bridge
@@ -108,7 +108,7 @@ export class ClassesController {
   ) {
     return this.classesService.getStudentCount(
       id,
-      req.user?.tenant_id ?? '',
+      tenantOf(req),
       requestScope(req),
     );
   }
@@ -125,7 +125,7 @@ export class ClassesController {
   ) {
     return this.classesService.getTimetable(
       id,
-      req.user?.tenant_id ?? '',
+      tenantOf(req),
       requestScope(req),
     );
   }
@@ -141,10 +141,6 @@ export class ClassesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.classesService.remove(
-      id,
-      req.user?.tenant_id ?? '',
-      requestScope(req),
-    );
+    return this.classesService.remove(id, tenantOf(req), requestScope(req));
   }
 }

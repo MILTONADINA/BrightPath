@@ -21,6 +21,8 @@ import {
   CreateCustomerOrganizationDto,
   UpdateCustomerOrganizationDto,
 } from './dto/customer-organization.dto';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Owner-scoped billing reads/writes: historical usage time-series and
@@ -37,11 +39,11 @@ export class BillingOwnerController {
   ) {}
 
   private sub(req: RoleScopedRequest): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   private tenant(req: RoleScopedRequest): string {
-    return req.user?.tenant_id ?? '';
+    return requireTenantId(req.user?.tenant_id);
   }
 
   @Get('owner/usage/history')

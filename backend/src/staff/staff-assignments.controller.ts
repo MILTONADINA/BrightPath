@@ -22,6 +22,7 @@ import { StaffService } from './staff.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Staff')
 @ApiBearerAuth('supabase-jwt')
@@ -45,7 +46,7 @@ export class StaffAssignmentsController {
   ) {
     return this.staffService.assignSubject({
       ...data,
-      tenantId: req.user?.tenant_id || '',
+      tenantId: requireTenantId(req.user?.tenant_id),
     });
   }
 
@@ -61,7 +62,7 @@ export class StaffAssignmentsController {
   ) {
     return this.staffService.removeSubjectAssignment(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
     );
   }
 
@@ -81,7 +82,7 @@ export class StaffAssignmentsController {
   ) {
     return this.staffService.getAssignments(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       academicYearId,
     );
   }

@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceDashboardController } from './finance-dashboard.controller';
 import { FinanceDashboardService } from './finance-dashboard.service';
@@ -100,7 +101,9 @@ describe('FinanceDashboardController', () => {
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.overdueFees({ user: {} } as unknown as RoleScopedRequest);
-    expect(dashboard.getOverdueFees).toHaveBeenCalledWith('', undefined);
+    await expect(async () =>
+      controller.overdueFees({ user: {} } as unknown as RoleScopedRequest),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(dashboard.getOverdueFees).not.toHaveBeenCalled();
   });
 });

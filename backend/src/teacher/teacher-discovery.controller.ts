@@ -10,6 +10,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { teacherCallerFromRequest } from './teacher-caller';
 import { TeacherService } from './teacher.service';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
@@ -26,7 +27,7 @@ export class TeacherDiscoveryController {
   getSubjects(@Request() req: RoleScopedRequest) {
     return this.teacherService.getTeacherSubjects(
       req.user.sub,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
     );
   }
@@ -39,7 +40,7 @@ export class TeacherDiscoveryController {
   getCourses(@Request() req: RoleScopedRequest) {
     return this.teacherService.getTeacherCourses(
       req.user.sub,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
     );
   }
@@ -52,7 +53,7 @@ export class TeacherDiscoveryController {
   getClassesAndSubjects(@Request() req: RoleScopedRequest) {
     return this.teacherService.getClassesAndSubjects(
       req.user.sub,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
     );
   }

@@ -30,6 +30,7 @@ import {
   CreditNoteListQueryDto,
   CreditNotePageResponseDto,
 } from './dto/credit-note-redemption.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 const RECONCILIATION_ROLES = [
   UserRole.ADMIN,
@@ -57,7 +58,7 @@ export class FinanceReconciliationController {
   ) {
     return this.creditNotes.getCreditNotes(
       query.studentId,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       req.organizationScope,
       query,
     );
@@ -78,7 +79,7 @@ export class FinanceReconciliationController {
       creditNoteId,
       dto.invoiceId,
       dto.amount,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       {
         clientRequestId: dto.clientRequestId,
         actorId: req.user.sub,
@@ -95,7 +96,7 @@ export class FinanceReconciliationController {
     @Query('limit') limit?: number,
   ) {
     return this.reconciliationService.getHistory(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       Number(limit) || 50, // justified: bounded reconciliation-history row count, never money.
       req.organizationScope,
     );
@@ -112,7 +113,7 @@ export class FinanceReconciliationController {
       dto.paymentId,
       dto.invoiceId,
       dto.amount,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       req.organizationScope,
     );
   }
@@ -122,7 +123,7 @@ export class FinanceReconciliationController {
   @Roles(...RECONCILIATION_ROLES)
   autoMatchPayments(@Request() req: RoleScopedRequest) {
     return this.reconciliationService.autoMatchAll(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       req.organizationScope,
     );
   }

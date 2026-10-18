@@ -24,6 +24,7 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Settings')
 @ApiBearerAuth('supabase-jwt')
@@ -40,7 +41,7 @@ export class SettingsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findAISettings(@Req() req: Request, @Query('feature') feature?: string) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.findAISettings(tenantId, feature);
   }
 
@@ -51,7 +52,7 @@ export class SettingsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   upsertAISettings(@Body() data: UpsertAISettingsDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.upsertAISettings(tenantId, data.feature_key, {
       is_enabled: data.is_enabled,
       provider: data.provider,
@@ -69,7 +70,7 @@ export class SettingsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findAISettingsDetailed(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.findAISettingsDetailed(tenantId);
   }
 
@@ -83,7 +84,7 @@ export class SettingsController {
     @Body() data: UpdateAISettingsDetailedDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.updateAISettingsDetailed(
       tenantId,
       data as unknown as Record<string, unknown>,
@@ -101,7 +102,7 @@ export class SettingsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findAdmissionNumberSettings(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.findAdmissionNumberSettings(tenantId);
   }
 
@@ -115,7 +116,7 @@ export class SettingsController {
     @Body() data: UpsertAdmissionNumberSettingsDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.upsertAdmissionNumberSettings(tenantId, data);
   }
 
@@ -125,7 +126,7 @@ export class SettingsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   getNextAdmissionNumber(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.getNextAdmissionNumber(tenantId);
   }
 }

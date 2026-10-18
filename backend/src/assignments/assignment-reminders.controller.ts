@@ -25,6 +25,7 @@ import {
   CreateAssignmentRemindersDto,
   UpdateAssignmentReminderDto,
 } from './dto/create-assignment-reminder.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * AssignmentRemindersController — list / create / update the reminder rules for
@@ -51,7 +52,7 @@ export class AssignmentRemindersController {
   ) {
     return this.remindersService.listReminders(
       id,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -70,7 +71,7 @@ export class AssignmentRemindersController {
     return this.remindersService.createReminders(
       id,
       body.reminders,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles,
     );
   }
@@ -89,7 +90,7 @@ export class AssignmentRemindersController {
     return this.remindersService.updateReminder(
       reminderId,
       body,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles,
     );
   }

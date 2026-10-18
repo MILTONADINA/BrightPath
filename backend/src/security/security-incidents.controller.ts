@@ -19,8 +19,9 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { UpdateSecurityIncidentDto } from './dto/security-extras.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requireActorId } from '../common/require-actor-id';
 
-const sub = (req: RoleScopedRequest) => req.user?.sub ?? '';
+const sub = (req: RoleScopedRequest) => requireActorId(req.user?.sub);
 
 /**
  * Write side for security incidents. Reads live on SecurityOnpremController

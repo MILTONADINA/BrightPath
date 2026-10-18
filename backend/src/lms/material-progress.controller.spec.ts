@@ -3,6 +3,7 @@ import { MaterialProgressController } from './material-progress.controller';
 import { MaterialProgressService } from './material-progress.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { UnauthorizedException } from '@nestjs/common';
 
 describe('MaterialProgressController', () => {
   let controller: MaterialProgressController;
@@ -34,9 +35,10 @@ describe('MaterialProgressController', () => {
     expect(result).toEqual({ id: 'mp1' });
   });
 
-  it('passes empty user id when JWT user absent', async () => {
-    service.track.mockResolvedValue({});
-    await controller.track('m1', { progress: 10 } as any, {} as any);
-    expect(service.track).toHaveBeenCalledWith('m1', { progress: 10 }, '');
+  it('rejects with 401 and never calls the service when JWT user absent', async () => {
+    await expect(async () =>
+      controller.track('m1', { progress: 10 } as any, {} as any),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(service.track).not.toHaveBeenCalled();
   });
 });

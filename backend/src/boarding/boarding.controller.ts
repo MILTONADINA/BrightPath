@@ -10,7 +10,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
   ParseIntPipe,
 } from '@nestjs/common';
 import {
@@ -33,6 +32,8 @@ import {
   type BoardingRequest,
   boardingRequestScope,
 } from './boarding-request-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -52,19 +53,18 @@ export class BoardingController {
     @Body() data: CreateDormitoryDto,
     @Req() req: BoardingRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationId =
       data.organization_id ??
       (await resolveActorCapabilityOrganizationId(
         this.prisma,
         tenantId,
-        req.user?.sub ?? '',
+        requireActorId(req.user?.sub),
         ['admin', 'principal'],
       ));
     return this.boardingService.createDormitory(
       { ...data, organization_id: organizationId, tenant_id: tenantId },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       boardingRequestScope(req),
     );
   }
@@ -85,7 +85,7 @@ export class BoardingController {
     @Query('after') after?: string,
   ) {
     return this.boardingService.findAllDormitories(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       {
         type,
         isActive:
@@ -109,7 +109,7 @@ export class BoardingController {
   ) {
     return this.boardingService.findDormitoryById(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       boardingRequestScope(req),
     );
   }
@@ -126,7 +126,7 @@ export class BoardingController {
   ) {
     return this.boardingService.updateDormitory(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       data,
       boardingRequestScope(req),
     );
@@ -143,7 +143,7 @@ export class BoardingController {
   ) {
     return this.boardingService.deleteDormitory(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       boardingRequestScope(req),
     );
   }

@@ -19,6 +19,7 @@ import {
   PaymentAnalyticsResponseDto,
   PaymentMethodAnalyticsResponseDto,
 } from './dto/finance-analytics-response.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 const FIN_ROLES = [
   UserRole.ADMIN,
@@ -37,7 +38,7 @@ export class FinanceAnalyticsController {
   constructor(private readonly analytics: FinanceAnalyticsService) {}
 
   private sub(req: RoleScopedRequest): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get('monthly-revenue')

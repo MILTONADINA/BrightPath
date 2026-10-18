@@ -17,11 +17,10 @@ import { AuthUser } from '../auth/authenticated-request.interface';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { AnalyticsRevenueByMethodResponse } from './analytics-money-responses.swagger';
+import { requireTenantId } from '../common/require-tenant-id';
 
-/**
- * Analytics Engagement Controller (split from AnalyticsMetricsController)
- * Handles attendance, finance, academic top performers, engagement, and class comparisons.
- */
+// Analytics Engagement Controller (split from AnalyticsMetricsController):
+// attendance, finance, top performers, engagement and class comparisons.
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
 @Controller('analytics')
@@ -33,9 +32,7 @@ export class AnalyticsEngagementController {
   ) {}
 
   @Get('attendance/summary')
-  @ApiOperation({
-    summary: 'Tenant attendance summary cards + weekly trend',
-  })
+  @ApiOperation({ summary: 'Tenant attendance summary cards + weekly trend' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(
@@ -64,7 +61,7 @@ export class AnalyticsEngagementController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.statsService.getAttendanceByClass(
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
       analyticsAccessContext(req),
     );
   }
@@ -78,7 +75,7 @@ export class AnalyticsEngagementController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.statsService.getRevenueByPaymentMethod(
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
       analyticsAccessContext(req),
     );
   }
@@ -93,7 +90,7 @@ export class AnalyticsEngagementController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.statsService.getTopPerformers(
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
       analyticsAccessContext(req),
     );
   }
@@ -112,7 +109,9 @@ export class AnalyticsEngagementController {
       req.organizationScope,
       'Tenant-wide authority is required for tenant engagement metrics',
     );
-    return this.statsService.fetchEngagementMetrics(user.tenant_id ?? '');
+    return this.statsService.fetchEngagementMetrics(
+      requireTenantId(user.tenant_id),
+    );
   }
 
   @Post('onboarding/events')

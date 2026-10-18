@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BillingSubjectEnrollmentController } from './billing-subject-enrollment.controller';
 import { BillingSubjectEnrollmentService } from './billing-subject-enrollment.service';
@@ -40,12 +41,11 @@ describe('BillingSubjectEnrollmentController', () => {
     );
   });
 
-  it('falls back to an empty subject when the JWT user is absent', () => {
+  it('falls back to an empty subject when the JWT user is absent', async () => {
     svc.autoEnrollCore.mockReturnValue({ enrolled: 0 });
-    controller.autoEnrollCore({} as any, 'stu1', {} as any);
-    expect(svc.autoEnrollCore).toHaveBeenCalledWith('', 'stu1', {
-      tenantWide: false,
-      organizationIds: [],
-    });
+    await expect(async () =>
+      controller.autoEnrollCore({} as any, 'stu1', {} as any),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.autoEnrollCore).not.toHaveBeenCalled();
   });
 });

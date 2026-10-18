@@ -23,6 +23,7 @@ import { FinancePlatformInvoiceActionsService } from './finance-platform-invoice
 import { PlatformSubscriptionInvoiceUpdateDto } from './dto/platform-subscription-invoice-update.dto';
 import { requireSubscriptionInvoiceResendKey } from './subscription-invoice-resend.helper';
 import { FinancePlatformInvoiceListResponse } from './finance-platform-invoices.swagger';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * The PLATFORM billing console's invoice read. Separate controller (and
@@ -41,7 +42,7 @@ export class FinancePlatformInvoicesController {
   ) {}
 
   private sub(req: Request): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get('subscription-invoices')

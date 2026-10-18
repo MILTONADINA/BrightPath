@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformAdminController } from './platform-admin.controller';
 import { PlatformService } from './platform.service';
@@ -149,32 +150,26 @@ describe('PlatformAdminController', () => {
 
     it('reviewTransferRequest falls back to empty reviewerId when user.sub missing', async () => {
       const req = { user: undefined } as any;
-      await controller.reviewTransferRequest(
-        'uuid-1',
-        { action: 'reject' } as any,
-        req,
-      );
-      expect(platform.reviewTransferRequest).toHaveBeenCalledWith(
-        'uuid-1',
-        'reject',
-        '',
-        undefined,
-      );
+      await expect(async () =>
+        controller.reviewTransferRequest(
+          'uuid-1',
+          { action: 'reject' } as any,
+          req,
+        ),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(platform.reviewTransferRequest).not.toHaveBeenCalled();
     });
 
     it('reviewTransferRequest falls back to empty reviewerId when user is missing entirely', async () => {
       const req = {} as any;
-      await controller.reviewTransferRequest(
-        'uuid-1',
-        { action: 'approve' } as any,
-        req,
-      );
-      expect(platform.reviewTransferRequest).toHaveBeenCalledWith(
-        'uuid-1',
-        'approve',
-        '',
-        undefined,
-      );
+      await expect(async () =>
+        controller.reviewTransferRequest(
+          'uuid-1',
+          { action: 'approve' } as any,
+          req,
+        ),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(platform.reviewTransferRequest).not.toHaveBeenCalled();
     });
   });
 });

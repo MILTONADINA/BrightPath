@@ -29,6 +29,8 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 const RUBRIC_AUTHOR_ROLES = [
   UserRole.TEACHER,
@@ -61,7 +63,7 @@ export class RubricsController {
     @Query() query: ListRubricsDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.rubricsService.listRubrics(tenantId, query.activeOnly);
   }
 
@@ -75,7 +77,10 @@ export class RubricsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.rubricsService.getRubricDetails(id, req.user?.sub ?? '');
+    return this.rubricsService.getRubricDetails(
+      id,
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Post()
@@ -83,7 +88,7 @@ export class RubricsController {
   @ApiOperation({ summary: 'Create a grading rubric with criteria and levels' })
   @ApiResponse({ status: 201, description: 'Grading rubric created' })
   create(@Body() dto: CreateRubricDto, @Req() req: AuthenticatedRequest) {
-    return this.rubricsWriteService.create(dto, req.user?.sub ?? '');
+    return this.rubricsWriteService.create(dto, requireActorId(req.user?.sub));
   }
 
   @Patch(':id')
@@ -97,7 +102,11 @@ export class RubricsController {
     @Body() dto: UpdateRubricDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.rubricsWriteService.update(id, dto, req.user?.sub ?? '');
+    return this.rubricsWriteService.update(
+      id,
+      dto,
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Delete(':id')
@@ -111,6 +120,6 @@ export class RubricsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ): Promise<{ id: string; deleted: true }> {
-    return this.rubricsService.remove(id, req.user?.sub ?? '');
+    return this.rubricsService.remove(id, requireActorId(req.user?.sub));
   }
 }

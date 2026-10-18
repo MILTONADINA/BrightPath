@@ -22,6 +22,7 @@ import {
   ACADEMIC_COURSE_MATERIAL_READ_ROLES,
   ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
 } from './academic-course-material-policy.roles';
+import { requireTenantId } from '../common/require-tenant-id';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -49,6 +50,7 @@ export class CourseMaterialsController {
     @Request() req: AuthenticatedRequest,
     @Query('classId') classId?: string,
   ) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const id = (classId ?? '').trim();
     if (id.length === 0) return [];
     if (!UUID_RE.test(id)) {
@@ -59,7 +61,7 @@ export class CourseMaterialsController {
     // learner branch sees only published enrolled material, even when the same
     // caller is staff in another school.
     return this.materialsQuery.listRawForClass({
-      tenantId: req.user?.tenant_id ?? '',
+      tenantId,
       userId: req.user?.sub,
       userRoles: req.userRoles ?? [],
       classId: id,
@@ -80,6 +82,7 @@ export class CourseMaterialsController {
     @Request() req: AuthenticatedRequest,
     @Query('courseIds') courseIds?: string,
   ) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const ids = (courseIds ?? '')
       .split(',')
       .map((id) => id.trim())
@@ -93,7 +96,7 @@ export class CourseMaterialsController {
     // Same enrollment + visibility gate as byClass, constrained to the
     // requested course ids; a non-enrolled student receives [].
     return this.materialsQuery.listRawForCourses({
-      tenantId: req.user?.tenant_id ?? '',
+      tenantId,
       userId: req.user?.sub,
       userRoles: req.userRoles ?? [],
       courseIds: ids,

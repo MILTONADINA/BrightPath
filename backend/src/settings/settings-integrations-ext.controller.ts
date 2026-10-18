@@ -24,6 +24,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { Public } from '../auth/public.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 
 const CONFIG_ROLES = [
   UserRole.ADMIN,
@@ -50,7 +51,7 @@ export class SettingsIntegrationsExtController {
   constructor(private readonly service: SettingsIntegrationsExtService) {}
 
   private tenant(req: AuthenticatedRequest): string {
-    return req.tenantId ?? req.user.tenant_id ?? '';
+    return requireTenantId(req.tenantId ?? req.user?.tenant_id);
   }
 
   // Public onboarding lookup — the id is a 2-letter country code, not a UUID.

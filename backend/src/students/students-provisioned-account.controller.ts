@@ -11,6 +11,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { CreateProvisionedStudentDto } from './dto/create-provisioned-student.dto';
 import { StudentsProvisionedAccountService } from './students-provisioned-account.service';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -27,6 +28,6 @@ export class StudentsProvisionedAccountController {
   })
   @ApiResponse({ status: 201, description: 'Student atomically created' })
   create(@Body() dto: CreateProvisionedStudentDto, @Req() req: Request) {
-    return this.service.create(dto, req.user?.sub ?? '');
+    return this.service.create(dto, requireActorId(req.user?.sub));
   }
 }

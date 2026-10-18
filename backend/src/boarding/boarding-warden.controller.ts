@@ -8,7 +8,6 @@ import {
   Query,
   UseGuards,
   Req,
-  BadRequestException,
   ParseUUIDPipe,
   DefaultValuePipe,
   ParseIntPipe,
@@ -36,6 +35,7 @@ import {
   boardingRequestScope,
 } from './boarding-request-scope.helper';
 import { BOARDING_WARDEN_DASHBOARD_ROLES } from './boarding-welfare.access';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -52,7 +52,7 @@ export class BoardingWardenController {
   @ApiResponse({ status: 200, description: 'Warden stats' })
   getStats(@Req() req: BoardingRequest) {
     return this.service.getStats(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       boardingRequestScope(req),
     );
   }
@@ -62,7 +62,7 @@ export class BoardingWardenController {
   @ApiResponse({ status: 200, description: 'Boarding houses' })
   listHouses(@Req() req: BoardingRequest) {
     return this.service.listHouses(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       boardingRequestScope(req),
     );
   }
@@ -76,7 +76,7 @@ export class BoardingWardenController {
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
   ) {
     return this.service.listAttendance(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       limit,
       boardingRequestScope(req),
     );
@@ -89,8 +89,7 @@ export class BoardingWardenController {
     @Body() data: MarkHostelAttendanceDto,
     @Req() req: BoardingRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.service.markAttendance(
       tenantId,
       data,
@@ -110,7 +109,7 @@ export class BoardingWardenController {
     @Query('after') after?: string,
   ) {
     return this.allocations.listPending(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       { limit, after },
       boardingRequestScope(req),
     );
@@ -123,8 +122,7 @@ export class BoardingWardenController {
     @Body() data: CreateBoardingAllocationDto,
     @Req() req: BoardingRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.allocations.create(tenantId, data, boardingRequestScope(req));
   }
   @Patch('warden/allocations/:id')
@@ -138,8 +136,7 @@ export class BoardingWardenController {
     @Body() data: UpdateBoardingAllocationStatusDto,
     @Req() req: BoardingRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.allocations.transition(
       id,
       tenantId,

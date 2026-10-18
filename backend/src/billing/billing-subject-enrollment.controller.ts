@@ -20,6 +20,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AutoEnrollCoreDto } from './dto/auto-enroll-core.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Auto-enroll a student into the tenant's core subjects. Used by academic
@@ -50,7 +51,7 @@ export class BillingSubjectEnrollmentController {
     @Body() _dto: AutoEnrollCoreDto,
   ) {
     return this.svc.autoEnrollCore(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       studentId,
       req.organizationScope ?? { tenantWide: false, organizationIds: [] },
     );

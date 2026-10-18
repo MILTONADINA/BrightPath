@@ -7,6 +7,8 @@ import type { Request } from 'express';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UserRole } from '../../auth/roles.decorator';
 import type { AppRole } from '../../auth/app-roles';
+import { requireTenantId } from '../../common/require-tenant-id';
+import { requireActorId } from '../../common/require-actor-id';
 
 /** Leadership roles that may read ANY in-tenant staff member's leave data. */
 const LEAVE_MANAGER_ROLES: readonly AppRole[] = [
@@ -99,7 +101,7 @@ export class LeaveSelfStaffHelper {
     staffId: string,
   ): Promise<void> {
     const roles = req.userRoles ?? [];
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     if (roles.some((r) => LEAVE_MANAGER_ROLES.includes(r))) {
       const target = await this.prisma.staff.findFirst({
         where: { id: staffId, tenant_id: tenantId, deleted_at: null },
@@ -109,7 +111,7 @@ export class LeaveSelfStaffHelper {
       return;
     }
     const ownStaffId = await this.resolveSelfStaffId(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       tenantId,
     );
     if (ownStaffId !== staffId) {

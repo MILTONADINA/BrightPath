@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceInvoiceOpsController } from './finance-invoice-ops.controller';
 import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
@@ -74,15 +75,12 @@ describe('FinanceInvoiceOpsController', () => {
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.exportInvoices(
-      { user: {} } as unknown as RoleScopedRequest,
-      {},
-    );
-    expect(ops.exportInvoices).toHaveBeenCalledWith(
-      '',
-      undefined,
-      undefined,
-      undefined,
-    );
+    await expect(async () =>
+      controller.exportInvoices(
+        { user: {} } as unknown as RoleScopedRequest,
+        {},
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(ops.exportInvoices).not.toHaveBeenCalled();
   });
 });

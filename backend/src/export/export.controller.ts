@@ -11,6 +11,7 @@ import {
   loadStaffExportJson,
   loadStudentExportJson,
 } from './export-json.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
@@ -28,9 +29,10 @@ export class ExportController {
   @Get('students/json')
   @ApiOperation({ summary: 'Get students data as JSON' })
   getStudentsJson(@Req() req: RoleScopedRequest) {
+    const tenantId = requireTenantId(req.user.tenant_id);
     return loadStudentExportJson(
       this.supabase.getClient(),
-      req.user.tenant_id || '',
+      tenantId,
       req.authorizedRoleRows,
     );
   }
@@ -39,9 +41,10 @@ export class ExportController {
   @Get('staff/json')
   @ApiOperation({ summary: 'Get staff data as JSON' })
   getStaffJson(@Req() req: RoleScopedRequest) {
+    const tenantId = requireTenantId(req.user.tenant_id);
     return loadStaffExportJson(
       this.supabase.getClient(),
-      req.user.tenant_id || '',
+      tenantId,
       req.authorizedRoleRows,
     );
   }

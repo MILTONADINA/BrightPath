@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceAnalyticsController } from './finance-analytics.controller';
 import { FinanceAnalyticsService } from './finance-analytics.service';
@@ -113,8 +114,10 @@ describe('FinanceAnalyticsController', () => {
   );
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.mrr({ user: {} } as unknown as RoleScopedRequest);
-    expect(analytics.mrr).toHaveBeenCalledWith('', undefined);
+    await expect(async () =>
+      controller.mrr({ user: {} } as unknown as RoleScopedRequest),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(analytics.mrr).not.toHaveBeenCalled();
   });
 
   it('publishes explicit response DTOs for every analytics contract', () => {

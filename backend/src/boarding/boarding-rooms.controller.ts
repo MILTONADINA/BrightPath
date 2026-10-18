@@ -29,6 +29,7 @@ import {
   type BoardingRequest,
   boardingRequestScope,
 } from './boarding-request-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -43,7 +44,7 @@ export class BoardingRoomsController {
   @ApiOperation({ summary: 'Create a new room in a dormitory' })
   @ApiResponse({ status: 201, description: 'Room created' })
   createRoom(@Body() data: CreateRoomDto, @Req() req: BoardingRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.boardingService.createRoom(
       tenantId,
       data,
@@ -64,7 +65,7 @@ export class BoardingRoomsController {
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
     @Query('after') after?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.boardingService.findAllRooms(
       tenantId,
       dormitoryId,
@@ -83,7 +84,7 @@ export class BoardingRoomsController {
     @Body() data: UpdateRoomDto,
     @Req() req: BoardingRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.boardingService.updateRoom(
       id,
       tenantId,
@@ -101,7 +102,7 @@ export class BoardingRoomsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: BoardingRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.boardingService.deleteRoom(
       id,
       tenantId,

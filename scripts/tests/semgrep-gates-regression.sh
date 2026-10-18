@@ -1121,6 +1121,51 @@ else
   fail "could not extract registry ratchet step"
 fi
 
+# INV-TENANCY-012: the empty-identity coercion rule must fire on a positive
+# fixture and stay silent on a negative one (optional filter, spec file).
+if command -v semgrep >/dev/null 2>&1; then
+  IDENT_DIR="$TEST_ROOT/empty-identity"
+  mkdir -p "$IDENT_DIR/backend/src/demo"
+  cat >"$IDENT_DIR/backend/src/demo/positive.ts" <<'TS'
+export function positive(user: { tenant_id?: string; sub?: string }, tenantId?: string) {
+  const a = user.tenant_id ?? '';
+  const b = user?.tenant_id || "";
+  const c = user.sub ?? "";
+  const d = user?.sub || '';
+  const e = tenantId ?? '';
+  const f = tenantId || '';
+  return [a, b, c, d, e, f];
+}
+TS
+  cat >"$IDENT_DIR/backend/src/demo/negative.ts" <<'TS'
+export function negative(q?: string, name?: string) {
+  const filter = q ?? '';
+  const label = name || '';
+  return [filter, label];
+}
+TS
+  cat >"$IDENT_DIR/backend/src/demo/positive.spec.ts" <<'TS'
+export const inSpec = (user: { sub?: string }) => user.sub ?? '';
+TS
+  (cd "$IDENT_DIR" && semgrep --metrics=off --quiet --json \
+    --config "$REPO_ROOT/.claude/semgrep/brightpath-invariants.yml" . \
+    >report.json 2>report.err)
+  IDENT_PATHS=$(python3 - "$IDENT_DIR/report.json" <<'PY'
+import json, sys
+hits = [r for r in json.load(open(sys.argv[1]))["results"]
+        if r["check_id"].endswith("brightpath-no-empty-identity-coercion")]
+print(",".join(sorted("%s:%d" % (r["path"].split("/")[-1], r["start"]["line"]) for r in hits)))
+PY
+)
+  if [ "$IDENT_PATHS" = "positive.ts:2,positive.ts:3,positive.ts:4,positive.ts:5,positive.ts:6,positive.ts:7" ]; then
+    pass "empty-identity rule fires on every positive spelling and ignores q ?? '' and spec files"
+  else
+    fail "empty-identity rule fixture mismatch: $IDENT_PATHS"
+  fi
+else
+  printf 'SKIP: semgrep not installed; empty-identity rule fixture not run\n'
+fi
+
 if [ "$FAILURES" -ne 0 ]; then
   printf '\n%d regression assertion(s) failed\n' "$FAILURES" >&2
   exit 1

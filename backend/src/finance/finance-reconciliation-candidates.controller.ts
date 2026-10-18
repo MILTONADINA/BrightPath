@@ -16,6 +16,7 @@ import {
   FinanceQuarantinePageQueryDto,
 } from './dto/finance-quarantine-page.dto';
 import { FinanceQuarantineService } from './finance-quarantine.service';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -36,7 +37,7 @@ export class FinanceReconciliationCandidatesController {
     @Query() query: PaginationQueryDto = {},
   ) {
     return this.payments.findUnmatched(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       { limit: query.limit ?? 100, after: query.after },
       req.organizationScope,
     );
@@ -50,7 +51,7 @@ export class FinanceReconciliationCandidatesController {
     @Query() query: PaginationQueryDto = {},
   ) {
     return this.invoices.findUnpaid(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.organizationScope,
       { limit: query.limit ?? 100, after: query.after },
     );

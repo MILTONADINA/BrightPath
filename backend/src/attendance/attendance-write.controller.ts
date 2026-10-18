@@ -23,6 +23,7 @@ import {
   BulkMarkAttendanceDto,
   MAX_BULK_ATTENDANCE_ENTRIES,
 } from './dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Attendance')
 @ApiExtraModels(UpsertAttendanceEntryDto)
@@ -59,7 +60,7 @@ export class AttendanceWriteController {
     summary: 'Create or update a single attendance entry for a student',
   })
   upsertEntry(@Body() dto: UpsertAttendanceEntryDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.attendanceService.upsertEntry(
       dto as unknown as Prisma.attendance_entriesUncheckedCreateInput,
       tenantId,
@@ -86,7 +87,7 @@ export class AttendanceWriteController {
     @Body(BulkAttendanceEntriesArrayPipe) dtos: UpsertAttendanceEntryDto[],
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.attendanceService.bulkUpsertEntries(
       dtos as unknown as Prisma.attendance_entriesUncheckedCreateInput[],
       tenantId,

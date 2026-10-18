@@ -29,6 +29,7 @@ import {
 } from './dto/lab.dto';
 import { LAB_OPERATOR_ROLES } from './lab-access';
 import { labRequestScope } from './lab-request-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Lab')
 @ApiBearerAuth('supabase-jwt')
@@ -47,7 +48,7 @@ export class LabController {
     @Body() data: CreateEquipmentDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.labService.createEquipment(
       { ...data, tenant_id: tenantId },
       labRequestScope(req),
@@ -66,7 +67,7 @@ export class LabController {
     @Query('limit') limit?: string,
     @Query('page') page?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.labService.findAllEquipment(tenantId, labRequestScope(req), {
       search,
       status,
@@ -85,7 +86,7 @@ export class LabController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.labService.findEquipmentById(
       id,
       tenantId,
@@ -103,7 +104,7 @@ export class LabController {
     @Body() data: UpdateEquipmentDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.labService.updateEquipment(
       id,
       tenantId,
@@ -122,7 +123,7 @@ export class LabController {
     @Body() data: UpdateEquipmentStatusDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.labService.updateEquipmentStatus(
       id,
       tenantId,
@@ -140,7 +141,7 @@ export class LabController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.labService.deleteEquipment(id, tenantId, labRequestScope(req));
   }
 }

@@ -16,6 +16,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
 
 type AuthedReq = Request & RoleScopedRequest;
 
@@ -55,7 +56,7 @@ export class PrincipalHodController {
       tenantId,
       dto.department_id,
       dto.hod_id,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.organizationScope,
       dto.reason,
     );

@@ -20,6 +20,7 @@ import {
   RevokeConsentDto,
   BatchCheckConsentsDto,
 } from './dto/consents.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -54,7 +55,7 @@ export class ConsentsController {
   ) {
     return this.consentsService.checkConsent(
       req.user.sub,
-      req.user.tenant_id || '',
+      requireTenantId(req.user.tenant_id),
       consentType,
     );
   }
@@ -71,7 +72,7 @@ export class ConsentsController {
   ) {
     return this.consentsService.grantConsent(
       req.user.sub,
-      req.user.tenant_id || '',
+      requireTenantId(req.user.tenant_id),
       data.type,
     );
   }
@@ -90,7 +91,7 @@ export class ConsentsController {
     // with no active row INSERTs a revoked marker so the refusal is enforceable.
     return this.consentsService.revokeConsent(
       req.user.sub,
-      req.user.tenant_id || '',
+      requireTenantId(req.user.tenant_id),
       data.type,
     );
   }
@@ -110,7 +111,7 @@ export class ConsentsController {
     return this.consentsService.batchCheckConsents(
       data.userIds,
       data.type,
-      req.user.tenant_id || '',
+      requireTenantId(req.user.tenant_id),
       req.user.sub,
     );
   }

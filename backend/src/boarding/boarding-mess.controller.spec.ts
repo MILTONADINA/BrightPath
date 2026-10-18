@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { BoardingMessController } from './boarding-mess.controller';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -69,7 +69,10 @@ describe('BoardingMessController', () => {
         organizationScope: emptyScope,
       } as unknown as Request;
       expect(() => controller.createMessBill({} as any, req)).toThrow(
-        BadRequestException,
+        ForbiddenException,
+      );
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
 
@@ -79,7 +82,10 @@ describe('BoardingMessController', () => {
         organizationScope: emptyScope,
       } as unknown as Request;
       expect(() => controller.createMessBill({} as any, req)).toThrow(
-        BadRequestException,
+        ForbiddenException,
+      );
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
 
@@ -100,16 +106,16 @@ describe('BoardingMessController', () => {
       );
     });
 
-    it('findMessBills with missing tenant_id', () => {
+    it('findMessBills with missing tenant_id', async () => {
       const req = {
         user: { sub: 'u1' },
         organizationScope: emptyScope,
       } as unknown as Request;
-      controller.findMessBills(req);
-      expect(mockBoardingService.findMessBills).toHaveBeenCalledWith(
-        '',
-        { hostelAllocationId: undefined, status: undefined },
-        emptyScope,
+      await expect(
+        (async () => controller.findMessBills(req))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
   });
@@ -125,17 +131,16 @@ describe('BoardingMessController', () => {
       );
     });
 
-    it('updateMessBill with missing tenant_id', () => {
+    it('updateMessBill with missing tenant_id', async () => {
       const req = {
         user: { sub: 'u1' },
         organizationScope: emptyScope,
       } as unknown as Request;
-      controller.updateMessBill('mb1', {} as any, req);
-      expect(mockBoardingService.updateMessBill).toHaveBeenCalledWith(
-        'mb1',
-        expect.anything(),
-        '',
-        emptyScope,
+      await expect(
+        (async () => controller.updateMessBill('mb1', {} as never, req))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
   });
@@ -152,15 +157,16 @@ describe('BoardingMessController', () => {
       );
     });
 
-    it('getStats with missing tenant_id', () => {
+    it('getStats with missing tenant_id', async () => {
       const req = {
         user: { sub: 'u1' },
         organizationScope: emptyScope,
       } as unknown as Request;
-      controller.getStats(req);
-      expect(mockBoardingService.getBoardingStats).toHaveBeenCalledWith(
-        '',
-        emptyScope,
+      await expect((async () => controller.getStats(req))()).rejects.toThrow(
+        ForbiddenException,
+      );
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
 

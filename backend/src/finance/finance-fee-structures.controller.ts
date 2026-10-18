@@ -20,6 +20,7 @@ import { FinanceCreateFeeStructureDto } from './dto/create-fee-structure.dto';
 import { FinanceUpdateFeeStructureDto } from './dto/update-fee-structure.dto';
 import { FeeStructuresQueryDto } from './dto/finance-list-query.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requireTenantId } from '../common/require-tenant-id';
 
 const FEE_PROFILE_ROLES = [
   UserRole.ADMIN,
@@ -45,7 +46,7 @@ export class FinanceFeeStructuresController {
       req.user.sub,
       data,
       req.organizationScope,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 
@@ -62,7 +63,7 @@ export class FinanceFeeStructuresController {
       query.grade_level_id,
       { limit: query.limit ?? 25, after: query.after },
       req.organizationScope,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 
@@ -77,7 +78,7 @@ export class FinanceFeeStructuresController {
       req.user.sub,
       id,
       req.organizationScope,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 
@@ -94,7 +95,7 @@ export class FinanceFeeStructuresController {
       id,
       data,
       req.organizationScope,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 
@@ -109,7 +110,7 @@ export class FinanceFeeStructuresController {
       req.user.sub,
       id,
       req.organizationScope,
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 }

@@ -22,6 +22,8 @@ import {
   TIMETABLE_WRITE_ROLES,
 } from './timetable-policy.roles';
 import { TimetableService } from './timetable.service';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Timetables')
 @ApiBearerAuth('supabase-jwt')
@@ -35,8 +37,8 @@ export class TimetableLifecycleController {
   @ApiOperation({ summary: 'Get the currently active timetable' })
   findActive(@Req() req: Request) {
     return this.service.findActive(
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
       TIMETABLE_ACTIVE_READ_ROLES,
     );
   }
@@ -46,8 +48,8 @@ export class TimetableLifecycleController {
   @ApiOperation({ summary: 'Get timetable statistics' })
   getStats(@Req() req: Request) {
     return this.service.getStats(
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -58,8 +60,8 @@ export class TimetableLifecycleController {
   setActive(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.service.setActive(
       id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 }

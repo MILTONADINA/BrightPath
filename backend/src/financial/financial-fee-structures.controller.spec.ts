@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinancialFeeStructuresController } from './financial-fee-structures.controller';
 import { FinancialService } from './financial.service';
@@ -80,15 +81,13 @@ describe('FinancialFeeStructuresController', () => {
     it('should fail closed with empty tenant when tenant_id is absent', async () => {
       mockFinancialService.createFeeStructure.mockResolvedValue({});
       const reqNoTenant = { user: { sub: USER_ID } } as any;
-      await controller.createFeeStructure(reqNoTenant, {
-        name: 'Tuition',
-        amount: 5000,
-      } as any);
-      expect(mockFinancialService.createFeeStructure).toHaveBeenCalledWith(
-        '',
-        expect.any(Object),
-        undefined,
-      );
+      await expect(async () =>
+        controller.createFeeStructure(reqNoTenant, {
+          name: 'Tuition',
+          amount: 5000,
+        } as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockFinancialService.createFeeStructure).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when user.sub is undefined', () => {

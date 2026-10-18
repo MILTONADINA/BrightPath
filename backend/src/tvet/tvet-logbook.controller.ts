@@ -8,7 +8,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -25,6 +24,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateLogbookEntryDto, UpdateLogbookEntryDto } from './dto/tvet.dto';
 import { TVET_INSTRUCTOR_DASHBOARD_ROLES } from './tvet-dashboard-access';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * TVET Logbook Controller (split from TvetAttachmentsController)
@@ -50,8 +51,7 @@ export class TvetLogbookController {
     @Body() dto: CreateLogbookEntryDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.tvetService.addLogbookEntry(
       { ...dto, attachment_id: attachmentId, tenant_id: tenantId },
       routeOwnerContext(req),
@@ -66,8 +66,6 @@ export class TvetLogbookController {
     @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.tvetService.findLogbookEntries(
       attachmentId,
       routeOwnerContext(req),
@@ -96,7 +94,7 @@ export class TvetLogbookController {
   ) {
     return this.tvetService.approveLogbookEntry(
       id,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       routeOwnerContext(req),
     );
   }
@@ -106,8 +104,8 @@ export class TvetLogbookController {
   @ApiOperation({ summary: 'Get units assigned to the current instructor' })
   getInstructorUnits(@Req() req: Request) {
     return this.industry.getInstructorAssignedUnits(
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -116,8 +114,8 @@ export class TvetLogbookController {
   @ApiOperation({ summary: 'Get pending assessment count for instructor' })
   getPendingAssessmentsCount(@Req() req: Request) {
     return this.industry.getPendingAssessmentsCount(
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -126,8 +124,8 @@ export class TvetLogbookController {
   @ApiOperation({ summary: 'Get trainee count for instructor' })
   getInstructorTraineeCount(@Req() req: Request) {
     return this.industry.getInstructorTraineeCount(
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -141,8 +139,8 @@ export class TvetLogbookController {
       authorized?.includes(UserRole.INSTRUCTOR) &&
       !authorized.some((role) => role !== UserRole.INSTRUCTOR);
     return this.industry.getPendingLogbooksCount(
-      req.user?.tenant_id ?? '',
-      instructorOnly ? (req.user?.sub ?? '') : undefined,
+      requireTenantId(req.user?.tenant_id),
+      instructorOnly ? requireActorId(req.user?.sub) : undefined,
     );
   }
 }

@@ -11,6 +11,7 @@ import { SearchService } from './search.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -46,8 +47,8 @@ export class SearchController {
     // Defense in depth (SEC-2): it is interpolated into Meilisearch filter
     // strings below, so assert it is a bare UUID — anything else cannot be a
     // legitimate tenant id and could act as a filter-injection primitive.
-    const tenantId = req.user?.tenant_id;
-    if (!tenantId || !/^[0-9a-fA-F-]{36}$/.test(tenantId)) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    if (!/^[0-9a-fA-F-]{36}$/.test(tenantId)) {
       throw new BadRequestException('Invalid tenant context');
     }
 
@@ -104,7 +105,7 @@ export class SearchController {
     if (!tenantId || !/^[0-9a-fA-F-]{36}$/.test(tenantId)) {
       throw new BadRequestException('Invalid tenant context');
     }
-    return this.searchService.searchStudents(tenantId ?? '', query, {
+    return this.searchService.searchStudents(tenantId, query, {
       status,
       limit: limit ? parseInt(limit.toString()) : undefined,
       offset: offset ? parseInt(offset.toString()) : undefined,

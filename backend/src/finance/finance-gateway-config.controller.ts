@@ -21,6 +21,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { requireActorId } from '../common/require-actor-id';
 
 const ADMIN_FIN = [UserRole.ADMIN, UserRole.FINANCE];
 const tenantArg = (req: RoleScopedRequest): string[] =>
@@ -58,7 +59,7 @@ export class FinanceGatewayConfigController {
       req.organizationScope,
       'A tenant-wide finance role is required to administer payment gateways',
     );
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   private provider(raw: string): string {

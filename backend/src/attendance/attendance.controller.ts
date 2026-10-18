@@ -30,6 +30,8 @@ import {
   AttendanceRecordsQueryDto,
   AttendanceStudentRecordsQueryDto,
 } from './dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')
@@ -88,11 +90,11 @@ export class AttendanceController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.attendanceService.findOneRecord(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -110,7 +112,7 @@ export class AttendanceController {
     @Body() dto: UpdateAttendanceRecordDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.attendanceService.updateRecord(
       id,
       dto,
@@ -129,7 +131,7 @@ export class AttendanceController {
     description: 'Record not found or access denied',
   })
   removeRecord(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.attendanceService.removeRecord(
       id,
       tenantId,

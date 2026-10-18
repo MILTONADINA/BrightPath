@@ -32,6 +32,10 @@ import {
 } from './dto/security.dto';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 import { SecuritySettingsService } from './security-settings.service';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
+
+const sub = (r: Request) => requireActorId((r.user as { sub?: string })?.sub);
 
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
@@ -50,10 +54,9 @@ export class SecurityController {
   @ApiOperation({ summary: 'Get your own detailed active sessions' })
   @ApiResponse({ status: 200, type: SessionWithDetailsDto, isArray: true })
   getMySessionDetails(@Req() req: Request) {
-    const userId = (req.user as { sub?: string })?.sub ?? '';
     return this.settings.getSessionDetails(
-      userId,
-      req.user?.tenant_id ?? '',
+      sub(req),
+      requireTenantId(req.user?.tenant_id),
       (req.user as { sessionId?: string | null })?.sessionId ?? null,
       { tenantWide: true, organizationIds: [] },
     );
@@ -70,7 +73,7 @@ export class SecurityController {
   ) {
     return this.securityService.executeFetchUserSessions(
       userId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query,
     );
   }
@@ -86,8 +89,7 @@ export class SecurityController {
     @Param('sessionId', ParseUUIDPipe) sessionId: string,
     @Req() req: Request,
   ) {
-    const userId = (req.user as { sub?: string })?.sub ?? '';
-    return this.securityService.executeTerminateSession(sessionId, userId);
+    return this.securityService.executeTerminateSession(sessionId, sub(req));
   }
 
   // POST literals are distinct from the GET parameter route above; keep each
@@ -108,9 +110,8 @@ export class SecurityController {
     @Req() req: Request,
     @Body() dto: TerminateOtherSessionsDto,
   ) {
-    const userId = (req.user as { sub?: string })?.sub ?? '';
     return this.securityService.executeTerminateAllOtherSessions(
-      userId,
+      sub(req),
       dto.currentSessionId,
     );
   }
@@ -129,8 +130,7 @@ export class SecurityController {
   @ApiResponse({ status: 201, description: 'All sessions terminated' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async terminateAllMySessions(@Req() req: Request) {
-    const userId = (req.user as { sub?: string })?.sub ?? '';
-    return this.securityService.terminateAllSessions(userId);
+    return this.securityService.terminateAllSessions(sub(req));
   }
 
   @Post('sessions/:userId/terminate-others')
@@ -144,7 +144,7 @@ export class SecurityController {
     return this.securityService.executeTerminateAllOtherSessionsForTenant(
       userId,
       dto.currentSessionId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
     );
   }
 }

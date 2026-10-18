@@ -24,6 +24,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Guardians Links Controller (split from GuardiansController)
@@ -71,7 +72,7 @@ export class GuardiansLinksController {
     @Param('guardianId', ParseUUIDPipe) guardianId: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.guardiansService.unlinkFromStudent(
       studentId,
       guardianId,
@@ -89,7 +90,7 @@ export class GuardiansLinksController {
     @Param('guardianId', ParseUUIDPipe) guardianId: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.guardiansService.findStudentsByGuardian(
       guardianId,
       tenantId,
@@ -107,7 +108,7 @@ export class GuardiansLinksController {
     @Param('linkId', ParseUUIDPipe) linkId: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.guardiansService.deleteLinkById(
       linkId,
       tenantId,
@@ -127,7 +128,7 @@ export class GuardiansLinksController {
     @Body() updateData: UpdateGuardianLinkDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.guardiansService.updateStudentGuardianLink(
       linkId,
       tenantId,

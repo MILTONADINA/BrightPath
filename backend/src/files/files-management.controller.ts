@@ -24,6 +24,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
 import { AppRole } from '../auth/app-roles';
 import { FileResponseDto } from './dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
@@ -68,13 +70,13 @@ export class FilesManagementController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Req() req: Request,
   ): Promise<FileResponseDto> {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     // PARENT/STUDENT callers must own the file (uploaded it, or it is attached
     // to their own / their child's student record) — tenant scoping alone is a
     // within-tenant IDOR. Only roles matched for this route may trigger the
     // service's staff short-circuit; excluded secondary roles are irrelevant.
     return this.filesService.getFile(id, tenantId, {
-      userId: req.user?.sub ?? '',
+      userId: requireActorId(req.user?.sub),
       roles:
         (req as Request & { authorizedRoles?: AppRole[] }).authorizedRoles ??
         [],
@@ -103,8 +105,8 @@ export class FilesManagementController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Req() req: Request,
   ): Promise<void> {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
     await this.filesService.deleteFile(id, tenantId, userId);
   }
 }

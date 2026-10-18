@@ -22,6 +22,8 @@ import { ReplaceTimetableEntriesDto } from './dto/replace-timetable-entries.dto'
 import { ReplaceTimetableEntriesResponseDto } from './dto/replace-timetable-entries-response.dto';
 import { TimetableEntryReplacementService } from './timetable-entry-replacement.service';
 import { TIMETABLE_DESTRUCTIVE_ROLES } from './timetable-policy.roles';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Timetables')
 @ApiBearerAuth('supabase-jwt')
@@ -49,8 +51,8 @@ export class TimetableEntryReplacementController {
     return this.replacement.replace(
       id,
       dto.entries,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 }

@@ -9,7 +9,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
   ParseIntPipe,
 } from '@nestjs/common';
 import {
@@ -30,6 +29,7 @@ import {
   type BoardingRequest,
   boardingRequestScope,
 } from './boarding-request-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -43,8 +43,7 @@ export class BoardingMessController {
   @ApiOperation({ summary: 'Create a new mess bill' })
   @ApiResponse({ status: 201, description: 'Mess bill created' })
   createMessBill(@Body() data: CreateMessBillDto, @Req() req: BoardingRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.boardingService.createMessBill(
       { ...data, tenant_id: tenantId },
       boardingRequestScope(req),
@@ -67,7 +66,7 @@ export class BoardingMessController {
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
     @Query('after') after?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.boardingService.findMessBills(
       tenantId,
       {
@@ -90,7 +89,7 @@ export class BoardingMessController {
     @Body() data: UpdateMessBillDto,
     @Req() req: BoardingRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.boardingService.updateMessBill(
       id,
       data,
@@ -104,7 +103,7 @@ export class BoardingMessController {
   @ApiOperation({ summary: 'Get boarding statistics' })
   @ApiResponse({ status: 200, description: 'Boarding statistics' })
   getStats(@Req() req: BoardingRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.boardingService.getBoardingStats(
       tenantId,
       boardingRequestScope(req),

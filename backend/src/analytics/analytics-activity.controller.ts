@@ -11,6 +11,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
@@ -39,7 +40,7 @@ export class AnalyticsActivityController {
       'Tenant-wide authority is required for the audit activity feed',
     );
     return this.activityFeedService.getTenantFeed(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       query.limit ?? 20,
       query.offset ?? 0,
       query.search,

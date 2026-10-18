@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { StudentsModule } from './students.module';
 import { StudentsController } from './students.controller';
 import { StudentsImportRowController } from './students-import-row.controller';
@@ -67,23 +68,26 @@ describe('canonical student provisioning controllers', () => {
     expect(service.create).toHaveBeenCalledWith(dto, 'admin-1');
   });
 
-  it('fails closed through the services when no authenticated subject is present', () => {
+  it('refuses with 401 before the services when no authenticated subject is present', () => {
     const importService = { create: jest.fn() };
     const provisionedService = { create: jest.fn() };
 
-    new StudentsImportRowController(importService as any).create(
-      {} as any,
-      {
-        user: undefined,
-      } as any,
-    );
-    new StudentsProvisionedAccountController(provisionedService as any).create(
-      {} as any,
-      { user: undefined } as any,
-    );
+    expect(() =>
+      new StudentsImportRowController(importService as any).create(
+        {} as any,
+        {
+          user: undefined,
+        } as any,
+      ),
+    ).toThrow(UnauthorizedException);
+    expect(() =>
+      new StudentsProvisionedAccountController(
+        provisionedService as any,
+      ).create({} as any, { user: undefined } as any),
+    ).toThrow(UnauthorizedException);
 
-    expect(importService.create).toHaveBeenCalledWith({}, '');
-    expect(provisionedService.create).toHaveBeenCalledWith({}, '');
+    expect(importService.create).not.toHaveBeenCalled();
+    expect(provisionedService.create).not.toHaveBeenCalled();
   });
 
   it('registers both literal POST controllers before the student :id catch-all', () => {

@@ -30,6 +30,7 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireSubscriptionInvoiceResendKey } from './subscription-invoice-resend.helper';
+import { requireActorId } from '../common/require-actor-id';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 const SUBSCRIPTION_ROLES = [
@@ -50,7 +51,7 @@ export class FinanceDocumentsController {
   ) {}
 
   private sub(req: RoleScopedRequest): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Post('invoices/pdf')

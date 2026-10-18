@@ -24,6 +24,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { requireActorId } from '../common/require-actor-id';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -39,7 +40,7 @@ export class FinanceBankAccountsController {
       req.organizationScope,
       'A tenant-wide finance role is required to administer bank accounts',
     );
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get()

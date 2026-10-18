@@ -17,6 +17,7 @@ import {
   MarkableAttendanceClassesResponseDto,
 } from './dto/markable-attendance-classes.dto';
 import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
+import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Attendance')
@@ -39,7 +40,7 @@ export class AttendanceMarkableClassesController {
     @Query() query: MarkableAttendanceClassesQueryDto,
   ) {
     const result = await this.markable.findPage(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       requireTenantId(req.user.tenant_id ?? req.tenantId),
       req.authorizedRoles ?? req.userRoles ?? [],
       query.page,

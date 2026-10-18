@@ -58,7 +58,7 @@ export class AttendanceSessionsController {
     @Query() query: AttendanceSessionsQueryDto,
   ) {
     return this.attendanceService.listSessions(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       query.limit ?? 20,
       req.authorizedRoles ?? req.userRoles ?? [],
     );
@@ -74,7 +74,7 @@ export class AttendanceSessionsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.attendanceService.getSession(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       id,
       req.authorizedRoles ?? req.userRoles ?? [],
     );
@@ -107,7 +107,7 @@ export class AttendanceSessionsController {
   @ApiResponse({ status: 200, description: 'Weekly attendance summary' })
   getWeeklySummary(@Req() req: AuthenticatedRequest) {
     return this.attendanceService.getWeeklySummary(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }

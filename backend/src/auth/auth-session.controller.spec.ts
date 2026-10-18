@@ -167,6 +167,16 @@ describe('AuthSessionController', () => {
   });
 
   describe('updateSessionSettings', () => {
+    it('refuses a request without an actor (401) before any read', async () => {
+      await expect(
+        controller.updateSessionSettings(
+          { user: { tenant_id: 't-1' } } as never,
+          { sessionTimeoutMinutes: 30 } as never,
+        ),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(prisma.tenant_settings.upsert).not.toHaveBeenCalled();
+    });
+
     it('rejects a school-scoped administrator before the tenant-wide write', async () => {
       await expect(
         controller.updateSessionSettings(

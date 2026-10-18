@@ -36,7 +36,16 @@ const CASES: ReadonlyArray<
       'getTeacherStudents',
       'getLMSStats',
     ],
-    ['getParentsByIds'],
+    [
+      'getAnalyticsClasses',
+      'getAnalyticsPerformance',
+      'getAssignmentStats',
+      'getAllParents',
+      'getParentsByIds',
+      'getTeacherStudents',
+      'getLMSStats',
+      'getTeacherMaterials',
+    ],
   ],
   [
     TeacherAssessmentReadsController,

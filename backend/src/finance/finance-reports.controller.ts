@@ -74,7 +74,7 @@ export class FinanceReportsController {
     @Res() res: Response,
     @Query() query: FinanceReportExportQueryDto = {},
   ) {
-    const userId = req.user.sub;
+    const userId = requireActorId(req.user?.sub);
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },

@@ -111,7 +111,7 @@ export class AuthSessionController {
     @Request() req: AuthenticatedRequest,
     @Body() data: UpdateSessionSettingsDto,
   ) {
-    const userId = req.user.sub;
+    const userId = requireActorId(req.user?.sub);
     const tenantId = requireTenantId(req.user.tenant_id);
     assertTenantWideOrganizationScope(req.organizationScope);
     try {

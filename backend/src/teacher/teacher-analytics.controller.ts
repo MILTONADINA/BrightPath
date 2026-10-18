@@ -41,7 +41,7 @@ export class TeacherAnalyticsController {
   async getAnalyticsClasses(@Request() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getAnalyticsClasses(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       tenantId,
       teacherCallerFromRequest(req),
     );
@@ -55,7 +55,7 @@ export class TeacherAnalyticsController {
   async getAnalyticsPerformance(@Request() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getAnalyticsPerformance(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       tenantId,
       teacherCallerFromRequest(req),
     );
@@ -67,7 +67,8 @@ export class TeacherAnalyticsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getAssignmentStats(@Request() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.tenantId);
-    return this.teacherService.getAssignmentStats(req.user.sub, tenantId);
+    const actorId = requireActorId(req.user?.sub);
+    return this.teacherService.getAssignmentStats(actorId, tenantId);
   }
 
   @Get('parents')
@@ -78,7 +79,7 @@ export class TeacherAnalyticsController {
   async getAllParents(@Request() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getAllParents(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       tenantId,
       teacherCallerFromRequest(req),
     );
@@ -114,7 +115,7 @@ export class TeacherAnalyticsController {
   async getTeacherStudents(@Request() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getTeacherStudents(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       tenantId,
       teacherCallerFromRequest(req),
     );
@@ -130,7 +131,8 @@ export class TeacherAnalyticsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getLMSStats(@Request() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.tenantId);
-    return this.teacherService.getLMSStats(req.user.sub, tenantId);
+    const actorId = requireActorId(req.user?.sub);
+    return this.teacherService.getLMSStats(actorId, tenantId);
   }
 
   @Get('materials')
@@ -139,6 +141,7 @@ export class TeacherAnalyticsController {
   @ApiResponse({ status: 200, description: 'List of teaching materials' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getTeacherMaterials(@Request() req: RoleScopedRequest) {
-    return this.teacherService.getTeacherMaterials(req.user.sub);
+    const actorId = requireActorId(req.user?.sub);
+    return this.teacherService.getTeacherMaterials(actorId);
   }
 }

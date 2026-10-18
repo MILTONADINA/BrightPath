@@ -49,6 +49,15 @@ const SLOT_VALUES: Record<string, Record<number, unknown>> = {};
 /** Handlers whose existing guard answers 404 when the actor is absent. */
 const ACTOR_NOT_FOUND: ReadonlySet<string> = new Set([]);
 
+/** Handlers that call requireActorId; a tenant-only request must get 401. */
+const ACTOR_REQUIRED: ReadonlySet<string> = new Set([
+  'OwnerController.getOwnerContext',
+  'OwnerOrganizationSchoolsController.createSchool',
+  'OwnerOrganizationSchoolsController.findSchoolProvisioning',
+  'OwnerSchoolsController.getDashboardSchools',
+  'OwnerSchoolsController.invitePrincipal',
+]);
+
 function requestSlot(ctor: Type<unknown>, name: string): number {
   const meta: Record<string, { index: number }> =
     Reflect.getMetadata(ROUTE_ARGS_METADATA, ctor, name) ?? {};
@@ -142,6 +151,18 @@ describe.each(CONTROLLERS)('owner request identity: %s', (_label, ctor) => {
       }
       const noActor = await outcome(ctor, name, { tenant_id: 'tenant-1' });
       expect(noActor).toBeInstanceOf(UnauthorizedException);
+    },
+  );
+
+  it.each(handlers)(
+    '%s answers 401 for a tenant-only request exactly when it needs an actor',
+    async (name) => {
+      const err = await outcome(ctor, name, { tenant_id: 'tenant-1' });
+      if (ACTOR_REQUIRED.has(`${ctor.name}.${name}`)) {
+        expect(err).toBeInstanceOf(UnauthorizedException);
+      } else {
+        expect(err).not.toBeInstanceOf(UnauthorizedException);
+      }
     },
   );
 });

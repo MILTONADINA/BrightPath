@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuditService, type AuditLogParams } from './audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -105,17 +106,27 @@ describe('AuditService', () => {
       await expect(service.logAwait(params)).resolves.toBeUndefined();
     });
 
-    it('refuses to persist an audit row that has no tenant (column is NOT NULL)', async () => {
-      const params: AuditLogParams = {
-        tenantId: 'tenant-1',
-        userId: 'user-1',
-        action: 'DELETE',
-        resourceType: 'SubscriptionPlan',
-      };
-      Object.defineProperty(params, 'tenantId', { value: null });
-      await expect(service.logAwait(params)).resolves.toBeUndefined();
-      expect(mockPrismaService.audit_logs.create).not.toHaveBeenCalled();
-    });
+    it.each([null, ''])(
+      'refuses to persist an audit row whose tenant is %p (column is NOT NULL)',
+      async (tenantId) => {
+        const errorSpy = jest
+          .spyOn(Logger.prototype, 'error')
+          .mockImplementation(() => undefined);
+        const params: AuditLogParams = {
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          action: 'DELETE',
+          resourceType: 'SubscriptionPlan',
+        };
+        Object.defineProperty(params, 'tenantId', { value: tenantId });
+        await expect(service.logAwait(params)).resolves.toBeUndefined();
+        expect(mockPrismaService.audit_logs.create).not.toHaveBeenCalled();
+        expect(errorSpy).toHaveBeenCalledWith(
+          'Audit log refused: no tenant (DELETE SubscriptionPlan)',
+        );
+        errorSpy.mockRestore();
+      },
+    );
 
     it('should handle all action types', () => {
       for (const action of ['CREATE', 'UPDATE', 'DELETE'] as const) {

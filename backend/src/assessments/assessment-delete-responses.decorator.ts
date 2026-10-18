@@ -16,6 +16,17 @@ export const ApiAssessmentUnavailable = () =>
     description: ASSESSMENT_UNAVAILABLE_DESCRIPTION,
   });
 
+/**
+ * A read route that only gains the migration-gate 503. An explicit
+ * `@ApiResponse` removes Nest's default 200, so the success response is
+ * restated here; without it the operation would document no 2xx at all.
+ */
+export const ApiAssessmentReadUnavailable = () =>
+  applyDecorators(
+    ApiResponse({ status: 200, description: 'Successful response' }),
+    ApiAssessmentUnavailable(),
+  );
+
 /** The one wording for the missing-or-tombstoned parent 404 on grade writes. */
 export const ASSESSMENT_NOT_FOUND_DESCRIPTION =
   'Assessment not found - deleted, or not in this tenant';
@@ -37,6 +48,10 @@ export const ApiGradeWriteErrors = () =>
     }),
     ApiAssessmentUnavailable(),
   );
+
+/** A grade write route: its success response plus the grade-write errors. */
+export const ApiGradeWriteResponse = (status: number, description: string) =>
+  applyDecorators(ApiResponse({ status, description }), ApiGradeWriteErrors());
 
 /**
  * Error responses of the assessment edit and status routes: a concurrent

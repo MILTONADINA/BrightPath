@@ -3482,8 +3482,11 @@ bursts, while broad prefix exemptions would let unrelated routes bypass their
 configured abuse limits.
 
 **Enforced by:** exact-path and method cases in
-`backend/src/common/guards/app-throttler.guard.spec.ts`, which runs in the
-canonical backend verification gate `[28]`.
+`backend/src/common/guards/app-throttler.guard.spec.ts`, which executes only in
+the canonical backend run (`node scripts/canonical-backend-verification.mjs
+run`). Gate `[28]` of `scripts/ci-local-gates.sh` only proves the verifier
+itself (`scripts/canonical-backend-verification.test.mjs`) and never executes
+the backend suite.
 
 ### INV-CONTRACT-031 — A soft-deleted row MUST be invisible to every backend read and write path of its model
 

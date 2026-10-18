@@ -11,7 +11,7 @@ import { HodService, HodCaller } from './hod.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
+import { ApiAssessmentReadUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('HOD')
 @ApiBearerAuth('supabase-jwt')
@@ -65,7 +65,7 @@ export class HodController {
   }
 
   @Get('department/:id/stats')
-  @ApiAssessmentUnavailable()
+  @ApiAssessmentReadUnavailable()
   @ApiOperation({ summary: 'Get department statistics' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   getStats(

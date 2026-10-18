@@ -26664,14 +26664,8 @@
           "200": {
             "description": ""
           },
-          "404": {
-            "description": "Assessment not found - deleted, or not in this tenant"
-          },
-          "409": {
-            "description": "Conflict - assessment maximum changed concurrently; retry the grade write"
-          },
           "503": {
-            "description": "Service unavailable - assessment soft-delete migration pending"
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
         "security": [
@@ -27007,7 +27001,7 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Grade updated"
           },
           "404": {
             "description": "Assessment not found - deleted, or not in this tenant"
@@ -27046,14 +27040,8 @@
           "200": {
             "description": ""
           },
-          "404": {
-            "description": "Assessment not found - deleted, or not in this tenant"
-          },
-          "409": {
-            "description": "Conflict - assessment maximum changed concurrently; retry the grade write"
-          },
           "503": {
-            "description": "Service unavailable - assessment soft-delete migration pending"
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
         "security": [
@@ -27618,6 +27606,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Successful response"
+          },
           "503": {
             "description": "Service unavailable - assessment soft-delete migration pending"
           }
@@ -48793,6 +48784,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Successful response"
+          },
           "503": {
             "description": "Service unavailable - assessment soft-delete migration pending"
           }
@@ -50519,6 +50513,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Successful response"
+          },
           "503": {
             "description": "Service unavailable - assessment soft-delete migration pending"
           }
@@ -54967,6 +54964,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Successful response"
+          },
           "503": {
             "description": "Service unavailable - assessment soft-delete migration pending"
           }

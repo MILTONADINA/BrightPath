@@ -1273,7 +1273,7 @@ fi
 
 hr; echo "[28] Canonical backend verification receipt is fail-closed and current."
 echo "     INV-CONTRACT-030: the exact-GET health-probe throttling exemption is proven by"
-echo "     app-throttler.guard.spec.ts inside the canonical backend run this receipt binds."
+echo "     app-throttler.guard.spec.ts, which runs only in the canonical backend run (not here)."
 # Uses a fake Docker binary and temporary Git repositories. It proves live
 # environment values cannot reach the canonical container and that HEAD,
 # staged/unstaged tracked changes, missing Jest summaries, low coverage, and a

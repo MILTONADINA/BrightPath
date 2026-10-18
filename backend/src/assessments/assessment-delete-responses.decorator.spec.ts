@@ -24,6 +24,14 @@ import { DepartmentsController } from '../departments/departments.controller';
 import { SyncController } from '../sync/sync.controller';
 import { SyncRecordController } from '../sync/sync-record.controller';
 
+const GRADE_WRITE_HANDLERS: [string, object][] = [
+  ['create', GradesController.prototype.create],
+  ['createBulk', GradesController.prototype.createBulk],
+  ['upsert', GradesController.prototype.upsert],
+  ['bulkUpsert', GradesController.prototype.bulkUpsert],
+  ['update', GradesController.prototype.update],
+];
+
 describe('assessment delete route OpenAPI responses', () => {
   it.each([
     ['assessments', AssessmentsController.prototype.remove],
@@ -66,8 +74,8 @@ describe('assessment migration-gate 503 on routes reaching the gate through help
 
   it.each([
     ['exams completeness (class)', ExamsCompletenessController],
+    ...GRADE_WRITE_HANDLERS,
     ['grades student report (class)', GradesStudentReportController],
-    ['grades writes (class)', GradesController],
     ['advanced analytics (class)', AdvancedAnalyticsController],
   ])('%s documents 503', (_name, controller) => {
     expect(documents503(controller)).toBe(true);
@@ -111,9 +119,12 @@ describe('grade write routes document the assessment 404', () => {
     return responses !== undefined && '404' in responses;
   };
 
-  it('documents 404 on the grades controller write routes', () => {
-    expect(documents404(GradesController)).toBe(true);
-  });
+  it.each(GRADE_WRITE_HANDLERS)(
+    'documents 404 on grades controller %s',
+    (_name, handler) => {
+      expect(documents404(handler)).toBe(true);
+    },
+  );
 
   it.each([
     ['POST sync/:table', SyncController.prototype.syncTable],
@@ -202,15 +213,15 @@ describe('grades assessment edit routes keep their 200 response', () => {
 });
 
 describe('grade write routes document the assessment-maximum 409', () => {
-  it('GradesController documents 404, 409 and 503', () => {
-    const responses = Reflect.getMetadata(
-      'swagger/apiResponse',
-      GradesController,
-    );
-    expect(Object.keys(responses)).toEqual(
-      expect.arrayContaining(['404', '409', '503']),
-    );
-  });
+  it.each(GRADE_WRITE_HANDLERS)(
+    'GradesController.%s documents 404, 409 and 503',
+    (_name, handler) => {
+      const responses = Reflect.getMetadata('swagger/apiResponse', handler);
+      expect(Object.keys(responses)).toEqual(
+        expect.arrayContaining(['404', '409', '503']),
+      );
+    },
+  );
 
   const descriptionOf = (target: object): unknown => {
     const responses: Record<string, { description?: string }> | undefined =
@@ -219,7 +230,7 @@ describe('grade write routes document the assessment-maximum 409', () => {
   };
 
   it.each([
-    ['grades class', GradesController],
+    ...GRADE_WRITE_HANDLERS,
     [
       'teacher POST assessments/:id/grades',
       TeacherAssessmentsController.prototype.saveGrades,

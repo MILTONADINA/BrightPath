@@ -293,6 +293,7 @@ export function CoursesTab() {
         cancelText="Cancel"
         variant="destructive"
         onConfirm={confirmDelete}
+        errorReported
       />
     </>
   );

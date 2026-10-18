@@ -22,6 +22,7 @@ vi.mock('@/hooks/useToast', () => ({ toast: toastSpy }));
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
+import { prodConsole } from '@/lib/production-logger';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -107,6 +108,18 @@ describe('ConfirmationDialog', () => {
     await waitFor(() => expect(toastSpy).toHaveBeenCalledWith(
       expect.objectContaining({ description: 'delete failed', variant: 'destructive' }),
     ));
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('does not toast a second time when errorReported is set, and keeps the dialog open', async () => {
+    toastSpy.mockClear();
+    const onConfirm = vi.fn().mockRejectedValue(new Error('delete failed'));
+    const onOpenChange = vi.fn();
+    wrap(<ConfirmationDialog {...defaultProps} open={true} errorReported onConfirm={onConfirm} onOpenChange={onOpenChange} />);
+    fireEvent.click(screen.getByText('Confirm'));
+    await waitFor(() => expect(onConfirm).toHaveBeenCalled());
+    await waitFor(() => expect(prodConsole.error).toHaveBeenCalled());
+    expect(toastSpy).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

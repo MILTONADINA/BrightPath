@@ -242,6 +242,7 @@ export function PrincipalTransferSection() {
         cancelText="Keep Request"
         variant="destructive"
         onConfirm={confirmCancel}
+        errorReported
       />
     </>
   );

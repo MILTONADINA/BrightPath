@@ -224,6 +224,7 @@ export function StaffDirectoryTab({
         cancelText="Cancel"
         variant="destructive"
         onConfirm={confirmDelete}
+        errorReported
       />
     </>
   );

@@ -293,6 +293,7 @@ function AcademicYearsManager() {
         cancelText="Cancel"
         variant="destructive"
         onConfirm={confirmDelete}
+        errorReported
       />
     </>
   );

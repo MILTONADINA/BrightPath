@@ -206,6 +206,7 @@ export function TeacherAssignmentsTab() {
         cancelText="Cancel"
         variant="destructive"
         onConfirm={confirmDelete}
+        errorReported
       />
     </>
   );

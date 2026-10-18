@@ -2644,6 +2644,7 @@
 "backend/src/app.module.ts",
 "backend/src/app.service.ts",
 "backend/src/assessments/assessment-delete-guard.ts",
+"backend/src/assessments/assessment-delete-responses.decorator.ts",
 "backend/src/assessments/assessment-edit-cas.ts",
 "backend/src/assessments/assessment-grade-floor-update.helper.ts",
 "backend/src/assessments/assessment-max-marks-guard.ts",

@@ -87,6 +87,8 @@ Compared:
   kind, column set and column ORDER, per-column `sort` (Asc is the default) (R), `length`,
   `ops` (opclass), access method `type` (BTree is the default) (R), partial `where`,
   `clustered`, and any other named argument. An unknown model-level attribute is kept verbatim.
+- Whitespace inside quoted strings (`@default("a  b")`, `dbgenerated("...")`, `where: "..."`) is
+  significant; only whitespace outside quotes is collapsed (`collapse` in `prisma-attr-parse.mjs`).
 - Foreign key: fields, references, `onDelete` (NoAction folded into Restrict, as both block
   the delete) (R), `onUpdate` (R), target table.
 - Enum: values, each value's `@map`, `@@map` (DB type name), `@@schema` (public = default).

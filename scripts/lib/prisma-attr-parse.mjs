@@ -66,10 +66,24 @@ export function extractAttrs(s) {
   return out;
 }
 
+// Collapse whitespace runs to one space OUTSIDE "..." only, then trim: a default, `where:`
+// predicate or dbgenerated() body that differs in inner whitespace is a real difference.
+export const collapse = (s) => {
+  let out = '', q = false, ws = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '"' && s[i - 1] !== '\\') q = !q;
+    if (!q && /\s/.test(c)) { ws = true; continue; }
+    if (ws) { out += ' '; ws = false; }
+    out += c;
+  }
+  return out.trim();
+};
+
 export const stripAttrs = (s, names) => {
   let out = s;
   for (const a of extractAttrs(s)) if (names.includes(a.name)) out = out.replace(a.raw, '');
-  return out.replace(/\s+/g, ' ').trim();
+  return collapse(out);
 };
 
 const named = (arg) => arg.match(/^(\w+)\s*:\s*([\s\S]*)$/);

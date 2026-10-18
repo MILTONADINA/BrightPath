@@ -18,10 +18,10 @@
 // "<kind> <object>" mismatch entry is BLOCKING (reported as UNPINNED-ALLOW with the
 // pin to use): copy the values from the FORWARD line of a real replay.
 import { readFileSync } from 'node:fs';
-import { extractAttrs, stripAttrs, indexKey, normOpts, squash } from './prisma-attr-parse.mjs';
+import { extractAttrs, stripAttrs, indexKey, normOpts, squash, collapse } from './prisma-attr-parse.mjs';
 
 const FIELD = /^(\w+)\s+(Unsupported\("[^"]*"\)|[\w.]+)(\[\]|\?)?\s*(.*)$/;
-const norm = (s) => s.replace(/\s+/g, ' ').trim();
+const norm = collapse;
 
 // Remove a trailing `// comment`, ignoring `//` inside a quoted string (e.g. a
 // default of "http://...").

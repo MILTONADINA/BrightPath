@@ -137,3 +137,13 @@ test('model @@map (table name) is drift', () =>
 test('model @@schema is drift', () =>
   drifts(schema({ model: '  @@schema("auth")\n' }), schema({ model: '  @@schema("public")\n' })));
 test('model @@ignore is drift', () => drifts(schema({ model: '  @@ignore\n' }), schema()));
+
+// ---- whitespace INSIDE quoted strings is significant (round-29)
+test('field default differing only in inner whitespace is drift', () =>
+  drifts(schema({ fields: '  z String @default("a  b")\n' }), schema({ fields: '  z String @default("a b")\n' })));
+test('field dbgenerated body differing only in inner whitespace is drift', () =>
+  drifts(schema({ fields: '  z String @default(dbgenerated("f(a,  b)"))\n' }), schema({ fields: '  z String @default(dbgenerated("f(a, b)"))\n' })));
+test('index where predicate differing only in inner whitespace is drift', () =>
+  drifts(withIdx('@@index([x], where: "a  = 1")'), withIdx('@@index([x], where: "a = 1")')));
+test('whitespace outside quotes stays insignificant', () =>
+  same(schema({ fields: '  z   String   @default("a b")\n' }), schema({ fields: '  z String @default("a b")\n' })));

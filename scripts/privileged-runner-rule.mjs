@@ -28,6 +28,7 @@ const HOSTED = ['ubuntu-latest', 'macos-latest'];
 const PRIVILEGED_WORKFLOWS = /^(deploy-.*|backup-database|branch-protection-check|pr-spec-contract)$/;
 const NAME_REASON = 'is in privileged workflow';
 const MAX_DEPTH = 8;
+const MIN_WORKFLOW_JOBS = 1;
 const PRIVILEGED_TRIGGERS = ['pull_request_target', 'workflow_run', 'issue_comment'];
 
 function scanExpression(expression, found) {
@@ -83,6 +84,11 @@ function walk(path, workflow, inherited, workflows, depth, errors) {
   const entries = Object.entries(jobs ?? {}).filter(([, job]) => job && typeof job === 'object');
   // Reasons that follow the job's content, not the workflow's name.
   const carriedById = new Map();
+  if (entries.length < MIN_WORKFLOW_JOBS) {
+    errors.push(`${path} walked ${entries.length} jobs; floor is ${MIN_WORKFLOW_JOBS}, ` +
+      'so no runner placement was proven');
+    return;
+  }
   for (const [id, job] of entries) {
     const carried = inherited ? [inherited] : [];
     if ('environment' in job) carried.push('declares environment');

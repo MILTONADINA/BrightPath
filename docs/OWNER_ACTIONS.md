@@ -347,7 +347,9 @@ tenant-isolation. Nothing in CI serves that API, so every probe takes
 
 Starting the backend inside the e2e job was tried and reverted: booting it needs
 `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
-`SUPABASE_JWT_SECRET`, `ENCRYPTION_KEY` and `FRONTEND_URL` — the Joi gate at
+`ENCRYPTION_KEY` and `FRONTEND_URL`, plus `SUPABASE_JWT_SECRET` or
+`EVENT_FEED_CURSOR_SECRET` (the JWT secret is optional once JWKS verification is
+in use) — the Joi gate at
 `app.module.ts:113` rejects the process before Nest starts — and this repository
 has **zero** Actions secrets configured (`gh api repos/:owner/:repo/actions/variables`
 and the workflows contain no `secrets.*` references). That left a required gate

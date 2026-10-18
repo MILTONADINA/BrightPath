@@ -1,7 +1,7 @@
 # D3-SESSION: web session transition endpoints and runtime configuration
 
 Status: component implementation/evidence only; D3-SESSION remains OPEN.
-Clause/criteria: new INV-SEC-026; ADR-005 AUTH-WEB-AC-001/002/003/004/007/010;
+Clause/criteria: new INV-SEC-034; ADR-005 AUTH-WEB-AC-001/002/003/004/007/010;
 `BP-SESSION-CREATE/REFRESH/REVOKE-001`; `BFF_SESSION_STORAGE_SPEC.md`
 "Transition endpoints and runtime configuration". No clause/finding is CLOSED
 and no clean sweep is counted. Work happened in an isolated clone on branch
@@ -94,7 +94,7 @@ run individually and passing: [1] services ≤200, [2] god files, [8] semgrep
 ratchet, [11] and [34b] vacuous ratchets (both tightened), [26] OpenAPI
 freshness (`openapi.json` regenerated through the gate's isolated
 placeholder-environment build, which also proves the disabled runtime boots),
-[41] spec traceability (INV-SEC-026 mechanical), [46] and [54] DTO bindings,
+[41] spec traceability (INV-SEC-034 mechanical), [46] and [54] DTO bindings,
 and the OpenAPI response-schema baseline.
 
 Generated Dart SDKs: the mobile projection is an explicit route allowlist and

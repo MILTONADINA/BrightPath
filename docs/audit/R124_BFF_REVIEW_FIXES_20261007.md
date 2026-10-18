@@ -9,7 +9,7 @@ used disposable local PostgreSQL 17 containers with isolated test data.
 
 An independent reviewer found four major and five minor defects in the
 activation and portal-transport commits. Every finding matched an existing
-clause (no NEW-CLAUSE): INV-SEC-026, INV-SEC-027 and INV-SEC-028 were amended
+clause (no NEW-CLAUSE): INV-SEC-034, INV-SEC-027 and INV-SEC-028 were amended
 in the same commits as their fixes, and the evidence-reporting finding falls
 under INV-VERIFY-014 (the canonical receipt is the lane's backend evidence).
 
@@ -18,7 +18,7 @@ under INV-VERIFY-014 (the canonical receipt is the lane's backend evidence).
 | # | Severity | Clause | Defect | Fix commit |
 | --- | --- | --- | --- | --- |
 | F1 | major | INV-SEC-028 | `/auth` (`pages/Auth.tsx`) signs in through `loginWithUsernameOrEmail`, which still called the browser provider client; the guard refused it, so every valid credential showed "Invalid email or password" and the BFF login route was never requested | `c7ea4f899` |
-| F2 | major | INV-SEC-026, INV-SEC-028 | the web-session `User` had no `email_confirmed_at`, so every production build (`VITE_ENV=production`) stopped every signed-in user at the verification gate | `8f6100e67` |
+| F2 | major | INV-SEC-034, INV-SEC-028 | the web-session `User` had no `email_confirmed_at`, so every production build (`VITE_ENV=production`) stopped every signed-in user at the verification gate | `8f6100e67` |
 | F3 | major | INV-SEC-028 | the store published a 401/403 refusal as signed-out before re-reading; a lost cross-tab rotation flushed the shared offline queue, read stores and query cache and dropped the user, and a reload after access expiry flashed signed-out | `a8100cb26`, `d8bd8dc62` |
 | F4 | major | INV-SEC-027 | intake runs before the throttler and every cookie request wrote a device-session row (interactive transaction, advisory lock, `user_sessions` update), so 429'd cookie traffic still wrote; Limits understated the cost | `4c07e5b2c` |
 | F5 | minor | INV-SEC-028 | the guard test looped over the guard's own set; exhaustive classification then found unrefused session-acquiring members in supabase-js 2.111.0 | `6d2eb7fb8` |

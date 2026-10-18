@@ -54,7 +54,7 @@ check; the first adds INV-VERIFY-059 and a stray `PLATFORM_INVARIANTS_SPEC.md.or
 | # | Lane branch (tip) | Commits | Files | Ordinary | Protected | What it carries |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | 1 | `feature/deps-security` (`d061fd5f7`) | 21 | 45 | 35 | 10 | lock refresh in both lockfiles, INV-SEC-029, the E2E target resolver and live-identifier scan |
-| 2 | `feature/d3-session-bff` (`13370e76d`) | 17 | 93 | 89 | 4 | BFF web-session endpoints and runtime, cookie intake, portal transport (INV-SEC-026 to -028) |
+| 2 | `feature/d3-session-bff` (`13370e76d`) | 17 | 93 | 89 | 4 | BFF web-session endpoints and runtime, cookie intake, portal transport (INV-SEC-034, -027, -028) |
 | 3 | `feature/d3-file-lifecycle` (`973851514`) | 28 | 203 | 199 | 4 | resource-relationship file reads, quarantine lifecycle and migration, opaque ids, evidence binding (INV-AUTHZ-029/030, INV-STORAGE-004 to -007) |
 | 4 | `feature/release-authority` (`6162813bb`) | 12 | 52 | 45 | 7 | operation catalogue and ledger, release envelope, discovery, error registry (INV-AUTHZ-031 to -033, INV-CONTRACT-030) |
 | 5 | `feature/release-profile` (`91176a963`) | 10 | 44 | 42 | 2 | D3/D6 posture, draft first-school profile, owner packets, marketing claims (INV-TRUTH-027) |
@@ -94,7 +94,7 @@ Then, on top (each message names its clause and the protected paths it touches):
 
 | Merge | File | Cause | Resolution |
 | --- | --- | --- | --- |
-| 2 | `PLATFORM_INVARIANTS_SPEC.md`, end of INV-SEC | `deps-security` and `d3-session-bff` both append after INV-SEC-025 | keep both, numeric order: INV-SEC-026, -027, -028, then -029. The diff against the first parent is exactly the lane's 243 added lines |
+| 2 | `PLATFORM_INVARIANTS_SPEC.md`, end of INV-SEC | `deps-security` and `d3-session-bff` both append after INV-SEC-025 | keep both, numeric order: INV-SEC-034 (renumbered from -026 at the dev merge of #309), -027, -028, then -029. The diff against the first parent is exactly the lane's 243 added lines |
 | 3 | `docs/product/DELIVERY_PLAN.md`, end of file | both D3 lanes append their checkpoints after the same base text | keep every checkpoint of both, each lane's block contiguous, in merge order; the diff is exactly the lane's 501 added lines and removes nothing |
 | 4 | `PLATFORM_INVARIANTS_SPEC.md`, end of INV-AUTHZ | `d3-file-lifecycle` and `release-authority` both append after INV-AUTHZ-028 | keep both, numeric order: INV-AUTHZ-029, -030, then -031, -032, -033. The diff is exactly the lane's 319 added lines |
 | 4 | `scripts/.spec-unenforced-baseline` (3 hunks) and `scripts/.spec-falsifiability-baseline` (3 hunks) | `d3-session-bff` and `release-authority` each ran `--update` and each recorded the same twelve carrier clauses that the baselines lacked, plus their own | hand union of each JSON array with a script (sorted, unique, one state per clause, nothing of the base removed): enforced 194 to 213, PROCESS 8, UNENFORCED 24 (unchanged), falsifiable 226 to 245. The later `--update` (4.2, F5) added the other lanes' eight clauses |
@@ -150,7 +150,7 @@ an entry from `RETIRED_OPERATION_IDS` (F1), so that edit cannot be walked back.
 | Lane | Clauses introduced | Collision |
 | --- | --- | --- |
 | deps-security | INV-SEC-029 | none |
-| d3-session-bff | INV-SEC-026, -027, -028 | none |
+| d3-session-bff | INV-SEC-034, -027, -028 | none |
 | d3-file-lifecycle | INV-AUTHZ-029, -030; INV-STORAGE-004, -005, -006, -007 | none |
 | release-authority | INV-AUTHZ-031, -032, -033; INV-CONTRACT-030 | none |
 | release-profile / -review | INV-TRUTH-027 (and a D6 note on INV-VERIFY-056) | none |

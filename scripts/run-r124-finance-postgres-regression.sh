@@ -682,7 +682,7 @@ if ! require_jest_floor "durable BFF session PostgreSQL proof" \
   exit 1
 fi
 
-# ADR-005 AUTH-WEB-AC-003/004/005/007, INV-SEC-026: the web session transition
+# ADR-005 AUTH-WEB-AC-003/004/005/007, INV-SEC-034: the web session transition
 # endpoints over HTTP with two independent application instances on the
 # canonical applied schema. The template is replayed once (hermetic bootstrap,
 # baseline, applied ledger, platform service-role grants, then the pending BFF

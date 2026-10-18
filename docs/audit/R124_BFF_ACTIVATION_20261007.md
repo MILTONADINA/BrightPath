@@ -1,7 +1,7 @@
 # D3-SESSION: application-wide intake, principal metering and real-PostgreSQL endpoint proof
 
 Status: component and activation evidence only; D3-SESSION remains OPEN.
-Clauses/criteria: NEW-CLAUSE INV-SEC-027; INV-SEC-026 evidence extended;
+Clauses/criteria: NEW-CLAUSE INV-SEC-027; INV-SEC-034 evidence extended;
 ADR-005 AUTH-WEB-AC-003/004/005/007/009/010. No clause, finding or ADR
 criterion is CLOSED and no clean sweep is counted. Work happened in the
 isolated lane clone `lane-d3-session-bff` on `feature/d3-session-bff` from

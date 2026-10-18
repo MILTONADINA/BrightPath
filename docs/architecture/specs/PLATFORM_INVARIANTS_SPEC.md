@@ -6146,7 +6146,9 @@ known platform trust boundary for an unproved outage/interception policy.
 
 **Enforced by:** `scripts/check-flutter-transport-trust.mjs` and its positive,
 negative, missing-input and empty-walk mutation proofs in
-`scripts/check-flutter-transport-trust.test.mjs` at gate `[58]`; the walk skips
+`scripts/check-flutter-transport-trust.test.mjs` at gate `[58]`; `treeFloorProblems`
+requires non-empty per-root floors (380 Dart, 10 Android, 8 iOS files) so an
+empty walk fails; the walk skips
 only an untracked symlink that git ignores (a tracked symlink is always
 inspected even when it matches `.gitignore`, and an unanswerable ignore query
 refuses); runtime endpoint
@@ -6222,65 +6224,47 @@ serialization, crash-atomic custody and account-change/clear fencing remain
 open requirements in the native custody review; this repair is not full native
 session conformance.
 
-### INV-SEC-026 — Web session transitions MUST use explicit ceremony paths under server-owned configuration
+### INV-SEC-026 — Supabase token algorithms MUST bind to disjoint trusted key sources
 
-**Applies to:** backend BFF web session endpoints (ADR-005), their runtime
-configuration, the ordinary cookie intake guard and the browser session DTO
+**Applies to:** every backend Supabase user-token verification path, including
+native Passport, BFF provider credentials and pre-controller global guards.
 
-**Normative:** Login, current-principal, CSRF probe, refresh and logout are
-explicitly marked transition routes. Ordinary cookie intake MUST NOT
-authenticate a transition route, so refresh never requires an unexpired
-provider access token and logout uses only the revocation-only historical
-locator; every other route, including `@Public()` routes, keeps ordinary
-intake. Each transition MUST still enforce exact configured Origin, Fetch
-Metadata and, for unsafe requests with a usable cookie, the session-bound
-CSRF header, and MUST refuse any `Authorization` header. The same marker also
-carries the single-use link ceremonies of INV-SEC-030 (recovery, account setup,
-invitation acceptance), which authenticate by a link, not a cookie, and apply the
-same ceremony policy. Login MUST resolve the
-identity privately before capturing its durable attempt epoch, perform provider
-I/O outside database transactions, match the verified subject to that attempt,
-and never replay ambiguous refresh material. The runtime MUST be built only
-from server-owned, bounded, frozen configuration with no lifetime, origin or
-key default: an unset enable flag yields a disabled runtime that answers 503,
-and an enabled configuration with any invalid value MUST refuse to start.
-Browser responses MUST carry only the allowlisted principal projection, the
-CSRF value and lifetimes; provider tokens, handles, raw claims and provider
-metadata MUST NOT appear in any body or header other than the opaque handle in
-`Set-Cookie`. The projection's email-confirmation instant MUST be read from the
-identity provider's own account row (`auth.users.email_confirmed_at`) at login,
-refresh and the principal read, never inferred from a token or the profile
-mirror, and anything but a valid instant MUST project as null. A denied
-refresh MUST NOT clear the cookie, so a losing
-concurrent refresh cannot evict the winner's rotated cookie.
+**Normative:** All paths MUST use one shared verifier. The untrusted token
+header MUST select exactly one closed algorithm: ES256 with an exact JWKS kid
+bound to an EC P-256 public key; RS256 with an exact JWKS kid bound to an RSA
+public key of at least 2048 bits; or HS256 only with an explicitly configured
+legacy shared secret. JWK algorithm/use/key-operation metadata, when present,
+MUST permit that verification. Public keys MUST NEVER be used as HMAC secrets.
+The required project issuer, authenticated audience, expiry and existing
+path-specific session claims MUST remain enforced for every algorithm.
+JWKS discovery MUST derive only from the configured project origin, disallow
+redirects, bound fetch duration and share an expiring in-memory cache with
+single-flight, rate-limited refresh on missing kids and failures, and MUST read
+at most a fixed byte cap of JWKS body (declared length and streamed total).
+A bearer MUST be verified once per request, with the outcome shared by every
+global guard and the Passport strategy; "no bearer" MUST be distinguished from
+"bearer present but unverifiable", and policy guards MUST refuse the latter.
+Unsupported
+algorithms, absent/unknown asymmetric kids, unavailable required keys and
+expired caches without successful refresh MUST fail authentication closed.
+Startup MUST refuse configuration lacking a usable issuer/discovery origin.
 
-**Falsified by:** a global intake guard that authenticates the refresh route
-and 401s an expired stored access token; a login that accepts a Bearer
-header; a logout or refresh that succeeds without the session-bound CSRF
-value; a projection that spreads the principal or emits a session id or
-token, or that reports an email confirmed without a valid provider instant;
-a runtime that starts with a default origin or lifetime; or a losing
-concurrent refresh whose response sets `Max-Age=0`.
+**Falsified by:** a token-selected URL being fetched; a public-key-byte HMAC
+forgery being accepted; a valid signature with an unknown kid passing; any
+former path keeping independent verification; expired keys being trusted after
+a discovery failure; random kids causing more than one fetch per interval; an oversized JWKS body
+being buffered; or a guard skipping its policy for a bearer that a later guard
+authenticates.
 
-**Why:** The R124 HTTP boundary checkpoint proved ordinary cookie intake but
-left the transitions unbuilt; mounting that intake globally would have made
-refresh impossible after access-token expiry and logout impossible after
-rotation, while an ad-hoc controller could have forwarded the raw principal or
-started with unreviewed defaults.
+**Why:** Local Auth and hosted Supabase signing-key transitions issue ES256
+access tokens that an HS256-only backend rejects. Supporting asymmetric keys
+without explicit binding risks algorithm confusion or attacker-driven fetches.
 
-**Enforced by:** `backend/src/auth/bff-web-session.http.spec.ts`,
-`backend/src/auth/bff-web-session.service.spec.ts`,
-`backend/src/auth/bff-runtime-config.helper.spec.ts`,
-`backend/src/auth/bff-web-session-projection.helper.spec.ts` and
-`backend/src/auth/bff-request-intake.http.spec.ts`, collected by the backend
-Jest suite and the canonical backend battery of gate `[28]`. The endpoint
-suite composes the real controller, intake guard, global policy guards, JWT
-verification and provider exchange over HTTP with in-memory storage doubles.
-On real PostgreSQL 17, `backend/src/auth/bff-web-session.postgres.integration.spec.ts`
-drives the same endpoints through two independent application instances over
-the canonical applied schema, including both refresh/revocation commit orders,
-and is executed and floored by gate `[17]`. AppModule activation is governed by
-INV-SEC-027; browser and Vercel routing remain separate evidence.
+**Enforced by:** `backend/src/auth/supabase-token-verification.helper.spec.ts`,
+`backend/src/auth/supabase-token-call-sites.spec.ts`,
+`backend/src/auth/request-bearer-single-decision.spec.ts`,
+`backend/src/auth/supabase-verification-config.helper.spec.ts`, and
+`backend/src/auth/supabase.strategy.spec.ts`.
 
 ### INV-SEC-027 — Portal cookie intake MUST precede every global policy guard and principal metering
 
@@ -6844,6 +6828,67 @@ SDK inventory, the gated entry point and the absence of replay in
 and the notice wording in
 `apps/portal/src/tests/lib/api/server-error-notice.test.ts`, all collected by
 the portal Vitest suite.
+
+### INV-SEC-034 — Web session transitions MUST use explicit ceremony paths under server-owned configuration
+
+**Applies to:** backend BFF web session endpoints (ADR-005), their runtime
+configuration, the ordinary cookie intake guard and the browser session DTO
+
+**Normative:** Login, current-principal, CSRF probe, refresh and logout are
+explicitly marked transition routes. Ordinary cookie intake MUST NOT
+authenticate a transition route, so refresh never requires an unexpired
+provider access token and logout uses only the revocation-only historical
+locator; every other route, including `@Public()` routes, keeps ordinary
+intake. Each transition MUST still enforce exact configured Origin, Fetch
+Metadata and, for unsafe requests with a usable cookie, the session-bound
+CSRF header, and MUST refuse any `Authorization` header. The same marker also
+carries the single-use link ceremonies of INV-SEC-030 (recovery, account setup,
+invitation acceptance), which authenticate by a link, not a cookie, and apply the
+same ceremony policy. Login MUST resolve the
+identity privately before capturing its durable attempt epoch, perform provider
+I/O outside database transactions, match the verified subject to that attempt,
+and never replay ambiguous refresh material. The runtime MUST be built only
+from server-owned, bounded, frozen configuration with no lifetime, origin or
+key default: an unset enable flag yields a disabled runtime that answers 503,
+and an enabled configuration with any invalid value MUST refuse to start.
+Browser responses MUST carry only the allowlisted principal projection, the
+CSRF value and lifetimes; provider tokens, handles, raw claims and provider
+metadata MUST NOT appear in any body or header other than the opaque handle in
+`Set-Cookie`. The projection's email-confirmation instant MUST be read from the
+identity provider's own account row (`auth.users.email_confirmed_at`) at login,
+refresh and the principal read, never inferred from a token or the profile
+mirror, and anything but a valid instant MUST project as null. A denied
+refresh MUST NOT clear the cookie, so a losing
+concurrent refresh cannot evict the winner's rotated cookie.
+
+**Falsified by:** a global intake guard that authenticates the refresh route
+and 401s an expired stored access token; a login that accepts a Bearer
+header; a logout or refresh that succeeds without the session-bound CSRF
+value; a projection that spreads the principal or emits a session id or
+token, or that reports an email confirmed without a valid provider instant;
+a runtime that starts with a default origin or lifetime; or a losing
+concurrent refresh whose response sets `Max-Age=0`.
+
+**Why:** The R124 HTTP boundary checkpoint proved ordinary cookie intake but
+left the transitions unbuilt; mounting that intake globally would have made
+refresh impossible after access-token expiry and logout impossible after
+rotation, while an ad-hoc controller could have forwarded the raw principal or
+started with unreviewed defaults.
+
+**Enforced by:** `backend/src/auth/bff-web-session.http.spec.ts`,
+`backend/src/auth/bff-web-session.service.spec.ts`,
+`backend/src/auth/bff-runtime-config.helper.spec.ts`,
+`backend/src/auth/bff-web-session-projection.helper.spec.ts` and
+`backend/src/auth/bff-request-intake.http.spec.ts`, collected by the backend
+Jest suite and the canonical backend battery of gate `[28]`. The endpoint
+suite composes the real controller, intake guard, global policy guards, JWT
+verification and provider exchange over HTTP with in-memory storage doubles.
+On real PostgreSQL 17, `backend/src/auth/bff-web-session.postgres.integration.spec.ts`
+drives the same endpoints through two independent application instances over
+the canonical applied schema, including both refresh/revocation commit orders,
+and is executed and floored by gate `[17]`. AppModule activation is governed by
+INV-SEC-027; browser and Vercel routing remain separate evidence.
+
 
 ## INV-VERIFY — the integrity of the checks themselves
 
@@ -9000,8 +9045,12 @@ behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
 `.github/workflows/gate-integrity.yml`. The runner-placement rule in
 `scripts/privileged-runner-rule.mjs` is applied by
 `scripts/check-governance-bootstrap-source.mjs` and proven by
-`scripts/check-governance-bootstrap-source.test.mjs`; the runner supervisor
-invariants in `scripts/ops/local-actions-runner.sh` are proven by
+`scripts/check-governance-bootstrap-source.test.mjs` and, for its zero-job
+floor, `scripts/privileged-runner-rule.test.mjs` (run by `node_test_floor` in
+`scripts/ci-local-gates.sh` at gate `[58]`); the runner supervisor
+invariants in `scripts/ops/local-actions-runner.sh`, including the
+`MIN_VM_RMDIR_ENTRIES=1` floor that makes `vm_rmdir` refuse a job directory the
+VM cannot see, are proven by
 `scripts/local-actions-runner.test.mjs` through the `Runner supervisor spec` job
 in `.github/workflows/code-quality-gates.yml`. Live owner-controlled App, secret,
 ruleset and branch transitions require separate observation; source checks

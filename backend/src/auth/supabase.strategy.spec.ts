@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { sign } from 'jsonwebtoken';
+import jwt, { sign } from 'jsonwebtoken';
+import { generateKeyPairSync } from 'node:crypto';
 import { SupabaseStrategy } from './supabase.strategy';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -303,23 +304,113 @@ describe('SupabaseStrategy', () => {
     ).rejects.toThrow('not authenticated');
   });
 
-  it('should configure issuer from SUPABASE_URL and audience "authenticated"', () => {
+  it('should configure issuer from SUPABASE_URL and audience "authenticated"', async () => {
     const origUrl = process.env.SUPABASE_URL;
     process.env.SUPABASE_URL = 'https://proj.supabase.co/';
     try {
-      const s = new SupabaseStrategy(mockPrisma as any);
-      // passport-jwt stores verify options on the instance; assert config.
-      const opts = (s as unknown as { _verifOpts?: Record<string, unknown> })
-        ._verifOpts;
-      expect(opts?.audience).toBe('authenticated');
-      expect(opts?.issuer).toBe('https://proj.supabase.co/auth/v1');
-      // F-075: the accepted signing algorithm is explicitly pinned to HS256.
-      expect(opts?.algorithms).toEqual(['HS256']);
+      const s = new SupabaseStrategy(mockPrisma as never);
+      const verification = jest.spyOn(jwt, 'verify');
+      const token = jwt.sign(
+        { sub: 'verified-user', role: 'authenticated' },
+        'test-secret',
+        {
+          algorithm: 'HS256',
+          audience: 'authenticated',
+          issuer: 'https://proj.supabase.co/auth/v1',
+          expiresIn: 300,
+        },
+      );
+      try {
+        await s.validate(
+          { headers: { authorization: `Bearer ${token}` } } as never,
+          token,
+        );
+        const opts = verification.mock.calls[0][2];
+        expect(opts?.audience).toBe('authenticated');
+        expect(opts?.issuer).toBe('https://proj.supabase.co/auth/v1');
+        expect(opts?.algorithms).toEqual(['HS256']);
+      } finally {
+        verification.mockRestore();
+      }
     } finally {
       if (origUrl !== undefined) process.env.SUPABASE_URL = origUrl;
       else delete process.env.SUPABASE_URL;
     }
   });
+
+  it('authenticates an ES256 bearer through the real Passport callback and account boundary', async () => {
+    const pair = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          keys: [
+            {
+              ...pair.publicKey.export({ format: 'jwk' }),
+              kid: 'native-key',
+              alg: 'ES256',
+            },
+          ],
+        }),
+      ),
+    );
+    const token = jwt.sign(
+      { sub: 'native-user', role: 'authenticated' },
+      pair.privateKey,
+      {
+        algorithm: 'ES256',
+        keyid: 'native-key',
+        audience: 'authenticated',
+        issuer: 'https://test-project.supabase.co/auth/v1',
+        expiresIn: 300,
+      },
+    );
+    try {
+      const result = new Promise((resolve, reject) => {
+        strategy.success = resolve;
+        strategy.error = reject;
+        strategy.fail = () => reject(new Error('Bearer rejected'));
+      });
+      strategy.authenticate({
+        headers: { authorization: `Bearer ${token}` },
+      } as never);
+      await expect(result).resolves.toMatchObject({
+        sub: 'native-user',
+        tenant_id: 'tenant-1',
+      });
+      expect(mockPrisma.profiles.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'native-user' } }),
+      );
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
+  it.each([
+    { query: { access_token: 'provider-token' } },
+    { body: { access_token: 'provider-token' } },
+    {
+      body: { access_token: { sub: 'unverified-user', role: 'authenticated' } },
+    },
+    {
+      query: {
+        access_token: { sub: 'unverified-user', role: 'authenticated' },
+      },
+    },
+    { body: { access_token: ['unverified-token'] } },
+    { query: { access_token: ['unverified-token'] } },
+  ])(
+    'rejects every non-header token shape through the Passport callback: %j',
+    async (source) => {
+      const result = new Promise((_resolve, reject) => {
+        strategy.success = () => reject(new Error('Unexpected authentication'));
+        strategy.error = reject;
+      });
+      strategy.authenticate({ headers: {}, ...source } as never);
+      await expect(result).rejects.toThrow(
+        'Bearer authorization header required',
+      );
+    },
+  );
 
   it('fails fast at boot when no Supabase URL is configured (SEC-5)', () => {
     const origUrl = process.env.SUPABASE_URL;
@@ -495,11 +586,9 @@ describe('SupabaseStrategy', () => {
     });
   });
 
-  it('should throw when SUPABASE_JWT_SECRET is not set', () => {
+  it('supports JWKS-only verification when SUPABASE_JWT_SECRET is not set', () => {
     delete process.env.SUPABASE_JWT_SECRET;
-    expect(() => new SupabaseStrategy(mockPrisma as any)).toThrow(
-      'SUPABASE_JWT_SECRET',
-    );
+    expect(new SupabaseStrategy(mockPrisma as never)).toBeDefined();
     process.env.SUPABASE_JWT_SECRET = 'test-secret'; // restore
   });
 

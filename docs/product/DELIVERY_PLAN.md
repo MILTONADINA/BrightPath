@@ -451,7 +451,7 @@ and still requires CSRF; a denied refresh keeps the cookie so a losing
 concurrent refresh cannot evict the winner's cookie. The CSRF probe is a
 design addition so a reloaded tab can refresh after access expiry. Routes
 avoid `auth/session/login`, which is the existing authenticated audit hook.
-Clause INV-SEC-026 was written for this shape and is mechanically enforced.
+Clause INV-SEC-034 was written for this shape and is mechanically enforced.
 
 Evidence: `../audit/R124_BFF_ENDPOINTS_20260929.md`. Fourteen focused suites
 pass 411 tests, including 20 endpoint HTTP cases over the real controller,
@@ -593,7 +593,7 @@ minor defects in the activation and portal-transport commits above. All nine
 are fixed or recorded, with tests and mutation proofs; details, the
 finding-to-clause map and exact source digests are in
 `../audit/R124_BFF_REVIEW_FIXES_20261007.md`. Every finding matched an existing
-clause; INV-SEC-026, INV-SEC-027 and INV-SEC-028 were amended in the same
+clause; INV-SEC-034, INV-SEC-027 and INV-SEC-028 were amended in the same
 commits as their fixes.
 
 1. **The shipped sign-in screen** (`c7ea4f899`, INV-SEC-028): `/auth` signs
@@ -605,7 +605,7 @@ commits as their fixes.
    sentence, the `b1c433c37` message and the transport evidence doc's
    "sign-in goes through `password-login.ts`" were false for the shipped UI
    and are corrected.
-2. **Production verification gate** (`8f6100e67`, INV-SEC-026/028): the
+2. **Production verification gate** (`8f6100e67`, INV-SEC-034/028): the
    projection gains a required, nullable `emailConfirmedAt`, read from the
    provider's own `auth.users` row at login, refresh and the principal read.
    `webSessionUser` maps it, so production builds no longer stop every

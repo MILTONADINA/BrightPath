@@ -107,7 +107,7 @@ export function ConfigureGatewayDialog({
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={isSubmitting}>
+          <Button onClick={() => { void handleSave(); /* handleSave catches its own errors */ }} disabled={isSubmitting}>
             Save Configuration
           </Button>
         </DialogFooter>

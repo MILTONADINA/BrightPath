@@ -69,9 +69,9 @@ export function DepartmentsTab() {
       await deleteDepartmentApi(id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["departments"] });
       toast.success("Department deleted successfully");
       setDeletingDepartment(null);
+      void queryClient.invalidateQueries({ queryKey: ["departments"] });
     },
     onError: (error: Error) => {
       prodConsole.error("Error deleting department:", error);
@@ -103,7 +103,7 @@ export function DepartmentsTab() {
           {orphanedHODsCount && orphanedHODsCount > 0 && (
             <Button
               variant="outline"
-              onClick={() => navigate("/principal/hod-audit")}
+              onClick={() => { void navigate("/principal/hod-audit"); /* navigate result is handled by the router */ }}
               sx={{ color: 'warning.main', borderColor: 'warning.main', '&:hover': { bgcolor: 'warning.light', opacity: 0.85 } }}
             >
               <WarningIcon sx={{ height: 16, width: 16, mr: 1 }} />

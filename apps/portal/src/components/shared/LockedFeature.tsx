@@ -47,7 +47,7 @@ export function LockedFeature({
 
         <Box sx={{ '& > * + *': { mt: 1 } }}>
           <Button
-            onClick={() => navigate("/settings")}
+            onClick={() => { void navigate("/settings"); /* navigate result is handled by the router */ }}
             sx={{ width: '100%' }}
           >
             <TrendingUpIcon sx={{ mr: 1, height: '1rem', width: '1rem' }} />

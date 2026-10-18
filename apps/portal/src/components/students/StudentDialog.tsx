@@ -23,6 +23,7 @@ import { useCreateStudent } from "@/hooks/useStudents";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { toCreateStudentInput } from "@/lib/api/students/create-input";
 import { tenantToday } from "@/lib/date/tenant-day";
+import { prodConsole } from "@/lib/production-logger";
 
 interface AddStudentDialogProps {
   open: boolean;
@@ -55,18 +56,23 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
   }, [isTenantConfigLoading, locale.timezone]);
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+    try {
+      e.preventDefault();
 
-    // Map the UI form shape to the exact CreateStudentDto whitelist. Sending
-    // raw form keys (full_name, admission_date, guardian_name, medical_info)
-    // is rejected by the backend (forbidNonWhitelisted) — translate them here.
-    await createMutation.mutateAsync(toCreateStudentInput(formData));
+      // Map the UI form shape to the exact CreateStudentDto whitelist. Sending
+      // raw form keys (full_name, admission_date, guardian_name, medical_info)
+      // is rejected by the backend (forbidNonWhitelisted) — translate them here.
+      await createMutation.mutateAsync(toCreateStudentInput(formData));
 
-    // Reset form and close dialog
-    setFormData(studentDefaults(
-      isTenantConfigLoading ? "" : tenantToday(locale.timezone),
-    ));
-    onOpenChange(false);
+      // Reset form and close dialog
+      setFormData(studentDefaults(
+        isTenantConfigLoading ? "" : tenantToday(locale.timezone),
+      ));
+      onOpenChange(false);
+    } catch (error: unknown) {
+      // useCreateStudent.onError already toasts; log for diagnostics.
+      prodConsole.error("[StudentDialog] Submit failed:", error);
+    }
   };
 
   return (
@@ -78,7 +84,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
             Enter the student's information. All fields marked with * are required.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={(e) => { void handleSubmit(e); }}>
           <Box sx={{ display: { xs: 'flex', sm: 'flex' }, flexDirection: { xs: 'column', sm: 'column' }, gap: { xs: 2.5, sm: 2.5 }, py: { xs: 2.5, sm: 2 } }}>
             {/* Student Information */}
             <Box sx={{ display: { xs: 'flex', sm: 'flex' }, flexDirection: { xs: 'column', sm: 'column' }, gap: { xs: 2, sm: 1.5 } }}>

@@ -75,22 +75,23 @@ export function AssignHODDialog({
   };
 
   const handleConfirm = async () => {
-    if (!department || !selectedStaffId) return;
-
-    // Find the profile_id for the selected staff
-    const staff = eligibleStaff.find((s) => s.id === selectedStaffId);
-    if (!staff?.profile?.id) return;
-
-    await assignMutation.mutateAsync({
-      departmentId: department.id,
-      newHodId: staff.profile.id,
-      reason: reason || undefined,
-    });
-
-    setShowConfirm(false);
-    onOpenChange(false);
-    setSelectedStaffId("");
-    setReason("");
+    try {
+      if (!department || !selectedStaffId) return;
+      // Find the profile_id for the selected staff
+      const staff = eligibleStaff.find((s) => s.id === selectedStaffId);
+      if (!staff?.profile?.id) return;
+      await assignMutation.mutateAsync({
+        departmentId: department.id,
+        newHodId: staff.profile.id,
+        reason: reason || undefined,
+      });
+      setShowConfirm(false);
+      onOpenChange(false);
+      setSelectedStaffId("");
+      setReason("");
+    } catch {
+      // useAssignHOD onError already toasts the failure; keep the dialog open
+    }
   };
 
   const selectedStaffName =
@@ -199,7 +200,7 @@ export function AssignHODDialog({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirm}>
+            <AlertDialogAction onClick={() => { void handleConfirm(); /* handleConfirm catches its own errors */ }}>
               Confirm
             </AlertDialogAction>
           </AlertDialogFooter>

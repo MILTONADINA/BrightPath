@@ -40,13 +40,17 @@ export function FeeProfilesTab() {
     setIsDialogOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = (id: string) => {
     setDeleteConfirmation({ open: true, id });
   };
 
   const confirmDelete = async () => {
     if (deleteConfirmation.id) {
-      await deleteMutation.mutateAsync(deleteConfirmation.id);
+      try {
+        await deleteMutation.mutateAsync(deleteConfirmation.id);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Failed to delete fee profile");
+      }
     }
   };
 
@@ -72,7 +76,7 @@ export function FeeProfilesTab() {
             <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, gap: { sm: 1 }, width: { sm: 'auto' } }}>
               <Button
                 variant="outline"
-                onClick={handleExport}
+                onClick={() => { void handleExport(); }}
                 disabled={!feeProfiles || feeProfiles.length === 0}
                 sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
               >

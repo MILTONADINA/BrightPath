@@ -97,7 +97,7 @@ const Materials = () => {
     },
   });
 
-  const handleUpload = async () => {
+  const handleUpload = () => {
     if (!uploadedFile || !selectedCourse) {
       toast.error("Please select a course and file");
       return;
@@ -119,7 +119,7 @@ const Materials = () => {
     setUploadedFile(null);
   };
 
-  const handleDownload = async (material: CourseMaterial) => {
+  const handleDownload = (material: CourseMaterial) => {
     if (material.file_path || material.storage_path) {
       downloadMutation.mutate({
         id: material.id,

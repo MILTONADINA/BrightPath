@@ -96,13 +96,19 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
       return;
     }
 
-    const result = await bulkInvoiceMutation.mutateAsync({
-      studentIds: selectedStudentIds,
-      academicYearId,
-      termId,
-      feeStructureIds: selectedFeeProfileIds,
-      dueDate,
-    });
+    let result;
+    try {
+      result = await bulkInvoiceMutation.mutateAsync({
+        studentIds: selectedStudentIds,
+        academicYearId,
+        termId,
+        feeStructureIds: selectedFeeProfileIds,
+        dueDate,
+      });
+    } catch {
+      // useBulkGenerateInvoices onError already shows the failure toast.
+      return;
+    }
 
     if (result.failed > 0) {
       setSelectedStudentIds(
@@ -251,7 +257,7 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
             Cancel
           </Button>
           <Button
-            onClick={handleSubmit}
+            onClick={() => { void handleSubmit(); }}
             disabled={
               selectedStudentIds.length === 0 ||
               selectedFeeProfileIds.length === 0 ||

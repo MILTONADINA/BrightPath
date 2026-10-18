@@ -31,10 +31,10 @@ export function ConsentManager() {
     const { toast } = useToast();
 
     const loadConsents = useCallback(async () => {
-        const user = await getCurrentUserForConsent();
-        if (!user) return;
-
         try {
+            const user = await getCurrentUserForConsent();
+            if (!user) return;
+
             const data = await loadUserConsents(user.id);
             setConsents(data);
         } catch (error) {
@@ -44,16 +44,16 @@ export function ConsentManager() {
     }, []);
 
     useEffect(() => {
-        loadConsents();
+        void loadConsents(); // loadConsents catches its own errors
     }, [loadConsents]);
 
     const updateConsent = useCallback(async (consentType: string, granted: boolean) => {
-        const user = await getCurrentUserForConsent();
-        if (!user) return;
-
-        const consent = consents.find(c => c.consent_type === consentType);
-
         try {
+            const user = await getCurrentUserForConsent();
+            if (!user) return;
+
+            const consent = consents.find(c => c.consent_type === consentType);
+
             if (consent) {
                 await updateExistingConsent(consent.id, granted);
             } else {
@@ -75,12 +75,13 @@ export function ConsentManager() {
     }, [consents, loadConsents, toast]);
 
     const requestDataExport = useCallback(async () => {
-        const user = await getCurrentUserForConsent();
-        if (!user) return;
-
-        setDataExportRequested(true);
-
+        let requested = false;
         try {
+            const user = await getCurrentUserForConsent();
+            if (!user) return;
+
+            setDataExportRequested(true);
+            requested = true;
             await apiRequestDataExport(user.id);
             toast({
                 title: 'Data Export Requested',
@@ -88,7 +89,7 @@ export function ConsentManager() {
             });
         } catch (error) {
             prodConsole.error('Failed to request data export:', error);
-            setDataExportRequested(false);
+            if (requested) setDataExportRequested(false);
             toast({
                 title: 'Request Failed',
                 description: 'Unable to request data export. Please try again.',
@@ -103,12 +104,13 @@ export function ConsentManager() {
     }, []);
 
     const confirmDataErasure = useCallback(async () => {
-        const user = await getCurrentUserForConsent();
-        if (!user) return;
-
-        setErasureProcessing(true);
-
+        let processing = false;
         try {
+            const user = await getCurrentUserForConsent();
+            if (!user) return;
+
+            setErasureProcessing(true);
+            processing = true;
             await apiRequestDataErasure(user.id, erasureReason || undefined);
             toast({
                 title: 'Deletion Requested',
@@ -124,7 +126,7 @@ export function ConsentManager() {
                 variant: 'destructive',
             });
         } finally {
-            setErasureProcessing(false);
+            if (processing) setErasureProcessing(false);
         }
     }, [erasureReason, toast]);
 
@@ -147,8 +149,8 @@ export function ConsentManager() {
             <ConsentToggles
                 consents={consents}
                 getConsentValue={getConsentValue}
-                updateConsent={updateConsent}
-                requestDataExport={requestDataExport}
+                updateConsent={(a0, a1) => { void updateConsent(a0, a1); /* updateConsent catches its own errors */ }}
+                requestDataExport={() => { void requestDataExport(); /* requestDataExport catches its own errors */ }}
                 dataExportRequested={dataExportRequested}
                 onErasureClick={handleErasureClick}
             />
@@ -182,7 +184,7 @@ export function ConsentManager() {
                 onOpenChange={setErasureDialogOpen}
                 erasureReason={erasureReason}
                 onReasonChange={setErasureReason}
-                onConfirm={confirmDataErasure}
+                onConfirm={() => { void confirmDataErasure(); /* confirmDataErasure catches its own errors */ }}
                 onCancel={cancelErasure}
                 isProcessing={erasureProcessing}
             />

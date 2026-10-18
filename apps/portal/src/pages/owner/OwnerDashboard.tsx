@@ -59,7 +59,7 @@ export default function OwnerDashboard() {
 
   const safeNavigate = (path: string) => {
     try {
-      navigate(path);
+      void navigate(path); // void: router navigation does not reject unhandled
     } catch (error) {
       import("@/lib/production-logger")
         .then(({ prodConsole }) => { prodConsole.error("[OwnerDashboard] Navigation error:", error); })

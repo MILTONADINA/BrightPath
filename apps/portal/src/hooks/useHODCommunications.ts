@@ -1,6 +1,6 @@
 /**
  * HOD Communications Hooks
- * 
+ *
  * React Query hooks for HOD department communications
  */
 
@@ -64,7 +64,7 @@ export function useCreateHODAnnouncement() {
     return useMutation({
         mutationFn: async (data: { title: string; content: string; target: string }) => {
             if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
-            
+
             await requirePermission(profile.id, "create", "announcement");
 
             const result = await createHODAnnouncement({
@@ -84,7 +84,7 @@ export function useCreateHODAnnouncement() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['department-announcements'] });
+            void queryClient.invalidateQueries({ queryKey: ['department-announcements'] });
             toast.success('Announcement sent successfully');
         },
         onError: (err: Error) => {
@@ -122,7 +122,7 @@ export function useVerifyGrades() {
     return useMutation({
         mutationFn: async (gradeIds: string[]) => {
             if (!profile?.id || !profile?.tenant_id) throw new Error('User profile not found');
-            
+
             await requirePermission(profile.id, "verify", "grade");
 
             const count = await verifyGrades(gradeIds);
@@ -139,7 +139,7 @@ export function useVerifyGrades() {
             return count;
         },
         onSuccess: (count) => {
-            queryClient.invalidateQueries({ queryKey: ['department-pending-grades'] });
+            void queryClient.invalidateQueries({ queryKey: ['department-pending-grades'] });
             toast.success(`${count} grade(s) verified successfully`);
         },
         onError: (error: Error) => {

@@ -112,7 +112,7 @@ export default function GroupOrganization() {
       });
 
       // Navigate to schools setup with organization ID
-      navigate(`/onboarding/group/schools?org_id=${result.organization_id}`);
+      void navigate(`/onboarding/group/schools?org_id=${result.organization_id}`); // void: navigate does not reject
     } catch (error: unknown) {
       const { prodConsole } = await import('@/lib/production-logger');
       prodConsole.error('Error creating organization:', error);
@@ -132,7 +132,7 @@ export default function GroupOrganization() {
       <Box sx={{ maxWidth: '48rem', mx: 'auto' }}>
         <Button
           variant="ghost"
-          onClick={() => navigate('/onboarding/welcome')}
+          onClick={() => { void navigate('/onboarding/welcome'); }}
           sx={{ mb: 3 }}
         >
           <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
@@ -159,7 +159,7 @@ export default function GroupOrganization() {
           <CardContent>
             <Box
               component="form"
-              onSubmit={handleSubmit}
+              onSubmit={(e) => { void handleSubmit(e); }}
               sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}
             >
               <Box sx={fieldSx}>
@@ -271,7 +271,7 @@ export default function GroupOrganization() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigate('/onboarding/welcome')}
+                  onClick={() => { void navigate('/onboarding/welcome'); }}
                   sx={{ flex: 1 }}
                 >
                   Cancel

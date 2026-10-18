@@ -1900,6 +1900,12 @@ node scripts/check-ratchet-maintenance-policy.mjs --selftest \
   && node scripts/check-ratchet-maintenance-policy.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[59] Portal promises are awaited, handled, or voided."
+echo "     INV-TRUTH-027: an unhandled rejection in apps/portal is a silent UI"
+echo "     failure. no-floating-promises/no-misused-promises debt is a"
+echo "     shrink-only fingerprint multiset; a fixed site cannot pay for a new one."
+node scripts/portal-floating-promises-ratchet.mjs --selftest \
+  && node scripts/portal-floating-promises-ratchet.mjs
 hr; echo "[62] Every public table created by a migration enables RLS and a policy."
 echo "     INV-TENANCY-010: replaying supabase/migrations in order, each public"
 echo "     table needs ENABLE ROW LEVEL SECURITY, a CREATE POLICY, and a tenant_id"

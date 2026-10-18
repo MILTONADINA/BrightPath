@@ -30,7 +30,7 @@ export default function NetworkDetail() {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-        <Button variant="ghost" size="icon" onClick={() => navigate("/platform/networks")} aria-label="Back to networks">
+        <Button variant="ghost" size="icon" onClick={() => { void navigate("/platform/networks"); /* navigate result is handled by the router */ }} aria-label="Back to networks">
           <ArrowBackIcon sx={{ height: 16, width: 16 }} />
         </Button>
         <Box>
@@ -46,7 +46,7 @@ export default function NetworkDetail() {
           <CardContent sx={{ p: 4, textAlign: "center", color: "error.main" }}>
             Could not load networks. {(networksQuery.error as Error)?.message || "Please try again."}
             <Box sx={{ mt: 2 }}>
-              <Button variant="outline" onClick={() => networksQuery.refetch()}>Retry</Button>
+              <Button variant="outline" onClick={() => { void networksQuery.refetch(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }}>Retry</Button>
             </Box>
           </CardContent>
         </Card>
@@ -59,7 +59,7 @@ export default function NetworkDetail() {
           <CardContent sx={{ p: 4, textAlign: "center", color: "text.secondary" }}>
             This network was not found. It may have been removed.
             <Box sx={{ mt: 2 }}>
-              <Button variant="outline" onClick={() => navigate("/platform/networks")}>Back to networks</Button>
+              <Button variant="outline" onClick={() => { void navigate("/platform/networks"); /* navigate result is handled by the router */ }}>Back to networks</Button>
             </Box>
           </CardContent>
         </Card>

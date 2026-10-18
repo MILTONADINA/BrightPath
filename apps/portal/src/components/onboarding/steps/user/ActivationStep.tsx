@@ -68,9 +68,9 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
           '/onboarding/otp/send',
           { identifier }
         );
-        
+
         if (!data.success) throw new Error(data.error || 'Failed to send OTP');
-        
+
         setVerificationId(data.verificationId || null);
         setOtpSent(true);
         toast({
@@ -94,7 +94,7 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
       const errorMsg = error instanceof Error ? error.message : "Failed to send OTP";
       // Check for response error if it exists (axios/custom style)
       const detailedMsg = (error as { response?: { data?: { error?: string } } })?.response?.data?.error || errorMsg;
-      
+
       toast({
         title: "Error",
         description: detailedMsg,
@@ -119,13 +119,13 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
     try {
       const { data: verifyData } = await backendApi.post<{ success: boolean; error?: string }>(
         '/onboarding/otp/verify',
-        { 
+        {
           verificationId,
           code: data.otp,
           identifier
         }
       );
-      
+
       if (!verifyData.success) throw new Error(verifyData.error || 'Invalid verification code');
 
       await Analytics.trackOnboardingStepCompleted(
@@ -144,7 +144,7 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : "Verification failed. Please try again.";
       const detailedMsg = (error as { response?: { data?: { error?: string } } })?.response?.data?.error || errorMsg;
-      
+
       toast({
         title: "Error",
         description: detailedMsg,
@@ -164,7 +164,7 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="identifier">Email or Phone Number *</Label>
             <Input
@@ -198,7 +198,7 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
           {!otpSent && (
             <Button
               type="button"
-              onClick={sendOTP}
+              onClick={() => { void sendOTP(); }}
               disabled={isSendingOTP || !identifier}
               sx={{ width: '100%' }}
             >
@@ -247,7 +247,7 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={sendOTP}
+                  onClick={() => { void sendOTP(); }}
                   disabled={isSendingOTP}
                   sx={{ width: '100%' }}
                 >

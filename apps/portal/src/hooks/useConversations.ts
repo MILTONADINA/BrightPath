@@ -108,8 +108,8 @@ export function useCreateConversation() {
       return conversation;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['conversations'] });
       toast.success('Conversation started');
+      void queryClient.invalidateQueries({ queryKey: ['conversations'] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to start conversation: ${error.message}`);
@@ -155,8 +155,10 @@ export function useSendMessage() {
       return result;
     },
     onSuccess: (_, { conversationId }) => {
-      queryClient.invalidateQueries({ queryKey: ['conversation-messages', conversationId] });
-      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['conversation-messages', conversationId] }),
+        queryClient.invalidateQueries({ queryKey: ['conversations'] }),
+      ]);
     },
     onError: (error: Error) => {
       toast.error(`Failed to send message: ${error.message}`);
@@ -177,8 +179,10 @@ export function useMarkMessagesRead() {
       return conversationsApi.markPTMessagesRead(conversationId, profile.id);
     },
     onSuccess: (_, conversationId) => {
-      queryClient.invalidateQueries({ queryKey: ['conversation-messages', conversationId] });
-      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['conversation-messages', conversationId] }),
+        queryClient.invalidateQueries({ queryKey: ['conversations'] }),
+      ]);
     },
   });
 }
@@ -207,8 +211,8 @@ export function useCloseConversation() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['conversations'] });
       toast.success('Conversation closed');
+      void queryClient.invalidateQueries({ queryKey: ['conversations'] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to close conversation: ${error.message}`);

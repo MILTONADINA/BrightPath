@@ -39,13 +39,13 @@ export default function TransportManagement() {
 
   const addRouteMutation = useMutation({
     mutationFn: async (route: typeof newRoute) => {
-      let orgId = profile?.organization_id; 
-      
+      let orgId = profile?.organization_id;
+
       if (!orgId) {
         // Fetch explicit organization ID
         orgId = await fetchMyOrganizationId() as string;
       }
-      
+
       // Fallback to tenant_id if orgId is still missing (assuming 1:1 map for simple tenants)
       if (!orgId && profile?.tenant_id) {
          orgId = profile.tenant_id;
@@ -54,7 +54,7 @@ export default function TransportManagement() {
       if (!orgId) {
         throw new Error("Organization context missing");
       }
-      
+
       // Map form state to API input
       return createTransportRoute({
         ...route,
@@ -64,7 +64,7 @@ export default function TransportManagement() {
       }, profile?.tenant_id || undefined);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
       toast({ title: "Route added successfully" });
       setIsDialogOpen(false);
       setNewRoute({

@@ -191,7 +191,7 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleExport} disabled={isExporting}>
+          <Button onClick={() => { void handleExport(); }} disabled={isExporting}>
             <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             {isExporting ? 'Exporting...' : 'Export'}
           </Button>

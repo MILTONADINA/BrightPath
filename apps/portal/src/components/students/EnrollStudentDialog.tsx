@@ -25,6 +25,7 @@ import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { tenantToday } from '@/lib/date/tenant-day';
 import { ClassSectionWithDetails } from '@/types/database';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { prodConsole } from "@/lib/production-logger";
 
 interface EnrollStudentDialogProps {
   open: boolean;
@@ -79,28 +80,33 @@ export function EnrollStudentDialog({
   const resolvedAcademicYearId = formData.academic_year_id || currentYear?.id || '';
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+    try {
+      e.preventDefault();
 
-    // grade_level_id is required by the backend CreateEnrollmentDto (@IsNotEmpty
-    // @IsUUID). The dialog only collects the class section, so derive the grade
-    // level from the chosen section (the classes row carries grade_level_id).
-    const selectedSection = classSections?.find(
-      (section: ClassSectionWithDetails) => section.id === formData.class_section_id
-    );
+      // grade_level_id is required by the backend CreateEnrollmentDto (@IsNotEmpty
+      // @IsUUID). The dialog only collects the class section, so derive the grade
+      // level from the chosen section (the classes row carries grade_level_id).
+      const selectedSection = classSections?.find(
+        (section: ClassSectionWithDetails) => section.id === formData.class_section_id
+      );
 
-    // tenant_id is automatically added by useCreateEnrollment hook
-    await createEnrollment.mutateAsync({
-      student_id: studentId,
-      class_section_id: formData.class_section_id,
-      grade_level_id: selectedSection?.grade_level_id ?? '',
-      academic_year_id: resolvedAcademicYearId,
-      enrollment_date: formData.enrollment_date,
-      status: 'active',
-    });
+      // tenant_id is automatically added by useCreateEnrollment hook
+      await createEnrollment.mutateAsync({
+        student_id: studentId,
+        class_section_id: formData.class_section_id,
+        grade_level_id: selectedSection?.grade_level_id ?? '',
+        academic_year_id: resolvedAcademicYearId,
+        enrollment_date: formData.enrollment_date,
+        status: 'active',
+      });
 
-    // Reset and close
-    setFormData(enrollmentDefaults(isTenantConfigLoading ? '' : tenantToday(locale.timezone)));
-    onOpenChange(false);
+      // Reset and close
+      setFormData(enrollmentDefaults(isTenantConfigLoading ? '' : tenantToday(locale.timezone)));
+      onOpenChange(false);
+    } catch (error: unknown) {
+      // useCreateEnrollment.onError already toasts; log for diagnostics.
+      prodConsole.error("[EnrollStudentDialog] Submit failed:", error);
+    }
   };
 
   return (
@@ -114,7 +120,7 @@ export function EnrollStudentDialog({
             Enroll <strong>{studentName}</strong> in a class section
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={(e) => { void handleSubmit(e); }}>
           <Box
             sx={{
               display: { xs: 'flex', sm: 'flex' },

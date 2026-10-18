@@ -114,7 +114,9 @@ export function useIdleTimeout(options: UseIdleTimeoutOptions = {}) {
       });
 
       onIdle?.();
-      signOut();
+      Promise.resolve(signOut()).catch((error: unknown) => {
+        prodConsole.error("Idle sign-out failed:", error);
+      });
     }, timeout);
   }, [enabled, timeout, warningTime, user, signOut, onIdle, onWarning]);
 
@@ -148,7 +150,9 @@ export function useIdleTimeout(options: UseIdleTimeoutOptions = {}) {
         const timeSinceLastActivity = Date.now() - lastActivityTime.current;
         if (timeSinceLastActivity > timeout) {
           prodConsole.log("Session expired while tab was hidden");
-          signOut();
+          Promise.resolve(signOut()).catch((error: unknown) => {
+            prodConsole.error("Sign-out after hidden-tab expiry failed:", error);
+          });
         } else {
           resetTimer();
         }

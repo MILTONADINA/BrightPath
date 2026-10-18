@@ -145,7 +145,7 @@ export function AnalyticsExportDialog({
       } else if (format === "csv") {
         const firstSection = Object.values(dataToExport)[0];
         if (firstSection) {
-          exportToCSV(firstSection, filename);
+          await exportToCSV(firstSection, filename);
         } else {
           toast.error("No data to export");
         }
@@ -246,7 +246,7 @@ export function AnalyticsExportDialog({
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button onClick={handleExport} disabled={isExporting}>
+            <Button onClick={() => { void handleExport(); }} disabled={isExporting}>
               {isExporting ? (
                 <>
                   <CircularProgress size={16} sx={{ mr: 1 }} />

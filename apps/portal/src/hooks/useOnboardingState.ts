@@ -87,7 +87,7 @@ export function useOnboardingState({
             preparedState.current_step.toString(),
             hoursSinceStart,
             preparedState.correlation_id
-          );
+          ).catch((error: unknown) => prodConsole.warn('Failed to track onboarding resume:', error));
 
           if (!isMountedRef || isMountedRef.current) setIsLoading(false);
           return;
@@ -163,7 +163,7 @@ export function useOnboardingState({
 
   useEffect(() => {
     const isMountedRef = { current: true };
-    loadOnboardingState(isMountedRef);
+    loadOnboardingState(isMountedRef).catch((error: unknown) => prodConsole.error('Failed to load onboarding state:', error));
     return () => {
       isMountedRef.current = false;
     };

@@ -83,7 +83,7 @@ export function SetupWizard() {
       }
     };
 
-    fetchUserData();
+    void fetchUserData(); // void: fetchUserData catches and logs its own errors
   }, [user]);
 
   const handleCountrySelect = (countryId: string) => {
@@ -93,7 +93,7 @@ export function SetupWizard() {
 
   const handlePlanSelect = (planId: string, isCustom?: boolean) => {
     if (isCustom) {
-      navigate("/contact");
+      void navigate("/contact"); // void: router navigation does not reject unhandled
       return;
     }
     setSelectedPlan(planId);
@@ -216,12 +216,11 @@ export function SetupWizard() {
       toast.success(
         "Setup complete! Your school is configured with country-specific settings."
       );
-      navigate("/dashboard");
+      void navigate("/dashboard"); // void: router navigation does not reject unhandled
       window.location.reload();
     } catch (error: unknown) {
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.error("Setup wizard failed:", error);
-      });
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Setup wizard failed:", error);
       toast.error(getErrorMessage(error) || "Failed to complete setup");
     } finally {
       setIsLoading(false);
@@ -259,7 +258,7 @@ export function SetupWizard() {
               isGroup={isGroup}
               isLoading={isLoading}
               onBack={() => setStep(1)}
-              onSubmit={handleSubmit}
+              onSubmit={(e) => { void handleSubmit(e); }}
             />
           )}
         </CardContent>

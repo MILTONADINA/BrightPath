@@ -64,7 +64,7 @@ const PaymentsReceipts = () => {
   const reconcileMutation = useReconcilePayment();
 
   const handleRecordPayment = () => {
-    navigate("/finance/invoices");
+    void navigate("/finance/invoices"); // navigate result is handled by the router
     toast.info("Select an invoice to record payment");
   };
 
@@ -92,14 +92,14 @@ const PaymentsReceipts = () => {
         return updated;
       });
     } catch {
-      // Error handled in mutation
+      // useReconcilePayment onError already toasts the failure
     } finally {
       setIsReconciling(false);
     }
   };
 
   const handleRefresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["payments"] });
+    void queryClient.invalidateQueries({ queryKey: ["payments"] }); // invalidateQueries does not reject by default
     toast.success("Refreshed payment data");
   };
 
@@ -168,12 +168,12 @@ const PaymentsReceipts = () => {
               payments={unmatchedPayments}
               isLoading={isLoadingUnmatched}
               isError={isUnmatchedError}
-              onRetry={() => refetchUnmatched()}
+              onRetry={() => { void refetchUnmatched(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }}
               receiptNumbers={receiptNumbers}
               onReceiptChange={(id, value) =>
                 setReceiptNumbers((prev) => ({ ...prev, [id]: value }))
               }
-              onReconcile={handleManualReconcile}
+              onReconcile={(a0) => { void handleManualReconcile(a0); /* handleManualReconcile swallows the rejection; useReconcilePayment onError toasts it */ }}
               isReconciling={isReconciling || reconcileMutation.isPending}
             />}
             {!isUnmatchedError && <PaymentContinuationControls fetchNextPage={fetchMoreUnmatched} hasNextPage={hasMoreUnmatched} isFetchingNextPage={isLoadingMoreUnmatched} loadMoreError={unmatchedLoadMoreError} loadButtonLabel="Load older pending payments" loadingButtonLabel="Loading older pending payments…" restartFromFirstPage={restartUnmatchedFromFirstPage} snapshotConflict={unmatchedSnapshotConflict} />}
@@ -183,7 +183,7 @@ const PaymentsReceipts = () => {
               <Box sx={{ textAlign: 'center', py: 3, color: 'error.main' }}>
                 <ErrorOutlineIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 0.5 }} />
                 <p>Couldn't load recently reconciled payments.</p>
-                <Button variant="outline" size="sm" sx={{ mt: 1 }} onClick={() => refetchRecent()}>
+                <Button variant="outline" size="sm" sx={{ mt: 1 }} onClick={() => { void refetchRecent(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }}>
                   Retry
                 </Button>
               </Box>

@@ -182,7 +182,7 @@ export default function DiscussionForums() {
             <Card
               key={forum.id}
               sx={{ cursor: 'pointer', transition: 'box-shadow 150ms', '&:hover': { boxShadow: 3 } }}
-              onClick={() => navigate(`/lms/forums/${forum.id}`)} role="button" tabIndex={0} onKeyDown={onActivate(() => { navigate(`/lms/forums/${forum.id}`) })}>
+              onClick={() => { void navigate(`/lms/forums/${forum.id}`); /* navigate result is handled by the router */ }} role="button" tabIndex={0} onKeyDown={onActivate(() => { void navigate(`/lms/forums/${forum.id}`); /* navigate result is handled by the router */ })}>
               <CardHeader sx={{ pb: 1 }}>
                 <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

@@ -25,7 +25,7 @@ export const useErrorLogs = (tenantId?: string) => {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "error_log.created", entityType: "error_log", entityId: result?.id, details: { error_type: errorLog.error_type } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["error-logs"] }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["error-logs"] }); },
   });
 
   const resolveError = useMutation({
@@ -36,7 +36,7 @@ export const useErrorLogs = (tenantId?: string) => {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "error_log.resolved", entityType: "error_log", entityId: errorId, details: { resolved: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["error-logs"] }); toast({ title: "Success", description: "Error marked as resolved" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["error-logs"] }); toast({ title: "Success", description: "Error marked as resolved" }); },
     onError: (error: Error) => { toast({ title: "Error", description: `Failed to resolve error: ${error.message}`, variant: "destructive" }); },
   });
 

@@ -33,6 +33,7 @@ import {
 import type { TransferRequest } from "@/lib/api/platform";
 import { format } from "date-fns";
 import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
 
 export function VendorTransferRequests() {
   const { data: requests, isLoading } = usePendingTransferRequests();
@@ -43,17 +44,22 @@ export function VendorTransferRequests() {
   const [retirePrevious, setRetirePrevious] = useState(false);
 
   const handleDecide = async () => {
-    if (!selectedRequest || !decision) return;
+    try {
+      if (!selectedRequest || !decision) return;
 
-    await decideMutation.mutateAsync({
-      requestId: selectedRequest.id,
-      decision,
-      retirePrevious: decision === "APPROVED" ? retirePrevious : false,
-    });
+      await decideMutation.mutateAsync({
+        requestId: selectedRequest.id,
+        decision,
+        retirePrevious: decision === "APPROVED" ? retirePrevious : false,
+      });
 
-    setSelectedRequest(null);
-    setDecision(null);
-    setRetirePrevious(false);
+      setSelectedRequest(null);
+      setDecision(null);
+      setRetirePrevious(false);
+    } catch (error: unknown) {
+      // useDecideTransferRequest.onError already toasts; log for diagnostics.
+      prodConsole.error("[VendorTransferRequests] Decision failed:", error);
+    }
   };
 
   const openDecisionDialog = (request: TransferRequest, dec: "APPROVED" | "REJECTED") => {
@@ -237,7 +243,7 @@ export function VendorTransferRequests() {
             </Button>
             <Button
               variant={decision === "APPROVED" ? "default" : "destructive"}
-              onClick={handleDecide}
+              onClick={() => { void handleDecide(); }}
               disabled={decideMutation.isPending}
             >
               {decideMutation.isPending ? (

@@ -93,7 +93,7 @@ export function EmailVerificationStep({
         };
 
         if (!codeGenerated) {
-            generateAndSendCode();
+            void generateAndSendCode(); // void: generateAndSendCode catches and surfaces its own errors
         }
     }, [codeGenerated, email, userId, toast]);
 
@@ -230,14 +230,14 @@ export function EmailVerificationStep({
                     code={code}
                     setCode={setCode}
                     isVerifying={isVerifying}
-                    onVerify={verifyCode}
+                    onVerify={(codeString) => { void verifyCode(codeString); }}
                     setError={setError}
                 />
 
                 <ResendSection
                     isResending={isResending}
                     resendCooldown={resendCooldown}
-                    onResend={handleResend}
+                    onResend={() => { void handleResend(); }}
                 />
 
                 {onBack && (

@@ -64,9 +64,9 @@ export function DepartmentPresetsWizard({ open, onOpenChange }: DepartmentPreset
       await backendApi.post('/departments/bulk', { departments });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['departments'] });
       toast.success('Departments created successfully');
       onOpenChange(false);
+      void queryClient.invalidateQueries({ queryKey: ['departments'] });
     },
     onError: (error: Error) => {
       toast.error('Failed to create departments', {

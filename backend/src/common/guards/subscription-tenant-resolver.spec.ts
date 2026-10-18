@@ -1,4 +1,7 @@
-import { ServiceUnavailableException } from '@nestjs/common';
+import {
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import * as jwt from 'jsonwebtoken';
 import {
   resolveAuthenticatedPrincipal,
@@ -57,20 +60,23 @@ describe('subscription-tenant-resolver', () => {
     restore('VITE_SUPABASE_URL', savedEnv.viteUrl);
   });
 
+  const req = (authorization?: string) => ({
+    headers: authorization === undefined ? {} : { authorization },
+  });
+
   const asPrisma = () =>
     prisma as unknown as Parameters<typeof resolveAuthenticatedTenantId>[0];
 
   describe('resolveAuthenticatedTenantId', () => {
     it.each<[string, string | undefined]>([
       ['a missing header', undefined],
-      ['a bearer scheme with no token', 'Bearer'],
       ['a non-bearer scheme', 'Basic dXNlcjpwYXNz'],
       ['whitespace only', '   '],
     ])(
       'resolves no tenant for %s and never verifies or reads a profile',
       async (_label, header) => {
         await expect(
-          resolveAuthenticatedTenantId(asPrisma(), header),
+          resolveAuthenticatedTenantId(asPrisma(), req(header)),
         ).resolves.toBeUndefined();
         expect(verify).not.toHaveBeenCalled();
         expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
@@ -81,18 +87,28 @@ describe('subscription-tenant-resolver', () => {
       ['the signing secret', 'SUPABASE_JWT_SECRET'],
       ['the project URL', 'SUPABASE_URL'],
     ])(
-      'resolves no tenant when %s is not configured, without trusting the claim',
+      'refuses (401) when %s is not configured, without trusting the claim',
       async (_label, missing) => {
         delete process.env[missing];
 
         await expect(
-          resolveAuthenticatedTenantId(asPrisma(), 'Bearer some.jwt.token'),
-        ).resolves.toBeUndefined();
+          resolveAuthenticatedTenantId(
+            asPrisma(),
+            req('Bearer some.jwt.token'),
+          ),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
         // An unverifiable token must not be decoded or acted upon.
         expect(verify).not.toHaveBeenCalled();
         expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
       },
     );
+
+    it('refuses (401) a bearer scheme with no token and reads no profile', async () => {
+      await expect(
+        resolveAuthenticatedTenantId(asPrisma(), req('Bearer')),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    });
 
     it('falls back to VITE_SUPABASE_URL when SUPABASE_URL is unset', async () => {
       delete process.env.SUPABASE_URL;
@@ -101,7 +117,7 @@ describe('subscription-tenant-resolver', () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-9' });
 
       await expect(
-        resolveAuthenticatedTenantId(asPrisma(), 'Bearer good.token'),
+        resolveAuthenticatedTenantId(asPrisma(), req('Bearer good.token')),
       ).resolves.toBe('tenant-9');
       // The trailing slash is stripped so the issuer matches Supabase exactly.
       expect(verify).toHaveBeenCalledWith(
@@ -115,25 +131,25 @@ describe('subscription-tenant-resolver', () => {
       );
     });
 
-    it('resolves no tenant when the signature does not verify', async () => {
+    it('refuses (401) when the signature does not verify', async () => {
       verify.mockImplementation(() => {
         throw new Error('invalid signature');
       });
 
       await expect(
-        resolveAuthenticatedTenantId(asPrisma(), 'Bearer forged.token'),
-      ).resolves.toBeUndefined();
+        resolveAuthenticatedTenantId(asPrisma(), req('Bearer forged.token')),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
       expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
     });
 
     it.each(['anon', 'service_role', undefined])(
-      'resolves no tenant for a verified token whose role is %s',
+      'refuses (401) a verified token whose role is %s',
       async (role) => {
         verify.mockReturnValue({ sub: 'user-1', role });
 
         await expect(
-          resolveAuthenticatedTenantId(asPrisma(), 'Bearer anon.token'),
-        ).resolves.toBeUndefined();
+          resolveAuthenticatedTenantId(asPrisma(), req('Bearer anon.token')),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
         // A non-user token (e.g. the publishable anon key) must never select a
         // tenant whose subscription state is then treated as the caller's.
         expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
@@ -144,24 +160,21 @@ describe('subscription-tenant-resolver', () => {
       ['missing', undefined],
       ['numeric', 12345],
       ['an empty string', ''],
-    ])(
-      'resolves no tenant when the verified subject is %s',
-      async (_label, sub) => {
-        verify.mockReturnValue({ sub, role: 'authenticated' });
+    ])('refuses (401) when the verified subject is %s', async (_label, sub) => {
+      verify.mockReturnValue({ sub, role: 'authenticated' });
 
-        await expect(
-          resolveAuthenticatedTenantId(asPrisma(), 'Bearer odd.token'),
-        ).resolves.toBeUndefined();
-        expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
-      },
-    );
+      await expect(
+        resolveAuthenticatedTenantId(asPrisma(), req('Bearer odd.token')),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    });
 
     it('resolves the tenant from the profile keyed by the verified subject', async () => {
       verify.mockReturnValue({ sub: 'verified-user', role: 'authenticated' });
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-7' });
 
       await expect(
-        resolveAuthenticatedTenantId(asPrisma(), '  bearer good.token  '),
+        resolveAuthenticatedTenantId(asPrisma(), req('  bearer good.token  ')),
       ).resolves.toBe('tenant-7');
       // Keyed strictly by the JWT `sub` — no header/query/body input reaches it.
       expect(prisma.profiles.findUnique).toHaveBeenCalledWith({
@@ -175,7 +188,7 @@ describe('subscription-tenant-resolver', () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
 
       await expect(
-        resolveAuthenticatedTenantId(asPrisma(), 'Bearer good.token'),
+        resolveAuthenticatedTenantId(asPrisma(), req('Bearer good.token')),
       ).resolves.toBeUndefined();
     });
 
@@ -186,7 +199,7 @@ describe('subscription-tenant-resolver', () => {
       // A transient fault must stay distinct from "this user has no tenant",
       // which would silently exempt the caller from the paywall.
       await expect(
-        resolveAuthenticatedTenantId(asPrisma(), 'Bearer good.token'),
+        resolveAuthenticatedTenantId(asPrisma(), req('Bearer good.token')),
       ).rejects.toBeInstanceOf(ServiceUnavailableException);
     });
   });
@@ -194,10 +207,11 @@ describe('subscription-tenant-resolver', () => {
   describe('resolveAuthenticatedPrincipal', () => {
     it.each<[string, string | undefined]>([
       ['a missing header', undefined],
-      ['a bearer scheme with no token', 'Bearer'],
       ['a non-bearer scheme', 'Token abc.def'],
-    ])('returns no principal for %s', async (_label, header) => {
-      expect(await resolveAuthenticatedPrincipal(header)).toBeUndefined();
+    ])('returns an absent principal for %s', async (_label, header) => {
+      expect(await resolveAuthenticatedPrincipal(req(header))).toEqual({
+        status: 'absent',
+      });
       expect(verify).not.toHaveBeenCalled();
     });
 
@@ -205,13 +219,13 @@ describe('subscription-tenant-resolver', () => {
       ['the signing secret', 'SUPABASE_JWT_SECRET'],
       ['the project URL', 'SUPABASE_URL'],
     ])(
-      'returns no principal when %s is not configured',
+      'returns an unverifiable principal when %s is not configured',
       async (_label, missing) => {
         delete process.env[missing];
 
         expect(
-          await resolveAuthenticatedPrincipal('Bearer some.jwt.token'),
-        ).toBeUndefined();
+          await resolveAuthenticatedPrincipal(req('Bearer some.jwt.token')),
+        ).toEqual({ status: 'unverifiable' });
         expect(verify).not.toHaveBeenCalled();
       },
     );
@@ -221,7 +235,10 @@ describe('subscription-tenant-resolver', () => {
       process.env.VITE_SUPABASE_URL = 'https://vite-proj.supabase.co';
       verify.mockReturnValue({ sub: 'user-3', role: 'authenticated' });
 
-      expect(await resolveAuthenticatedPrincipal('Bearer good.token')).toEqual({
+      expect(
+        await resolveAuthenticatedPrincipal(req('Bearer good.token')),
+      ).toEqual({
+        status: 'verified',
         userId: 'user-3',
         sessionId: null,
       });
@@ -234,35 +251,38 @@ describe('subscription-tenant-resolver', () => {
       );
     });
 
-    it('returns no principal when verification throws', async () => {
+    it('returns an unverifiable principal when verification throws', async () => {
       verify.mockImplementation(() => {
         throw new Error('jwt expired');
       });
 
       expect(
-        await resolveAuthenticatedPrincipal('Bearer expired.token'),
-      ).toBeUndefined();
+        await resolveAuthenticatedPrincipal(req('Bearer expired.token')),
+      ).toEqual({ status: 'unverifiable' });
     });
 
-    it('returns no principal for a verified non-user role', async () => {
+    it('returns an unverifiable principal for a verified non-user role', async () => {
       verify.mockReturnValue({ sub: 'user-1', role: 'anon' });
 
       expect(
-        await resolveAuthenticatedPrincipal('Bearer anon.token'),
-      ).toBeUndefined();
+        await resolveAuthenticatedPrincipal(req('Bearer anon.token')),
+      ).toEqual({ status: 'unverifiable' });
     });
 
     it.each<[string, unknown]>([
       ['missing', undefined],
       ['numeric', 42],
       ['an empty string', ''],
-    ])('returns no principal when the subject is %s', async (_label, sub) => {
-      verify.mockReturnValue({ sub, role: 'authenticated' });
+    ])(
+      'returns an unverifiable principal when the subject is %s',
+      async (_label, sub) => {
+        verify.mockReturnValue({ sub, role: 'authenticated' });
 
-      expect(
-        await resolveAuthenticatedPrincipal('Bearer odd.token'),
-      ).toBeUndefined();
-    });
+        expect(
+          await resolveAuthenticatedPrincipal(req('Bearer odd.token')),
+        ).toEqual({ status: 'unverifiable' });
+      },
+    );
 
     it('returns the session id when the token carries one', async () => {
       verify.mockReturnValue({
@@ -271,7 +291,10 @@ describe('subscription-tenant-resolver', () => {
         session_id: 'session-abc',
       });
 
-      expect(await resolveAuthenticatedPrincipal('Bearer good.token')).toEqual({
+      expect(
+        await resolveAuthenticatedPrincipal(req('Bearer good.token')),
+      ).toEqual({
+        status: 'verified',
         userId: 'user-5',
         sessionId: 'session-abc',
       });
@@ -288,7 +311,10 @@ describe('subscription-tenant-resolver', () => {
         session_id: sessionId,
       });
 
-      expect(await resolveAuthenticatedPrincipal('Bearer good.token')).toEqual({
+      expect(
+        await resolveAuthenticatedPrincipal(req('Bearer good.token')),
+      ).toEqual({
+        status: 'verified',
         userId: 'user-5',
         sessionId: null,
       });
@@ -303,7 +329,7 @@ describe('subscription-tenant-resolver', () => {
         session_id: 'session-8',
       });
 
-      expect(await resolveAuthenticatedUserId('Bearer good.token')).toBe(
+      expect(await resolveAuthenticatedUserId(req('Bearer good.token'))).toBe(
         'user-8',
       );
     });
@@ -314,7 +340,7 @@ describe('subscription-tenant-resolver', () => {
       });
 
       expect(
-        await resolveAuthenticatedUserId('Bearer forged.token'),
+        await resolveAuthenticatedUserId(req('Bearer forged.token')),
       ).toBeUndefined();
     });
   });

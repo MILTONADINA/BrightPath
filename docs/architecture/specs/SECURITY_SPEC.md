@@ -110,7 +110,14 @@ only JWKS endpoint is its `/auth/v1/.well-known/jwks.json`; redirects and
 header-provided discovery locations are refused. The shared per-issuer memory
 cache has a ten-minute TTL, one in-flight fetch, a three-second abort timeout,
 and at most one refresh attempt per thirty seconds, including failed attempts
-and unknown-kid floods. Expired keys MUST NOT be used after refresh failure.
+and unknown-kid floods. A JWKS response body is read to at most 128 KiB
+(declared length and streamed total); larger bodies fail the refresh closed.
+Expired keys MUST NOT be used after refresh failure.
+Each request's bearer is verified once and the outcome is shared by the global
+guards and the Passport strategy, so a JWKS outage or concurrent refresh cannot
+give them different answers. A bearer that is present but unverifiable is
+refused with 401 by the MFA, forced-password and subscription guards; only a
+request with no bearer defers to the authentication guard.
 A newly rotated kid may therefore be refused until the refresh interval elapses;
 revocation of a cached public key may take up to the TTL. Operators must account
 for this cache window during rotation and incident response; process replacement

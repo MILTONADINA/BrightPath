@@ -32,9 +32,7 @@ describe('shared verifier call-site contract', () => {
       join(__dirname, 'supabase.strategy.ts'),
       'utf8',
     );
-    expect(strategy).toContain(
-      'await verifySupabaseToken(maybePayload, this.#tokenSettings)',
-    );
+    expect(strategy).toContain('await verifyRequestBearer(request)');
     expect(strategy).toContain(
       'await verifyBffProviderToken(token, this.#tokenSettings)',
     );
@@ -42,18 +40,20 @@ describe('shared verifier call-site contract', () => {
       join(source, 'common/guards/subscription-tenant-resolver.ts'),
       'utf8',
     );
-    expect(resolver.match(/await verifySupabaseToken\(token\)/g)).toHaveLength(
-      2,
-    );
+    expect(resolver).toContain('await verifyRequestBearer(request)');
+    expect(resolver).not.toContain('verifySupabaseToken');
     for (const [file, call] of [
-      ['auth/mfa-policy.guard.ts', 'await resolveAuthenticatedPrincipal('],
+      [
+        'auth/mfa-policy.guard.ts',
+        'await resolveAuthenticatedPrincipal(request)',
+      ],
       [
         'auth/must-change-password.guard.ts',
-        'await resolveAuthenticatedUserId(',
+        'await resolveAuthenticatedPrincipal(request)',
       ],
       [
         'common/guards/app-throttler.guard.ts',
-        'await resolveAuthenticatedUserId(',
+        'await resolveAuthenticatedUserId(req)',
       ],
     ])
       expect(readFileSync(join(source, file), 'utf8')).toContain(call);
@@ -88,17 +88,22 @@ describe('shared verifier call-site contract', () => {
         expiresIn: 300,
       },
     );
+    // One request object: all three resolvers share one verification.
+    const incoming = { headers: { authorization: `Bearer ${token}` } };
+    const request = () => incoming;
     const profiles = {
       findUnique: jest.fn().mockResolvedValue({ tenant_id: 'verified-tenant' }),
     };
     try {
       await expect(
-        resolveAuthenticatedTenantId({ profiles } as never, `Bearer ${token}`),
+        resolveAuthenticatedTenantId({ profiles } as never, request()),
       ).resolves.toBe('verified-tenant');
-      await expect(
-        resolveAuthenticatedPrincipal(`Bearer ${token}`),
-      ).resolves.toEqual({ userId: 'verified-user', sessionId: 'session' });
-      await expect(resolveAuthenticatedUserId(`Bearer ${token}`)).resolves.toBe(
+      await expect(resolveAuthenticatedPrincipal(request())).resolves.toEqual({
+        status: 'verified',
+        userId: 'verified-user',
+        sessionId: 'session',
+      });
+      await expect(resolveAuthenticatedUserId(request())).resolves.toBe(
         'verified-user',
       );
       expect(profiles.findUnique).toHaveBeenCalledWith({

@@ -1,5 +1,8 @@
-import { verifySupabaseToken } from '../../auth/supabase-token-verification.helper';
-import { ServiceUnavailableException } from '@nestjs/common';
+import { verifyRequestBearer } from '../../auth/supabase-token-verification.helper';
+import {
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
 /**
@@ -14,36 +17,26 @@ import { PrismaService } from '../../prisma/prisma.service';
  * suspended subscription could defeat the 402 paywall by presenting ANY active
  * tenant's id. That is a fail-open revenue-enforcement hole.
  *
- * Fix: verify the bearer JWT here (mirroring SupabaseStrategy / EventsGateway —
- * shared algorithm/key binding + audience + issuer) and resolve the tenant from the
- * `profiles` row keyed by the verified `sub`. No bearer token / invalid token /
- * no profile → undefined, which makes the guard skip the check and let the
- * request proceed to the real SupabaseGuard, which rejects unauthenticated
- * callers. The client can never choose the tenant whose subscription is checked.
+ * Fix: verify the bearer JWT here (through the one per-request verifier shared with
+ * SupabaseStrategy and the other global guards — algorithm/key binding,
+ * audience, issuer) and resolve the tenant from the
+ * `profiles` row keyed by the verified `sub`. No bearer → undefined (the guard skips the
+ * check and the real SupabaseGuard rejects unauthenticated callers). A bearer
+ * that cannot be verified (bad token or JWKS outage) is refused with 401 — it
+ * must never skip the paywall. The client can never choose the tenant whose subscription is checked.
  */
+type BearerRequest = { headers?: unknown };
+
 export async function resolveAuthenticatedTenantId(
   prisma: PrismaService,
-  authorizationHeader: string | undefined,
+  request: BearerRequest,
 ): Promise<string | undefined> {
-  if (typeof authorizationHeader !== 'string') return undefined;
-  const match = /^Bearer\s+(.+)$/i.exec(authorizationHeader.trim());
-  const token = match?.[1];
-  if (!token) return undefined;
-
-  let payload: Record<string, unknown>;
-  try {
-    payload = await verifySupabaseToken(token);
-  } catch {
-    return undefined;
-  }
-
-  if (payload.role !== 'authenticated') return undefined;
-  const userId = payload.sub;
-  if (typeof userId !== 'string' || !userId) return undefined;
-
+  const principal = await resolveAuthenticatedPrincipal(request);
+  if (principal.status === 'absent') return undefined;
+  if (principal.status === 'unverifiable') throw unverifiable();
   try {
     const profile = await prisma.profiles.findUnique({
-      where: { id: userId },
+      where: { id: principal.userId },
       select: { tenant_id: true },
     });
     return profile?.tenant_id ?? undefined;
@@ -54,32 +47,33 @@ export async function resolveAuthenticatedTenantId(
   }
 }
 
-export interface AuthenticatedBearerPrincipal {
-  userId: string;
-  sessionId: string | null;
+export type AuthenticatedBearerPrincipal =
+  | { status: 'absent' }
+  | { status: 'unverifiable' }
+  | { status: 'verified'; userId: string; sessionId: string | null };
+
+export function unverifiable(): UnauthorizedException {
+  return new UnauthorizedException('Invalid provider session');
 }
 
-/** Verify a bearer and return the identity claims used by global guards. */
+/**
+ * Identity claims for global guards, from the request's single memoized
+ * verification. `absent` (no Bearer) is distinct from `unverifiable` (Bearer
+ * present but refused, including JWKS outages); policy guards must deny the
+ * latter.
+ */
 export async function resolveAuthenticatedPrincipal(
-  authorizationHeader: string | undefined,
-): Promise<AuthenticatedBearerPrincipal | undefined> {
-  if (typeof authorizationHeader !== 'string') return undefined;
-  const match = /^Bearer\s+(.+)$/i.exec(authorizationHeader.trim());
-  const token = match?.[1];
-  if (!token) return undefined;
-
-  let payload: Record<string, unknown>;
-  try {
-    payload = await verifySupabaseToken(token);
-  } catch {
-    return undefined;
-  }
-
-  if (payload.role !== 'authenticated') return undefined;
-  const userId = payload.sub;
-  if (typeof userId !== 'string' || !userId) return undefined;
-  const rawSessionId = payload.session_id;
+  request: BearerRequest,
+): Promise<AuthenticatedBearerPrincipal> {
+  const outcome = await verifyRequestBearer(request);
+  if (outcome.status !== 'verified') return { status: outcome.status };
+  const payload = outcome.payload;
+  const userId: unknown = payload.sub;
+  if (payload.role !== 'authenticated' || typeof userId !== 'string' || !userId)
+    return { status: 'unverifiable' };
+  const rawSessionId: unknown = payload.session_id;
   return {
+    status: 'verified',
     userId,
     sessionId:
       typeof rawSessionId === 'string' && rawSessionId.length > 0
@@ -88,12 +82,10 @@ export async function resolveAuthenticatedPrincipal(
   };
 }
 
-/**
- * Resolve the authenticated user id (JWT `sub`) STRICTLY from a verified bearer
- * token. Used by the throttle tracker so shared-NAT users are metered per-user.
- */
+/** Throttle tracker input: verified `sub` or undefined (never throws). */
 export async function resolveAuthenticatedUserId(
-  authorizationHeader: string | undefined,
+  request: BearerRequest,
 ): Promise<string | undefined> {
-  return (await resolveAuthenticatedPrincipal(authorizationHeader))?.userId;
+  const principal = await resolveAuthenticatedPrincipal(request);
+  return principal.status === 'verified' ? principal.userId : undefined;
 }

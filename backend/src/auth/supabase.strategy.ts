@@ -14,7 +14,7 @@ import type { Request } from 'express';
 import {
   supabaseTokenSettings,
   verifyBffProviderToken,
-  verifySupabaseToken,
+  verifyRequestBearer,
 } from './supabase-token-verification.helper';
 import {
   impersonationTokenFromRequest,
@@ -70,10 +70,18 @@ export class SupabaseStrategy extends PassportStrategy(
         ExtractJwt.fromAuthHeaderAsBearerToken()(request) !== maybePayload)
     )
       throw new UnauthorizedException('Bearer authorization header required');
-    const payload: Record<string, unknown> =
-      typeof maybePayload === 'string'
-        ? await verifySupabaseToken(maybePayload, this.#tokenSettings)
-        : (maybePayload ?? (requestOrPayload as Record<string, unknown>));
+    let payload: Record<string, unknown>;
+    if (typeof maybePayload === 'string' && request) {
+      // Same single per-request decision the global guards already used.
+      const outcome = await verifyRequestBearer(request);
+      if (outcome.status !== 'verified')
+        throw new UnauthorizedException('Invalid provider session');
+      payload = outcome.payload;
+    } else if (maybePayload && typeof maybePayload === 'object') {
+      payload = maybePayload;
+    } else {
+      payload = requestOrPayload as Record<string, unknown>;
+    }
     // Ensure the token has a subject (user ID)
     if (!payload.sub) {
       this.logger.warn('JWT validation failed: token missing sub claim');

@@ -5411,7 +5411,12 @@ The required project issuer, authenticated audience, expiry and existing
 path-specific session claims MUST remain enforced for every algorithm.
 JWKS discovery MUST derive only from the configured project origin, disallow
 redirects, bound fetch duration and share an expiring in-memory cache with
-single-flight, rate-limited refresh on missing kids and failures. Unsupported
+single-flight, rate-limited refresh on missing kids and failures, and MUST read
+at most a fixed byte cap of JWKS body (declared length and streamed total).
+A bearer MUST be verified once per request, with the outcome shared by every
+global guard and the Passport strategy; "no bearer" MUST be distinguished from
+"bearer present but unverifiable", and policy guards MUST refuse the latter.
+Unsupported
 algorithms, absent/unknown asymmetric kids, unavailable required keys and
 expired caches without successful refresh MUST fail authentication closed.
 Startup MUST refuse configuration lacking a usable issuer/discovery origin.
@@ -5419,7 +5424,9 @@ Startup MUST refuse configuration lacking a usable issuer/discovery origin.
 **Falsified by:** a token-selected URL being fetched; a public-key-byte HMAC
 forgery being accepted; a valid signature with an unknown kid passing; any
 former path keeping independent verification; expired keys being trusted after
-a discovery failure; or random kids causing more than one fetch per interval.
+a discovery failure; random kids causing more than one fetch per interval; an oversized JWKS body
+being buffered; or a guard skipping its policy for a bearer that a later guard
+authenticates.
 
 **Why:** Local Auth and hosted Supabase signing-key transitions issue ES256
 access tokens that an HS256-only backend rejects. Supporting asymmetric keys
@@ -5427,6 +5434,7 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 
 **Enforced by:** `backend/src/auth/supabase-token-verification.helper.spec.ts`,
 `backend/src/auth/supabase-token-call-sites.spec.ts`,
+`backend/src/auth/request-bearer-single-decision.spec.ts`,
 `backend/src/auth/supabase-verification-config.helper.spec.ts`, and
 `backend/src/auth/supabase.strategy.spec.ts`.
 

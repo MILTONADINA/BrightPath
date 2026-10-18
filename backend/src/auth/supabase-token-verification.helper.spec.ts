@@ -8,6 +8,7 @@ import {
 } from './supabase-token-verification.helper';
 import {
   SupabaseJwksCache,
+  JWKS_MAX_BYTES,
   JWKS_REFRESH_INTERVAL_MS,
   JWKS_TIMEOUT_MS,
   JWKS_TTL_MS,
@@ -220,6 +221,48 @@ describe('shared Supabase verification', () => {
         verifySupabaseToken(esToken(), settings),
       ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+  it('refuses a JWKS whose declared Content-Length exceeds the cap without reading the body', async () => {
+    const pulled = jest.fn();
+    // highWaterMark 0: the runtime does not read ahead on its own.
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          pulled();
+          controller.enqueue(new Uint8Array(16));
+          if (pulled.mock.calls.length >= 4) controller.close();
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    fetchMock.mockResolvedValue(
+      new Response(body, {
+        headers: { 'content-length': String(JWKS_MAX_BYTES + 1) },
+      }),
+    );
+    await expect(
+      verifySupabaseToken(esToken(), settings),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(pulled).not.toHaveBeenCalled();
+  });
+  it('stops reading an unbounded chunked JWKS at the cap and fails closed', async () => {
+    let produced = 0;
+    const cancelled = jest.fn();
+    const chunk = new Uint8Array(32 * 1024);
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        produced += chunk.byteLength;
+        controller.enqueue(chunk);
+        if (produced >= 64 * chunk.byteLength) controller.close();
+      },
+      cancel: cancelled,
+    });
+    fetchMock.mockResolvedValue(new Response(body));
+    await expect(
+      verifySupabaseToken(esToken(), settings),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(cancelled).toHaveBeenCalledTimes(1);
+    expect(produced).toBeLessThanOrEqual(JWKS_MAX_BYTES + 3 * chunk.byteLength);
   });
   it('aborts a stalled JWKS request at the fetch timeout', async () => {
     fetchMock.mockImplementation(

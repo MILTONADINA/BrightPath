@@ -192,11 +192,7 @@ export class SubscriptionGuard implements CanActivate {
 
     // Global-guard path: verify the bearer JWT and resolve the tenant from the
     // principal's profile. Never trusts a client-supplied tenant.
-    const authHeader = request.headers?.['authorization'];
-    return resolveAuthenticatedTenantId(
-      this.prisma,
-      typeof authHeader === 'string' ? authHeader : undefined,
-    );
+    return resolveAuthenticatedTenantId(this.prisma, request);
   }
 
   /**

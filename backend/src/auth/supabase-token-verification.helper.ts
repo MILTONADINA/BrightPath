@@ -95,3 +95,50 @@ export async function verifyBffProviderToken(
     throw new UnauthorizedException('Invalid provider session');
   }
 }
+
+/**
+ * Per-request bearer decision. `absent` means the caller sent no Bearer
+ * credential at all; `unverifiable` means one was sent but could not be
+ * verified (bad token OR infrastructure failure such as a JWKS outage).
+ */
+export type BearerOutcome =
+  | { status: 'absent' }
+  | { status: 'verified'; payload: JwtPayload }
+  | { status: 'unverifiable' };
+
+const outcomes = new WeakMap<object, Promise<BearerOutcome>>();
+
+async function decideBearer(request: {
+  headers?: unknown;
+}): Promise<BearerOutcome> {
+  const header =
+    typeof request.headers === 'object' && request.headers !== null
+      ? (request.headers as { authorization?: unknown }).authorization
+      : undefined;
+  if (typeof header !== 'string' || !/^\s*Bearer(\s|$)/i.test(header))
+    return { status: 'absent' };
+  // Same grammar as passport-jwt's header extractor: `<scheme> <token>`.
+  const token = /^(\S+)\s+(\S+)$/.exec(header.trim())?.[2];
+  if (!token) return { status: 'unverifiable' };
+  try {
+    return { status: 'verified', payload: await verifySupabaseToken(token) };
+  } catch {
+    return { status: 'unverifiable' };
+  }
+}
+
+/**
+ * Verify the request's bearer ONCE and share the outcome with every global
+ * guard and the Passport strategy, so a transient JWKS failure or a concurrent
+ * refresh can never give two guards different answers for the same request.
+ */
+export function verifyRequestBearer(request: {
+  headers?: unknown;
+}): Promise<BearerOutcome> {
+  let outcome = outcomes.get(request);
+  if (!outcome) {
+    outcome = decideBearer(request);
+    outcomes.set(request, outcome);
+  }
+  return outcome;
+}

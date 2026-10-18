@@ -2,6 +2,7 @@ import {
   ExecutionContext,
   ForbiddenException,
   ServiceUnavailableException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { MustChangePasswordGuard } from './must-change-password.guard';
@@ -44,9 +45,11 @@ describe('MustChangePasswordGuard', () => {
     reflector = new Reflector();
     prisma = { profiles: { findUnique: jest.fn() } };
     guard = new MustChangePasswordGuard(reflector, prisma as never);
-    jest
-      .spyOn(resolver, 'resolveAuthenticatedUserId')
-      .mockReturnValue('flagged-user');
+    jest.spyOn(resolver, 'resolveAuthenticatedPrincipal').mockResolvedValue({
+      status: 'verified',
+      userId: 'flagged-user',
+      sessionId: null,
+    });
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -95,17 +98,24 @@ describe('MustChangePasswordGuard', () => {
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
-  it('still defers an unauthenticated request to SupabaseGuard without a profile lookup', async () => {
-    (
-      resolver.resolveAuthenticatedUserId as jest.MockedFunction<
-        typeof resolver.resolveAuthenticatedUserId
-      >
-    ).mockReturnValueOnce(null);
+  it('still defers a request with no bearer to SupabaseGuard without a profile lookup', async () => {
+    jest
+      .spyOn(resolver, 'resolveAuthenticatedPrincipal')
+      .mockResolvedValueOnce({ status: 'absent' });
     prisma.profiles.findUnique.mockRejectedValue(new Error('database down'));
+
+    await expect(guard.canActivate(context())).resolves.toBe(true);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('refuses (401) a bearer that cannot be verified instead of skipping the policy', async () => {
+    jest
+      .spyOn(resolver, 'resolveAuthenticatedPrincipal')
+      .mockResolvedValueOnce({ status: 'unverifiable' });
 
     await expect(
       guard.canActivate(context({ authHeader: 'Bearer invalid' })),
-    ).resolves.toBe(true);
+    ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
   });
 

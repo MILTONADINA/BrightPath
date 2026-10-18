@@ -3,6 +3,7 @@ import { createPublicKey, type webcrypto, type KeyObject } from 'node:crypto';
 export const JWKS_TTL_MS = 10 * 60 * 1000;
 export const JWKS_REFRESH_INTERVAL_MS = 30 * 1000;
 export const JWKS_TIMEOUT_MS = 3000;
+export const JWKS_MAX_BYTES = 128 * 1024;
 export type AsymmetricAlgorithm = 'ES256' | 'RS256';
 interface SigningJwk extends webcrypto.JsonWebKey {
   kid: string;
@@ -28,6 +29,28 @@ function isSigningJwk(key: unknown): key is SigningJwk {
         key.key_ops.length === 1 &&
         key.key_ops[0] === 'verify'))
   );
+}
+
+/** Read at most JWKS_MAX_BYTES; never buffer an unbounded origin response. */
+async function readBoundedJson(response: Response): Promise<unknown> {
+  const declared = Number(response.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > JWKS_MAX_BYTES)
+    throw new Error('JWKS too large');
+  if (!response.body) throw new Error('JWKS body missing');
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > JWKS_MAX_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      throw new Error('JWKS too large');
+    }
+    chunks.push(value);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
 /** Shared per configured issuer: concurrent misses and failures consume one budget. */
@@ -81,7 +104,7 @@ export class SupabaseJwksCache {
         redirect: 'error',
       });
       if (!response.ok) throw new Error('JWKS request failed');
-      const body: unknown = await response.json();
+      const body = await readBoundedJson(response);
       if (
         typeof body !== 'object' ||
         body === null ||

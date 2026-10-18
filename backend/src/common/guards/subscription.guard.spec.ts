@@ -1,4 +1,9 @@
-import { ExecutionContext, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  ExecutionContext,
+  HttpException,
+  HttpStatus,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as jwt from 'jsonwebtoken';
@@ -500,7 +505,7 @@ describe('SubscriptionGuard', () => {
       process.env.SUPABASE_URL = prevUrl;
     });
 
-    it('R15-03: an invalid bearer token resolves no tenant (check skipped, no spoof)', async () => {
+    it('R15-03: an unverifiable bearer is refused (401), never skipped, and the spoofed tenant header is never used', async () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
@@ -527,8 +532,9 @@ describe('SubscriptionGuard', () => {
           'x-tenant-id': 'spoofed-tenant',
         },
       });
-      // No tenant resolved -> check skipped; the spoofed header is never used.
-      await expect(guard.canActivate(context)).resolves.toBe(true);
+      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
       expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
       expect(prisma.tenant_subscription.findUnique).not.toHaveBeenCalled();
 

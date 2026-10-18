@@ -41,7 +41,7 @@ export default function DeanDashboard() {
   // departments, or a genuinely empty current-semester course list.
   if (readError) return <ErrorState error={readError} title="Failed to load dean dashboard"
     retry={() => void Promise.all([refetchStats(), refetchDepartments(), refetchSections()])} />;
-
+  
   const statCards = [
     { label: "Departments", value: facultyStats?.departments || 0, icon: MenuBookIcon, color: "#2563eb" },
     // Was a literal `0`: the card claimed a measurement no query produced, next to

@@ -1,5 +1,5 @@
 import { authenticatedRequestFixture } from '../../test/request-fixture';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validate as classValidate } from 'class-validator';
@@ -210,6 +210,26 @@ describe('AttendanceController', () => {
         { page: 1, limit: 25 } as any,
       );
       expect(mockAttendanceService.findAllRecords).toHaveBeenCalled();
+    });
+  });
+
+  describe('actor refusal (401, not a TypeError/500)', () => {
+    it('findAllRecords refuses a request with no user', () => {
+      mockAttendanceService.findAllRecords = jest.fn();
+      const noUser = { ...req, user: undefined } as any;
+      expect(() =>
+        controller.findAllRecords(noUser, {} as any, {} as any),
+      ).toThrow(UnauthorizedException);
+      expect(mockAttendanceService.findAllRecords).not.toHaveBeenCalled();
+    });
+
+    it('findStudentRecords refuses a request with no user', () => {
+      mockAttendanceService.findStudentRecords = jest.fn();
+      const noUser = { ...req, user: undefined } as any;
+      expect(() =>
+        controller.findStudentRecords(noUser, 's1', {} as any),
+      ).toThrow(UnauthorizedException);
+      expect(mockAttendanceService.findStudentRecords).not.toHaveBeenCalled();
     });
   });
 

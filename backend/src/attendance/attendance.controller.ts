@@ -54,7 +54,7 @@ export class AttendanceController {
     @Query() query: AttendanceRecordsQueryDto,
   ) {
     return this.attendanceService.findAllRecords(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       query.class_id,
       query.date ? new Date(query.date) : undefined,
       query.startDate ? new Date(query.startDate) : undefined,
@@ -75,7 +75,7 @@ export class AttendanceController {
     @Query() query: AttendanceStudentRecordsQueryDto,
   ) {
     return this.attendanceService.findStudentRecords(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       studentId,
       query.fromDate ? new Date(query.fromDate) : undefined,
       query.toDate ? new Date(query.toDate) : undefined,

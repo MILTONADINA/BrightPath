@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LmsController } from './lms.controller';
 import { LmsMaterialsQueryService } from './lms-materials-query.service';
@@ -55,10 +56,11 @@ describe('LmsController', () => {
       });
     });
 
-    it('should return empty array when no tenantId (no service call)', async () => {
+    it('refuses (403) when no tenantId, with no service call', async () => {
       const req: any = { tenantId: undefined };
-      const result = await controller.getMaterialsDetailed(req);
-      expect(result).toEqual([]);
+      await expect(controller.getMaterialsDetailed(req)).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(materialsQuery.listDetailed).not.toHaveBeenCalled();
     });
 

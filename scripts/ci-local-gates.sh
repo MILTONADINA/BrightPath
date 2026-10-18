@@ -1636,7 +1636,10 @@ echo "     INV-SEC-021: API and health endpoints require HTTPS; application"
 echo "     callbacks, custom trust/socket factories, cleartext/debug trust"
 echo "     exceptions, and pre-ADR pin activation remain mechanically absent."
 node_test_floor 'Flutter transport-trust mutation proof' \
-  scripts/check-flutter-transport-trust.test.mjs 21
+  scripts/check-flutter-transport-trust.test.mjs 23
+[ $? -ne 0 ] && fail=1
+node_test_floor 'privileged runner-placement rule zero-job floor' \
+  scripts/privileged-runner-rule.test.mjs 2
 [ $? -ne 0 ] && fail=1
 node scripts/check-flutter-transport-trust.mjs --selftest \
   && node scripts/check-flutter-transport-trust.mjs

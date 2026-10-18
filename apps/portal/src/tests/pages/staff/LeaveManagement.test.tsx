@@ -108,15 +108,15 @@ describe('StaffLeaveManagementPage', () => {
   // reshape the array and show real remaining/taken values.
   it('renders real leave-balance values from the array API shape', () => {
     balanceMock.current = [
-      { leave_type: 'annual', remaining_days: 15, used_days: 6, total_days: 21 },
-      { leave_type: 'sick', remaining_days: 12, used_days: 2, total_days: 14 },
+      { leave_type: 'annual', remaining_days: '15.00', used_days: '6.00', total_days: '21.00' },
+      { leave_type: 'sick', remaining_days: '12.00', used_days: '2.00', total_days: '14.00' },
     ];
     try {
       const { getByText, container } = wrap(<StaffLeaveManagementPage />);
-      expect(getByText('15')).toBeTruthy(); // annual remaining
-      expect(getByText('12')).toBeTruthy(); // sick remaining
-      expect(container.textContent).toContain('6 taken of 21 days');
-      expect(container.textContent).toContain('2 taken of 14 days');
+      expect(getByText('15.00')).toBeTruthy(); // annual remaining
+      expect(getByText('12.00')).toBeTruthy(); // sick remaining
+      expect(container.textContent).toContain('6.00 taken of 21 days');
+      expect(container.textContent).toContain('2.00 taken of 14 days');
     } finally {
       balanceMock.current = null;
     }

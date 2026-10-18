@@ -239,6 +239,13 @@ describe('useStaff hooks', () => {
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(staffApi.fetchLeaveRequests).toHaveBeenCalledWith({});
     });
+
+    it('accepts the partially_approved status the API returns', async () => {
+      const { result } = renderHook(() => useLeaveRequests({ status: 'partially_approved' }), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(result.current.isError).toBe(false);
+      expect(staffApi.fetchLeaveRequests).toHaveBeenCalledWith({ status: 'partially_approved' });
+    });
   });
 
   describe('useStaffLeaveBalance', () => {

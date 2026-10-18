@@ -176,9 +176,11 @@ export class PerformanceAssessmentHelper {
     return this.k.run(
       async () => {
         const subject = await this.k.subjectOf(actor, dto.staff_id);
-        const assessorLeaves = [
-          ...(await this.k.leavesOf(actor, MANAGER_ROLES)),
-        ];
+        // The assessor's leaf is checked before any replay, criteria or head
+        // read, so a manager of another leaf learns nothing about this one.
+        const managed = await this.k.leavesOf(actor, MANAGER_ROLES);
+        if (!managed.has(subject.organization_id)) throw this.k.notFound();
+        const assessorLeaves = [...managed];
         const scope = {
           tenant_id: actor.tenantId,
           organization_id: subject.organization_id,

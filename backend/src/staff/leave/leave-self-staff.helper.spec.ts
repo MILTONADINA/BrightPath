@@ -271,9 +271,9 @@ describe('LeaveSelfStaffHelper', () => {
         { role: 'admin', organization_id: 'org-1' },
       ]);
 
-      await expect(
-        helper.assertManagerOrSelf(actor, 'peer'),
-      ).resolves.toBeUndefined();
+      await expect(helper.assertManagerOrSelf(actor, 'peer')).resolves.toBe(
+        'org-1',
+      );
       expect(prisma.staff.findFirst).toHaveBeenNthCalledWith(1, {
         where: { id: 'peer', tenant_id: 'tenant-1', deleted_at: null },
         select: { id: true, organization_id: true },
@@ -288,7 +288,7 @@ describe('LeaveSelfStaffHelper', () => {
 
       await expect(
         helper.assertManagerOrSelf(actor, 'own-staff'),
-      ).resolves.toBeUndefined();
+      ).resolves.toBe('org-1');
       expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
     });
 

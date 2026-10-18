@@ -793,6 +793,11 @@ describe('graph-work-and-leave policy', () => {
       request_state: 'cancelled',
       refund: null,
     });
+    for (const state of ['approved', 'partially_approved']) {
+      expect(
+        capture(() => planLeaveCancel({ state, decided_days: null })),
+      ).toMatchObject({ code: WL_CODES.LEAVE_DAYS_INVALID, status: 422 });
+    }
     for (const state of ['cancelled', 'rejected']) {
       expect(
         capture(() => planLeaveCancel({ state, decided_days: null })),

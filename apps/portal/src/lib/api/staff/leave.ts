@@ -24,7 +24,7 @@ export interface LeaveRequest {
   /** Requester and designated decider only. */
   reason?: string;
   reason_category?: string | null;
-  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  status: 'pending' | 'approved' | 'partially_approved' | 'rejected' | 'cancelled';
   approved_by?: string;
   approved_at?: string;
   rejection_reason?: string;
@@ -112,7 +112,17 @@ export async function fetchLeaveRequests(params: {
   return data.map(mapLeaveDays);
 }
 
+/** One ledger-derived balance per leave type; days are exact decimal strings. */
+export interface LeaveBalanceRow {
+  staff_id: string;
+  leave_type: string;
+  total_days: string;
+  used_days: string;
+  remaining_days: string;
+  policy_confirmed: boolean;
+}
+
 export async function getStaffLeaveBalance(staffId: string, _year?: number) {
-  const { data } = await backendApi.get(`/staff/leave/balance/${staffId}`);
+  const { data } = await backendApi.get<LeaveBalanceRow[]>(`/staff/leave/balance/${staffId}`);
   return data;
 }

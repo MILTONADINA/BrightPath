@@ -105,6 +105,8 @@ export class PrincipalController {
     description: 'Leave-request approval count returned',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Leave management is not enabled' })
+  @ApiResponse({ status: 503, description: 'Feature authority unavailable' })
   async leaveRequestsCount(
     @Req() req: AuthedReq,
     @Query() _query: PrincipalApprovalCountQueryDto,

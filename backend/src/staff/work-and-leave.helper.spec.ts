@@ -626,6 +626,26 @@ describe('WorkAndLeaveHelper', () => {
       );
     });
 
+    it('records no second change fact when a retry puts the setting the leaf already holds', async () => {
+      const w = createWorld();
+      const dto = { organization_id: O1, enabled: true };
+      const changes = () =>
+        w
+          .rows('audit_logs')
+          .filter((a) => a.action === 'capture.capability.changed');
+
+      const first = await w.helper.putCapability(actor(ADMIN), 'MANUAL', dto);
+      const retry = await w.helper.putCapability(actor(ADMIN), 'MANUAL', dto);
+
+      expect(retry).toEqual(first);
+      expect(changes()).toHaveLength(1);
+      await w.helper.putCapability(actor(ADMIN), 'MANUAL', {
+        ...dto,
+        enabled: false,
+      });
+      expect(changes()).toHaveLength(2);
+    });
+
     it('stores one setting per leaf and channel, switching it on and off in place', async () => {
       const w = createWorld();
 
@@ -813,6 +833,53 @@ describe('WorkAndLeaveHelper', () => {
           w.helper.prepareTimesheet(actor(HOD), {
             ...dto,
             period_end: '2026-03-11',
+          }),
+        409,
+        WL_CODES.INTENT_CONFLICT,
+      );
+    });
+
+    it('returns the committed timesheet when a concurrent retry of the same intent loses the race', async () => {
+      const w = createWorld();
+      const dto = period();
+      const sheet = await w.helper.prepareTimesheet(actor(HOD), dto);
+
+      duplicateIntentOnce(w);
+      await expect(
+        w.helper.prepareTimesheet(actor(HOD), dto),
+      ).resolves.toMatchObject({ id: sheet.id, version: 1, replayed: true });
+      duplicateIntentOnce(w);
+      await refused(
+        () =>
+          w.helper.prepareTimesheet(actor(HOD), {
+            ...dto,
+            period_end: '2026-03-11',
+          }),
+        409,
+        WL_CODES.INTENT_CONFLICT,
+      );
+
+      const decision = {
+        expected_version: 1,
+        review: {},
+        intent_id: intent(),
+      } as D.TimesheetDecisionDto;
+      const approved = await w.helper.decideTimesheet(
+        actor(ADMIN),
+        sheet.id,
+        'APPROVE',
+        decision,
+      );
+      duplicateIntentOnce(w);
+      await expect(
+        w.helper.decideTimesheet(actor(ADMIN), sheet.id, 'APPROVE', decision),
+      ).resolves.toMatchObject({ version: approved.version, replayed: true });
+      duplicateIntentOnce(w);
+      await refused(
+        () =>
+          w.helper.decideTimesheet(actor(ADMIN), sheet.id, 'APPROVE', {
+            ...decision,
+            expected_version: 2,
           }),
         409,
         WL_CODES.INTENT_CONFLICT,
@@ -1062,6 +1129,19 @@ describe('WorkAndLeaveHelper', () => {
         404,
       );
       await refused(() => w.helper.recordAssessment(actor(U2), assess()), 404);
+    });
+
+    it('checks the assessor leaf before any replay, so a non-manager cannot read a committed assessment through its intent', async () => {
+      const w = createWorld();
+      await setup(w);
+      const dto = assess();
+      await w.helper.recordAssessment(actor(HOD), dto);
+
+      await refused(
+        () => w.helper.recordAssessment(actor(U2), dto),
+        404,
+        WL_CODES.NOT_FOUND,
+      );
     });
 
     it('verifies the current version of a timesheet or leave evidence and refuses stale or unknown evidence', async () => {

@@ -93,12 +93,17 @@ export function findLeaveRequestsByStaff(
   prisma: PrismaService,
   staffId: string,
   tenantId: string,
+  organizationId: string,
   query: LeaveRequestQueryDto,
   reader: LeaveReader,
 ) {
   return leaveRequestPage(
     prisma,
-    { staff_id: staffId, tenant_id: tenantId },
+    {
+      staff_id: staffId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
     query,
     reader,
   );
@@ -107,14 +112,17 @@ export function findLeaveRequestsByStaff(
 /**
  * Confidential evidence of one request. Only the requester, the designated
  * decider or a recorded decider of that request may read it; everyone else is
- * told the request does not exist. The read is itself audited, and a failed
- * audit write denies the read (fail closed).
+ * told the request does not exist. The designated and past deciders are
+ * re-checked against their CURRENT authority: they must still manage the
+ * request's leaf, so a revoked or moved manager loses the evidence. The read is
+ * itself audited, and a failed audit write denies the read (fail closed).
  */
 export async function readLeaveEvidence(
   prisma: PrismaService,
   tenantId: string,
   requestId: string,
   reader: LeaveReader,
+  scope: ManagedScope,
 ) {
   const head = await prisma.staff_leave_requests.findFirst({
     where: { id: requestId, tenant_id: tenantId },
@@ -128,12 +136,16 @@ export async function readLeaveEvidence(
   if (!head) throw new NotFoundException('Leave request not found');
   const requester =
     reader.ownStaffId !== null && head.staff_id === reader.ownStaffId;
-  const designated = head.designated_decider_user_id === reader.userId;
+  const managesLeaf =
+    head.organization_id !== null &&
+    scope.leaves.includes(head.organization_id);
+  const designated =
+    managesLeaf && head.designated_decider_user_id === reader.userId;
   // A recorded decider is someone who actually decided (approved, partly
   // approved or rejected). A cancellation is not a decision: whoever merely
   // cancelled, owner or manager, gains no access to the confidential evidence.
   const recorded =
-    !requester && !designated
+    !requester && !designated && managesLeaf
       ? await prisma.leave_decisions.findFirst({
           where: {
             tenant_id: tenantId,

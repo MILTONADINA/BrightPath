@@ -14,6 +14,7 @@ import {
   ADMIN,
   ADMIN_X,
   HOD,
+  O1,
   S1,
   S2,
   T,
@@ -431,8 +432,8 @@ describe('r124 LeaveController authorization regressions', () => {
       await w.leave.findByStaff(staffId, {}, who);
       await w.leave.getBalance(staffId, who);
       expect(authorization).toHaveBeenCalledWith(who, staffId);
-      expect(requests).toHaveBeenCalledWith(staffId, T, {}, userId);
-      expect(balance).toHaveBeenCalledWith(staffId, T);
+      expect(requests).toHaveBeenCalledWith(staffId, T, O1, {}, userId);
+      expect(balance).toHaveBeenCalledWith(staffId, T, O1);
     },
   );
 

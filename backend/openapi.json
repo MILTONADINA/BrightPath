@@ -3449,6 +3449,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
             "content": {
@@ -4050,7 +4060,7 @@
         },
         "responses": {
           "200": {
-            "description": "Staff member updated successfully"
+            "description": "Staff member updated"
           },
           "400": {
             "description": "Invalid input data"
@@ -4060,6 +4070,9 @@
           },
           "404": {
             "description": "Staff member not found"
+          },
+          "503": {
+            "description": "Feature authority unavailable"
           }
         },
         "security": [
@@ -4433,6 +4446,8 @@
             "in": "query",
             "description": "Return versions older than this version number",
             "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
               "type": "number"
             }
           }
@@ -4482,6 +4497,16 @@
           },
           "401": {
             "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4609,6 +4634,16 @@
           },
           "401": {
             "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5028,6 +5063,16 @@
           },
           "401": {
             "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5594,6 +5639,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
             "content": {
@@ -5705,6 +5760,16 @@
           },
           "401": {
             "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5844,6 +5909,16 @@
           },
           "401": {
             "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
             "content": {
               "application/json": {
                 "schema": {
@@ -22334,6 +22409,12 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Leave management is not enabled"
+          },
+          "503": {
+            "description": "Feature authority unavailable"
           }
         },
         "security": [
@@ -22615,6 +22696,12 @@
           },
           "403": {
             "description": "Not a principal role"
+          },
+          "404": {
+            "description": "Leave management is not enabled"
+          },
+          "503": {
+            "description": "Feature authority unavailable"
           }
         },
         "security": [
@@ -29781,6 +29868,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
             "content": {
@@ -30083,6 +30180,16 @@
           },
           "401": {
             "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
             "content": {
               "application/json": {
                 "schema": {
@@ -30948,6 +31055,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found: byte-identical for a missing record, another tenant, another leaf, a caller with no authority there, and a family the tenant has not admitted",
             "content": {
@@ -31049,6 +31166,16 @@
           },
           "401": {
             "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WlErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role or a separation-of-duties rule refuses this actor (own timesheet, own leave request, own terms or balance, a request assigned to another decider)",
             "content": {
               "application/json": {
                 "schema": {
@@ -82150,16 +82277,6 @@
       "CreateLeaveRequestDto": {
         "type": "object",
         "properties": {
-          "tenant_id": {
-            "type": "string",
-            "description": "Tenant UUID — server-authoritative. The controller stamps this from the verified caller identity AFTER validation, so the client never sends it. @IsOptional() lets the body validate without it; the type stays definite because the controller guarantees it is set before the service runs.",
-            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-          },
-          "staff_id": {
-            "type": "string",
-            "description": "Staff member UUID — server-authoritative. The create endpoint is self-service (@SkipRoles), so the controller resolves the caller's own staff PK from the verified JWT subject and stamps this AFTER validation; the client never sends it. @IsOptional() lets the body validate without it while the type stays definite because the controller guarantees it is set before the service runs.",
-            "example": "b2c3d4e5-f6a7-8901-bcde-f12345678901"
-          },
           "leave_type": {
             "type": "string",
             "description": "Leave type code. The employer policy in force defines the valid codes; the legacy codes remain accepted for balances carried over from before.",

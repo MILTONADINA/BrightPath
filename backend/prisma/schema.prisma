@@ -4377,6 +4377,10 @@ model staff_leave_requests {
   staff                   staff         @relation(fields: [staff_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                 tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@unique([tenant_id, id], map: "staff_leave_requests_tenant_id_id_uq")
+  // The database index is partial (WHERE intent_id IS NOT NULL); NULLs never
+  // collide in a unique index, so the two are equivalent for every row.
+  @@unique([tenant_id, intent_id], map: "staff_leave_requests_tenant_intent_uq")
   @@index([approved_by], map: "idx_staff_leave_requests_approved_by_fk")
   @@index([start_date, end_date], map: "idx_staff_leave_requests_dates")
   @@index([staff_id], map: "idx_staff_leave_requests_staff")

@@ -40,17 +40,13 @@ export function StaffLeaveManagementPage() {
     // read undefined and always rendered 0. Reshape into a keyed map, renaming
     // remaining_days→remaining, used_days→taken, total_days→total.
     const balanceByType = useMemo(() => {
-        const rows = (Array.isArray(leaveBalance) ? leaveBalance : []) as Array<{
-            leave_type: string;
-            remaining_days?: number;
-            used_days?: number;
-            total_days?: number;
-        }>;
-        return rows.reduce<Record<string, { remaining: number; taken: number; total: number }>>((acc, r) => {
+        // Days are exact decimal strings (e.g. "15.00"), shown as the API gave them.
+        const rows = Array.isArray(leaveBalance) ? leaveBalance : [];
+        return rows.reduce<Record<string, { remaining: string; taken: string; total: string }>>((acc, r) => {
             acc[r.leave_type] = {
-                remaining: r.remaining_days ?? 0,
-                taken: r.used_days ?? 0,
-                total: r.total_days ?? 0,
+                remaining: r.remaining_days,
+                taken: r.used_days,
+                total: r.total_days,
             };
             return acc;
         }, {});

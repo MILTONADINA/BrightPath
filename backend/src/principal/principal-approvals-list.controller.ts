@@ -7,6 +7,8 @@ import {
   ApiBadRequestResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiServiceUnavailableResponse,
 } from '@nestjs/swagger';
 import {
   PendingAssessmentPageDto,
@@ -57,6 +59,10 @@ export class PrincipalApprovalsListController {
   @ApiBadRequestResponse({ description: 'Invalid page query' })
   @ApiUnauthorizedResponse({ description: 'Not signed in' })
   @ApiForbiddenResponse({ description: 'Not a principal role' })
+  @ApiNotFoundResponse({ description: 'Leave management is not enabled' })
+  @ApiServiceUnavailableResponse({
+    description: 'Feature authority unavailable',
+  })
   pendingLeaveRequests(
     @Req() req: AuthenticatedRequest,
     @Query() query: PrincipalApprovalsPageQueryDto,

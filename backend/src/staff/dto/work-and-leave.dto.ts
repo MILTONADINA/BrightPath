@@ -54,7 +54,6 @@ import { Roles } from '../../auth/roles.decorator';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
 import {
   ERROR_RESPONSES,
-  FORBIDS_WITHOUT_ROLES,
   OP_RESPONSES,
   WlErrorEnvelopeDto,
 } from './work-and-leave-responses.dto';
@@ -114,11 +113,15 @@ const HTTP: Record<'GET' | 'POST' | 'PUT', RequestMethod> = {
  */
 export type RoleSet = 'HR' | 'MANAGER' | 'PAYROLL';
 
-/** Statuses an operation can answer with, by verb and whether a role gates it. */
-const refusalStatuses = (method: keyof typeof HTTP, gated: boolean) => [
+/**
+ * Statuses an operation can answer with, by verb. 403 is always possible: the
+ * role gate, a separation-of-duties rule, or @Wl() refusing a token that
+ * carries no tenant.
+ */
+const refusalStatuses = (method: keyof typeof HTTP) => [
   400,
   401,
-  ...(gated ? [403] : []),
+  403,
   404,
   ...(method === 'GET' ? [] : [409, 422]),
   429,
@@ -133,7 +136,6 @@ export const Op = (
 ) => {
   const [method, path] = route.split(' ') as [keyof typeof HTTP, string];
   const success = OP_RESPONSES[route];
-  const gated = roleSet !== undefined || FORBIDS_WITHOUT_ROLES.has(route);
   return applyDecorators(
     RequestMapping({ method: HTTP[method], path }),
     ApiOperation({ summary, deprecated }),
@@ -149,7 +151,7 @@ export const Op = (
           }),
         ]
       : []),
-    ...refusalStatuses(method, gated).map((status) =>
+    ...refusalStatuses(method).map((status) =>
       ApiResponse({
         status,
         description: ERROR_RESPONSES[status],
@@ -437,11 +439,14 @@ export class TermVersionQueryDto {
 
   @ApiPropertyOptional({
     description: 'Return versions older than this version number',
+    minimum: 1,
+    maximum: 2147483647,
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   after_version?: number;
 }
 

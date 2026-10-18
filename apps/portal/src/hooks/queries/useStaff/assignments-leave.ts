@@ -218,7 +218,7 @@ export function useLeaveRequests(params: { staffId?: string; status?: string; ye
       const { status } = params;
       if (
         status !== undefined && status !== 'pending' && status !== 'approved' &&
-        status !== 'rejected' && status !== 'cancelled'
+        status !== 'partially_approved' && status !== 'rejected' && status !== 'cancelled'
       ) {
         throw new Error(`Unsupported leave request status: ${status}`);
       }

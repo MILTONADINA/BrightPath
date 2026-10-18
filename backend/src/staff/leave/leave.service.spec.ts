@@ -72,6 +72,8 @@ async function seed(w: World, days = '10', staffId = S1) {
   }
 }
 
+const RACE_INTENT = randomUUID();
+
 const body = (extra: Partial<CreateLeaveRequestDto> = {}) =>
   ({
     tenant_id: 'ignored',
@@ -590,6 +592,17 @@ describe('LeaveService', () => {
       expect(asSelf.data[0]).toMatchObject({ reason: 'Trip' });
     });
 
+    it('lists only requests of the staff member leaf school', async () => {
+      const w = createWorld();
+      await seed(w);
+      const head = (await file(w)) as Row;
+      stored(w, head.id).organization_id = randomUUID();
+
+      await expect(
+        w.leaveService.findByStaff(actor(U1), S1, {} as never),
+      ).resolves.toMatchObject({ meta: { total: 0 } });
+    });
+
     it("tells a peer, another school's manager and an unknown staff id that the staff member does not exist", async () => {
       const w = createWorld();
       await seed(w);
@@ -628,7 +641,7 @@ describe('LeaveService', () => {
       expect(w.rows('leave_request_versions').map((v) => v.version)).toEqual([
         1, 2,
       ]);
-      await expect(w.balance.getBalance(S1, T)).resolves.toEqual(
+      await expect(w.balance.getBalance(S1, T, O1)).resolves.toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             leave_type: 'annual',
@@ -947,7 +960,7 @@ describe('LeaveService', () => {
       expect(ledger(w, 'REFUND')).toEqual([
         expect.objectContaining({ days: expect.objectContaining({ n: 3 }) }),
       ]);
-      await expect(w.balance.getBalance(S1, T)).resolves.toEqual(
+      await expect(w.balance.getBalance(S1, T, O1)).resolves.toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             leave_type: 'annual',
@@ -1136,6 +1149,34 @@ describe('LeaveService', () => {
     });
   });
 
+  describe('readEvidence current authority', () => {
+    it('refuses the designated and the recorded decider once they no longer manage the leaf', async () => {
+      const w = createWorld();
+      await seed(w);
+      const head = (await file(w, U1, {
+        evidence: { category: 'HEALTH', reference: 'CERT-9' },
+        designated_decider_user_id: HOD,
+      })) as Row;
+      await w.leaveService.decide(actor(HOD), String(head.id), verdict());
+      await expect(
+        w.leaveService.readEvidence(actor(HOD), String(head.id)),
+      ).resolves.toMatchObject({ evidence: [expect.anything()] });
+
+      const roles = w.rows('user_roles');
+      for (let i = roles.length - 1; i >= 0; i--) {
+        if (roles[i].user_id === HOD) roles.splice(i, 1);
+      }
+
+      await refused(
+        () => w.leaveService.readEvidence(actor(HOD), String(head.id)),
+        404,
+      );
+      await expect(
+        w.leaveService.readEvidence(actor(U1), String(head.id)),
+      ).resolves.toMatchObject({ evidence: [expect.anything()] });
+    });
+  });
+
   describe('getBalance (R77)', () => {
     it('is the ledger SUM for the staff member, readable by self and by a leaf manager', async () => {
       const w = createWorld();
@@ -1202,6 +1243,42 @@ describe('LeaveService', () => {
 
       await refused(() => file(w), 409, WL_CODES.INTENT_CONFLICT);
       expect(w.rows('leave_request_versions')).toEqual([]);
+    });
+
+    it('returns the committed request when a concurrent retry of the same intent loses the race, and refuses a changed one', async () => {
+      const w = createWorld();
+      await seed(w);
+      const first = (await file(w, U1, { intent_id: RACE_INTENT })) as Row;
+      // the retry's replay lookup runs before the winner commits; its insert
+      // then hits the unique intent index
+      const loseTheRace = () => {
+        let lookups = 0;
+        w.db.intercept = (call) => {
+          if (call.table === 'staff_leave_requests' && call.op === 'create')
+            return Promise.reject(uniqueError(['tenant_id', 'intent_id']));
+          if (
+            call.table === 'staff_leave_requests' &&
+            call.op === 'findFirst' &&
+            !call.inTxn &&
+            lookups++ === 0
+          )
+            return null;
+          return undefined;
+        };
+      };
+
+      loseTheRace();
+      await expect(
+        file(w, U1, { intent_id: RACE_INTENT }),
+      ).resolves.toMatchObject({ id: first.id });
+      expect(w.rows('staff_leave_requests')).toHaveLength(1);
+
+      loseTheRace();
+      await refused(
+        () => file(w, U1, { intent_id: RACE_INTENT, reason: 'Changed' }),
+        409,
+        WL_CODES.INTENT_CONFLICT,
+      );
     });
 
     it('answers a request that vanishes while it is being decided or cancelled with not found', async () => {

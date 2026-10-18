@@ -464,16 +464,26 @@ export function scanProgram(program, checker, rootFiles) {
         for (const decorator of decoratorsOf(member)) {
           const call = decoratorCall(decorator);
           const name = call && calledSymbolName(checker, call);
-          if (!call || !name || !HTTP_DECORATORS.has(name)) continue;
+          // The work-and-leave controllers declare a route with the composed
+          // @Op('VERB path', ...) decorator, which applies Nest's RequestMapping.
+          const isOp = name === 'Op';
+          if (!call || !name || !(isOp || HTTP_DECORATORS.has(name))) continue;
           const pathExpression = call.arguments[0];
-          const relativePath = pathExpression ? staticString(checker, pathExpression) : '';
+          let verb = name;
+          let relativePath = pathExpression ? staticString(checker, pathExpression) : '';
+          if (isOp && relativePath !== undefined) {
+            const space = relativePath.indexOf(' ');
+            verb = space < 0 ? '' : relativePath.slice(0, space).charAt(0) + relativePath.slice(1, space).toLowerCase();
+            relativePath = space < 0 ? undefined : relativePath.slice(space + 1);
+            if (!HTTP_DECORATORS.has(verb)) relativePath = undefined;
+          }
           if (relativePath === undefined) {
             unsupportedShapes.push(
               `${locationOf(source, pathExpression)} route path is not a compile-time string`,
             );
             continue;
           }
-          routes.push({ verb: name.toLowerCase(), fullPath: joinedRoute(prefix, relativePath) });
+          routes.push({ verb: verb.toLowerCase(), fullPath: joinedRoute(prefix, relativePath) });
           routeCount += 1;
         }
         if (!routes.length) continue;

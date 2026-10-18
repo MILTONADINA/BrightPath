@@ -1,5 +1,6 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
+import { DECORATORS } from '@nestjs/swagger';
 import { CreateLeaveRequestDto, LeaveType } from './create-leave-request.dto';
 
 const STAFF = 'b2c3d4e5-f6a7-8901-bcde-f12345678901';
@@ -22,6 +23,19 @@ describe('CreateLeaveRequestDto', () => {
   it('validates a well-formed DTO', async () => {
     const dto = plainToInstance(CreateLeaveRequestDto, base());
     expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('does not publish the server-stamped tenant_id and staff_id as request properties', () => {
+    const published = (
+      (Reflect.getMetadata(
+        DECORATORS.API_MODEL_PROPERTIES_ARRAY,
+        CreateLeaveRequestDto.prototype,
+      ) as string[] | undefined) ?? []
+    ).map((p) => p.slice(1));
+
+    expect(published).toContain('leave_type');
+    expect(published).not.toContain('tenant_id');
+    expect(published).not.toContain('staff_id');
   });
 
   // ===================== R38-05 tenant_id server-authoritative =============

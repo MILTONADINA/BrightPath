@@ -91,6 +91,7 @@ export class LeaveRequestsService {
   async findByStaff(
     staffId: string,
     tenantId: string,
+    organizationId: string,
     query: LeaveRequestQueryDto,
     actorUserId: string,
   ) {
@@ -99,6 +100,7 @@ export class LeaveRequestsService {
       this.prisma,
       staffId,
       tenantId,
+      organizationId,
       query,
       reader,
     );
@@ -151,6 +153,7 @@ export class LeaveRequestsService {
       tenantId,
       id,
       await this.readerOf(actorUserId, tenantId),
+      await this.selfStaff.managedScope(tenantId, actorUserId),
     );
   }
 }

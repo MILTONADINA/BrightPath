@@ -4,7 +4,6 @@ import { StaffHodController } from './staff-hod.controller';
 import { WorkAndLeaveController } from './work-and-leave.controller';
 import {
   ERROR_RESPONSES,
-  FORBIDS_WITHOUT_ROLES,
   OP_RESPONSES,
   WlErrorEnvelopeDto,
 } from './dto/work-and-leave-responses.dto';
@@ -62,19 +61,17 @@ describe('feature 43 response contract (OpenAPI)', () => {
   });
 
   it.each(ROUTES.map((r) => [r.key, r] as const))(
-    '%s publishes its success body and exactly the refusals of its verb and gate',
+    '%s publishes its success body and exactly the refusals of its verb (403 always, as @Wl() can refuse)',
     (_key, route) => {
       const declared = swaggerResponses(route.controller, route.handler);
       const success = route.verb === 'POST' ? '201' : '200';
       expect(declared[success]).toMatchObject({
         type: OP_RESPONSES[route.key].type,
       });
-      const gated =
-        route.roles !== undefined || FORBIDS_WITHOUT_ROLES.has(route.key);
       const expected = [
         400,
         401,
-        ...(gated ? [403] : []),
+        403,
         404,
         ...(route.verb === 'GET' ? [] : [409, 422]),
         429,

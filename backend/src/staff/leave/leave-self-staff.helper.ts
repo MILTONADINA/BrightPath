@@ -144,23 +144,26 @@ export class LeaveSelfStaffHelper {
    * Anyone else (a peer, another school's manager) is told the staff member does
    * not exist. The caller's own staff PK is resolved from their JWT subject
    * first and compared PK-to-PK; manager scope comes from the tenant's role
-   * grants, not from a client-supplied value.
+   * grants, not from a client-supplied value. Returns the staff member's leaf so
+   * the read can carry it as an explicit organization predicate.
    */
   async assertManagerOrSelf(
     actor: { tenantId: string; userId: string },
     staffId: string,
-  ): Promise<void> {
+  ): Promise<string> {
     const target = await this.prisma.staff.findFirst({
       where: { id: staffId, tenant_id: actor.tenantId, deleted_at: null },
       select: { id: true, organization_id: true },
     });
     if (!target) throw new NotFoundException('Staff member not found');
     const own = await this.findSelfStaffId(actor.userId, actor.tenantId);
-    if (own === target.id) return;
-    await this.assertScope(
-      actor.tenantId,
-      actor.userId,
-      target.organization_id,
-    );
+    if (own !== target.id) {
+      await this.assertScope(
+        actor.tenantId,
+        actor.userId,
+        target.organization_id,
+      );
+    }
+    return target.organization_id;
   }
 }

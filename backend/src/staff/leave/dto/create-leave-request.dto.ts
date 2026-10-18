@@ -13,7 +13,11 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiHideProperty,
+  ApiProperty,
+  ApiPropertyOptional,
+} from '@nestjs/swagger';
 import { NotUrl } from '../../dto/work-and-leave.dto';
 
 export enum LeaveType {
@@ -68,29 +72,21 @@ export class LeaveEvidenceDto {
 }
 
 export class CreateLeaveRequestDto {
-  @ApiPropertyOptional({
-    description:
-      'Tenant UUID — server-authoritative. The controller stamps this from ' +
-      'the verified caller identity AFTER validation, so the client never ' +
-      'sends it. @IsOptional() lets the body validate without it; the type ' +
-      'stays definite because the controller guarantees it is set before the ' +
-      'service runs.',
-    example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-  })
+  /**
+   * Server-stamped, never part of the published request: the service sets the
+   * tenant from the verified principal AFTER validation, overwriting anything
+   * the body carried. Hidden from OpenAPI so clients are not told to send it.
+   */
+  @ApiHideProperty()
   @IsOptional()
   @IsUUID()
   tenant_id!: string;
 
-  @ApiPropertyOptional({
-    description:
-      'Staff member UUID — server-authoritative. The create endpoint is ' +
-      "self-service (@SkipRoles), so the controller resolves the caller's own " +
-      'staff PK from the verified JWT subject and stamps this AFTER validation; ' +
-      'the client never sends it. @IsOptional() lets the body validate without ' +
-      'it while the type stays definite because the controller guarantees it is ' +
-      'set before the service runs.',
-    example: 'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-  })
+  /**
+   * Server-stamped like tenant_id: the caller's own staff PK, resolved from the
+   * verified JWT subject after validation (self-service, @SkipRoles).
+   */
+  @ApiHideProperty()
   @IsOptional()
   @IsUUID()
   staff_id!: string;

@@ -289,6 +289,8 @@ describe('request bodies', () => {
     await accepts(D.TermVersionQueryDto, { limit: '100', after_version: '3' });
     await refuses(D.TermVersionQueryDto, { limit: '101' });
     await refuses(D.TermVersionQueryDto, { after_version: '0' });
+    await refuses(D.TermVersionQueryDto, { after_version: '2147483648' });
+    await accepts(D.TermVersionQueryDto, { after_version: '2147483647' });
     await accepts(D.NoticeAckDto, { kind: 'ACCEPTANCE', ...base });
     await refuses(D.NoticeAckDto, { kind: 'SHRUG', ...base });
   });

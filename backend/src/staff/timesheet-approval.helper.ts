@@ -182,63 +182,79 @@ export class TimesheetApprovalHelper {
           return classifyDayEvidence(input);
         });
         const draft = buildTimesheetDraft(days, minutes);
-        return this.prisma.$transaction(async (tx) => {
-          const prior = await tx.timesheets.findFirst({
+        const attempt = () =>
+          this.prisma.$transaction(async (tx) => {
+            const prior = await tx.timesheets.findFirst({
+              where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+            });
+            if (prior) {
+              classifyReplay(prior.request_digest, digest);
+              const version = await tx.timesheet_versions.findFirst({
+                where: { ...scope, timesheet_id: prior.id },
+                orderBy: { version: 'desc' },
+              });
+              return {
+                ...this.apiTimesheet(
+                  prior,
+                  version as NonNullable<typeof version>,
+                ),
+                replayed: true,
+              };
+            }
+            const head = await tx.timesheets.create({
+              data: {
+                ...scope,
+                staff_id: dto.staff_id,
+                period_start: toDbDate(dto.period_start),
+                period_end: toDbDate(dto.period_end),
+                current_version: 1,
+                created_by: actor.userId,
+                intent_id: dto.intent_id,
+                request_digest: digest,
+              },
+            });
+            const version = await tx.timesheet_versions.create({
+              data: {
+                ...scope,
+                timesheet_id: head.id,
+                staff_id: dto.staff_id,
+                subject_user_id: subject.user_id,
+                version: 1,
+                state: draft.state,
+                entries: draft.entries.map((entry) => ({ ...entry })),
+                flags: { ...draft.flags },
+                created_by: actor.userId,
+                intent_id: randomUUID(),
+                request_digest: digest,
+              },
+            });
+            await this.k.audit(
+              tx,
+              actor,
+              'timesheet.prepared',
+              'timesheet',
+              head.id,
+              {
+                staff_id: dto.staff_id,
+                unresolved_days: draft.flags.unresolved_days,
+              },
+            );
+            return this.apiTimesheet(head, version);
+          });
+        return this.k.withReplay(attempt, async () => {
+          const prior = await this.prisma.timesheets.findFirst({
             where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
           });
-          if (prior) {
-            classifyReplay(prior.request_digest, digest);
-            const version = await tx.timesheet_versions.findFirst({
-              where: { ...scope, timesheet_id: prior.id },
-              orderBy: { version: 'desc' },
-            });
-            return {
-              ...this.apiTimesheet(
-                prior,
-                version as NonNullable<typeof version>,
-              ),
-              replayed: true,
-            };
-          }
-          const head = await tx.timesheets.create({
-            data: {
-              ...scope,
-              staff_id: dto.staff_id,
-              period_start: toDbDate(dto.period_start),
-              period_end: toDbDate(dto.period_end),
-              current_version: 1,
-              created_by: actor.userId,
-              intent_id: dto.intent_id,
-              request_digest: digest,
-            },
+          if (!prior) return null;
+          classifyReplay(prior.request_digest, digest);
+          const version = await this.prisma.timesheet_versions.findFirst({
+            where: { ...scope, timesheet_id: prior.id },
+            orderBy: { version: 'desc' },
           });
-          const version = await tx.timesheet_versions.create({
-            data: {
-              ...scope,
-              timesheet_id: head.id,
-              staff_id: dto.staff_id,
-              subject_user_id: subject.user_id,
-              version: 1,
-              state: draft.state,
-              entries: draft.entries.map((entry) => ({ ...entry })),
-              flags: { ...draft.flags },
-              created_by: actor.userId,
-              intent_id: randomUUID(),
-              request_digest: digest,
-            },
-          });
-          await this.k.audit(
-            tx,
-            actor,
-            'timesheet.prepared',
-            'timesheet',
-            head.id,
-            {
-              staff_id: dto.staff_id,
-              unresolved_days: draft.flags.unresolved_days,
-            },
-          );
-          return this.apiTimesheet(head, version);
+          return {
+            ...this.apiTimesheet(prior, version as NonNullable<typeof version>),
+            replayed: true,
+          };
         });
       },
       {
@@ -331,85 +347,94 @@ export class TimesheetApprovalHelper {
           timesheetId,
           ...withoutIntent(dto),
         });
-        return this.prisma.$transaction(async (tx) => {
-          const prior = await tx.timesheet_versions.findFirst({
-            where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
-          });
-          if (prior) {
-            classifyReplay(prior.request_digest, digest);
-            return { ...this.apiTimesheet(head, prior), replayed: true };
-          }
-          const current = await tx.timesheet_versions.findFirst({
-            where: {
-              ...scope,
-              timesheet_id: head.id,
-              version: head.current_version,
-            },
-          });
-          if (!current) throw this.k.notFound();
-          const plan = planTimesheetDecision(
-            {
-              version: current.version,
-              state: current.state as 'DRAFT' | 'CORRECTED' | 'APPROVED',
-              flags: readTimesheetFlags(current.flags),
-              subject_user_id: current.subject_user_id,
-            },
-            {
-              kind,
-              expected_version: dto.expected_version,
-              actor_user_id: actor.userId,
-              review,
-            },
-          );
-          const entries = this.nextEntries(
-            readTimesheetEntries(current.entries),
-            kind,
-            'entries' in dto ? dto.entries : [],
-          );
-          await this.k.exactlyOne(
-            tx.timesheets.updateMany({
+        const attempt = () =>
+          this.prisma.$transaction(async (tx) => {
+            const prior = await tx.timesheet_versions.findFirst({
+              where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+            });
+            if (prior) {
+              classifyReplay(prior.request_digest, digest);
+              return { ...this.apiTimesheet(head, prior), replayed: true };
+            }
+            const current = await tx.timesheet_versions.findFirst({
               where: {
                 ...scope,
-                id: head.id,
-                current_version: current.version,
+                timesheet_id: head.id,
+                version: head.current_version,
               },
-              data: { current_version: plan.next_version },
-            }),
-            WL_CODES.TIMESHEET_STALE,
-            'The timesheet changed after you opened it.',
-          );
-          const now = new Date();
-          const version = await tx.timesheet_versions.create({
-            data: {
-              ...scope,
-              timesheet_id: head.id,
-              staff_id: head.staff_id,
-              subject_user_id: current.subject_user_id,
-              version: plan.next_version,
-              state: plan.next_state,
-              entries: entries.map((entry) => ({ ...entry })),
-              flags: { ...readTimesheetFlags(current.flags) },
-              approved_by: plan.approved_by,
-              approved_at: plan.approved_by ? now : null,
-              prior_version_id: current.id,
-              reason: dto.reason ?? null,
-              created_by: actor.userId,
-              intent_id: dto.intent_id,
-              request_digest: digest,
-            },
+            });
+            if (!current) throw this.k.notFound();
+            const plan = planTimesheetDecision(
+              {
+                version: current.version,
+                state: current.state as 'DRAFT' | 'CORRECTED' | 'APPROVED',
+                flags: readTimesheetFlags(current.flags),
+                subject_user_id: current.subject_user_id,
+              },
+              {
+                kind,
+                expected_version: dto.expected_version,
+                actor_user_id: actor.userId,
+                review,
+              },
+            );
+            const entries = this.nextEntries(
+              readTimesheetEntries(current.entries),
+              kind,
+              'entries' in dto ? dto.entries : [],
+            );
+            await this.k.exactlyOne(
+              tx.timesheets.updateMany({
+                where: {
+                  ...scope,
+                  id: head.id,
+                  current_version: current.version,
+                },
+                data: { current_version: plan.next_version },
+              }),
+              WL_CODES.TIMESHEET_STALE,
+              'The timesheet changed after you opened it.',
+            );
+            const now = new Date();
+            const version = await tx.timesheet_versions.create({
+              data: {
+                ...scope,
+                timesheet_id: head.id,
+                staff_id: head.staff_id,
+                subject_user_id: current.subject_user_id,
+                version: plan.next_version,
+                state: plan.next_state,
+                entries: entries.map((entry) => ({ ...entry })),
+                flags: { ...readTimesheetFlags(current.flags) },
+                approved_by: plan.approved_by,
+                approved_at: plan.approved_by ? now : null,
+                prior_version_id: current.id,
+                reason: dto.reason ?? null,
+                created_by: actor.userId,
+                intent_id: dto.intent_id,
+                request_digest: digest,
+              },
+            });
+            await this.k.audit(
+              tx,
+              actor,
+              kind === 'APPROVE' ? 'timesheet.approved' : 'timesheet.corrected',
+              'timesheet',
+              head.id,
+              { version: version.version, reviewed: plan.reviewed },
+            );
+            return this.apiTimesheet(
+              { ...head, current_version: plan.next_version },
+              version,
+            );
           });
-          await this.k.audit(
-            tx,
-            actor,
-            kind === 'APPROVE' ? 'timesheet.approved' : 'timesheet.corrected',
-            'timesheet',
-            head.id,
-            { version: version.version, reviewed: plan.reviewed },
-          );
-          return this.apiTimesheet(
-            { ...head, current_version: plan.next_version },
-            version,
-          );
+        return this.k.withReplay(attempt, async () => {
+          const prior = await this.prisma.timesheet_versions.findFirst({
+            where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+          });
+          if (!prior) return null;
+          classifyReplay(prior.request_digest, digest);
+          return { ...this.apiTimesheet(head, prior), replayed: true };
         });
       },
       {

@@ -68,6 +68,24 @@ export class CaptureCapabilityHelper {
           accessible_alternative_id: dto.accessible_alternative_id ?? null,
         });
         return this.prisma.$transaction(async (tx) => {
+          // The setting is a PUT of state: a retry (or a repeat) of what the
+          // leaf already holds changes nothing and so records no second
+          // change fact.
+          const held = await tx.capture_capabilities.findFirst({
+            where: {
+              tenant_id: actor.tenantId,
+              organization_id: org.id,
+              channel: typed,
+            },
+          });
+          if (
+            held &&
+            held.enabled === config.enabled &&
+            held.impact_assessment_id === config.impact_assessment_id &&
+            held.accessible_alternative_id === config.accessible_alternative_id
+          ) {
+            return this.apiCapability(held);
+          }
           const row = await tx.capture_capabilities.upsert({
             where: {
               tenant_id_organization_id_channel: {

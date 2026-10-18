@@ -185,7 +185,7 @@ describe('LeaveBalanceTxHelper', () => {
       const w = createWorld();
 
       await expect(
-        w.ledger.balance(w.prisma as never, T, S1, 'annual'),
+        w.ledger.balance(w.prisma as never, T, O1, S1, 'annual'),
       ).resolves.toEqual({ hundredths: 0, days: '0.00' });
       expect(LeaveBalanceTxHelper).not.toHaveProperty('DEFAULT_DAYS');
     });
@@ -198,10 +198,13 @@ describe('LeaveBalanceTxHelper', () => {
       await credit(w, S2, 'annual', '9.00');
 
       await expect(
-        w.ledger.balance(w.prisma as never, T, S1, 'annual'),
+        w.ledger.balance(w.prisma as never, T, O1, S1, 'annual'),
       ).resolves.toEqual({ hundredths: 1650, days: '16.50' });
       await expect(
-        w.ledger.balance(w.prisma as never, 'other-tenant', S1, 'annual'),
+        w.ledger.balance(w.prisma as never, 'other-tenant', O1, S1, 'annual'),
+      ).resolves.toEqual({ hundredths: 0, days: '0.00' });
+      await expect(
+        w.ledger.balance(w.prisma as never, T, randomUUID(), S1, 'annual'),
       ).resolves.toEqual({ hundredths: 0, days: '0.00' });
     });
   });
@@ -214,7 +217,7 @@ describe('LeaveBalanceTxHelper', () => {
       await credit(w, S1, 'annual', '-1.00', 'MANUAL', 'EXPIRY');
       await credit(w, S1, 'sick', '5.00', 'LEGACY', 'OPENING_LEGACY');
 
-      const rows = await w.ledger.balances(w.prisma as never, T, S1);
+      const rows = await w.ledger.balances(w.prisma as never, T, O1, S1);
 
       expect(rows).toEqual([
         {
@@ -241,7 +244,7 @@ describe('LeaveBalanceTxHelper', () => {
       await credit(w, S1, 'annual', '3.00', 'MANUAL', 'REFUND');
 
       await expect(
-        w.ledger.balances(w.prisma as never, T, S1),
+        w.ledger.balances(w.prisma as never, T, O1, S1),
       ).resolves.toEqual([
         {
           leaveType: 'annual',
@@ -256,7 +259,7 @@ describe('LeaveBalanceTxHelper', () => {
     it('is empty for a staff member with no entries', async () => {
       const w = createWorld();
       await expect(
-        w.ledger.balances(w.prisma as never, T, S1),
+        w.ledger.balances(w.prisma as never, T, O1, S1),
       ).resolves.toEqual([]);
     });
   });

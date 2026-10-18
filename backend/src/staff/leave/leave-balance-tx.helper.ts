@@ -99,12 +99,14 @@ export class LeaveBalanceTxHelper {
   async balance(
     client: Client,
     tenantId: string,
+    organizationId: string,
     staffId: string,
     leaveType: string,
   ): Promise<{ hundredths: number; days: string }> {
     const total = await client.leave_balance_ledger.aggregate({
       where: {
         tenant_id: tenantId,
+        organization_id: organizationId,
         staff_id: staffId,
         leave_type_ref: leaveType,
       },
@@ -118,10 +120,19 @@ export class LeaveBalanceTxHelper {
    * accrual and net adjustments), used (consumption net of refunds) and whether
    * a policy version supplied any of it. remaining = credited - used.
    */
-  async balances(client: Client, tenantId: string, staffId: string) {
+  async balances(
+    client: Client,
+    tenantId: string,
+    organizationId: string,
+    staffId: string,
+  ) {
     const rows = await client.leave_balance_ledger.groupBy({
       by: ['leave_type_ref', 'entry_type', 'provenance'],
-      where: { tenant_id: tenantId, staff_id: staffId },
+      where: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        staff_id: staffId,
+      },
       _sum: { days: true },
       orderBy: { leave_type_ref: 'asc' },
     });
@@ -162,12 +173,14 @@ export class LeaveBalanceTxHelper {
   async divergence(
     client: Client,
     tenantId: string,
+    organizationId: string,
     staffId: string,
   ): Promise<string[]> {
     const decisions = await readWorkLeaveSet('leave decisions', 500, (take) =>
       client.leave_decisions.findMany({
         where: {
           tenant_id: tenantId,
+          organization_id: organizationId,
           staff_id: staffId,
           decision: { in: ['APPROVED', 'PARTIAL'] },
         },
@@ -183,7 +196,12 @@ export class LeaveBalanceTxHelper {
     if (decisions.length === 0) return [];
     const debits = await readWorkLeaveSet('leave debits', 1000, (take) =>
       client.leave_balance_ledger.findMany({
-        where: { tenant_id: tenantId, staff_id: staffId, entry_type: 'DEBIT' },
+        where: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          staff_id: staffId,
+          entry_type: 'DEBIT',
+        },
         select: {
           id: true,
           leave_request_version_id: true,

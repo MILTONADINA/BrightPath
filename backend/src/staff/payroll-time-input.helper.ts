@@ -248,10 +248,10 @@ export class PayrollTimeInputHelper {
       where: { id: decision.leave_request_id, tenant_id: tenantId },
       select: { version: true, status: true },
     });
-    if (!decidedOn || !head) return true;
+    if (!decidedOn || !head || head.status === null) return true;
     return (
       head.version !== decidedOn.version + 1 ||
-      !PAYABLE_LEAVE_STATES.includes(head.status ?? '')
+      !PAYABLE_LEAVE_STATES.includes(head.status)
     );
   }
 }

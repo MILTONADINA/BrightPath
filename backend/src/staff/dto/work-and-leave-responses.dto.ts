@@ -60,7 +60,8 @@ export class TermVersionResponseDto {
   @ApiProperty({ format: 'uuid' }) staff_id!: string;
   @ApiProperty({ minimum: 1 }) version!: number;
   @ApiProperty(DAY) effective_from!: string;
-  @ApiPropertyOptional({ ...DAY, nullable: true }) effective_to?: string | null;
+  @ApiPropertyOptional({ ...DAY, type: String, nullable: true }) effective_to?:
+    string | null;
   @ApiPropertyOptional({ type: String, nullable: true }) schedule_ref?:
     string | null;
   @ApiPropertyOptional({ type: String, nullable: true }) location_ref?:
@@ -112,7 +113,8 @@ export class ScheduleVersionResponseDto {
   @ApiProperty({ minimum: 1 }) version!: number;
   @ApiProperty({ enum: ['DRAFT', 'PUBLISHED'] }) status!: string;
   @ApiProperty(DAY) effective_from!: string;
-  @ApiPropertyOptional({ ...DAY, nullable: true }) effective_to?: string | null;
+  @ApiPropertyOptional({ ...DAY, type: String, nullable: true }) effective_to?:
+    string | null;
   @ApiProperty({
     type: 'array',
     items: { type: 'object', additionalProperties: true },
@@ -121,7 +123,7 @@ export class ScheduleVersionResponseDto {
   shifts!: unknown[];
   @ApiPropertyOptional({ type: String, nullable: true }) notice_ref?:
     string | null;
-  @ApiPropertyOptional({ ...INSTANT, nullable: true })
+  @ApiPropertyOptional({ ...INSTANT, type: String, nullable: true })
   published_at?: string | null;
   @ApiPropertyOptional() replayed?: boolean;
 }
@@ -175,7 +177,7 @@ export class TimesheetResponseDto {
   entries!: unknown[];
   @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   approved_by?: string | null;
-  @ApiPropertyOptional({ ...INSTANT, nullable: true })
+  @ApiPropertyOptional({ ...INSTANT, type: String, nullable: true })
   approved_at?: string | null;
   @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   prior_version_id?: string | null;
@@ -470,9 +472,6 @@ export const OP_RESPONSES: Record<string, OpResponse> = {
     type: EmergencyReconciledResponseDto,
   },
 };
-
-/** Routes without a role set where a same-leaf manager can still be refused (403). */
-export const FORBIDS_WITHOUT_ROLES = new Set(['POST requests/:id/cancel']);
 
 /** The refusals a client must be ready for, by status (the spec's error contract). */
 export const ERROR_RESPONSES: Record<number, string> = {

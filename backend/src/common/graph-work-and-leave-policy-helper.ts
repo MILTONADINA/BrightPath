@@ -1595,7 +1595,16 @@ export function planLeaveCancel(current: {
     );
   }
   if (current.state === 'approved' || current.state === 'partially_approved') {
-    const decided = parseDays(current.decided_days ?? '');
+    // An approved request always carries its decided days: a missing value is
+    // an inconsistent record, refused outright rather than read as zero.
+    if (current.decided_days === null) {
+      throw new WlPolicyError(
+        WL_CODES.LEAVE_DAYS_INVALID,
+        422,
+        'An approved request has no decided days.',
+      );
+    }
+    const decided = parseDays(current.decided_days);
     return {
       request_state: 'cancelled',
       refund: { entry_type: 'REFUND', days: formatDays(decided) },

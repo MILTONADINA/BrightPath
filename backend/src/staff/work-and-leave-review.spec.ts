@@ -140,6 +140,7 @@ describe('product review: complete reads and school scope', () => {
       w.rows('leave_decisions').push({
         id: 'decision',
         tenant_id: T,
+        organization_id: O1,
         staff_id: S1,
         decision: 'APPROVED',
         leave_request_version_id: 'version',
@@ -149,6 +150,7 @@ describe('product review: complete reads and school scope', () => {
         ...Array.from({ length: Number(count) }, (_, i) => ({
           id: `extra-${i}`,
           tenant_id: T,
+          organization_id: O1,
           staff_id: S1,
           decision: 'APPROVED',
           entry_type: 'DEBIT',
@@ -158,7 +160,7 @@ describe('product review: complete reads and school scope', () => {
         })),
       );
       await expect(
-        w.ledger.divergence(w.helper.kernel.prisma, T, S1),
+        w.ledger.divergence(w.helper.kernel.prisma, T, O1, S1),
       ).rejects.toThrow(String(message));
     },
   );
@@ -168,6 +170,7 @@ describe('product review: complete reads and school scope', () => {
     w.rows('leave_decisions').push({
       id: 'decision',
       tenant_id: T,
+      organization_id: O1,
       staff_id: S1,
       decision: 'APPROVED',
       leave_request_version_id: 'version',
@@ -183,7 +186,7 @@ describe('product review: complete reads and school scope', () => {
       return undefined;
     };
     await expect(
-      w.ledger.divergence(w.helper.kernel.prisma, T, S1),
+      w.ledger.divergence(w.helper.kernel.prisma, T, O1, S1),
     ).resolves.toEqual(['version']);
     expect(orders).toEqual([{ id: 'asc' }, { id: 'asc' }]);
   });

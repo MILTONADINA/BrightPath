@@ -7,6 +7,7 @@ import {
   parseDays,
   requestDigest,
   toDbDate,
+  uniqueViolationFields,
 } from '../../common/graph-work-and-leave-policy-helper';
 import {
   WorkLeaveException,
@@ -242,6 +243,7 @@ export async function createLeaveRequest(
   const balance = await deps.ledger.balance(
     deps.prisma,
     tenantId,
+    staff.organization_id,
     staffId,
     createDto.leave_type,
   );
@@ -286,6 +288,17 @@ export async function createLeaveRequest(
       }),
     );
   } catch (error) {
+    if (uniqueViolationFields(error).includes('intent_id')) {
+      // A concurrent request committed this intent between our replay lookup
+      // and our insert: return what it committed, or refuse a changed retry.
+      const committed = await deps.prisma.staff_leave_requests.findFirst({
+        where: { tenant_id: tenantId, intent_id: intentId },
+      });
+      if (committed) {
+        classifyReplay(committed.request_digest, digest);
+        return committed;
+      }
+    }
     throw translateWorkLeaveError(error);
   }
 }

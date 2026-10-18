@@ -1926,7 +1926,7 @@ Status: **DECIDED**. Kind: needs-owner-act. Departs from the packet recommendati
 - [LB-34-SCANS](#lb-34-scans): LB-34: security assessment on staging and scanning the exact candidate (scans only on main pushes). **DECIDED, AMENDED** (J-C17, J-C18, J-C19)
 - [G-25](#g-25): G-25: account lockout: Supabase auth hook vs BFF-native vs none in V1. **DECIDED, AMENDED** (J-C10, J-C22)
 - [G-26](#g-26): G-26: enable leaked-password (HIBP) protection in the Supabase Auth dashboard. **DECIDED**
-- [G-28](#g-28): G-28: CI secrets for e2e API probes must be a throwaway project or local stack (INV-SEC-029). **DECIDED, AMENDED** (J-C04)
+- [G-28](#g-28): G-28: CI secrets for e2e API probes must be a throwaway project or local stack (reserved id INV-SEC-029, not an active clause). **DECIDED, AMENDED** (J-C04)
 
 ### LB-08
 
@@ -2222,7 +2222,7 @@ Status: **DECIDED**. Kind: needs-owner-act. Departs from the packet recommendati
 
 ### G-28
 
-**G-28: CI secrets for e2e API probes must be a throwaway project or local stack (INV-SEC-029)**
+**G-28: CI secrets for e2e API probes must be a throwaway project or local stack (reserved id INV-SEC-029, not an active clause)**
 
 Status: **DECIDED, AMENDED by [J-C04](#j-c04)**. Kind: needs-owner-act. Departs from the packet recommendation: yes.
 

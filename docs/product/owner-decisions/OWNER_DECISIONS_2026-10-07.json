@@ -5387,7 +5387,7 @@
     {
       "id": "G-28",
       "domain": "legal-security",
-      "title": "G-28: CI secrets for e2e API probes must be a throwaway project or local stack (INV-SEC-029)",
+      "title": "G-28: CI secrets for e2e API probes must be a throwaway project or local stack (reserved id INV-SEC-029, not an active clause)",
       "kind": "needs-owner-act",
       "status": "amended",
       "judge_refs": [

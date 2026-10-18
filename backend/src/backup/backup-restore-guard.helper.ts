@@ -177,6 +177,17 @@ const RAW_COUNT_TABLE: Record<string, string> = {
   ),
 };
 
+/**
+ * Own-key lookup on a plain-object map: a key such as `constructor` or
+ * `__proto__` must read as absent, not as an inherited function.
+ */
+function ownEntry<T>(
+  map: Readonly<Record<string, T>>,
+  key: string,
+): T | undefined {
+  return Object.hasOwn(map, key) ? map[key] : undefined;
+}
+
 type CountDelegate = {
   count: (args: { where: { tenant_id: string } }) => Promise<number>;
 };
@@ -194,7 +205,8 @@ async function rawTenantCount(
   table: string,
   tenantId: string,
 ): Promise<number | null> {
-  const qualified = RAW_COUNT_TABLE[table];
+  // Own-key lookup: `constructor` and friends are not count tables.
+  const qualified = ownEntry(RAW_COUNT_TABLE, table);
   if (!qualified || typeof client.$queryRaw !== 'function') return null;
   let rows: unknown;
   try {
@@ -203,6 +215,7 @@ async function rawTenantCount(
       FROM ${Prisma.raw(
         assertSafeIdentifier(qualified, 'restore count table', {
           qualified: true,
+          allowed: Object.values(RAW_COUNT_TABLE),
         }),
       )}
       WHERE tenant_id = ${tenantId}::uuid
@@ -229,8 +242,8 @@ export function cascadeExposure(
   const exposed = new Set<string>();
   for (const parent of parents) {
     const children = [
-      ...(CASCADE_DESCENDANTS[parent] ?? []),
-      ...(RAW_CASCADE_DESCENDANTS[parent] ?? []),
+      ...(ownEntry(CASCADE_DESCENDANTS, parent) ?? []),
+      ...(ownEntry(RAW_CASCADE_DESCENDANTS, parent) ?? []),
       // UNION with the DDL-derived map, never a replacement.
       //
       // The two maps above were hand-written from schema.prisma, which is the
@@ -246,7 +259,9 @@ export function cascadeExposure(
       // drift test that fails when a new cascade appears. Unioning can only
       // WIDEN what the guard refuses, so a stale hand-written entry can still
       // block a restore, but a live cascade can no longer slip past unseen.
-      ...(LIVE_CASCADE_CHILDREN[parent] ?? []).map((child) => child.table),
+      ...(ownEntry(LIVE_CASCADE_CHILDREN, parent) ?? []).map(
+        (child) => child.table,
+      ),
     ];
     for (const child of children) {
       if (!handled.has(child)) exposed.add(child);

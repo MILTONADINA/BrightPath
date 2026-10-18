@@ -31,7 +31,9 @@ export async function lockAcademicParent(
     Prisma.sql`
       SELECT id
       FROM ${Prisma.raw(
-        `public.${assertSafeIdentifier(table, 'academic parent table')}`,
+        `public.${assertSafeIdentifier(table, 'academic parent table', {
+          allowed: Object.keys(LABELS),
+        })}`,
       )}
       WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid
       FOR UPDATE

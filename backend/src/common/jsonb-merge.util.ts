@@ -53,7 +53,9 @@ export async function mergeJsonbColumn(
   params: JsonbMergeParams,
 ): Promise<number> {
   const { table, column, id, tenantId, patch, deepMergeKeys = [] } = params;
-  const allowed = MERGEABLE[table];
+  const allowed = Object.hasOwn(MERGEABLE, table)
+    ? MERGEABLE[table]
+    : undefined;
   if (!allowed || !allowed.includes(column)) {
     throw new Error(`Illegal jsonb merge target: ${table}.${column}`);
   }
@@ -64,10 +66,12 @@ export async function mergeJsonbColumn(
   }
 
   const tableSql = Prisma.raw(
-    `"${assertSafeIdentifier(table, 'jsonb merge table')}"`,
+    `"${assertSafeIdentifier(table, 'jsonb merge table', {
+      allowed: Object.keys(MERGEABLE),
+    })}"`,
   );
   const columnSql = Prisma.raw(
-    `"${assertSafeIdentifier(column, 'jsonb merge column')}"`,
+    `"${assertSafeIdentifier(column, 'jsonb merge column', { allowed })}"`,
   );
   let expr = Prisma.sql`COALESCE(${columnSql}, '{}'::jsonb) || ${JSON.stringify(
     topLevel,

@@ -110,7 +110,9 @@ async function countSubjectDependents(
   const perTable = SUBJECT_DELETE_GUARD_TABLES.map(
     (table) => Prisma.sql`
       SELECT count(*) AS n FROM ${Prisma.raw(
-        `public.${assertSafeIdentifier(table, 'subject dependent table')}`,
+        `public.${assertSafeIdentifier(table, 'subject dependent table', {
+          allowed: SUBJECT_DELETE_GUARD_TABLES,
+        })}`,
       )}
       WHERE subject_id = ${subjectId}::uuid AND tenant_id = ${tenantId}::uuid`,
   );

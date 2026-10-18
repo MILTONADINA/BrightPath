@@ -6,7 +6,7 @@
  * Compares backend/openapi.json (current) against backend/openapi.released.json
  * (the reference snapshot, refreshed deliberately at release time) and refuses:
  *   removed-path / removed-operation, removed-success-response,
- *   removed-response-field (2xx schemas), new-required-request-field,
+ *   removed-response-field (2xx schemas), removed-request-field, new-required-request-field,
  *   new-required-parameter, removed-parameter, narrowed-enum, changed-type,
  *   changed-constraint (max/min/length/items/pattern/nullable drift),
  *   response-field-optional, removed-security, changed-operation-id (generated
@@ -84,6 +84,20 @@ function constraintChanges(o, n) {
     } else if (n[key] === true && o[key] !== true) out.push([key, "tightened"]);
     else if (o[key] === true && n[key] !== true) out.push([key, "loosened"]);
   }
+  // additionalProperties:false closes an object; absent/true/schema stay open.
+  const closed = (v) => v.additionalProperties === false;
+  if (closed(n) && !closed(o)) out.push(["additionalProperties", "tightened"]);
+  else if (closed(o) && !closed(n)) out.push(["additionalProperties", "loosened"]);
+  if (o.uniqueItems !== true && n.uniqueItems === true) out.push(["uniqueItems", "tightened"]);
+  else if (o.uniqueItems === true && n.uniqueItems !== true) out.push(["uniqueItems", "loosened"]);
+  for (const key of ["const", "multipleOf"]) {
+    const a = o[key];
+    const b = n[key];
+    if (JSON.stringify(a) === JSON.stringify(b)) continue;
+    if (!has(a)) out.push([key, "tightened"]);
+    else if (!has(b)) out.push([key, "loosened"]);
+    else out.push([key, "changed"]);
+  }
   if (o.pattern !== n.pattern) {
     if (!has(o.pattern)) out.push(["pattern", "tightened"]);
     else if (!has(n.pattern)) out.push(["pattern", "loosened"]);
@@ -131,11 +145,16 @@ function compareSchema(ctx, oldRaw, newRaw, mode, where, visited) {
     const breaking =
       direction === "changed" || (mode === "request" ? direction === "tightened" : direction === "loosened");
     if (breaking) {
-      ctx.findings.push({ kind: "changed-constraint", where, detail: `${key} ${direction}` });
+      ctx.findings.push({ kind: "changed-constraint", where, detail: `${key} ${direction} (${JSON.stringify(o[key])} -> ${JSON.stringify(n[key])})`,
+      });
     }
   }
   if (o.format !== undefined && n.format !== undefined && o.format !== n.format) {
     ctx.findings.push({ kind: "changed-type", where, detail: `format ${o.format} -> ${n.format}` });
+  }
+  if (!Array.isArray(o.enum) && Array.isArray(n.enum) && mode === "request") {
+    // A new request enum rejects values the released contract accepted.
+    ctx.findings.push({ kind: "narrowed-enum", where, detail: "enum added to previously open request schema" });
   }
   if (Array.isArray(o.enum)) {
     if (!Array.isArray(n.enum)) {
@@ -171,9 +190,11 @@ function compareSchema(ctx, oldRaw, newRaw, mode, where, visited) {
   for (const name of Object.keys(oProps)) {
     const at = `${where}/properties/${name}`;
     if (!(name in nProps)) {
-      if (mode === "response") {
-        ctx.findings.push({ kind: "removed-response-field", where: at, detail: "field removed" });
-      }
+      ctx.findings.push({
+        kind: mode === "response" ? "removed-response-field" : "removed-request-field",
+        where: at,
+        detail: "field removed",
+      });
       continue;
     }
     compareSchema(ctx, oProps[name], nProps[name], mode, at, visited);
@@ -218,7 +239,13 @@ function compareSchema(ctx, oldRaw, newRaw, mode, where, visited) {
   }
   for (const key of ["allOf", "oneOf", "anyOf"]) {
     const oa = o[key];
-    if (!Array.isArray(oa)) continue;
+    if (!Array.isArray(oa)) {
+      if (mode === "request" && Array.isArray(n[key]) && n[key].length > 0) {
+        // A composition keyword added to an unconstrained request schema narrows it.
+        ctx.findings.push({ kind: "changed-constraint", where, detail: `${key} added` });
+      }
+      continue;
+    }
     const na = n[key];
     if (!Array.isArray(na) || na.length === 0) {
       ctx.findings.push({
@@ -380,7 +407,7 @@ export function compareSpecs(released, current) {
       compareOperation(ctx, id, oldItem, newItem, oldItem[method], newItem[method]);
     }
   }
-  return ctx.findings.map((f) => ({ ...f, key: `${f.kind} ${f.where}` }));
+  return ctx.findings.map((f) => ({ ...f, key: `${f.kind} ${f.where} :: ${f.detail}` }));
 }
 
 export function validateExceptions(doc) {
@@ -668,6 +695,27 @@ export function selftest() {
     next.components.schemas.Item.properties.parent = { type: "string" };
     return compareSpecs(baseSpec(), next).some((f) => f.kind === "changed-type");
   })());
+
+  // Round-6 review: request-side false negatives and detail-bound exception keys.
+  refused("request enum added to an open schema", "narrowed-enum", (n) => (S(n).CreateItem.properties.name.enum = ["x"]));
+  refused("request property removed", "removed-request-field", (n) => delete S(n).CreateItem.properties.note);
+  refused("additionalProperties:false added", "changed-constraint", (n) => (S(n).CreateItem.additionalProperties = false));
+  refused("const added", "changed-constraint", (n) => (S(n).CreateItem.properties.name.const = "x"));
+  withReleased("refuses uniqueItems added on request", "changed-constraint", (r) => (S(r).CreateItem.properties.tags = { type: "array", items: { type: "string" } }), (n) => (S(n).CreateItem.properties.tags.uniqueItems = true));
+  refused("multipleOf added", "changed-constraint", (n) => (S(n).CreateItem.properties.name.multipleOf = 5));
+  refused("oneOf added to an open request schema", "changed-constraint", (n) => (S(n).CreateItem.properties.name.oneOf = [{ type: "string" }]));
+  allowed("response enum added where none existed", (n) => (S(n).Item.properties.id.enum = ["a"]));
+  {
+    const r = baseSpec();
+    lim(r).maximum = 100;
+    const n1 = clone(r);
+    lim(n1).maximum = 1;
+    const n2 = clone(r);
+    lim(n2).maximum = 2;
+    const k1 = compareSpecs(r, n1)[0].key;
+    const k2 = compareSpecs(r, n2)[0].key;
+    check("exception key binds the detail, not just kind+where", k1 !== k2);
+  }
 
   // Exceptions.
   const next = baseSpec();

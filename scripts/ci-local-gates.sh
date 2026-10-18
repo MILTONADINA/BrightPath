@@ -1656,6 +1656,11 @@ echo "     are separately ratcheted as PROCESS rather than mechanical proof."
 echo "     INV-VERIFY-056: blueprint bytes, classifications, candidates,"
 echo "     dispositions, and semantic-review provenance are exact; mutable work may"
 echo "     remain explicitly incomplete, but incomplete work cannot freeze an anchor."
+echo "     INV-VERIFY-061: every gate banner label is unique, so a clause citing"
+echo "     gate [N] names exactly one gate; the traceability check refuses a repeat."
+node_test_floor 'duplicate gate label mutation proof' \
+  scripts/check-spec-traceability-duplicate-gates.test.mjs 2
+[ $? -ne 0 ] && fail=1
 # GE-TOOL-PARITY-004 (INV-VERIFY-052): the graph recipe below is invoked with
 # exactly the modules registered in graph_check_worker.CHECKS, each once. Its own
 # guard refuses any other inventory, and test_graph_integration.CiGraphContractTests
@@ -1901,6 +1906,8 @@ echo "     table needs ENABLE ROW LEVEL SECURITY, a CREATE POLICY, and a tenant_
 echo "     column or a reasoned entry in the closed control-plane catalogue."
 node scripts/check-migration-rls.mjs --selftest && node scripts/check-migration-rls.mjs
 [ $? -ne 0 ] && fail=1
+node_test_floor 'migration RLS lint mutation proof' scripts/check-migration-rls.test.mjs 8
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[63] The published API stays backward compatible with the released snapshot."
 echo "     INV-CONTRACT-032: removed operations/2xx fields, new required inputs,"
@@ -1908,11 +1915,15 @@ echo "     narrowed enums and changed types are refused unless reviewed."
 node scripts/check-openapi-breaking.mjs --selftest \
   && node scripts/check-openapi-breaking.mjs
 [ $? -ne 0 ] && fail=1
+node_test_floor 'OpenAPI breaking-change mutation proof' scripts/check-openapi-breaking.test.mjs 7
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[64] No merge-conflict markers in tracked or working-tree text files."
 echo "     INV-VERIFY-059: a start/separator/end marker triple fails the build."
 node scripts/check-conflict-markers.mjs --selftest \
   && node scripts/check-conflict-markers.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'conflict-marker gate mutation proof' scripts/check-conflict-markers.test.mjs 6
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[35] Every tree-walking gate asserts it scanned something."

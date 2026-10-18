@@ -65,6 +65,7 @@ export function incrementRateLimit(
   `);
 }
 
+const THROTTLER_TABLES = ['rate_limit', 'idempotency_keys'] as const;
 const REAP_BATCH = 5000;
 const REAP_MAX_BATCHES_PER_TABLE = 100;
 const REAP_TIME_BUDGET_MS = 2000;
@@ -96,11 +97,11 @@ async function drainTable(
     const deleted = await prisma.$executeRaw(
       Prisma.sql`
         DELETE FROM ${Prisma.raw(
-          `public.${assertSafeIdentifier(table, 'throttler table')}`,
+          `public.${assertSafeIdentifier(table, 'throttler table', { allowed: THROTTLER_TABLES })}`,
         )}
         WHERE ctid IN (
           SELECT ctid FROM ${Prisma.raw(
-            `public.${assertSafeIdentifier(table, 'throttler table')}`,
+            `public.${assertSafeIdentifier(table, 'throttler table', { allowed: THROTTLER_TABLES })}`,
           )}
           WHERE expires_at < now()
           ${terminalOnly}

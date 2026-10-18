@@ -604,6 +604,10 @@ export interface LiveCascadeCountClient {
 }
 
 const LIVE_CASCADE_GUARD = { errorPrefix: 'live cascade guard' } as const;
+/** Read at call time so the allow-list is always the registry as it stands. */
+const liveCascadeNames = (pick: (child: LiveCascadeChild) => string) => [
+  ...new Set(Object.values(LIVE_CASCADE_CHILDREN).flat().map(pick)),
+];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** `null` means "not a usable number" — which must never read as zero. */
@@ -643,10 +647,16 @@ function childCountQuery(
   tenantId: string,
 ): Prisma.Sql {
   const table = Prisma.raw(
-    `public.${assertSafeIdentifier(child.table, 'table', LIVE_CASCADE_GUARD)}`,
+    `public.${assertSafeIdentifier(child.table, 'table', {
+      ...LIVE_CASCADE_GUARD,
+      allowed: liveCascadeNames((c) => c.table),
+    })}`,
   );
   const fk = Prisma.raw(
-    assertSafeIdentifier(child.fkColumn, 'column', LIVE_CASCADE_GUARD),
+    assertSafeIdentifier(child.fkColumn, 'column', {
+      ...LIVE_CASCADE_GUARD,
+      allowed: liveCascadeNames((c) => c.fkColumn),
+    }),
   );
   const inTenant = child.hasTenantId
     ? Prisma.sql`count(*) FILTER (WHERE tenant_id = ${tenantId}::uuid)::bigint`
@@ -686,8 +696,12 @@ export async function countLiveCascadeChildren(
   parentId: string,
   tenantId: string,
 ): Promise<LiveCascadeCountBreakdown> {
-  const children = LIVE_CASCADE_CHILDREN[parentTable];
-  const expectedColumn = LIVE_CASCADE_PARENT_COLUMN[parentTable];
+  const children = Object.hasOwn(LIVE_CASCADE_CHILDREN, parentTable)
+    ? LIVE_CASCADE_CHILDREN[parentTable]
+    : undefined;
+  const expectedColumn = Object.hasOwn(LIVE_CASCADE_PARENT_COLUMN, parentTable)
+    ? LIVE_CASCADE_PARENT_COLUMN[parentTable]
+    : undefined;
   if (!children || !expectedColumn) {
     throw new Error(
       'live cascade guard: no derived cascade map for parent table ' +

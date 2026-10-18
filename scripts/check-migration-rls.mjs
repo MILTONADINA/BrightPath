@@ -203,6 +203,9 @@ const SELECT_INTO = new RegExp(
 const ALTER_TABLE = new RegExp(
   `^alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:only\\s+)?(${QNAME})\\s+([\\s\\S]*)$`, 'i');
 const CREATE_POLICY = new RegExp(`^create\\s+policy\\s+(${IDENT})\\s+on\\s+(?:only\\s+)?(${QNAME})`, 'i');
+const POLICY_ROLES = /\bto\s+([\s\S]*?)(?=\s+(?:using|with\s+check)\b|$)/i;
+const POLICY_RESTRICTIVE = /\bas\s+restrictive\b/i;
+const OPEN_PREDICATE = /\b(?:using|with\s+check)\s*\(\s*\(*\s*(?:true|1\s*=\s*1)\s*\)*\s*\)/i;
 const DROP_POLICY = new RegExp(`^drop\\s+policy\\s+(?:if\\s+exists\\s+)?(${IDENT})\\s+on\\s+(?:only\\s+)?(${QNAME})`, 'i');
 const RENAME_POLICY = new RegExp(
   `^alter\\s+policy\\s+(${IDENT})\\s+on\\s+(${QNAME})\\s+rename\\s+to\\s+(${IDENT})`, 'i');
@@ -236,6 +239,7 @@ function doBlockStatements(inner) {
 
 const DO_QUOTED = /^do\s+(?:language\s+\w+\s+)?e?'((?:[^']|'')*)'(?:\s+language\s+\w+)?$/i;
 const FUNCTION_DDL = /^create\s+(?:or\s+replace\s+)?(?:function|procedure)\b/i;
+const CREATE_SCHEMA = /^create\s+schema\b/i;
 const ANY_CREATE_TABLE = /\bcreate\s+(?:unlogged\s+)?table\b/i;
 
 /** Body of a `DO` statement ($tag$ or single-quoted), else null. */
@@ -267,12 +271,27 @@ export function opaqueDdl(sql) {
     if (FUNCTION_DDL.test(statement) && ANY_CREATE_TABLE.test(statement)) {
       found.push('CREATE TABLE inside a function or procedure body');
     }
+    if (CREATE_SCHEMA.test(statement) && ANY_CREATE_TABLE.test(statement)) {
+      found.push('CREATE TABLE nested inside CREATE SCHEMA');
+    }
     const body = doBodyOf(statement);
     if (body !== null && splitStatements(body).some((piece) => /\bexecute\b/i.test(piece) && ANY_CREATE_TABLE.test(piece))) {
       found.push('dynamic CREATE TABLE (EXECUTE) inside a DO block');
     }
   }
   return found;
+}
+
+/**
+ * A permissive policy whose predicate is a literal `true` grants every row to
+ * its roles. Policies limited to service_role (which bypasses RLS anyway) do
+ * not count; everything else, including an omitted TO clause (PUBLIC), does.
+ */
+export function isOpenPolicy(statement) {
+  if (POLICY_RESTRICTIVE.test(statement) || !OPEN_PREDICATE.test(statement)) return false;
+  const roles = POLICY_ROLES.exec(statement);
+  if (!roles) return true;
+  return roles[1].split(',').some((r) => unquote(r.trim()).toLowerCase() !== 'service_role');
 }
 
 const blankStrings = (text) => text.replace(/'(?:[^']|'')*'/g, "''");
@@ -290,7 +309,7 @@ export function replayChain(files) {
   };
   const create = (q, file, tenant) => {
     if (all.has(keyOf(q))) return; // IF NOT EXISTS re-create is a no-op
-    all.set(keyOf(q), { createdIn: file, tenant, rls: false, policies: new Set() });
+    all.set(keyOf(q), { createdIn: file, tenant, rls: false, policies: new Set(), open: new Set() });
   };
   for (const { name: file, sql } of [...files].sort((a, b) => a.name.localeCompare(b.name))) {
     for (const statement of statementsOf(sql)) {
@@ -346,18 +365,24 @@ export function replayChain(files) {
       }
       m = CREATE_POLICY.exec(statement);
       if (m) {
-        lookup(parseQName(m[2]))?.policies.add(unquote(m[1]));
+        const target = lookup(parseQName(m[2]));
+        target?.policies.add(unquote(m[1]));
+        if (target && isOpenPolicy(statement)) target.open.add(unquote(m[1]));
+        else target?.open.delete(unquote(m[1]));
         continue;
       }
       m = DROP_POLICY.exec(statement);
       if (m) {
         lookup(parseQName(m[2]))?.policies.delete(unquote(m[1]));
+        lookup(parseQName(m[2]))?.open.delete(unquote(m[1]));
         continue;
       }
       m = RENAME_POLICY.exec(statement);
       if (m) {
         const policies = lookup(parseQName(m[2]))?.policies;
+        const state = lookup(parseQName(m[2]));
         if (policies?.delete(unquote(m[1]))) policies.add(unquote(m[3]));
+        if (state?.open.delete(unquote(m[1]))) state.open.add(unquote(m[3]));
         continue;
       }
       m = DROP_TABLE.exec(statement);
@@ -380,6 +405,7 @@ export function findViolations(tables, allowlist) {
   for (const [table, state] of tables) {
     if (!state.rls) violations.push({ table, problem: 'no-rls' });
     else if (state.policies.size === 0) violations.push({ table, problem: 'no-policy' });
+    if (state.tenant && state.open.size > 0) violations.push({ table, problem: 'open-policy' });
     if (!state.tenant && !allowed.has(table)) {
       violations.push({ table, problem: 'unclassified-no-tenant-id' });
     }
@@ -449,16 +475,16 @@ export function selftest() {
   // Negative (clean) cases.
   expect('tenant table + later RLS + policy is clean', probs(run([
     'CREATE TABLE public.a (id uuid, tenant_id uuid);',
-    'ALTER TABLE public.a ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.a USING (true);',
+    'ALTER TABLE public.a ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.a USING (tenant_id IS NOT NULL);',
   ])).length === 0);
   expect('quoted + IF NOT EXISTS + same migration is clean', probs(run([
     `CREATE TABLE IF NOT EXISTS "public"."Odd Name" ("tenant_id" uuid, x int);
      ALTER TABLE "public"."Odd Name" ENABLE ROW LEVEL SECURITY;
-     CREATE POLICY "p q" ON "public"."Odd Name" FOR SELECT USING (true);`,
+     CREATE POLICY "p q" ON "public"."Odd Name" FOR SELECT USING (tenant_id IS NOT NULL);`,
   ])).length === 0);
   expect('allowlisted control-plane table without tenant_id is clean', probs(run([
     `CREATE TABLE public.plans (id uuid);
-     ALTER TABLE public.plans ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.plans USING (true);`,
+     ALTER TABLE public.plans ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.plans USING (tenant_id IS NOT NULL);`,
   ], [{ table: 'plans' }])).length === 0);
   expect('non-public and temp tables are ignored', probs(run([
     'CREATE TABLE auth.x (id int); CREATE TEMP TABLE t (id int); CREATE TABLE audit.y (id int);',
@@ -471,17 +497,17 @@ export function selftest() {
   ])).length === 0);
   expect('rename carries RLS state', probs(run([
     `CREATE TABLE public.o (tenant_id uuid); ALTER TABLE public.o ENABLE ROW LEVEL SECURITY;
-     CREATE POLICY p ON public.o USING (true); ALTER TABLE public.o RENAME TO n;`,
+     CREATE POLICY p ON public.o USING (tenant_id IS NOT NULL); ALTER TABLE public.o RENAME TO n;`,
   ])).length === 0);
   expect('LIKE inherits tenant_id from its source table', probs(run([
     `CREATE TABLE public.src (id int, tenant_id uuid); ALTER TABLE public.src ENABLE ROW LEVEL SECURITY;
-     CREATE POLICY p ON public.src USING (true);
+     CREATE POLICY p ON public.src USING (tenant_id IS NOT NULL);
      CREATE TABLE IF NOT EXISTS public.cpy (LIKE public.src INCLUDING DEFAULTS);
-     ALTER TABLE public.cpy ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.cpy USING (true);`,
+     ALTER TABLE public.cpy ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.cpy USING (tenant_id IS NOT NULL);`,
   ])).length === 0);
   expect('tenant_id added later counts', probs(run([
     `CREATE TABLE public.l (id int); ALTER TABLE public.l ADD COLUMN tenant_id uuid;
-     ALTER TABLE public.l ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.l USING (true);`,
+     ALTER TABLE public.l ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.l USING (tenant_id IS NOT NULL);`,
   ])).length === 0);
 
   // Positive (violating) cases: each must be reported.
@@ -493,14 +519,14 @@ export function selftest() {
   ])).includes('c:no-policy'));
   expect('missing tenant_id without allowlist is flagged', probs(run([
     `CREATE TABLE public.e (id int); ALTER TABLE public.e ENABLE ROW LEVEL SECURITY;
-     CREATE POLICY p ON public.e USING (true);`,
+     CREATE POLICY p ON public.e USING (tenant_id IS NOT NULL);`,
   ])).includes('e:unclassified-no-tenant-id'));
   expect('quoted table without RLS is flagged', probs(run([
     'CREATE TABLE IF NOT EXISTS "public"."Q" ("tenant_id" uuid);',
   ])).includes('Q:no-rls'));
   expect('RLS then DISABLE is flagged', probs(run([
     `CREATE TABLE public.f (tenant_id uuid); ALTER TABLE public.f ENABLE ROW LEVEL SECURITY;
-     CREATE POLICY p ON public.f USING (true); ALTER TABLE public.f DISABLE ROW LEVEL SECURITY;`,
+     CREATE POLICY p ON public.f USING (tenant_id IS NOT NULL); ALTER TABLE public.f DISABLE ROW LEVEL SECURITY;`,
   ])).includes('f:no-rls'));
   expect('literal DDL inside a DO block is seen', probs(run([
     "DO $$ BEGIN IF NOT EXISTS (SELECT 1) THEN CREATE TABLE public.g (tenant_id uuid); END IF; END $$;",
@@ -510,7 +536,7 @@ export function selftest() {
   ])).includes('h:no-rls'));
 
   // Round-1 review regressions.
-  const clean = (t) => `CREATE TABLE public.${t} (tenant_id uuid); ALTER TABLE public.${t} ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.${t} USING (true);`;
+  const clean = (t) => `CREATE TABLE public.${t} (tenant_id uuid); ALTER TABLE public.${t} ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.${t} USING (tenant_id IS NOT NULL);`;
   expect('DROP POLICY removes the only policy', probs(run([
     `${clean('dp')} DROP POLICY p ON public.dp;`,
   ])).includes('dp:no-policy'));
@@ -518,7 +544,7 @@ export function selftest() {
     `${clean('dq')} DROP POLICY IF EXISTS other ON public.dq;`,
   ])).length === 0);
   expect('policy recreated after a drop is clean', probs(run([
-    `${clean('dr')} DROP POLICY p ON public.dr; CREATE POLICY p2 ON public.dr USING (true);`,
+    `${clean('dr')} DROP POLICY p ON public.dr; CREATE POLICY p2 ON public.dr USING (tenant_id IS NOT NULL);`,
   ])).length === 0);
   expect('policy rename keeps coverage', probs(run([
     `${clean('rn')} ALTER POLICY p ON public.rn RENAME TO p9;`,
@@ -549,19 +575,19 @@ export function selftest() {
   ])).includes('after_fn:no-rls'));
   expect('IF false branch does not count as RLS evidence', probs(run([
     `CREATE TABLE public.dead (tenant_id uuid);
-     DO $$ BEGIN IF false THEN ALTER TABLE public.dead ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.dead USING (true); END IF; END $$;`,
+     DO $$ BEGIN IF false THEN ALTER TABLE public.dead ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.dead USING (tenant_id IS NOT NULL); END IF; END $$;`,
   ])).includes('dead:no-rls'));
   expect('ELSE of IF false is live evidence', probs(run([
     `CREATE TABLE public.alive (tenant_id uuid);
-     DO $$ BEGIN IF false THEN NULL; ELSE ALTER TABLE public.alive ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.alive USING (true); END IF; END $$;`,
+     DO $$ BEGIN IF false THEN NULL; ELSE ALTER TABLE public.alive ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.alive USING (tenant_id IS NOT NULL); END IF; END $$;`,
   ])).length === 0);
   expect('IF cond THEN branch after a dead one is live', probs(run([
     `CREATE TABLE public.live2 (tenant_id uuid);
-     DO $$ BEGIN IF false THEN NULL; END IF; ALTER TABLE public.live2 ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.live2 USING (true); END $$;`,
+     DO $$ BEGIN IF false THEN NULL; END IF; ALTER TABLE public.live2 ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.live2 USING (tenant_id IS NOT NULL); END $$;`,
   ])).length === 0);
   expect('nested IF false keeps the outer branch dead across an inner ELSE', probs(run([
     `CREATE TABLE public.nest (tenant_id uuid);
-     DO $$ BEGIN IF false THEN IF x THEN NULL; ELSE NULL; END IF; ALTER TABLE public.nest ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.nest USING (true); END IF; END $$;`,
+     DO $$ BEGIN IF false THEN IF x THEN NULL; ELSE NULL; END IF; ALTER TABLE public.nest ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.nest USING (tenant_id IS NOT NULL); END IF; END $$;`,
   ])).includes('nest:no-rls'));
   expect('SET SCHEMA away from public drops the table from the lint', probs(run([
     'CREATE TABLE public.mv (tenant_id uuid); ALTER TABLE public.mv SET SCHEMA archive;',
@@ -579,12 +605,12 @@ export function selftest() {
   expect('partition child inherits tenant_id from its parent', !probs(run([
     `CREATE TABLE public.pq (id int, tenant_id uuid) PARTITION BY LIST (tenant_id);
      CREATE TABLE public.pq_1 PARTITION OF public.pq FOR VALUES IN ('a');
-     ALTER TABLE public.pq_1 ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.pq_1 USING (true);`,
+     ALTER TABLE public.pq_1 ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.pq_1 USING (tenant_id IS NOT NULL);`,
   ])).includes('pq_1:unclassified-no-tenant-id'));
   expect('INHERITS child takes the parent tenant_id', !probs(run([
     `CREATE TABLE public.ih (tenant_id uuid);
      CREATE TABLE public.ih_c () INHERITS (public.ih);
-     ALTER TABLE public.ih_c ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.ih_c USING (true);`,
+     ALTER TABLE public.ih_c ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.ih_c USING (tenant_id IS NOT NULL);`,
   ])).includes('ih_c:unclassified-no-tenant-id'));
 
   // Round-3 review: single-quoted DO bodies and dynamic DDL.
@@ -596,7 +622,7 @@ export function selftest() {
   ])).includes('sq2:no-rls'));
   expect('single-quoted DO body can supply RLS evidence', probs(run([
     `CREATE TABLE public.sq3 (tenant_id uuid);
-     DO 'BEGIN ALTER TABLE public.sq3 ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.sq3 USING (true); END';`,
+     DO 'BEGIN ALTER TABLE public.sq3 ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.sq3 USING (tenant_id IS NOT NULL); END';`,
   ])).length === 0);
   expect('EXECUTE format CREATE TABLE in a DO block is refused', opaqueDdl(
     "DO $$ BEGIN EXECUTE format('CREATE TABLE public.%I (tenant_id uuid)', 'dyn'); END $$;").length === 1);
@@ -612,6 +638,33 @@ export function selftest() {
     name: '20260101000000_dyn.sql',
     sql: "DO $$ BEGIN EXECUTE 'CREATE TABLE public.d1 (id int)'; END $$;",
   }], [], []).problems.some((p) => p.includes('cannot be replayed')));
+
+  // Round-6 review: an always-true policy is not coverage; schema-nested tables fail closed.
+  const openOn = (table, policy) => probs(run([
+    `CREATE TABLE public.${table} (tenant_id uuid); ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY; ${policy}`,
+  ]));
+  expect('USING (true) for authenticated on a tenant table is flagged',
+    openOn('op1', 'CREATE POLICY p ON public.op1 FOR ALL TO authenticated USING (true);').includes('op1:open-policy'));
+  expect('WITH CHECK (true) with no TO clause is flagged',
+    openOn('op2', 'CREATE POLICY p ON public.op2 FOR INSERT WITH CHECK (true);').includes('op2:open-policy'));
+  expect('a service_role-only USING (true) policy is not open',
+    openOn('op3', 'CREATE POLICY p ON public.op3 TO service_role USING (true) WITH CHECK (true);').length === 0);
+  expect('an explicit deny policy USING (false) is not open',
+    openOn('op4', 'CREATE POLICY p ON public.op4 FOR ALL USING (false);').length === 0);
+  expect('a RESTRICTIVE USING (true) policy is not open',
+    openOn('op5', 'CREATE POLICY p ON public.op5 AS RESTRICTIVE FOR ALL USING (true);').length === 0);
+  expect('dropping the open policy clears the flag',
+    openOn('op6', 'CREATE POLICY p ON public.op6 USING (true); DROP POLICY p ON public.op6; CREATE POLICY q ON public.op6 USING (false);').length === 0);
+  expect('renaming an open policy keeps it open',
+    openOn('op7', 'CREATE POLICY p ON public.op7 USING (true); ALTER POLICY p ON public.op7 RENAME TO p2;').includes('op7:open-policy'));
+  expect('a global table with an open read policy is not flagged',
+    probs(run([
+      `CREATE TABLE public.ref (id int); ALTER TABLE public.ref ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.ref FOR SELECT USING (true);`,
+    ], [{ table: 'ref' }])).length === 0);
+  expect('CREATE SCHEMA ... CREATE TABLE is refused',
+    opaqueDdl('CREATE SCHEMA IF NOT EXISTS public CREATE TABLE sn (tenant_id uuid);').length === 1);
+  expect('CREATE SCHEMA without nested tables is not refused',
+    opaqueDdl('CREATE SCHEMA IF NOT EXISTS archive;').length === 0);
 
   // Floors and ceiling, driven through the same evaluateChain the real run uses.
   const synth = (count, tablesPerFile) => Array.from({ length: count }, (_, i) => ({

@@ -1794,7 +1794,10 @@ else in the chain notices.
 **Enforced by:** `scripts/check-migration-rls.mjs` (gate `[62]`), with its
 catalogue in `scripts/migration-rls-control-plane-allowlist.json` and its
 shrink-only baseline in `scripts/migration-rls-baseline.json`. The
-`--selftest` carries positive and negative cases for every replayed DDL form.
+`--selftest` carries positive and negative cases for every replayed DDL form,
+including an always-true (`USING (true)`) policy on a tenant table and a
+`CREATE SCHEMA ... CREATE TABLE`, and `scripts/check-migration-rls.test.mjs`
+(wired in gate `[62]`) holds the mutation proofs.
 
 ---
 
@@ -3545,7 +3548,11 @@ code still honours what installed clients were built against.
 compares `backend/openapi.json` with `backend/openapi.released.json`, applies
 the reviewed exceptions in `scripts/openapi-breaking-exceptions.json`, enforces
 snapshot corpus floors, and carries a fixture-driven `--selftest` with a refused
-and an allowed case for each rule above.
+and an allowed case for each rule above (request-side enum, property removal,
+`additionalProperties:false`, `const`, `uniqueItems`, `multipleOf` and added
+`oneOf` are refused; an exception key binds the break detail).
+`scripts/check-openapi-breaking.test.mjs` (wired in gate `[63]`) holds the
+mutation proofs.
 
 **Limits:** The gate compares the wire schema only; behavioural changes behind
 an unchanged schema need review under `docs/audit/VERIFICATION.md`. Release
@@ -8867,7 +8874,8 @@ inspects those files for this specific corruption.
 **Enforced by:** gate `[64]`, `scripts/check-conflict-markers.mjs`, a content scan
 with a text-file floor plus the `git diff --check HEAD` layer, with a
 `--selftest` whose fixtures are built by string repetition so the gate source
-never contains a marker.
+never contains a marker. `scripts/check-conflict-markers.test.mjs` (wired in
+gate `[64]`) holds the mutation proofs.
 
 ### INV-VERIFY-061 — Every gate banner label MUST be unique and a gate citation MUST name exactly one gate
 
@@ -8889,7 +8897,9 @@ ambiguous about which gate protected it.
 
 **Enforced by:** gate `[41]`, `scripts/check-spec-traceability.mjs`
 (`duplicateGateProblems`, with a `--selftest` case for duplicates refused and
-unique labels accepted).
+unique labels accepted) and
+`scripts/check-spec-traceability-duplicate-gates.test.mjs`, which runs the real
+`main()` against a gates file with a repeated label and requires it to fail.
 
 ## Enforcement debt
 

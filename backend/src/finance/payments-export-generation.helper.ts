@@ -19,13 +19,16 @@ export interface PaymentExportGenerationArgs {
   actorScope?: ActorOrganizationScope;
 }
 
+const PAYMENT_ALIASES = ['p', 'integrity_base_payment'] as const;
+const PAYMENT_DATE_COLUMNS = ['payment_date', 'created_at'] as const;
+
 const listSql = (value: string) =>
   Prisma.join(value.split(',').map((token) => Prisma.sql`${token}`));
 
 /** `alias.column` as raw SQL; both parts pass the shared identifier guard. */
 const qualifiedColumnSql = (alias: string, column: string) =>
   Prisma.raw(
-    `${assertSafeIdentifier(alias, 'payment alias')}.${assertSafeIdentifier(column, 'payment column')}`,
+    `${assertSafeIdentifier(alias, 'payment alias', { allowed: PAYMENT_ALIASES })}.${assertSafeIdentifier(column, 'payment column', { allowed: PAYMENT_DATE_COLUMNS })}`,
   );
 
 function paymentValueFilterSql(args: PaymentExportGenerationArgs) {
@@ -100,7 +103,7 @@ export async function paymentExportGeneration(
         export_invoice.organization_id, export_invoice.issued_date::text,
         export_invoice.currency, export_invoice.deleted_at::text
       )::text,
-      E'\n' ORDER BY ${Prisma.raw(args.paymentDate ? 'p.payment_date' : 'p.created_at')} DESC, p.id DESC
+      E'\n' ORDER BY ${qualifiedColumnSql('p', args.paymentDate ? 'payment_date' : 'created_at')} DESC, p.id DESC
     ), '')) AS generation,
     ${paymentRelationPoisonExistsSql(
       args.tenantId,

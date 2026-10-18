@@ -44,8 +44,18 @@ describe('raw SQL identifier call sites consult assertSafeIdentifier', () => {
       tenantId: TENANT,
       patch: { a: 1 },
     });
-    expect(guard).toHaveBeenCalledWith('organizations', 'jsonb merge table');
-    expect(guard).toHaveBeenCalledWith('settings', 'jsonb merge column');
+    expect(guard).toHaveBeenCalledWith(
+      'organizations',
+      'jsonb merge table',
+      expect.objectContaining({
+        allowed: expect.arrayContaining(['organizations']),
+      }),
+    );
+    expect(guard).toHaveBeenCalledWith(
+      'settings',
+      'jsonb merge column',
+      expect.objectContaining({ allowed: ['settings'] }),
+    );
   });
 
   it('mergeJsonbColumn issues no statement when the guard refuses', async () => {

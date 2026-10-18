@@ -138,7 +138,7 @@ node scripts/canonical-backend-verification.mjs check
 ### Gates
 
 ```bash
-bash scripts/ci-local-gates.sh   # 28 gates. PASS = the literal line "GATES: ALL PASS"
+bash scripts/ci-local-gates.sh   # 29 gates. PASS = the literal line "GATES: ALL PASS"
 ```
 
 The suite now includes credential/migration guards, Deno tests, migration semantics, offline-SW and

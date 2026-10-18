@@ -28,3 +28,26 @@ regexes = [
   '''<[A-Z_]+>''',                            # <STRIPE_SECRET_KEY> style placeholders
   '''test-(jwt-secret|encryption-key)[a-z0-9\-]*''',  # test fixtures (non-secret constants)
 ]
+
+# Generated single-line ledgers. scripts/masterpiece/blueprint_reconciliation.py and
+# the graph declaration tooling rewrite each of these as ONE minified JSON line on
+# every declaration commit, so the generic-api-key entropy heuristic re-fires on
+# requirement identifiers (e.g. "access-revocation", "credential-leak") with a new
+# line-1 fingerprint each time, and fingerprint pinning cannot keep up. Only the
+# generic heuristic is suppressed, and only on these exact generated paths. Every
+# specific detector (AWS, GCP, Stripe, GitHub, Slack, JWT, private keys, ...) still
+# scans them.
+# Expressed as a rule-level allowlist on an extended generic-api-key rule (not a
+# top-level [[allowlists]] with targetRules) because gitleaks-action pins 8.24.3 by
+# default, which does not load top-level [[allowlists]] at all. The rule below only
+# appends an allowlist; the default generic-api-key regex/entropy/keywords are kept.
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "generic-api-key on generated single-line reconciliation ledgers"
+paths = [
+  '''^docs/architecture/BLUEPRINT_RECONCILIATION\.json$''',
+  '''^docs/product/PRODUCT_TASK_BOUNDARIES\.json$''',
+  '''^docs/product/PRODUCT_DEVELOPMENT_TASKS\.json$''',
+]

@@ -251,7 +251,12 @@ Academic performance tracking.
 
 Migrations `20261009004300_bpa_work_and_leave.sql` (expand and backfill) and
 `20261009004400_bpa_staff_employment_status_no_default.sql` (contract step for
-the probation default). Every table carries `tenant_id` and the leaf
+the probation default), and
+`20261009004500_bpa_time_observation_single_correction.sql` (additive partial
+unique index `time_observations_one_correction_uq` on `time_observations
+(tenant_id, staff_id, corrects_id) WHERE corrects_id IS NOT NULL`, so the
+database refuses a second correction of the same observation even from a
+writer that bypasses the API row lock). Every table carries `tenant_id` and the leaf
 `organization_id` (ADR-006) with composite same-scope foreign keys, has RLS
 enabled with a deny-all policy for `anon` and `authenticated` (all access is
 through NestJS as `service_role`), and is behind the server-evaluated

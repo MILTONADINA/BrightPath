@@ -115,10 +115,9 @@ export default function AcceptInvitation() {
         }
         spent();
         toast.success(existingAccount ? "Invitation accepted!" : "Account created successfully!");
-        setTimeout(
-          () => navigate(outcome.kind === "accepted" ? resolveRedirectForRole(invitation.role) : "/auth"),
-          1000,
-        );
+        setTimeout(() => {
+          void navigate(outcome.kind === "accepted" ? resolveRedirectForRole(invitation.role) : "/auth");
+        }, 1000);
       } catch {
         setError("Something went wrong. Please try again.");
         setSubmitting(false);

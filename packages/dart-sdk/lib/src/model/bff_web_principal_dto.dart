@@ -132,59 +132,47 @@ class _$BffWebPrincipalDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'userId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.userId = valueDes;
           break;
         case r'email':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.email = valueDes;
           break;
         case r'tenantId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.tenantId = valueDes;
           break;
         case r'scope':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BffWebPrincipalDtoScopeEnum),
-                  )
-                  as BffWebPrincipalDtoScopeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BffWebPrincipalDtoScopeEnum),
+          ) as BffWebPrincipalDtoScopeEnum;
           result.scope = valueDes;
           break;
         case r'mustChangePassword':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.mustChangePassword = valueDes;
           break;
         case r'emailConfirmedAt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.emailConfirmedAt = valueDes;
           break;

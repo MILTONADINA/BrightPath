@@ -90,18 +90,17 @@ class _$BffReauthResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'reauthenticatedAt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.reauthenticatedAt = valueDes;
           break;
         case r'validForSeconds':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.validForSeconds = valueDes;
           break;
         default:

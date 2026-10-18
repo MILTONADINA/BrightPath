@@ -26,7 +26,7 @@ export function CeremonyUnavailable({ ceremony }: CeremonyUnavailableProps) {
           <CardDescription>{copy.body}</CardDescription>
         </CardHeader>
         <CardContent sx={{ display: "flex", justifyContent: "center" }}>
-          <Button onClick={() => navigate("/auth")}>Back to sign in</Button>
+          <Button onClick={() => { void navigate("/auth"); }}>Back to sign in</Button>
         </CardContent>
       </Card>
     </Box>

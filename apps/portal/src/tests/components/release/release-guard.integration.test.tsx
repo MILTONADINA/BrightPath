@@ -46,7 +46,7 @@ vi.mock('@/hooks/useOnboardingStatus', () => ({
 vi.mock('@/lib/api/profile', () => ({
   fetchPasswordChangeStatus: vi.fn().mockResolvedValue({ must_change_password: false }),
 }));
-vi.mock('@/lib/auth/securityAuditLogger', () => ({ logUnauthorizedAccess: vi.fn() }));
+vi.mock('@/lib/auth/securityAuditLogger', () => ({ logUnauthorizedAccess: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
 }));

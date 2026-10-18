@@ -1521,12 +1521,11 @@ class AuthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    BffCeremonyControllerChangePassword200Response,
-                  ),
-                )
-                as BffCeremonyControllerChangePassword200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                BffCeremonyControllerChangePassword200Response,
+              ),
+            ) as BffCeremonyControllerChangePassword200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1734,12 +1733,11 @@ class AuthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    BffCeremonyControllerReauth200Response,
-                  ),
-                )
-                as BffCeremonyControllerReauth200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                BffCeremonyControllerReauth200Response,
+              ),
+            ) as BffCeremonyControllerReauth200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1828,12 +1826,11 @@ class AuthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    BffCeremonyControllerRequestRecovery202Response,
-                  ),
-                )
-                as BffCeremonyControllerRequestRecovery202Response;
+              rawResponse,
+              specifiedType: const FullType(
+                BffCeremonyControllerRequestRecovery202Response,
+              ),
+            ) as BffCeremonyControllerRequestRecovery202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1901,12 +1898,11 @@ class AuthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    BffWebSessionControllerCsrf200Response,
-                  ),
-                )
-                as BffWebSessionControllerCsrf200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                BffWebSessionControllerCsrf200Response,
+              ),
+            ) as BffWebSessionControllerCsrf200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1974,12 +1970,11 @@ class AuthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    BffWebSessionControllerLogin200Response,
-                  ),
-                )
-                as BffWebSessionControllerLogin200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                BffWebSessionControllerLogin200Response,
+              ),
+            ) as BffWebSessionControllerLogin200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2068,12 +2063,11 @@ class AuthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    BffWebSessionControllerLogin200Response,
-                  ),
-                )
-                as BffWebSessionControllerLogin200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                BffWebSessionControllerLogin200Response,
+              ),
+            ) as BffWebSessionControllerLogin200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2181,12 +2175,11 @@ class AuthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    BffWebSessionControllerLogin200Response,
-                  ),
-                )
-                as BffWebSessionControllerLogin200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                BffWebSessionControllerLogin200Response,
+              ),
+            ) as BffWebSessionControllerLogin200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

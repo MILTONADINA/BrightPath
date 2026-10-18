@@ -18,7 +18,7 @@ part 'academic_create_course_material_dto.g.dart';
 /// * [subjectId] - Subject identifier
 /// * [classId] - Class identifier
 /// * [category] - Material category / type (e.g. document, video, link)
-/// * [filePath] - Stored file path / URL
+/// * [fileId] - Opaque id of the caller's own confirmed `document` upload (POST /files/confirm). It must be usable; FILE.NOT_READY (409) is retryable. Paths and URLs are not accepted.
 /// * [externalUrl] - External URL (for link materials)
 /// * [fileName] - Original file name
 /// * [fileType] - File MIME type
@@ -55,9 +55,9 @@ abstract class AcademicCreateCourseMaterialDto
   @BuiltValueField(wireName: r'category')
   JsonObject? get category;
 
-  /// Stored file path / URL
-  @BuiltValueField(wireName: r'file_path')
-  String? get filePath;
+  /// Opaque id of the caller's own confirmed `document` upload (POST /files/confirm). It must be usable; FILE.NOT_READY (409) is retryable. Paths and URLs are not accepted.
+  @BuiltValueField(wireName: r'file_id')
+  String? get fileId;
 
   /// External URL (for link materials)
   @BuiltValueField(wireName: r'external_url')
@@ -149,10 +149,10 @@ class _$AcademicCreateCourseMaterialDtoSerializer
         specifiedType: const FullType(JsonObject),
       );
     }
-    if (object.filePath != null) {
-      yield r'file_path';
+    if (object.fileId != null) {
+      yield r'file_id';
       yield serializers.serialize(
-        object.filePath,
+        object.fileId,
         specifiedType: const FullType(String),
       );
     }
@@ -260,12 +260,12 @@ class _$AcademicCreateCourseMaterialDtoSerializer
           ) as JsonObject;
           result.category = valueDes;
           break;
-        case r'file_path':
+        case r'file_id':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.filePath = valueDes;
+          result.fileId = valueDes;
           break;
         case r'external_url':
           final valueDes = serializers.deserialize(

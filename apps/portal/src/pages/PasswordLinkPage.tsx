@@ -66,7 +66,7 @@ export function PasswordLinkPage({ kind }: { kind: PasswordLinkKind }) {
   const [failure, setFailure] = useState<CeremonyFailure | null>(null);
   const text = TEXT[kind];
   const context: CeremonyContext = kind;
-  const back = () => navigate("/auth", { replace: true });
+  const back = () => { void navigate("/auth", { replace: true }); };
 
   if (!token || (failure && TERMINAL.has(failure.kind))) {
     return (

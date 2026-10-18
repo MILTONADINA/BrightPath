@@ -163,12 +163,10 @@ class _$CreateMessageDtoSerializer
           result.content = valueDes;
           break;
         case r'attachmentFileId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.attachmentFileId = valueDes;
           break;
         case r'contentType':

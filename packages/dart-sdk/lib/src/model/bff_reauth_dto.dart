@@ -74,12 +74,10 @@ class _$BffReauthDtoSerializer implements PrimitiveSerializer<BffReauthDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'password':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.password = valueDes;
           break;
         default:

@@ -131,56 +131,42 @@ class _$ReleaseDiscoveryDataDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ReleaseDiscoveryDataDtoStateEnum,
-                    ),
-                  )
-                  as ReleaseDiscoveryDataDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ReleaseDiscoveryDataDtoStateEnum),
+          ) as ReleaseDiscoveryDataDtoStateEnum;
           result.state = valueDes;
           break;
         case r'authority':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ReleaseDiscoveryDataDtoAuthorityEnum,
-                    ),
-                  )
-                  as ReleaseDiscoveryDataDtoAuthorityEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ReleaseDiscoveryDataDtoAuthorityEnum),
+          ) as ReleaseDiscoveryDataDtoAuthorityEnum;
           result.authority = valueDes;
           break;
         case r'manifestDigest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.manifestDigest = valueDes;
           break;
         case r'generation':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.generation = valueDes;
           break;
         case r'operations':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(BuiltList, [
-                      FullType(ReleaseDiscoveryOperationDto),
-                    ]),
-                  )
-                  as BuiltList<ReleaseDiscoveryOperationDto>?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltList, [
+              FullType(ReleaseDiscoveryOperationDto),
+            ]),
+          ) as BuiltList<ReleaseDiscoveryOperationDto>?;
           if (valueDes == null) continue;
           result.operations.replace(valueDes);
           break;

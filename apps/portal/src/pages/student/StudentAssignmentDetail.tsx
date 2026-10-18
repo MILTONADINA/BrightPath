@@ -108,7 +108,7 @@ export default function StudentAssignmentDetail() {
             setSubmissionNotes={setSubmissionNotes}
             uploadedFiles={uploadedFiles}
             removeUploadedFile={removeUploadedFile}
-            handleDeleteExistingFile={(fileId, storagePath) => { void handleDeleteExistingFile(fileId, storagePath); }}
+            handleDeleteExistingFile={(fileId) => { void handleDeleteExistingFile(fileId); }}
             handleSaveDraft={() => { void handleSaveDraft(); }}
             saveDraftPending={saveDraft.isPending}
             setShowSubmitDialog={setShowSubmitDialog}

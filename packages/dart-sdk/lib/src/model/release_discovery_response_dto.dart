@@ -102,30 +102,24 @@ class _$ReleaseDiscoveryResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'success':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.success = valueDes;
           break;
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(ReleaseDiscoveryDataDto),
-                  )
-                  as ReleaseDiscoveryDataDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ReleaseDiscoveryDataDto),
+          ) as ReleaseDiscoveryDataDto;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(ReleaseDiscoveryMetaDto),
-                  )
-                  as ReleaseDiscoveryMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ReleaseDiscoveryMetaDto),
+          ) as ReleaseDiscoveryMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

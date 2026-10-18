@@ -77,12 +77,10 @@ class _$BffCsrfResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'csrfToken':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.csrfToken = valueDes;
           break;
         default:

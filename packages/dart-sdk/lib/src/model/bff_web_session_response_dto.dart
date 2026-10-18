@@ -123,48 +123,38 @@ class _$BffWebSessionResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'principal':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BffWebPrincipalDto),
-                  )
-                  as BffWebPrincipalDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BffWebPrincipalDto),
+          ) as BffWebPrincipalDto;
           result.principal.replace(valueDes);
           break;
         case r'csrfToken':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.csrfToken = valueDes;
           break;
         case r'accessExpiresAt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.accessExpiresAt = valueDes;
           break;
         case r'idleExpiresAt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.idleExpiresAt = valueDes;
           break;
         case r'expiresAt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.expiresAt = valueDes;
           break;
         default:

@@ -86,8 +86,7 @@ export function CookieConsent() {
       }
     }
 
-    // Initialize Sentry only if analytics consented AND the telemetry gate
-    // permits it (INV-SEC-032): consent narrows telemetry, it never widens it.
+    // Sentry needs consent AND the telemetry gate (INV-SEC-032): consent only narrows.
     if (prefs.analytics && import.meta.env.PROD && isTelemetryPermitted('sentry')) {
       import('@/lib/monitoring/sentry')
         .then(({ initSentry }) => initSentry())

@@ -112,12 +112,11 @@ class AssignmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssignmentFileUploadsControllerAttachAssignmentFile201Response,
-                  ),
-                )
-                as AssignmentFileUploadsControllerAttachAssignmentFile201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssignmentFileUploadsControllerAttachAssignmentFile201Response,
+              ),
+            ) as AssignmentFileUploadsControllerAttachAssignmentFile201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -228,12 +227,11 @@ class AssignmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssignmentFileUploadsControllerAttachAssignmentFile201Response,
-                  ),
-                )
-                as AssignmentFileUploadsControllerAttachAssignmentFile201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssignmentFileUploadsControllerAttachAssignmentFile201Response,
+              ),
+            ) as AssignmentFileUploadsControllerAttachAssignmentFile201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

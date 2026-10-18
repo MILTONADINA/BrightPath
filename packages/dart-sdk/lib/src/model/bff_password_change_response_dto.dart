@@ -98,23 +98,17 @@ class _$BffPasswordChangeResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'passwordChanged':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.passwordChanged = valueDes;
           break;
         case r'session':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      BffWebSessionResponseDto,
-                    ),
-                  )
-                  as BffWebSessionResponseDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BffWebSessionResponseDto),
+          ) as BffWebSessionResponseDto?;
           if (valueDes == null) continue;
           result.session.replace(valueDes);
           break;

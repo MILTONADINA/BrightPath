@@ -154,12 +154,11 @@ class OnboardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InvitationCeremonyControllerPreview200Response,
-                  ),
-                )
-                as InvitationCeremonyControllerPreview200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InvitationCeremonyControllerPreview200Response,
+              ),
+            ) as InvitationCeremonyControllerPreview200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

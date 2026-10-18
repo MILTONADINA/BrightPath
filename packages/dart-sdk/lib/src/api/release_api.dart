@@ -88,10 +88,9 @@ class ReleaseApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(ReleaseDiscoveryResponseDto),
-                )
-                as ReleaseDiscoveryResponseDto;
+              rawResponse,
+              specifiedType: const FullType(ReleaseDiscoveryResponseDto),
+            ) as ReleaseDiscoveryResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -82,12 +82,10 @@ class _$BffAcceptedResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'accepted':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.accepted = valueDes;
           break;
         default:

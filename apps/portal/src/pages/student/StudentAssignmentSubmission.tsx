@@ -116,7 +116,7 @@ export function StudentAssignmentSubmission({
                         variant="ghost"
                         aria-label={`Delete ${file.name}`}
                         sx={{ color: 'error.main' }}
-                        onClick={() => handleDeleteExistingFile(file.id)}
+                        onClick={() => { void handleDeleteExistingFile(file.id); }}
                       >
                         <DeleteIcon sx={{ height: 16, width: 16 }} />
                       </Button>

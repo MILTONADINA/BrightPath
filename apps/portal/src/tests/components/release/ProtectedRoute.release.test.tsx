@@ -21,7 +21,7 @@ configure({ asyncUtilTimeout: 5000 });
 const state = vi.hoisted(() => ({
   release: { kind: 'inactive' } as RouteRelease,
   canAccessRoute: vi.fn(() => true),
-  logUnauthorizedAccess: vi.fn(),
+  logUnauthorizedAccess: vi.fn().mockResolvedValue(undefined),
   auth: {
     profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' },
     roles: [{ role: 'admin' }],
@@ -87,6 +87,7 @@ describe('ProtectedRoute with profile-driven navigation', () => {
     state.release = { kind: 'inactive' };
     state.canAccessRoute.mockReset().mockReturnValue(true);
     state.logUnauthorizedAccess.mockReset();
+    state.logUnauthorizedAccess.mockResolvedValue(undefined);
   });
 
   it('shows the page when the release is inactive or admits the route', async () => {

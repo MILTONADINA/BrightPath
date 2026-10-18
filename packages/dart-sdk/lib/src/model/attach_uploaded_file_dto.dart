@@ -82,12 +82,10 @@ class _$AttachUploadedFileDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'fileId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.fileId = valueDes;
           break;
         default:

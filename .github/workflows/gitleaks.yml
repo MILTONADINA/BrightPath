@@ -1,14 +1,13 @@
 name: gitleaks
 
-# Secret-scanning gate. On pushes to main, gitleaks scans the
+# Secret-scanning gate. On pull requests and pushes, gitleaks scans the
 # introduced commits (the diff) and fails the run if a new secret is detected,
 # so credentials can never be (re)committed. Pre-existing history is handled
 # separately by a one-time `git filter-repo` scrub (see security runbook); this
 # gate prevents regressions. Config + allowlist live in .gitleaks.toml.
 
 on:
-  # Owner decision 2026-09-29: scans run only on pushes to main (plus manual
-  # dispatch); no PR, schedule or other-branch triggers. See INV-VERIFY-050.
+  pull_request:
   push:
     branches: [main]
   workflow_dispatch:

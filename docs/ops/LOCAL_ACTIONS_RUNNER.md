@@ -23,6 +23,18 @@ the Dockerfile>`, so any Dockerfile edit produces a new tag and `start` rebuilds
 automatically. Setup actions (`setup-node`, `setup-go`, `setup-deno`,
 `supabase/setup-cli`) still install their own tools at run time.
 
+## Prerequisites
+
+The supervisor needs, on the Mac that hosts the runners:
+
+- `colima` (Homebrew), which runs the dedicated `bp-ci` VM;
+- the `docker` CLI (it talks to the colima socket, not to Docker Desktop);
+- `gh`, authenticated for your user with admin on `MILTONADINA/BrightPath`
+  (it mints registration tokens and lists or deletes runners);
+- `git` and `uuidgen` (image tag and workdir names).
+
+Docker Desktop is not required and is not used.
+
 ## Ephemeral supervisor
 
     scripts/ops/local-actions-runner.sh start [n]   # n slots, default 1
@@ -46,16 +58,19 @@ Errors back off exponentially from 5 s to 300 s (token minting failures, and
 containers that die in under 30 s). There is no persistent config volume and no
 `--restart`. Resource caps default to `--memory 10g` and `--cpus 6`; override
 with `BP_RUNNER_MEMORY` and `BP_RUNNER_CPUS`. Slots run inside the `bp-ci` colima
-VM (default 8 CPUs, 24 GB, override with `BP_RUNNER_VM_CPUS` and
-`BP_RUNNER_VM_MEMORY` before its first start); size the slots to fit it, e.g.
-`BP_RUNNER_CPUS=3 BP_RUNNER_MEMORY=7g ... start 3`.
+VM. The first `start` creates it with 8 CPUs, 24 GB memory and a 120 GB disk;
+override with `BP_RUNNER_VM_CPUS` and `BP_RUNNER_VM_MEMORY` (GB, no unit), and
+rename the profile with `BP_RUNNER_VM`. These apply only while the VM does not
+exist; to resize, delete the VM (see Reverting) so `start` recreates it. Size
+the slots to fit the VM, e.g. `BP_RUNNER_CPUS=3 BP_RUNNER_MEMORY=7g ... start 3`.
 `stop` signals each supervisor, which `docker stop`s its container (the runner
 deregisters on SIGTERM), then removes any `bp-local-*` runner still listed as
 offline.
 
-Migrating from the old persistent runner: the old container is also named
-`bp-runner-1`. Remove it and its `bp-runner-config` volume once, with Docker,
-before the first `start`; otherwise the name conflict makes the supervisor back off.
+Migrating from the old persistent runner: it lived in Docker Desktop and was
+also named `bp-runner-1`. The `bp-ci` VM is a separate daemon, so there is no
+name conflict; remove the old container and its `bp-runner-config` volume from
+Docker Desktop once so its runner does not stay registered and offline.
 
 ## Switching: `BP_LINUX_RUNNER`
 
@@ -83,7 +98,7 @@ Jobs pinned to `ubuntu-latest` regardless (each has a comment in the workflow):
   `flutter-release`): Android SDK build-tools have no linux-arm64 build.
 - Lighthouse CI (needs Google Chrome) and CodeQL (no linux-arm64 bundle).
 - The portal vitest `test` matrix in `ci-comprehensive`: each shard peaks at
-  about 7-9 GB, too close to the 10 GB cap on a 12 GB Docker VM.
+  about 7-9 GB, too close to the default 10 GB per-container cap (`BP_RUNNER_MEMORY`).
 - `macos-latest` iOS build is untouched.
 
 These consume hosted minutes and will not run while minutes are exhausted.
@@ -96,13 +111,21 @@ Three decisions, accepted by the CTO:
 1. **Secret-bearing or privileged jobs never run on the self-hosted runner.**
    That is every job with `environment:`, every `pull_request_target` workflow,
    deploy-*, backup-database, branch-protection-check, pr-spec-contract, and any
-   job that references `secrets.X` other than `GITHUB_TOKEN`. They are pinned to
+   job that uses the `secrets` context other than `secrets.GITHUB_TOKEN` in any
+   spelling (`secrets.X`, `secrets['X']`, `toJSON(secrets)`, a bare `secrets`,
+   a `secrets:` block or `secrets: inherit`), or requests `id-token: write` or
+   `write-all` permissions. A reusable-workflow call (`uses:`) that is itself
+   privileged by any of those (not by workflow name) makes every job of the
+   callee privileged, transitively; a remote callee is refused because it cannot
+   be inspected. `post-deploy-smoke`, called by the deploy workflows with only a
+   `target_url` input, therefore stays on the runner variable. They are pinned to
    `ubuntu-latest` with the comment `# Stays GitHub-hosted: secret-bearing/privileged
    job; never runs on the shared self-hosted runner.` The guard
    `scripts/check-governance-bootstrap-source.mjs` (rule in
    `scripts/privileged-runner-rule.mjs`, clause INV-VERIFY-050) rejects any such
-   job whose `runs-on` is not `ubuntu-latest` (GitHub-hosted `macos-latest` is
-   also admitted for the iOS build).
+   job whose `runs-on` is not exactly `ubuntu-latest` (GitHub-hosted
+   `macos-latest` is also admitted for the iOS build); a matrix or expression
+   `runs-on` is refused.
 2. **Runners are ephemeral**: one job per container, fresh workdir, then exit.
    Nothing a job writes (caches, tool installs, files outside the workspace)
    survives to the next job.
@@ -121,14 +144,22 @@ Three decisions, accepted by the CTO:
    `--activate=false` so it never becomes the default Docker context for other
    tooling. Never add host mounts to the `bp-ci` profile.
 
+The registration token reaches the container as the `RUNNER_TOKEN` environment
+variable. The image's `/entrypoint.sh` runs `export -n RUNNER_TOKEN`, so
+processes it starts do not inherit it, and it unsets it only when
+`UNSET_CONFIG_VARS=true` (not set here, because the exit-time deregistration
+needs the token). Whether a job with `sudo` can read it from `/proc/1/environ`
+was not tested. Treat a compromised job as able to hold a registration token
+(valid for one hour) and so to register a rogue runner for the repo.
+
 Never enable the runners for fork PRs, never make the repo public while the
 variable is set, and never register runners at org level shared with other repos.
 
 ## Start at login (launchd)
 
 `~/Library/LaunchAgents/com.brightpath.actions-runner.plist` (replace paths; the
-agent needs `gh` already authenticated for your user and `colima` installed;
-`start` boots the `bp-ci` VM itself):
+agent needs `gh` already authenticated for your user and `colima` and `docker`
+installed, see Prerequisites; `start` boots the `bp-ci` VM itself):
 
     <?xml version="1.0" encoding="UTF-8"?>
     <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -156,8 +187,10 @@ agent needs `gh` already authenticated for your user and `colima` installed;
 
 `start` returns after launching the detached supervisors, hence
 `AbandonProcessGroup`. `/private/tmp` can be cleared on reboot; `start` recreates it.
-If Docker is not up yet at login, `start` fails; the supervisors themselves
-survive Docker restarts by backing off and retrying.
+`start` fails if `colima`, `docker` or `gh` is not on the agent's PATH, if `gh`
+is not authenticated, if the VM cannot boot, or if the `bp-ci` VM has any host
+share other than `/private/tmp/bp-runner` (exit 3); read `launchd.log`. Once
+running, the supervisors back off and retry through a VM or Docker restart.
 
 ## Capacity notes
 
@@ -179,7 +212,9 @@ survive Docker restarts by backing off and retrying.
 3. `launchctl bootout gui/$(id -u)/com.brightpath.actions-runner` and delete the
    plist, if installed.
 4. `scripts/ops/local-actions-runner.sh stop` (deregisters the runners).
-5. Optional: delete `/private/tmp/bp-runner` and the `bp-actions-runner:*` images.
+5. Remove the VM, with its `bp-actions-runner:*` images and containers:
+   `colima stop --profile bp-ci`, then `colima delete --profile bp-ci`.
+6. Optional: delete `/private/tmp/bp-runner`.
 
 The workflow edits can stay; with the variable unset they behave as before. The
 secret-bearing job pins are permanent and correct either way. The governance guard

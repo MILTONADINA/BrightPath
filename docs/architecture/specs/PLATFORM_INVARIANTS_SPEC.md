@@ -101,10 +101,17 @@ GitHub-hosted `ubuntu-latest` when `BP_LINUX_RUNNER` is unset; a hard-coded
 label or any other expression MUST be rejected. No secret-bearing or privileged
 job may run on the shared self-hosted runner: a job that declares `environment:`,
 lives in a `pull_request_target` workflow, lives in a `deploy-*`,
-`backup-database`, `branch-protection-check` or `pr-spec-contract` workflow, or
-references `secrets.X` other than `GITHUB_TOKEN` MUST declare `runs-on` as exactly
-`ubuntu-latest` (GitHub-hosted `macos-latest` is also admitted); the source check
-rejects every other value, including `BP_LINUX_RUNNER`. Full semantic allowlisting of every required job is still needed before final governance
+`backup-database`, `branch-protection-check` or `pr-spec-contract` workflow,
+uses the `secrets` context other than `secrets.GITHUB_TOKEN` in any spelling
+(`secrets.X`, `secrets['X']`, `toJSON(secrets)`, a bare `secrets`, a `secrets:`
+block or `secrets: inherit`), or requests `id-token: write` or `write-all`
+permissions MUST declare `runs-on` as exactly
+`ubuntu-latest` (GitHub-hosted `macos-latest` is also admitted); a reusable
+workflow call that is privileged by any rule other than the workflow name makes
+every job of the callee, transitively, privileged, and a remote callee is
+rejected; the source check
+rejects every other value, including `BP_LINUX_RUNNER` and matrix or expression
+values. Full semantic allowlisting of every required job is still needed before final governance
 admission.
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned

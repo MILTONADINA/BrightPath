@@ -59,10 +59,14 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
   if (errors.length) return errors;
 
   // Secret-bearing or privileged jobs may never use the self-hosted runner.
+  const parsedWorkflows = new Map();
   for (const { path, source } of workflows) {
-    try { errors.push(...privilegedRunnerProblems(path, parseYaml(source))); } catch (error) {
+    try { parsedWorkflows.set(path, parseYaml(source)); } catch (error) {
       errors.push(`${path}: ${error.message}`);
     }
+  }
+  for (const [path, parsed] of parsedWorkflows) {
+    errors.push(...privilegedRunnerProblems(path, parsed, parsedWorkflows));
   }
 
   // Psych uses YAML 1.1 and reads unquoted `on` as boolean true; JSON then

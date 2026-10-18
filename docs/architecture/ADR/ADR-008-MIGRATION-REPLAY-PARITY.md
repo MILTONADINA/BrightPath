@@ -76,7 +76,10 @@ stack at `20260822010000_r122_org_scope_and_grade_release_claims.sql`:
 Prisma does not model functions, triggers, RLS policies, grants, views, extensions,
 check constraints, or column comments. Parity of these between hosted and replay is
 unverified; a `pg_dump --schema-only` comparison of hosted vs replay is the follow-up.
-Reverse drift (replay has, schema.prisma lacks) is large and report-only:
+Reverse drift (replay has, schema.prisma lacks) is large; extra columns/FKs/indexes are
+report-only, but an extra TABLE is a gate failure unless listed in
+`scripts/migration-replay-known-reverse-tables.txt` (a shrink-only ratchet; a new
+migration table needs a Prisma model). Current size:
 18 auth + 166 public tables, 2109 columns, 601 FKs, 1126 indexes — schema.prisma is stale
 relative to migrations; re-introspecting it is the cure and is owner-controlled.
 
@@ -113,3 +116,10 @@ constraint; `supabase/seed.sql` is outside this task's editable paths.
 - **Allow-list pinning.** Every `*_mismatch` entry in `scripts/migration-replay-known-divergence.txt`
   is pinned (`<kind> <object> expected=[..] actual=[..]`, values copied from a real replay). A bare
   `<kind> <object>` mismatch entry is blocking: the tool exits 1 and prints `UNPINNED-ALLOW` with the pin.
+
+
+## Stack lock
+
+The gate runs `supabase stop --no-backup`, which destroys any stack using the shared
+container names. It therefore takes `/private/tmp/bp-supabase-stack.lock` (`mkdir`,
+atomic) and exits 2 if it is held, releasing it on exit.

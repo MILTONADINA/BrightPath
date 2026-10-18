@@ -18,7 +18,8 @@
 #
 # Replay = `supabase stop --no-backup` (drops the DB volume) then `supabase start`,
 # which applies every migration + seed.sql to a brand-new database. The stack is
-# left STOPPED on exit.
+# left STOPPED on exit. It takes the machine-wide lock /private/tmp/bp-supabase-stack.lock
+# (exit 2 if held) because the stop kills any stack with the shared container names.
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -34,8 +35,15 @@ LOCAL_URL="postgresql://postgres:postgres@127.0.0.1:${DB_PORT}/postgres"
 DB_CONTAINER="supabase_db_${PROJECT_ID}"
 SB=(pnpm exec supabase)
 
+# Machine-wide stack lock: `supabase stop --no-backup` destroys ANY running stack with
+# these container names, so only one job may own it. mkdir is atomic.
+LOCK=${BP_STACK_LOCK_DIR:-/private/tmp/bp-supabase-stack.lock}
+OWN_LOCK=0
 cleanup() {
-  "${SB[@]}" stop --no-backup >/dev/null 2>&1 || true
+  if [ "$OWN_LOCK" -eq 1 ]; then
+    "${SB[@]}" stop --no-backup >/dev/null 2>&1 || true
+    rmdir "$LOCK" 2>/dev/null || true
+  fi
   rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -44,6 +52,11 @@ if ! docker info >/dev/null 2>&1; then
   echo "check-migration-replay: Docker daemon is not reachable (start Docker Desktop). Refusing to pass." >&2
   exit 2
 fi
+if ! mkdir "$LOCK" 2>/dev/null; then
+  echo "check-migration-replay: $LOCK is held: another job owns the local Supabase stack. Refusing to stop it." >&2
+  exit 2
+fi
+OWN_LOCK=1
 [ -x backend/node_modules/.bin/prisma ] || { echo "check-migration-replay: backend deps missing (pnpm install)" >&2; exit 2; }
 
 replay() {
@@ -96,14 +109,15 @@ EOF
 
 drift() {
   node scripts/lib/prisma-schema-drift.mjs backend/prisma/schema.prisma "$1" \
-    --allow scripts/migration-replay-known-divergence.txt
+    --allow scripts/migration-replay-known-divergence.txt \
+    --reverse-allow scripts/migration-replay-known-reverse-tables.txt
 }
 
 replay; RC=$?; [ "$RC" -ne 0 ] && exit "$RC"
 pull "$WORK/actual.prisma" || exit 1
-drift "$WORK/actual.prisma" | grep -v '^REVERSE\|(allowed)$'
+drift "$WORK/actual.prisma" | awk '/^REVERSE / && !/[(]NEW:/ {next} /[(]allowed[)]$/ {next} {print}'
 STATUS=${PIPESTATUS[0]}
-if [ "$STATUS" -ne 0 ]; then echo "check-migration-replay: DRIFT (see FORWARD lines above)" >&2; exit 1; fi
+if [ "$STATUS" -ne 0 ]; then echo "check-migration-replay: DRIFT (see FORWARD / REVERSE ... NEW / STALE lines above)" >&2; exit 1; fi
 echo "check-migration-replay: rebuilt schema matches backend/prisma/schema.prisma"
 
 if [ "$SELFTEST" -eq 1 ]; then

@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,7 +46,7 @@ function run(env = {}) {
   const r = spawnSync('bash', [SCRIPT], {
     cwd: ROOT,
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_WANT: String(FILES), FAKE_LOG: log, ...env },
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_WANT: String(FILES), FAKE_LOG: log, BP_STACK_LOCK_DIR: join(bin, 'stack.lock'), ...env },
   });
   return { ...r, out: `${r.stdout}${r.stderr}` };
 }
@@ -107,4 +107,20 @@ test('a complete replay proceeds to the Prisma pull', () => {
   assert.match(r.out, new RegExp(`replay ok: ${FILES} migrations applied from empty`));
   assert.match(r.out, /prisma db pull failed/);
   assert.equal(r.status, 1, r.out); // fake prisma fails; the point is that it was reached
+});
+
+test('a held stack lock exits 2 and never stops the foreign stack', () => {
+  const lock = join(mkdtempSync(join(tmpdir(), 'replay-lock-')), 'held.lock');
+  mkdirSync(lock);
+  const r = run({ BP_STACK_LOCK_DIR: lock });
+  assert.equal(r.status, 2, r.out);
+  assert.match(r.out, /another job owns the local Supabase stack/);
+  assert.doesNotMatch(r.out, /replay ok/);
+  assert.ok(existsSync(lock), 'a lock we do not own must not be removed');
+});
+
+test('the script releases the lock it took', () => {
+  const lock = join(mkdtempSync(join(tmpdir(), 'replay-lock-')), 'own.lock');
+  run({ BP_STACK_LOCK_DIR: lock });
+  assert.ok(!existsSync(lock));
 });

@@ -164,3 +164,24 @@ test('a Prisma view block is diffed like a model (dropping it is missing_table)'
   const withView = `${BASE}\nview kid_names {\n  id String @unique @db.Uuid\n}\n`;
   assert.ok(kinds(withView, BASE).includes('missing_table public.kid_names'));
 });
+
+test('a rebuilt-side table with no model fails unless listed in --reverse-allow (ratchet)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'drift-rev-'));
+  const script = join(dirname(fileURLToPath(import.meta.url)), 'lib', 'prisma-schema-drift.mjs');
+  const exp = join(dir, 'e.prisma');
+  const act = join(dir, 'a.prisma');
+  const allow = join(dir, 'r.txt');
+  writeFileSync(exp, BASE);
+  writeFileSync(act, `${BASE}\nmodel orphans {\n  id String @id @db.Uuid\n}\n`);
+  const run = () => spawnSync('node', [script, exp, act, '--reverse-allow', allow], { encoding: 'utf8' });
+  writeFileSync(allow, '');
+  const bad = run();
+  assert.equal(bad.status, 1, bad.stdout);
+  assert.match(bad.stdout, /REVERSE extra_table public\.orphans {2}\(NEW: table has no Prisma model\)/);
+  writeFileSync(allow, 'extra_table public.orphans\n');
+  assert.equal(run().status, 0, run().stdout);
+  writeFileSync(act, BASE);
+  const stale = run();
+  assert.equal(stale.status, 1, stale.stdout);
+  assert.match(stale.stdout, /STALE-REVERSE extra_table public\.orphans/);
+});

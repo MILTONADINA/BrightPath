@@ -7,7 +7,10 @@
 // actual   = `prisma db pull` of a database rebuilt from supabase/migrations
 //
 // FORWARD drift  = expected has it, actual lacks it or differs  -> gate failure
-// REVERSE drift  = actual has it, expected lacks it             -> report only
+// REVERSE drift  = actual has it, expected lacks it             -> columns/FKs/indexes/enums
+//                  report only; an extra TABLE is blocking unless listed in
+//                  --reverse-allow <file> (one "extra_table <schema.table>" per line,
+//                  a ratchet: a listed table that no longer drifts is STALE-REVERSE).
 // --allow file: one entry per line (# comments) naming documented forward items that
 // must not fail the gate. Missing-* entries are "<kind> <object>"; *_mismatch entries
 // also pin the values: "<kind> <object> expected=[<e>] actual=[<a>]", so a later,
@@ -180,23 +183,36 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (t) allow.add(norm(t));
     }
   }
-  const pos = args.filter((a, i) => !a.startsWith('--') && !(allowIdx >= 0 && i === allowIdx + 1));
+  const rIdx = args.indexOf('--reverse-allow');
+  const rAllow = new Set();
+  if (rIdx >= 0) {
+    for (const l of readFileSync(args[rIdx + 1], 'utf8').split('\n')) {
+      const t = l.replace(/#.*$/, '').trim();
+      if (t) rAllow.add(norm(t));
+    }
+  }
+  const pos = args.filter((a, i) => !a.startsWith('--') && !(allowIdx >= 0 && i === allowIdx + 1) && !(rIdx >= 0 && i === rIdx + 1));
   const { forward, reverse } = diff(readFileSync(pos[0], 'utf8'), readFileSync(pos[1], 'utf8'));
   const bareKey = (d) => `${d.kind} ${d.object}`;
   const unpinned = forward.filter((d) => d.expected !== undefined && !allow.has(allowKey(d)) && allow.has(bareKey(d)));
   // A bare entry no longer allows anything: it would hide a later, different change.
   const isAllowed = (d) => allow.has(allowKey(d));
   const blocking = forward.filter((d) => !isAllowed(d));
+  const rKey = (d) => `${d.kind} ${d.object}`;
+  const newReverse = reverse.filter((d) => d.kind === 'extra_table' && !rAllow.has(rKey(d)));
+  const rLive = new Set(reverse.map(rKey));
+  const staleReverse = [...rAllow].filter((a) => !rLive.has(a));
   if (flag('--json')) console.log(JSON.stringify({ forward, reverse, blocking }, null, 1));
   else {
     for (const d of forward) console.log(`FORWARD ${d.kind} ${d.object}${d.expected ? `  expected=[${d.expected}] actual=[${d.actual}]` : ''}${isAllowed(d) ? '  (allowed)' : ''}`);
-    for (const d of reverse) console.log(`REVERSE ${d.kind} ${d.object}`);
+    for (const d of reverse) console.log(`REVERSE ${d.kind} ${d.object}${newReverse.includes(d) ? '  (NEW: table has no Prisma model)' : ''}`);
   }
+  for (const s of staleReverse) console.log(`STALE-REVERSE ${s}  (no longer drifts: remove it from the reverse-allow file)`);
   // Ratchet: an allowlist entry that no longer drifts must be deleted.
   const live = new Set(forward.flatMap((d) => (unpinned.includes(d) ? [bareKey(d)] : [allowKey(d)])));
   const stale = [...allow].filter((a) => !live.has(a));
   for (const s of stale) console.log(`STALE-ALLOW ${s}  (no longer drifts: remove it from the allow file)`);
   for (const d of unpinned) console.log(`UNPINNED-ALLOW ${bareKey(d)}  (pin: ${allowKey(d)})`);
-  console.log(`drift: forward=${forward.length} blocking=${blocking.length} reverse=${reverse.length} stale_allow=${stale.length} unpinned_allow=${unpinned.length}`);
-  process.exit(blocking.length || stale.length || unpinned.length ? 1 : 0);
+  console.log(`drift: forward=${forward.length} blocking=${blocking.length} reverse=${reverse.length} stale_allow=${stale.length} unpinned_allow=${unpinned.length} new_reverse_tables=${newReverse.length} stale_reverse=${staleReverse.length}`);
+  process.exit(blocking.length || stale.length || unpinned.length || newReverse.length || staleReverse.length ? 1 : 0);
 }

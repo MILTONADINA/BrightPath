@@ -819,6 +819,8 @@ describe('BPA-TRANSPORT D3', () => {
       assignments,
       authorities,
       $transaction: jest.fn(async (work: (tx: unknown) => unknown) => work(db)),
+      // The FOR SHARE authority lock taken inside the custody write transaction.
+      $queryRaw: jest.fn(async () => []),
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
       },
@@ -1254,6 +1256,80 @@ describe('BPA-TRANSPORT D3', () => {
     captured_at: capturedAt,
     location_present: false,
     ...extra,
+  });
+
+  describe('authority is re-judged under lock inside the custody write transaction', () => {
+    // The revoker's UPDATE needs the row exclusively: the FOR SHARE lock either
+    // waits for it (and the re-read then sees it) or orders the append first.
+    // The mock revokes at the moment the lock statement runs, i.e. AFTER the
+    // outer pre-transaction read judged the authority current.
+    const revokeOnLock = (db: any) =>
+      db.$queryRaw.mockImplementationOnce(async () => {
+        for (const row of db.authorities) row.revoked_at = new Date();
+        return [];
+      });
+    const lockSql = (db: any) => {
+      const query = db.$queryRaw.mock.calls[0][0];
+      return { text: query.strings.join('?'), values: query.values };
+    };
+
+    it('refuses a release whose authority is revoked after the outer read, and writes nothing', async () => {
+      const db = makeDb();
+      const service = serviceFor(db);
+      aboard(db);
+      revokeOnLock(db);
+      const refused: any = await service
+        .recordAlighting(
+          'u-officer',
+          TRIP_ID,
+          dto({
+            outcome: 'confirmed',
+            recipient_ref: 'guardian-1',
+            verification_ref: 'id-1',
+          }),
+        )
+        .catch((e) => e);
+      expect(refused).toBeInstanceOf(ConflictException);
+      expect(refused.getResponse()).toMatchObject({
+        code: 'TRANSPORT.AUTHORITY.STALE',
+      });
+      expect(db.transport_custody_events.create).not.toHaveBeenCalled();
+      const { text, values } = lockSql(db);
+      expect(text).toContain('transport_handover_authorities');
+      expect(text).toContain('FOR SHARE');
+      expect(text).toContain('tenant_id = ?::uuid');
+      expect(text).toContain('organization_id = ?::uuid');
+      expect(values).toEqual(
+        expect.arrayContaining(['tenant-1', 'org-1', STUDENT, 'guardian-1']),
+      );
+    });
+
+    it('refuses a boarding whose authority is revoked after the outer read, and writes nothing', async () => {
+      const db = makeDb();
+      const service = serviceFor(db);
+      revokeOnLock(db);
+      const refused: any = await service
+        .recordBoarding('u-officer', TRIP_ID, dto())
+        .catch((e) => e);
+      expect(refused).toBeInstanceOf(ConflictException);
+      expect(refused.getResponse()).toMatchObject({
+        code: 'TRANSPORT.AUTHORITY.STALE',
+      });
+      expect(db.transport_custody_events.create).not.toHaveBeenCalled();
+      expect(lockSql(db).text).toContain('FOR SHARE');
+    });
+
+    it('does not lock authority for an uncertain report, which asserts none', async () => {
+      const db = makeDb();
+      const service = serviceFor(db);
+      aboard(db);
+      await service.recordAlighting(
+        'u-officer',
+        TRIP_ID,
+        dto({ outcome: 'uncertain' }),
+      );
+      expect(db.$queryRaw).not.toHaveBeenCalled();
+    });
   });
 
   it('returns the twin when a concurrent boarding wins the unique race', async () => {

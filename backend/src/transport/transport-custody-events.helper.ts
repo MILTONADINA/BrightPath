@@ -210,11 +210,17 @@ export function appendCustodyEvent(
   ctx: TransportContext,
   access: TripAccess,
   event: CustodyEventData,
+  /**
+   * Runs first inside the write transaction: a decision that rests on mutable
+   * authority is re-taken here, under lock, and throws to roll the append back.
+   */
+  recheck?: (tx: Db) => Promise<void>,
 ): Promise<CustodyRow | LostRace> {
   return requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
     const locationPresent = event.locationPresent === true;
     try {
       const row = await prisma.$transaction(async (tx) => {
+        if (recheck) await recheck(tx);
         const created = await tx.transport_custody_events.create({
           data: {
             id: event.id,

@@ -1,4 +1,4 @@
-import { type transport_handover_authorities } from '@prisma/client';
+import { Prisma, type transport_handover_authorities } from '@prisma/client';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { type HandoverAuthority } from '../common/graph-transport-policy-helper';
 import { Db, TRANSPORT_SCHEMA } from './transport-core.helper';
@@ -47,6 +47,32 @@ export function loadAuthorities(
       }),
     );
   });
+}
+
+/**
+ * The same read as `loadAuthorities`, taken INSIDE the custody write
+ * transaction after the matching rows are locked FOR SHARE. A revoker's
+ * UPDATE of `revoked_at` needs the row exclusively, so it either committed
+ * before this lock was granted (the re-read below then sees the revocation)
+ * or waits until this transaction commits (the release is then ordered
+ * before the revocation). Tenant and school predicates are explicit because
+ * the backend role bypasses RLS.
+ */
+export async function loadAuthoritiesLocked(
+  tx: Db,
+  scope: { tenant_id: string; organization_id: string },
+  studentId: string,
+  recipientRef: string | null,
+  now: Date,
+): Promise<HandoverAuthority[]> {
+  const recipient =
+    recipientRef === null
+      ? Prisma.empty
+      : Prisma.sql`AND recipient_ref = ${recipientRef}`;
+  await tx.$queryRaw(
+    Prisma.sql`SELECT id FROM public.transport_handover_authorities WHERE tenant_id = ${scope.tenant_id}::uuid AND organization_id = ${scope.organization_id}::uuid AND student_id = ${studentId}::uuid ${recipient} FOR SHARE`,
+  );
+  return loadAuthorities(tx, scope, studentId, recipientRef, now);
 }
 
 export const toAuthorities = (

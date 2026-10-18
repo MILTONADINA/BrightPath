@@ -12,7 +12,10 @@ import {
   resolveTripAccess,
   schoolScope,
 } from './transport-access.helper';
-import { loadAuthorities } from './transport-authorities.helper';
+import {
+  loadAuthorities,
+  loadAuthoritiesLocked,
+} from './transport-authorities.helper';
 import {
   CustodyRow,
   TRANSPORT_SCHEMA,
@@ -94,14 +97,36 @@ export function boardOnce(
       const recorded = custody.events.find((event) => event.kind === 'boarded');
       return boardingView(orConflict(recorded), true);
     }
-    const row = await appendCustodyEvent(prisma, ctx, access, {
-      id: dto.event_id,
-      studentId: dto.student_id,
-      kind: 'boarded',
-      capturedAt: dto.captured_at,
-      locationPresent: dto.location_present,
-      stopLabel: dto.stop_label,
-    });
+    const row = await appendCustodyEvent(
+      prisma,
+      ctx,
+      access,
+      {
+        id: dto.event_id,
+        studentId: dto.student_id,
+        kind: 'boarded',
+        capturedAt: dto.captured_at,
+        locationPresent: dto.location_present,
+        stopLabel: dto.stop_label,
+      },
+      async (tx) => {
+        const at = new Date();
+        const locked = reconcileBoardingCapture({
+          state: custody.state,
+          authorities: await loadAuthoritiesLocked(
+            tx,
+            schoolScope(ctx.tenantId, access.organizationId),
+            dto.student_id,
+            null,
+            at,
+          ),
+          now: at,
+        });
+        if (locked.outcome === 'refused') {
+          throw refusalException(locked.reason);
+        }
+      },
+    );
     return row instanceof LostRace ? row : boardingView(row, false);
   });
 }
@@ -171,16 +196,47 @@ export function alightOnce(
     if (verdict.outcome === 'duplicate') {
       return alightingView(terminalEvent(custody.events, custody.state), true);
     }
-    const row = await appendCustodyEvent(prisma, ctx, access, {
-      id: dto.event_id,
-      studentId: dto.student_id,
-      kind: verdict.outcome === 'uncertain' ? 'uncertain' : 'alighted',
-      capturedAt: dto.captured_at,
-      locationPresent: dto.location_present,
-      stopLabel: dto.stop_label,
-      recipientRef: dto.recipient_ref,
-      verificationRef: dto.verification_ref,
-    });
+    const row = await appendCustodyEvent(
+      prisma,
+      ctx,
+      access,
+      {
+        id: dto.event_id,
+        studentId: dto.student_id,
+        kind: verdict.outcome === 'uncertain' ? 'uncertain' : 'alighted',
+        capturedAt: dto.captured_at,
+        locationPresent: dto.location_present,
+        stopLabel: dto.stop_label,
+        recipientRef: dto.recipient_ref,
+        verificationRef: dto.verification_ref,
+      },
+      // Only a confirmed release rests on authority; re-judge it under lock.
+      verdict.outcome === 'alight'
+        ? async (tx) => {
+            const at = new Date();
+            const locked = evaluateAlighting({
+              state: custody.state,
+              outcome: dto.outcome,
+              recipient: {
+                ref: dto.recipient_ref ?? null,
+                verificationRef: dto.verification_ref ?? null,
+                phoneNumber: dto.recipient_phone ?? null,
+              },
+              authorities: await loadAuthoritiesLocked(
+                tx,
+                schoolScope(ctx.tenantId, access.organizationId),
+                dto.student_id,
+                dto.recipient_ref ?? null,
+                at,
+              ),
+              now: at,
+            });
+            if (locked.outcome === 'refused') {
+              throw refusalException(locked.reason);
+            }
+          }
+        : undefined,
+    );
     return row instanceof LostRace ? row : alightingView(row, false);
   });
 }

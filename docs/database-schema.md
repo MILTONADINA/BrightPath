@@ -265,14 +265,17 @@ policy-versioned fines and appeals. The migration chain is:
   intent keys and effect-table uniqueness to `(tenant_id, organization_id, intent_id)`.
 - `supabase/migrations/20261019140000_library_legacy_fine_loan_link.sql`: repairs
   legacy obligations to name their new loan when one exists.
+- `supabase/migrations/20261019150000_library_legacy_select_closed.sql`: drops the
+  tenant-only SELECT policies on the four legacy library tables and revokes
+  `anon` / `authenticated` access, so browser roles cannot read them.
 
 These files are queued, not deployment evidence. Library access uses
 `requireAppliedSchema` to report a missing base schema as a 503 naming the base
 migration; the intent-key probe separately detects the missing school-scope
 migration on an unexplained unique violation. The legacy `library_books`,
 `library_borrowings` and `library_fines` data remain for the dual-read period;
-the base migration removes their tenant-only write policies and
-`library_reservations` is extended in place.
+the base migration removes their tenant-only write policies, the select-closed
+migration removes the tenant-only reads, and `library_reservations` is extended in place.
 
 **Scope and access (every table below).** Each row carries `tenant_id` and the
 ADR-006 leaf `organization_id`, both `NOT NULL` (the one exception is the legacy

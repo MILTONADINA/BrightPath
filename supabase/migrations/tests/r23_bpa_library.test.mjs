@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -44,6 +44,11 @@ const intentScopeMigration = await readFile(
 
 const legacyFineLoanLinkMigration = await readFile(
   join(here, '..', '20261019140000_library_legacy_fine_loan_link.sql'),
+  'utf8',
+);
+
+const selectClosedMigration = await readFile(
+  join(here, '..', '20261019150000_library_legacy_select_closed.sql'),
   'utf8',
 );
 
@@ -885,4 +890,57 @@ test('R23 follow-up: a legacy fine on an open borrowing names the loan, a return
   } finally {
     await db.close();
   }
+});
+
+test('R23 follow-up: browser roles cannot read the legacy library tables, and the migration re-applies', async () => {
+  const db = await baseSchema();
+  try {
+    await seedLegacy(db);
+    const tables = ['library_books', 'library_borrowings', 'library_fines', 'library_reservations'];
+    for (const table of tables) {
+      await db.exec(`
+        ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;
+        CREATE POLICY "${table}_select_tenant" ON public.${table} FOR SELECT USING (true);`);
+    }
+    await db.exec(migration);
+    await db.exec(selectClosedMigration);
+    await db.exec(selectClosedMigration);
+    for (const table of tables) {
+      const state = (await rows(db, `
+        SELECT c.relrowsecurity,
+          (SELECT count(*)::int FROM pg_policy p WHERE p.polrelid = c.oid) AS policies,
+          has_table_privilege('authenticated', c.oid, 'SELECT') AS auth_select,
+          has_table_privilege('anon', c.oid, 'SELECT') AS anon_select,
+          has_table_privilege('service_role', c.oid, 'SELECT') AS service_select
+        FROM pg_class c WHERE c.oid = 'public.${table}'::regclass`))[0];
+      assert.deepEqual(
+        state,
+        { relrowsecurity: true, policies: 0, auth_select: false, anon_select: false, service_select: true },
+        table,
+      );
+    }
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 follow-up: no tenant-only SELECT policy on a legacy library table survives the migration ledger', async () => {
+  const legacy = ['library_books', 'library_borrowings', 'library_fines', 'library_reservations'];
+  const files = (await readdir(join(here, '..'))).filter((f) => f.endsWith('.sql')).sort();
+  const live = new Map();
+  const policy =
+    /\b(CREATE|DROP)\s+POLICY\s+(?:IF\s+EXISTS\s+)?"?([A-Za-z0-9_ ]+?)"?\s+ON\s+(?:public\.)?(\w+)([^;]*);/gi;
+  for (const file of files) {
+    const text = (await readFile(join(here, '..', file), 'utf8'))
+      .split('\n').filter((l) => !l.trimStart().startsWith('--')).join('\n');
+    for (const [, verb, name, table, rest] of text.matchAll(policy)) {
+      if (!legacy.includes(table)) continue;
+      const key = `${table}:${name}`;
+      if (verb.toUpperCase() === 'DROP') live.delete(key);
+      else live.set(key, /FOR\s+(SELECT|ALL)\b/i.test(rest) || !/FOR\s+/i.test(rest));
+    }
+  }
+  const reads = [...live].filter(([, readable]) => readable).map(([key]) => key);
+  assert.deepEqual(reads, [], 'a legacy library table kept a policy that lets a browser role read it');
+  assert.ok(files.includes('20261019150000_library_legacy_select_closed.sql'));
 });

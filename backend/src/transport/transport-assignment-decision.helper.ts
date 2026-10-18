@@ -1,4 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { readAssignmentIntent } from './transport-assignment-receipt.helper';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { UserRole } from '../auth/roles.decorator';
 import {
@@ -110,12 +112,22 @@ export function decideAssignment(
     if (officerRoles.length > 0 && guardianRoles.length === 0 && !isOfficer) {
       throw new NotFoundException('Trip not found');
     }
+    // Lifecycle transitions update this row before releasing memberships. Hold
+    // the same row until the seat commits: withdrawal then either precedes the
+    // eligibility read or waits and releases the newly committed seat.
+    const [locked] = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT id FROM public.students WHERE id = ${input.studentId}::uuid
+        AND tenant_id = ${ctx.tenantId}::uuid
+        AND organization_id = ${organizationId}::uuid FOR UPDATE
+    `);
+    if (!locked) throw new NotFoundException('Student not found');
     const student = await tx.students.findFirst({
       where: {
         id: input.studentId,
         tenant_id: ctx.tenantId,
         organization_id: organizationId,
         deleted_at: null,
+        current_status: { notIn: ['withdrawn', 'graduated', 'transferred'] },
       },
       select: { id: true },
     });
@@ -151,10 +163,11 @@ export function decideAssignment(
     const existing = await tx.transport_trip_assignments.findFirst({
       where: { ...scope, student_id: student.id },
     });
-    const priorIntent = await tx.transport_trip_assignment_intents.findFirst({
-      where: { tenant_id: ctx.tenantId, intent_id: input.intentId },
-      select: { assignment_id: true },
-    });
+    const priorIntent = await readAssignmentIntent(
+      tx,
+      ctx.tenantId,
+      input.intentId,
+    );
     const seatsInUse = await tx.transport_trip_assignments.count({
       where: { ...scope, status: 'assigned' },
     });

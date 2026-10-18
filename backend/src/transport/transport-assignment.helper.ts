@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { pgSqlState } from '../common/pg-error.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { UserRole } from '../auth/roles.decorator';
@@ -38,6 +39,11 @@ import {
   orConflict,
   refusalException,
 } from './transport-core.helper';
+import {
+  assertAssignmentIntent,
+  readAssignmentIntent,
+  recordAssignmentIntent,
+} from './transport-assignment-receipt.helper';
 import { CUSTODY_EVENTS_PER_LEARNER } from './transport-custody-events.helper';
 
 /**
@@ -74,19 +80,17 @@ export async function assignLearnerToTrip(
             throw refusalException(verdict.reason);
           if (verdict.outcome === 'already_assigned') {
             const first = orConflict(existing);
-            if (priorIntent && priorIntent.assignment_id !== first.id)
-              throw intentConflict();
+            assertAssignmentIntent(priorIntent, first.id, input.consentRef);
             // Even a second request that changes no seat needs a durable
             // receipt: retrying it after an end must never re-seat the learner.
             if (!priorIntent) {
-              await tx.transport_trip_assignment_intents.create({
-                data: {
-                  tenant_id: ctx.tenantId,
-                  organization_id: scope.organization_id,
-                  assignment_id: first.id,
-                  intent_id: input.intentId,
-                },
-              });
+              await recordAssignmentIntent(
+                tx,
+                ctx.tenantId,
+                scope.organization_id,
+                first.id,
+                input,
+              );
             }
             return { assignment: projectAssignmentView(first), replayed: true };
           }
@@ -122,14 +126,13 @@ export async function assignLearnerToTrip(
           }
           // The assignment keeps the intent it was created under; whichever
           // intent seated it now is recorded so any of them replays correctly.
-          await tx.transport_trip_assignment_intents.create({
-            data: {
-              tenant_id: ctx.tenantId,
-              organization_id: scope.organization_id,
-              assignment_id: row.id,
-              intent_id: input.intentId,
-            },
-          });
+          await recordAssignmentIntent(
+            tx,
+            ctx.tenantId,
+            scope.organization_id,
+            row.id,
+            input,
+          );
           await auditTransport(
             tx,
             ctx,
@@ -147,7 +150,7 @@ export async function assignLearnerToTrip(
   try {
     return await withDenialAudit(prisma, ctx, 'assignment', run);
   } catch (error) {
-    if (!isUniqueViolation(error)) throw error;
+    if (!isUniqueViolation(error) && pgSqlState(error) !== '23505') throw error;
     // A concurrent writer with the same learner/intent won: return its row. A
     // collision on the intent alone (another learner) has no such row - that is
     // a request id reused for a different request.
@@ -162,14 +165,11 @@ export async function assignLearnerToTrip(
               student_id: input.studentId,
             },
           }),
-          prisma.transport_trip_assignment_intents.findFirst({
-            where: { tenant_id: ctx.tenantId, intent_id: input.intentId },
-            select: { assignment_id: true },
-          }),
+          readAssignmentIntent(prisma, ctx.tenantId, input.intentId),
         ]),
     );
     const seat = orConflict(winner);
-    if (claimed && claimed.assignment_id !== seat.id) throw intentConflict();
+    assertAssignmentIntent(claimed, seat.id, input.consentRef);
     // A different intent can lose the learner's unique-seat race. Re-enter
     // the serializable decision so that intent is retained before answering.
     if (!claimed) return run();

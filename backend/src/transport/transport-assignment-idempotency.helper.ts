@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { pgSqlState } from '../common/pg-error.util';
 
 const SERIALIZABLE_ATTEMPTS = 3;
 /** Contended seat allocation measured on real PostgreSQL: 6 attempts fill a trip. */
@@ -19,19 +20,31 @@ export const CONTENDED_SERIALIZABLE_ATTEMPTS = 6;
  * the global filter turned into an HTTP 500.
  */
 export function isSerializationConflict(error: unknown): boolean {
+  if (pgSqlState(error) === '40001') return true;
   if (
     error instanceof Prisma.PrismaClientKnownRequestError &&
     error.code === 'P2034'
   ) {
     return true;
   }
+  if (isWriteConflictAdapterError(error)) return true;
+  // A $queryRaw/$executeRaw abort is P2010 and, with adapter-pg, carries the
+  // driver error in meta (measured on PostgreSQL: meta.code is absent).
+  const meta = (error as { meta?: { driverAdapterError?: unknown } } | null)
+    ?.meta;
+  return isWriteConflictAdapterError(meta?.driverAdapterError);
+}
+
+function isWriteConflictAdapterError(error: unknown): boolean {
   const candidate = error as {
     name?: unknown;
+    message?: unknown;
     cause?: { kind?: unknown } | null;
   } | null;
   return (
     candidate?.name === 'DriverAdapterError' &&
-    candidate.cause?.kind === 'TransactionWriteConflict'
+    (candidate.cause?.kind === 'TransactionWriteConflict' ||
+      candidate.message === 'TransactionWriteConflict')
   );
 }
 
@@ -175,6 +188,7 @@ export async function createStudentAssignmentGuarded(
     WHERE id = ${data.studentId}::uuid
       AND tenant_id = ${data.tenantId}::uuid
       AND deleted_at IS NULL
+      AND current_status NOT IN ('withdrawn', 'graduated', 'transferred')
     FOR UPDATE
   `);
   if (!liveStudent) throw new NotFoundException('Student not found');

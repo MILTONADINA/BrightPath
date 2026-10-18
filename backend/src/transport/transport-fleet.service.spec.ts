@@ -385,10 +385,14 @@ describe('BPA-TRANSPORT D3', () => {
         ),
       },
       students: { findFirst: jest.fn().mockResolvedValue({ id: STUDENT }) },
-      transport_trip_assignment_intents: {
-        findFirst: jest.fn(async () => null),
-        create: jest.fn(async ({ data }: Row) => data),
-      },
+      // Receipt read (SELECT ... FROM transport_trip_assignment_intents), the
+      // student row lock and the receipt insert all go through raw SQL.
+      $queryRaw: jest.fn(async (query: { strings: string[] }) =>
+        query.strings.join('?').includes('transport_trip_assignment_intents')
+          ? []
+          : [{ id: STUDENT }],
+      ),
+      $executeRaw: jest.fn(async () => 1),
       transport_trip_assignments: {
         findFirst: jest.fn(async () => null),
         count: jest.fn(async () => assignments.length),

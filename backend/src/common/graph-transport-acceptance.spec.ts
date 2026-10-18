@@ -116,14 +116,21 @@ function matches(row: Row, where: Row = {}): boolean {
     const cell = row[key] ?? null; // a column never written reads as NULL
     if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
       const op = cond as Row;
-      const knownOperator = ['in', 'not', 'lt', 'lte', 'gt', 'gte'].some(
-        (name) => name in op,
-      );
+      const knownOperator = [
+        'in',
+        'notIn',
+        'not',
+        'lt',
+        'lte',
+        'gt',
+        'gte',
+      ].some((name) => name in op);
       if (!knownOperator) return true; // relation filters: the specific delegates
       const at = (value: unknown) =>
         value instanceof Date ? value.getTime() : (value as number);
       return (
         (!('in' in op) || op.in.includes(cell)) &&
+        (!('notIn' in op) || !op.notIn.includes(cell)) &&
         (!('not' in op) || !same(cell, op.not)) &&
         (!('lt' in op) || (cell !== null && at(cell) < at(op.lt))) &&
         (!('lte' in op) || (cell !== null && at(cell) <= at(op.lte))) &&
@@ -273,6 +280,7 @@ class World {
         organization_id: seeded.organization_id,
         assignment_id: seeded.id,
         intent_id: seeded.intent_id,
+        consent_ref: seeded.consent_ref ?? null,
       });
     }
   }
@@ -293,7 +301,36 @@ class World {
             .find((r) => r.id === id && r.tenant_id === tenant);
           return seat ? [{ ...seat }] : [];
         }
+        if (text.includes('public.transport_trip_assignment_intents')) {
+          // The receipt read: the append-only ledger row of this tenant's intent.
+          const [tenant, intent] = query.values ?? [];
+          scope.touch('transport_trip_assignment_intents', false);
+          const receipt = scope
+            .rows('transport_trip_assignment_intents')
+            .find((r) => r.tenant_id === tenant && r.intent_id === intent);
+          return receipt ? [{ ...receipt }] : [];
+        }
         return [{ id: 'locked' }];
+      },
+      // The receipt insert goes through the same unique-index arbiter as create.
+      $executeRaw: async (query: { values?: unknown[] }) => {
+        const [
+          tenant_id,
+          organization_id,
+          assignment_id,
+          intent_id,
+          consent_ref,
+        ] = query.values ?? [];
+        await out.transport_trip_assignment_intents.create({
+          data: {
+            tenant_id,
+            organization_id,
+            assignment_id,
+            intent_id,
+            consent_ref,
+          },
+        });
+        return 1;
       },
     };
     for (const name of TABLE_NAMES) out[name] = this.delegate(name, scope);
@@ -1503,7 +1540,7 @@ describe('BPA-TRANSPORT D5', () => {
             tenantId: TENANT,
             tripId: TRIP,
             studentId: learnerId(1),
-            consentRef: 'consent',
+            consentRef: 'c', // the seeded receipt's consent: a true replay
             intentId: 'seed-intent-1',
           },
           'u-parent',

@@ -68,11 +68,35 @@ export function legacyVehicleEvidence(
   return items;
 }
 
+export interface VehicleEvidenceQuery {
+  where: {
+    tenant_id: string;
+    organization_id: string;
+    vehicle_id: string;
+    kind?: { gt: string };
+  };
+  select: { kind: true; expires_at: true; reference: true };
+  orderBy: { kind: 'asc' };
+  take: number;
+}
+
+export interface VehicleEvidenceSource {
+  transport_vehicle_evidence: {
+    findMany(query: VehicleEvidenceQuery): Promise<
+      Array<{
+        kind: string;
+        expires_at: Date | null;
+        reference: string;
+      }>
+    >;
+  };
+}
+
 const EVIDENCE_PAGE = 100;
 
 /** Evidence rows win; the vehicle's own fields fill kinds that have no row. */
 export function loadVehicleEvidence(
-  db: Db,
+  db: VehicleEvidenceSource,
   tenantId: string,
   vehicle: VehicleScopeRow,
 ): Promise<VehicleEvidenceItem[]> {

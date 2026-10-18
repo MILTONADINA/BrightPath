@@ -490,6 +490,10 @@ describe('TransportAssignmentsService', () => {
       expect(lockQuery.strings.join('')).toMatch(
         /students[\s\S]*deleted_at IS NULL[\s\S]*FOR UPDATE/,
       );
+      // A retained withdrawn/graduated/transferred learner is not eligible.
+      expect(lockQuery.strings.join('')).toMatch(
+        /current_status NOT IN \('withdrawn', 'graduated', 'transferred'\)/,
+      );
       expect(lockQuery.values).toEqual(
         expect.arrayContaining(['s1', 'tenant-1']),
       );
@@ -1078,6 +1082,7 @@ describe('BPA-TRANSPORT D3', () => {
         return (
           (!('in' in op) || op.in.includes(cell)) &&
           (!('not' in op) || cell !== op.not) &&
+          (!('notIn' in op) || !op.notIn.includes(cell)) &&
           (!('lte' in op) || (cell !== null && time(cell) <= time(op.lte))) &&
           (!('lt' in op) || (cell !== null && time(cell) < time(op.lt))) &&
           (!('gt' in op) || (cell !== null && time(cell) > time(op.gt))) &&
@@ -1104,6 +1109,7 @@ describe('BPA-TRANSPORT D3', () => {
       seatsTaken?: number;
       evidenceComplete?: boolean;
       routeVersionId?: string | null;
+      studentStatus?: string;
     } = {},
   ) {
     const {
@@ -1111,6 +1117,7 @@ describe('BPA-TRANSPORT D3', () => {
       seatsTaken = 1,
       evidenceComplete = true,
       routeVersionId = 'rv-1',
+      studentStatus = 'active',
     } = options;
     const assignments: Row[] = Array.from({ length: seatsTaken }, (_, i) => ({
       id: `seed-${i}`,
@@ -1198,6 +1205,25 @@ describe('BPA-TRANSPORT D3', () => {
             }),
           },
         };
+        tx.$executeRaw = jest.fn(async (query: Prisma.Sql) => {
+          const [
+            tenant_id,
+            organization_id,
+            assignment_id,
+            intent_id,
+            consent_ref,
+          ] = query.values;
+          await tx.transport_trip_assignment_intents.create({
+            data: {
+              tenant_id,
+              organization_id,
+              assignment_id,
+              intent_id,
+              consent_ref,
+            },
+          });
+          return 1;
+        });
         const result = await work(tx);
         intents.push(...stagedIntents);
         if (staged.length > 0) {
@@ -1247,7 +1273,11 @@ describe('BPA-TRANSPORT D3', () => {
         findFirst: jest.fn(async ({ where }: Row) =>
           where.organization_id === ORG &&
           where.tenant_id === TENANT &&
-          where.deleted_at === null
+          where.deleted_at === null &&
+          matches(
+            { current_status: studentStatus },
+            { current_status: where.current_status },
+          )
             ? { id: where.id }
             : null,
         ),
@@ -1302,13 +1332,29 @@ describe('BPA-TRANSPORT D3', () => {
         }),
       },
       // The row lock the end operation takes: the seat, scoped to the tenant.
-      $queryRaw: jest.fn(async (query: { values: string[] }) => {
-        const [id, tenant] = query.values;
-        const seat = assignments.find(
-          (a) => a.id === id && a.tenant_id === tenant,
-        );
-        return seat ? [{ ...seat }] : [];
-      }),
+      $queryRaw: jest.fn(
+        async (query: { values: string[]; strings: string[] }) => {
+          if (
+            query.strings
+              .join('?')
+              .includes('public.transport_trip_assignment_intents')
+          ) {
+            const [tenant_id, intent_id] = query.values;
+            const receipt = intents.find(
+              (row) =>
+                row.tenant_id === tenant_id && row.intent_id === intent_id,
+            );
+            return receipt ? [receipt] : [];
+          }
+          if (query.strings.join('?').includes('public.students'))
+            return [{ id: query.values[0] }];
+          const [id, tenant] = query.values;
+          const seat = assignments.find(
+            (a) => a.id === id && a.tenant_id === tenant,
+          );
+          return seat ? [{ ...seat }] : [];
+        },
+      ),
       transport_custody_events: {
         findFirst: jest.fn(
           async ({ where }: Row) =>
@@ -1356,6 +1402,114 @@ describe('BPA-TRANSPORT D3', () => {
       },
       actor,
     );
+
+  it.each(['withdrawn', 'graduated', 'transferred'])(
+    'refuses a new trip seat for a retained %s learner',
+    async (studentStatus) => {
+      const db = makeDb({ capacity: 3, seatsTaken: 0, studentStatus });
+      await expect(assign(assigner(db), uid(1501))).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(db.assignments).toHaveLength(0);
+      expect(db.intents).toHaveLength(0);
+    },
+  );
+
+  it('binds consent to each assignment intent across reassignments and duplicate requests', async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    const service = assigner(db);
+    const learner = uid(1502);
+    const first = await assign(service, learner, { consentRef: 'consent-A' });
+    const duplicate = uid(9502);
+    await assign(service, learner, {
+      intentId: duplicate,
+      consentRef: 'consent-B',
+    });
+    await endSeat(db, first.assignment.id);
+    const reassign = uid(9503);
+    await assign(service, learner, {
+      intentId: reassign,
+      consentRef: 'consent-C',
+    });
+    for (const [intentId, consentRef] of [
+      [uid(6502), 'consent-A'],
+      [duplicate, 'consent-B'],
+      [reassign, 'consent-C'],
+    ]) {
+      await expect(
+        assign(service, learner, { intentId, consentRef }),
+      ).resolves.toMatchObject({ replayed: true });
+      await expect(
+        assign(service, learner, { intentId, consentRef: 'changed' }),
+      ).rejects.toBeInstanceOf(ConflictException);
+    }
+    expect(db.intents).toHaveLength(3);
+    expect(seatOf(db, learner).consent_ref).toBe('consent-C');
+  });
+
+  it.each(['P2002', 'P2010'])(
+    'rejects changed consent after a %s unique race instead of returning the winner',
+    async (code) => {
+      const db = makeDb({ capacity: 3, seatsTaken: 0 });
+      const service = assigner(db);
+      await assign(service, uid(1503), { consentRef: 'original' });
+      db.$transaction.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('unique', {
+          code,
+          clientVersion: 'test',
+          meta: { code: '23505' },
+        }),
+      );
+      await expect(
+        assign(service, uid(1503), { consentRef: 'changed' }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(db.intents).toHaveLength(1);
+    },
+  );
+
+  it('retries a raw-query serialization failure from a contended student lock', async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    db.$transaction.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('serialization', {
+        code: 'P2010',
+        clientVersion: 'test',
+        meta: { code: '40001' },
+      }),
+    );
+    await expect(assign(assigner(db), uid(1505))).resolves.toMatchObject({
+      replayed: false,
+    });
+    expect(db.assignments).toHaveLength(1);
+  });
+
+  it('retries the real adapter-pg raw-query abort (P2010 with a driver write conflict, no meta.code)', async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    const driver = Object.assign(new Error('TransactionWriteConflict'), {
+      name: 'DriverAdapterError',
+    });
+    db.$transaction.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('serialization', {
+        code: 'P2010',
+        clientVersion: 'test',
+        meta: { driverAdapterError: driver },
+      }),
+    );
+    await expect(assign(assigner(db), uid(1506))).resolves.toMatchObject({
+      replayed: false,
+    });
+    expect(db.assignments).toHaveLength(1);
+  });
+
+  it('refuses an unverifiable legacy intent receipt without changing the seat', async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    const service = assigner(db);
+    await assign(service, uid(1504));
+    db.intents[0].consent_ref = null;
+    await expect(assign(service, uid(1504))).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(db.assignments).toHaveLength(1);
+  });
 
   it('BP-TRANSPORT-ASSIGN-AC-001: competing assignments respect capacity; guardian needs custody and consent', async () => {
     const db = makeDb({ capacity: 2, seatsTaken: 1 });

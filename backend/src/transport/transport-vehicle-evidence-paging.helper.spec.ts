@@ -1,12 +1,19 @@
 import { loadVehicleEvidence } from './transport-vehicle-records.helper';
-import type { Db } from './transport-core.helper';
+import type {
+  VehicleEvidenceQuery,
+  VehicleEvidenceSource,
+} from './transport-vehicle-records.helper';
 import type { VehicleScopeRow } from './transport-access.helper';
 
 const vehicle = {
   id: 'veh-1',
   organization_id: 'org-1',
+  capacity: 10,
+  insurance_policy: 'legacy-policy',
+  last_service_date: null,
+  next_service_due: null,
   insurance_expiry: new Date('2030-01-01T00:00:00.000Z'),
-} as unknown as VehicleScopeRow;
+} satisfies VehicleScopeRow;
 
 const kinds = Array.from(
   { length: 130 },
@@ -17,8 +24,8 @@ kinds.sort();
 
 /** A findMany that honours take, orderBy kind and a kind > cursor. */
 function dbWith(rows: Array<{ kind: string }>) {
-  const findMany = jest.fn(async (args: any) => {
-    const after = args.where.kind?.gt as string | undefined;
+  const findMany = jest.fn(async (args: VehicleEvidenceQuery) => {
+    const after = args.where.kind?.gt;
     return rows
       .filter((row) => after === undefined || row.kind > after)
       .slice(0, args.take)
@@ -29,7 +36,9 @@ function dbWith(rows: Array<{ kind: string }>) {
       }));
   });
   return {
-    db: { transport_vehicle_evidence: { findMany } } as unknown as Db,
+    db: {
+      transport_vehicle_evidence: { findMany },
+    } satisfies VehicleEvidenceSource,
     findMany,
   };
 }

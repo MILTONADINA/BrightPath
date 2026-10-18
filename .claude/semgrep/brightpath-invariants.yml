@@ -670,7 +670,7 @@ rules:
   # Bound values travel as parameters (`Prisma.sql` tagged templates and the
   # `$queryRaw`/`$executeRaw` tags); the SQL TEXT itself must be a literal.
   # The only sanctioned dynamic text is an identifier that passed
-  # `assertSafeIdentifier` (backend/src/academic/live-cascade-children.helper.ts).
+  # `assertSafeIdentifier` (backend/src/common/safe-sql-identifier.helper.ts).
   - id: brightpath-no-dynamic-unsafe-raw-sql
     languages: [ts]
     severity: ERROR

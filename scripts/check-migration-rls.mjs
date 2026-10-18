@@ -8,8 +8,9 @@
  * The chain is replayed statement by statement in filename order, so a table
  * created in one migration may be covered by a later one, and a dropped or
  * renamed table follows the replay. Only statically visible DDL counts: a
- * `DO` block is scanned for literal statements, but a dynamically built
- * `EXECUTE format(...)` is not evidence.
+ * `DO` block ($tag$ or single-quoted) is scanned for literal statements. A
+ * dynamically built `EXECUTE ... CREATE TABLE`, or a CREATE TABLE inside a
+ * function body, cannot be replayed, so it is refused (fail closed).
  *
  * Existing violations live in scripts/migration-rls-baseline.json. The gate
  * has no write mode: entries can only be deleted by hand once fixed, a stale
@@ -233,16 +234,45 @@ function doBlockStatements(inner) {
   return out;
 }
 
+const DO_QUOTED = /^do\s+(?:language\s+\w+\s+)?e?'((?:[^']|'')*)'(?:\s+language\s+\w+)?$/i;
+const FUNCTION_DDL = /^create\s+(?:or\s+replace\s+)?(?:function|procedure)\b/i;
+const ANY_CREATE_TABLE = /\bcreate\s+(?:unlogged\s+)?table\b/i;
+
+/** Body of a `DO` statement ($tag$ or single-quoted), else null. */
+function doBodyOf(statement) {
+  const block = DO_BLOCK.exec(statement);
+  if (block) return block[2].slice(0, block[2].lastIndexOf(block[1]));
+  const quoted = DO_QUOTED.exec(statement);
+  return quoted ? stripComments(quoted[1].replace(/''/g, "'")) : null;
+}
+
 function statementsOf(sql) {
   const out = [];
   for (const statement of splitStatements(stripComments(sql))) {
-    const block = DO_BLOCK.exec(statement);
-    if (block) {
-      const tag = block[1];
-      out.push(...doBlockStatements(block[2].slice(0, block[2].lastIndexOf(tag))));
-    } else out.push(statement);
+    const body = doBodyOf(statement);
+    if (body !== null) out.push(...doBlockStatements(body));
+    else out.push(statement);
   }
   return out;
+}
+
+/**
+ * DDL the replay cannot see, so it cannot vouch for it. Fail closed: a table
+ * built by `EXECUTE` inside a DO block, or by any function/procedure body, has
+ * no static CREATE TABLE statement to check for RLS. Write literal DDL instead.
+ */
+export function opaqueDdl(sql) {
+  const found = [];
+  for (const statement of splitStatements(stripComments(sql))) {
+    if (FUNCTION_DDL.test(statement) && ANY_CREATE_TABLE.test(statement)) {
+      found.push('CREATE TABLE inside a function or procedure body');
+    }
+    const body = doBodyOf(statement);
+    if (body !== null && splitStatements(body).some((piece) => /\bexecute\b/i.test(piece) && ANY_CREATE_TABLE.test(piece))) {
+      found.push('dynamic CREATE TABLE (EXECUTE) inside a DO block');
+    }
+  }
+  return found;
 }
 
 const blankStrings = (text) => text.replace(/'(?:[^']|'')*'/g, "''");
@@ -369,6 +399,11 @@ export function allowlistProblems(allowlist, tables) {
     if (typeof entry.reason !== 'string' || entry.reason.trim().length < 20) {
       problems.push(`${where}: reason must be a written justification (>= 20 chars)`);
     }
+    if (entry.class === 'TENANT_CHILD_VIA_PARENT') {
+      const parent = typeof entry.parent === 'string' ? tables.get(entry.parent) : undefined;
+      if (!parent) problems.push(`${where}: TENANT_CHILD_VIA_PARENT needs a "parent" naming a replayed public table`);
+      else if (!parent.tenant) problems.push(`${where}: parent ${JSON.stringify(entry.parent)} has no tenant_id`);
+    } else if (entry.parent !== undefined) problems.push(`${where}: "parent" is only valid for TENANT_CHILD_VIA_PARENT`);
     const state = tables.get(entry.table);
     if (!state) problems.push(`${where}: table does not exist in the replayed chain (stale entry)`);
     else if (state.tenant) problems.push(`${where}: table has tenant_id, remove the exemption`);
@@ -552,6 +587,32 @@ export function selftest() {
      ALTER TABLE public.ih_c ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.ih_c USING (true);`,
   ])).includes('ih_c:unclassified-no-tenant-id'));
 
+  // Round-3 review: single-quoted DO bodies and dynamic DDL.
+  expect('single-quoted DO body is replayed', probs(run([
+    "DO 'BEGIN CREATE TABLE public.sq (tenant_id uuid); END';",
+  ])).includes('sq:no-rls'));
+  expect('single-quoted DO body with LANGUAGE and doubled quotes is replayed', probs(run([
+    "DO LANGUAGE plpgsql 'BEGIN CREATE TABLE public.sq2 (tenant_id uuid); PERFORM ''x''; END';",
+  ])).includes('sq2:no-rls'));
+  expect('single-quoted DO body can supply RLS evidence', probs(run([
+    `CREATE TABLE public.sq3 (tenant_id uuid);
+     DO 'BEGIN ALTER TABLE public.sq3 ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON public.sq3 USING (true); END';`,
+  ])).length === 0);
+  expect('EXECUTE format CREATE TABLE in a DO block is refused', opaqueDdl(
+    "DO $$ BEGIN EXECUTE format('CREATE TABLE public.%I (tenant_id uuid)', 'dyn'); END $$;").length === 1);
+  expect('EXECUTE CREATE TABLE in a single-quoted DO block is refused', opaqueDdl(
+    "DO 'BEGIN EXECUTE ''CREATE TABLE public.dyn2 (id int)''; END';").length === 1);
+  expect('CREATE TABLE inside a function body is refused', opaqueDdl(
+    'CREATE OR REPLACE FUNCTION public.mk() RETURNS void AS $f$ BEGIN CREATE TABLE public.fn_t (id int); END $f$ LANGUAGE plpgsql;').length === 1);
+  expect('CREATE TEMP TABLE in a function body is not refused', opaqueDdl(
+    'CREATE FUNCTION public.tmp() RETURNS void AS $f$ BEGIN CREATE TEMP TABLE scratch (id int); END $f$ LANGUAGE plpgsql;').length === 0);
+  expect('literal DDL in a DO block is not refused', opaqueDdl(
+    'DO $$ BEGIN CREATE TABLE public.lit (tenant_id uuid); END $$;').length === 0);
+  expect('opaque DDL is reported by evaluateChain', evaluateChain([{
+    name: '20260101000000_dyn.sql',
+    sql: "DO $$ BEGIN EXECUTE 'CREATE TABLE public.d1 (id int)'; END $$;",
+  }], [], []).problems.some((p) => p.includes('cannot be replayed')));
+
   // Floors and ceiling, driven through the same evaluateChain the real run uses.
   const synth = (count, tablesPerFile) => Array.from({ length: count }, (_, i) => ({
     name: `20260101${String(i).padStart(6, '0')}_s.sql`,
@@ -583,6 +644,14 @@ export function selftest() {
     allowlistProblems([{ table: 'k', class: 'ANYTHING', reason: 'x'.repeat(30) }], t).length > 0);
   expect('allowlist entry without reason is rejected',
     allowlistProblems([{ table: 'k', class: 'GLOBAL_REFERENCE', reason: '' }], t).length > 0);
+  const withParent = run(['CREATE TABLE public.par (tenant_id uuid); CREATE TABLE public.kid (id int); CREATE TABLE public.root (id int);']).tables;
+  const child = (parent) => ({ table: 'kid', class: 'TENANT_CHILD_VIA_PARENT', reason: 'x'.repeat(30), ...(parent ? { parent } : {}) });
+  expect('child-via-parent with a tenant parent is accepted', allowlistProblems([child('par')], withParent).length === 0);
+  expect('child-via-parent without a parent is rejected', allowlistProblems([child()], withParent).length === 1);
+  expect('child-via-parent with a missing parent is rejected', allowlistProblems([child('nope')], withParent).length === 1);
+  expect('child-via-parent whose parent lacks tenant_id is rejected', allowlistProblems([child('root')], withParent).length === 1);
+  expect('parent on another class is rejected',
+    allowlistProblems([{ ...child('par'), class: 'GLOBAL_REFERENCE' }], withParent).length === 1);
   const cmp = compareBaseline([{ table: 'n', problem: 'no-rls' }], [{ table: 'old', problem: 'no-rls' }]);
   expect('new violation is not absorbed by a baseline', cmp.added.length === 1);
   expect('fixed baseline entry is reported stale', cmp.stale.length === 1);
@@ -601,6 +670,9 @@ export function evaluateChain(files, allowlist, baseline) {
   const tables = replayChain(files);
   if (tables.size < MIN_PUBLIC_TABLES) {
     problems.push(`replayed only ${tables.size} public tables (expected >= ${MIN_PUBLIC_TABLES})`);
+  }
+  for (const { name, sql } of files) {
+    for (const kind of opaqueDdl(sql)) problems.push(`${name}: ${kind} cannot be replayed; use literal DDL`);
   }
   problems.push(...allowlistProblems(allowlist, tables));
   const violations = findViolations(tables, allowlist);

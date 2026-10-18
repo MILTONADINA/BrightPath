@@ -1771,8 +1771,12 @@ Statically visible DDL is the only evidence: quoted identifiers,
 `IF NOT EXISTS`, unqualified names, `LIKE`, `PARTITION OF` and `INHERITS` column
 inheritance, `CREATE TABLE ... AS`, `SELECT ... INTO`, renames, `SET SCHEMA`,
 drops, `DROP POLICY`/policy renames and literal DDL inside `DO` blocks (any
-dollar-quote tag) are replayed, while a dynamically built `EXECUTE format(...)`
-statement and DDL under a literally false `IF` branch prove nothing. Any policy
+dollar-quote tag, or a single-quoted body) are replayed, while DDL under a
+literally false `IF` branch proves nothing. DDL the replay cannot see fails
+closed: an `EXECUTE ... CREATE TABLE` inside a `DO` block and any `CREATE TABLE`
+inside a function or procedure body are refused, so such a table is written as
+literal DDL. A `TENANT_CHILD_VIA_PARENT` entry MUST name a replayed `public`
+parent table that carries `tenant_id`. Any policy
 satisfies the policy requirement; the content of its predicate is not judged. Violations that predate the
 gate live in a shrink-only baseline: a new violation, a stale entry or a count
 above the pinned ceiling fails.
@@ -3515,7 +3519,10 @@ body field, a required request body, or a required parameter; narrow an enum;
 change a type or format; tighten a constraint (`maximum`, `minimum`, length,
 item or property bounds, `pattern`, `nullable`) on a request or loosen one on a
 response; remove a parameter or the security requirement; make a guaranteed
-response field optional; or narrow an untyped request schema. Union branches
+response field optional; narrow an untyped request schema; change or remove
+the `operationId` of a released operation (generated clients name their methods
+from it); or add a value to a response enum (strict clients reject unknown
+values). Union branches
 are matched regardless of order. Additions (paths, operations, optional fields,
 optional parameters, response fields, response codes) are allowed. A snapshot
 refresh is a deliberate release act, never a side effect of a feature change.

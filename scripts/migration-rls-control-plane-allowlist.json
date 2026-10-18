@@ -71,11 +71,13 @@
     {
       "table": "org_users",
       "class": "TENANT_CHILD_VIA_PARENT",
+      "parent": "organizations",
       "reason": "Membership join (user_id, organization_id) scoped through organizations.tenant_id."
     },
     {
       "table": "organization_billing_contacts",
       "class": "TENANT_CHILD_VIA_PARENT",
+      "parent": "organizations",
       "reason": "Billing contacts scoped through organization_id to organizations.tenant_id."
     },
     {

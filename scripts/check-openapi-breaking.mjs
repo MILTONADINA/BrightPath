@@ -9,7 +9,9 @@
  *   removed-response-field (2xx schemas), new-required-request-field,
  *   new-required-parameter, removed-parameter, narrowed-enum, changed-type,
  *   changed-constraint (max/min/length/items/pattern/nullable drift),
- *   response-field-optional, removed-security.
+ *   response-field-optional, removed-security, changed-operation-id (generated
+ *   clients name their methods from it), widened-response-enum (a new value
+ *   in a response enum breaks strict clients).
  * Additions are allowed. Intentional breaks are listed in
  * scripts/openapi-breaking-exceptions.json with a reason and a clause id.
  *
@@ -141,6 +143,17 @@ function compareSchema(ctx, oldRaw, newRaw, mode, where, visited) {
     } else {
       const kept = new Set(n.enum.map((v) => JSON.stringify(v)));
       const lost = o.enum.filter((v) => !kept.has(JSON.stringify(v)));
+      if (mode === "response") {
+        const had = new Set(o.enum.map((v) => JSON.stringify(v)));
+        const added = n.enum.filter((v) => !had.has(JSON.stringify(v)));
+        if (added.length) {
+          ctx.findings.push({
+            kind: "widened-response-enum",
+            where,
+            detail: `added ${added.map((v) => JSON.stringify(v)).join(",")}`,
+          });
+        }
+      }
       if (lost.length) {
         ctx.findings.push({
           kind: "narrowed-enum",
@@ -249,6 +262,14 @@ function paramsOf(doc, pathItem, op) {
 }
 
 function compareOperation(ctx, id, oldPathItem, newPathItem, oldOp, newOp) {
+  // Generated clients derive method names from operationId.
+  if (oldOp.operationId !== undefined && oldOp.operationId !== newOp.operationId) {
+    ctx.findings.push({
+      kind: "changed-operation-id",
+      where: `${id} operationId`,
+      detail: `${oldOp.operationId} -> ${newOp.operationId ?? "none"}`,
+    });
+  }
   // Parameters: a newly required parameter breaks old callers.
   const oldParams = paramsOf(ctx.old, oldPathItem, oldOp);
   const newParams = paramsOf(ctx.next, newPathItem, newOp);
@@ -618,7 +639,28 @@ export function selftest() {
   allowed("added response field", (n) => (S(n).Item.properties.extra = { type: "string" }));
   allowed("added 2xx response code", (n) => (n.paths["/items"].get.responses[206] = { description: "partial" }));
   allowed("removed error response", (n) => delete n.paths["/items"].get.responses[404]);
-  allowed("widened enum", (n) => S(n).Item.properties.status.enum.push("archived"));
+  allowed("widened request enum (param)", (n) => n.paths["/items"].get.parameters[1].schema.enum.push("d"));
+  refused("widened response enum", "widened-response-enum", (n) => S(n).Item.properties.status.enum.push("archived"));
+  check("refuses a renamed operationId", (() => {
+    const released = baseSpec();
+    released.paths["/items"].get.operationId = "ItemsController_list";
+    const next = baseSpec();
+    next.paths["/items"].get.operationId = "ItemsController_findAll";
+    return compareSpecs(released, next).some((f) => f.kind === "changed-operation-id");
+  })());
+  check("refuses a removed operationId", (() => {
+    const released = baseSpec();
+    released.paths["/items"].get.operationId = "ItemsController_list";
+    return compareSpecs(released, baseSpec()).some((f) => f.kind === "changed-operation-id");
+  })());
+  check("allows an unchanged operationId and a newly added one", (() => {
+    const released = baseSpec();
+    released.paths["/items"].get.operationId = "ItemsController_list";
+    const next = baseSpec();
+    next.paths["/items"].get.operationId = "ItemsController_list";
+    next.paths["/items"].post.operationId = "ItemsController_create";
+    return compareSpecs(released, next).length === 0;
+  })());
   allowed("required field relaxed", (n) => (S(n).CreateItem.required = []));
   allowed("recursive $ref cycle terminates unchanged", () => {});
   check("recursive $ref change is still found", (() => {

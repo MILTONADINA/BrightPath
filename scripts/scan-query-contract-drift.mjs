@@ -804,6 +804,52 @@ function selftest() {
   check('openapi arm resolves every synthetic operation',
     viaOpenApi.unmatchedOperations, []);
 
+  // --- the composed @Op('VERB path') decorator -----------------------------
+  // YES: both Op routes are discovered with the verb and path parsed out of
+  // the single string, so their @ApiQuery keys reach the scan.
+  const goodOp = buildFixtureProgram({
+    '/fx/op.ts':
+      "import { Controller, Op, Query } from '/fx/nest-stub';\n" +
+      "import { ApiQuery } from '/fx/swagger-stub';\n" +
+      "import { GoodQueryDto } from '/fx/dto';\n" +
+      "@Controller('opgood')\n" +
+      'export class OpGoodController {\n' +
+      "  @Op('GET viaget')\n" +
+      "  @ApiQuery({ name: 'opGhost' })\n" +
+      '  viaGet(@Query() q: GoodQueryDto) { return q; }\n' +
+      "  @Op('POST viapost/:id')\n" +
+      '  viaPost(@Query() q: GoodQueryDto) { return q; }\n' +
+      '}\n',
+  });
+  const opRoutes = goodOp.scan.handlers
+    .filter((handler) => handler.controllerName === 'OpGoodController')
+    .flatMap((handler) => handler.routes.map((route) => `${route.verb} ${route.fullPath}`))
+    .sort();
+  check('an @Op(VERB path) route is discovered with its verb and path',
+    opRoutes, ['get /api/v1/opgood/viaget', 'post /api/v1/opgood/viapost/:id']);
+  check('an @Op route is scanned for unwhitelisted query keys',
+    goodOp.findings.some((f) => f.tier === 'REJECTED' && f.key === 'opGhost' && f.location.endsWith('OpGoodController.viaGet')), true);
+  check('a well-formed @Op route raises no unsupported shape',
+    goodOp.scan.unsupportedShapes.some((line) => line.includes('OpGoodController')), false);
+
+  // NO: a malformed @Op string, or a verb Nest does not know, is reported as
+  // uninspectable rather than silently dropped from the scan.
+  const badOp = buildFixtureProgram({
+    '/fx/opbad.ts':
+      "import { Controller, Op } from '/fx/nest-stub';\n" +
+      "@Controller('opbad')\n" +
+      'export class OpBadController {\n' +
+      "  @Op('nospace')\n" +
+      '  noSpace() { return 1; }\n' +
+      "  @Op('FETCH somewhere')\n" +
+      '  badVerb() { return 1; }\n' +
+      '}\n',
+  });
+  check('a malformed @Op string and an unknown @Op verb are both reported',
+    badOp.scan.unsupportedShapes.filter((line) => line.includes('route path is not a compile-time string')).length, 2);
+  check('a malformed @Op route is not registered as a handler',
+    badOp.scan.handlers.some((handler) => handler.controllerName === 'OpBadController'), false);
+
   // --- fail-closed on a semantics-changing pipe override -------------------
   check('a per-handler whitelist:false override is reported as uninspectable',
     fixture.scan.unsupportedShapes.map((line) => line.replace(/^\S+ /, '')),
@@ -825,7 +871,7 @@ function selftest() {
 }
 
 /** Compile a synthetic controller + DTO set entirely in memory. */
-function buildFixtureProgram() {
+function buildFixtureProgram(extraFiles = {}) {
   const files = {
     '/fx/class-validator-stub.d.ts':
       'export declare function IsOptional(): PropertyDecorator;\n' +
@@ -838,6 +884,7 @@ function buildFixtureProgram() {
     '/fx/nest-stub.d.ts':
       'export declare function Controller(p?: string): ClassDecorator;\n' +
       'export declare function Get(p?: string): MethodDecorator;\n' +
+      'export declare function Op(route: string): MethodDecorator;\n' +
       'export declare function Query(k?: any): ParameterDecorator;\n' +
       'export declare function UsePipes(...p: any[]): MethodDecorator & ClassDecorator;\n' +
       'export declare class ValidationPipe { constructor(o?: any); }\n',
@@ -900,6 +947,7 @@ function buildFixtureProgram() {
       '  @UsePipes(new ValidationPipe({ whitelist: false }))\n' +
       '  x(@Query() q: GoodQueryDto) { return q; }\n' +
       '}\n',
+    ...extraFiles,
   };
 
   const options = {

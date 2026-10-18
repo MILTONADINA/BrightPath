@@ -39,23 +39,23 @@ abstract class TransportTripDto
   String get vehicleId;
 
   @BuiltValueField(wireName: r'route_id')
-  JsonObject? get routeId;
+  String? get routeId;
 
   @BuiltValueField(wireName: r'driver_id')
-  JsonObject? get driverId;
+  String? get driverId;
 
   /// Date-only (@db.Date)
   @BuiltValueField(wireName: r'trip_date')
   DateTime get tripDate;
 
   @BuiltValueField(wireName: r'departure_time')
-  JsonObject? get departureTime;
+  String? get departureTime;
 
   @BuiltValueField(wireName: r'arrival_time')
-  JsonObject? get arrivalTime;
+  String? get arrivalTime;
 
   @BuiltValueField(wireName: r'purpose')
-  JsonObject? get purpose;
+  String? get purpose;
 
   @BuiltValueField(wireName: r'status')
   String get status;
@@ -64,7 +64,7 @@ abstract class TransportTripDto
   JsonObject? get passengers;
 
   @BuiltValueField(wireName: r'notes')
-  JsonObject? get notes;
+  String? get notes;
 
   @BuiltValueField(wireName: r'created_at')
   DateTime get createdAt;
@@ -117,14 +117,14 @@ class _$TransportTripDtoSerializer
       yield r'route_id';
       yield serializers.serialize(
         object.routeId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.driverId != null) {
       yield r'driver_id';
       yield serializers.serialize(
         object.driverId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'trip_date';
@@ -136,21 +136,21 @@ class _$TransportTripDtoSerializer
       yield r'departure_time';
       yield serializers.serialize(
         object.departureTime,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.arrivalTime != null) {
       yield r'arrival_time';
       yield serializers.serialize(
         object.arrivalTime,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.purpose != null) {
       yield r'purpose';
       yield serializers.serialize(
         object.purpose,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'status';
@@ -169,7 +169,7 @@ class _$TransportTripDtoSerializer
       yield r'notes';
       yield serializers.serialize(
         object.notes,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'created_at';
@@ -233,16 +233,16 @@ class _$TransportTripDtoSerializer
         case r'route_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.routeId = valueDes;
           break;
         case r'driver_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.driverId = valueDes;
           break;
@@ -256,24 +256,24 @@ class _$TransportTripDtoSerializer
         case r'departure_time':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.departureTime = valueDes;
           break;
         case r'arrival_time':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.arrivalTime = valueDes;
           break;
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.purpose = valueDes;
           break;
@@ -295,8 +295,8 @@ class _$TransportTripDtoSerializer
         case r'notes':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.notes = valueDes;
           break;

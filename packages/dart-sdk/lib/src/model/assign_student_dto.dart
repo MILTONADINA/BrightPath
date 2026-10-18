@@ -12,7 +12,7 @@ part 'assign_student_dto.g.dart';
 ///
 /// Properties:
 /// * [studentId] - Student ID
-/// * [routeId] - Route ID (required unless tripId is given)
+/// * [routeId] - Route ID. Exactly one assignment mode applies: route mode (routeId required, tripId absent) or trip mode (tripId, consentRef and intentId required; routeId, when sent, must still be a UUID).
 /// * [stopId] - Stop ID
 /// * [tripId] - Assign the learner to this trip: capacity, vehicle records, custody and consent are checked in one serializable transaction.
 /// * [consentRef] - Reference to the recorded guardian consent (required with tripId)
@@ -24,7 +24,7 @@ abstract class AssignStudentDto
   @BuiltValueField(wireName: r'studentId')
   String get studentId;
 
-  /// Route ID (required unless tripId is given)
+  /// Route ID. Exactly one assignment mode applies: route mode (routeId required, tripId absent) or trip mode (tripId, consentRef and intentId required; routeId, when sent, must still be a UUID).
   @BuiltValueField(wireName: r'routeId')
   String? get routeId;
 

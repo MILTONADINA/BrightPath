@@ -46,8 +46,8 @@ const STAFF_ROSTER_ROLES = new Set([
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportRoutesController {

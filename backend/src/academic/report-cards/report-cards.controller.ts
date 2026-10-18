@@ -47,8 +47,8 @@ const REPORT_CARD_STAFF_ROLES = [
 ] as const;
 @ApiTags('Report Cards')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('report-cards')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ReportCardsController {

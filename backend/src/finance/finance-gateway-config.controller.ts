@@ -51,8 +51,8 @@ const GATEWAY_PROVIDERS = [
  */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/settings/gateways')
 @UseGuards(SupabaseGuard, RolesGuard, MobileMoneyEntitlementGuard)
 export class FinanceGatewayConfigController {

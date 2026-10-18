@@ -35,8 +35,8 @@ const ASSESSMENT_READ_ROLES = [
 ];
 @ApiTags('Assessments')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('assessments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssessmentsReadController {

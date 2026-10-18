@@ -55,8 +55,8 @@ const PRACTICE_READ_ROLES = [
  */
 @ApiTags('Exams')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('exams')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ExamTimetableSlotsController {

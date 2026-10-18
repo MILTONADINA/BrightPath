@@ -34,8 +34,8 @@ const FIN_ROLES = [
 /** Finance dashboard analytics endpoints (all static /finance/analytics/* paths). */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/analytics')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceAnalyticsController {

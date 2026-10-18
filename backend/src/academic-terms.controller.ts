@@ -32,8 +32,8 @@ import { assertTenantWideOrganizationScope } from './common/organization-scope.h
 
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicTermsController {

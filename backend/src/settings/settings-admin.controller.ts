@@ -17,8 +17,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Settings')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('settings')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SettingsAdminController {

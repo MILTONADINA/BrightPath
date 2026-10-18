@@ -39,8 +39,8 @@ interface AuthenticatedRequest {
 }
 @ApiTags('Conversations')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('conversations')
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles() // Any authenticated user can use direct messaging

@@ -25,8 +25,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 /** Organization-scoped placement and instructor reporting endpoints. */
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetIndustryReportingController {

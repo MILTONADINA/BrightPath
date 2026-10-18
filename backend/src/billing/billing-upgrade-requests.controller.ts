@@ -35,8 +35,8 @@ import { requireTenantId } from '../common/require-tenant-id';
  */
 @ApiTags('Billing')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller()
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BillingUpgradeRequestsController {

@@ -30,8 +30,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('Documents')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('documents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ContentDocumentsController {

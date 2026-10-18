@@ -26,8 +26,8 @@ import { requireTenantId } from '../../common/require-tenant-id';
 
 @ApiTags('SMS')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('sms')
 @UseGuards(SupabaseGuard, RolesGuard, FeatureEntitlementGuard)
 @RequireEntitlement('sms_notifications')

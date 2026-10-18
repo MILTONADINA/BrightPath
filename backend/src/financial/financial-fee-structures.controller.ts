@@ -36,8 +36,8 @@ export {
 
 @ApiTags('Financial')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('financial')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinancialFeeStructuresController {

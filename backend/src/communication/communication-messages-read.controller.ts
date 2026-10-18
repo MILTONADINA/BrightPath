@@ -29,8 +29,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('communication')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CommunicationMessagesReadController {

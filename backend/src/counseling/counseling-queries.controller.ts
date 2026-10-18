@@ -30,8 +30,8 @@ import { requireActorId } from '../common/require-actor-id';
 /** Counseling read/aggregate endpoints (statistics, history, upcoming). */
 @ApiTags('Counseling')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('counseling')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CounselingQueriesController {

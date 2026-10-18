@@ -49,8 +49,8 @@ const RUBRIC_AUTHOR_ROLES = [
  */
 @ApiTags('Rubrics')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('rubrics')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class RubricsController {

@@ -33,8 +33,8 @@ import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 @ApiTags('Owner')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('owner')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OwnerSchoolsController {

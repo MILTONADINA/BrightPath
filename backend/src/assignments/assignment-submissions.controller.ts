@@ -34,8 +34,8 @@ import { requireTenantId } from '../common/require-tenant-id';
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssignmentSubmissionsController {

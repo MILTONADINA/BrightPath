@@ -37,8 +37,8 @@ const UUID_RE =
  */
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic/materials')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CourseMaterialsController {

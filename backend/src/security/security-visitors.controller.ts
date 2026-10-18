@@ -41,8 +41,8 @@ const GUARDS = [
  */
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SecurityVisitorsController {

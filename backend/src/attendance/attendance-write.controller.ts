@@ -31,8 +31,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 @ApiTags('Attendance')
 @ApiExtraModels(UpsertAttendanceEntryDto)
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceWriteController {

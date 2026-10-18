@@ -23,8 +23,8 @@ import { requireTenantId } from '../common/require-tenant-id';
  */
 @ApiTags('Audit')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('audit-logs')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AuditController {

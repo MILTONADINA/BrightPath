@@ -26,8 +26,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/households')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class MiscHouseholdStudentsController {

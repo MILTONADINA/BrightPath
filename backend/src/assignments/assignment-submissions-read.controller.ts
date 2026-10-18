@@ -40,8 +40,8 @@ const READ_ROLES = [
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssignmentSubmissionsReadController {

@@ -31,8 +31,8 @@ const subject = (request: Request) =>
 
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('security/api-keys')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)

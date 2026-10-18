@@ -45,8 +45,8 @@ const PRIVILEGED_LOOKUP_ROLES: readonly AppRole[] = [
  */
 @ApiTags('Staff')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('staff')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StaffByUserController {

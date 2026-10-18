@@ -47,8 +47,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Onboarding')
 @ApiExtraModels(InvitationPreviewResponseDto, InvitationLookupErrorResponseDto)
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('onboarding')
 @SkipSubscription()
 @UseGuards(SupabaseGuard, RolesGuard)

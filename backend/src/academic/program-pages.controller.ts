@@ -16,8 +16,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic/program-pages')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ProgramPagesController {

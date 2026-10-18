@@ -34,8 +34,8 @@ import { requireTenantId } from '../common/require-tenant-id';
  */
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('platform')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PlatformPoliciesController {

@@ -37,8 +37,8 @@ interface AuthenticatedUser {
 
 @ApiTags('Notifications')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('notifications')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class NotificationBroadcastController {

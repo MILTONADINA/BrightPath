@@ -36,8 +36,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Exams')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('exams')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ExamsSessionsController {

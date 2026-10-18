@@ -37,8 +37,8 @@ import {
 import { requireTenantId } from '../common/require-tenant-id';
 @ApiTags('Lab')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('lab')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LabInventoryController {

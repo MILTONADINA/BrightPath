@@ -39,8 +39,8 @@ const caller = (req: Request) =>
 /** State-machine transitions split from attachment CRUD for route clarity. */
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetAttachmentTransitionsController {

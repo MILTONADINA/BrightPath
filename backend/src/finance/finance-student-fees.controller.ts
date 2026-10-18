@@ -34,8 +34,8 @@ const ROLES = [
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/students/:studentId/fees')
 @UseGuards(SupabaseGuard, RolesGuard, ParentChildGuard)
 export class FinanceStudentFeesController {

@@ -53,8 +53,8 @@ function clientIp(req: ExpressRequest): string {
 }
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('auth')
 @SkipSubscription()
 @UseGuards(SupabaseGuard, RolesGuard)

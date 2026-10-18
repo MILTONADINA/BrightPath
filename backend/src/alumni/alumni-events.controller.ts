@@ -27,8 +27,8 @@ import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('alumni')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AlumniEventsController {

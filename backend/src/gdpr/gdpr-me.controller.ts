@@ -42,8 +42,8 @@ interface AuthenticatedRequest {
  */
 @ApiTags('GDPR')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('gdpr/me')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GdprMeController {

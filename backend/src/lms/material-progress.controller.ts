@@ -32,8 +32,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class MaterialProgressController {

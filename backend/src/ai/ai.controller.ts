@@ -37,8 +37,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('AI')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('ai')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AiController {

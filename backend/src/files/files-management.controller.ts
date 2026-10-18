@@ -31,8 +31,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('files')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FilesManagementController {

@@ -36,8 +36,8 @@ import { requireTenantId } from '../../common/require-tenant-id';
 type LeaveAuthReq = Request & { userRoles?: AppRole[] };
 @ApiTags('Staff Leave')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('staff/leave')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LeaveController {

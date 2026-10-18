@@ -48,8 +48,8 @@ const routeRoles = (req: Request): string[] => {
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('communication/messages')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CommunicationExtendedMessagesController {

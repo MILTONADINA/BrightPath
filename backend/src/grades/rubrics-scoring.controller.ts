@@ -33,8 +33,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('Rubrics')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('rubrics/submissions')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class RubricsScoringController {

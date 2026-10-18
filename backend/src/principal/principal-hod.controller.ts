@@ -34,8 +34,8 @@ type AuthedReq = Request & RoleScopedRequest;
  */
 @ApiTags('Principal')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('principal')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PrincipalHodController {

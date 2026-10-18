@@ -22,8 +22,8 @@ import { requireTenantId } from '../common/require-tenant-id';
  */
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic-years')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicYearsCompatController {

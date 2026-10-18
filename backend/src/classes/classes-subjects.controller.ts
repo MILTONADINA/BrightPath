@@ -28,8 +28,8 @@ import { requireTenantId } from '../common/require-tenant-id';
  */
 @ApiTags('Classes')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('classes')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ClassesSubjectsController {

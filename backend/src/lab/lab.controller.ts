@@ -34,8 +34,8 @@ import { labRequestScope } from './lab-request-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 @ApiTags('Lab')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('lab')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LabController {

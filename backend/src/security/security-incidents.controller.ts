@@ -32,8 +32,8 @@ const sub = (req: RoleScopedRequest) => requireActorId(req.user?.sub);
  */
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SecurityIncidentsController {

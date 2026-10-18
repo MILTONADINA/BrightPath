@@ -40,8 +40,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Classes')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('classes')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ClassesGradeLevelsController {

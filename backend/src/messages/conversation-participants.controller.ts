@@ -31,8 +31,8 @@ interface AuthenticatedRequest {
 
 @ApiTags('Conversations')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('conversations')
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles() // Any authenticated participant can manage membership

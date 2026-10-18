@@ -47,8 +47,8 @@ interface AuthedRequest extends Request {
  */
 @ApiTags('LMS Offline')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OfflineController {

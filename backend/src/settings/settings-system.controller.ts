@@ -36,8 +36,8 @@ type AuthedReq = Request & { user?: { sub?: string; tenant_id?: string } };
  */
 @ApiTags('Settings')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('settings')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SettingsSystemController {

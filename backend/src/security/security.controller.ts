@@ -39,8 +39,8 @@ import { requireActorId } from '../common/require-actor-id';
 const sub = (r: Request) => requireActorId((r.user as { sub?: string })?.sub);
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('security')
 // SameTenantUserGuard verifies profiles; services also clamp session tenants.
 @UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)

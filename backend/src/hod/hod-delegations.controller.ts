@@ -28,8 +28,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('HOD')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('hod')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class HodDelegationsController {

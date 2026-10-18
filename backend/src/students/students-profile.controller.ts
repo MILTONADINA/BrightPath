@@ -39,8 +39,8 @@ import { runBulkStudentImport } from './students-profile-bulk-import.helper';
 import { requestActorId, requestTenantId } from './student-ids.helper';
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('students')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StudentsProfileController {

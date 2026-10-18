@@ -47,8 +47,8 @@ const REFERENCE_ROLES = [
 /** Country preset detail, role reference, and Email/SSO integration settings. */
 @ApiTags('Settings')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('settings')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SettingsIntegrationsExtController {

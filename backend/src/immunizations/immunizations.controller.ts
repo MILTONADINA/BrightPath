@@ -33,8 +33,8 @@ const NURSE_ROLES = [UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL];
 
 @ApiTags('Immunizations')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('immunizations')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ImmunizationsController {

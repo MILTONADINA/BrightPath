@@ -39,8 +39,8 @@ const PM_ROLES = [
  */
 @ApiTags('Billing')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('organization/billing/payment-methods')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BillingPaymentMethodsController {

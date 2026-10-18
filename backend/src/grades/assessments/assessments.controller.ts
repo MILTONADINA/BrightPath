@@ -34,8 +34,8 @@ import {
 import { requireTenantId } from '../../common/require-tenant-id';
 @ApiTags('Grade Assessments')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('grades/assessments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesAssessmentsController {

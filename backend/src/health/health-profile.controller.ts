@@ -32,8 +32,8 @@ const HEALTH_ROLES = [
 /** Aggregated per-student health profile (clinic + immunizations + medical). */
 @ApiTags('Health')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('health')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class HealthProfileController {

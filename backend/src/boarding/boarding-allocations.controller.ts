@@ -39,8 +39,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingAllocationsController {

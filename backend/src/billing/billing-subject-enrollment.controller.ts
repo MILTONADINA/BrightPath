@@ -30,8 +30,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('students')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BillingSubjectEnrollmentController {

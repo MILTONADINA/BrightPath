@@ -40,8 +40,8 @@ export { CreateInvoiceDto, UpdateInvoiceDto } from './financial-invoice.dto';
  */
 @ApiTags('Financial')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('financial')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinancialInvoicesController {

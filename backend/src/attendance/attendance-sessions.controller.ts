@@ -39,8 +39,8 @@ import { AttendanceSessionsQueryDto, CreateAttendanceSessionDto } from './dto';
  */
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceSessionsController {

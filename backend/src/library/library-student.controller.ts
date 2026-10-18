@@ -36,8 +36,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('library')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryStudentController {

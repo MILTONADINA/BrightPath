@@ -29,8 +29,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('GDPR')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('gdpr')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GdprController {

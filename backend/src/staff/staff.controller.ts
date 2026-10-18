@@ -32,8 +32,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Staff')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('staff')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StaffController {

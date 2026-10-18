@@ -27,8 +27,8 @@ const STRUCTURE_READ_ROLES = [
 
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('university/structure')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UniversityStructurePagesController {

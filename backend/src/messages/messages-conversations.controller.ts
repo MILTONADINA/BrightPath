@@ -41,8 +41,8 @@ interface AuthenticatedRequest {
 
 @ApiTags('Real-Time Messages')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('messages')
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles()

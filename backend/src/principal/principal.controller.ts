@@ -31,8 +31,8 @@ const PRINCIPAL_ROLES = [
 ] as const;
 @ApiTags('Principal')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('principal')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PrincipalController {

@@ -35,8 +35,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Disciplinary')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('disciplinary')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DisciplinaryHearingsController {

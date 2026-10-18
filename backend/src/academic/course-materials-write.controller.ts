@@ -34,8 +34,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('course-materials')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CourseMaterialsWriteController {

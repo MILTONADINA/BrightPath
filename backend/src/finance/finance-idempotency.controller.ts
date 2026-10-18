@@ -34,8 +34,8 @@ const BILLING_ROLES = [
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/idempotency')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceIdempotencyController {

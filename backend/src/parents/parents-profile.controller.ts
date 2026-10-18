@@ -35,8 +35,8 @@ import { requireActorId } from '../common/require-actor-id';
 // actual guardian/teacher relationship before exposing the lookup.
 @ApiTags('Parents')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('parents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ParentsProfileController {

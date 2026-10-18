@@ -38,8 +38,8 @@ interface AuthenticatedRequest extends Request {
  */
 @ApiTags('Consents')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('consents')
 @UseGuards(SupabaseGuard, RolesGuard)
 // NOTE: @SkipRoles is applied per-handler below, NOT at the class level.

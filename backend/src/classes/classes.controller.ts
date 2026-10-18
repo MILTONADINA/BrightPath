@@ -25,8 +25,8 @@ const requestScope = (req: RoleScopedRequest) =>
   req.organizationScope ?? { tenantWide: false, organizationIds: [] };
 @ApiTags('Classes')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('classes')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ClassesController {

@@ -33,8 +33,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Medical Records')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('medical-records')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class MedicalRecordsController {

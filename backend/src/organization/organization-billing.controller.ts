@@ -39,8 +39,8 @@ import { OrganizationPlanCheckoutService } from './organization-plan-checkout.se
  */
 @ApiTags('Organization')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('organization')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OrganizationBillingController {

@@ -37,8 +37,8 @@ import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
 import { requireActorId } from '../common/require-actor-id';
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('platform')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PlatformTenantsController {

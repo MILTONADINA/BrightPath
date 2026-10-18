@@ -28,8 +28,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('university/dvc/pending')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(

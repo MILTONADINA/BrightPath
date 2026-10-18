@@ -46,8 +46,8 @@ function inboxRoles(req: Request): readonly AppRole[] {
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse()
-@ApiForbiddenResponse()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('communications')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CommunicationsInboxController {

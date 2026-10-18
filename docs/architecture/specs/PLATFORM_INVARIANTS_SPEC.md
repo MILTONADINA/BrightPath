@@ -1842,6 +1842,14 @@ including an always-true (`USING (true)`) policy on a tenant table and a
 `CREATE SCHEMA ... CREATE TABLE`, and `scripts/check-migration-rls.test.mjs`
 (wired in gate `[62]`) holds the mutation proofs.
 
+**Limits:** Protection inside an `IF`/`ELSIF`/`ELSE` branch of a `DO` block is
+credited only when the branch provably runs: it is the branch that created the
+table, or it is guarded by an existence test on that table
+(`IF EXISTS (.. pg_tables ..)`, `to_regclass(..) IS NOT NULL`) or by
+`IF NOT EXISTS (.. pg_policy ..)` naming that policy. `ENABLE ROW LEVEL SECURITY`
+inside a string literal is data, not a command. A conditional `DROP TABLE` hides
+a table only under its own `to_regclass` test.
+
 ---
 
 ## INV-AUTHZ — who may do what
@@ -3588,8 +3596,9 @@ check) only proves the file matches the code; it says nothing about whether the
 code still honours what installed clients were built against.
 
 **Enforced by:** gate `[63]`, `scripts/check-openapi-breaking.mjs`, which
-compares `backend/openapi.json` with `backend/openapi.released.json`, applies
-the reviewed exceptions in `scripts/openapi-breaking-exceptions.json`, enforces
+compares `backend/openapi.json` with `backend/openapi.released.json`, pins the
+snapshot by the `RELEASED_SHA256` constant (a snapshot edited without the pin
+fails), applies the reviewed exceptions in `scripts/openapi-breaking-exceptions.json`, enforces
 snapshot corpus floors, and carries a fixture-driven `--selftest` with a refused
 and an allowed case for each rule above (request-side enum, property removal,
 `additionalProperties:false`, `const`, `uniqueItems`, `multipleOf` and added
@@ -3600,8 +3609,10 @@ mutation proofs.
 **Limits:** The gate compares the wire schema only; behavioural changes behind
 an unchanged schema need review under `docs/audit/VERIFICATION.md`. Release
 procedure: refresh the snapshot with
-`cp backend/openapi.json backend/openapi.released.json` in the release PR and
-clear the exceptions it makes stale.
+`cp backend/openapi.json backend/openapi.released.json` in the release PR,
+update `RELEASED_SHA256` in `scripts/check-openapi-breaking.mjs` to the new
+`shasum -a 256` in the same reviewed change (a bare `cp` fails the pin check),
+and clear the exceptions it makes stale.
 
 ---
 

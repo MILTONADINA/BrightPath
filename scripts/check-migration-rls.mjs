@@ -405,28 +405,98 @@ const DROP_TABLE = /^drop\s+table\s+(?:if\s+exists\s+)?([\s\S]*?)(?:\s+(?:cascad
 const DO_BLOCK = /^do\s+(?:language\s+\w+\s+)?(\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$)([\s\S]*)$/i;
 const DDL_START = /\b(?:create\s+(?:unlogged\s+|(?:global\s+|local\s+)?temp(?:orary)?\s+)?(?:table|policy)|alter\s+(?:table|policy)|drop\s+(?:table|policy))\b/i;
 const DEAD_CONDITION = /^\(*\s*(?:false|not\s+true|null|1\s*=\s*0|0\s*=\s*1)\s*\)*(?:\s+and\b[\s\S]*)?$/i;
+const ALWAYS = Symbol('always');
 const CONTROL_FLOW = /\b(?:if\b([\s\S]*?)\bthen|elsif\b([\s\S]*?)\bthen|else|end\s+if)\b/gi;
 
 /**
  * Literal DDL inside a DO block is real, except inside a branch whose condition
  * is a literal falsehood (`IF false THEN ... END IF`), which never runs.
+ * Statements inside any other IF/ELSIF/ELSE branch are `conditional`: the lint
+ * cannot prove they run, so the replay never credits them as protection.
  */
-function doBlockStatements(inner) {
+function doBlockStatements(inner, scope) {
   const out = [];
   const stack = [];
+  let nextId = 0;
   for (const piece of splitStatements(inner)) {
     const start = piece.search(DDL_START);
     const prefix = start === -1 ? piece : piece.slice(0, start);
     for (const control of prefix.matchAll(CONTROL_FLOW)) {
       const word = control[0].toLowerCase();
-      if (word.startsWith('elsif')) stack[stack.length - 1] = DEAD_CONDITION.test(control[2].trim());
-      else if (word.startsWith('if')) stack.push(DEAD_CONDITION.test(control[1].trim()));
-      else if (word === 'else') stack[stack.length - 1] = false;
-      else stack.pop();
+      const top = stack[stack.length - 1];
+      if (word.startsWith('elsif')) {
+        const cond = control[2].trim();
+        const dead = DEAD_CONDITION.test(cond);
+        // Every earlier branch dead: this one runs iff its own condition holds.
+        stack[stack.length - 1] = { id: (nextId += 1), dead, cond: top.prevDead ? cond : null, prevDead: top.prevDead && dead };
+      } else if (word.startsWith('if')) {
+        const cond = control[1].trim();
+        const dead = DEAD_CONDITION.test(cond);
+        stack.push({ id: nextId += 1, dead, cond, prevDead: dead });
+      } else if (word === 'else') {
+        // ELSE after only dead branches always runs: not conditional at all.
+        stack[stack.length - 1] = { id: (nextId += 1), dead: false, cond: top.prevDead ? ALWAYS : null, prevDead: false };
+      } else stack.pop();
     }
-    if (start !== -1 && !stack.some(Boolean)) out.push(piece.slice(start));
+    if (start !== -1 && !stack.some((e) => e.dead)) out.push({ text: piece.slice(start), conds: stack.filter((e) => e.cond !== ALWAYS).map((e) => ({ id: `${scope}.${e.id}`, cond: e.cond })) });
   }
   return out;
+}
+
+/** `NOT EXISTS (<select>)` / `EXISTS (<select>)` as the WHOLE condition: the inner select, else null. */
+function wholeExists(cond, negated) {
+  if (typeof cond !== 'string') return null;
+  const m = new RegExp(`^${negated ? 'not\\s+' : ''}exists\\s*\\(([\\s\\S]*)\\)$`, 'i').exec(cond.trim());
+  if (!m) return null;
+  let depth = 0;
+  for (const ch of maskQuoted(m[1])) {
+    depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+    if (depth < 0) return null; // the first paren closed early: more than one expression
+  }
+  return depth === 0 && /^\s*select\b/i.test(m[1]) ? m[1] : null;
+}
+
+/** Idempotency idiom: `IF NOT EXISTS (SELECT .. FROM pg_policy[ies] .. <policy> ..)`. */
+function policyGuard(cond, policy) {
+  const inner = wholeExists(cond, true);
+  return inner !== null
+    && /\bfrom\s+(?:pg_catalog\.)?pg_polic(?:y|ies)\b/i.test(inner)
+    && inner.toLowerCase().includes(policy.toLowerCase());
+}
+
+/** Existence idiom: the branch runs whenever the table is there (`IF EXISTS (.. pg_tables ..)`). */
+function tableGuard(cond, table) {
+  if (typeof cond !== 'string') return false;
+  const lower = table.toLowerCase();
+  const inner = wholeExists(cond, false);
+  if (inner !== null) {
+    return /\bfrom\s+(?:pg_catalog\.|information_schema\.)?(?:pg_tables|pg_class|tables)\b/i.test(inner)
+      && inner.toLowerCase().includes(lower);
+  }
+  return toRegclassPrefix(cond, lower, /$/);
+}
+
+/** `to_regclass('public.t') IS NOT NULL` leading the condition, then `tail`. */
+function toRegclassPrefix(cond, lowerTable, tail) {
+  const m = new RegExp(`^to_regclass\\s*\\(\\s*'([^']*)'\\s*(?:::\\s*\\w+\\s*)?\\)\\s+is\\s+not\\s+null${tail.source}`, 'i').exec(cond.trim());
+  return m !== null && m[1].toLowerCase().replace(/^public\./, '').replace(/"/g, '') === lowerTable;
+}
+
+/** A DROP TABLE under branches that all lead with that table's existence test (extra AND terms may narrow it). */
+function dropRuns(conds, table) {
+  return conds.every((c) => typeof c.cond === 'string'
+    && toRegclassPrefix(c.cond, table.toLowerCase(), /(?:\s+and\b[\s\S]*)?$/));
+}
+
+/**
+ * A statement inside IF branches only counts as protection when every enclosing
+ * branch provably runs: it is the branch that created the table, or an
+ * existence / policy-absence guard on this very table or policy. Anything else
+ * (`IF 2 = 3`, `IF EXISTS (<unrelated>)`, ELSE of a live test) may not run.
+ */
+function branchesRun(conds, state, table, policy) {
+  return conds.every((c) => state.path.includes(c.id)
+    || tableGuard(c.cond, table) || (policy !== undefined && policyGuard(c.cond, policy)));
 }
 
 const DO_QUOTED = /^do\s+(?:language\s+\w+\s+)?e?'((?:[^']|'')*)'(?:\s+language\s+\w+)?$/i;
@@ -445,12 +515,13 @@ function doBodyOf(statement) {
 /** `'CREA'||'TE TABLE x'` is one literal; fold it so the replay sees the statement. */
 const foldConcat = (text) => text.replace(/'\s*\|\|\s*'/g, '');
 
+let doCount = 0;
 function statementsOf(sql) {
   const out = [];
   for (const statement of splitStatements(stripComments(sql))) {
     const body = doBodyOf(statement);
-    if (body !== null) out.push(...doBlockStatements(foldConcat(body)));
-    else out.push(statement);
+    if (body !== null) out.push(...doBlockStatements(foldConcat(body), (doCount += 1)));
+    else out.push({ text: statement, conds: [] });
   }
   return out;
 }
@@ -552,12 +623,13 @@ export function replayChain(files) {
     all.delete(keyOf(from));
     all.set(keyOf(to), state);
   };
-  const create = (q, file, tenant) => {
+  const create = (q, file, tenant, path = []) => {
     if (all.has(keyOf(q))) return; // IF NOT EXISTS re-create is a no-op
-    all.set(keyOf(q), { createdIn: file, tenant, rls: false, defs: new Map() });
+    all.set(keyOf(q), { createdIn: file, tenant, rls: false, defs: new Map(), path: path.map((c) => c.id) });
   };
   for (const { name: file, sql } of [...files].sort((a, b) => a.name.localeCompare(b.name))) {
-    for (const statement of statementsOf(sql)) {
+    for (const { text: statement, conds } of statementsOf(sql)) {
+      const conditional = conds.length > 0;
       if (CREATE_TEMP.test(statement)) continue;
       let m = CREATE_TABLE.exec(statement);
       if (m) {
@@ -584,12 +656,12 @@ export function replayChain(files) {
           const cols = open === -1 ? [] : columnNames(balancedBody(statement, open));
           tenant = cols.includes('tenant_id') || likeTenant || parentTenant;
         }
-        create(q, file, tenant);
+        create(q, file, tenant, conds);
         continue;
       }
       m = SELECT_INTO.exec(blankStrings(statement));
       if (m) {
-        if (!m[1]) create(parseQName(m[2]), file, selectYieldsTenant(statement, (src) => lookup(src)?.tenant === true));
+        if (!m[1]) create(parseQName(m[2]), file, selectYieldsTenant(statement, (src) => lookup(src)?.tenant === true), conds);
         continue;
       }
       m = ALTER_TABLE.exec(statement);
@@ -598,27 +670,36 @@ export function replayChain(files) {
         const state = lookup(q);
         const actions = m[2];
         const renamed = new RegExp(`^rename\\s+to\\s+(${IDENT})\\s*$`, 'i').exec(actions.trim());
+        if (renamed && conditional) continue; // unprovable move: keep checking under the old name
         if (renamed) { move(q, { schema: q.schema, name: unquote(renamed[1]) }); continue; }
         const moved = new RegExp(`^set\\s+schema\\s+(${IDENT})\\s*$`, 'i').exec(actions.trim());
+        if (moved && conditional) continue;
         if (moved) { move(q, { schema: unquote(moved[1]), name: q.name }); continue; }
         if (!state) continue;
         const column = new RegExp(`^rename\\s+(?:column\\s+)?(?!constraint\\b)(${IDENT})\\s+to\\s+(${IDENT})\\s*$`, 'i').exec(actions.trim());
         if (column) {
-          if (unquote(column[1]) === 'tenant_id') state.tenant = false;
+          if (unquote(column[1]) === 'tenant_id' && !conditional) state.tenant = false;
           if (unquote(column[2]) === 'tenant_id') state.tenant = true;
           continue;
         }
-        if (/\benable\s+row\s+level\s+security\b/i.test(actions)) state.rls = true;
-        if (/\bdisable\s+row\s+level\s+security\b/i.test(actions)) state.rls = false;
-        if (new RegExp(`\\badd\\s+column\\s+(?:if\\s+not\\s+exists\\s+)?"?tenant_id"?\\b`, 'i').test(actions)) {
+        // Keywords inside a string literal (`DEFAULT 'ENABLE ROW LEVEL SECURITY'`) are data.
+        const code = blankStrings(actions);
+        if (/\benable\s+row\s+level\s+security\b/i.test(code) && branchesRun(conds, state, q.name)) state.rls = true;
+        if (/\bdisable\s+row\s+level\s+security\b/i.test(code)) state.rls = false;
+        if (new RegExp(`\\badd\\s+column\\s+(?:if\\s+not\\s+exists\\s+)?"?tenant_id"?\\b`, 'i').test(code)) {
           state.tenant = true;
         }
-        if (/\bdrop\s+column\s+(?:if\s+exists\s+)?"?tenant_id"?\b/i.test(actions)) state.tenant = false;
+        if (/\bdrop\s+column\s+(?:if\s+exists\s+)?"?tenant_id"?\b/i.test(code) && !conditional) state.tenant = false;
         continue;
       }
       m = CREATE_POLICY.exec(statement);
       if (m) {
-        lookup(parseQName(m[2]))?.defs.set(unquote(m[1]), policyClauses(statement.slice(m[0].length)));
+        // A conditional CREATE POLICY may never run, so it cannot vouch for the table,
+        // except under the idempotency idiom `IF NOT EXISTS (SELECT .. FROM pg_policy ..)`.
+        const target = lookup(parseQName(m[2]));
+        if (target && branchesRun(conds, target, parseQName(m[2]).name, unquote(m[1]))) {
+          target.defs.set(unquote(m[1]), policyClauses(statement.slice(m[0].length)));
+        }
         continue;
       }
       m = DROP_POLICY.exec(statement);
@@ -636,13 +717,17 @@ export function replayChain(files) {
           if (def && defs.delete(name)) defs.set(unquote(renamed[1]), def);
         } else if (defs?.has(name)) {
           // ALTER POLICY may change TO / USING / WITH CHECK; keep the rest.
-          defs.set(name, { ...defs.get(name), ...policyClauses(m[3]) });
+          const next = { ...defs.get(name), ...policyClauses(m[3]) };
+          if (!conditional || definitionIsOpen(next)) defs.set(name, next);
         }
         continue;
       }
       m = DROP_TABLE.exec(statement);
       if (m) {
-        for (const part of m[1].split(',')) all.delete(keyOf(parseQName(part.trim())));
+        for (const part of m[1].split(',')) {
+          const dropped = parseQName(part.trim());
+          if (dropRuns(conds, dropped.name)) all.delete(keyOf(dropped));
+        }
       }
     }
   }

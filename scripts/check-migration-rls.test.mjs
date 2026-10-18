@@ -143,3 +143,45 @@ test('a baseline entry whose violation was fixed is reported stale by evaluateCh
   const { problems: found } = evaluateChain(files, [], [{ table: 'fixed', problem: 'no-rls' }]);
   assert.ok(found.some((p) => p.includes('stale baseline entry fixed: no-rls')));
 });
+
+test('protection inside a conditional DO branch is not credited; a dead branch still never runs', () => {
+  const tbl = 'CREATE TABLE public.c (id int, tenant_id uuid);';
+  const guarded = (cond) => `${tbl} DO $$ BEGIN IF ${cond} THEN ${enable('c')} CREATE POLICY deny ON public.c USING (false); END IF; END $$;`;
+  assert.deepEqual(problems(guarded('2 = 3')), ['c:no-rls']);
+  assert.deepEqual(problems(guarded('EXISTS (SELECT 1)')), ['c:no-rls']);
+  assert.deepEqual(problems(`${tbl} DO $$ BEGIN IF true THEN ${enable('c')} ELSE NULL; END IF; END $$;`), ['c:no-rls']);
+  const unconditional = `${tbl} DO $$ BEGIN ${enable('c')} CREATE POLICY deny ON public.c USING (false); END $$;`;
+  assert.deepEqual(problems(unconditional), []);
+  // a conditional ALTER POLICY that opens a closed policy is applied; one that closes an open policy is not
+  const closed = `${tbl} ${enable('c')} CREATE POLICY p ON public.c USING (false);`;
+  assert.deepEqual(problems(`${closed} DO $$ BEGIN IF x THEN ALTER POLICY p ON public.c USING (true); END IF; END $$;`), ['c:open-policy']);
+});
+
+test('ENABLE ROW LEVEL SECURITY inside a quoted string literal is data, not a command', () => {
+  const sql = `CREATE TABLE public.q (id uuid, tenant_id uuid);
+    ALTER TABLE public.q ADD COLUMN note text DEFAULT 'ENABLE ROW LEVEL SECURITY';
+    CREATE POLICY deny ON public.q USING (false);`;
+  assert.deepEqual(problems(sql), ['q:no-rls']);
+  assert.deepEqual(problems(`${sql} ${enable('q')}`), []);
+});
+
+test('the NOT EXISTS pg_policy idempotency guard credits its own policy and nothing broader', () => {
+  const tbl = `CREATE TABLE public.g (id int, tenant_id uuid); ${enable('g')}`;
+  const guard = (cond, body = 'CREATE POLICY g_iso ON public.g USING (false);') =>
+    `${tbl} DO $$ BEGIN IF ${cond} THEN ${body} END IF; END $$;`;
+  const absent = "NOT EXISTS (SELECT 1 FROM pg_policy WHERE polname='g_iso' AND polrelid='public.g'::regclass)";
+  assert.deepEqual(problems(guard(absent)), []);
+  assert.deepEqual(problems(guard("NOT EXISTS (SELECT 1 FROM pg_policy WHERE polname='other')")), ['g:no-policy']);
+  assert.deepEqual(problems(guard(`${absent} AND 2 = 3`)), ['g:no-policy']);
+  assert.deepEqual(problems(guard("EXISTS (SELECT 1 FROM pg_policy WHERE polname='g_iso')")), ['g:no-policy']);
+});
+
+test('a branch that creates the table protects it; DROP TABLE hides one only under its own existence guard', () => {
+  const made = `DO $$ BEGIN IF to_regclass('public.m') IS NULL THEN CREATE TABLE public.m (id int, tenant_id uuid);
+    ${enable('m')} CREATE POLICY deny ON public.m USING (false); END IF; END $$;`;
+  assert.deepEqual(problems(made), []);
+  const bare = 'CREATE TABLE public.m (id int, tenant_id uuid);';
+  assert.deepEqual(problems(`${bare} DO $$ BEGIN IF 2 = 3 THEN DROP TABLE public.m; END IF; END $$;`), ['m:no-rls']);
+  assert.deepEqual(problems(`${bare} DO $$ BEGIN IF to_regclass('public.m') IS NOT NULL THEN DROP TABLE public.m; END IF; END $$;`), []);
+  assert.deepEqual(problems(`${bare} DO $$ BEGIN IF to_regclass('public.zzz') IS NOT NULL THEN DROP TABLE public.m; END IF; END $$;`), ['m:no-rls']);
+});

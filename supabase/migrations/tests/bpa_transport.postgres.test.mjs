@@ -510,3 +510,216 @@ test('the recipient clause narrows the lock; the boarding form locks every autho
     await other.end();
   }
 });
+
+/**
+ * Two sessions, both inside a transaction. A runs `actA` and holds its
+ * transaction open; B then runs `actB`, which must block on A. A commits, and
+ * B's outcome (success or the refusal code) is returned. `blocked` reports
+ * whether B really waited on a lock.
+ */
+async function contend(actA, actB) {
+  const a = await writer();
+  const b = await writer();
+  const bPid = (await b.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+  try {
+    await a.query('BEGIN');
+    await actA(a);
+    await b.query('BEGIN');
+    const pending = actB(b).then(
+      () => ({ ok: true }),
+      (error) => ({ ok: false, code: error.code, message: error.message }),
+    );
+    const blocked = await waitUntilBlocked(bPid);
+    await a.query('COMMIT');
+    const outcome = await pending;
+    await b.query(outcome.ok ? 'COMMIT' : 'ROLLBACK');
+    return { blocked, outcome };
+  } finally {
+    await a.query('ROLLBACK').catch(() => undefined);
+    await b.query('ROLLBACK').catch(() => undefined);
+    await a.end();
+    await b.end();
+  }
+}
+
+const uuidOf = (group, n) =>
+  `${group}000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+async function seedIncident(n) {
+  const id = uuidOf('90', n);
+  await admin.query(
+    `INSERT INTO public.transport_incidents
+       (id, tenant_id, organization_id, trip_id, kind, recorded_by, captured_at)
+     VALUES ($1, $2, $3, $4, 'medical', $5, now())`,
+    [id, ids.tenant, ids.school, ids.trip, ids.driverA],
+  );
+  return id;
+}
+
+const escalate = (connection, incident, intent) =>
+  connection.query(
+    `INSERT INTO public.transport_incident_escalations
+       (tenant_id, organization_id, incident_id, escalated_by, authority_class,
+        reason, intent_id)
+     VALUES ($1, $2, $3, $4, 'emergency_services', 'child unwell', $5)`,
+    [ids.tenant, ids.school, incident, ids.officer, intent],
+  );
+
+const escalationCount = async (incident) =>
+  (
+    await admin.query(
+      `SELECT count(*)::int AS count FROM public.transport_incident_escalations
+       WHERE tenant_id = $1 AND incident_id = $2`,
+      [ids.tenant, incident],
+    )
+  ).rows[0].count;
+
+test('two sessions escalating one incident under different intents leave exactly one escalation', async () => {
+  const incident = await seedIncident(1);
+  const result = await contend(
+    (a) => escalate(a, incident, uuidOf('a0', 1)),
+    (b) => escalate(b, incident, uuidOf('a0', 2)),
+  );
+  assert.equal(result.blocked, true, 'the second escalation waits on the first unique key');
+  assert.equal(result.outcome.ok, false);
+  assert.equal(result.outcome.code, '23505');
+  assert.match(result.outcome.message, /transport_incident_escalations_incident_key/);
+  assert.equal(await escalationCount(incident), 1);
+});
+
+test('two sessions escalating one incident under the same intent leave exactly one escalation', async () => {
+  const incident = await seedIncident(2);
+  const intent = uuidOf('a0', 3);
+  const result = await contend(
+    (a) => escalate(a, incident, intent),
+    (b) => escalate(b, incident, intent),
+  );
+  assert.equal(result.blocked, true);
+  assert.equal(result.outcome.ok, false);
+  assert.equal(result.outcome.code, '23505');
+  assert.equal(await escalationCount(incident), 1);
+});
+
+test('an escalation that rolls back releases the waiting session to escalate', async () => {
+  const incident = await seedIncident(3);
+  const a = await writer();
+  const b = await writer();
+  const bPid = (await b.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+  try {
+    await a.query('BEGIN');
+    await escalate(a, incident, uuidOf('a0', 4));
+    await b.query('BEGIN');
+    const pending = escalate(b, incident, uuidOf('a0', 5)).then(() => ({ ok: true }));
+    assert.equal(await waitUntilBlocked(bPid), true);
+    await a.query('ROLLBACK');
+    assert.deepEqual(await pending, { ok: true });
+    await b.query('COMMIT');
+    assert.equal(await escalationCount(incident), 1);
+  } finally {
+    await a.query('ROLLBACK').catch(() => undefined);
+    await b.query('ROLLBACK').catch(() => undefined);
+    await a.end();
+    await b.end();
+  }
+});
+
+async function seedSeat(n, status = 'assigned') {
+  await admin.query(
+    `INSERT INTO public.students (id, tenant_id, organization_id)
+     VALUES ($1, $2, $3)`,
+    [learner(n), ids.tenant, ids.school],
+  );
+  const seat = await admin.query(
+    `INSERT INTO public.transport_trip_assignments
+       (tenant_id, organization_id, trip_id, student_id, consent_ref,
+        intent_id, created_by, status, ended_at)
+     VALUES ($1, $2, $3, $4, 'consent', gen_random_uuid(), $5, $6::varchar,
+             CASE WHEN $6::varchar = 'ended' THEN now() END)
+     RETURNING id`,
+    [ids.tenant, ids.school, ids.trip, learner(n), ids.officer, status],
+  );
+  return seat.rows[0].id;
+}
+
+const assignSeat = (connection, n, intent) =>
+  connection.query(
+    `INSERT INTO public.transport_trip_assignments
+       (tenant_id, organization_id, trip_id, student_id, consent_ref,
+        intent_id, created_by)
+     VALUES ($1, $2, $3, $4, 'consent', $5, $6)`,
+    [ids.tenant, ids.school, ids.trip, learner(n), intent, ids.officer],
+  );
+
+const reseat = async (connection, seat, intent) => {
+  await connection.query(
+    `UPDATE public.transport_trip_assignments
+     SET status = 'assigned', ended_at = NULL, updated_at = now()
+     WHERE tenant_id = $1 AND id = $2`,
+    [ids.tenant, seat],
+  );
+  await connection.query(
+    `INSERT INTO public.transport_trip_assignment_intents
+       (tenant_id, organization_id, assignment_id, intent_id, consent_ref)
+     VALUES ($1, $2, $3, $4, 'consent')`,
+    [ids.tenant, ids.school, seat, intent],
+  );
+};
+
+const intentCount = async (seat) =>
+  (
+    await admin.query(
+      `SELECT count(*)::int AS count FROM public.transport_trip_assignment_intents
+       WHERE tenant_id = $1 AND assignment_id = $2`,
+      [ids.tenant, seat],
+    )
+  ).rows[0].count;
+
+test('two sessions seating one learner on one trip under different intents leave exactly one seat', async () => {
+  const n = 400;
+  await admin.query(
+    `INSERT INTO public.students (id, tenant_id, organization_id)
+     VALUES ($1, $2, $3)`,
+    [learner(n), ids.tenant, ids.school],
+  );
+  const result = await contend(
+    (a) => assignSeat(a, n, uuidOf('b0', 1)),
+    (b) => assignSeat(b, n, uuidOf('b0', 2)),
+  );
+  assert.equal(result.blocked, true);
+  assert.equal(result.outcome.ok, false);
+  assert.equal(result.outcome.code, '23505');
+  assert.match(result.outcome.message, /transport_trip_assignments_trip_student_key/);
+  const seats = await admin.query(
+    `SELECT count(*)::int AS count FROM public.transport_trip_assignments
+     WHERE tenant_id = $1 AND trip_id = $2 AND student_id = $3`,
+    [ids.tenant, ids.trip, learner(n)],
+  );
+  assert.equal(seats.rows[0].count, 1);
+});
+
+test('two sessions re-seating one ended seat under the same intent record exactly one intent', async () => {
+  const seat = await seedSeat(401, 'ended');
+  const intent = uuidOf('b0', 3);
+  const result = await contend(
+    (a) => reseat(a, seat, intent),
+    (b) => reseat(b, seat, intent),
+  );
+  assert.equal(result.blocked, true, 'the second re-seat waits on the seat row lock');
+  assert.equal(result.outcome.ok, false);
+  assert.equal(result.outcome.code, '23505');
+  assert.match(result.outcome.message, /transport_trip_assignment_intents_intent_key/);
+  assert.equal(await intentCount(seat), 1);
+});
+
+test('re-seating one ended seat under different intents is serialised by the seat row lock', async () => {
+  const seat = await seedSeat(402, 'ended');
+  const result = await contend(
+    (a) => reseat(a, seat, uuidOf('b0', 4)),
+    (b) => reseat(b, seat, uuidOf('b0', 5)),
+  );
+  // The schema guarantees only this: the second re-seat cannot run until the
+  // first commits. It defines NO unique key limiting a seat to one re-seat
+  // intent, so the application must decide the second one after the wait.
+  assert.equal(result.blocked, true, 'the second re-seat waits on the seat row lock');
+  assert.equal(result.outcome.ok, true);
+});

@@ -3572,10 +3572,15 @@ boarding versus ending a seat, mixed captures, the FOR SHARE authority lock) is
 proven on real PostgreSQL by
 `supabase/migrations/tests/bpa_transport.postgres.test.mjs`, collected by the
 same gate `[17]` runner under `BPA_TRANSPORT_POSTGRES_TEST_FLOOR`. The
-escalation and reassignment unique-key behaviour is proven only
-single-session on the portable PGlite runner by
-`supabase/migrations/tests/bpa_transport.test.mjs`; it has no two-session
-real-PostgreSQL proof.
+escalation and seat/reassignment unique-key serialization (one escalation per
+incident, one seat per learner and trip, one row per intent id, and the seat
+row lock that makes concurrent re-seats wait) is ALSO proven on real PostgreSQL
+with two interleaved sessions in that same file, as well as single-session on
+the portable PGlite runner by
+`supabase/migrations/tests/bpa_transport.test.mjs`. The schema defines no
+unique key limiting one ended seat to a single re-seat under different intent
+ids; that case is serialized by the row lock only and the application decides
+the second outcome.
 
 ### INV-CONC-002 — An idempotency marker MUST precede the effect it guards
 

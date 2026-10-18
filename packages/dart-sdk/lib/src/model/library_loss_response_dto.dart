@@ -19,7 +19,7 @@ part 'library_loss_response_dto.g.dart';
 /// * [loanId]
 /// * [latestVersion] - Version a reviewer must cite
 /// * [state]
-/// * [versions]
+/// * [versions] - The most recent 100 versions, oldest first
 @BuiltValue()
 abstract class LibraryLossResponseDto
     implements Built<LibraryLossResponseDto, LibraryLossResponseDtoBuilder> {
@@ -43,6 +43,7 @@ abstract class LibraryLossResponseDto
   LibraryLossResponseDtoStateEnum get state;
   // enum stateEnum {  RECORDED,  REVIEWED,  CORRECTED,  };
 
+  /// The most recent 100 versions, oldest first
   @BuiltValueField(wireName: r'versions')
   BuiltList<LibraryLossVersionResponseDto> get versions;
 

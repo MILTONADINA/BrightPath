@@ -1,4 +1,5 @@
 import {
+  ASSESSMENT_MAX_CONFLICT_DESCRIPTION,
   ASSESSMENT_UNAVAILABLE_DESCRIPTION,
   ASSESSMENT_UPDATE_CONFLICT_DESCRIPTION,
 } from './assessment-delete-responses.decorator';
@@ -208,6 +209,35 @@ describe('grade write routes document the assessment-maximum 409', () => {
     );
     expect(Object.keys(responses)).toEqual(
       expect.arrayContaining(['404', '409', '503']),
+    );
+  });
+});
+
+describe('grade write routes document the assessment-maximum 409', () => {
+  const descriptionOf = (target: object): unknown => {
+    const responses: Record<string, { description?: string }> | undefined =
+      Reflect.getMetadata('swagger/apiResponse', target);
+    return responses?.['409']?.description;
+  };
+
+  it.each([
+    ['grades class', GradesController],
+    [
+      'teacher POST assessments/:id/grades',
+      TeacherAssessmentsController.prototype.saveGrades,
+    ],
+    ['POST sync/:table', SyncController.prototype.syncTable],
+    [
+      'POST sync/record/:table',
+      SyncRecordController.prototype.syncRecordCreate,
+    ],
+    [
+      'PATCH sync/record/:table/:id',
+      SyncRecordController.prototype.syncRecordUpdate,
+    ],
+  ])('%s', (_name, target) => {
+    expect(descriptionOf(target)).toContain(
+      ASSESSMENT_MAX_CONFLICT_DESCRIPTION,
     );
   });
 });

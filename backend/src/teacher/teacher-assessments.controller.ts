@@ -20,6 +20,7 @@ import {
 import {
   ApiAssessmentDeleteErrors,
   ApiAssessmentUnavailable,
+  ApiGradeWriteErrors,
 } from '../assessments/assessment-delete-responses.decorator';
 import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -102,7 +103,7 @@ export class TeacherAssessmentsController {
   @ApiResponse({ status: 201, description: 'Grades saved' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Assessment not found' })
+  @ApiGradeWriteErrors()
   async saveGrades(
     @Request() req: RoleScopedRequest,
     @Param('assessmentId', ParseUUIDPipe) assessmentId: string,

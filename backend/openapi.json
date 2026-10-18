@@ -47114,7 +47114,10 @@
             "description": "Unauthorized"
           },
           "404": {
-            "description": "Assessment not found"
+            "description": "Assessment not found - deleted, or not in this tenant"
+          },
+          "409": {
+            "description": "Conflict - assessment maximum changed concurrently; retry the grade write"
           },
           "503": {
             "description": "Service unavailable - assessment soft-delete migration pending"

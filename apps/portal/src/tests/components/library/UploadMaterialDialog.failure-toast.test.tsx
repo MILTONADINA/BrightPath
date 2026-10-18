@@ -5,11 +5,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mocks = vi.hoisted(() => ({
   toastError: vi.fn(),
+  toastSuccess: vi.fn(),
   requirePermission: vi.fn(),
 }));
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: mocks.toastError, info: vi.fn() },
+  toast: { success: mocks.toastSuccess, error: mocks.toastError, info: vi.fn() },
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -49,16 +50,21 @@ import { UploadMaterialDialog } from '@/components/library/UploadMaterialDialog'
 describe('UploadMaterialDialog upload failure', () => {
   beforeEach(() => {
     mocks.toastError.mockClear();
+    mocks.toastSuccess.mockClear();
     mocks.requirePermission.mockReset();
   });
 
   it('shows exactly one failure toast (hook onError only)', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => { unhandled.push(reason); };
+    process.on('unhandledRejection', onUnhandled);
+    const onOpenChange = vi.fn();
     mocks.requirePermission.mockRejectedValue(new Error('denied'));
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     const { container } = render(
       <QueryClientProvider client={qc}>
         <MemoryRouter>
-          <UploadMaterialDialog open onOpenChange={vi.fn()} />
+          <UploadMaterialDialog open onOpenChange={onOpenChange} />
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -75,5 +81,12 @@ describe('UploadMaterialDialog upload failure', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(mocks.toastError).toHaveBeenCalledTimes(1);
     expect(mocks.toastError).toHaveBeenCalledWith('Upload failed: denied');
+    process.off('unhandledRejection', onUnhandled);
+    // The rejection is caught by the handler, not left floating.
+    expect(unhandled).toEqual([]);
+    // No success claim, the dialog stays open and the chosen file is kept.
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByText('0.00 MB')).toBeTruthy();
   });
 });

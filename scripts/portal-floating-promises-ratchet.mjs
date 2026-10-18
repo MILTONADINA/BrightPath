@@ -4,7 +4,7 @@
  *
  * `@typescript-eslint/no-floating-promises` and `no-misused-promises` are
  * enforced on the backend by `lint:ci --max-warnings=0`; the portal carried
- * ~1.2k unhandled-promise sites and no rule, so an unhandled rejection was a
+ * 1,931 unhandled-promise sites and no rule, so an unhandled rejection was a
  * silent UI failure. The portal ESLint config now enables both rules
  * (type-aware, production `src/` only). This gate holds the existing debt:
  *

@@ -5,11 +5,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mocks = vi.hoisted(() => ({
   toastError: vi.fn(),
+  toastSuccess: vi.fn(),
   assign: vi.fn(),
 }));
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: mocks.toastError, info: vi.fn(), warning: vi.fn() },
+  toast: { success: mocks.toastSuccess, error: mocks.toastError, info: vi.fn(), warning: vi.fn() },
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -51,10 +52,14 @@ import { AssignStudentsDialog } from '@/pages/admin/TransportDriverTab';
 describe('AssignStudentsDialog assign failure', () => {
   beforeEach(() => {
     mocks.toastError.mockClear();
+    mocks.toastSuccess.mockClear();
     mocks.assign.mockReset();
   });
 
   it('shows exactly one failure toast (hook onError only)', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => { unhandled.push(reason); };
+    process.on('unhandledRejection', onUnhandled);
     mocks.assign.mockRejectedValue(new Error('route full'));
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     render(
@@ -72,5 +77,11 @@ describe('AssignStudentsDialog assign failure', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(mocks.toastError).toHaveBeenCalledTimes(1);
     expect(mocks.toastError).toHaveBeenCalledWith('Failed to assign student: route full');
+    process.off('unhandledRejection', onUnhandled);
+    // The rejection is caught by the handler, not left floating.
+    expect(unhandled).toEqual([]);
+    // No success claim, and the selection is kept so the user can retry.
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+    expect(screen.getByText(/Assign 1 Student/)).toBeTruthy();
   });
 });

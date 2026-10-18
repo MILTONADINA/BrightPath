@@ -164,7 +164,7 @@ BEGIN
 END;
 $$;
 
--- Ledger: serialize writers per (tenant, staff, leave type) and refuse a debit
+-- Ledger: serialize writers per (tenant, leaf, staff, leave type) and refuse a debit
 -- that would take the SUM below zero, even for a direct-SQL writer.
 CREATE OR REPLACE FUNCTION public.wl_leave_ledger_guard()
 RETURNS trigger
@@ -175,12 +175,13 @@ DECLARE
   current_total numeric;
 BEGIN
   PERFORM pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended(NEW.tenant_id::text || ':' || NEW.staff_id::text || ':' || NEW.leave_type_ref, 0)
+    pg_catalog.hashtextextended(NEW.tenant_id::text || ':' || NEW.organization_id::text || ':' || NEW.staff_id::text || ':' || NEW.leave_type_ref, 0)
   );
   IF NEW.days < 0 THEN
     SELECT COALESCE(SUM(l.days), 0) INTO current_total
       FROM public.leave_balance_ledger l
      WHERE l.tenant_id = NEW.tenant_id
+       AND l.organization_id = NEW.organization_id
        AND l.staff_id = NEW.staff_id
        AND l.leave_type_ref = NEW.leave_type_ref;
     IF current_total + NEW.days < 0 THEN
@@ -279,10 +280,10 @@ CREATE TABLE IF NOT EXISTS public.employment_term_versions (
   CONSTRAINT employment_term_versions_staff_fk
     FOREIGN KEY (tenant_id, staff_id)
     REFERENCES public.staff (tenant_id, id),
-  CONSTRAINT employment_term_versions_version_uq UNIQUE (tenant_id, staff_id, version),
+  CONSTRAINT employment_term_versions_version_uq UNIQUE (tenant_id, organization_id, staff_id, version),
   CONSTRAINT employment_term_versions_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT employment_term_versions_no_overlap
-    EXCLUDE USING gist (staff_id WITH =, daterange(effective_from, effective_to, '[]') WITH &&)
+    EXCLUDE USING gist (organization_id WITH =, staff_id WITH =, daterange(effective_from, effective_to, '[]') WITH &&)
     WHERE (superseded_by_id IS NULL),
   CONSTRAINT employment_term_versions_prior_version_id_fk
     FOREIGN KEY (tenant_id, prior_version_id)
@@ -296,7 +297,7 @@ CREATE TABLE IF NOT EXISTS public.employment_term_versions (
   CONSTRAINT employment_term_versions_tenant_id_id_uq UNIQUE (tenant_id, id)
 );
 CREATE INDEX IF NOT EXISTS idx_employment_term_versions_staff
-  ON public.employment_term_versions (tenant_id, staff_id, version DESC);
+  ON public.employment_term_versions (tenant_id, organization_id, staff_id, version DESC);
 
 DROP TRIGGER IF EXISTS employment_term_versions_guard ON public.employment_term_versions;
 CREATE TRIGGER employment_term_versions_guard
@@ -370,11 +371,11 @@ CREATE TABLE IF NOT EXISTS public.work_schedule_versions (
   CONSTRAINT work_schedule_versions_staff_fk
     FOREIGN KEY (tenant_id, staff_id)
     REFERENCES public.staff (tenant_id, id),
-  CONSTRAINT work_schedule_versions_version_uq UNIQUE (tenant_id, staff_id, version),
+  CONSTRAINT work_schedule_versions_version_uq UNIQUE (tenant_id, organization_id, staff_id, version),
   CONSTRAINT work_schedule_versions_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT work_schedule_versions_publish_intent_uq UNIQUE (tenant_id, publish_intent_id),
   CONSTRAINT work_schedule_versions_no_overlap
-    EXCLUDE USING gist (staff_id WITH =, daterange(effective_from, effective_to, '[]') WITH &&)
+    EXCLUDE USING gist (organization_id WITH =, staff_id WITH =, daterange(effective_from, effective_to, '[]') WITH &&)
     WHERE (status = 'PUBLISHED'),
   CONSTRAINT work_schedule_versions_prior_version_id_fk
     FOREIGN KEY (tenant_id, prior_version_id)
@@ -382,7 +383,7 @@ CREATE TABLE IF NOT EXISTS public.work_schedule_versions (
   CONSTRAINT work_schedule_versions_tenant_id_id_uq UNIQUE (tenant_id, id)
 );
 CREATE INDEX IF NOT EXISTS idx_work_schedule_versions_staff
-  ON public.work_schedule_versions (tenant_id, staff_id, version DESC);
+  ON public.work_schedule_versions (tenant_id, organization_id, staff_id, version DESC);
 DROP TRIGGER IF EXISTS work_schedule_versions_guard ON public.work_schedule_versions;
 CREATE TRIGGER work_schedule_versions_guard
   BEFORE UPDATE OR DELETE ON public.work_schedule_versions
@@ -796,7 +797,7 @@ CREATE TABLE IF NOT EXISTS public.leave_balance_ledger (
     REFERENCES public.leave_request_versions (tenant_id, id, organization_id, staff_id)
 );
 CREATE INDEX IF NOT EXISTS idx_leave_balance_ledger_balance
-  ON public.leave_balance_ledger (tenant_id, staff_id, leave_type_ref);
+  ON public.leave_balance_ledger (tenant_id, organization_id, staff_id, leave_type_ref);
 DROP TRIGGER IF EXISTS leave_balance_ledger_guard ON public.leave_balance_ledger;
 CREATE TRIGGER leave_balance_ledger_guard
   BEFORE UPDATE OR DELETE ON public.leave_balance_ledger

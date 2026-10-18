@@ -162,7 +162,7 @@ describe('product review: complete reads and school scope', () => {
         })),
       );
       await expect(
-        w.ledger.divergence(w.helper.kernel.prisma, T, S1),
+        w.ledger.divergence(w.helper.kernel.prisma, T, O1, S1),
       ).rejects.toThrow(String(message));
     },
   );
@@ -188,7 +188,7 @@ describe('product review: complete reads and school scope', () => {
       return undefined;
     };
     await expect(
-      w.ledger.divergence(w.helper.kernel.prisma, T, S1),
+      w.ledger.divergence(w.helper.kernel.prisma, T, O1, S1),
     ).resolves.toEqual(['version']);
     expect(orders).toEqual([{ id: 'asc' }, { id: 'asc' }]);
   });

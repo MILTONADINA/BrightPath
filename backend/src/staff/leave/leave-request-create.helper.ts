@@ -243,6 +243,7 @@ export async function createLeaveRequest(
   const balance = await deps.ledger.balance(
     deps.prisma,
     tenantId,
+    staff.organization_id,
     staffId,
     createDto.leave_type,
   );

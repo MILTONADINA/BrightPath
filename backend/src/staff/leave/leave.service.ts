@@ -110,8 +110,15 @@ export class LeaveService {
 
   getBalance(a: WlActor, staffId: string) {
     return this.run(a, async () => {
-      await this.selfStaff.assertManagerOrSelf(a, staffId);
-      return this.balanceService.getBalance(staffId, a.tenantId);
+      const organizationId = await this.selfStaff.assertManagerOrSelf(
+        a,
+        staffId,
+      );
+      return this.balanceService.getBalance(
+        staffId,
+        a.tenantId,
+        organizationId,
+      );
     });
   }
 

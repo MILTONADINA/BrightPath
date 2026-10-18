@@ -51,7 +51,7 @@ const DECIMALS = new Set([
 /** Unique keys declared by the migration; a clash answers like Prisma's P2002. */
 const UNIQUE: Record<string, string[][]> = {
   employment_term_versions: [
-    ['tenant_id', 'staff_id', 'version'],
+    ['tenant_id', 'organization_id', 'staff_id', 'version'],
     ['tenant_id', 'intent_id'],
   ],
   employment_notice_acknowledgements: [
@@ -59,7 +59,7 @@ const UNIQUE: Record<string, string[][]> = {
     ['tenant_id', 'intent_id'],
   ],
   work_schedule_versions: [
-    ['tenant_id', 'staff_id', 'version'],
+    ['tenant_id', 'organization_id', 'staff_id', 'version'],
     ['tenant_id', 'intent_id'],
     ['tenant_id', 'publish_intent_id'],
   ],
@@ -346,6 +346,7 @@ export function makeClient(db: MemoryDb, txn?: Txn): Row {
         .filter(
           (r) =>
             r.tenant_id === candidate.tenant_id &&
+            r.organization_id === candidate.organization_id &&
             r.staff_id === candidate.staff_id &&
             r.leave_type_ref === candidate.leave_type_ref,
         )

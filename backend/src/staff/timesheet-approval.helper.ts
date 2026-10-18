@@ -114,11 +114,7 @@ export class TimesheetApprovalHelper {
         const [schedules, observations, leave] = await Promise.all([
           readWorkLeaveSet('timesheet schedules', 100, (take) =>
             this.prisma.work_schedule_versions.findMany({
-              where: {
-                ...scope,
-                staff_id: dto.staff_id,
-                status: 'PUBLISHED',
-              },
+              where: { ...scope, staff_id: dto.staff_id, status: 'PUBLISHED' },
               orderBy: { id: 'asc' },
               take,
             }),
@@ -194,9 +190,12 @@ export class TimesheetApprovalHelper {
               where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
             });
             if (prior) {
+              // A replay of another school's record is answered like a miss.
+              if (prior.organization_id !== scope.organization_id)
+                throw this.k.notFound();
               classifyReplay(prior.request_digest, digest);
               const version = await tx.timesheet_versions.findFirst({
-                where: { tenant_id: actor.tenantId, timesheet_id: prior.id },
+                where: { ...scope, timesheet_id: prior.id },
                 orderBy: { version: 'desc' },
               });
               return {
@@ -252,9 +251,11 @@ export class TimesheetApprovalHelper {
             where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
           });
           if (!prior) return null;
+          if (prior.organization_id !== scope.organization_id)
+            throw this.k.notFound();
           classifyReplay(prior.request_digest, digest);
           const version = await this.prisma.timesheet_versions.findFirst({
-            where: { tenant_id: actor.tenantId, timesheet_id: prior.id },
+            where: { ...scope, timesheet_id: prior.id },
             orderBy: { version: 'desc' },
           });
           return {

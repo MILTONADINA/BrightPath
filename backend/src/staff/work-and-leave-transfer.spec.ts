@@ -8,6 +8,7 @@ import {
   O1,
   O2,
   S1,
+  S2,
   T,
   U1,
   actor,
@@ -18,11 +19,12 @@ import {
 } from '../../test/support/work-and-leave-memory-db';
 
 /**
- * Round-1 pre-merge findings. History rows keep the leaf they were written
- * under, but their unique keys and the database ledger guard are per
- * (tenant, staff): after a transfer the new leaf must still see and extend the
- * employee's history, and an out-of-leaf lookup must be answered exactly like
- * a missing one.
+ * ADR-006 SCHOOL-SCOPE-AC-008: a school's employment terms, schedules and leave
+ * ledger are school-confidential. Every row keeps the leaf it was written under;
+ * version numbers, balances and the database ledger guard all key on
+ * (tenant, leaf, staff[, type]). After a transfer the new school starts its own
+ * sequence at version 1 and never reads the old school's rows. Cross-leaf
+ * history visibility is NOT granted here and needs an ADR.
  */
 const transfer = (w: World, staffId: string, to: string) => {
   const staff = w.rows('staff').find((r) => r.id === staffId);
@@ -40,70 +42,210 @@ const notFoundMessage = async (call: () => Promise<unknown>) => {
   throw new Error('expected a 404');
 };
 
-describe('a transferred employee keeps their history', () => {
-  it('extends the employment terms from the version written under the old leaf', async () => {
+/** School A writes terms, a schedule and a 21-day ledger, then S1 moves to B. */
+const transferredWorld = async () => {
+  const w = createWorld();
+  await w.helper.createTermVersion(actor(ADMIN), S1, {
+    expected_version: 0,
+    effective_from: '2026-01-01',
+    reason: 'Hire',
+    intent_id: intent(),
+  });
+  await w.helper.draftSchedule(actor(ADMIN), {
+    staff_id: S1,
+    expected_version: 0,
+    effective_from: '2026-03-02',
+    shifts: [{ weekday: 1, starts_at: '08:00', ends_at: '16:00' }],
+    intent_id: intent(),
+  });
+  await w.balance.postEntry(T, S1, ADMIN, {
+    leave_type: 'annual',
+    entry_type: 'ADJUSTMENT',
+    days: '21',
+    effective_on: '2026-02-01',
+    reason: 'grant',
+    intent_id: intent(),
+  });
+  transfer(w, S1, O2);
+  return w;
+};
+
+describe("school B cannot read school A's history after a transfer", () => {
+  it('term versions: B sees an empty history, never the version A wrote', async () => {
+    const w = await transferredWorld();
+
+    const page = await w.helper.listTermVersions(actor(ADMIN_X), S1, {});
+
+    expect(page.data).toEqual([]);
+    expect(
+      w.rows('employment_term_versions').find((r) => r.version === 1),
+    ).toMatchObject({ organization_id: O1 });
+  });
+
+  it('balance: B sees no entitlement, not the 21 days A granted', async () => {
+    const w = await transferredWorld();
+
+    await expect(
+      w.leaveService.getBalance(actor(ADMIN_X), S1),
+    ).resolves.toEqual([]);
+    await expect(
+      w.ledger.balance(w.prisma as never, T, O2, S1, 'annual'),
+    ).resolves.toEqual({ hundredths: 0, days: '0.00' });
+  });
+
+  it("ledger: B's divergence and balance reads never include A's entries", async () => {
+    const w = await transferredWorld();
+
+    await expect(
+      w.ledger.balances(w.prisma as never, T, O2, S1),
+    ).resolves.toEqual([]);
+    await expect(
+      w.ledger.divergence(w.prisma as never, T, O2, S1),
+    ).resolves.toEqual([]);
+  });
+
+  it("schedule: B's draft starts at version 1 and does not see A's sequence", async () => {
+    const w = await transferredWorld();
+
+    const draft = await w.helper.draftSchedule(actor(ADMIN_X), {
+      staff_id: S1,
+      expected_version: 0,
+      effective_from: '2026-09-07',
+      shifts: [{ weekday: 2, starts_at: '09:00', ends_at: '15:00' }],
+      intent_id: intent(),
+    });
+
+    expect(draft).toMatchObject({ version: 1 });
+  });
+
+  it("a school A manager no longer reaches the transferred employee: the uniform 404, not B's rows", async () => {
+    const w = await transferredWorld();
+    const missing = await notFoundMessage(() =>
+      w.leaveService.getBalance(actor(ADMIN), randomUUID()),
+    );
+
+    expect(
+      await notFoundMessage(() => w.leaveService.getBalance(actor(ADMIN), S1)),
+    ).toBe(missing);
+  });
+});
+
+describe('the first term version at school B', () => {
+  it('is version 1 and creates without a unique violation', async () => {
+    const w = await transferredWorld();
+
+    const first = await w.helper.createTermVersion(actor(ADMIN_X), S1, {
+      expected_version: 0,
+      effective_from: '2026-06-01',
+      reason: 'Transfer in',
+      intent_id: intent(),
+    });
+
+    expect(first).toMatchObject({ version: 1 });
+    expect(
+      w
+        .rows('employment_term_versions')
+        .map((r) => [r.organization_id, r.version]),
+    ).toEqual([
+      [O1, 1],
+      [O2, 1],
+    ]);
+    const page = await w.helper.listTermVersions(actor(ADMIN_X), S1, {});
+    expect(page.data.map((r) => r.version)).toEqual([1]);
+  });
+
+  it('stays unique within one school: version 1 cannot be written twice at B', async () => {
+    const w = await transferredWorld();
+    await w.helper.createTermVersion(actor(ADMIN_X), S1, {
+      expected_version: 0,
+      effective_from: '2026-06-01',
+      reason: 'Transfer in',
+      intent_id: intent(),
+    });
+
+    await expect(
+      w.prisma.employment_term_versions.create({
+        data: {
+          ...w
+            .rows('employment_term_versions')
+            .find((r) => r.organization_id === O2),
+          id: randomUUID(),
+          intent_id: randomUUID(),
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'P2002' });
+  });
+});
+
+describe('the Prisma balance and the database ledger guard use one key', () => {
+  it('a debit at B is refused when only A holds the days, exactly as balance() reports', async () => {
+    const w = await transferredWorld();
+    const debit = (organizationId: string) => ({
+      tenantId: T,
+      organizationId,
+      staffId: S1,
+      leaveType: 'annual',
+      entryType: 'ADJUSTMENT' as const,
+      days: '-5.00',
+      provenance: 'MANUAL' as const,
+      effectiveOn: '2026-03-02',
+      intentId: randomUUID(),
+      createdBy: ADMIN,
+    });
+
+    await expect(
+      w.ledger.balance(w.prisma as never, T, O2, S1, 'annual'),
+    ).resolves.toEqual({ hundredths: 0, days: '0.00' });
+    await expect(w.ledger.post(w.prisma as never, debit(O2))).rejects.toThrow(
+      'leave balance would become negative',
+    );
+    await expect(
+      w.ledger.balance(w.prisma as never, T, O1, S1, 'annual'),
+    ).resolves.toEqual({ hundredths: 2100, days: '21.00' });
+    await w.ledger.post(w.prisma as never, debit(O1));
+    await expect(
+      w.ledger.balance(w.prisma as never, T, O1, S1, 'annual'),
+    ).resolves.toEqual({ hundredths: 1600, days: '16.00' });
+  });
+});
+
+describe("school A's own history is intact", () => {
+  it("A's rows keep their leaf and A's balance still reads 21 days", async () => {
+    const w = await transferredWorld();
+
+    expect(
+      w
+        .rows('employment_term_versions')
+        .filter((r) => r.organization_id === O1),
+    ).toHaveLength(1);
+    await expect(
+      w.ledger.balance(w.prisma as never, T, O1, S1, 'annual'),
+    ).resolves.toEqual({ hundredths: 2100, days: '21.00' });
+  });
+
+  it("A's manager still reads A's term history and balance of an employee who has not moved", async () => {
     const w = createWorld();
-    await w.helper.createTermVersion(actor(ADMIN), S1, {
+    await w.helper.createTermVersion(actor(ADMIN), S2, {
       expected_version: 0,
       effective_from: '2026-01-01',
       reason: 'Hire',
       intent_id: intent(),
     });
-    transfer(w, S1, O2);
-
-    const next = await w.helper.createTermVersion(actor(ADMIN_X), S1, {
-      expected_version: 1,
-      effective_from: '2026-06-01',
-      reason: 'Transfer',
-      intent_id: intent(),
-    });
-
-    expect(next).toMatchObject({ version: 2 });
-    const page = await w.helper.listTermVersions(actor(ADMIN_X), S1, {});
-    expect(page.data.map((r) => r.version)).toEqual([2, 1]);
-    expect(
-      w.rows('employment_term_versions').find((r) => r.version === 1),
-    ).toMatchObject({ organization_id: O1, effective_to: expect.anything() });
-  });
-
-  it('extends the work schedule from the version written under the old leaf', async () => {
-    const w = createWorld();
-    const shifts = [{ weekday: 1, starts_at: '08:00', ends_at: '16:00' }];
-    await w.helper.draftSchedule(actor(ADMIN), {
-      staff_id: S1,
-      expected_version: 0,
-      effective_from: '2026-03-02',
-      shifts,
-      intent_id: intent(),
-    });
-    transfer(w, S1, O2);
-
-    const next = await w.helper.draftSchedule(actor(ADMIN_X), {
-      staff_id: S1,
-      expected_version: 1,
-      effective_from: '2026-09-07',
-      shifts,
-      intent_id: intent(),
-    });
-
-    expect(next).toMatchObject({ version: 2 });
-  });
-
-  it('keeps the leave earned under the old leaf spendable after the transfer', async () => {
-    const w = createWorld();
-    await w.balance.postEntry(T, S1, ADMIN, {
+    await w.balance.postEntry(T, S2, ADMIN, {
       leave_type: 'annual',
       entry_type: 'ADJUSTMENT',
-      days: '21',
+      days: '10',
       effective_on: '2026-02-01',
       reason: 'grant',
       intent_id: intent(),
     });
-    transfer(w, S1, O2);
 
-    await expect(
-      w.leaveService.getBalance(actor(ADMIN_X), S1),
-    ).resolves.toEqual([expect.objectContaining({ remaining_days: '21.00' })]);
+    const page = await w.helper.listTermVersions(actor(ADMIN), S2, {});
+
+    expect(page.data.map((r) => r.version)).toEqual([1]);
+    await expect(w.leaveService.getBalance(actor(ADMIN), S2)).resolves.toEqual([
+      expect.objectContaining({ remaining_days: '10.00' }),
+    ]);
   });
 });
 
@@ -203,7 +345,7 @@ describe('an assessment whose criteria row is gone', () => {
 });
 
 describe('a timesheet intent replayed after a transfer', () => {
-  it('returns the version stored under the old leaf instead of failing', async () => {
+  it("is answered with the uniform 404 at B, never A's stored version", async () => {
     const w = createWorld();
     const dto = {
       staff_id: S1,
@@ -214,8 +356,7 @@ describe('a timesheet intent replayed after a transfer', () => {
     const first = await w.helper.prepareTimesheet(actor(ADMIN), dto);
     transfer(w, S1, O2);
 
-    await expect(
-      w.helper.prepareTimesheet(actor(ADMIN_X), dto),
-    ).resolves.toMatchObject({ id: first.id, replayed: true });
+    await refused(() => w.helper.prepareTimesheet(actor(ADMIN_X), dto), 404);
+    expect(first.id).toEqual(expect.any(String));
   });
 });

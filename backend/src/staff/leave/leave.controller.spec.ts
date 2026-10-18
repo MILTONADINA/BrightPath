@@ -433,7 +433,7 @@ describe('r124 LeaveController authorization regressions', () => {
       await w.leave.getBalance(staffId, who);
       expect(authorization).toHaveBeenCalledWith(who, staffId);
       expect(requests).toHaveBeenCalledWith(staffId, T, O1, {}, userId);
-      expect(balance).toHaveBeenCalledWith(staffId, T);
+      expect(balance).toHaveBeenCalledWith(staffId, T, O1);
     },
   );
 

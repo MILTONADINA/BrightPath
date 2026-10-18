@@ -249,10 +249,10 @@ Academic performance tracking.
 
 ### Staff work, time and leave (feature 43, BPA-WORK-AND-LEAVE)
 
-Migrations `20261018020000_bpa_work_and_leave.sql` (expand and backfill) and
-`20261018020100_bpa_staff_employment_status_no_default.sql` (contract step for
+Migrations `20261018050000_bpa_work_and_leave.sql` (expand and backfill) and
+`20261018050100_bpa_staff_employment_status_no_default.sql` (contract step for
 the probation default), and
-`20261018020200_bpa_time_observation_single_correction.sql` (additive partial
+`20261018050200_bpa_time_observation_single_correction.sql` (additive partial
 unique index `time_observations_one_correction_uq` on `time_observations
 (tenant_id, staff_id, corrects_id) WHERE corrects_id IS NOT NULL`, so the
 database refuses a second correction of the same observation even from a
@@ -266,7 +266,7 @@ are proved on PostgreSQL by `supabase/migrations/tests/bpa_work_and_leave.test.m
 
 | Table | Purpose | Key constraints |
 |-------|---------|-----------------|
-| `employment_term_versions` | Effective-dated terms: schedule, location, compensation and benefits *references* (no amounts), reason, prior and corrected version, notice | EXCLUDE: no overlapping effective ranges per staff among live versions; append-only (only the end date may close, once; only `superseded_by_id` may be set, once); `wl_is_reference` on every `*_ref` |
+| `employment_term_versions` | Effective-dated terms: schedule, location, compensation and benefits *references* (no amounts), reason, prior and corrected version, notice | EXCLUDE: no overlapping effective ranges per (leaf, staff) among live versions; unique per (tenant, leaf, staff, version), so a transfer starts version 1 at the new leaf, and the new school cannot read the old school's history (ADR-006 AC-008; granting cross-leaf visibility needs a separate ADR); append-only (only the end date may close, once; only `superseded_by_id` may be set, once); `wl_is_reference` on every `*_ref` |
 | `employment_notice_acknowledgements` | The employee notice or acceptance bound to one exact version | unique per (version, kind); append-only |
 | `work_schedule_versions` | Planned work only; no column references an observation, timesheet, leave decision or payroll input | EXCLUDE on published ranges; a published row must carry its notice and the publish intent and digest; append-only except closing the end date |
 | `capture_capabilities` | Per leaf and channel (MANUAL, QR, CARD, LOCATION, BIOMETRIC), default OFF | CHECK: LOCATION and BIOMETRIC can be enabled only with both approval ids |
@@ -274,7 +274,7 @@ are proved on PostgreSQL by `supabase/migrations/tests/bpa_work_and_leave.test.m
 | `timesheets`, `timesheet_versions` | A timesheet and its versions; events and totals propose, a human approves or corrects as a NEW version | approver differs from subject; approval columns match the APPROVED state; append-only |
 | `leave_policy_versions` | Employer-supplied leave types and rules (no code defaults) | EXCLUDE on effective ranges per leaf; closable only |
 | `leave_request_versions`, `leave_decisions` | A snapshot per request version and one decision per version | one decision per version; decider differs from requester except a cancellation; append-only |
-| `leave_balance_ledger` | The balance is the exact SUM of this append-only ledger (`numeric(6,2)`, never floating point) | trigger: a debit that would take the SUM below zero is refused (advisory lock per tenant, staff and type); unique per (tenant, staff, intent); sign and request-link CHECKs |
+| `leave_balance_ledger` | The balance is the exact SUM of this append-only ledger (`numeric(6,2)`, never floating point) | trigger: a debit that would take the SUM below zero is refused (advisory lock and SUM per tenant, leaf, staff and type, the key Prisma `balance()` uses); unique per (tenant, staff, intent); sign and request-link CHECKs |
 | `leave_evidence` | Restricted partition: category plus a typed reference, no URL column | `wl_is_reference`; one row per category per request |
 | `manual_emergency_leave_records` | The paper procedure during an outage, minimum identity, reconciled exactly once | reconcile-once trigger; `wl_is_reference` on `paper_ref` |
 | `performance_criteria_versions`, `performance_assessments`, `performance_assessment_versions`, `performance_responses` | Published criteria, assessments with the exact criteria and source versions (each marked `verified` or not), the employee response and appeal | no foreign key to pay, promotion, discipline or termination tables; health, protected-trait and opaque-analytic sources refused; assessor differs from subject |

@@ -17,9 +17,9 @@ const thisDirectory = dirname(fileURLToPath(import.meta.url));
 const migrationsDirectory = resolve(
   process.env.MIGRATIONS_DIR ?? join(thisDirectory, ".."),
 );
-const MIGRATION = "20261018020000_bpa_work_and_leave.sql";
-const FOLLOW_UP = "20261018020100_bpa_staff_employment_status_no_default.sql";
-const SINGLE_CORRECTION = "20261018020200_bpa_time_observation_single_correction.sql";
+const MIGRATION = "20261018050000_bpa_work_and_leave.sql";
+const FOLLOW_UP = "20261018050100_bpa_staff_employment_status_no_default.sql";
+const SINGLE_CORRECTION = "20261018050200_bpa_time_observation_single_correction.sql";
 
 const T = "aaaaaaaa-0000-0000-0000-000000000001";
 const T2 = "bbbbbbbb-0000-0000-0000-000000000002";
@@ -1008,6 +1008,67 @@ test("#BPA-43 a staff transfer is not blocked by the work-and-leave history of t
     // and never against a staff row of another tenant
     await refused(database, term2(O1, T2, S2), "23514", /current leaf/);
     await database.exec(term2(O2));
+  });
+});
+
+test("#BPA-43 a transfer starts a new term sequence at the new leaf (version 1, no collision)", async () => {
+  await withMigrated(async (database) => {
+    const term = (organization_id, version, extra = {}) =>
+      insert("employment_term_versions", {
+        id: next(),
+        tenant_id: T,
+        organization_id,
+        staff_id: S1,
+        version,
+        effective_from: "2026-01-01",
+        reason: "Term",
+        created_by: MGR,
+        intent_id: next(),
+        request_digest: "d",
+        ...extra,
+      });
+    await database.exec(term(O1, 1, { effective_to: "2026-05-31" }));
+    await database.exec(`UPDATE public.staff SET organization_id = '${O2}' WHERE id = '${S1}'`);
+    // the unique key is (tenant, leaf, staff, version): version 1 at O2 is free
+    await database.exec(term(O2, 1, { effective_from: "2026-06-01" }));
+    assert.equal(
+      await scalar(
+        database,
+        `SELECT count(*) FROM public.employment_term_versions WHERE staff_id = '${S1}' AND version = 1`,
+      ),
+      2,
+    );
+    // within one leaf the sequence is still unique
+    await refused(database, term(O2, 1, { effective_from: "2027-01-01" }), "23505");
+  });
+});
+
+test("#BPA-43 the ledger guard sums per (tenant, leaf, staff, type), the key Prisma balance() uses", async () => {
+  await withMigrated(async (database) => {
+    const entry = (organization_id, entry_type, days) =>
+      insert("leave_balance_ledger", {
+        id: next(),
+        tenant_id: T,
+        organization_id,
+        staff_id: S1,
+        leave_type_ref: "study",
+        entry_type,
+        days,
+        provenance: "MANUAL",
+        effective_on: "2026-01-01",
+        intent_id: next(),
+        created_by: MGR,
+      });
+    await database.exec(entry(O1, "ADJUSTMENT", 5));
+    await database.exec(`UPDATE public.staff SET organization_id = '${O2}' WHERE id = '${S1}'`);
+    // school A's 5.00 is not school B's: B starts from zero and may not spend it
+    await refused(database, entry(O2, "ADJUSTMENT", -1), "23514", /negative/);
+    await database.exec(entry(O2, "ADJUSTMENT", 2));
+    await database.exec(entry(O2, "ADJUSTMENT", -2));
+    await refused(database, entry(O2, "ADJUSTMENT", -1), "23514", /negative/);
+    // and A's own balance is judged on A's rows only
+    await database.exec(entry(O1, "ADJUSTMENT", -5));
+    await refused(database, entry(O1, "ADJUSTMENT", -1), "23514", /negative/);
   });
 });
 

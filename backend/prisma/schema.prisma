@@ -8026,9 +8026,9 @@ model employment_term_versions {
   request_digest      String
   created_at          DateTime  @default(now()) @db.Timestamptz(6)
 
-  @@unique([tenant_id, staff_id, version], map: "employment_term_versions_version_uq")
+  @@unique([tenant_id, organization_id, staff_id, version], map: "employment_term_versions_version_uq")
   @@unique([tenant_id, intent_id], map: "employment_term_versions_intent_uq")
-  @@index([tenant_id, staff_id, version(sort: Desc)], map: "idx_employment_term_versions_staff")
+  @@index([tenant_id, organization_id, staff_id, version(sort: Desc)], map: "idx_employment_term_versions_staff")
   @@unique([tenant_id, id], map: "employment_term_versions_tenant_id_id_uq")
   @@schema("public")
 }
@@ -8073,10 +8073,10 @@ model work_schedule_versions {
   request_digest     String
   created_at         DateTime  @default(now()) @db.Timestamptz(6)
 
-  @@unique([tenant_id, staff_id, version], map: "work_schedule_versions_version_uq")
+  @@unique([tenant_id, organization_id, staff_id, version], map: "work_schedule_versions_version_uq")
   @@unique([tenant_id, intent_id], map: "work_schedule_versions_intent_uq")
   @@unique([tenant_id, publish_intent_id], map: "work_schedule_versions_publish_intent_uq")
-  @@index([tenant_id, staff_id, version(sort: Desc)], map: "idx_work_schedule_versions_staff")
+  @@index([tenant_id, organization_id, staff_id, version(sort: Desc)], map: "idx_work_schedule_versions_staff")
   @@unique([tenant_id, id], map: "work_schedule_versions_tenant_id_id_uq")
   @@schema("public")
 }
@@ -8120,7 +8120,7 @@ model time_observations {
   @@unique([tenant_id, staff_id, id], map: "time_observations_staff_id_uq")
   @@unique([tenant_id, intent_id], map: "time_observations_intent_uq")
   // time_observations_one_correction_uq is a PARTIAL unique index (SQL only;
-  // Prisma cannot express a WHERE predicate): see migration 20261018020200.
+  // Prisma cannot express a WHERE predicate): see migration 20261018050200.
   @@index([tenant_id, staff_id, observed_at(sort: Desc)], map: "idx_time_observations_staff_time")
   @@schema("public")
 }
@@ -8262,7 +8262,7 @@ model leave_balance_ledger {
   created_at               DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, staff_id, intent_id], map: "leave_balance_ledger_intent_uq")
-  @@index([tenant_id, staff_id, leave_type_ref], map: "idx_leave_balance_ledger_balance")
+  @@index([tenant_id, organization_id, staff_id, leave_type_ref], map: "idx_leave_balance_ledger_balance")
   @@schema("public")
 }
 
@@ -8413,7 +8413,7 @@ model payroll_time_inputs {
   // cannot express a WHERE predicate): UNIQUE (cohort_id, staff_id, source_kind)
   // WHERE adjusts_id IS NULL. One base input per cohort, staff member and
   // source kind; any further input must be an adjustment (adjusts_id set).
-  // See migration 20261018020000.
+  // See migration 20261018050000.
   @@unique([tenant_id, id], map: "payroll_time_inputs_tenant_id_id_uq")
   @@schema("public")
 }

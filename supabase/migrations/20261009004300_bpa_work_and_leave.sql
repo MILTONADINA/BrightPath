@@ -1382,15 +1382,32 @@ ON CONFLICT (key) DO NOTHING;
 --     DROP COLUMN IF EXISTS version, DROP COLUMN IF EXISTS organization_id;
 --   DROP POLICY IF EXISTS staff_leave_requests_no_client_access ON public.staff_leave_requests;
 --   DROP POLICY IF EXISTS staff_leave_balances_no_client_access ON public.staff_leave_balances;
+--   (the REVOKE ALL ... FROM anon, authenticated this file applies to the two
+--    legacy leave tables is NOT undone by dropping the policies. Restoring the
+--    Supabase default table privileges is a deliberate act, and only together
+--    with the role-gated policies -- see the lockdown note above:
+--      GRANT ALL ON TABLE public.staff_leave_requests, public.staff_leave_balances
+--        TO anon, authenticated;)
+--   (the in-place UPDATE public.staff_leave_requests backfill writes only
+--    organization_id, requested_days and decided_days, all three added by this
+--    file, so dropping those columns above undoes it; no pre-existing column
+--    value is changed.)
 --   DROP INDEX IF EXISTS public.staff_leave_requests_scope_uq,
 --     public.staff_leave_requests_tenant_id_id_uq,
 --     public.staff_tenant_org_id_uq, public.organizations_tenant_id_id_uq;
 --   (run after the tables and staff_leave_requests_scope_fk above are gone: they
 --    are the foreign-key targets of these indexes)
 --   DROP EXTENSION IF EXISTS btree_gist;
+--   (CREATE EXTENSION IF NOT EXISTS above does not say whether this file
+--    created it. Run the DROP only if no other object uses it: check
+--    pg_depend / other migrations first; a plain DROP without CASCADE fails
+--    safe when something still depends on it.)
 --   (the dropped tenant-wide policies are the ones in 20260404000002_close_rls_gaps.sql;
 --    restore them only together with a role gate -- see the lockdown note above)
 --   DELETE FROM public.feature_flags WHERE key = 'staff.hr.enabled';
+--   (tenant_feature_overrides.feature_key references feature_flags.key ON DELETE
+--    CASCADE (20260402000001_add_tenant_feature_overrides.sql), so tenant
+--    overrides of this key are deleted with it and the DELETE cannot fail on them.)
 --   DROP FUNCTION IF EXISTS public.wl_is_reference(text), public.wl_payroll_input_guard(),
 --     public.wl_head_version_exists_guard(), public.wl_head_advance_guard(), public.wl_leave_request_defaults(),
 --     public.wl_time_observation_guard(), public.wl_reconcile_once_guard(),

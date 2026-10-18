@@ -118,6 +118,15 @@ export class CaptureCapabilityHelper {
             {
               channel: typed,
               enabled: config.enabled,
+              impact_assessment_id: config.impact_assessment_id,
+              accessible_alternative_id: config.accessible_alternative_id,
+              previous: held
+                ? {
+                    enabled: held.enabled,
+                    impact_assessment_id: held.impact_assessment_id,
+                    accessible_alternative_id: held.accessible_alternative_id,
+                  }
+                : null,
             },
           );
           return this.apiCapability(row);

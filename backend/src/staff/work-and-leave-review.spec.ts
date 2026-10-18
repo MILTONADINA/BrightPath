@@ -13,6 +13,7 @@ import { WL_CODES } from '../common/graph-work-and-leave-policy-helper';
 import type { WorkLeaveException } from './dto/work-and-leave.dto';
 import {
   ADMIN,
+  ADMIN_X,
   O1,
   O2,
   S1,
@@ -21,6 +22,7 @@ import {
   actor,
   createWorld,
   intent,
+  refused,
 } from '../../test/support/work-and-leave-memory-db';
 
 const period = () => ({
@@ -358,5 +360,23 @@ describe('product review: durable leave intent', () => {
     expect(w.rows('staff_leave_requests')).toHaveLength(1);
     expect(w.rows('staff_leave_requests')[0].intent_id).toBe(dto.intent_id);
     expect(w.rows('leave_request_versions')).toHaveLength(1);
+  });
+});
+
+describe('product review: a timesheet is read under the school that stores it', () => {
+  it('keeps the old school as the reader after a staff transfer, and refuses the new school', async () => {
+    const w = createWorld();
+    const sheet = await w.helper.prepareTimesheet(actor(ADMIN), period());
+    const staff = w.rows('staff').find((r) => r.id === S1);
+    if (!staff) throw new Error('seeded staff row missing');
+    staff.organization_id = O2;
+
+    await expect(
+      w.helper.getTimesheet(actor(ADMIN), sheet.id),
+    ).resolves.toMatchObject({ id: sheet.id });
+    await refused(() => w.helper.getTimesheet(actor(ADMIN_X), sheet.id), 404);
+    await expect(
+      w.helper.getTimesheet(actor(U1), sheet.id),
+    ).resolves.toMatchObject({ id: sheet.id });
   });
 });

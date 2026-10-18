@@ -277,7 +277,13 @@ export class TimesheetApprovalHelper {
       });
       if (!head) throw this.k.notFound();
       const subject = await this.k.subjectOf(actor, head.staff_id);
-      await this.k.assertSelfOrManages(actor, subject, MANAGER_ROLES);
+      // Authorise against the school the timesheet is stored under, the one
+      // the reads below use (the staff member may have transferred since).
+      await this.k.assertSelfOrManages(
+        actor,
+        { ...subject, organization_id: head.organization_id },
+        MANAGER_ROLES,
+      );
       const scope = {
         tenant_id: actor.tenantId,
         organization_id: head.organization_id,

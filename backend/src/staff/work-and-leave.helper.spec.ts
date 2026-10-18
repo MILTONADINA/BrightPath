@@ -696,6 +696,39 @@ describe('WorkAndLeaveHelper', () => {
       expect(changes()).toHaveLength(2);
     });
 
+    it('records the approval ids and the prior setting in the change fact', async () => {
+      const w = createWorld();
+      const approvals = {
+        impact_assessment_id: 'dpia-2026-01',
+        accessible_alternative_id: 'alt-manual-01',
+      };
+
+      await w.helper.putCapability(actor(ADMIN), 'MANUAL', {
+        organization_id: O1,
+        enabled: true,
+        ...approvals,
+      });
+      await w.helper.putCapability(actor(ADMIN), 'MANUAL', {
+        organization_id: O1,
+        enabled: false,
+      });
+
+      const facts = w
+        .rows('audit_logs')
+        .filter((a) => a.action === 'capture.capability.changed');
+      expect(facts.map((a) => a.changes)).toEqual([
+        expect.objectContaining({
+          enabled: true,
+          ...approvals,
+          previous: null,
+        }),
+        expect.objectContaining({
+          enabled: false,
+          previous: { enabled: true, ...approvals },
+        }),
+      ]);
+    });
+
     it('stores one setting per leaf and channel, switching it on and off in place', async () => {
       const w = createWorld();
 

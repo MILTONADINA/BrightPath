@@ -1763,6 +1763,7 @@ describe('LeaveService payroll cutoff (policy-only until a profile supplies one)
     await w.prisma.$transaction((tx: never) =>
       decideLeaveRequestTx(tx, w.ledger, {
         tenantId: T,
+        organizationId: O1,
         requestId: String(head.id),
         deciderUserId: HOD,
         requesterUserId: U1,
@@ -1823,6 +1824,7 @@ describe('leaf compare-and-swap on the decide and cancel writes (round-16)', () 
         w.prisma.$transaction((tx: never) =>
           decideLeaveRequestTx(movedAfterRead(w, head.id, tx), w.ledger, {
             tenantId: T,
+            organizationId: O1,
             requestId: String(head.id),
             deciderUserId: HOD,
             requesterUserId: U1,
@@ -1851,6 +1853,7 @@ describe('leaf compare-and-swap on the decide and cancel writes (round-16)', () 
         w.prisma.$transaction((tx: never) =>
           cancelLeaveRequestTx(movedAfterRead(w, head.id, tx), w.ledger, {
             tenantId: T,
+            organizationId: O1,
             requestId: String(head.id),
             actorUserId: HOD,
             requesterUserId: U1,
@@ -1864,6 +1867,55 @@ describe('leaf compare-and-swap on the decide and cancel writes (round-16)', () 
     );
 
     expect(stored(w, head.id)).toMatchObject({ status: 'pending', version: 1 });
+  });
+});
+
+describe('r26 the write is bound to the school the caller was authorised for', () => {
+  it('a decision and a cancellation do not land on a request that sits in another school than the authorised one', async () => {
+    const w = createWorld();
+    await seed(w);
+    const head = (await file(w)) as Row;
+    stored(w, head.id).organization_id = O2;
+
+    await refused(
+      () =>
+        w.prisma.$transaction((tx: never) =>
+          decideLeaveRequestTx(tx, w.ledger, {
+            tenantId: T,
+            organizationId: O1,
+            requestId: String(head.id),
+            deciderUserId: HOD,
+            requesterUserId: U1,
+            decision: 'APPROVED',
+            expectedVersion: 1,
+            halfDaysAllowed: false,
+            intentId: intent(),
+            digest: 'd',
+          }),
+        ),
+      409,
+      WL_CODES.LEAVE_STALE_VERSION,
+    );
+    await refused(
+      () =>
+        w.prisma.$transaction((tx: never) =>
+          cancelLeaveRequestTx(tx, w.ledger, {
+            tenantId: T,
+            organizationId: O1,
+            requestId: String(head.id),
+            actorUserId: HOD,
+            requesterUserId: U1,
+            today: '2026-03-09',
+            intentId: intent(),
+            digest: 'd',
+          }),
+        ),
+      409,
+      WL_CODES.LEAVE_TERMINAL,
+    );
+
+    expect(stored(w, head.id)).toMatchObject({ status: 'pending', version: 1 });
+    expect(ledger(w, 'DEBIT')).toEqual([]);
   });
 });
 

@@ -1,10 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { toDbDate } from '../../common/graph-work-and-leave-policy-helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
-import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
-import { LeaveStatus } from './dto/create-leave-request.dto';
 import {
   createdAtCursorArgs,
   decodeCreatedAtCursor,
@@ -15,28 +12,6 @@ import {
   projectRequest,
   type LeaveReader,
 } from './leave-projection.helper';
-
-// R71-05: an existing OPEN (pending) leave request for the same staff + type +
-// span — the legacy idempotency key for createRequest when the caller sends no
-// intent_id. Without it a double-submit / offline replay files a 2nd PENDING
-// request that an approver could double-approve.
-export function findOpenLeaveRequest(
-  prisma: PrismaService,
-  tenantId: string,
-  staffId: string,
-  dto: CreateLeaveRequestDto,
-) {
-  return prisma.staff_leave_requests.findFirst({
-    where: {
-      tenant_id: tenantId,
-      staff_id: staffId,
-      leave_type: dto.leave_type,
-      start_date: toDbDate(dto.start_date.slice(0, 10)),
-      end_date: toDbDate(dto.end_date.slice(0, 10)),
-      status: LeaveStatus.PENDING,
-    },
-  });
-}
 
 async function leaveRequestPage(
   prisma: PrismaService,

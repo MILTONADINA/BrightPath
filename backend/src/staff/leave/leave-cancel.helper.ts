@@ -90,6 +90,26 @@ async function organizationOf(tx: Tx, head: Head): Promise<string> {
 }
 
 /**
+ * The caller's authority was checked for ONE school. A request that already
+ * sits in another school is refused before anything is read or written; a
+ * pre-backfill row with no school yet carries none to contradict it.
+ */
+function assertAuthorisedLeaf(
+  head: Head,
+  authorised: string,
+  code: typeof WL_CODES.LEAVE_STALE_VERSION | typeof WL_CODES.LEAVE_TERMINAL,
+): void {
+  if (head.organization_id && head.organization_id !== authorised) {
+    throw new WorkLeaveException(
+      code,
+      409,
+      'The request changed after you opened it.',
+      { current_version: head.version },
+    );
+  }
+}
+
+/**
  * A request that names a decider (the confidential-evidence rule) is decided,
  * or cancelled on the school's behalf, only by that person. An HR role of the
  * leaf may stand in when the designated decider cannot act; that is an explicit
@@ -128,6 +148,8 @@ const NO_CUTOFF_SOURCE = false;
 
 export interface DecideInput {
   tenantId: string;
+  /** The school the caller's authority was checked against; the write is bound to it. */
+  organizationId: string;
   requestId: string;
   deciderUserId: string;
   requesterUserId: string;
@@ -187,6 +209,7 @@ export async function decideLeaveRequestTx(
       { current_version: head.version, status: head.status },
     );
   }
+  assertAuthorisedLeaf(head, i.organizationId, WL_CODES.LEAVE_STALE_VERSION);
   const organizationId = await organizationOf(tx, head);
   await ledger.lock(tx, i.tenantId, head.staff_id, head.leave_type);
   const balance = await ledger.balance(
@@ -208,14 +231,14 @@ export async function decideLeaveRequestTx(
     cutoff_passed: i.cutoffPassed ?? NO_CUTOFF_SOURCE,
   });
   // The write is a compare-and-swap on the leaf too: the caller's authority was
-  // checked for THIS leaf before the transaction opened, so a request that no
-  // longer sits in it matches nothing instead of being written to.
+  // checked for the leaf in `i.organizationId` before the transaction opened, so
+  // a request that no longer sits in it matches nothing instead of being written to.
   const now = new Date();
   const granted = plan.request_state !== 'rejected';
   const moved = await tx.staff_leave_requests.updateMany({
     where: {
       ...where,
-      organization_id: head.organization_id,
+      OR: [{ organization_id: i.organizationId }, { organization_id: null }],
       version: head.version,
       status: LeaveStatus.PENDING,
     },
@@ -315,6 +338,8 @@ export async function decideLeaveRequestTx(
 
 export interface CancelInput {
   tenantId: string;
+  /** The school the caller's authority was checked against; the write is bound to it. */
+  organizationId: string;
   requestId: string;
   actorUserId: string;
   requesterUserId: string;
@@ -349,6 +374,7 @@ export async function cancelLeaveRequestTx(
     classifyReplay(replay.request_digest, i.digest);
     return head;
   }
+  assertAuthorisedLeaf(head, i.organizationId, WL_CODES.LEAVE_TERMINAL);
   const plan = planLeaveCancel({
     state: head.status ?? LeaveStatus.PENDING,
     decided_days: head.decided_days?.toFixed(2) ?? null,
@@ -360,7 +386,7 @@ export async function cancelLeaveRequestTx(
   const moved = await tx.staff_leave_requests.updateMany({
     where: {
       ...where,
-      organization_id: head.organization_id,
+      OR: [{ organization_id: i.organizationId }, { organization_id: null }],
       version: head.version,
       status: head.status,
     },
@@ -571,6 +597,7 @@ export async function decideLeaveRequest(
     return await deps.prisma.$transaction((tx) =>
       decideLeaveRequestTx(tx, deps.ledger, {
         tenantId,
+        organizationId,
         requestId: id,
         deciderUserId,
         requesterUserId,
@@ -617,12 +644,12 @@ export async function cancelLeaveRequest(
     },
   });
   if (!head) throw new NotFoundException('Leave request not found');
+  const organizationId =
+    head.organization_id ??
+    (await deps.selfStaff.organizationOfStaff(head.staff_id, tenantId));
   const own = await deps.selfStaff.findSelfStaffId(actorUserId, tenantId);
   let fallbackFor: string | null = null;
   if (own !== head.staff_id) {
-    const organizationId =
-      head.organization_id ??
-      (await deps.selfStaff.organizationOfStaff(head.staff_id, tenantId));
     await deps.selfStaff.assertScope(tenantId, actorUserId, organizationId);
     fallbackFor = await designatedFallback(
       deps,
@@ -642,6 +669,7 @@ export async function cancelLeaveRequest(
     return await deps.prisma.$transaction((tx) =>
       cancelLeaveRequestTx(tx, deps.ledger, {
         tenantId,
+        organizationId,
         requestId: id,
         actorUserId,
         requesterUserId,

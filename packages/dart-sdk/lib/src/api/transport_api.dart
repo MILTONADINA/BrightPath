@@ -33,6 +33,7 @@ import 'package:brightpath_api/src/model/transport_fuel_controller_create201_res
 import 'package:brightpath_api/src/model/transport_fuel_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/transport_route_stops_controller_list_route_versions200_response.dart';
 import 'package:brightpath_api/src/model/transport_route_stops_controller_publish_route201_response.dart';
+import 'package:brightpath_api/src/model/transport_routes_controller_find_all_routes200_response.dart';
 import 'package:brightpath_api/src/model/transport_routes_controller_find_route200_response.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_assign_student201_response.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_end_trip_assignment200_response.dart';
@@ -2105,9 +2106,10 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportRoutesControllerFindAllRoutes200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transportRoutesControllerFindAllRoutes({
+  Future<Response<TransportRoutesControllerFindAllRoutes200Response>>
+  transportRoutesControllerFindAllRoutes({
     num? limit = 25,
     String? after,
     String? before,
@@ -2192,7 +2194,38 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportRoutesControllerFindAllRoutes200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportRoutesControllerFindAllRoutes200Response,
+              ),
+            ) as TransportRoutesControllerFindAllRoutes200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportRoutesControllerFindAllRoutes200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get a route with its stops and publication state

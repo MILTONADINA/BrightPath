@@ -842,10 +842,15 @@ import 'package:brightpath_api/src/model/transport_fuel_log_response_dto.dart';
 import 'package:brightpath_api/src/model/transport_publication_dto.dart';
 import 'package:brightpath_api/src/model/transport_roster_assignment_dto.dart';
 import 'package:brightpath_api/src/model/transport_route_detail_response_dto.dart';
+import 'package:brightpath_api/src/model/transport_route_list_count_dto.dart';
+import 'package:brightpath_api/src/model/transport_route_list_item_dto.dart';
+import 'package:brightpath_api/src/model/transport_route_page_meta_dto.dart';
+import 'package:brightpath_api/src/model/transport_route_page_response_dto.dart';
 import 'package:brightpath_api/src/model/transport_route_row_dto.dart';
 import 'package:brightpath_api/src/model/transport_route_stop_row_dto.dart';
 import 'package:brightpath_api/src/model/transport_route_stops_controller_list_route_versions200_response.dart';
 import 'package:brightpath_api/src/model/transport_route_stops_controller_publish_route201_response.dart';
+import 'package:brightpath_api/src/model/transport_routes_controller_find_all_routes200_response.dart';
 import 'package:brightpath_api/src/model/transport_routes_controller_find_route200_response.dart';
 import 'package:brightpath_api/src/model/transport_stats_response_dto.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_assign_student201_response.dart';
@@ -1867,10 +1872,15 @@ part 'serializers.g.dart';
   TransportPublicationDto,
   TransportRosterAssignmentDto,
   TransportRouteDetailResponseDto,
+  TransportRouteListCountDto,
+  TransportRouteListItemDto,
+  TransportRoutePageMetaDto,
+  TransportRoutePageResponseDto,
   TransportRouteRowDto,
   TransportRouteStopRowDto,
   TransportRouteStopsControllerListRouteVersions200Response,
   TransportRouteStopsControllerPublishRoute201Response,
+  TransportRoutesControllerFindAllRoutes200Response,
   TransportRoutesControllerFindRoute200Response,
   TransportStatsResponseDto,
   TransportStudentAssignmentsControllerAssignStudent201Response,

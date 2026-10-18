@@ -248,6 +248,16 @@ describe('TransportStudentAssignmentsController', () => {
       );
     });
 
+    it.each([['empty subject', { user: { tenant_id: 'tenant-1', sub: '' } }]])(
+      'refuses 403 and never ends the seat with an empty actor when the session has %s',
+      (_label, req) => {
+        expect(() =>
+          controller.endTripAssignment('seat-1', transportRequest(req)),
+        ).toThrow(ForbiddenException);
+        expect(mockTransportService.endTripAssignment).not.toHaveBeenCalled();
+      },
+    );
+
     it.each([
       ['no user', {}],
       ['no tenant_id', { user: { sub: 'user-1' } }],

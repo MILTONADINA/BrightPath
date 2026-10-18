@@ -78,10 +78,11 @@ export class TransportStudentAssignmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
   ) {
+    const actor = requireActorId(req.user?.sub);
     return this.transportService.endTripAssignment(
       id,
       requireTenantId(req.user?.tenant_id),
-      req.user?.sub ?? '',
+      actor,
     );
   }
 

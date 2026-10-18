@@ -586,6 +586,11 @@ describe('BPA-TRANSPORT D3', () => {
       evidenceUpdate,
       'u-admin',
     );
+    expect(db.transport_vehicles.update.mock.calls[0][0].where).toEqual({
+      id: 'veh-1',
+      tenant_id: TENANT,
+      organization_id: ORG,
+    });
     expect(
       db.transport_vehicles.update.mock.calls[0][0].data,
     ).not.toHaveProperty('evidence');

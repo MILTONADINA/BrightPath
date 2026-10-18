@@ -280,7 +280,11 @@ export async function updateVehicleWithEvidence(
   const { evidence = [], ...vehicleData } = data;
   return prisma.$transaction(async (tx) => {
     const updated = await tx.transport_vehicles.update({
-      where: { id: vehicle.id, tenant_id: ctx.tenantId },
+      where: {
+        id: vehicle.id,
+        tenant_id: ctx.tenantId,
+        organization_id: vehicle.organization_id,
+      },
       data: {
         ...vehicleData,
         insurance_expiry: toDateOnly(vehicleData.insurance_expiry),

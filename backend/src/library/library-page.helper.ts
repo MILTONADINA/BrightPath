@@ -13,7 +13,10 @@ export function libraryPageArgs(query: LibraryPageQueryDto = {}) {
 export function toLibraryPage<T>(rows: T[], query: LibraryPageQueryDto = {}) {
   const page = query.page ?? 1;
   const limit = query.limit ?? 25;
+  // `success` keeps the global ResponseInterceptor from re-wrapping the page
+  // (which would nest it as data.data / data.meta on the wire).
   return {
+    success: true as const,
     data: rows.slice(0, limit),
     meta: { page, limit, hasMore: rows.length > limit },
   };

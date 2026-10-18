@@ -27659,7 +27659,8 @@
                   "type": "object",
                   "required": [
                     "success",
-                    "data"
+                    "data",
+                    "meta"
                   ],
                   "properties": {
                     "success": {
@@ -27669,52 +27670,36 @@
                       ]
                     },
                     "data": {
-                      "type": "object",
-                      "required": [
-                        "data",
-                        "meta"
-                      ],
-                      "properties": {
-                        "data": {
-                          "type": "array",
-                          "maxItems": 100,
-                          "items": {
-                            "$ref": "#/components/schemas/LibraryBookResponseDto"
-                          }
-                        },
-                        "meta": {
-                          "type": "object",
-                          "required": [
-                            "page",
-                            "limit",
-                            "hasMore"
-                          ],
-                          "properties": {
-                            "page": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 100000
-                            },
-                            "limit": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 100
-                            },
-                            "hasMore": {
-                              "type": "boolean"
-                            }
-                          }
-                        }
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "$ref": "#/components/schemas/LibraryBookResponseDto"
                       }
                     },
-                    "message": {
-                      "type": "string"
-                    },
                     "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      }
                     }
-                  },
-                  "x-brightpath-response-envelope": true
+                  }
                 }
               }
             }
@@ -28490,29 +28475,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LibraryTitlePageResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
+                  "$ref": "#/components/schemas/LibraryTitlePageResponseDto"
                 }
               }
             }
@@ -29344,7 +29307,8 @@
                   "type": "object",
                   "required": [
                     "success",
-                    "data"
+                    "data",
+                    "meta"
                   ],
                   "properties": {
                     "success": {
@@ -29354,52 +29318,36 @@
                       ]
                     },
                     "data": {
-                      "type": "object",
-                      "required": [
-                        "data",
-                        "meta"
-                      ],
-                      "properties": {
-                        "data": {
-                          "type": "array",
-                          "maxItems": 100,
-                          "items": {
-                            "$ref": "#/components/schemas/LibraryBorrowingResponseDto"
-                          }
-                        },
-                        "meta": {
-                          "type": "object",
-                          "required": [
-                            "page",
-                            "limit",
-                            "hasMore"
-                          ],
-                          "properties": {
-                            "page": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 100000
-                            },
-                            "limit": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 100
-                            },
-                            "hasMore": {
-                              "type": "boolean"
-                            }
-                          }
-                        }
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "$ref": "#/components/schemas/LibraryBorrowingResponseDto"
                       }
                     },
-                    "message": {
-                      "type": "string"
-                    },
                     "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      }
                     }
-                  },
-                  "x-brightpath-response-envelope": true
+                  }
                 }
               }
             }
@@ -30068,7 +30016,8 @@
                   "type": "object",
                   "required": [
                     "success",
-                    "data"
+                    "data",
+                    "meta"
                   ],
                   "properties": {
                     "success": {
@@ -30078,52 +30027,36 @@
                       ]
                     },
                     "data": {
-                      "type": "object",
-                      "required": [
-                        "data",
-                        "meta"
-                      ],
-                      "properties": {
-                        "data": {
-                          "type": "array",
-                          "maxItems": 100,
-                          "items": {
-                            "$ref": "#/components/schemas/LibraryBorrowingResponseDto"
-                          }
-                        },
-                        "meta": {
-                          "type": "object",
-                          "required": [
-                            "page",
-                            "limit",
-                            "hasMore"
-                          ],
-                          "properties": {
-                            "page": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 100000
-                            },
-                            "limit": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 100
-                            },
-                            "hasMore": {
-                              "type": "boolean"
-                            }
-                          }
-                        }
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "$ref": "#/components/schemas/LibraryBorrowingResponseDto"
                       }
                     },
-                    "message": {
-                      "type": "string"
-                    },
                     "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      }
                     }
-                  },
-                  "x-brightpath-response-envelope": true
+                  }
                 }
               }
             }
@@ -30379,29 +30312,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LibraryReservationPageResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
+                  "$ref": "#/components/schemas/LibraryReservationPageResponseDto"
                 }
               }
             }
@@ -30683,29 +30594,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LibraryFinePageResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
+                  "$ref": "#/components/schemas/LibraryFinePageResponseDto"
                 }
               }
             }
@@ -31512,7 +31401,8 @@
                   "type": "object",
                   "required": [
                     "success",
-                    "data"
+                    "data",
+                    "meta"
                   ],
                   "properties": {
                     "success": {
@@ -31522,52 +31412,36 @@
                       ]
                     },
                     "data": {
-                      "type": "object",
-                      "required": [
-                        "data",
-                        "meta"
-                      ],
-                      "properties": {
-                        "data": {
-                          "type": "array",
-                          "maxItems": 100,
-                          "items": {
-                            "$ref": "#/components/schemas/SharedResourceResponseDto"
-                          }
-                        },
-                        "meta": {
-                          "type": "object",
-                          "required": [
-                            "page",
-                            "limit",
-                            "hasMore"
-                          ],
-                          "properties": {
-                            "page": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 100000
-                            },
-                            "limit": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 100
-                            },
-                            "hasMore": {
-                              "type": "boolean"
-                            }
-                          }
-                        }
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "$ref": "#/components/schemas/SharedResourceResponseDto"
                       }
                     },
-                    "message": {
-                      "type": "string"
-                    },
                     "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      }
                     }
-                  },
-                  "x-brightpath-response-envelope": true
+                  }
                 }
               }
             }
@@ -81784,6 +81658,12 @@
       "LibraryTitlePageResponseDto": {
         "type": "object",
         "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
           "data": {
             "maxItems": 100,
             "type": "array",
@@ -81796,6 +81676,7 @@
           }
         },
         "required": [
+          "success",
           "data",
           "meta"
         ]
@@ -81911,6 +81792,12 @@
       "LibraryReservationPageResponseDto": {
         "type": "object",
         "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
           "data": {
             "maxItems": 100,
             "type": "array",
@@ -81923,6 +81810,7 @@
           }
         },
         "required": [
+          "success",
           "data",
           "meta"
         ]
@@ -82035,6 +81923,12 @@
       "LibraryFinePageResponseDto": {
         "type": "object",
         "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
           "data": {
             "maxItems": 100,
             "type": "array",
@@ -82047,6 +81941,7 @@
           }
         },
         "required": [
+          "success",
           "data",
           "meta"
         ]

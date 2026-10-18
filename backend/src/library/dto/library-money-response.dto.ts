@@ -348,6 +348,9 @@ export class LibraryCursorMetaDto {
 }
 
 export class LibraryTitlePageResponseDto {
+  @ApiProperty({ type: Boolean, enum: [true] })
+  success!: true;
+
   @ApiProperty({
     type: LibraryTitleListItemDto,
     isArray: true,
@@ -441,6 +444,9 @@ export class LibraryReservationResponseDto {
 }
 
 export class LibraryReservationPageResponseDto {
+  @ApiProperty({ type: Boolean, enum: [true] })
+  success!: true;
+
   @ApiProperty({
     type: LibraryReservationResponseDto,
     isArray: true,

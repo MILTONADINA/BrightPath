@@ -1,3 +1,6 @@
+import type { ExecutionContext } from '@nestjs/common';
+import { lastValueFrom, of } from 'rxjs';
+import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import {
@@ -8,15 +11,37 @@ import {
 import { libraryPageArgs, toLibraryPage } from './library-page.helper';
 
 describe('Legacy library pagination', () => {
+  it('survives the global ResponseInterceptor without a nested envelope', async () => {
+    const page = toLibraryPage([{ id: 1 }], { page: 1, limit: 25 });
+    const wire = await lastValueFrom(
+      new ResponseInterceptor<typeof page>().intercept(
+        {
+          switchToHttp: () => ({
+            getRequest: () => ({}),
+            getResponse: () => ({}),
+          }),
+        } as ExecutionContext,
+        { handle: () => of(page) },
+      ),
+    );
+    expect(wire).toEqual({
+      success: true,
+      data: [{ id: 1 }],
+      meta: { page: 1, limit: 25, hasMore: false },
+    });
+  });
+
   it('uses platform defaults and reports an authoritative continuation', () => {
     expect(libraryPageArgs()).toEqual({ skip: 0, take: 26 });
     expect(
       toLibraryPage(Array.from({ length: 26 }, (_, id) => ({ id }))),
     ).toEqual({
+      success: true,
       data: Array.from({ length: 25 }, (_, id) => ({ id })),
       meta: { page: 1, limit: 25, hasMore: true },
     });
     expect(toLibraryPage([], { page: 3, limit: 100 })).toEqual({
+      success: true,
       data: [],
       meta: { page: 3, limit: 100, hasMore: false },
     });

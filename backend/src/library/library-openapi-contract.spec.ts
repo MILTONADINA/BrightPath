@@ -124,9 +124,8 @@ describe('BPA-LIBRARY OpenAPI contract', () => {
       .map(({ path, op }) => [path, op.responses?.['200']?.content])
       .map(([path, content]) => [
         path,
-        // The response envelope wraps the page body under `data`.
-        content?.['application/json']?.schema?.properties?.data?.properties
-          ?.data,
+        // The page hoists the envelope: rows sit directly under `data`.
+        content?.['application/json']?.schema?.properties?.data,
       ])
       .filter(([, data]) => data?.type === 'array');
     expect(inline.length).toBeGreaterThanOrEqual(3);
@@ -158,9 +157,8 @@ describe('BPA-LIBRARY OpenAPI contract', () => {
       ({ path, method }) =>
         path === '/api/v1/library/resources' && method === 'get',
     );
-    const schema =
-      list?.op.responses['200'].content['application/json'].schema.properties
-        .data;
+    const schema = list?.op.responses['200'].content['application/json'].schema;
+    expect(schema.properties.success.enum).toEqual([true]);
     expect(schema.properties.data.maxItems).toBe(100);
     expect(schema.properties.data.items).toEqual({
       $ref: '#/components/schemas/SharedResourceResponseDto',

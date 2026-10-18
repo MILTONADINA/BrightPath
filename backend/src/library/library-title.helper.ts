@@ -253,6 +253,10 @@ export function listLibraryTitles(
         },
       };
     };
-    return { data: page.data.map(toView), meta: page.meta };
+    return {
+      success: true as const,
+      data: page.data.map(toView),
+      meta: page.meta,
+    };
   });
 }

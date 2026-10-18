@@ -110,7 +110,11 @@ export class LibraryCirculationService {
         });
         const total = await this.prisma.library_reservations.count({ where });
         const page = toCursorPage(rows, limit, total);
-        return { data: page.data.map(viewLibraryReservation), meta: page.meta };
+        return {
+          success: true as const,
+          data: page.data.map(viewLibraryReservation),
+          meta: page.meta,
+        };
       },
     );
   }

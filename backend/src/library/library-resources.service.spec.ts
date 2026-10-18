@@ -294,6 +294,7 @@ describe('LibraryResourcesService', () => {
       prisma.shared_resources.findMany.mockResolvedValue([]);
 
       await expect(service.list('u1', {})).resolves.toEqual({
+        success: true,
         data: [],
         meta: { page: 1, limit: 25, hasMore: false },
       });

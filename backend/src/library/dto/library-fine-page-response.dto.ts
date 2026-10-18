@@ -13,6 +13,9 @@ export class LibraryPageMetaDto {
 }
 
 export class LibraryFinePageResponseDto {
+  @ApiProperty({ type: Boolean, enum: [true] })
+  success!: true;
+
   @ApiProperty({
     type: LibraryFineResponseDto,
     isArray: true,

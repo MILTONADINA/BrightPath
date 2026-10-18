@@ -8,8 +8,9 @@ export function LibraryPageResponse(type: Type<unknown>): MethodDecorator {
     ApiOkResponse({
       schema: {
         type: 'object',
-        required: ['data', 'meta'],
+        required: ['success', 'data', 'meta'],
         properties: {
+          success: { type: 'boolean', enum: [true] },
           data: {
             type: 'array',
             maxItems: 100,

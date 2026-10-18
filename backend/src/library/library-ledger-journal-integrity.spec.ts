@@ -200,4 +200,37 @@ describe('library ledger journal integrity (FR-003)', () => {
       30000,
     );
   });
+
+  it('detects a divergent pending effect beyond the first 1000 journal rows', async () => {
+    const rows: Row[] = [];
+    // 500 settled pairs of the SAME digest fill the first page exactly.
+    for (let i = 0; i < 500; i += 1) {
+      const id = String(i).padStart(5, '0');
+      const settled = pendingPost(`row-${id}-a`, INTENT_A, 10);
+      rows.push(settled, {
+        ...settled,
+        id: `row-${id}-b`,
+        action: 'library.ledger.refused',
+      });
+    }
+    // The only unresolved attempt, for different content, is on page two.
+    const divergent = pendingPost('row-z', INTENT_A, 10);
+    rows.push({
+      ...divergent,
+      changes: { ...divergent.changes, binding_digest: 'other-digest' },
+    });
+    const call = jest.fn();
+    await expect(
+      callLedger(
+        journalPrisma(rows),
+        ctx(INTENT_A),
+        'POST_OBLIGATION',
+        { ledger_ref: 'LED-1' },
+        call,
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'LIBRARY.INTENT.REUSED' }),
+    });
+    expect(call).not.toHaveBeenCalled();
+  });
 });

@@ -130,10 +130,13 @@ export class LeaveSelfStaffHelper {
     callerUserId: string,
     organizationId: string | null,
     allowed: readonly AppRole[] = MANAGER_ROLES,
+    notFound = 'Leave request not found',
   ): Promise<void> {
     const scope = await this.managedScope(tenantId, callerUserId, allowed);
     if (organizationId === null || !scope.leaves.includes(organizationId)) {
-      throw new NotFoundException('Leave request not found');
+      // The caller names the resource it looked up, so an out-of-scope row is
+      // answered with the very message its absence would produce.
+      throw new NotFoundException(notFound);
     }
   }
 
@@ -162,6 +165,8 @@ export class LeaveSelfStaffHelper {
         actor.tenantId,
         actor.userId,
         target.organization_id,
+        MANAGER_ROLES,
+        'Staff member not found',
       );
     }
     return target.organization_id;

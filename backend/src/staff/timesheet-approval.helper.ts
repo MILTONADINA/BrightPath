@@ -114,7 +114,11 @@ export class TimesheetApprovalHelper {
         const [schedules, observations, leave] = await Promise.all([
           readWorkLeaveSet('timesheet schedules', 100, (take) =>
             this.prisma.work_schedule_versions.findMany({
-              where: { ...scope, staff_id: dto.staff_id, status: 'PUBLISHED' },
+              where: {
+                ...scope,
+                staff_id: dto.staff_id,
+                status: 'PUBLISHED',
+              },
               orderBy: { id: 'asc' },
               take,
             }),
@@ -192,7 +196,7 @@ export class TimesheetApprovalHelper {
             if (prior) {
               classifyReplay(prior.request_digest, digest);
               const version = await tx.timesheet_versions.findFirst({
-                where: { ...scope, timesheet_id: prior.id },
+                where: { tenant_id: actor.tenantId, timesheet_id: prior.id },
                 orderBy: { version: 'desc' },
               });
               return {
@@ -250,7 +254,7 @@ export class TimesheetApprovalHelper {
           if (!prior) return null;
           classifyReplay(prior.request_digest, digest);
           const version = await this.prisma.timesheet_versions.findFirst({
-            where: { ...scope, timesheet_id: prior.id },
+            where: { tenant_id: actor.tenantId, timesheet_id: prior.id },
             orderBy: { version: 'desc' },
           });
           return {

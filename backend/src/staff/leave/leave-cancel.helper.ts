@@ -244,7 +244,6 @@ export async function decideLeaveRequestTx(
   const balance = await ledger.balance(
     tx,
     i.tenantId,
-    organizationId,
     head.staff_id,
     head.leave_type,
   );

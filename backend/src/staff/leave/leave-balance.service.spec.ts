@@ -41,10 +41,10 @@ describe('LeaveBalanceService', () => {
   it('has no balance for a staff member without ledger entries (no default entitlements)', async () => {
     const w = createWorld();
 
-    await expect(w.balance.getBalance(S1, T, O1)).resolves.toEqual([]);
+    await expect(w.balance.getBalance(S1, T)).resolves.toEqual([]);
   });
 
-  it('reads only the ledger rows of the staff member leaf school', async () => {
+  it('follows the staff member across a leaf transfer: entries written under another leaf still count', async () => {
     const w = createWorld();
     await accrue(w, '21');
     await w.ledger.post(w.prisma as never, {
@@ -61,8 +61,8 @@ describe('LeaveBalanceService', () => {
       createdBy: ADMIN,
     });
 
-    await expect(w.balance.getBalance(S1, T, O1)).resolves.toEqual([
-      expect.objectContaining({ used_days: '0.00', remaining_days: '21.00' }),
+    await expect(w.balance.getBalance(S1, T)).resolves.toEqual([
+      expect.objectContaining({ used_days: '5.00', remaining_days: '16.00' }),
     ]);
   });
 
@@ -84,7 +84,7 @@ describe('LeaveBalanceService', () => {
     });
     await accrue(w, '3.25', 'sick');
 
-    await expect(w.balance.getBalance(S1, T, O1)).resolves.toEqual([
+    await expect(w.balance.getBalance(S1, T)).resolves.toEqual([
       {
         staff_id: S1,
         leave_type: 'annual',
@@ -212,7 +212,7 @@ describe('LeaveBalanceService', () => {
       intent_id: intent(),
     });
 
-    await expect(w.balance.getBalance(S1, T, O1)).resolves.toEqual([
+    await expect(w.balance.getBalance(S1, T)).resolves.toEqual([
       expect.objectContaining({
         remaining_days: '10.00',
         policy_confirmed: true,
@@ -293,7 +293,7 @@ describe('LeaveBalanceService', () => {
       const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
 
       // consistent: the decision and its debit are one transaction
-      await expect(w.balance.getBalance(S1, T, O1)).resolves.toEqual([
+      await expect(w.balance.getBalance(S1, T)).resolves.toEqual([
         expect.objectContaining({ remaining_days: '3.00', used_days: '2.00' }),
       ]);
       expect(warn).not.toHaveBeenCalled();
@@ -302,7 +302,7 @@ describe('LeaveBalanceService', () => {
       const rows = w.rows('leave_balance_ledger');
       const at = rows.findIndex((e) => e.entry_type === 'DEBIT');
       rows.splice(at, 1);
-      const after = await w.balance.getBalance(S1, T, O1);
+      const after = await w.balance.getBalance(S1, T);
 
       expect(after).toEqual([
         expect.objectContaining({ remaining_days: '5.00' }),
@@ -325,7 +325,7 @@ describe('LeaveBalanceService', () => {
       await w.leave.cancel(String(request.id), {}, actor(U1));
       const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
 
-      await expect(w.balance.getBalance(S1, T, O1)).resolves.toEqual([
+      await expect(w.balance.getBalance(S1, T)).resolves.toEqual([
         expect.objectContaining({ remaining_days: '5.00' }),
       ]);
       expect(warn).not.toHaveBeenCalled();
@@ -334,21 +334,19 @@ describe('LeaveBalanceService', () => {
     it('reports exactly the request versions whose debit is missing or different', async () => {
       const w = createWorld();
       await approved(w, '2');
-      expect(await w.ledger.divergence(w.prisma as never, T, O1, S1)).toEqual(
-        [],
-      );
+      expect(await w.ledger.divergence(w.prisma as never, T, S1)).toEqual([]);
 
       const debit = w
         .rows('leave_balance_ledger')
         .find((e) => e.entry_type === 'DEBIT')!;
       const version = String(debit.leave_request_version_id);
       debit.days = { n: -1, toFixed: (d: number) => (-1).toFixed(d) };
-      expect(await w.ledger.divergence(w.prisma as never, T, O1, S1)).toEqual([
+      expect(await w.ledger.divergence(w.prisma as never, T, S1)).toEqual([
         version,
       ]);
       // another employee, another tenant: nothing to reconcile
       expect(
-        await w.ledger.divergence(w.prisma as never, T, O1, randomUUID()),
+        await w.ledger.divergence(w.prisma as never, T, randomUUID()),
       ).toEqual([]);
     });
   });
@@ -423,7 +421,7 @@ describe('graph-work-and-leave D3 contract', () => {
     // The leave days payroll may read are the exact ledger SUM, as strings.
     const w = createWorld();
     await accrue(w, '2');
-    const [balance] = await w.balance.getBalance(S1, T, O1);
+    const [balance] = await w.balance.getBalance(S1, T);
     expect(typeof balance.remaining_days).toBe('string');
     expect(balance.remaining_days).toBe('2.00');
   });
@@ -483,7 +481,7 @@ describe('r124 LeaveBalanceService regressions on the ledger', () => {
       ADMIN,
       entry({ leave_type: 'bereavement', days: '5' }),
     );
-    const balance = await w.balance.getBalance(S1, T, O1);
+    const balance = await w.balance.getBalance(S1, T);
     expect(balance).toEqual([
       expect.objectContaining({
         leave_type: 'bereavement',
@@ -499,15 +497,15 @@ describe('r124 LeaveBalanceService regressions on the ledger', () => {
         leave_type_ref: 'bereavement',
       }),
     ]);
-    await expect(
-      w.balance.getBalance(S1, 'another-tenant', O1),
-    ).resolves.toEqual([]);
+    await expect(w.balance.getBalance(S1, 'another-tenant')).resolves.toEqual(
+      [],
+    );
   });
 
   it('falls back to zero allocation for a leave type outside the policy, without inventing an entitlement', async () => {
     const w = createWorld();
     await policy(w);
-    await expect(w.balance.getBalance(S1, T, O1)).resolves.toEqual([]);
+    await expect(w.balance.getBalance(S1, T)).resolves.toEqual([]);
     await refused(
       () =>
         w.leaveService.postEntry(
@@ -548,7 +546,7 @@ describe('r124 LeaveBalanceService regressions on the ledger', () => {
       tenant_id: T,
       effective_on: new Date('2027-02-01T00:00:00.000Z'),
     });
-    await expect(w.balance.getBalance(S1, T, O1)).resolves.toEqual([
+    await expect(w.balance.getBalance(S1, T)).resolves.toEqual([
       expect.objectContaining({ remaining_days: '21.00', used_days: '0.00' }),
     ]);
   });
@@ -629,13 +627,13 @@ describe('r124 LeaveBalanceService regressions on the ledger', () => {
     await policy(w, types);
     for (const leave_type of types)
       await w.balance.postEntry(T, S1, ADMIN, entry({ leave_type }));
-    const balance = await w.balance.getBalance(S1, T, O1);
+    const balance = await w.balance.getBalance(S1, T);
     expect(balance).toHaveLength(8);
     expect(balance.map((row) => row.leave_type).sort()).toEqual(types.sort());
     expect(balance.every((row) => row.total_days === '21.00')).toBe(true);
-    await expect(
-      w.balance.getBalance(S1, 'another-tenant', O1),
-    ).resolves.toEqual([]);
+    await expect(w.balance.getBalance(S1, 'another-tenant')).resolves.toEqual(
+      [],
+    );
   });
 
   it('approval spends days: used up, remaining down, on the in-tenant ledger', async () => {
@@ -644,7 +642,7 @@ describe('r124 LeaveBalanceService regressions on the ledger', () => {
     await w.balance.postEntry(T, S1, ADMIN, entry());
     const head = await request(w);
     await w.leaveService.approve(actor(ADMIN), String(head.id), intent());
-    await expect(w.balance.getBalance(S1, T, O1)).resolves.toEqual([
+    await expect(w.balance.getBalance(S1, T)).resolves.toEqual([
       expect.objectContaining({
         total_days: '21.00',
         used_days: '3.00',
@@ -665,7 +663,7 @@ describe('r124 LeaveBalanceService regressions on the ledger', () => {
     const head = await request(w);
     await w.leaveService.approve(actor(ADMIN), String(head.id), intent());
     await w.leaveService.cancel(actor(U1), String(head.id));
-    await expect(w.balance.getBalance(S1, T, O1)).resolves.toEqual([
+    await expect(w.balance.getBalance(S1, T)).resolves.toEqual([
       expect.objectContaining({
         total_days: '21.00',
         used_days: '0.00',

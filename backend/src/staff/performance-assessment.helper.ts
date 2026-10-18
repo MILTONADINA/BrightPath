@@ -440,11 +440,14 @@ export class PerformanceAssessmentHelper {
           where: { ...scope, id: version.criteria_version_id },
           select: { id: true, version: true },
         });
+      // The version row names its criteria; a missing row is a broken record,
+      // never version 0.
+      if (!criteria) throw this.k.notFound();
       const view = employeeAssessmentView(
         {
           version: version.version,
-          criteria_id: criteria?.id ?? version.criteria_version_id,
-          criteria_version: criteria?.version ?? 0,
+          criteria_id: criteria.id,
+          criteria_version: criteria.version,
           source_versions: readAssessmentSources(version.source_versions),
           ratings: version.ratings as Record<string, number | string>,
           reasons: version.reasons,

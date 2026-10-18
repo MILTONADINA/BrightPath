@@ -138,7 +138,7 @@ export class EmploymentTermVersionHelper {
             200,
             (take) =>
               tx.employment_term_versions.findMany({
-                where: { ...scope, staff_id: staffId },
+                where: { tenant_id: actor.tenantId, staff_id: staffId },
                 orderBy: { version: 'desc' },
                 take,
               }),
@@ -158,7 +158,8 @@ export class EmploymentTermVersionHelper {
             await this.k.exactlyOne(
               tx.employment_term_versions.updateMany({
                 where: {
-                  ...scope,
+                  tenant_id: actor.tenantId,
+                  staff_id: staffId,
                   id: plan.close_prior.id,
                   effective_to: null,
                   superseded_by_id: null,
@@ -173,7 +174,8 @@ export class EmploymentTermVersionHelper {
             await this.k.exactlyOne(
               tx.employment_term_versions.updateMany({
                 where: {
-                  ...scope,
+                  tenant_id: actor.tenantId,
+                  staff_id: staffId,
                   id: plan.supersede.id,
                   superseded_by_id: null,
                 },
@@ -242,7 +244,6 @@ export class EmploymentTermVersionHelper {
       const rows = await this.prisma.employment_term_versions.findMany({
         where: {
           tenant_id: actor.tenantId,
-          organization_id: subject.organization_id,
           staff_id: staffId,
           ...(query.after_version
             ? { version: { lt: query.after_version } }
@@ -303,7 +304,7 @@ export class EmploymentTermVersionHelper {
               200,
               (take) =>
                 tx.employment_term_versions.findMany({
-                  where: { ...scope, staff_id: staffId },
+                  where: { tenant_id: actor.tenantId, staff_id: staffId },
                   orderBy: { version: 'desc' },
                   take,
                 }),
@@ -311,7 +312,10 @@ export class EmploymentTermVersionHelper {
             const target = history.find((r) => r.version === version);
             const bound = target
               ? await tx.employment_notice_acknowledgements.findMany({
-                  where: { ...scope, term_version_id: target.id },
+                  where: {
+                    tenant_id: actor.tenantId,
+                    term_version_id: target.id,
+                  },
                   select: { kind: true },
                   take: 5,
                 })

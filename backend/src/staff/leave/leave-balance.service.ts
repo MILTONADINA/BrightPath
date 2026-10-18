@@ -37,23 +37,13 @@ export class LeaveBalanceService {
    * with no ledger entries has none — there are no code default entitlements —
    * and legacy openings are reported as not confirmed by a policy.
    */
-  async getBalance(staffId: string, tenantId: string, organizationId: string) {
-    const rows = await this.ledger.balances(
-      this.prisma,
-      tenantId,
-      organizationId,
-      staffId,
-    );
+  async getBalance(staffId: string, tenantId: string) {
+    const rows = await this.ledger.balances(this.prisma, tenantId, staffId);
     // Every balance read reconciles the ledger with the decisions behind it; a
     // divergence emits the `leave balance/conflict/cutoff mismatch` signal
     // (opaque ids and a count only) and never changes what is returned.
     const signal = leaveDivergenceSignal(
-      await this.ledger.divergence(
-        this.prisma,
-        tenantId,
-        organizationId,
-        staffId,
-      ),
+      await this.ledger.divergence(this.prisma, tenantId, staffId),
     );
     if (signal) {
       this.logger.warn(JSON.stringify({ signal, staff_id: staffId }));

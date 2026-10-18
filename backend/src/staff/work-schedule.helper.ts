@@ -92,7 +92,7 @@ export class WorkScheduleHelper {
               200,
               (take) =>
                 tx.work_schedule_versions.findMany({
-                  where: { ...scope, staff_id: dto.staff_id },
+                  where: { tenant_id: actor.tenantId, staff_id: dto.staff_id },
                   orderBy: { version: 'desc' },
                   take,
                 }),
@@ -196,7 +196,10 @@ export class WorkScheduleHelper {
               200,
               (take) =>
                 tx.work_schedule_versions.findMany({
-                  where: { ...scope, staff_id: draft.staff_id },
+                  where: {
+                    tenant_id: actor.tenantId,
+                    staff_id: draft.staff_id,
+                  },
                   orderBy: { version: 'desc' },
                   take,
                 }),
@@ -213,7 +216,8 @@ export class WorkScheduleHelper {
               await this.k.exactlyOne(
                 tx.work_schedule_versions.updateMany({
                   where: {
-                    ...scope,
+                    tenant_id: actor.tenantId,
+                    staff_id: draft.staff_id,
                     id: plan.close_prior.id,
                     status: 'PUBLISHED',
                     effective_to: null,

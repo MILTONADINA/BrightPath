@@ -31,6 +31,20 @@ function sqlText(sql: unknown): string {
     : String(sql ?? '');
 }
 
+/**
+ * Assessment write-lock double: the lock now rejects parents absent from its
+ * result, so every requested assessment is reported live. Other raw queries
+ * return no rows.
+ */
+function liveAssessmentLock(maxMarks = 100) {
+  return async (sql: unknown): Promise<unknown[]> =>
+    sqlText(sql).includes('FOR UPDATE')
+      ? ((sql as { values?: unknown[] }).values ?? [])
+          .slice(1)
+          .map((id) => ({ id, status: 'draft', max_marks: maxMarks }))
+      : [];
+}
+
 /** Split on commas that are not inside parentheses. */
 function splitTopLevel(text: string): string[] {
   const parts: string[] = [];
@@ -546,10 +560,12 @@ describe('GradesService', () => {
     mockPrismaService.$queryRaw = jest
       .fn()
       .mockImplementation(async (sql: unknown) =>
-        runTranscriptAggregate(
-          sqlText(sql),
-          (await mockPrismaService.grades.findMany()) ?? [],
-        ),
+        sqlText(sql).includes('FOR UPDATE')
+          ? liveAssessmentLock()(sql)
+          : runTranscriptAggregate(
+              sqlText(sql),
+              (await mockPrismaService.grades.findMany()) ?? [],
+            ),
       );
   });
 
@@ -1920,7 +1936,7 @@ describe('GradesService', () => {
 
     it('should update an existing grade in transaction', async () => {
       const mockTx = {
-        $queryRaw: jest.fn().mockResolvedValue([]),
+        $queryRaw: jest.fn().mockImplementation(liveAssessmentLock()),
         grades: {
           findFirst: jest.fn().mockResolvedValue({ id: 'existing-1' }),
           update: jest
@@ -1942,7 +1958,7 @@ describe('GradesService', () => {
 
     it('should create a new grade when none exists in transaction', async () => {
       const mockTx = {
-        $queryRaw: jest.fn().mockResolvedValue([]),
+        $queryRaw: jest.fn().mockImplementation(liveAssessmentLock()),
         grades: {
           findFirst: jest.fn().mockResolvedValue(null),
           update: jest.fn(),
@@ -1989,7 +2005,7 @@ describe('GradesService', () => {
     // audit entry (it previously did not — same blind spot as bulkUpsert).
     it('writes a CREATE audit entry for the single upsert save', async () => {
       const mockTx = {
-        $queryRaw: jest.fn().mockResolvedValue([]),
+        $queryRaw: jest.fn().mockImplementation(liveAssessmentLock()),
         grades: {
           findFirst: jest.fn().mockResolvedValue(null),
           update: jest.fn(),
@@ -2058,7 +2074,7 @@ describe('GradesService', () => {
         max_marks: 100,
       });
       const mockTx = {
-        $queryRaw: jest.fn().mockResolvedValue([]),
+        $queryRaw: jest.fn().mockImplementation(liveAssessmentLock()),
         grades: {
           findFirst: jest.fn().mockResolvedValue({
             id: 'g-verified',
@@ -2087,7 +2103,7 @@ describe('GradesService', () => {
         max_marks: 100,
       });
       const mockTx = {
-        $queryRaw: jest.fn().mockResolvedValue([]),
+        $queryRaw: jest.fn().mockImplementation(liveAssessmentLock()),
         grades: {
           findFirst: jest.fn().mockResolvedValue({
             id: 'tomb-v',
@@ -2117,7 +2133,7 @@ describe('GradesService', () => {
         max_marks: 100,
       });
       const mockTx = {
-        $queryRaw: jest.fn().mockResolvedValue([]),
+        $queryRaw: jest.fn().mockImplementation(liveAssessmentLock()),
         grades: {
           findFirst: jest.fn().mockResolvedValue(null),
           update: jest.fn(),
@@ -2143,7 +2159,7 @@ describe('GradesService', () => {
         max_marks: 100,
       });
       const mockTx = {
-        $queryRaw: jest.fn().mockResolvedValue([]),
+        $queryRaw: jest.fn().mockImplementation(liveAssessmentLock()),
         grades: {
           findFirst: jest.fn().mockResolvedValue({ id: 'existing-1' }),
           update: jest.fn().mockResolvedValue({ id: 'existing-1' }),
@@ -3877,7 +3893,7 @@ describe('GradesService', () => {
         .fn()
         .mockImplementation(async (fn) =>
           fn({
-            $queryRaw: jest.fn().mockResolvedValue([]),
+            $queryRaw: jest.fn().mockImplementation(liveAssessmentLock()),
             grades: { findFirst: jest.fn().mockResolvedValue(null), create },
           }),
         );
@@ -3944,7 +3960,7 @@ describe('GradesService', () => {
       };
       // Mock upsert via $transaction
       const mockTx = {
-        $queryRaw: jest.fn().mockResolvedValue([]),
+        $queryRaw: jest.fn().mockImplementation(liveAssessmentLock()),
         grades: {
           findFirst: jest.fn().mockResolvedValue(null),
           create: jest.fn().mockResolvedValue({ id: 'g1' }),
@@ -3987,7 +4003,7 @@ describe('GradesService', () => {
         .mockRejectedValueOnce(new Error('DB error'))
         .mockImplementation(async (fn) =>
           fn({
-            $queryRaw: jest.fn().mockResolvedValue([]),
+            $queryRaw: jest.fn().mockImplementation(liveAssessmentLock()),
             grades: {
               findFirst: jest.fn().mockResolvedValue(null),
               create: jest.fn().mockResolvedValue({ id: 'g2' }),
@@ -4028,7 +4044,7 @@ describe('GradesService', () => {
         .fn()
         .mockImplementation(async (fn) =>
           fn({
-            $queryRaw: jest.fn().mockResolvedValue([]),
+            $queryRaw: jest.fn().mockImplementation(liveAssessmentLock()),
             grades: {
               findFirst: jest.fn().mockResolvedValue(null),
               create: upsertCreate,
@@ -4538,7 +4554,7 @@ describe('GradesService', () => {
       mockPrismaService.$transaction.mockImplementation(
         async (fn: Function) => {
           const mockTx = {
-            $queryRaw: jest.fn().mockResolvedValue([]),
+            $queryRaw: jest.fn().mockImplementation(liveAssessmentLock()),
             grades: {
               findFirst: jest.fn().mockResolvedValue(null),
               create: jest.fn().mockResolvedValue({ id: 'g-new' }),
@@ -5194,6 +5210,7 @@ describe('GradesService', () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         max_marks: 0,
       });
+      mockPrismaService.$queryRaw.mockImplementation(liveAssessmentLock(0));
       mockPrismaService.grades.create.mockResolvedValue({ id: 'g1' });
       mockPrismaService.grading_systems.findFirst.mockResolvedValue(null);
       await service.create(

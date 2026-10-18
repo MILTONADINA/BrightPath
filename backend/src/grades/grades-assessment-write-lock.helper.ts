@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -53,7 +53,11 @@ export async function assertAssessmentsAcceptGradeWrites(
   );
   for (const write of normalized) {
     const maxMarks = maxByAssessment.get(write.assessmentId);
-    if (maxMarks === undefined) continue;
+    // A parent absent from the locked live set was deleted (tombstoned) or
+    // never existed in this tenant; a stale preflight must not write grades.
+    if (maxMarks === undefined) {
+      throw new NotFoundException('Assessment not found');
+    }
     if (
       write.expectedMaxMarks != null &&
       Number(write.expectedMaxMarks) !== maxMarks

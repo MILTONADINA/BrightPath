@@ -255,10 +255,13 @@ running, the supervisors back off and retry through a VM or Docker restart.
 
 - One slot runs one job at a time. Workflows with a PR trigger carry a
   `concurrency` group with `cancel-in-progress` true for PR runs only, so a
-  running main/scheduled run is never cancelled. A run that is still PENDING
-  in the same group is replaced by a newer queued run (GitHub behaviour with
-  `cancel-in-progress: false`), so with one slot, intermediate main pushes can
-  be skipped. Re-run a skipped commit manually if you need its result.
+  running main/scheduled run is never cancelled. GitHub keeps at most one
+  PENDING run per group even with `cancel-in-progress: false`, so only PR runs
+  share a group (`github.workflow`-`github.ref`). Each push, schedule or
+  dispatch run gets its own group keyed on `github.run_id`, so none is ever
+  dropped while it waits for a slot. The exception is `backend-deploy`: its
+  deploys of one ref share a group so they stay serialised, and a newer push
+  replaces a still-pending deploy (latest wins).
 - Jobs most likely to press the memory cap: `typecheck`
   and `backend-deploy` build-and-test. Raise `BP_RUNNER_MEMORY` or move a job to
   `ubuntu-latest` if it is OOM-killed.

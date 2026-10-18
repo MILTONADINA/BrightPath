@@ -21,7 +21,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # Only PR runs are superseded; main pushes and scheduled runs always complete.
+  # Deploys of one ref stay serialised: a running deploy always completes, and a newer push
+  # replaces a still-pending one (latest wins). Only PR runs cancel in progress.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

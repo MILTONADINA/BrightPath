@@ -21,8 +21,9 @@ on:
       - '.github/workflows/accessibility.yml'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Only PR runs are superseded; main pushes and scheduled runs always complete.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Only PR runs share a group (and supersede each other); every push, schedule or dispatch
+  # run gets its own group, so none is ever cancelled or dropped from the pending slot.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

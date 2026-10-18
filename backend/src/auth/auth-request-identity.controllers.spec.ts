@@ -1,5 +1,9 @@
 import 'reflect-metadata';
-import { ForbiddenException, RequestMethod } from '@nestjs/common';
+import {
+  ForbiddenException,
+  RequestMethod,
+  UnauthorizedException,
+} from '@nestjs/common';
 import {
   METHOD_METADATA,
   PATH_METADATA,
@@ -38,7 +42,7 @@ const CASES: Array<[Ctor, Array<[string, Need]>]> = [
   [
     AuthSessionController,
     [
-      ['recordLogin', 'tenant'],
+      ['recordLogin', 'actor'],
       ['updateSessionSettings', 'tenant'],
     ],
   ],
@@ -144,6 +148,16 @@ describe('auth request identity (fail closed)', () => {
     hs.map(
       ([handler, need]) => [label(ctor, handler), ctor, handler, need] as const,
     ),
+  );
+
+  it.each(rows.filter(([, , , need]) => need !== 'tenant'))(
+    '%s refuses a request with no actor (401)',
+    async (_label, ctor, handler) => {
+      await expect(
+        invoke(ctor, handler, { ...scope, user: { tenant_id: 'tenant-1' } }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(serviceCalls).toEqual([]);
+    },
   );
 
   it.each(rows.filter(([, , , need]) => need !== 'actor'))(

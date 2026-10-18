@@ -2601,7 +2601,7 @@ describe('TvetController', () => {
 
   // ========== NULL-USER BRANCH COVERAGE ==========
   // Tests with {} as any hit req.user?.x where user is undefined (?. falsy arm)
-  // Tests with { user: {} } as any hit requireActorId/requireTenantId with x undefined (refused)
+  // Tests with an empty user hit requireActorId/requireTenantId with undefined identity (refused)
   describe('null-user branch coverage — ?. and ?? falsy arms', () => {
     it('createCompetencyUnit with no user', async () => {
       try {

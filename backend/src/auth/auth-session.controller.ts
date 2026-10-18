@@ -29,10 +29,11 @@ import {
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 interface AuthenticatedRequest extends Request {
   user: {
     sub: string;
-    tenant_id?: string;
+    tenant_id?: string | null;
     /** Supabase session_id claim + token expiry, for device-session tracking. */
     sessionId?: string | null;
     exp?: number;
@@ -90,8 +91,9 @@ export class AuthSessionController {
     await recordSuccessfulLogin(
       { prisma: this.prisma, logger: this.logger, security: this.security },
       {
-        userId: req.user.sub,
-        tenantId: requireTenantId(req.user.tenant_id),
+        userId: requireActorId(req.user?.sub),
+        // Self-service login tracking also serves tenantless global actors.
+        tenantId: req.user.tenant_id ?? undefined,
         ip,
         userAgent:
           (req as unknown as ExpressRequest).headers['user-agent'] ?? null,
@@ -100,7 +102,6 @@ export class AuthSessionController {
       },
     );
   }
-
   @Patch('session-settings')
   // HIGH RBAC fix: writes the TENANT-WIDE session policy → admin-gated (was
   // un-gated; any STUDENT/PARENT could change it). Mirrors org-config R121.

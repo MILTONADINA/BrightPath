@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # BPA-LIBRARY (feature 23): real-PostgreSQL proof.
 #
+# INV-VERIFY-001/002: both proofs run under a test-count floor, so an empty or
+# shrunken suite fails. INV-AUTHZ-003: the grants are proven under a GRANT-ALL
+# default ACL. INV-TENANCY-009: the school-scoped migration is executed for real.
+#
 # Provisions ONE dedicated database on a disposable local PostgreSQL server you
 # already run (superuser URL on loopback), replays the repository's migration ledger
 # into it (the applied contract, the queued migrations and the library migration), then
@@ -31,7 +35,7 @@ readonly MIGRATIONS_DIR="supabase/migrations"
 # is queued and replayed in timestamp order.
 readonly APPLIED_LEDGER_END="20260726140338"
 readonly PGLITE_TEST="supabase/migrations/tests/r23_bpa_library.test.mjs"
-readonly PGLITE_FLOOR=10
+readonly PGLITE_FLOOR=11
 readonly JEST_SPEC="src/library/library-operations.postgres.integration.spec.ts"
 readonly JEST_FLOOR=20
 # Queued migrations whose preflight needs hosted-Supabase state (or a hosted-only

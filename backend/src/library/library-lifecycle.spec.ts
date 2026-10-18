@@ -291,6 +291,45 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       await expect(service.expireReservations()).resolves.toBe(0);
     });
 
+    it("expires the holder's own lapsed hold before a fresh reservation of the same copy", async () => {
+      const title = await newTitle();
+      const copy = await newCopy(title.id, 'C-001');
+      const stale = await hold(learner, 'COPY', copy.id);
+      jest.setSystemTime(START.getTime() + 3 * DAY); // the hold lapsed; no sweep ran
+
+      const fresh = await hold(learner, 'COPY', copy.id, {
+        expires_at: at(5 * DAY),
+      });
+
+      expect(fresh.id).not.toBe(stale.id);
+      const held = rows('library_reservations');
+      expect(held.find((r) => r.id === stale.id)).toMatchObject({
+        status: 'expired',
+      });
+      expect(held.find((r) => r.id === fresh.id)).toMatchObject({
+        status: 'active',
+      });
+      expect(held.filter((r) => r.status === 'active')).toHaveLength(1);
+      expect(moves(copy.id).map((m) => [m.event, m.to_state])).toEqual([
+        ['REGISTER', 'AVAILABLE'],
+        ['RESERVE', 'RESERVED'],
+        ['RELEASE', 'AVAILABLE'],
+        ['RESERVE', 'RESERVED'],
+      ]);
+    });
+
+    it('re-reads the copy under the reservation transaction and refuses one that was lent meanwhile', async () => {
+      const title = await newTitle();
+      const copy = await newCopy(title.id, 'C-001');
+      await lend(copy.id, LEARNER2);
+
+      const refused = await refusalOf(hold(learner, 'COPY', copy.id));
+
+      expect(refused.response.code).toBe('LIBRARY.CUSTODY.COPY_UNAVAILABLE');
+      expect(copyRow(copy.id).custody_state).toBe('ON_LOAN');
+      expect(rows('library_reservations')).toHaveLength(0);
+    });
+
     /** `count` reserved copies of one title, the first and last by id holding a lapsed hold. */
     async function reservedShelf(count: number) {
       const title = await newTitle();

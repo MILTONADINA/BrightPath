@@ -231,6 +231,63 @@ test('R23 backfills titles, generated copies, open loans and exact minor-unit ob
   }
 });
 
+test('R23 never lets a copy that is physically out look available, and quarantines the borrowings and fines it cannot place', async () => {
+  const db = await baseSchema();
+  try {
+    await seedLegacy(db);
+    await db.exec(`
+      -- legacy borrower_type is free text: 'guest' is neither student nor staff.
+      INSERT INTO public.library_borrowings
+        (id, tenant_id, book_id, borrower_type, borrower_id, borrowed_date, due_date, returned_date, issued_by)
+      VALUES
+        ('${uuid(31)}', '${ids.tenantKes}', '${ids.bookKes}', 'guest', '${ids.user2}', '2026-04-02', '2026-04-16', NULL, '${ids.user}'),
+        -- a borrowing whose tenant differs from its title's tenant
+        ('${uuid(32)}', '${ids.tenantUgx}', '${ids.bookKes}', 'student', '${ids.student}', '2026-04-03', '2026-04-17', NULL, '${ids.user}'),
+        ('${uuid(33)}', '${ids.tenantUgx}', '${ids.bookKes}', 'student', '${ids.student}', '2026-03-03', '2026-03-17', '2026-03-10', '${ids.user}');
+      INSERT INTO public.library_fines (id, tenant_id, borrowing_id, student_id, amount, status)
+      VALUES ('${uuid(34)}', '${ids.tenantKes}', '${uuid(33)}', '${ids.student}', 4.00, 'pending');
+    `);
+    await db.exec(migration);
+    // Two open KES borrowings (one student, one guest): two copies are ON_LOAN.
+    assert.deepEqual(
+      (await rows(db, `SELECT custody_state FROM public.library_copies WHERE title_id = '${ids.bookKes}' ORDER BY copy_identifier`)).map((c) => c.custody_state),
+      ['ON_LOAN', 'ON_LOAN', 'AVAILABLE'],
+    );
+    // Only the supported borrower becomes a loan; the guest borrowing is quarantined.
+    assert.deepEqual(
+      await rows(db, `SELECT legacy_borrowing_id::text AS id FROM public.library_loans WHERE tenant_id = '${ids.tenantKes}' ORDER BY 1`),
+      [{ id: uuid(1) }],
+    );
+    assert.deepEqual(
+      await rows(db, `SELECT source_table, source_id::text, reason, organization_id::text FROM public.library_backfill_quarantine WHERE source_id IN ('${uuid(31)}', '${uuid(32)}', '${uuid(34)}') ORDER BY source_id`),
+      [
+        { source_table: 'library_borrowings', source_id: uuid(31), reason: 'borrower_type_unsupported', organization_id: ids.schoolA },
+        { source_table: 'library_borrowings', source_id: uuid(32), reason: 'title_unresolved', organization_id: null },
+        { source_table: 'library_fines', source_id: uuid(34), reason: 'borrowing_unresolved', organization_id: null },
+      ],
+    );
+    // A legacy row maps to at most one loan and one obligation.
+    assert.equal(
+      await code(db, `
+        INSERT INTO public.library_loans
+          (tenant_id, organization_id, copy_id, borrower_type, borrower_id, due_on, loaned_by, intent_id, legacy_borrowing_id, returned_at, returned_by)
+        SELECT tenant_id, organization_id, copy_id, borrower_type, borrower_id, due_on, loaned_by, gen_random_uuid(), legacy_borrowing_id, now(), loaned_by
+        FROM public.library_loans WHERE legacy_borrowing_id = '${uuid(1)}'`),
+      '23505',
+    );
+    assert.equal(
+      await code(db, `
+        INSERT INTO public.library_fine_obligations
+          (tenant_id, organization_id, source_kind, source_id, borrower_type, borrower_id, amount_minor, currency, policy_version, ledger_ref, assessed_by, intent_id, legacy_fine_id)
+        SELECT tenant_id, organization_id, source_kind, source_id, borrower_type, borrower_id, amount_minor, currency, policy_version, 'dup', assessed_by, gen_random_uuid(), legacy_fine_id
+        FROM public.library_fine_obligations WHERE legacy_fine_id = '${uuid(11)}'`),
+      '23505',
+    );
+  } finally {
+    await db.close();
+  }
+});
+
 test('R23 keeps the legacy tables unchanged (expand only) apart from the extended reservations', async () => {
   const db = await migrated();
   try {

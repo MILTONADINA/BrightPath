@@ -305,6 +305,9 @@ CREATE TABLE public.library_loans (
 CREATE UNIQUE INDEX library_loans_one_open_per_copy
   ON public.library_loans (tenant_id, organization_id, copy_id)
   WHERE returned_at IS NULL;
+CREATE UNIQUE INDEX library_loans_legacy_borrowing_key
+  ON public.library_loans (tenant_id, legacy_borrowing_id)
+  WHERE legacy_borrowing_id IS NOT NULL;
 CREATE UNIQUE INDEX library_loans_return_intent_key
   ON public.library_loans (tenant_id, return_intent_id)
   WHERE return_intent_id IS NOT NULL;
@@ -485,6 +488,9 @@ CREATE TABLE public.library_fine_obligations (
 CREATE INDEX library_fine_obligations_source_idx
   ON public.library_fine_obligations
   (tenant_id, organization_id, source_kind, source_id);
+CREATE UNIQUE INDEX library_fine_obligations_legacy_fine_key
+  ON public.library_fine_obligations (tenant_id, legacy_fine_id)
+  WHERE legacy_fine_id IS NOT NULL;
 CREATE INDEX library_fine_obligations_borrower_idx
   ON public.library_fine_obligations
   (tenant_id, organization_id, borrower_type, borrower_id);
@@ -640,8 +646,9 @@ FROM public.library_books b;
 WITH open_loans AS (
   SELECT br.book_id, count(*)::integer AS open_count
   FROM public.library_borrowings br
+  JOIN public.library_books ob
+    ON ob.id = br.book_id AND ob.tenant_id = br.tenant_id
   WHERE br.returned_date IS NULL
-    AND br.borrower_type IN ('student', 'staff')
   GROUP BY br.book_id
 )
 INSERT INTO public.library_copies (
@@ -685,7 +692,6 @@ FROM (
   JOIN public.library_books b
     ON b.id = br.book_id AND b.tenant_id = br.tenant_id
   WHERE br.returned_date IS NULL
-    AND br.borrower_type IN ('student', 'staff')
 ) w
 JOIN public.library_copies c
   ON c.tenant_id = w.tenant_id
@@ -694,7 +700,36 @@ JOIN public.library_copies c
  AND c.generated
  AND c.copy_identifier = 'LEGACY-'
    || upper(replace(w.book_id::text, '-', '')) || '-'
-   || lpad(w.rn::text, 10, '0');
+   || lpad(w.rn::text, 10, '0')
+WHERE w.borrower_type IN ('student', 'staff');
+
+-- An open legacy borrowing whose borrower_type is neither 'student' nor 'staff'
+-- (legacy borrower_type is VARCHAR(50) with no CHECK) cannot become a loan, but
+-- its copy IS physically out: the copy above is ON_LOAN (the open count includes
+-- it) so it never shows as available, and the borrowing is quarantined here for
+-- review instead of being dropped.  An open borrowing whose title is not in the
+-- same tenant (no copy to hold) is quarantined as well.
+INSERT INTO public.library_backfill_quarantine (
+  tenant_id, organization_id, source_table, source_id, reason
+)
+SELECT br.tenant_id, b.organization_id, 'library_borrowings', br.id,
+       'borrower_type_unsupported'
+FROM public.library_borrowings br
+JOIN public.library_books b
+  ON b.id = br.book_id AND b.tenant_id = br.tenant_id
+WHERE br.returned_date IS NULL
+  AND br.borrower_type NOT IN ('student', 'staff');
+
+INSERT INTO public.library_backfill_quarantine (
+  tenant_id, organization_id, source_table, source_id, reason
+)
+SELECT br.tenant_id, NULL, 'library_borrowings', br.id, 'title_unresolved'
+FROM public.library_borrowings br
+WHERE br.returned_date IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM public.library_books b
+    WHERE b.id = br.book_id AND b.tenant_id = br.tenant_id
+  );
 
 -- Pending legacy fines whose school or currency cannot be resolved.
 INSERT INTO public.library_backfill_quarantine (
@@ -710,6 +745,22 @@ JOIN public.library_books b
 JOIN public.tenants t ON t.id = f.tenant_id
 WHERE f.status = 'pending'
   AND upper(btrim(t.currency)) !~ '^[A-Z]{3}$';
+
+-- Pending legacy fines whose borrowing or title is missing, or sits in another
+-- tenant, cannot be placed in a school: quarantined, never silently dropped.
+INSERT INTO public.library_backfill_quarantine (
+  tenant_id, organization_id, source_table, source_id, reason
+)
+SELECT f.tenant_id, NULL, 'library_fines', f.id, 'borrowing_unresolved'
+FROM public.library_fines f
+WHERE f.status = 'pending'
+  AND NOT EXISTS (
+    SELECT 1
+    FROM public.library_borrowings br
+    JOIN public.library_books b
+      ON b.id = br.book_id AND b.tenant_id = br.tenant_id
+    WHERE br.id = f.borrowing_id AND br.tenant_id = f.tenant_id
+  );
 
 -- DISPOSITION OF LEGACY FINES.  A pending legacy fine becomes an ASSESSED obligation
 -- under the marker policy 'legacy_policy'.  No library_fine_policy_versions row is

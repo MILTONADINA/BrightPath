@@ -52,7 +52,7 @@ node scripts/canonical-backend-verification.mjs check
 cd /Users/milto/Projects/BrightPath && bash scripts/ci-local-gates.sh
 ```
 
-28 gates: god-files ×4 (services ≤200 / controllers ≤150 / portal ≤300 /
+29 gates: god-files ×4 (services ≤200 / controllers ≤150 / portal ≤300 /
 flutter ≤200), unbounded-findMany, backend tsc, security-overrides parity,
 semgrep ratchet, portal typecheck ratchet, mutation-stub scan, assertion-free
 spec ratchet, the Deno edge suite, git-hook executability, .gitignore source

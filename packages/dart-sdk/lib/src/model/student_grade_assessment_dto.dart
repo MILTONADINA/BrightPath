@@ -25,7 +25,6 @@ part 'student_grade_assessment_dto.g.dart';
 /// * [workflowStatus]
 /// * [createdAt]
 /// * [updatedAt]
-/// * [deletedAt]
 /// * [classSectionId]
 /// * [courseId]
 /// * [subjectId]
@@ -76,9 +75,6 @@ abstract class StudentGradeAssessmentDto
 
   @BuiltValueField(wireName: r'updated_at')
   DateTime get updatedAt;
-
-  @BuiltValueField(wireName: r'deleted_at')
-  DateTime? get deletedAt;
 
   @BuiltValueField(wireName: r'class_section_id')
   String? get classSectionId;
@@ -207,13 +203,6 @@ class _$StudentGradeAssessmentDtoSerializer
       object.updatedAt,
       specifiedType: const FullType(DateTime),
     );
-    if (object.deletedAt != null) {
-      yield r'deleted_at';
-      yield serializers.serialize(
-        object.deletedAt,
-        specifiedType: const FullType.nullable(DateTime),
-      );
-    }
     if (object.classSectionId != null) {
       yield r'class_section_id';
       yield serializers.serialize(
@@ -385,14 +374,6 @@ class _$StudentGradeAssessmentDtoSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.updatedAt = valueDes;
-          break;
-        case r'deleted_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(DateTime),
-          ) as DateTime?;
-          if (valueDes == null) continue;
-          result.deletedAt = valueDes;
           break;
         case r'class_section_id':
           final valueDes = serializers.deserialize(

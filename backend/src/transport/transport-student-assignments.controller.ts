@@ -11,11 +11,9 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import {
-  ApiTags,
   ApiOperation,
   ApiResponse,
   ApiParam,
-  ApiBearerAuth,
   ApiOkResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -41,9 +39,9 @@ import {
   TransportAssignStudentResponse,
   TransportEndSeatResponse,
 } from './transport-write-response.swagger';
+import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 
-@ApiTags('Transport')
-@ApiBearerAuth('supabase-jwt')
+@TransportTenantScopedApi()
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportStudentAssignmentsController {

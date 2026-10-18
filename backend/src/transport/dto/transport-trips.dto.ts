@@ -28,7 +28,10 @@ import {
   Min,
 } from 'class-validator';
 import { IsExactMoney } from '../../common/exact-money.decorator';
-import { TransportConflictResponse } from '../transport-conflict-response.swagger';
+import {
+  TransportConflictResponse,
+  TransportUnavailableResponse,
+} from '../transport-conflict-response.swagger';
 
 export const TRIP_STATUSES = [
   'scheduled',
@@ -720,9 +723,13 @@ export const RoutePublishResponse = () =>
   applyDecorators(
     ApiCreatedResponse({ type: RoutePublicationDto }),
     TransportConflictResponse('intent', 'concurrentWrite'),
+    TransportUnavailableResponse(),
   );
 export const RouteVersionsResponse = () =>
-  ApiOkResponse({ type: RouteVersionsResponseDto });
+  applyDecorators(
+    ApiOkResponse({ type: RouteVersionsResponseDto }),
+    TransportUnavailableResponse(),
+  );
 
 // ============ TRIP SEATS AND VEHICLE RECORDS ============
 

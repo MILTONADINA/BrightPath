@@ -11,13 +11,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { TransportService } from './transport.service';
@@ -43,9 +37,9 @@ import {
 } from './transport-route-stops-helper';
 import { requireTenantId } from './transport-require-tenant.helper';
 import { TransportDeleteResponse } from './transport-conflict-response.swagger';
+import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 
-@ApiTags('Transport')
-@ApiBearerAuth('supabase-jwt')
+@TransportTenantScopedApi()
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportRouteStopsController {

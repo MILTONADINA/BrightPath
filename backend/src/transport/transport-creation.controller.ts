@@ -1,5 +1,4 @@
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -13,9 +12,9 @@ import {
   TransportVehicleCreateResponse,
 } from './transport-read-response.swagger';
 import { requireTenantId } from './transport-require-tenant.helper';
+import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 
-@ApiTags('Transport')
-@ApiBearerAuth('supabase-jwt')
+@TransportTenantScopedApi()
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportCreationController {

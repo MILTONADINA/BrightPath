@@ -19,7 +19,7 @@ import {
 
 const created = (
   type: Type,
-  forbidden: TransportForbiddenRefusal[],
+  forbidden: Array<TransportForbiddenRefusal | 'tenant_required'>,
   ...conflicts: TransportConflictReason[]
 ) =>
   applyDecorators(
@@ -35,7 +35,7 @@ export const TransportAssignStudentResponse = (): MethodDecorator =>
     TransportRouteFullResponse(),
     created(
       AssignStudentResponseDto,
-      ['consent_required', 'actor_not_authorized'],
+      ['consent_required', 'actor_not_authorized', 'tenant_required'],
       'capacity_exceeded',
       'vehicle_records_incomplete',
       'route_not_published',
@@ -57,6 +57,7 @@ const TRIP_RESPONSES = {
     applyDecorators(
       ApiOkResponse({ type: TransportTripDto }),
       TransportConflictResponse('tripChanged', 'tripRoutePinned'),
+      TransportUnavailableResponse(),
     ),
   board: () =>
     created(BoardingResponseDto, [], 'wrong_trip', 'stale_authority'),

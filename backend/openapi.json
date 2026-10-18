@@ -28348,6 +28348,12 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -28396,6 +28402,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
         },
         "security": [
@@ -28455,6 +28464,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
         },
         "security": [
@@ -28549,6 +28561,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
         },
         "security": [
@@ -28578,6 +28593,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
         },
         "security": [
@@ -28645,6 +28663,12 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -28673,6 +28697,9 @@
         "responses": {
           "200": {
             "description": "Vehicle deleted"
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
           "409": {
             "description": "fuel logs or trips still reference the vehicle; retire it instead"
@@ -28735,6 +28762,12 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -28765,6 +28798,9 @@
         "responses": {
           "201": {
             "description": "Driver created"
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
         },
         "security": [
@@ -28829,6 +28865,9 @@
         "responses": {
           "200": {
             "description": "List of drivers"
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
         },
         "security": [
@@ -28859,6 +28898,9 @@
         "responses": {
           "200": {
             "description": "Driver details"
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
         },
         "security": [
@@ -28897,6 +28939,9 @@
         "responses": {
           "200": {
             "description": "Driver updated"
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
         },
         "security": [
@@ -28925,6 +28970,9 @@
         "responses": {
           "200": {
             "description": "Driver deleted"
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
           "409": {
             "description": "trips or vehicle assignments still reference the driver; mark them inactive instead"
@@ -28986,6 +29034,12 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -29052,6 +29106,12 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -29080,8 +29140,14 @@
           "200": {
             "description": "Route deleted"
           },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
           "409": {
             "description": "student transport assignments still reference the route; reassign or remove them first"
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -29121,6 +29187,9 @@
         "responses": {
           "201": {
             "description": "Route stop added"
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
         },
         "security": [
@@ -29161,6 +29230,9 @@
         "responses": {
           "200": {
             "description": "Route stop updated"
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
         },
         "security": [
@@ -29189,6 +29261,9 @@
         "responses": {
           "200": {
             "description": "Route stop deleted"
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
           "409": {
             "description": "student transport assignments still use the stop as their boarding point"
@@ -29232,6 +29307,9 @@
         "responses": {
           "200": {
             "description": "Stops reordered"
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
         },
         "security": [
@@ -29301,8 +29379,14 @@
               }
             }
           },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; a concurrent change won the race and bounded retries ran out; nothing was written, retry the request"
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -29380,6 +29464,12 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -29421,6 +29511,9 @@
           "201": {
             "description": "Driver assigned to vehicle"
           },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
           "409": {
             "description": "a concurrent change won the race and bounded retries ran out; nothing was written, retry the request"
           }
@@ -29453,6 +29546,9 @@
         "responses": {
           "200": {
             "description": "Assignment ended"
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
         },
         "security": [
@@ -29585,6 +29681,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -29729,7 +29828,7 @@
             "description": "Transport route is at full capacity (route path; the trip path answers 409 TRANSPORT.CAPACITY.EXCEEDED), or the request failed validation"
           },
           "403": {
-            "description": "TRANSPORT.CONSENT.REQUIRED: Guardian custody and consent are required for this assignment.; TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person."
+            "description": "TRANSPORT.CONSENT.REQUIRED: Guardian custody and consent are required for this assignment.; TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person.; Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.CAPACITY.EXCEEDED: This trip has no free seat.; TRANSPORT.VEHICLE.RECORDS_INCOMPLETE: The vehicle records are incomplete.; TRANSPORT.ROUTE.NOT_PUBLISHED: The route has no published version.; a concurrent change won the race and bounded retries ran out; nothing was written, retry the request"
@@ -29839,6 +29938,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
         },
         "security": [
@@ -29900,6 +30002,9 @@
               }
             }
           },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
           "409": {
             "description": "TRANSPORT.CUSTODY.OPEN: This learner is on board; record the handover before ending the seat."
           },
@@ -29935,6 +30040,9 @@
         "responses": {
           "200": {
             "description": "Student removed from route"
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
         },
         "security": [
@@ -29984,6 +30092,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
         },
         "security": [
@@ -30276,6 +30387,9 @@
           },
           "409": {
             "description": "the trip changed during this update; reload and retry; TRANSPORT.TRIP.ROUTE_VERSION_PINNED: the trip was scheduled on a published route version, so its route cannot change"
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [
@@ -30488,6 +30602,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
         },
         "security": [

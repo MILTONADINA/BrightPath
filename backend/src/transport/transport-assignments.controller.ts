@@ -41,6 +41,7 @@ import { TransportIntentCreatedResponse } from './transport-read-response.swagge
 import {
   TransportConflictResponse,
   TransportForbiddenResponse,
+  TransportUnavailableResponse,
 } from './transport-conflict-response.swagger';
 
 @ApiTags('Transport')
@@ -59,6 +60,7 @@ export class TransportAssignmentsController {
   @ApiParam({ name: 'driverId', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Driver assigned to vehicle' })
   @TransportConflictResponse('concurrentWrite')
+  @TransportForbiddenResponse('tenant_required')
   assignDriverToVehicle(
     @Param('driverId', ParseUUIDPipe) driverId: string,
     @Body() data: AssignDriverToVehicleDto,
@@ -76,6 +78,7 @@ export class TransportAssignmentsController {
   @ApiOperation({ summary: 'End a driver-vehicle assignment' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Assignment ended' })
+  @TransportForbiddenResponse('tenant_required')
   endDriverAssignment(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
@@ -106,6 +109,7 @@ export class TransportAssignmentsController {
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
   @ApiOperation({ summary: 'List incident reports (minimum fields, no text)' })
   @ApiOkResponse({ type: IncidentListResponseDto })
+  @TransportUnavailableResponse()
   listIncidents(
     @Req() req: AuthenticatedRequest,
     @Query() query: IncidentListQueryDto,

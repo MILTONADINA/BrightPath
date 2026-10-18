@@ -1,0 +1,103 @@
+import { TransportAssignmentsController } from './transport-assignments.controller';
+import { TransportCreationController } from './transport-creation.controller';
+import { TransportDriversController } from './transport-drivers.controller';
+import { TransportRouteStopsController } from './transport-route-stops.controller';
+import { TransportRoutesController } from './transport-routes.controller';
+import { TransportStudentAssignmentsController } from './transport-student-assignments.controller';
+import { TransportTripsController } from './transport-trips.controller';
+import { TransportVehicleRecordsController } from './transport-vehicle-records.controller';
+import { TransportController } from './transport.controller';
+
+const API_RESPONSE = 'swagger/apiResponse';
+const PATH = 'path';
+const TENANT = 'Tenant context required';
+const OUTAGE = 'TRANSPORT.OUTAGE.MANUAL_PROCEDURE';
+
+type Controller = { prototype: object };
+type Responses = Record<string, { description?: string }>;
+
+const handlers = (controller: Controller): string[] =>
+  Object.getOwnPropertyNames(controller.prototype).filter(
+    (name) =>
+      name !== 'constructor' &&
+      Reflect.hasMetadata(
+        PATH,
+        (controller.prototype as Record<string, object>)[name],
+      ),
+  );
+
+const classResponse = (controller: Controller, status: string) =>
+  (Reflect.getMetadata(API_RESPONSE, controller) as Responses | undefined)?.[
+    status
+  ]?.description;
+
+const methodResponse = (controller: Controller, name: string, status: string) =>
+  (
+    Reflect.getMetadata(
+      API_RESPONSE,
+      (controller.prototype as Record<string, object>)[name],
+    ) as Responses | undefined
+  )?.[status]?.description;
+
+/** What a handler documents: its own entry wins over the class-level one. */
+const documented = (controller: Controller, name: string, status: string) =>
+  methodResponse(controller, name, status) ?? classResponse(controller, status);
+
+describe('requireTenantId handlers document the missing-tenant 403', () => {
+  const controllers: Controller[] = [
+    TransportCreationController,
+    TransportDriversController,
+    TransportRouteStopsController,
+    TransportRoutesController,
+    TransportStudentAssignmentsController,
+    TransportVehicleRecordsController,
+    TransportController,
+  ];
+
+  it.each(controllers.map((c) => [c.name, c] as const))(
+    '%s: every handler',
+    (_name, controller) => {
+      const names = handlers(controller);
+      expect(names.length).toBeGreaterThan(0);
+      for (const name of names) {
+        expect([name, documented(controller, name, '403')]).toEqual([
+          name,
+          expect.stringContaining(TENANT),
+        ]);
+      }
+    },
+  );
+
+  it.each([['assignDriverToVehicle'], ['endDriverAssignment']])(
+    'assignments controller %s',
+    (name) => {
+      expect(documented(TransportAssignmentsController, name, '403')).toContain(
+        TENANT,
+      );
+    },
+  );
+});
+
+describe('handlers behind requireAppliedSchema document the 503', () => {
+  const cases: Array<[string, Controller, string]> = [
+    ['PATCH trips/:id', TransportTripsController, 'update'],
+    ['GET trips/:id/manifest', TransportTripsController, 'manifest'],
+    ['POST routes/:id/publish', TransportRouteStopsController, 'publishRoute'],
+    [
+      'GET routes/:id/versions',
+      TransportRouteStopsController,
+      'listRouteVersions',
+    ],
+    ['GET routes/:id', TransportRoutesController, 'findRoute'],
+    ['PATCH routes/:id', TransportRoutesController, 'updateRoute'],
+    ['DELETE routes/:id', TransportRoutesController, 'deleteRoute'],
+    ['POST vehicles', TransportCreationController, 'createVehicle'],
+    ['PATCH vehicles/:id', TransportController, 'updateVehicle'],
+    ['GET vehicles/:id/records', TransportVehicleRecordsController, 'records'],
+    ['GET incidents', TransportAssignmentsController, 'listIncidents'],
+  ];
+
+  it.each(cases)('%s', (_route, controller, name) => {
+    expect(methodResponse(controller, name, '503')).toContain(OUTAGE);
+  });
+});

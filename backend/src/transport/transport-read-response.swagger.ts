@@ -21,6 +21,7 @@ export function TransportVehicleCreateResponse(): MethodDecorator {
       summary: 'Create a vehicle (with optional safety evidence)',
     }),
     ApiCreatedResponse({ type: TransportVehicleWithRecordsResponseDto }),
+    TransportUnavailableResponse(),
   );
 }
 
@@ -30,6 +31,7 @@ export function TransportVehicleUpdateResponse(): MethodDecorator {
       summary: 'Update a vehicle (and any evidence sent with it)',
     }),
     ApiOkResponse({ type: TransportVehicleWithRecordsResponseDto }),
+    TransportUnavailableResponse(),
   );
 }
 
@@ -39,6 +41,7 @@ export function TransportRouteDetailResponse(): MethodDecorator {
       summary: 'Get a route with its stops and publication state',
     }),
     ApiOkResponse({ type: TransportRouteDetailResponseDto }),
+    TransportUnavailableResponse(),
   );
 }
 
@@ -53,6 +56,7 @@ export function TransportRouteUpdateResponse(): MethodDecorator {
   return applyDecorators(
     ApiOperation({ summary: 'Update a route' }),
     ApiOkResponse({ type: TransportRouteRowDto }),
+    TransportUnavailableResponse(),
   );
 }
 

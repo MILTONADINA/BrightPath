@@ -79,13 +79,21 @@ export function TransportDeleteResponse(
   );
 }
 
+/** The 403 `requireTenantId` throws when the caller's token carries no tenant. */
+export const TRANSPORT_TENANT_REQUIRED =
+  'Tenant context required: the caller carries no tenant, so nothing was read or written';
+
 /** 403 with one line per typed refusal code the handler can answer. */
 export function TransportForbiddenResponse(
-  ...reasons: TransportForbiddenRefusal[]
+  ...reasons: Array<TransportForbiddenRefusal | 'tenant_required'>
 ): MethodDecorator {
   return ApiForbiddenResponse({
     description: reasons
-      .map((r) => `${TRANSPORT_REFUSALS[r].code}: ${REFUSAL_MESSAGES[r]}`)
+      .map((r) =>
+        r === 'tenant_required'
+          ? TRANSPORT_TENANT_REQUIRED
+          : `${TRANSPORT_REFUSALS[r].code}: ${REFUSAL_MESSAGES[r]}`,
+      )
       .join('; '),
   });
 }

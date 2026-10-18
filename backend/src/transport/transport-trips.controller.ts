@@ -37,6 +37,7 @@ import { Throttle } from '@nestjs/throttler';
 import { TRANSPORT_OPERATION_ROLES } from './transport-read-organization-scope.helper';
 import { TRANSPORT_OPERATOR_ROLES } from './transport.helper';
 import { TransportTripResponse } from './transport-write-response.swagger';
+import { TransportUnavailableResponse } from './transport-conflict-response.swagger';
 
 /** Transport trips (portal /transport/trips). */
 @ApiTags('Transport')
@@ -117,6 +118,7 @@ export class TransportTripsController {
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
   @ApiOperation({ summary: "The operator's minimum manifest for this trip" })
   @ApiOkResponse({ type: ManifestResponseDto })
+  @TransportUnavailableResponse()
   @ApiParam({ name: 'tripId', format: 'uuid' })
   manifest(
     @Req() req: AuthenticatedRequest,

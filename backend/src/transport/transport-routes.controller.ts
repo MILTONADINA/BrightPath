@@ -10,7 +10,6 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -30,7 +29,11 @@ import {
   TransportRouteDetailResponse,
   TransportRouteUpdateResponse,
 } from './transport-read-response.swagger';
-import { TransportDeleteResponse } from './transport-conflict-response.swagger';
+import {
+  TransportDeleteResponse,
+  TransportUnavailableResponse,
+} from './transport-conflict-response.swagger';
+import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 
 type RoleAwareRequest = Request & { authorizedRoles?: string[] };
 
@@ -43,8 +46,7 @@ const STAFF_ROSTER_ROLES = new Set([
   'hod',
 ]);
 
-@ApiTags('Transport')
-@ApiBearerAuth('supabase-jwt')
+@TransportTenantScopedApi()
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportRoutesController {
@@ -134,6 +136,7 @@ export class TransportRoutesController {
   @Delete('routes/:id')
   @Roles(UserRole.ADMIN)
   @TransportDeleteResponse('Route deleted', 'routeHasAssignments')
+  @TransportUnavailableResponse()
   deleteRoute(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.deleteRoute(id, tenantId, req.user?.sub ?? '');

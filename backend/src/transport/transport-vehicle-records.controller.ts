@@ -6,13 +6,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOkResponse,
-  ApiOperation,
-  ApiParam,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -22,14 +16,15 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { VehicleRecordsResponseDto } from './dto/transport-trips.dto';
 import { TRANSPORT_VEHICLE_LIST_ROLES } from './transport-read-organization-scope.helper';
 import { requireTenantId } from './transport-require-tenant.helper';
+import { TransportUnavailableResponse } from './transport-conflict-response.swagger';
+import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 
 /**
  * FR-013/FR-014: the records status of ONE existing vehicle - "records
  * complete" or "records incomplete", never "safe". The status is computed from
  * the evidence rows and the school's policy on every read, never stored.
  */
-@ApiTags('Transport')
-@ApiBearerAuth('supabase-jwt')
+@TransportTenantScopedApi()
 @Controller('transport/vehicles')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportVehicleRecordsController {
@@ -43,6 +38,7 @@ export class TransportVehicleRecordsController {
   })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiOkResponse({ type: VehicleRecordsResponseDto })
+  @TransportUnavailableResponse()
   records(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,

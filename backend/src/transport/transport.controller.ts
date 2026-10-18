@@ -10,13 +10,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiParam,
-  ApiQuery,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -33,11 +27,11 @@ import { TRANSPORT_VEHICLE_LIST_ROLES } from './transport-read-organization-scop
 import { requireTenantId } from './transport-require-tenant.helper';
 import { TransportVehicleUpdateResponse } from './transport-read-response.swagger';
 import { TransportDeleteResponse } from './transport-conflict-response.swagger';
+import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 
 type RoleAwareRequest = Request & { authorizedRoles?: string[] };
 
-@ApiTags('Transport')
-@ApiBearerAuth('supabase-jwt')
+@TransportTenantScopedApi()
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportController {

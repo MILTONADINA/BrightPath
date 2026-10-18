@@ -1,0 +1,110 @@
+// Spec for the fail-closed behaviour of scripts/check-migration-replay.sh
+// (INV-DATA-001, gate [70]). Uses fake `docker` and `pnpm` binaries on PATH, so it
+// needs no Docker daemon, never touches a real Supabase stack, and never reads .env.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const SCRIPT = join(ROOT, 'scripts', 'check-migration-replay.sh');
+const FILES = readdirSync(join(ROOT, 'supabase', 'migrations')).filter((f) => f.endsWith('.sql')).length;
+
+function fakeBin() {
+  const dir = mkdtempSync(join(tmpdir(), 'replay-fakes-'));
+  const sh = (name, body) => {
+    writeFileSync(join(dir, name), `#!/usr/bin/env bash\n${body}\n`);
+    chmodSync(join(dir, name), 0o755);
+  };
+  sh('docker', `
+case "$1" in
+  info) exit "\${FAKE_DOCKER_INFO_RC:-0}" ;;
+  ps) printf '%s' "\${FAKE_PS:-}" ;;
+  exec) printf '%s\\n' "\${FAKE_RECORDED:-$FAKE_WANT}" ;;
+esac
+exit 0`);
+  sh('pnpm', `
+[ "$1" = exec ] || exit 99
+case "$2 $3" in
+  "supabase stop") echo "$*" >>"$FAKE_LOG"; exit "\${FAKE_STOP_RC:-0}" ;;
+  "supabase start")
+    echo "$*" >>"$FAKE_LOG"
+    i=0; while [ "$i" -lt "\${FAKE_APPLIED:-$FAKE_WANT}" ]; do echo "Applying migration m$i.sql..."; i=$((i+1)); done
+    exit "\${FAKE_START_RC:-0}" ;;
+  *) echo "$*" >>"$FAKE_LOG"; echo "pull reached" >&2; exit 1 ;;
+esac`);
+  return dir;
+}
+
+function run(env = {}) {
+  const bin = fakeBin();
+  const log = join(bin, 'calls.log');
+  writeFileSync(log, '');
+  const r = spawnSync('bash', [SCRIPT], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_WANT: String(FILES), FAKE_LOG: log, ...env },
+  });
+  return { ...r, out: `${r.stdout}${r.stderr}` };
+}
+
+test('fixture sanity: the repo has migration files to count', () => {
+  assert.ok(FILES > 0);
+});
+
+test('Docker daemon down exits 2 and never reaches the replay', () => {
+  const r = run({ FAKE_DOCKER_INFO_RC: '1' });
+  assert.equal(r.status, 2, r.out);
+  assert.match(r.out, /Docker daemon is not reachable/);
+});
+
+test('a failed pre-start stop exits 2 and never starts the stack', () => {
+  const r = run({ FAKE_STOP_RC: '1' });
+  assert.equal(r.status, 2, r.out);
+  assert.match(r.out, /supabase stop --no-backup' failed/);
+  assert.doesNotMatch(r.out, /replay ok/);
+});
+
+test('a DB container still running after stop exits 2', () => {
+  const r = run({ FAKE_PS: 'abc123' });
+  assert.equal(r.status, 2, r.out);
+  assert.match(r.out, /still running after stop/);
+  assert.doesNotMatch(r.out, /replay ok/);
+});
+
+test('exit-0 start with an empty log (0 applied) is a failure, not "replay ok"', () => {
+  const r = run({ FAKE_APPLIED: '0' });
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, new RegExp(`REPLAY FAILED: 0 'Applying migration' lines for ${FILES} migration files`));
+  assert.doesNotMatch(r.out, /replay ok/);
+});
+
+test('a partial replay (fewer applied than files) is a failure', () => {
+  const r = run({ FAKE_APPLIED: String(FILES - 1) });
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /REPLAY FAILED: /);
+  assert.doesNotMatch(r.out, /replay ok/);
+});
+
+test('schema_migrations row count that disagrees with the files is a failure', () => {
+  const r = run({ FAKE_RECORDED: '3' });
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /schema_migrations has '3' rows/);
+  assert.doesNotMatch(r.out, /replay ok/);
+});
+
+test('a start that exits non-zero fails the replay', () => {
+  const r = run({ FAKE_START_RC: '1' });
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /REPLAY FAILED \(supabase start\)/);
+});
+
+test('a complete replay proceeds to the Prisma pull', () => {
+  const r = run();
+  assert.match(r.out, new RegExp(`replay ok: ${FILES} migrations applied from empty`));
+  assert.match(r.out, /prisma db pull failed/);
+  assert.equal(r.status, 1, r.out); // fake prisma fails; the point is that it was reached
+});

@@ -12,7 +12,8 @@
 # Postgres (127.0.0.1); nothing hosted is contacted and nothing is written to
 # backend/prisma/schema.prisma (the pulled schema goes to a temp dir).
 #
-# Exit: 0 clean | 1 replay failed or drift found | 2 environment cannot run the gate.
+# Exit: 0 clean | 1 replay failed or drift found | 2 environment cannot run the gate
+# (Docker down, deps missing, or the stack could not be torn down before the replay).
 # Docker being down is exit 2, never a pass: a dead daemon must not look green.
 #
 # Replay = `supabase stop --no-backup` (drops the DB volume) then `supabase start`,
@@ -46,14 +47,37 @@ fi
 [ -x backend/node_modules/.bin/prisma ] || { echo "check-migration-replay: backend deps missing (pnpm install)" >&2; exit 2; }
 
 replay() {
-  "${SB[@]}" stop --no-backup >/dev/null 2>&1 || true
+  # A failed or partial teardown must stop the gate: a leftover stack (e.g. another
+  # job's) would skip the replay and the drift diff would read stale data.
+  if ! "${SB[@]}" stop --no-backup >"$WORK/stop.log" 2>&1; then
+    echo "check-migration-replay: 'supabase stop --no-backup' failed; cannot guarantee a from-empty replay. Last lines:" >&2
+    grep -v -i "key\|secret\|jwt" "$WORK/stop.log" | tail -10 >&2
+    return 2
+  fi
+  if [ -n "$(docker ps -q --filter "name=^${DB_CONTAINER}\$" 2>/dev/null)" ]; then
+    echo "check-migration-replay: ${DB_CONTAINER} is still running after stop; refusing to diff stale data." >&2
+    return 2
+  fi
   # start prints local API keys; keep its output in a log and show only on failure.
   if ! "${SB[@]}" start >"$WORK/start.log" 2>&1; then
     echo "REPLAY FAILED (supabase start). Last lines:" >&2
     grep -v -i "key\|secret\|jwt" "$WORK/start.log" | tail -25 >&2
     return 1
   fi
-  echo "replay ok: $(grep -c '^Applying migration' "$WORK/start.log") migrations applied from empty"
+  # An exit-0 start with an empty or partial log must not read as a replay.
+  local want applied recorded
+  want=$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l | tr -d ' ')
+  applied=$(grep -c '^Applying migration' "$WORK/start.log")
+  if [ "$want" -eq 0 ] || [ "$applied" -ne "$want" ]; then
+    echo "REPLAY FAILED: $applied 'Applying migration' lines for $want migration files in supabase/migrations." >&2
+    return 1
+  fi
+  recorded=$(docker exec "$DB_CONTAINER" psql -U postgres -tAc "SELECT count(*) FROM supabase_migrations.schema_migrations" 2>/dev/null | tr -d '[:space:]')
+  if [ "$recorded" != "$want" ]; then
+    echo "REPLAY FAILED: schema_migrations has '${recorded:-<unreadable>}' rows for $want migration files." >&2
+    return 1
+  fi
+  echo "replay ok: $applied migrations applied from empty (schema_migrations=$recorded)"
 }
 
 pull() {
@@ -75,7 +99,7 @@ drift() {
     --allow scripts/migration-replay-known-divergence.txt
 }
 
-replay || exit 1
+replay; RC=$?; [ "$RC" -ne 0 ] && exit "$RC"
 pull "$WORK/actual.prisma" || exit 1
 drift "$WORK/actual.prisma" | grep -v '^REVERSE\|(allowed)$'
 STATUS=${PIPESTATUS[0]}

@@ -1,33 +1,49 @@
-# UNKNOWN-NEEDS-HOSTED-DUMP: forward drift the gate tolerates (RATCHET: may only shrink).
+# Forward drift the gate tolerates (RATCHET: may only shrink; the gate fails on a
+# listed line that no longer drifts, and on any new drift).
 #
 # Each line is "<kind> <object>" as printed by scripts/lib/prisma-schema-drift.mjs.
 # These are columns / FKs that exist in BOTH the migration-built schema and
 # backend/prisma/schema.prisma but with a different nullability, default, type
-# or ON DELETE action. Two causes are indistinguishable from the repo alone:
+# or ON DELETE action. Do NOT add lines here to make the gate pass.
+# See docs/architecture/ADR/ADR-008-MIGRATION-REPLAY-PARITY.md.
+#
+# ======================================================================
+# SECTION 1 - DECIDED BY THE REPO (no hosted dump needed)
+# ======================================================================
+# A committed migration states the target definition; schema.prisma
+# (introspected 2026-07-14) disagrees. The repo already answers "what should it
+# be"; what is open is a decision, not a fact-finding:
+#   - refresh backend/prisma/schema.prisma to match the migration (backend path,
+#     not editable by the replay work), or
+#   - confirm the migration was applied on hosted.
+# Delete a line here as soon as schema.prisma agrees with its migration.
+column_mismatch public.audit_logs.tenant_id  # 20260324000001_fix_nullable_tenant_ids.sql:21 SET NOT NULL; schema.prisma has String?
+column_mismatch public.dormitory_rooms.tenant_id  # 20260324000001_fix_nullable_tenant_ids.sql:24 SET NOT NULL; schema.prisma has String?
+column_mismatch public.hostel_rooms.tenant_id  # 20260324000001_fix_nullable_tenant_ids.sql:25 SET NOT NULL; schema.prisma has String?
+column_mismatch public.inventory_items.item_code  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL
+column_mismatch public.inventory_items.category  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL
+column_mismatch public.inventory_items.unit_of_measure  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL
+column_mismatch public.inventory_items.reorder_level  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL + DROP DEFAULT
+column_mismatch public.invoices.balance  # 20260726170000_invoices_balance_default_and_backfill.sql header: schema.prisma @default(dbgenerated) cannot be a plain column DEFAULT
+#
+# ======================================================================
+# SECTION 2 - UNKNOWN-NEEDS-HOSTED-DUMP
+# ======================================================================
+# No committed migration decides these. Two causes are indistinguishable from the
+# repo alone:
 #   (a) schema.prisma is stale (introspected 2026-07-14, migrations run to
 #       2026-08-03 - e.g. conversation_messages.client_message_id was widened to
 #       255 by 20260731202700), or
 #   (b) the hosted DB diverged from the migrations (tables created before
 #       migrations existed, so CREATE TABLE IF NOT EXISTS was a no-op there).
-# Resolving each needs `pg_dump --schema-only` of the HOSTED db - not available
-# to the replay work. Do NOT add lines here to make the gate pass; the gate also
-# fails when a line here no longer drifts (delete it). See
-# docs/architecture/ADR/ADR-008-MIGRATION-REPLAY-PARITY.md.
+# Resolving each needs `pg_dump --schema-only` of the HOSTED db - owner-only.
 column_mismatch public.alumni_event_registrations.updated_at
 column_mismatch public.attachment_logbooks.hours_worked
-column_mismatch public.audit_logs.tenant_id
 column_mismatch public.conversation_messages.client_message_id
-column_mismatch public.dormitory_rooms.tenant_id
-column_mismatch public.hostel_rooms.tenant_id
 column_mismatch public.inventory_items.item_name
-column_mismatch public.inventory_items.item_code
-column_mismatch public.inventory_items.category
-column_mismatch public.inventory_items.unit_of_measure
 column_mismatch public.inventory_items.current_stock
 column_mismatch public.inventory_items.unit_cost
-column_mismatch public.inventory_items.reorder_level
 column_mismatch public.inventory_items.supplier
-column_mismatch public.invoices.balance
 column_mismatch public.jss_practical_scores.updated_at
 column_mismatch public.student_pathway_selections.selection_date
 column_mismatch public.user_sessions.updated_at

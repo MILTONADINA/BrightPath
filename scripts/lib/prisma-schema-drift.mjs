@@ -93,10 +93,12 @@ function fkKey(model, f, side) {
 }
 
 function facts(side) {
-  const out = { models: new Set(), cols: new Map(), fks: new Map(), idx: new Set(), enums: new Map() };
+  const out = { ignored: new Map(), models: new Set(), cols: new Map(), fks: new Map(), idx: new Set(), enums: new Map() };
   for (const [n, m] of side.models) {
     const t = tableName(m);
     out.models.add(t);
+    // @@ignore hides a whole model from the Prisma client: a flip either way is drift.
+    out.ignored.set(t, m.idx.some((i) => /^@@ignore\b/.test(i)) ? '@@ignore' : '');
     for (const [fn, f] of m.fields) {
       const fk = fkKey(m, f, side);
       if (fk) {
@@ -104,7 +106,7 @@ function facts(side) {
         continue;
       }
       if (side.models.has(f.type)) continue; // back-relation field, not a column
-      const attrs = ['relation', 'unique', 'id', 'ignore'].reduce((a, n) => stripAttr(a, n), f.attrs);
+      const attrs = ['relation', 'unique', 'id'].reduce((a, n) => stripAttr(a, n), f.attrs);
       out.cols.set(`${t}.${fn}`, norm(`${f.type}${f.mod} ${stripMap(attrs)}`));
       const pk = /@id\b/.test(f.attrs) ? 'pk' : null;
       if (pk) out.idx.add(`${t} @@id([${fn}])`);
@@ -136,6 +138,11 @@ export function diff(expectedText, actualText) {
   };
   const asMap = (set) => new Map([...set].map((x) => [x, x]));
   cmp('table', asMap(E.models), asMap(A.models));
+  for (const [t, v] of E.ignored) {
+    if (A.ignored.has(t) && A.ignored.get(t) !== v) {
+      fwd.push({ kind: 'ignore_mismatch', object: t, expected: v || '(not ignored)', actual: A.ignored.get(t) || '(not ignored)' });
+    }
+  }
   cmp('column', E.cols, A.cols);
   cmp('enum', E.enums, A.enums);
   cmp('fk', E.fks, A.fks);

@@ -49,16 +49,28 @@ stack at `20260822010000_r122_org_scope_and_grade_release_claims.sql`:
   by `20260731202700`); others are hosted-vs-migration divergence (tables that pre-date
   migrations, where `CREATE TABLE IF NOT EXISTS` was a no-op). Which side is right needs a
   hosted `pg_dump --schema-only`. They are listed in
-  `scripts/migration-replay-known-divergence.txt` as UNKNOWN-NEEDS-HOSTED-DUMP. The gate
+  `scripts/migration-replay-known-divergence.txt`. Section 1 (8 lines) is DECIDED BY THE
+  REPO: a committed migration states the target (`20260324000001` SET NOT NULL on
+  `audit_logs`/`dormitory_rooms`/`hostel_rooms` `tenant_id`; `20260607193100` DROP NOT NULL
+  on four `inventory_items` columns; `invoices.balance` is a Prisma `dbgenerated` default
+  no plain column DEFAULT can reproduce), so they need an owner decision (refresh
+  schema.prisma or confirm hosted), not a dump. Section 2 (72 lines) is
+  UNKNOWN-NEEDS-HOSTED-DUMP. The gate
   tolerates exactly those lines, fails on any new divergence, and fails when a listed line
   stops drifting (ratchet: the list only shrinks).
-- **Gate** (`scripts/check-migration-replay.sh`, wired as gate [70] in
+- **Gate** (`scripts/check-migration-replay.sh`, wired as gate [29] in
   `scripts/ci-local-gates.sh`): `supabase stop --no-backup` + `supabase start` (a brand-new
   database, all migrations + seed), `prisma db pull` against 127.0.0.1 into a temp file, and
   `scripts/lib/prisma-schema-drift.mjs` diff. Docker unreachable is exit 2, never a pass.
   `--selftest` drops `public.visitor_logs` from the rebuilt DB and requires the diff to
   report it. Replay uses stop+start instead of `db reset` because the worker sandbox that
   produced this ADR blocks `db reset`; both start from an empty database.
+  Fail-closed: a failed `supabase stop`, a DB container still running after it, an
+  applied-migration count (log and `supabase_migrations.schema_migrations`) that differs
+  from the number of `supabase/migrations/*.sql` files, or an empty log each stop the gate
+  (exit 2 / 1). Docker-free specs for these paths and for every drift kind (column,
+  nullability, index, enum, FK, `@ignore`, `@@ignore`) are `scripts/check-migration-replay.test.mjs`
+  and `scripts/prisma-schema-drift.test.mjs`, run first inside gate [29].
 
 ## Not derivable from schema.prisma (UNKNOWN-NEEDS-HOSTED-DUMP)
 

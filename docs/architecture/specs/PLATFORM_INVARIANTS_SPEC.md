@@ -310,5 +310,5 @@ determined from the repository.
 Prisma introspection, and the structural diff in `scripts/lib/prisma-schema-drift.mjs`
 against `scripts/migration-replay-known-divergence.txt`), its `--selftest` that
 drops a table from the replayed database and requires the diff to report it, wired as
-gate [70] of `scripts/ci-local-gates.sh`; rationale and the hosted-deploy procedure in
+gate [29] of `scripts/ci-local-gates.sh`; rationale and the hosted-deploy procedure in
 `docs/architecture/ADR/ADR-008-MIGRATION-REPLAY-PARITY.md`.

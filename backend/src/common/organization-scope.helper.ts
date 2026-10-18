@@ -272,3 +272,19 @@ export function organizationRecordScopeWhere(
     ],
   };
 }
+
+/**
+ * The same visibility predicate for a table whose `organization_id` column is
+ * REQUIRED (non-nullable). Such a record always belongs to exactly one school,
+ * so there is no "unfiled / tenant-wide content" branch: emitting
+ * `{ organization_id: null }` makes Prisma reject the query ("Argument
+ * `organization_id` is missing.") and surfaces as an HTTP 500. A caller with no
+ * school scope matches nothing (`in: []`) — it is never widened to the tenant.
+ */
+export function requiredOrganizationRecordScopeWhere(
+  scope: ActorOrganizationScope,
+  column = 'organization_id',
+): Record<string, unknown> {
+  if (scope.tenantWide) return {};
+  return { [column]: { in: scope.organizationIds } };
+}

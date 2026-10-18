@@ -4,6 +4,7 @@ import Box from "@mui/material/Box";
 import { visuallyHidden } from "@mui/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { UNIVERSAL_AUTHENTICATED_ROUTES } from "@/hooks/useCapabilities/capability-route-policy";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
 import { SetupWizard } from "@/components/auth/SetupWizard";
@@ -222,7 +223,7 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
   // - /dashboard — generic landing (role-specific content handled inside)
   // - /security/mfa — mandatory MFA setup must remain reachable before MFA is enabled
   const currentPath = location.pathname;
-  const universalPaths = ["/onboarding", "/profile", "/help", "/terms", "/privacy", "/setup-required", "/dashboard", "/security/mfa"];
+  const universalPaths = ["/onboarding", "/profile", "/help", "/terms", "/privacy", "/setup-required", "/dashboard", "/security/mfa", ...UNIVERSAL_AUTHENTICATED_ROUTES];
   const isUniversalPath = universalPaths.some((path) =>
     currentPath === path || currentPath.startsWith(path + "/")
   );

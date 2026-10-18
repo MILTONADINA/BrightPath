@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { loadPreloadAttendance } from './offline-preload-attendance.util';
-import { organizationRecordScopeWhere } from '../common/organization-scope.helper';
+import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
 import { resolveOfflinePreloadScope } from './offline-preload-scope.helper';
 
 /**
@@ -108,7 +108,7 @@ export class OfflinePreloadService {
           where: {
             tenant_id: tenantId,
             deleted_at: null,
-            ...organizationRecordScopeWhere(organizationScope),
+            ...requiredOrganizationRecordScopeWhere(organizationScope),
           },
           select: {
             id: true,
@@ -126,7 +126,7 @@ export class OfflinePreloadService {
         this.prisma.classes.findMany({
           where: {
             tenant_id: tenantId,
-            ...organizationRecordScopeWhere(organizationScope),
+            ...requiredOrganizationRecordScopeWhere(organizationScope),
           },
           select: {
             id: true,

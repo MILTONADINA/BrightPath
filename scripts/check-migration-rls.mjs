@@ -451,6 +451,8 @@ function subqueriesBindCaller(e) {
       const rest = select.slice(start);
       const op = topLevelIndex(rest, 'union|intersect|except');
       const branch = op === -1 ? rest : rest.slice(0, op);
+      // Positive grammar: every later branch must itself be a plain SELECT (no TABLE/VALUES/WITH/parens).
+      if (start > 0 && !/^\s*(?:(?:all|distinct)\s+)?select\b/i.test(branch)) return false;
       if (topLevelIndex(branch, 'from') !== -1) {
         const at = topLevelIndex(branch, 'where');
         if (at === -1) return false;

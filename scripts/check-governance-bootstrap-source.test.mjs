@@ -93,8 +93,8 @@ test('a passing process with no test summary cannot satisfy the proof floor', ()
 });
 
 test('a partial two-cycle graph proof cannot satisfy the required gate', () => {
-  assert.match(graphSummaryProblems('', 0), /passed=0\/6/);
-  assert.match(graphSummaryProblems('PASS: two complete release\/reconciliation cycles\n', 0), /passed=1\/6/);
+  assert.match(graphSummaryProblems('', 0), /passed=0\/7/);
+  assert.match(graphSummaryProblems('PASS: two complete release\/reconciliation cycles\n', 0), /passed=1\/7/);
 });
 
 // The merged required context retains the stack's detectors alongside bootstrap.

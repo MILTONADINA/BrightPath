@@ -1,7 +1,9 @@
+import { PrismaService } from '../prisma/prisma.service';
 import { aggregateAssessmentStatistics } from './assessment-stats.util';
 import { GradesAssessmentReadsService } from './grades-assessment-reads.service';
 import { GradesAssessmentsListService } from './grades-assessments-list.service';
 import { GradesAssessmentsService } from './grades-assessments.service';
+import { currentAssessmentGradeWhere } from './grades-learner-visibility.helper';
 import { GradesReadsService } from './grades-reads.service';
 import { GradesTeacherPerformanceService } from './grades-teacher-performance.service';
 import { GradesTeacherStatsService } from './grades-teacher-stats.service';
@@ -46,6 +48,41 @@ describe('current gradebook student visibility', () => {
       expect(query.where).toMatchObject(ACTIVE_STUDENT);
     }
     expect(aggregate.mock.calls[0][0].where).toMatchObject(ACTIVE_STUDENT);
+  });
+
+  it('excludes soft-deleted assessments from single-assessment grade reads', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const aggregate = jest.fn().mockResolvedValue({
+      _count: 0,
+      _avg: { marks_obtained: null },
+      _max: { marks_obtained: null },
+      _min: { marks_obtained: null },
+    });
+    const prisma: PrismaService = Object.assign(
+      Object.create(PrismaService.prototype),
+      { grades: { findMany, aggregate } },
+    );
+    const LIVE = { assessments: { deleted_at: null } };
+
+    await new GradesReadsService(prisma).getGradeStatistics(
+      'tenant-1',
+      'class-1',
+      'subject-1',
+      'assessment-1',
+    );
+    expect(findMany.mock.calls[0][0].where).toMatchObject(LIVE);
+
+    await aggregateAssessmentStatistics(
+      prisma,
+      'assessment-1',
+      'tenant-1',
+      jest.fn(),
+    );
+    expect(aggregate.mock.calls[0][0].where).toMatchObject(LIVE);
+
+    expect(
+      currentAssessmentGradeWhere('assessment-1', 'tenant-1'),
+    ).toMatchObject(LIVE);
   });
 
   it('excludes withdrawn students from batched grade-entry counts', async () => {

@@ -98,7 +98,7 @@ export async function buildClassPerformanceReportDataset(
         tenant_id: context.tenantId,
         academic_year_id: query.academicYearId,
       },
-      assessments: { tenant_id: context.tenantId },
+      assessments: { tenant_id: context.tenantId, deleted_at: null },
       students: {
         tenant_id: context.tenantId,
         organization_id: section.organizationId,

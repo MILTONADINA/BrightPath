@@ -7,6 +7,7 @@ import {
 import { PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { applyAssessmentSoftDelete } from '../assessments/assessment-soft-delete.proxy';
 
 @Injectable()
 export class PrismaService
@@ -47,6 +48,7 @@ export class PrismaService
     const adapter = new PrismaPg(pool, { schema: 'public' });
 
     super({ adapter });
+    return applyAssessmentSoftDelete(this);
   }
 
   async onModuleInit() {

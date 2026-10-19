@@ -135,17 +135,20 @@ export class PrincipalGradeReleaseService {
         tenant_id: tenantId,
         term_id: termId,
         deleted_at: null,
-        ...(scope.tenantWide
-          ? {}
-          : {
-              assessments: {
-                is: {
+        // INV-CONTRACT-031: a relation filter bypasses the assessments proxy,
+        // so the tombstone predicate must be explicit here.
+        assessments: {
+          is: {
+            deleted_at: null,
+            ...(scope.tenantWide
+              ? {}
+              : {
                   classes: {
                     is: { organization_id: { in: scope.organizationIds } },
                   },
-                },
-              },
-            }),
+                }),
+          },
+        },
       },
       _count: { _all: true },
       orderBy: { assessment_id: 'asc' },

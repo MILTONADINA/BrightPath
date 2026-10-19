@@ -8856,9 +8856,11 @@ Every `scripts/**/*.test.mjs` file MUST be executed by a registered gate: a
 `node_test_floor '<label>' scripts/<file> <floor>` line in
 `scripts/ci-local-gates.sh`, or an explicit `node --test` command there or in a
 workflow. A mention in a comment, an `echo`, a `paths:` trigger or a text assertion
-in another test is not execution. A registration MUST name a file that exists. A
-floor MUST equal the file's real passing test count, so deleting a test cannot pass
-under a looser floor. The only files exempt are those listed in the guard's
+in another test is not execution. A registration MUST name a file that exists. The
+guard's own floor MUST equal its real passing test count, and every other `run_proof`
+or `node_test_floor` floor MUST be at least 1; the guard does not check that those
+floors equal each file's real count, and `node --test` registrations carry no floor.
+Each file's exact count is held by its own registration. The only files exempt are those listed in the guard's
 `UNREGISTERED_DEBT`, which may shrink and never grow; a listed file that gains a
 registration or disappears MUST be removed from it.
 
@@ -8866,9 +8868,15 @@ registration or disappears MUST be removed from it.
 naming a file that does not exist; a registered floor below 1 or a guard floor that differs from
 its real test count; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
 
-**Why:** Eight script tests ran nowhere (five orphans and three run only by the
-engineering graph), and one of them had been failing against
-`docs/OWNER_PENDING_MIGRATIONS.md` without anyone seeing it.
+**Why:** Ten script tests had no registered gate: three true orphans
+(`check-portal-coverage-surface`, `verify-vercel-deployment` and
+`owner-pending-migrations-runbook`) and five run only by the engineering graph
+(three now registered, two in `UNREGISTERED_DEBT`). Two more,
+`check-governance-bootstrap-source` and `branch-governance-maintenance`, already ran
+under `scripts/run-governance-bootstrap-proof.mjs` (invoked by `gate-integrity.yml`)
+with floors 6 and 10, lower than their real counts of 27 and 25; they are now also
+registered in `workflow-guard-tests.yml` with the real counts. One orphan had been
+failing against `docs/OWNER_PENDING_MIGRATIONS.md` without anyone seeing it.
 
 **Enforced by:** `scripts/script-tests-registered.test.mjs` (orphan and stale-entry
 fixtures, workflow-guard-tests), and the former orphans it now registers with
@@ -8884,7 +8892,8 @@ exact floors in `.github/workflows/workflow-guard-tests.yml`:
 installed workspace.
 
 **Limits:** The guard enforces floor equality for itself and positivity for the other
-registered floors; each other file's exact count is held by its own registration.
+registered floors; each other file's exact count is held by its own registration and
+is not mechanically checked by the guard.
 `UNREGISTERED_DEBT` names two graph-executed tests that need the installed workspace
 or Chromium: `scripts/masterpiece/dashboard/browser.test.mjs` (Playwright Chromium) and
 `scripts/masterpiece/vitest-proof-reporter.test.mjs` (11 of its 49 tests need the

@@ -4,6 +4,7 @@ import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertHodAuthorityAudited } from './hod-department-guard';
 import { assertAssessmentReadable } from '../assessments/assessment-read.helper';
+import { requireAssessmentSoftDeleteSchema } from '../assessments/assessment-soft-delete.proxy';
 
 /** Lock and authorize the entire assessment batch before the first write. */
 export async function assertAssessmentPublishBatch(
@@ -17,15 +18,16 @@ export async function assertAssessmentPublishBatch(
   },
 ): Promise<string[]> {
   const ids = [...new Set(params.assessmentIds)];
-  const locked = await tx.$queryRaw<
-    Array<{ id: string; status: string }>
-  >(Prisma.sql`
+  const locked = await requireAssessmentSoftDeleteSchema(() =>
+    tx.$queryRaw<Array<{ id: string; status: string }>>(Prisma.sql`
     SELECT id, status
     FROM assessments
     WHERE tenant_id = ${params.tenantId}::uuid
       AND id IN (${Prisma.join(ids)})
+      AND deleted_at IS NULL
     FOR UPDATE
-  `);
+  `),
+  );
   const lockedIds = new Set(locked.map((row) => row.id));
   if (ids.some((id) => !lockedIds.has(id))) {
     throw new NotFoundException('One or more assessments were not found');

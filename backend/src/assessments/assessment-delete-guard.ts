@@ -1,6 +1,10 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  PENDING_MIGRATION,
+  requireAppliedSchema,
+} from '../common/pending-schema.helper';
 import { type AuthorizedAssessmentScope } from './assessment-edit-cas';
 
 type GradeCountClient = Pick<Prisma.TransactionClient, 'grades'>;
@@ -39,38 +43,46 @@ export async function deleteAssessmentWithoutGrades(
   notFound: () => Error,
   authorizedScope?: AuthorizedAssessmentScope,
 ) {
-  return prisma.$transaction(async (tx) => {
-    const locked = await tx.$queryRaw<
-      Array<{
-        id: string;
-        class_section_id: string | null;
-        subject_id: string | null;
-      }>
-    >(Prisma.sql`
+  return requireAppliedSchema(
+    'Assessment soft-delete',
+    PENDING_MIGRATION.ASSESSMENT_SOFT_DELETE,
+    () =>
+      prisma.$transaction(async (tx) => {
+        const locked = await tx.$queryRaw<
+          Array<{
+            id: string;
+            class_section_id: string | null;
+            subject_id: string | null;
+          }>
+        >(Prisma.sql`
       SELECT id, class_section_id, subject_id FROM public.assessments
       WHERE id = ${assessmentId}::uuid AND tenant_id = ${tenantId}::uuid
+        AND deleted_at IS NULL
       FOR UPDATE
     `);
-    if (locked.length === 0) throw notFound();
-    if (
-      authorizedScope &&
-      ((locked[0].class_section_id !== undefined &&
-        locked[0].class_section_id !== authorizedScope.class_section_id) ||
-        (locked[0].subject_id !== undefined &&
-          locked[0].subject_id !== authorizedScope.subject_id))
-    ) {
-      throw new ConflictException(
-        'This assessment was reassigned while it was being deleted. Reload and try again.',
-      );
-    }
+        if (locked.length === 0) throw notFound();
+        if (
+          authorizedScope &&
+          ((locked[0].class_section_id !== undefined &&
+            locked[0].class_section_id !== authorizedScope.class_section_id) ||
+            (locked[0].subject_id !== undefined &&
+              locked[0].subject_id !== authorizedScope.subject_id))
+        ) {
+          throw new ConflictException(
+            'This assessment was reassigned while it was being deleted. Reload and try again.',
+          );
+        }
 
-    await assertAssessmentHasNoGrades(tx, assessmentId, tenantId);
-    return tx.assessments.deleteMany({
-      where: {
-        id: assessmentId,
-        tenant_id: tenantId,
-        ...(authorizedScope ?? {}),
-      },
-    });
-  });
+        await assertAssessmentHasNoGrades(tx, assessmentId, tenantId);
+        return tx.assessments.updateMany({
+          where: {
+            id: assessmentId,
+            tenant_id: tenantId,
+            deleted_at: null,
+            ...(authorizedScope ?? {}),
+          },
+          data: { deleted_at: new Date() },
+        });
+      }),
+  );
 }

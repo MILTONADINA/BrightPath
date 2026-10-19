@@ -84,6 +84,7 @@ describe('TeacherService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       deleteMany: jest.fn(),
+      updateMany: jest.fn(),
     },
     terms: {
       findFirst: jest.fn(),
@@ -1410,18 +1411,20 @@ describe('TeacherService', () => {
         subject_id: 'subj-1',
       });
       mockPrismaService.grades.count.mockResolvedValue(0);
-      mockPrismaService.assessments.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.deleteAssessment('a-1', 'tenant-1');
 
       expect(result.count).toBe(1);
-      expect(mockPrismaService.assessments.deleteMany).toHaveBeenCalledWith({
+      expect(mockPrismaService.assessments.updateMany).toHaveBeenCalledWith({
         where: {
           id: 'a-1',
           tenant_id: 'tenant-1',
+          deleted_at: null,
           class_section_id: 'class-1',
           subject_id: 'subj-1',
         },
+        data: { deleted_at: expect.any(Date) },
       });
     });
 
@@ -1436,7 +1439,7 @@ describe('TeacherService', () => {
       await expect(service.deleteAssessment('a-1', 'tenant-1')).rejects.toThrow(
         BadRequestException,
       );
-      expect(mockPrismaService.assessments.deleteMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.assessments.updateMany).not.toHaveBeenCalled();
     });
 
     it('counts ALL grades incl. tombstoned (no deleted_at filter)', async () => {
@@ -1445,7 +1448,7 @@ describe('TeacherService', () => {
         subject_id: 'subj-1',
       });
       mockPrismaService.grades.count.mockResolvedValue(0);
-      mockPrismaService.assessments.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
       await service.deleteAssessment('a-1', 'tenant-1');
 
@@ -1469,7 +1472,7 @@ describe('TeacherService', () => {
           roles: ['teacher'],
         }),
       ).rejects.toThrow(ForbiddenException);
-      expect(mockPrismaService.assessments.deleteMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.assessments.updateMany).not.toHaveBeenCalled();
     });
 
     // Privileged caller bypasses the assignment check.
@@ -1479,15 +1482,18 @@ describe('TeacherService', () => {
         subject_id: 'subj-1',
       });
       mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+      mockPrismaService.classes.findFirst.mockResolvedValue({
+        organization_id: null,
+      });
       mockPrismaService.grades.count.mockResolvedValue(0);
-      mockPrismaService.assessments.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.deleteAssessment('a-1', 'tenant-1', {
         userId: 'admin-user',
         roles: ['admin'],
       });
       expect(result.count).toBe(1);
-      expect(mockPrismaService.assessments.deleteMany).toHaveBeenCalled();
+      expect(mockPrismaService.assessments.updateMany).toHaveBeenCalled();
     });
   });
 

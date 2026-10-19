@@ -2806,7 +2806,7 @@ def check_branch_protection_workflow() -> None:
             "ignored contributor approvals",
             ignored_contributor_approvals,
             True,
-            "canonical solo-safe value for ignore_approvals_from_contributors is false",
+            "Contributor approvals are ignored; the canonical solo-safe value for ignore_approvals_from_contributors is false.",
         ),
         (
             "solo unattributed-change approval deadlock",

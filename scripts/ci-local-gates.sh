@@ -345,6 +345,10 @@ if [ "$BACKEND_BUILD_STATUS" -ne 0 ]; then
 else echo "PASS"; fi
 node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
 [ $? -ne 0 ] && fail=1
+echo "     INV-CONTRACT-031: the assessments.deleted_at column and live-row partial"
+echo "     index exist as a new, ordered migration (assessment-soft-delete-migration.test.mjs)."
+node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
 echo "    and pnpm-workspace.yaml (pnpm 10+). Drift here silently downgrades"
@@ -1278,6 +1282,8 @@ else
 fi
 
 hr; echo "[28] Canonical backend verification receipt is fail-closed and current."
+echo "     INV-CONTRACT-033: the exact-GET health-probe throttling exemption is proven by"
+echo "     app-throttler.guard.spec.ts, which runs only in the canonical backend run (not here)."
 # Uses a fake Docker binary and temporary Git repositories. It proves live
 # environment values cannot reach the canonical container and that HEAD,
 # staged/unstaged tracked changes, missing Jest summaries, low coverage, and a
@@ -1326,6 +1332,9 @@ python3 scripts/test-deploy-smoke-workflows.py
 python3 scripts/test-security-workflow-guards.py
 [ $? -ne 0 ] && fail=1
 python3 scripts/test-schema-validation-guards.py
+[ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-050: two-cycle branch graph recurrence behaviour."
+python3 scripts/test-branch-graph-recurrence.py
 [ $? -ne 0 ] && fail=1
 python3 scripts/test_brightpath_semgrep_rules.py
 [ $? -ne 0 ] && fail=1
@@ -1726,7 +1735,7 @@ node scripts/check-dto-column-bounds.mjs --selftest && node scripts/check-dto-co
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[43] Shipped code may depend only on the applied database schema."
-echo "     INV-CONTRACT-008 / INV-VERIFY-011 / INV-VERIFY-023: literal/indirect RPC,"
+echo "     INV-CONTRACT-008 / INV-CONTRACT-031 / INV-VERIFY-011 / INV-VERIFY-023: literal/indirect RPC,"
 echo "     raw-SQL custom-function/table, Prisma delegate/column references resolve against"
 echo "     APPLIED DDL with qualifier-independent parsers. Pending test doubles"
 echo "     are labelled as undeployed; every known blocker is ratcheted."

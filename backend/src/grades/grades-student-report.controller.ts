@@ -22,6 +22,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { isLearnerOnly } from './grades-learner-visibility.helper';
+import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 const REPORT_ROLES = [
   UserRole.TEACHER,
@@ -40,6 +41,7 @@ const REPORT_ROLES = [
 @ApiBearerAuth('supabase-jwt')
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
+@ApiAssessmentUnavailable()
 export class GradesStudentReportController {
   constructor(
     private readonly reportService: GradesStudentReportService,

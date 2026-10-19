@@ -2137,6 +2137,7 @@ describe('committedTwin (round-8)', () => {
     const digest = 'same-digest';
     w.db.rows('leave_decisions').push({
       tenant_id: T,
+      organization_id: O1,
       intent_id: 'intent-1',
       leave_request_id: 'request-A',
       request_digest: digest,
@@ -2154,15 +2155,20 @@ describe('committedTwin (round-8)', () => {
     };
 
     await refused(
-      () => committedTwin(deps, T, 'request-B', 'intent-1', digest),
+      () => committedTwin(deps, T, O1, 'request-B', 'intent-1', digest),
       409,
       WL_CODES.INTENT_CONFLICT,
     );
     await expect(
-      committedTwin(deps, T, 'request-A', 'intent-1', digest),
+      committedTwin(deps, T, O1, 'request-A', 'intent-1', digest),
     ).resolves.toMatchObject({ id: 'request-A' });
+    // A decision another school committed is a miss here, never its row.
+    await refused(
+      () => committedTwin(deps, T, O2, 'request-A', 'intent-1', digest),
+      404,
+    );
     await expect(
-      committedTwin(deps, T, 'request-A', 'intent-unknown', digest),
+      committedTwin(deps, T, O1, 'request-A', 'intent-unknown', digest),
     ).resolves.toBeNull();
   });
 });

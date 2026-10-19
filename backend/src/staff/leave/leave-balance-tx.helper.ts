@@ -1,3 +1,4 @@
+import { assertSameLeaf } from '../work-and-leave-leaf.helper';
 import { readWorkLeaveSet } from '../work-and-leave-complete-read.helper';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -73,7 +74,7 @@ export interface LeaveTypeRule {
 
 /**
  * LeaveBalanceTxHelper — the leave balance is the SUM of an append-only ledger
- * (feature 43). Writers are serialised per (tenant, staff, leave type) with a
+ * (feature 43). Writers are serialised per (tenant, leaf, staff, leave type) with a
  * transaction-scoped advisory lock whose key matches the database guard
  * trigger, so a decision and its ledger entry commit together and the balance
  * can never go negative under concurrent decisions. There is no stored
@@ -82,17 +83,23 @@ export interface LeaveTypeRule {
  */
 @Injectable()
 export class LeaveBalanceTxHelper {
-  lockKey(tenantId: string, staffId: string, leaveType: string): string {
-    return `${tenantId}:${staffId}:${leaveType}`;
+  lockKey(
+    tenantId: string,
+    organizationId: string,
+    staffId: string,
+    leaveType: string,
+  ): string {
+    return `${tenantId}:${organizationId}:${staffId}:${leaveType}`;
   }
 
   async lock(
     tx: Client,
     tenantId: string,
+    organizationId: string,
     staffId: string,
     leaveType: string,
   ): Promise<void> {
-    const key = this.lockKey(tenantId, staffId, leaveType);
+    const key = this.lockKey(tenantId, organizationId, staffId, leaveType);
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
   }
 
@@ -228,7 +235,7 @@ export class LeaveBalanceTxHelper {
 
   /** Append one ledger entry (takes the same lock as the database guard). */
   async post(tx: Client, p: LedgerPost): Promise<void> {
-    await this.lock(tx, p.tenantId, p.staffId, p.leaveType);
+    await this.lock(tx, p.tenantId, p.organizationId, p.staffId, p.leaveType);
     await tx.leave_balance_ledger.create({
       data: {
         tenant_id: p.tenantId,
@@ -310,6 +317,7 @@ export async function publishLeavePolicy(
       const prior = await tx.leave_policy_versions.findFirst({
         where: { tenant_id: tenantId, intent_id: dto.intent_id },
       });
+      assertSameLeaf(prior, org.id);
       if (prior) {
         classifyReplay(prior.request_digest, digest);
         return { id: prior.id, version: prior.version, replayed: true };
@@ -390,6 +398,7 @@ export async function publishLeavePolicy(
       const row = await deps.prisma.leave_policy_versions.findFirst({
         where: { tenant_id: tenantId, intent_id: dto.intent_id },
       });
+      assertSameLeaf(row, org.id);
       if (row) classifyReplay(row.request_digest, digest);
       return row ? { id: row.id, version: row.version, replayed: true } : null;
     });
@@ -593,6 +602,7 @@ export async function recordEmergencyLeave(
   const prior = await deps.prisma.manual_emergency_leave_records.findFirst({
     where: { tenant_id: tenantId, intent_id: dto.intent_id },
   });
+  assertSameLeaf(prior, staff.organization_id);
   if (prior) {
     classifyReplay(prior.request_digest, digest);
     return { id: prior.id, replayed: true };
@@ -619,6 +629,7 @@ export async function recordEmergencyLeave(
       const row = await deps.prisma.manual_emergency_leave_records.findFirst({
         where: { tenant_id: tenantId, intent_id: dto.intent_id },
       });
+      assertSameLeaf(row, staff.organization_id);
       if (row) classifyReplay(row.request_digest, digest);
       return row ? { id: row.id, replayed: true } : null;
     });

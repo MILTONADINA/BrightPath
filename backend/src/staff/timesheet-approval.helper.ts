@@ -1,3 +1,4 @@
+import { assertSameLeaf } from './work-and-leave-leaf.helper';
 import { readWorkLeaveSet } from './work-and-leave-complete-read.helper';
 import {
   readTimesheetEntries,
@@ -373,6 +374,7 @@ export class TimesheetApprovalHelper {
             const prior = await tx.timesheet_versions.findFirst({
               where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
             });
+            assertSameLeaf(prior, scope.organization_id);
             if (prior) {
               classifyReplay(prior.request_digest, digest);
               return { ...this.apiTimesheet(head, prior), replayed: true };
@@ -453,6 +455,7 @@ export class TimesheetApprovalHelper {
           const prior = await this.prisma.timesheet_versions.findFirst({
             where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
           });
+          assertSameLeaf(prior, scope.organization_id);
           if (!prior) return null;
           classifyReplay(prior.request_digest, digest);
           return { ...this.apiTimesheet(head, prior), replayed: true };

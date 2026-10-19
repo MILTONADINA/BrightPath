@@ -1,3 +1,4 @@
+import { assertSameLeaf } from './work-and-leave-leaf.helper';
 import { readWorkLeaveSet } from './work-and-leave-complete-read.helper';
 import type { employment_term_versions } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
@@ -120,15 +121,19 @@ export class EmploymentTermVersionHelper {
         staffId,
         ...withoutIntent(dto),
       });
-      const byIntent = () =>
-        this.prisma.employment_term_versions.findFirst({
+      const byIntent = async () => {
+        const row = await this.prisma.employment_term_versions.findFirst({
           where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
         });
+        assertSameLeaf(row, scope.organization_id);
+        return row;
+      };
       const attempt = () =>
         this.prisma.$transaction(async (tx) => {
           const prior = await tx.employment_term_versions.findFirst({
             where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
           });
+          assertSameLeaf(prior, scope.organization_id);
           if (prior) {
             classifyReplay(prior.request_digest, digest);
             return { ...this.apiTerm(prior), replayed: true };
@@ -289,6 +294,7 @@ export class EmploymentTermVersionHelper {
                 where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
               },
             );
+            assertSameLeaf(prior, scope.organization_id);
             if (prior) {
               classifyReplay(prior.request_digest, digest);
               return {
@@ -357,6 +363,7 @@ export class EmploymentTermVersionHelper {
             await this.prisma.employment_notice_acknowledgements.findFirst({
               where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
             });
+          assertSameLeaf(prior, scope.organization_id);
           if (!prior) return null;
           classifyReplay(prior.request_digest, digest);
           return {

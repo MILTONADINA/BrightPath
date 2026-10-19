@@ -1,3 +1,4 @@
+import { assertSameLeaf } from './work-and-leave-leaf.helper';
 import { readWorkLeaveSet } from './work-and-leave-complete-read.helper';
 import {
   readCriterionCodes,
@@ -67,6 +68,7 @@ export class PerformanceAssessmentHelper {
             const prior = await tx.performance_criteria_versions.findFirst({
               where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
             });
+            assertSameLeaf(prior, scope.organization_id);
             if (prior) {
               classifyReplay(prior.request_digest, digest);
               return { id: prior.id, version: prior.version, replayed: true };
@@ -222,6 +224,7 @@ export class PerformanceAssessmentHelper {
             const prior = await tx.performance_assessment_versions.findFirst({
               where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
             });
+            assertSameLeaf(prior, scope.organization_id);
             if (prior) {
               classifyReplay(prior.request_digest, digest);
               return {
@@ -364,6 +367,7 @@ export class PerformanceAssessmentHelper {
             await this.prisma.performance_assessment_versions.findFirst({
               where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
             });
+          assertSameLeaf(row, scope.organization_id);
           if (row) classifyReplay(row.request_digest, digest);
           return row
             ? {
@@ -527,6 +531,7 @@ export class PerformanceAssessmentHelper {
           const prior = await tx.performance_responses.findFirst({
             where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
           });
+          assertSameLeaf(prior, scope.organization_id);
           if (prior) {
             classifyReplay(prior.request_digest, digest);
             return { id: prior.id, kind: prior.kind, replayed: true };
@@ -562,6 +567,7 @@ export class PerformanceAssessmentHelper {
         const row = await this.prisma.performance_responses.findFirst({
           where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
         });
+        assertSameLeaf(row, scope.organization_id);
         if (row) classifyReplay(row.request_digest, digest);
         return row ? { id: row.id, kind: row.kind, replayed: true } : null;
       });

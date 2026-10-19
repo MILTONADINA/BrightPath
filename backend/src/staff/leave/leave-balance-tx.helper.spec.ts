@@ -89,9 +89,9 @@ const credit = (
   });
 
 describe('LeaveBalanceTxHelper', () => {
-  it('keys the advisory lock by tenant, staff and leave type (the database guard uses the same key)', () => {
-    expect(new LeaveBalanceTxHelper().lockKey('t', 's', 'annual')).toBe(
-      't:s:annual',
+  it('keys the advisory lock by tenant, leaf, staff and leave type (the database guard uses the same key)', () => {
+    expect(new LeaveBalanceTxHelper().lockKey('t', 'o', 's', 'annual')).toBe(
+      't:o:s:annual',
     );
   });
 
@@ -126,7 +126,7 @@ describe('LeaveBalanceTxHelper', () => {
     });
 
     expect(order[0]).toContain('pg_advisory_xact_lock');
-    expect(order[0]).toContain(`${T}:${S1}:annual`);
+    expect(order[0]).toContain(`${T}:${O1}:${S1}:annual`);
     expect(order[1]).toBe('insert');
     expect(tx.leave_balance_ledger.create.mock.calls[0]).toEqual([
       {

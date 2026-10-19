@@ -1,3 +1,4 @@
+import { assertSameLeaf } from './work-and-leave-leaf.helper';
 import type { time_observations } from '@prisma/client';
 import {
   admitCaptureChannel,
@@ -90,6 +91,7 @@ export class TimeObservationHelper {
             const prior = await tx.time_observations.findFirst({
               where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
             });
+            assertSameLeaf(prior, scope.organization_id);
             if (prior) {
               classifyReplay(prior.request_digest, digest);
               return { ...apiRow(prior), replayed: true };
@@ -164,6 +166,7 @@ export class TimeObservationHelper {
           const row = await this.prisma.time_observations.findFirst({
             where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
           });
+          assertSameLeaf(row, scope.organization_id);
           if (row) classifyReplay(row.request_digest, digest);
           return row ? { ...apiRow(row), replayed: true } : null;
         });

@@ -1,3 +1,4 @@
+import { assertSameLeaf } from './work-and-leave-leaf.helper';
 import { readWorkLeaveSet } from './work-and-leave-complete-read.helper';
 import { readTimesheetEntries } from './work-and-leave-json.helper';
 import {
@@ -70,6 +71,7 @@ export class PayrollTimeInputHelper {
             const prior = await tx.payroll_time_inputs.findFirst({
               where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
             });
+            assertSameLeaf(prior, scope.organization_id);
             if (prior) {
               classifyReplay(prior.request_digest, digest);
               return {
@@ -157,6 +159,7 @@ export class PayrollTimeInputHelper {
           const row = await this.prisma.payroll_time_inputs.findFirst({
             where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
           });
+          assertSameLeaf(row, scope.organization_id);
           if (row) classifyReplay(row.request_digest, digest);
           return row
             ? { id: row.id, source_kind: row.source_kind, replayed: true }

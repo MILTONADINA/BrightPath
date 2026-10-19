@@ -1,3 +1,4 @@
+import { assertSameLeaf } from '../work-and-leave-leaf.helper';
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
@@ -207,6 +208,7 @@ export async function decideLeaveRequestTx(
   const replay = await tx.leave_decisions.findFirst({
     where: { tenant_id: i.tenantId, intent_id: i.intentId },
   });
+  assertSameLeaf(replay, i.organizationId);
   if (replay) {
     classifyReplay(replay.request_digest, i.digest);
     return tx.staff_leave_requests.findFirst({ where });
@@ -240,7 +242,13 @@ export async function decideLeaveRequestTx(
     i.organizationId,
     WL_CODES.LEAVE_STALE_VERSION,
   );
-  await ledger.lock(tx, i.tenantId, head.staff_id, head.leave_type);
+  await ledger.lock(
+    tx,
+    i.tenantId,
+    organizationId,
+    head.staff_id,
+    head.leave_type,
+  );
   const balance = await ledger.balance(
     tx,
     i.tenantId,
@@ -399,6 +407,7 @@ export async function cancelLeaveRequestTx(
   const replay = await tx.leave_decisions.findFirst({
     where: { tenant_id: i.tenantId, intent_id: i.intentId },
   });
+  assertSameLeaf(replay, i.organizationId);
   if (replay) {
     classifyReplay(replay.request_digest, i.digest);
     return head;
@@ -415,7 +424,13 @@ export async function cancelLeaveRequestTx(
     WL_CODES.LEAVE_TERMINAL,
   );
   if (plan.refund)
-    await ledger.lock(tx, i.tenantId, head.staff_id, head.leave_type);
+    await ledger.lock(
+      tx,
+      i.tenantId,
+      organizationId,
+      head.staff_id,
+      head.leave_type,
+    );
   const now = new Date();
   const moved = await tx.staff_leave_requests.updateMany({
     where: {
@@ -523,6 +538,7 @@ export async function cancelLeaveRequestTx(
 export async function committedTwin(
   deps: LeaveDeps,
   tenantId: string,
+  organizationId: string,
   requestId: string,
   intentId: string,
   digest: string,
@@ -530,6 +546,7 @@ export async function committedTwin(
   const twin = await deps.prisma.leave_decisions.findFirst({
     where: { tenant_id: tenantId, intent_id: intentId },
   });
+  assertSameLeaf(twin, organizationId);
   if (!twin) return null;
   classifyReplay(twin.request_digest, digest);
   // An intent committed against a different request is a reused intent, never
@@ -649,6 +666,7 @@ export async function decideLeaveRequest(
     const raced = await committedTwin(
       deps,
       tenantId,
+      organizationId,
       id,
       dto.intent_id,
       digest,
@@ -714,7 +732,14 @@ export async function cancelLeaveRequest(
       }),
     );
   } catch (error) {
-    const raced = await committedTwin(deps, tenantId, id, intentId, digest);
+    const raced = await committedTwin(
+      deps,
+      tenantId,
+      organizationId,
+      id,
+      intentId,
+      digest,
+    );
     if (raced) return raced;
     throw translateWorkLeaveError(error);
   }

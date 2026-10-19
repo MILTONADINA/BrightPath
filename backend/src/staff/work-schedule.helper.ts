@@ -1,3 +1,4 @@
+import { assertSameLeaf } from './work-and-leave-leaf.helper';
 import { readWorkLeaveSet } from './work-and-leave-complete-read.helper';
 import type { work_schedule_versions } from '@prisma/client';
 import {
@@ -74,15 +75,19 @@ export class WorkScheduleHelper {
           op: 'schedule.draft',
           ...withoutIntent(dto),
         });
-        const byIntent = () =>
-          this.prisma.work_schedule_versions.findFirst({
+        const byIntent = async () => {
+          const row = await this.prisma.work_schedule_versions.findFirst({
             where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
           });
+          assertSameLeaf(row, scope.organization_id);
+          return row;
+        };
         const attempt = () =>
           this.prisma.$transaction(async (tx) => {
             const prior = await tx.work_schedule_versions.findFirst({
               where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
             });
+            assertSameLeaf(prior, scope.organization_id);
             if (prior) {
               classifyReplay(prior.request_digest, digest);
               return { ...this.apiSchedule(prior), replayed: true };
@@ -179,6 +184,7 @@ export class WorkScheduleHelper {
               publish_intent_id: dto.intent_id,
             },
           });
+          assertSameLeaf(row, draft.organization_id);
           if (!row) return null;
           classifyReplay(row.publish_digest, digest);
           return { ...this.apiSchedule(row), replayed: true };

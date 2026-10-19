@@ -1,3 +1,4 @@
+import { assertSameLeaf } from '../work-and-leave-leaf.helper';
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
@@ -236,6 +237,7 @@ export async function createLeaveRequest(
   const prior = await deps.prisma.staff_leave_requests.findFirst({
     where: { tenant_id: tenantId, intent_id: intentId },
   });
+  assertSameLeaf(prior, staff.organization_id);
   if (prior) {
     classifyReplay(prior.request_digest, digest);
     return prior;
@@ -295,6 +297,7 @@ export async function createLeaveRequest(
       const committed = await deps.prisma.staff_leave_requests.findFirst({
         where: { tenant_id: tenantId, intent_id: intentId },
       });
+      assertSameLeaf(committed, staff.organization_id);
       if (committed) classifyReplay(committed.request_digest, digest);
       return committed;
     });

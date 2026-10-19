@@ -32,7 +32,24 @@ export function commandLines(text) {
   const out = [];
   let heredoc = null;
   let ifDepth = 0;
-  for (const raw of joined.split('\n')) {
+  const rawLines = joined.split('\n');
+  const dropped = new Set(); // lines of YAML steps marked `continue-on-error: true`
+  for (let i = 0; i < rawLines.length; i++) {
+    const m = rawLines[i].match(/^(\s*)-\s+[\w-]+:/);
+    if (!m) continue;
+    let end = i + 1;
+    while (end < rawLines.length) {
+      const nxt = rawLines[end];
+      const ind = nxt.match(/^\s*/)[0].length;
+      if (nxt.trim() && (ind < m[1].length || (ind === m[1].length && /^\s*-\s/.test(nxt)))) break;
+      end++;
+    }
+    if (rawLines.slice(i, end).some((s) => /^\s*(?:-\s+)?continue-on-error:\s*(?:true|['"]true['"])\s*(?:#.*)?$/.test(s))) {
+      for (let k = i; k < end; k++) dropped.add(k);
+    }
+  }
+  for (const [idx, raw] of rawLines.entries()) {
+    if (dropped.has(idx)) continue;
     const l = raw.trim();
     if (heredoc !== null) { if (l === heredoc) heredoc = null; continue; }
     const hd = l.match(/<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1/);
@@ -42,7 +59,7 @@ export function commandLines(text) {
     const inIf = ifDepth > 0 || /^if\b/.test(l);
     ifDepth = Math.max(0, ifDepth + (l.match(/(?:^|[;&|(]\s*)if\s+(?!\()/g) ?? []).length - (l.match(/(?:^|[;&|(]\s*)fi\b/g) ?? []).length);
     if (inIf || /^(?:elif|then|else)\b/.test(l) || /;\s*then\b/.test(l)) continue;
-    if (/\|\|\s*(?:true|:|exit\s+0)\b/.test(l)) continue;
+    if (/\|\|/.test(l)) continue; // any `||` fallback (true, :, exit 0, echo ok, ...) can swallow the exit code
     const body = l.replace(/^-\s+/, '').replace(/^run:\s*(?:[|>][-+]?\s*)?/, '')
       .replace(/^[A-Za-z_][A-Za-z0-9_]*=\$\(\s*/, '');
     for (const seg of body.split('&&').map((s) => s.trim())) {
@@ -158,6 +175,12 @@ test('fixture: lines that do not execute the file are not registrations', () => 
   assert.deepEqual(nodeOnly('if false; then node --test scripts/n2.test.mjs; fi\n'), []);
   assert.deepEqual(nodeOnly('if false\nthen\n  node --test scripts/n2.test.mjs\nfi\n'), []);
   assert.deepEqual(nodeOnly('node --test scripts/n3.test.mjs || true\n'), []);
+  assert.deepEqual(nodeOnly('node --test scripts/n6.test.mjs || echo ok\n'), []);
+  assert.deepEqual(nodeOnly('node --test scripts/n7.test.mjs || exit 0\n'), []);
+  assert.deepEqual(nodeOnly('    steps:\n      - name: soft\n        continue-on-error: true\n        run: node --test scripts/n8.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('      - name: soft\n        run: node --test scripts/n9.test.mjs\n        continue-on-error: true\n'), []);
+  assert.deepEqual(nodeOnly('      - name: soft\n        continue-on-error: true\n        run: |\n          node --test scripts/n10.test.mjs\n      - name: hard\n        run: node --test scripts/n11.test.mjs\n'), ['scripts/n11.test.mjs']);
+  assert.deepEqual(nodeOnly('      - name: hard\n        continue-on-error: false\n        run: node --test scripts/n12.test.mjs\n'), ['scripts/n12.test.mjs']);
   assert.deepEqual(nodeOnly('cat <<EOF\nnode --test scripts/n4.test.mjs\nrun_proof scripts/n5.test.mjs 3\nEOF\n'), []);
   assert.deepEqual(nodeOnly("cat <<'EOF'\nrun_proof scripts/n5.test.mjs 3\nEOF\n"), []);
   assert.deepEqual(nodeOnly('out=$(node --test scripts/asg.test.mjs 2>&1)\n'), ['scripts/asg.test.mjs']);

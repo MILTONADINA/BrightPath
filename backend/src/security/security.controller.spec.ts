@@ -1,5 +1,7 @@
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { Request } from 'express';
+import { EnableMfaDto } from './dto/security.dto';
 import { SecurityController } from './security.controller';
 import { SecurityEventsController } from './security-events.controller';
 import { SecurityMfaController } from './security-mfa.controller';
@@ -9,6 +11,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { SecuritySettingsService } from './security-settings.service';
+
+const requestFor = (user: Record<string, string>): Request => {
+  const base: Request = Object.create(null);
+  return Object.assign(base, { user });
+};
 
 // Mock dynamic imports used in enableMfa
 jest.mock('otplib', () => ({
@@ -552,8 +559,8 @@ describe('SecurityController', () => {
 
     it('should default method to totp', async () => {
       mockSecurityService.enableMFA.mockResolvedValue(undefined);
-      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
-      await controller.enableMfa('user-1', {} as any, req);
+      const req = requestFor({ sub: 'user-1', tenant_id: 'tenant-1' });
+      await controller.enableMfa('user-1', new EnableMfaDto(), req);
       expect(mockSecurityService.enableMFA).toHaveBeenCalledWith(
         'user-1',
         'totp',
@@ -566,9 +573,9 @@ describe('SecurityController', () => {
     });
 
     it('should refuse a missing tenant (403) before enabling MFA', async () => {
-      const req = { user: { sub: 'user-1' } } as any;
+      const req = requestFor({ sub: 'user-1' });
       await expect(
-        controller.enableMfa('user-1', {} as any, req),
+        controller.enableMfa('user-1', new EnableMfaDto(), req),
       ).rejects.toThrow(ForbiddenException);
       expect(mockSecurityService.enableMFA).not.toHaveBeenCalled();
     });

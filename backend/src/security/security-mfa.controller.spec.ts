@@ -211,9 +211,8 @@ describe('SecurityMfaController', () => {
   });
 
   describe('missing tenant is refused, never inserted as a NULL tenant_id row', () => {
-    const noTenant = {
-      user: { sub: 'u-1' },
-    } as unknown as Request;
+    const base: Request = Object.create(null);
+    const noTenant: Request = Object.assign(base, { user: { sub: 'u-1' } });
 
     it('regenerateBackupCodes -> 403 and no regenerate', async () => {
       await expect(

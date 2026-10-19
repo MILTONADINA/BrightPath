@@ -1,5 +1,9 @@
 import { Test } from '@nestjs/testing';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type {
+  OperationObject,
+  PathsObject,
+} from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
 import { SettingsIntegrationsExtController } from './settings-integrations-ext.controller';
 import { SettingsIntegrationsController } from './settings-integrations.controller';
 import { SettingsIntegrationsExtService } from './settings-integrations-ext.service';
@@ -7,10 +11,16 @@ import { SettingsService } from './settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
-type Operation = { responses: Record<string, { description?: string }> };
-
 describe('settings integration OpenAPI responses', () => {
-  let paths: Record<string, Record<string, Operation>>;
+  let paths: PathsObject;
+
+  const operation = (path: string, method: string): OperationObject => {
+    const item = paths[path];
+    const op =
+      method === 'get' ? item?.get : method === 'post' ? item?.post : undefined;
+    if (!op) throw new Error(`no ${method} operation documented for ${path}`);
+    return op;
+  };
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -30,8 +40,10 @@ describe('settings integration OpenAPI responses', () => {
       .compile();
     const app = moduleRef.createNestApplication();
     await app.init();
-    paths = SwaggerModule.createDocument(app, new DocumentBuilder().build())
-      .paths as unknown as typeof paths;
+    paths = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder().build(),
+    ).paths;
     await app.close();
   });
 
@@ -47,15 +59,17 @@ describe('settings integration OpenAPI responses', () => {
   it.each(protectedOps)(
     '%s %s documents a %s success response',
     (p, m, code) => {
-      expect(Object.keys(paths[p][m].responses)).toContain(code);
+      expect(Object.keys(operation(p, m).responses)).toContain(code);
     },
   );
 
   it.each(['sms', 'mpesa', 'whatsapp'])(
     'integrations/%s documents 401 once',
     (name) => {
-      const op = paths[`/settings/integrations/${name}`].get;
-      expect(op.responses['401'].description).toBe('Unauthorized');
+      const op = operation(`/settings/integrations/${name}`, 'get');
+      expect(op.responses['401']).toMatchObject({
+        description: 'Unauthorized',
+      });
     },
   );
 });

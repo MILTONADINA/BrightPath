@@ -331,9 +331,12 @@ describe('session tracking', () => {
       recordLoginAttempt: jest.fn().mockResolvedValue(undefined),
       logSecurityEvent: jest.fn().mockResolvedValue(undefined),
     };
+    const servicePrototype: PrismaService = Object.create(
+      PrismaService.prototype,
+    );
     const call = (tenantId?: string) =>
       recordSuccessfulLogin(
-        { prisma: prisma as unknown as PrismaService, logger, security },
+        { prisma: Object.assign(servicePrototype, prisma), logger, security },
         {
           userId: 'u-1',
           tenantId,

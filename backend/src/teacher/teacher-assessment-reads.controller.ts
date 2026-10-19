@@ -18,9 +18,11 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { teacherCallerFromRequest } from './teacher-caller';
 import { TeacherService } from './teacher.service';
+import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
+@ApiAssessmentUnavailable()
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherAssessmentReadsController {

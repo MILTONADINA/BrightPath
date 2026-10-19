@@ -40,7 +40,10 @@ async function capturedInclude() {
   await listStudentGradesPage(prisma, { tenant_id: 't' }, { page: 1 });
   return findMany.mock.calls[0][0].include as {
     subjects: { select: Record<string, true> };
-    assessments: { include: { terms: true } };
+    assessments: {
+      omit: { deleted_at: true };
+      include: { terms: true };
+    };
   };
 }
 
@@ -61,11 +64,15 @@ describe('StudentGradesDetailedResponseDto matches listStudentGradesPage', () =>
     );
   });
 
-  it('declares every assessments column (full row) plus the terms relation', async () => {
+  it('declares every assessments column except the omitted deleted_at, plus terms', async () => {
     const include = await capturedInclude();
     expect(Object.keys(include.assessments.include)).toEqual(['terms']);
+    expect(include.assessments.omit).toEqual({ deleted_at: true });
     expect(declaredKeys(StudentGradeAssessmentDto)).toEqual(
-      [...scalarKeys('assessments'), 'terms'].sort(),
+      [
+        ...scalarKeys('assessments').filter((key) => key !== 'deleted_at'),
+        'terms',
+      ].sort(),
     );
   });
 

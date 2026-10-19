@@ -187,7 +187,7 @@ describe('class performance report dataset', () => {
           class_section_id: SECTION,
           deleted_at: null,
           terms: { tenant_id: TENANT, academic_year_id: YEAR },
-          assessments: { tenant_id: TENANT },
+          assessments: { tenant_id: TENANT, deleted_at: null },
           students: expect.objectContaining({
             tenant_id: TENANT,
             organization_id: SCHOOL,

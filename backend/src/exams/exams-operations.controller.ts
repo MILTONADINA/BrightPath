@@ -28,6 +28,7 @@ import {
   GeneratePdfReportDto,
   ExamReportStatsQueryDto,
 } from './dto/exams.dto';
+import { ApiAssessmentReadUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('Exams')
 @ApiBearerAuth('supabase-jwt')
@@ -88,6 +89,7 @@ export class ExamsOperationsController {
   // ============ REPORTS ============
 
   @Get('reports/stats')
+  @ApiAssessmentReadUnavailable()
   @Roles(
     UserRole.ADMIN,
     UserRole.TEACHER,

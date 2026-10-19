@@ -414,6 +414,12 @@ function lacksTenantPredicate(def) {
 const TENANT_RESOLVERS = /\b(?:public\s*\.\s*)?get_user_tenant_id\s*\(/i;
 /** Functions that decide a caller's authority on their own (bare predicate or membership set). */
 const AUTHORITY_FNS = /\b(?:(?:public\s*\.\s*)?(?:is_platform_admin|is_org_admin|user_org_ids|user_has_role)|app_private\s*\.\s*(?:can_admin_organization|can_manage_role_scope|can_manage_policy_template|is_active_conversation_participant))\s*\(/i;
+/** Calls a bind may contain: resolvers, caller identity, authority functions and set operators. */
+const BARE_CALLS = new Set(['get_user_tenant_id', 'uid', 'jwt', 'role', 'current_setting', 'in', 'any', 'select', 'exists',
+  'is_platform_admin', 'is_org_admin', 'user_org_ids', 'user_has_role', 'can_admin_organization',
+  'can_manage_role_scope', 'can_manage_policy_template', 'is_active_conversation_participant']);
+/** The only JWT claims that name the caller's tenant or identity. */
+const CLAIM_KEYS = new Set(['tenant_id', 'sub']);
 const CALLER_VALUE = /\bauth\s*\.\s*(?:uid|jwt)\s*\(/i;
 /** Only the GUCs PostgREST sets from the verified JWT name the caller; any other GUC is arbitrary. */
 const CALLER_GUC = /\bcurrent_setting\s*\(\s*'request\.jwt\.claims?(?:\.[a-z_]+)?'\s*(?:,\s*(?:true|false)\s*)?\)/gi;
@@ -445,6 +451,17 @@ function bindsCaller(text) {
   if (INVERTED.test(flat)) return false;
   const gucs = [...e.matchAll(/\bcurrent_setting\s*\(/gi)].length;
   if (gucs !== [...e.matchAll(CALLER_GUC)].length) return false;
+  // A bind must use a bare resolver: any other function call (coalesce, nullif,
+  // greatest, ...) or CASE can substitute the row's own value for a NULL caller.
+  if (/\b(?:case|cast)\b/i.test(code)) return false;
+  for (const call of code.matchAll(/([A-Za-z_]\w*)\s*\(/g)) {
+    if (!BARE_CALLS.has(call[1].toLowerCase())) return false;
+  }
+  // JWT claim keys are allow-listed; an arbitrary key is attacker/issuer-chosen.
+  if (gucs > 0 || /\bauth\s*\.\s*jwt\s*\(/i.test(code)) {
+    for (const key of e.matchAll(/->>?\s*'([^']*)'/g)) if (!CLAIM_KEYS.has(key[1])) return false;
+    if (/#>>?|@>|<@/.test(code)) return false;
+  }
   const cmp = COMPARES.test(flat);
   // A row column compared with the caller's resolved tenant binds it (renamed columns included).
   if (cmp && TENANT_RESOLVERS.test(code)) return true;

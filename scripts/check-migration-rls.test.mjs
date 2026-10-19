@@ -266,6 +266,13 @@ test('a policy on a tenant table must name a tenant or the caller, not just be n
     "tenant_id = current_setting('request.jwt.claim.sub', true)::uuid", 'tenant_id = ANY (ARRAY[public.get_user_tenant_id()])']) {
     assert.deepEqual(on('pj', good), [], good);
   }
+  for (const wrapped of ['tenant_id = coalesce(public.get_user_tenant_id(), tenant_id)',
+    'tenant_id = nullif(public.get_user_tenant_id(), tenant_id)', 'tenant_id = greatest(public.get_user_tenant_id(), tenant_id)',
+    'tenant_id = CASE WHEN public.get_user_tenant_id() IS NULL THEN tenant_id ELSE public.get_user_tenant_id() END',
+    "tenant_id = current_setting('request.jwt.claims')::json->>'x'",
+    "tenant_id = (auth.jwt() ->> 'x')::uuid"]) {
+    assert.deepEqual(on('pc', wrapped), ['pc:open-policy'], `wrapped ${wrapped}`);
+  }
   const insertCheck = (check) => problems(`CREATE TABLE public.ic (tenant_id uuid); ${enable('ic')} CREATE POLICY p ON public.ic FOR INSERT TO authenticated WITH CHECK (${check});`);
   assert.deepEqual(insertCheck('((SELECT auth.uid()) IS NOT NULL) AND (tenant_id IS NOT NULL)'), ['ic:open-policy']);
   assert.deepEqual(insertCheck('tenant_id = public.get_user_tenant_id()'), []);

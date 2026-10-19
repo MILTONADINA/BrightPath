@@ -453,6 +453,8 @@ function subqueriesBindCaller(e) {
       const branch = op === -1 ? rest : rest.slice(0, op);
       // Positive grammar: every later branch must itself be a plain SELECT (no TABLE/VALUES/WITH/parens).
       if (start > 0 && !/^\s*(?:(?:all|distinct)\s+)?select\b/i.test(branch)) return false;
+      // A FROM-less branch is a plain expression only when it is the whole subquery.
+      if (topLevelIndex(branch, 'from') === -1 && (start > 0 || op !== -1)) return false;
       if (topLevelIndex(branch, 'from') !== -1) {
         const at = topLevelIndex(branch, 'where');
         if (at === -1) return false;

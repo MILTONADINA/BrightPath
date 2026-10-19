@@ -22,6 +22,10 @@ const TEST_PATH = /scripts\/[A-Za-z0-9_./-]+\.test\.mjs/g;
 // Not accepted: a mention in a comment, echo/printf text, a paths: trigger, or a Python text
 // assertion about the file; none of those executes it.
 
+// Segments that always let the next `&&` segment run (or fail the job): setup commands and the
+// registered runners themselves. Anything else before a `&&` may skip the later segment.
+const UNCONDITIONAL = /^(?:cd\s|export\s|echo\b|printf\b|pnpm\s+(?:install|i)\b|npm\s+(?:ci|install)\b|node\s+--test\b|run_proof\s|node_test_floor\s|node\s+scripts\/\S+\.mjs\b|python3?\s+scripts\/\S+\.py\b|bash\s+scripts\/\S+\.sh\b)/;
+
 /**
  * Command segments that really execute: continuations joined; comments, echo/printf, YAML keys
  * other than `run:`, heredoc bodies, YAML `if:`/`continue-on-error` (step or job), `if`/`then` guarded lines (including multi-line if blocks) and `|| true`/`|| :` swallowed
@@ -69,9 +73,10 @@ export function commandLines(text) {
     if (/\|\|/.test(l)) continue; // any `||` fallback (true, :, exit 0, echo ok, ...) can swallow the exit code
     const body = l.replace(/^-\s+/, '').replace(/^run:\s*(?:[|>][-+]?\s*)?['"]?/, '')
       .replace(/^[A-Za-z_][A-Za-z0-9_]*=\$\(\s*/, '');
-    let guarded = false; // after a `[ ]`, `[[ ]]` or `test` condition the rest of the line may not run
+    let guarded = false; // after any segment that is not a known unconditional prefix, the rest of the line may not run
     for (const seg of body.split('&&').map((s) => s.trim())) {
-      if (/^(?:\[|test\b)/.test(seg)) guarded = true;
+      if (guarded) continue;
+      if (!UNCONDITIONAL.test(seg)) guarded = true; // allowlist: a condition (`false`, `command -v`, `[`, `test`, ...) can skip what follows
       if (guarded) continue;
       // `;`, a lone `&` (background) or `|` after masking redirections can discard the exit code
       if (/[;&|]/.test(seg.replace(/\d*[<>]&\d*-?/g, ''))) continue;
@@ -216,6 +221,10 @@ test('fixture: lines that do not execute the file are not registrations', () => 
   assert.deepEqual(nodeOnly('[[ -n "$X" ]] && node --test scripts/g2.test.mjs\n'), []);
   assert.deepEqual(nodeOnly('test -n "$X" && node --test scripts/g3.test.mjs\n'), []);
   assert.deepEqual(nodeOnly('cd scripts && node --test scripts/g4.test.mjs\n'), ['scripts/g4.test.mjs']);
+  assert.deepEqual(nodeOnly('node scripts/chk.mjs --selftest && node --test scripts/z7.test.mjs\n'), ['scripts/z7.test.mjs']);
+  assert.deepEqual(nodeOnly('false && node --test scripts/z1.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('command -v foo && node --test scripts/z5.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('export A=1 && pnpm install && node --test scripts/z6.test.mjs\n'), ['scripts/z6.test.mjs']);
   assert.deepEqual(nodeOnly('cat <<EOF\nnode --test scripts/n4.test.mjs\nrun_proof scripts/n5.test.mjs 3\nEOF\n'), []);
   assert.deepEqual(nodeOnly("cat <<'EOF'\nrun_proof scripts/n5.test.mjs 3\nEOF\n"), []);
   assert.deepEqual(nodeOnly('out=$(node --test scripts/asg.test.mjs 2>&1)\n'), ['scripts/asg.test.mjs']);

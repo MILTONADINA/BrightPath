@@ -245,6 +245,16 @@ test('a policy on a tenant table must name a tenant or the caller, not just be n
   for (const good of ['tenant_id = public.get_user_tenant_id()', 'id = (select auth.uid())', 'false', 'public.is_platform_admin()']) {
     assert.deepEqual(on('pg', good), [], good);
   }
+  for (const bad of ['length(tenant_id::text) > 0', "coalesce(tenant_id, '') <> ''", 'public.is_anything()', 'tenant_id = tenant_id AND flag = 1',
+    'tenant_id IS NOT NULL AND public.get_user_tenant_id() IS NOT NULL', 'public.is_platform_admin() OR flag > 0']) {
+    assert.deepEqual(on('pb', bad), ['pb:open-policy'], `USING ${bad}`);
+    const withCheck = problems(`CREATE TABLE public.pw (id int, tenant_id uuid, flag int); ${enable('pw')} CREATE POLICY p ON public.pw FOR INSERT TO authenticated WITH CHECK (${bad});`);
+    assert.deepEqual(withCheck, ['pw:open-policy'], `CHECK ${bad}`);
+  }
+  for (const good of ["tenant_id = (auth.jwt() ->> 'tenant_id')::uuid", 'tenant_id = tenant_id AND tenant_id = public.get_user_tenant_id()',
+    'tenant_id IN (SELECT m.tenant_id FROM public.memberships m WHERE m.user_id = (select auth.uid()))']) {
+    assert.deepEqual(on('pg2', good), [], good);
+  }
   const insertCheck = (check) => problems(`CREATE TABLE public.ic (tenant_id uuid); ${enable('ic')} CREATE POLICY p ON public.ic FOR INSERT TO authenticated WITH CHECK (${check});`);
   assert.deepEqual(insertCheck('((SELECT auth.uid()) IS NOT NULL) AND (tenant_id IS NOT NULL)'), ['ic:open-policy']);
   assert.deepEqual(insertCheck('tenant_id = public.get_user_tenant_id()'), []);

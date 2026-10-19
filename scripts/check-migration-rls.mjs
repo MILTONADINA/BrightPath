@@ -406,16 +406,41 @@ function lacksTenantPredicate(def) {
   // Scoped = constant deny, a tenant mention, the caller's own identity compared
   // to a row (owner scope), or a project function (role/tenant resolver).
   // `auth.uid() IS NOT NULL` and friends fold to open before this is reached.
-  const scoped = (text) => {
-    if (text === undefined) return true;
-    if (constTruth(text) === false) return true;
-    const code = maskQuoted(text).replace(/\(\s*select\s+/gi, '(')
-      .replace(/\b(?:auth|public)?\s*\.?\s*(?:uid|jwt|role)\s*\(\s*\)\s+is\s+not\s+null/gi, ' ');
-    return /tenant/i.test(code)
-      || /\bauth\s*\.\s*(?:uid|jwt)\s*\(/i.test(code)
-      || /\b(?:public|app_private)\s*\.\s*\w+\s*\(/i.test(code);
-  };
+  const scoped = (text) => text === undefined || constTruth(text) === false || bindsCaller(text);
   return !(scoped(def.using) && scoped(def.check));
+}
+
+/** Functions that resolve the caller's tenant; `tenant_id` must be compared to one. */
+const TENANT_RESOLVERS = /\b(?:public\s*\.\s*)?get_user_tenant_id\s*\(/i;
+/** Functions that decide a caller's authority on their own (bare predicate or membership set). */
+const AUTHORITY_FNS = /\b(?:(?:public\s*\.\s*)?(?:is_platform_admin|is_org_admin|user_org_ids|user_has_role)|app_private\s*\.\s*(?:can_admin_organization|can_manage_role_scope|can_manage_policy_template|is_active_conversation_participant))\s*\(/i;
+const CALLER_VALUE = /\bauth\s*\.\s*(?:uid|jwt)\s*\(|\bcurrent_setting\s*\(/i;
+const COMPARES = /<>|!=|<=|>=|=|<|>|\bin\s*\(|\bany\s*\(/i;
+const TENANT_COL = /(?<![\w$.])"?tenant_id"?(?![\w$])/i;
+
+/**
+ * Does the expression bind a row to the caller? OR: every branch must; AND: one
+ * binding conjunct suffices, so tautology conjuncts (`x = x`) add nothing.
+ * Atom: `tenant_id` compared with a tenant resolver, the caller's JWT/uid or a
+ * subquery over the caller's membership; the caller's uid compared with a row
+ * value (owner scope); or an allow-listed authority function.
+ */
+function bindsCaller(text) {
+  const e = stripOuter(text);
+  if (e !== text.trim()) return bindsCaller(e);
+  const ors = splitTopLevel(e, 'or');
+  if (ors.length > 1) return ors.every(bindsCaller);
+  const ands = splitTopLevel(e, 'and');
+  if (ands.length > 1) return ands.some(bindsCaller);
+  if (constTruth(e) !== null) return constTruth(e) === false;
+  const code = maskQuoted(e).replace(/\(\s*select\s+/gi, '(')
+    .replace(/\b(?:auth|public)?\s*\.?\s*(?:uid|jwt|role)\s*\(\s*\)\s+is\s+not\s+null/gi, ' ');
+  const cmp = COMPARES.test(code);
+  // A row column compared with the caller's resolved tenant binds it (renamed columns included).
+  if (cmp && TENANT_RESOLVERS.test(code)) return true;
+  if (TENANT_COL.test(code) && cmp && CALLER_VALUE.test(code)) return true;
+  if (/\bauth\s*\.\s*uid\s*\(/i.test(code) && cmp && /\b(?:select\b[\s\S]*\bfrom\b|"?[A-Za-z_]\w*"?\s*(?:=|<>|!=)|(?:=|<>|!=)\s*"?[A-Za-z_]\w*"?)/i.test(code)) return true;
+  return AUTHORITY_FNS.test(code);
 }
 
 

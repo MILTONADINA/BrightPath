@@ -22,13 +22,34 @@ const TEST_PATH = /scripts\/[A-Za-z0-9_./-]+\.test\.mjs/g;
 // Not accepted: a mention in a comment, echo/printf text, a paths: trigger, or a Python text
 // assertion about the file; none of those executes it.
 
-/** Logical command lines: continuations joined, comments and echo/printf dropped. */
+/**
+ * Command segments that really execute: continuations joined; comments, echo/printf, YAML keys
+ * other than `run:`, heredoc bodies, `if`/`then` guarded lines (including multi-line if blocks) and `|| true`/`|| :` swallowed
+ * lines dropped. A line is split on `&&`, and each segment must START with its command.
+ */
 export function commandLines(text) {
   const joined = text.replace(/\\\r?\n\s*/g, ' ');
-  return joined
-    .split('\n')
-    .map((l) => l.trim())
-    .filter((l) => l && !l.startsWith('#') && !/^(?:-\s*)?(?:echo|printf)\b/.test(l));
+  const out = [];
+  let heredoc = null;
+  let ifDepth = 0;
+  for (const raw of joined.split('\n')) {
+    const l = raw.trim();
+    if (heredoc !== null) { if (l === heredoc) heredoc = null; continue; }
+    const hd = l.match(/<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1/);
+    if (hd) heredoc = hd[2];
+    if (!l || l.startsWith('#')) continue;
+    if (/^-\s+\w+:/.test(l)) ifDepth = 0; // a new YAML step ends any unbalanced shell-looking `if`
+    const inIf = ifDepth > 0 || /^if\b/.test(l);
+    ifDepth = Math.max(0, ifDepth + (l.match(/(?:^|[;&|(]\s*)if\s+(?!\()/g) ?? []).length - (l.match(/(?:^|[;&|(]\s*)fi\b/g) ?? []).length);
+    if (inIf || /^(?:elif|then|else)\b/.test(l) || /;\s*then\b/.test(l)) continue;
+    if (/\|\|\s*(?:true|:|exit\s+0)\b/.test(l)) continue;
+    const body = l.replace(/^-\s+/, '').replace(/^run:\s*(?:[|>][-+]?\s*)?/, '')
+      .replace(/^[A-Za-z_][A-Za-z0-9_]*=\$\(\s*/, '');
+    for (const seg of body.split('&&').map((s) => s.trim())) {
+      if (seg && !/^(?:echo|printf)\b/.test(seg)) out.push(seg);
+    }
+  }
+  return out;
 }
 
 /** Map of registered test path -> { form, floor } extracted from gate sources. */
@@ -39,13 +60,13 @@ export function registrations({ workflows, gatesScript }) {
     for (const line of commandLines(text)) {
       const rp = line.match(/^run_proof\s+(scripts\/\S+\.test\.mjs)\s+(\d+)\s*$/);
       if (rp) { add(rp[1], { form: `run_proof (${name})`, floor: Number(rp[2]) }); continue; }
-      if (/\bnode\s+--test\b/.test(line)) for (const p of line.match(TEST_PATH) ?? []) add(p, { form: `node --test (${name})`, floor: null });
+      if (/^node\s+--test\b/.test(line)) for (const p of line.match(TEST_PATH) ?? []) add(p, { form: `node --test (${name})`, floor: null });
     }
   }
   for (const line of commandLines(gatesScript)) {
     const nf = line.match(/^node_test_floor\s+(?:'[^']*'|"[^"]*")\s+(scripts\/\S+\.test\.mjs)\s+(\d+)\s*$/);
     if (nf) { add(nf[1], { form: 'node_test_floor (ci-local-gates.sh)', floor: Number(nf[2]) }); continue; }
-    if (/\bnode\s+--test\b/.test(line)) for (const p of line.match(TEST_PATH) ?? []) add(p, { form: 'node --test (ci-local-gates.sh)', floor: null });
+    if (/^node\s+--test\b/.test(line)) for (const p of line.match(TEST_PATH) ?? []) add(p, { form: 'node --test (ci-local-gates.sh)', floor: null });
   }
   return out;
 }
@@ -131,6 +152,19 @@ test('fixture: debt entries that are registered or missing are reported', () => 
   ]);
 });
 
+test('fixture: lines that do not execute the file are not registrations', () => {
+  const nodeOnly = (t) => [...registrations({ workflows: { 'w.yml': t }, gatesScript: '' }).keys()];
+  assert.deepEqual(nodeOnly('      - name: Run node --test scripts/n1.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('if false; then node --test scripts/n2.test.mjs; fi\n'), []);
+  assert.deepEqual(nodeOnly('if false\nthen\n  node --test scripts/n2.test.mjs\nfi\n'), []);
+  assert.deepEqual(nodeOnly('node --test scripts/n3.test.mjs || true\n'), []);
+  assert.deepEqual(nodeOnly('cat <<EOF\nnode --test scripts/n4.test.mjs\nrun_proof scripts/n5.test.mjs 3\nEOF\n'), []);
+  assert.deepEqual(nodeOnly("cat <<'EOF'\nrun_proof scripts/n5.test.mjs 3\nEOF\n"), []);
+  assert.deepEqual(nodeOnly('out=$(node --test scripts/asg.test.mjs 2>&1)\n'), ['scripts/asg.test.mjs']);
+  assert.deepEqual(nodeOnly('        run: node --test scripts/ok.test.mjs\n'), ['scripts/ok.test.mjs']);
+  assert.deepEqual(nodeOnly('cat <<EOF\nx\nEOF\nnode --test scripts/after.test.mjs\n'), ['scripts/after.test.mjs']);
+});
+
 test('every scripts/**/*.test.mjs is executed by a registered gate and every registration exists', () => {
   const testFiles = walk(join(root, 'scripts'));
   assert.ok(testFiles.length >= 50, `suspiciously few test files found: ${testFiles.length}`);
@@ -139,8 +173,11 @@ test('every scripts/**/*.test.mjs is executed by a registered gate and every reg
   for (const p of UNREGISTERED_DEBT) assert.ok(existsSync(join(root, p)), p);
 });
 
-test('unregistered debt may only shrink (pinned at 5)', () => {
-  assert.ok(UNREGISTERED_DEBT.length <= 2);
+test('unregistered debt may only shrink (pinned to the exact two entries)', () => {
+  assert.deepEqual([...UNREGISTERED_DEBT], [
+    'scripts/masterpiece/dashboard/browser.test.mjs',
+    'scripts/masterpiece/vitest-proof-reporter.test.mjs',
+  ]);
 });
 
 test('the former orphans and this guard are registered with run_proof in workflow-guard-tests.yml', () => {

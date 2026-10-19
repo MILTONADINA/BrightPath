@@ -8863,10 +8863,11 @@ under a looser floor. The only files exempt are those listed in the guard's
 registration or disappears MUST be removed from it.
 
 **Falsified by:** a `scripts/**/*.test.mjs` file named by no gate; a registration
-naming a file that does not exist; a registered floor below the file's real test
-count; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
+naming a file that does not exist; a registered floor below 1 or a guard floor that differs from
+its real test count; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
 
-**Why:** Five script tests ran nowhere, and one of them had been failing against
+**Why:** Eight script tests ran nowhere (five orphans and three run only by the
+engineering graph), and one of them had been failing against
 `docs/OWNER_PENDING_MIGRATIONS.md` without anyone seeing it.
 
 **Enforced by:** `scripts/script-tests-registered.test.mjs` (orphan and stale-entry

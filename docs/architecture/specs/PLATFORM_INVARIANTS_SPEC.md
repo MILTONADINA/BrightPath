@@ -1803,7 +1803,10 @@ destroys the runner-owned database container afterward.
 **Applies to:** every `backend/src/**` controller, service and helper that reads
 `tenant_id`, `tenantId`, `sub`, any `*UserId` / `*user_id` key, `actorId`,
 `actor_id` or any other `actor*` key, `sender_id`, `creator_id`, `uploaded_by`,
-`created_by` or `author_id` from a JWT payload, request context, argument or
+`created_by`, `author_id`, any `initiated_by` / `sent_by` / `updated_by` /
+`marked_by` / `approved_by` / `recorded_by` / `assigned_by` / `issued_by` /
+`reviewed_by` / `processed_by` / `deleted_by` / `performed_by` key, `profile_id`
+or `owner_id` from a JWT payload, request context, argument or
 database row (the same key set the Semgrep rule matches)
 
 **Normative:** An authenticated route that needs a tenant MUST obtain it through
@@ -1827,7 +1830,11 @@ filter `q ?? ''` are outside this clause.
 member expression, or a computed string key such as `user['tenant_id']`, ending
 in `tenant_id`, `tenantId`, `sub`, `*UserId` / `*user_id` (for example `userId`,
 `user_id`, `ownerUserId`), `actor*` (for example `actorId`, `actor_id`),
-`sender_id`, `creator_id`, `uploaded_by`, `created_by` or `author_id`
+`sender_id`, `creator_id`, `uploaded_by`, `created_by`, `author_id`, the
+`*_by` verbs `initiated`, `sent`, `updated`, `marked`, `approved`, `recorded`,
+`assigned`, `issued`, `reviewed`, `processed`, `deleted` and `performed`
+(camelCase or snake_case), `profile_id` or `owner_id`, optionally wrapped in
+parentheses such as `(user.sub) ?? ''`
 (for example `user.tenantId`, `req.user.tenant_id`, `app_metadata?.tenant_id`,
 `req.user!.sub`, `args.userId`, `row.user_id`), in non-spec `backend/src/**/*.ts`;
 a request with no tenant reaching a service with `''`; a request with no `sub`
@@ -1836,7 +1843,9 @@ recorded as an actor of `''`. Database-row projections such as
 and must stay `null`/`undefined`. Object literals that assign an empty string
 (single/double quotes or an empty template literal) to a key matching
 `[tT]enant_?[iI]d`, `[a-zA-Z]*[uU]ser_?[iI]d`, `[aA]ctor[a-zA-Z_]*`, `sender_?[iI]d`,
-`creator_?[iI]d`, `uploaded_?[bB]y`, `created_?[bB]y`, `author_?[iI]d` or `sub`
+`creator_?[iI]d`, `uploaded_?[bB]y`, `created_?[bB]y`, `author_?[iI]d`,
+`(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y`,
+`profile_?[iI]d`, `owner_?[iI]d` or `sub`
 also falsify the gate, for example `{ tenantId: '' }` or `{ userId: "" }`, as do
 destructuring defaults to an empty string for those keys, for example
 `const { tenantId = '' } = user`, `{ tenantId: t = '' }` or `({ sub = '' }) =>`.

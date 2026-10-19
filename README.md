@@ -134,8 +134,8 @@ enough.
 
 The application host is Vercel; Render is retired. `main` is production and
 `dev` is integration. Work starts from current `dev` on a short-lived
-`feature/*`, `fix/*` or `chore/*` branch and returns through protected pull
-requests. Production promotion, credentials, migrations, store publication and
+`feature/*` branch (the only human work namespace) and returns through
+protected pull requests; only `dev` is promoted to `main`. Production promotion, credentials, migrations, store publication and
 other irreversible external actions require the named human authority and
 retained receipts.
 

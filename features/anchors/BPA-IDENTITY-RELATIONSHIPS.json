@@ -1,0 +1,1255 @@
+{
+ "feature": "BPA-IDENTITY-RELATIONSHIPS",
+ "tasks": {
+  "PRODUCT-D1-BPA-IDENTITY-RELATIONSHIPS": [
+   {
+    "requirement": "BP-ACCOUNT-AGE-TRANSITION-001",
+    "acceptance": "BP-ACCOUNT-AGE-TRANSITION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACCOUNT-AGE-TRANSITION-001",
+    "acceptance": "BP-BLUEPRINT-0048-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACCOUNT-CONTACT-001",
+    "acceptance": "BP-ACCOUNT-CONTACT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACCOUNT-CONTACT-001",
+    "acceptance": "BP-BLUEPRINT-0043-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACCOUNT-CONTACT-001",
+    "acceptance": "BP-BLUEPRINT-0048-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-ACCOUNT-MULTITENANT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0044-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0077-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0078-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0361-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACCOUNT-STATUS-001",
+    "acceptance": "BP-ACCOUNT-STATUS-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACCOUNT-STATUS-001",
+    "acceptance": "BP-BLUEPRINT-0048-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACCOUNT-STATUS-001",
+    "acceptance": "BP-BLUEPRINT-0124-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMERGENCY-CONTACT-LINK-001",
+    "acceptance": "BP-EMERGENCY-CONTACT-LINK-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-GUARDIAN-LINK-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0041-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0046-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0110-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0111-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0130-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0203-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0349-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVITATION-ACCEPT-001",
+    "acceptance": "BP-INVITATION-ACCEPT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVITATION-ACCEPT-001",
+    "acceptance": "BP-BLUEPRINT-0047-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVITATION-ACCEPT-001",
+    "acceptance": "BP-BLUEPRINT-0469-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-INVITATION-ISSUE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0047-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0108-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0469-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-PAYER-LINK-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0041-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0046-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0111-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0130-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0203-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0253-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0349-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PICKUP-LINK-001",
+    "acceptance": "BP-PICKUP-LINK-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-PRINCIPAL-BIND-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0041-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0043-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0103-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0104-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0109-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0115-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0218-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0361-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0467-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-SPONSOR-LINK-001",
+    "acceptance": "BP-SPONSOR-LINK-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-IDENTITY-RELATIONSHIPS": [
+   {
+    "requirement": "BP-ACCOUNT-AGE-TRANSITION-001",
+    "acceptance": "BP-ACCOUNT-AGE-TRANSITION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-ACCOUNT-AGE-TRANSITION-AC-001 disputed age, custody restrictions, existing consents/relationships"
+   },
+   {
+    "requirement": "BP-ACCOUNT-AGE-TRANSITION-001",
+    "acceptance": "BP-BLUEPRINT-0048-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0048-R04-AC-001 a mistaken merge must support evidence-reviewed split with per-record"
+   },
+   {
+    "requirement": "BP-ACCOUNT-CONTACT-001",
+    "acceptance": "BP-ACCOUNT-CONTACT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-ACCOUNT-CONTACT-AC-001 reused contact, lost old channel, disputed change, provider lag"
+   },
+   {
+    "requirement": "BP-ACCOUNT-CONTACT-001",
+    "acceptance": "BP-BLUEPRINT-0043-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0043-R01-AC-001 accept an invitation with a recycled phone or shared inbox"
+   },
+   {
+    "requirement": "BP-ACCOUNT-CONTACT-001",
+    "acceptance": "BP-BLUEPRINT-0048-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0048-R02-AC-001 a mistaken merge must support evidence-reviewed split with per-record"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-ACCOUNT-MULTITENANT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-ACCOUNT-MULTITENANT-AC-001 switching revalidates live grants and atomically repartitions/locks"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0044-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0044-R01-AC-001 remove one membership between selection and request"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0077-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0077-R01-AC-001 forge host/token role/tenant input while the principal lacks"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0078-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0078-R01-AC-001 switch tenant while requests and queue drain are in flight"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0361-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0361-R01-AC-001 a multi-school user selects only server-authorized contexts"
+   },
+   {
+    "requirement": "BP-ACCOUNT-STATUS-001",
+    "acceptance": "BP-ACCOUNT-STATUS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-ACCOUNT-STATUS-AC-001 every allowed and forbidden edge, session/device effect"
+   },
+   {
+    "requirement": "BP-ACCOUNT-STATUS-001",
+    "acceptance": "BP-BLUEPRINT-0048-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0048-R03-AC-001 a mistaken merge must support evidence-reviewed split with per-record"
+   },
+   {
+    "requirement": "BP-ACCOUNT-STATUS-001",
+    "acceptance": "BP-BLUEPRINT-0124-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0124-R02-AC-001 reset password or suspend account while sessions exist on web/native"
+   },
+   {
+    "requirement": "BP-EMERGENCY-CONTACT-LINK-001",
+    "acceptance": "BP-EMERGENCY-CONTACT-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-EMERGENCY-CONTACT-LINK-AC-001 an emergency contact can receive only the policy-permitted minimum"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-GUARDIAN-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-GUARDIAN-LINK-AC-001 identity, consent/authority, custody dispute, effective time"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0041-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0041-R02-AC-001 reuse one contact for applicant, staff"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0046-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0046-R01-AC-001 revoke pickup while preserving payer scope"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0110-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0110-R01-AC-001 forge a child list containing a sibling-school learner"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0111-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0111-R01-AC-001 expire or dispute one relationship before grades, finance, messages"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0130-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0130-R01-AC-001 a payer requests pickup/clinical data"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0203-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0203-R01-AC-001 race dispute/narrow/revoke with audit failure"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0349-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0349-R01-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-INVITATION-ACCEPT-001",
+    "acceptance": "BP-INVITATION-ACCEPT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-INVITATION-ACCEPT-AC-001 expiry, revocation, replay, wrong browser/subject/tenant"
+   },
+   {
+    "requirement": "BP-INVITATION-ACCEPT-001",
+    "acceptance": "BP-BLUEPRINT-0047-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0047-R02-AC-001 race acceptance against revocation and inviter narrowing"
+   },
+   {
+    "requirement": "BP-INVITATION-ACCEPT-001",
+    "acceptance": "BP-BLUEPRINT-0469-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0469-R02-AC-001 replay an expired/swapped-subject invitation"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-INVITATION-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-INVITATION-ISSUE-AC-001 duplicate contact, concurrent issue, privilege escalation"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0047-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0047-R01-AC-001 race acceptance against revocation and inviter narrowing"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0108-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0108-R01-AC-001 an inviter requests sibling-school scope, conflicting duty"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0469-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0469-R01-AC-001 replay an expired/swapped-subject invitation"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-PAYER-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-PAYER-LINK-AC-001 the payer sees/settles only delegated obligations"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0041-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0041-R03-AC-001 reuse one contact for applicant, staff"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0046-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0046-R02-AC-001 revoke pickup while preserving payer scope"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0111-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0111-R02-AC-001 expire or dispute one relationship before grades, finance, messages"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0130-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0130-R02-AC-001 a payer requests pickup/clinical data"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0203-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0203-R02-AC-001 race dispute/narrow/revoke with audit failure"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0253-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0253-R02-AC-001 missing currency, duplicate payer linkage"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0349-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0349-R02-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-PICKUP-LINK-001",
+    "acceptance": "BP-PICKUP-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-PICKUP-LINK-AC-001 a payer or guardian role cannot itself authorize pickup"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-PRINCIPAL-BIND-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-PRINCIPAL-BIND-AC-001 contact equality, caller-supplied identity, concurrent bind"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0041-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0041-R01-AC-001 reuse one contact for applicant, staff"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0043-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0043-R02-AC-001 accept an invitation with a recycled phone or shared inbox"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0103-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0103-R02-AC-001 interrupt registration after provider identity"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0104-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0104-R02-AC-001 unknown subject and rejected credential return identity-opaque"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0109-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0109-R02-AC-001 save a prospective contact and verify no principal, guardian"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0115-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0115-R01-AC-001 present a verified email equal to another principal's contact with a"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0218-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0218-R01-AC-001 recruit two applicants sharing email/name/government identifier"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0361-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0361-R02-AC-001 a multi-school user selects only server-authorized contexts"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0467-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-BLUEPRINT-0467-R02-AC-001 race tenant provisioning with lost response"
+   },
+   {
+    "requirement": "BP-SPONSOR-LINK-001",
+    "acceptance": "BP-SPONSOR-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-policy-helper.spec.ts::IdentityRelationships policy helper BP-SPONSOR-LINK-AC-001 a sponsorship proof cannot expose grades, family circumstances"
+   }
+  ],
+  "PRODUCT-D3-BPA-IDENTITY-RELATIONSHIPS": [
+   {
+    "requirement": "BP-ACCOUNT-AGE-TRANSITION-001",
+    "acceptance": "BP-ACCOUNT-AGE-TRANSITION-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents-consents.controller.spec.ts::IdentityRelationships D3 server primitive BP-ACCOUNT-AGE-TRANSITION-AC-001 disputed age, custody restrictions, existing consents/relationships"
+   },
+   {
+    "requirement": "BP-ACCOUNT-AGE-TRANSITION-001",
+    "acceptance": "BP-BLUEPRINT-0048-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents-consents.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0048-R04-AC-001 a mistaken merge must support evidence-reviewed split with per-record"
+   },
+   {
+    "requirement": "BP-ACCOUNT-CONTACT-001",
+    "acceptance": "BP-ACCOUNT-CONTACT-AC-001",
+    "anchor": "JEST-CASE backend/src/users/profiles.controller.spec.ts::IdentityRelationships D3 server primitive BP-ACCOUNT-CONTACT-AC-001 reused contact, lost old channel, disputed change, provider lag"
+   },
+   {
+    "requirement": "BP-ACCOUNT-CONTACT-001",
+    "acceptance": "BP-BLUEPRINT-0043-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/profiles.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0043-R01-AC-001 accept an invitation with a recycled phone or shared inbox"
+   },
+   {
+    "requirement": "BP-ACCOUNT-CONTACT-001",
+    "acceptance": "BP-BLUEPRINT-0048-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/profiles.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0048-R02-AC-001 a mistaken merge must support evidence-reviewed split with per-record"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-ACCOUNT-MULTITENANT-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-organization.controller.spec.ts::IdentityRelationships D3 server primitive BP-ACCOUNT-MULTITENANT-AC-001 switching revalidates live grants and atomically repartitions/locks"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0044-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-organization.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0044-R01-AC-001 remove one membership between selection and request"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0077-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-organization.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0077-R01-AC-001 forge host/token role/tenant input while the principal lacks"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0078-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-organization.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0078-R01-AC-001 switch tenant while requests and queue drain are in flight"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0361-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-organization.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0361-R01-AC-001 a multi-school user selects only server-authorized contexts"
+   },
+   {
+    "requirement": "BP-ACCOUNT-STATUS-001",
+    "acceptance": "BP-ACCOUNT-STATUS-AC-001",
+    "anchor": "JEST-CASE backend/src/users/user-roles.controller.spec.ts::IdentityRelationships D3 server primitive BP-ACCOUNT-STATUS-AC-001 every allowed and forbidden edge, session/device effect"
+   },
+   {
+    "requirement": "BP-ACCOUNT-STATUS-001",
+    "acceptance": "BP-BLUEPRINT-0048-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/users/user-roles.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0048-R03-AC-001 a mistaken merge must support evidence-reviewed split with per-record"
+   },
+   {
+    "requirement": "BP-ACCOUNT-STATUS-001",
+    "acceptance": "BP-BLUEPRINT-0124-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/user-roles.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0124-R02-AC-001 reset password or suspend account while sessions exist on web/native"
+   },
+   {
+    "requirement": "BP-EMERGENCY-CONTACT-LINK-001",
+    "acceptance": "BP-EMERGENCY-CONTACT-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/dto/create-guardian.dto.spec.ts::IdentityRelationships D3 server primitive BP-EMERGENCY-CONTACT-LINK-AC-001 an emergency contact can receive only the policy-permitted minimum"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-GUARDIAN-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/dto/link-guardian.dto.spec.ts::IdentityRelationships D3 server primitive BP-GUARDIAN-LINK-AC-001 identity, consent/authority, custody dispute, effective time"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0041-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/dto/link-guardian.dto.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0041-R02-AC-001 reuse one contact for applicant, staff"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0046-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/dto/link-guardian.dto.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0046-R01-AC-001 revoke pickup while preserving payer scope"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0110-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/dto/link-guardian.dto.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0110-R01-AC-001 forge a child list containing a sibling-school learner"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0111-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/dto/link-guardian.dto.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0111-R01-AC-001 expire or dispute one relationship before grades, finance, messages"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0130-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/dto/link-guardian.dto.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0130-R01-AC-001 a payer requests pickup/clinical data"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0203-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/dto/link-guardian.dto.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0203-R01-AC-001 race dispute/narrow/revoke with audit failure"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0349-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/dto/link-guardian.dto.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0349-R01-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-INVITATION-ACCEPT-001",
+    "acceptance": "BP-INVITATION-ACCEPT-AC-001",
+    "anchor": "JEST-CASE backend/src/users/user-roles-step-up.integration.spec.ts::IdentityRelationships D3 server primitive BP-INVITATION-ACCEPT-AC-001 expiry, revocation, replay, wrong browser/subject/tenant"
+   },
+   {
+    "requirement": "BP-INVITATION-ACCEPT-001",
+    "acceptance": "BP-BLUEPRINT-0047-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/user-roles-step-up.integration.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0047-R02-AC-001 race acceptance against revocation and inviter narrowing"
+   },
+   {
+    "requirement": "BP-INVITATION-ACCEPT-001",
+    "acceptance": "BP-BLUEPRINT-0469-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/user-roles-step-up.integration.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0469-R02-AC-001 replay an expired/swapped-subject invitation"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-INVITATION-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/users/user-role-grant.helper.spec.ts::IdentityRelationships D3 server primitive BP-INVITATION-ISSUE-AC-001 duplicate contact, concurrent issue, privilege escalation"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0047-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/user-role-grant.helper.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0047-R01-AC-001 race acceptance against revocation and inviter narrowing"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0108-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/user-role-grant.helper.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0108-R01-AC-001 an inviter requests sibling-school scope, conflicting duty"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0469-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/user-role-grant.helper.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0469-R01-AC-001 replay an expired/swapped-subject invitation"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-PAYER-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.controller.spec.ts::IdentityRelationships D3 server primitive BP-PAYER-LINK-AC-001 the payer sees/settles only delegated obligations"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0041-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0041-R03-AC-001 reuse one contact for applicant, staff"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0046-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0046-R02-AC-001 revoke pickup while preserving payer scope"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0111-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0111-R02-AC-001 expire or dispute one relationship before grades, finance, messages"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0130-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0130-R02-AC-001 a payer requests pickup/clinical data"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0203-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0203-R02-AC-001 race dispute/narrow/revoke with audit failure"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0253-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0253-R02-AC-001 missing currency, duplicate payer linkage"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0349-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0349-R02-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-PICKUP-LINK-001",
+    "acceptance": "BP-PICKUP-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/guardians-org-scope.spec.ts::IdentityRelationships D3 server primitive BP-PICKUP-LINK-AC-001 a payer or guardian role cannot itself authorize pickup"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-PRINCIPAL-BIND-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.controller.spec.ts::IdentityRelationships D3 server primitive BP-PRINCIPAL-BIND-AC-001 contact equality, caller-supplied identity, concurrent bind"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0041-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0041-R01-AC-001 reuse one contact for applicant, staff"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0043-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0043-R02-AC-001 accept an invitation with a recycled phone or shared inbox"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0103-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0103-R02-AC-001 interrupt registration after provider identity"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0104-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0104-R02-AC-001 unknown subject and rejected credential return identity-opaque"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0109-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0109-R02-AC-001 save a prospective contact and verify no principal, guardian"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0115-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0115-R01-AC-001 present a verified email equal to another principal's contact with a"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0218-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0218-R01-AC-001 recruit two applicants sharing email/name/government identifier"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0361-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0361-R02-AC-001 a multi-school user selects only server-authorized contexts"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0467-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.controller.spec.ts::IdentityRelationships D3 server primitive BP-BLUEPRINT-0467-R02-AC-001 race tenant provisioning with lost response"
+   },
+   {
+    "requirement": "BP-SPONSOR-LINK-001",
+    "acceptance": "BP-SPONSOR-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/dto/update-guardian-link.dto.spec.ts::IdentityRelationships D3 server primitive BP-SPONSOR-LINK-AC-001 a sponsorship proof cannot expose grades, family circumstances"
+   }
+  ],
+  "PRODUCT-D4-BPA-IDENTITY-RELATIONSHIPS": [
+   {
+    "requirement": "BP-ACCOUNT-AGE-TRANSITION-001",
+    "acceptance": "BP-ACCOUNT-AGE-TRANSITION-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents-consent-write-contract.spec.ts::IdentityRelationships D4 joined journey BP-ACCOUNT-AGE-TRANSITION-AC-001 disputed age, custody restrictions, existing consents/relationships"
+   },
+   {
+    "requirement": "BP-ACCOUNT-AGE-TRANSITION-001",
+    "acceptance": "BP-BLUEPRINT-0048-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents-consent-write-contract.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0048-R04-AC-001 a mistaken merge must support evidence-reviewed split with per-record"
+   },
+   {
+    "requirement": "BP-ACCOUNT-CONTACT-001",
+    "acceptance": "BP-ACCOUNT-CONTACT-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-password-change.helper.spec.ts::IdentityRelationships D4 joined journey BP-ACCOUNT-CONTACT-AC-001 reused contact, lost old channel, disputed change, provider lag"
+   },
+   {
+    "requirement": "BP-ACCOUNT-CONTACT-001",
+    "acceptance": "BP-BLUEPRINT-0043-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-password-change.helper.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0043-R01-AC-001 accept an invitation with a recycled phone or shared inbox"
+   },
+   {
+    "requirement": "BP-ACCOUNT-CONTACT-001",
+    "acceptance": "BP-BLUEPRINT-0048-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-password-change.helper.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0048-R02-AC-001 a mistaken merge must support evidence-reviewed split with per-record"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-ACCOUNT-MULTITENANT-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-organization.service.spec.ts::IdentityRelationships D4 joined journey BP-ACCOUNT-MULTITENANT-AC-001 switching revalidates live grants and atomically repartitions/locks"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0044-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-organization.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0044-R01-AC-001 remove one membership between selection and request"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0077-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-organization.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0077-R01-AC-001 forge host/token role/tenant input while the principal lacks"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0078-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-organization.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0078-R01-AC-001 switch tenant while requests and queue drain are in flight"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0361-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-organization.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0361-R01-AC-001 a multi-school user selects only server-authorized contexts"
+   },
+   {
+    "requirement": "BP-ACCOUNT-STATUS-001",
+    "acceptance": "BP-ACCOUNT-STATUS-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-deprovision.organization-scope.spec.ts::IdentityRelationships D4 joined journey BP-ACCOUNT-STATUS-AC-001 every allowed and forbidden edge, session/device effect"
+   },
+   {
+    "requirement": "BP-ACCOUNT-STATUS-001",
+    "acceptance": "BP-BLUEPRINT-0048-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-deprovision.organization-scope.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0048-R03-AC-001 a mistaken merge must support evidence-reviewed split with per-record"
+   },
+   {
+    "requirement": "BP-ACCOUNT-STATUS-001",
+    "acceptance": "BP-BLUEPRINT-0124-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-deprovision.organization-scope.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0124-R02-AC-001 reset password or suspend account while sessions exist on web/native"
+   },
+   {
+    "requirement": "BP-EMERGENCY-CONTACT-LINK-001",
+    "acceptance": "BP-EMERGENCY-CONTACT-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents-access-scope.helper.spec.ts::IdentityRelationships D4 joined journey BP-EMERGENCY-CONTACT-LINK-AC-001 an emergency contact can receive only the policy-permitted minimum"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-GUARDIAN-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/guardians.service.spec.ts::IdentityRelationships D4 joined journey BP-GUARDIAN-LINK-AC-001 identity, consent/authority, custody dispute, effective time"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0041-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/guardians.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0041-R02-AC-001 reuse one contact for applicant, staff"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0046-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/guardians.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0046-R01-AC-001 revoke pickup while preserving payer scope"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0110-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/guardians.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0110-R01-AC-001 forge a child list containing a sibling-school learner"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0111-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/guardians.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0111-R01-AC-001 expire or dispute one relationship before grades, finance, messages"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0130-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/guardians.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0130-R01-AC-001 a payer requests pickup/clinical data"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0203-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/guardians.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0203-R01-AC-001 race dispute/narrow/revoke with audit failure"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0349-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/guardians.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0349-R01-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-INVITATION-ACCEPT-001",
+    "acceptance": "BP-INVITATION-ACCEPT-AC-001",
+    "anchor": "JEST-CASE backend/src/users/user-role-membership-transaction.helper.spec.ts::IdentityRelationships D4 joined journey BP-INVITATION-ACCEPT-AC-001 expiry, revocation, replay, wrong browser/subject/tenant"
+   },
+   {
+    "requirement": "BP-INVITATION-ACCEPT-001",
+    "acceptance": "BP-BLUEPRINT-0047-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/user-role-membership-transaction.helper.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0047-R02-AC-001 race acceptance against revocation and inviter narrowing"
+   },
+   {
+    "requirement": "BP-INVITATION-ACCEPT-001",
+    "acceptance": "BP-BLUEPRINT-0469-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/user-role-membership-transaction.helper.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0469-R02-AC-001 replay an expired/swapped-subject invitation"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-INVITATION-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-roles-admin.service.spec.ts::IdentityRelationships D4 joined journey BP-INVITATION-ISSUE-AC-001 duplicate contact, concurrent issue, privilege escalation"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0047-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-roles-admin.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0047-R01-AC-001 race acceptance against revocation and inviter narrowing"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0108-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-roles-admin.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0108-R01-AC-001 an inviter requests sibling-school scope, conflicting duty"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0469-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users-roles-admin.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0469-R01-AC-001 replay an expired/swapped-subject invitation"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-PAYER-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.service.spec.ts::IdentityRelationships D4 joined journey BP-PAYER-LINK-AC-001 the payer sees/settles only delegated obligations"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0041-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0041-R03-AC-001 reuse one contact for applicant, staff"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0046-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0046-R02-AC-001 revoke pickup while preserving payer scope"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0111-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0111-R02-AC-001 expire or dispute one relationship before grades, finance, messages"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0130-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0130-R02-AC-001 a payer requests pickup/clinical data"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0203-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0203-R02-AC-001 race dispute/narrow/revoke with audit failure"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0253-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0253-R02-AC-001 missing currency, duplicate payer linkage"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0349-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/parents/parents.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0349-R02-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-PICKUP-LINK-001",
+    "acceptance": "BP-PICKUP-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/guardians.service.spec.ts::IdentityRelationships D4 joined journey BP-PICKUP-LINK-AC-001 a payer or guardian role cannot itself authorize pickup"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-PRINCIPAL-BIND-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.service.spec.ts::IdentityRelationships D4 joined journey BP-PRINCIPAL-BIND-AC-001 contact equality, caller-supplied identity, concurrent bind"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0041-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0041-R01-AC-001 reuse one contact for applicant, staff"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0043-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0043-R02-AC-001 accept an invitation with a recycled phone or shared inbox"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0103-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0103-R02-AC-001 interrupt registration after provider identity"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0104-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0104-R02-AC-001 unknown subject and rejected credential return identity-opaque"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0109-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0109-R02-AC-001 save a prospective contact and verify no principal, guardian"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0115-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0115-R01-AC-001 present a verified email equal to another principal's contact with a"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0218-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0218-R01-AC-001 recruit two applicants sharing email/name/government identifier"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0361-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0361-R02-AC-001 a multi-school user selects only server-authorized contexts"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0467-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/users/users.service.spec.ts::IdentityRelationships D4 joined journey BP-BLUEPRINT-0467-R02-AC-001 race tenant provisioning with lost response"
+   },
+   {
+    "requirement": "BP-SPONSOR-LINK-001",
+    "acceptance": "BP-SPONSOR-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/guardians/guardians-access-boundary.spec.ts::IdentityRelationships D4 joined journey BP-SPONSOR-LINK-AC-001 a sponsorship proof cannot expose grades, family circumstances"
+   }
+  ],
+  "PRODUCT-D5-BPA-IDENTITY-RELATIONSHIPS": [
+   {
+    "requirement": "BP-ACCOUNT-AGE-TRANSITION-001",
+    "acceptance": "BP-ACCOUNT-AGE-TRANSITION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-ACCOUNT-AGE-TRANSITION-AC-001 disputed age, custody restrictions, existing consents/relationships"
+   },
+   {
+    "requirement": "BP-ACCOUNT-AGE-TRANSITION-001",
+    "acceptance": "BP-BLUEPRINT-0048-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0048-R04-AC-001 a mistaken merge must support evidence-reviewed split with per-record"
+   },
+   {
+    "requirement": "BP-ACCOUNT-CONTACT-001",
+    "acceptance": "BP-ACCOUNT-CONTACT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-ACCOUNT-CONTACT-AC-001 reused contact, lost old channel, disputed change, provider lag"
+   },
+   {
+    "requirement": "BP-ACCOUNT-CONTACT-001",
+    "acceptance": "BP-BLUEPRINT-0043-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0043-R01-AC-001 accept an invitation with a recycled phone or shared inbox"
+   },
+   {
+    "requirement": "BP-ACCOUNT-CONTACT-001",
+    "acceptance": "BP-BLUEPRINT-0048-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0048-R02-AC-001 a mistaken merge must support evidence-reviewed split with per-record"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-ACCOUNT-MULTITENANT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-ACCOUNT-MULTITENANT-AC-001 switching revalidates live grants and atomically repartitions/locks"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0044-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0044-R01-AC-001 remove one membership between selection and request"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0077-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0077-R01-AC-001 forge host/token role/tenant input while the principal lacks"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0078-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0078-R01-AC-001 switch tenant while requests and queue drain are in flight"
+   },
+   {
+    "requirement": "BP-ACCOUNT-MULTITENANT-001",
+    "acceptance": "BP-BLUEPRINT-0361-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0361-R01-AC-001 a multi-school user selects only server-authorized contexts"
+   },
+   {
+    "requirement": "BP-ACCOUNT-STATUS-001",
+    "acceptance": "BP-ACCOUNT-STATUS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-ACCOUNT-STATUS-AC-001 every allowed and forbidden edge, session/device effect"
+   },
+   {
+    "requirement": "BP-ACCOUNT-STATUS-001",
+    "acceptance": "BP-BLUEPRINT-0048-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0048-R03-AC-001 a mistaken merge must support evidence-reviewed split with per-record"
+   },
+   {
+    "requirement": "BP-ACCOUNT-STATUS-001",
+    "acceptance": "BP-BLUEPRINT-0124-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0124-R02-AC-001 reset password or suspend account while sessions exist on web/native"
+   },
+   {
+    "requirement": "BP-EMERGENCY-CONTACT-LINK-001",
+    "acceptance": "BP-EMERGENCY-CONTACT-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-EMERGENCY-CONTACT-LINK-AC-001 an emergency contact can receive only the policy-permitted minimum"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-GUARDIAN-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-GUARDIAN-LINK-AC-001 identity, consent/authority, custody dispute, effective time"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0041-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0041-R02-AC-001 reuse one contact for applicant, staff"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0046-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0046-R01-AC-001 revoke pickup while preserving payer scope"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0110-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0110-R01-AC-001 forge a child list containing a sibling-school learner"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0111-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0111-R01-AC-001 expire or dispute one relationship before grades, finance, messages"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0130-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0130-R01-AC-001 a payer requests pickup/clinical data"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0203-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0203-R01-AC-001 race dispute/narrow/revoke with audit failure"
+   },
+   {
+    "requirement": "BP-GUARDIAN-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0349-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0349-R01-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-INVITATION-ACCEPT-001",
+    "acceptance": "BP-INVITATION-ACCEPT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-INVITATION-ACCEPT-AC-001 expiry, revocation, replay, wrong browser/subject/tenant"
+   },
+   {
+    "requirement": "BP-INVITATION-ACCEPT-001",
+    "acceptance": "BP-BLUEPRINT-0047-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0047-R02-AC-001 race acceptance against revocation and inviter narrowing"
+   },
+   {
+    "requirement": "BP-INVITATION-ACCEPT-001",
+    "acceptance": "BP-BLUEPRINT-0469-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0469-R02-AC-001 replay an expired/swapped-subject invitation"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-INVITATION-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-INVITATION-ISSUE-AC-001 duplicate contact, concurrent issue, privilege escalation"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0047-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0047-R01-AC-001 race acceptance against revocation and inviter narrowing"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0108-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0108-R01-AC-001 an inviter requests sibling-school scope, conflicting duty"
+   },
+   {
+    "requirement": "BP-INVITATION-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0469-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0469-R01-AC-001 replay an expired/swapped-subject invitation"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-PAYER-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-PAYER-LINK-AC-001 the payer sees/settles only delegated obligations"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0041-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0041-R03-AC-001 reuse one contact for applicant, staff"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0046-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0046-R02-AC-001 revoke pickup while preserving payer scope"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0111-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0111-R02-AC-001 expire or dispute one relationship before grades, finance, messages"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0130-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0130-R02-AC-001 a payer requests pickup/clinical data"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0203-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0203-R02-AC-001 race dispute/narrow/revoke with audit failure"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0253-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0253-R02-AC-001 missing currency, duplicate payer linkage"
+   },
+   {
+    "requirement": "BP-PAYER-LINK-001",
+    "acceptance": "BP-BLUEPRINT-0349-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0349-R02-AC-001 revoked custody removes relevant access despite an old enrollment"
+   },
+   {
+    "requirement": "BP-PICKUP-LINK-001",
+    "acceptance": "BP-PICKUP-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-PICKUP-LINK-AC-001 a payer or guardian role cannot itself authorize pickup"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-PRINCIPAL-BIND-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-PRINCIPAL-BIND-AC-001 contact equality, caller-supplied identity, concurrent bind"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0041-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0041-R01-AC-001 reuse one contact for applicant, staff"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0043-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0043-R02-AC-001 accept an invitation with a recycled phone or shared inbox"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0103-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0103-R02-AC-001 interrupt registration after provider identity"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0104-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0104-R02-AC-001 unknown subject and rejected credential return identity-opaque"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0109-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0109-R02-AC-001 save a prospective contact and verify no principal, guardian"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0115-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0115-R01-AC-001 present a verified email equal to another principal's contact with a"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0218-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0218-R01-AC-001 recruit two applicants sharing email/name/government identifier"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0361-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0361-R02-AC-001 a multi-school user selects only server-authorized contexts"
+   },
+   {
+    "requirement": "BP-PRINCIPAL-BIND-001",
+    "acceptance": "BP-BLUEPRINT-0467-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-BLUEPRINT-0467-R02-AC-001 race tenant provisioning with lost response"
+   },
+   {
+    "requirement": "BP-SPONSOR-LINK-001",
+    "acceptance": "BP-SPONSOR-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identity-relationships-acceptance.spec.ts::IdentityRelationships acceptance BP-SPONSOR-LINK-AC-001 a sponsorship proof cannot expose grades, family circumstances"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-IDENTITY-RELATIONSHIPS": [
+   "backend/src/common/graph-identity-relationships-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-IDENTITY-RELATIONSHIPS": [
+   "backend/src/common/graph-identity-relationships-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-IDENTITY-RELATIONSHIPS": [
+   "backend/src/users/identity-relationships.controller.ts",
+   "backend/src/users/identity-relationships.helper.ts",
+   "backend/src/users/dto/identity-relationships.dto.ts"
+  ]
+ }
+}

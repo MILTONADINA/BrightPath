@@ -1,8 +1,16 @@
 name: Branch Protection Verification
 
 on:
+  # Owner decision 2026-09-29: scans run only on pushes to main (two scans keep
+  # a PR trigger because ruleset 23949090 requires their contexts; see
+  # INV-VERIFY-050). This verifier
+  # is governance drift detection, not a scan, so it keeps its weekly schedule
+  # in addition to push to main. Both triggers resolve from the default branch
+  # and cannot select an untrusted ref.
   schedule:
     - cron: '0 9 * * 1'
+  push:
+    branches: [main]
   # Repository dispatch always resolves the workflow from the default branch;
   # unlike workflow_dispatch, callers cannot select an untrusted feature ref.
   repository_dispatch:
@@ -86,6 +94,11 @@ jobs:
             // behavioral guard checks these declarations against the workflow
             // files themselves; this live verifier rejects an incomplete
             // declaration and binds every context to GitHub Actions' App ID.
+            // Scans run only on pushes to main, except the two workflows that
+            // produce contexts ruleset 23949090 requires on every PR
+            // (security-scan.yml, gitleaks.yml): they keep a pull_request
+            // trigger until the owner edits the ruleset (INV-VERIFY-050).
+            // The custom-invariant Semgrep ratchet runs in Local gates.
             const REQUIRED_CHECK_SOURCES = [
               {
                 context: 'Local gates (mirror of scripts/ci-local-gates.sh)',
@@ -120,13 +133,6 @@ jobs:
                 workflow: '.github/workflows/code-quality-gates.yml',
                 job: 'unbounded-queries',
                 job_name: 'No unbounded Prisma queries',
-                pull_request_bases: ['main', 'dev'],
-              },
-              {
-                context: 'sast-semgrep',
-                workflow: '.github/workflows/security.yml',
-                job: 'sast-semgrep',
-                job_name: 'sast-semgrep',
                 pull_request_bases: ['main', 'dev'],
               },
               {
@@ -511,7 +517,7 @@ jobs:
             }
 
             // Persistent main/dev recurrence needs provenance-preserving merge
-            // commits. Bind every canonical dev/hotfix -> main merge to its
+            // commits. Bind every canonical dev -> main merge to its
             // exact two parents. Each advance must have one reconciliation before
             // the next main advance; only the newest advance may use a current
             // open main -> dev PR instead of an incorporated two-parent merge.
@@ -525,7 +531,7 @@ jobs:
                   .filter(
                     (pull) =>
                       pull?.merged_at &&
-                      (pull?.head?.ref === 'dev' || pull?.head?.ref?.startsWith('hotfix/')) &&
+                      pull?.head?.ref === 'dev' &&
                       pull?.head?.repo?.full_name === canonicalRepository &&
                       /^[0-9a-f]{40}$/.test(pull?.base?.sha ?? '') &&
                       /^[0-9a-f]{40}$/.test(pull?.head?.sha ?? '') &&

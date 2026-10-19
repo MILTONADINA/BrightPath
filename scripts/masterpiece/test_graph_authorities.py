@@ -940,6 +940,10 @@ assert.deepEqual(check(),{transaction_kind:'PROTECTED_TWO_PARENT_MERGE',problems
 for(const mutate of [p=>p.base.sha='e'.repeat(40),p=>p.head.sha='e'.repeat(40),p=>p.head.ref='feature/wrong-main',p=>p.head.repo={...repo,id:1},p=>p.number=10,p=>p.state='open',p=>p.merge_commit_sha='e'.repeat(40)]){
  const p=structuredClone(pr);mutate(p);assert.ok(check(p).problems.length);
 }
+for(const [b,h] of [['main','hotfix/x'],['dev','fix/x'],['dev','chore/x'],['dev','release/x'],['dev','hotfix/x']]){
+ const p=structuredClone(pr);p.base.ref=b;p.head.ref=h;
+ assert.ok(check(p,commit,{...expected,branch:b}).problems.some(x=>x.includes('outside the canonical closed route')),h);
+}
 const reversed=structuredClone(commit);reversed.parents.reverse();assert.ok(check(pr,reversed).problems.length);
 const reconcile=structuredClone(pr);reconcile.base.ref='dev';reconcile.head.ref='main';
 assert.equal(check(reconcile,commit,{...expected,branch:'dev'}).problems.length,0);

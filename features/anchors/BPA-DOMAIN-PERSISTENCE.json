@@ -1,0 +1,724 @@
+{
+ "feature": "BPA-DOMAIN-PERSISTENCE",
+ "tasks": {
+  "PRODUCT-D1-BPA-DOMAIN-PERSISTENCE": [
+   {
+    "requirement": "BP-BLUEPRINT-0029-001",
+    "acceptance": "BP-BLUEPRINT-0029-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0030-001",
+    "acceptance": "BP-BLUEPRINT-0030-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0031-001",
+    "acceptance": "BP-BLUEPRINT-0031-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0032-001",
+    "acceptance": "BP-BLUEPRINT-0032-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0033-001",
+    "acceptance": "BP-BLUEPRINT-0033-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0036-001",
+    "acceptance": "BP-BLUEPRINT-0036-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0037-001",
+    "acceptance": "BP-BLUEPRINT-0037-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-JSON-EXTENSION-BOUNDARY-001",
+    "acceptance": "BP-JSON-EXTENSION-BOUNDARY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-NATIVE-DISTRIBUTION-001",
+    "acceptance": "BP-NATIVE-SECURITY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-NATIVE-DISTRIBUTION-001",
+    "acceptance": "BP-BLUEPRINT-0028-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-PROGRESSION-WITHDRAW-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0034-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0210-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0213-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0548-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0557-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TENANT-ARCHIVE-001",
+    "acceptance": "BP-TENANT-ARCHIVE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TENANT-ARCHIVE-001",
+    "acceptance": "BP-BLUEPRINT-0040-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TENANT-ARCHIVE-001",
+    "acceptance": "BP-BLUEPRINT-0092-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TENANT-CONFIG-VERSION-001",
+    "acceptance": "BP-TENANT-CONFIG-VERSION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-TENANT-PROVISION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0038-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0040-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0084-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0085-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0103-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0105-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0467-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-DOMAIN-PERSISTENCE": [
+   {
+    "requirement": "BP-BLUEPRINT-0029-001",
+    "acceptance": "BP-BLUEPRINT-0029-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0029-AC-001: Compare an intended entity to exact Prisma model, ordered migration"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0030-001",
+    "acceptance": "BP-BLUEPRINT-0030-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0030-AC-001: Change cached authorization or settlement state offline"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0031-001",
+    "acceptance": "BP-BLUEPRINT-0031-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0031-AC-001: Use a valid foreign UUID, null scope or forged global class"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0032-001",
+    "acceptance": "BP-BLUEPRINT-0032-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0032-AC-001: Round-trip Decimal JSON strings and fractional boundary values"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0033-001",
+    "acceptance": "BP-BLUEPRINT-0033-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0033-AC-001: Read an attendance/due date from devices on opposite UTC offsets"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0036-001",
+    "acceptance": "BP-BLUEPRINT-0036-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0036-AC-001: Reuse a provider reference in another merchant account"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0037-001",
+    "acceptance": "BP-BLUEPRINT-0037-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0037-AC-001: Create a table fixture lacking RLS, WITH CHECK, required index"
+   },
+   {
+    "requirement": "BP-JSON-EXTENSION-BOUNDARY-001",
+    "acceptance": "BP-JSON-EXTENSION-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-JSON-EXTENSION-BOUNDARY-AC-001: Reject a proposed schema that places amounts, authority, status"
+   },
+   {
+    "requirement": "BP-NATIVE-DISTRIBUTION-001",
+    "acceptance": "BP-NATIVE-SECURITY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-NATIVE-SECURITY-AC-001: Android and iOS target-artifact tests exercise valid/invalid"
+   },
+   {
+    "requirement": "BP-NATIVE-DISTRIBUTION-001",
+    "acceptance": "BP-BLUEPRINT-0028-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0028-R02-AC-001: A local green artifact"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-PROGRESSION-WITHDRAW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-PROGRESSION-WITHDRAW-AC-001: Financial/academic/audit history remains"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0034-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0034-R01-AC-001: Withdraw a learner with active memberships and settled/published"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0210-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0210-R04-AC-001: Change score/attendance/balance and assert no automatic"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0213-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0213-R01-AC-001: Voluntary withdrawal accepts minimal optional reason and preserves"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0548-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0548-R04-AC-001: Map promotion/repeat/graduation/withdrawal/re-entry and omit"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0557-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0557-AC-001: Withdraw while a learner has library/hostel/financial obligations"
+   },
+   {
+    "requirement": "BP-TENANT-ARCHIVE-001",
+    "acceptance": "BP-TENANT-ARCHIVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-TENANT-ARCHIVE-AC-001: Active jobs/sessions/providers and local clients cannot continue"
+   },
+   {
+    "requirement": "BP-TENANT-ARCHIVE-001",
+    "acceptance": "BP-BLUEPRINT-0040-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0040-R02-AC-001: Retry tenant creation and require one aggregate"
+   },
+   {
+    "requirement": "BP-TENANT-ARCHIVE-001",
+    "acceptance": "BP-BLUEPRINT-0092-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0092-R03-AC-001: Exercise each allowed/forbidden edge with effective time, notice"
+   },
+   {
+    "requirement": "BP-TENANT-CONFIG-VERSION-001",
+    "acceptance": "BP-TENANT-CONFIG-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-TENANT-CONFIG-VERSION-AC-001: Updating a tenant override must leave immutable platform catalogue"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-TENANT-PROVISION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-TENANT-PROVISION-AC-001: Concurrent, replayed, lost-response, abandoned, swapped-subject"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0038-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0038-R01-AC-001: Reject group-root/cross-tenant/duplicate pair references"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0040-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0040-R01-AC-001: Retry tenant creation and require one aggregate"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0084-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0084-R01-AC-001: Inject failure at each pair/principal/grant/entitlement write"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0085-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0085-R01-AC-001: Race duplicate bootstrap, lose response and substitute subject"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0103-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0103-R01-AC-001: Interrupt registration after provider identity"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0105-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0105-R01-AC-001: Omit country/institution/legal acknowledgement or submit invalid"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0467-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-policy-helper.spec.ts::graph domain persistence policy helper BP-BLUEPRINT-0467-R01-AC-001: Race tenant provisioning with lost response and caller-selected"
+   }
+  ],
+  "PRODUCT-D3-BPA-DOMAIN-PERSISTENCE": [
+   {
+    "requirement": "BP-BLUEPRINT-0029-001",
+    "acceptance": "BP-BLUEPRINT-0029-AC-001",
+    "anchor": "JEST-CASE backend/src/common/applied-schema-contract.spec.ts::domain persistence server primitives BP-BLUEPRINT-0029-AC-001: Compare an intended entity to exact Prisma model, ordered migration"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0030-001",
+    "acceptance": "BP-BLUEPRINT-0030-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::domain persistence server primitives BP-BLUEPRINT-0030-AC-001: Change cached authorization or settlement state offline"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0031-001",
+    "acceptance": "BP-BLUEPRINT-0031-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-tenant-guard.spec.ts::domain persistence server primitives BP-BLUEPRINT-0031-AC-001: Use a valid foreign UUID, null scope or forged global class"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0032-001",
+    "acceptance": "BP-BLUEPRINT-0032-AC-001",
+    "anchor": "JEST-CASE backend/src/common/exact-money.decorator.spec.ts::domain persistence server primitives BP-BLUEPRINT-0032-AC-001: Round-trip Decimal JSON strings and fractional boundary values"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0033-001",
+    "acceptance": "BP-BLUEPRINT-0033-AC-001",
+    "anchor": "JEST-CASE backend/src/common/utc-calendar-day.spec.ts::domain persistence server primitives BP-BLUEPRINT-0033-AC-001: Read an attendance/due date from devices on opposite UTC offsets"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0036-001",
+    "acceptance": "BP-BLUEPRINT-0036-AC-001",
+    "anchor": "JEST-CASE backend/src/common/natural-key-lock.helper.spec.ts::domain persistence server primitives BP-BLUEPRINT-0036-AC-001: Reuse a provider reference in another merchant account"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0037-001",
+    "acceptance": "BP-BLUEPRINT-0037-AC-001",
+    "anchor": "JEST-CASE backend/src/common/applied-schema-contract.spec.ts::domain persistence server primitives BP-BLUEPRINT-0037-AC-001: Create a table fixture lacking RLS, WITH CHECK, required index"
+   },
+   {
+    "requirement": "BP-JSON-EXTENSION-BOUNDARY-001",
+    "acceptance": "BP-JSON-EXTENSION-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/applied-schema-selects.spec.ts::domain persistence server primitives BP-JSON-EXTENSION-BOUNDARY-AC-001: Reject a proposed schema that places amounts, authority, status"
+   },
+   {
+    "requirement": "BP-NATIVE-DISTRIBUTION-001",
+    "acceptance": "BP-NATIVE-SECURITY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::domain persistence server primitives BP-NATIVE-SECURITY-AC-001: Android and iOS target-artifact tests exercise valid/invalid"
+   },
+   {
+    "requirement": "BP-NATIVE-DISTRIBUTION-001",
+    "acceptance": "BP-BLUEPRINT-0028-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::domain persistence server primitives BP-BLUEPRINT-0028-R02-AC-001: A local green artifact"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-PROGRESSION-WITHDRAW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::domain persistence server primitives BP-PROGRESSION-WITHDRAW-AC-001: Financial/academic/audit history remains"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0034-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::domain persistence server primitives BP-BLUEPRINT-0034-R01-AC-001: Withdraw a learner with active memberships and settled/published"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0210-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::domain persistence server primitives BP-BLUEPRINT-0210-R04-AC-001: Change score/attendance/balance and assert no automatic"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0213-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::domain persistence server primitives BP-BLUEPRINT-0213-R01-AC-001: Voluntary withdrawal accepts minimal optional reason and preserves"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0548-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::domain persistence server primitives BP-BLUEPRINT-0548-R04-AC-001: Map promotion/repeat/graduation/withdrawal/re-entry and omit"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0557-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::domain persistence server primitives BP-BLUEPRINT-0557-AC-001: Withdraw while a learner has library/hostel/financial obligations"
+   },
+   {
+    "requirement": "BP-TENANT-ARCHIVE-001",
+    "acceptance": "BP-TENANT-ARCHIVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/subscription.guard.spec.ts::domain persistence server primitives BP-TENANT-ARCHIVE-AC-001: Active jobs/sessions/providers and local clients cannot continue"
+   },
+   {
+    "requirement": "BP-TENANT-ARCHIVE-001",
+    "acceptance": "BP-BLUEPRINT-0040-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/subscription.guard.spec.ts::domain persistence server primitives BP-BLUEPRINT-0040-R02-AC-001: Retry tenant creation and require one aggregate"
+   },
+   {
+    "requirement": "BP-TENANT-ARCHIVE-001",
+    "acceptance": "BP-BLUEPRINT-0092-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/subscription.guard.spec.ts::domain persistence server primitives BP-BLUEPRINT-0092-R03-AC-001: Exercise each allowed/forbidden edge with effective time, notice"
+   },
+   {
+    "requirement": "BP-TENANT-CONFIG-VERSION-001",
+    "acceptance": "BP-TENANT-CONFIG-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/tenant-timezone.util.spec.ts::domain persistence server primitives BP-TENANT-CONFIG-VERSION-AC-001: Updating a tenant override must leave immutable platform catalogue"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-TENANT-PROVISION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence server primitives BP-TENANT-PROVISION-AC-001: Concurrent, replayed, lost-response, abandoned, swapped-subject"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0038-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence server primitives BP-BLUEPRINT-0038-R01-AC-001: Reject group-root/cross-tenant/duplicate pair references"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0040-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence server primitives BP-BLUEPRINT-0040-R01-AC-001: Retry tenant creation and require one aggregate"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0084-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence server primitives BP-BLUEPRINT-0084-R01-AC-001: Inject failure at each pair/principal/grant/entitlement write"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0085-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence server primitives BP-BLUEPRINT-0085-R01-AC-001: Race duplicate bootstrap, lose response and substitute subject"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0103-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence server primitives BP-BLUEPRINT-0103-R01-AC-001: Interrupt registration after provider identity"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0105-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence server primitives BP-BLUEPRINT-0105-R01-AC-001: Omit country/institution/legal acknowledgement or submit invalid"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0467-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence server primitives BP-BLUEPRINT-0467-R01-AC-001: Race tenant provisioning with lost response and caller-selected"
+   }
+  ],
+  "PRODUCT-D4-BPA-DOMAIN-PERSISTENCE": [
+   {
+    "requirement": "BP-BLUEPRINT-0029-001",
+    "acceptance": "BP-BLUEPRINT-0029-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::domain persistence joined journey BP-BLUEPRINT-0029-AC-001: Compare an intended entity to exact Prisma model, ordered migration"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0030-001",
+    "acceptance": "BP-BLUEPRINT-0030-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::domain persistence joined journey BP-BLUEPRINT-0030-AC-001: Change cached authorization or settlement state offline"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0031-001",
+    "acceptance": "BP-BLUEPRINT-0031-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-tenant-guard.actor-scope.spec.ts::domain persistence joined journey BP-BLUEPRINT-0031-AC-001: Use a valid foreign UUID, null scope or forged global class"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0032-001",
+    "acceptance": "BP-BLUEPRINT-0032-AC-001",
+    "anchor": "JEST-CASE backend/src/common/canonical-currency.decorator.spec.ts::domain persistence joined journey BP-BLUEPRINT-0032-AC-001: Round-trip Decimal JSON strings and fractional boundary values"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0033-001",
+    "acceptance": "BP-BLUEPRINT-0033-AC-001",
+    "anchor": "JEST-CASE backend/src/common/tenant-timezone.util.spec.ts::domain persistence joined journey BP-BLUEPRINT-0033-AC-001: Read an attendance/due date from devices on opposite UTC offsets"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0036-001",
+    "acceptance": "BP-BLUEPRINT-0036-AC-001",
+    "anchor": "JEST-CASE backend/src/common/natural-key-lock.helper.spec.ts::domain persistence joined journey BP-BLUEPRINT-0036-AC-001: Reuse a provider reference in another merchant account"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0037-001",
+    "acceptance": "BP-BLUEPRINT-0037-AC-001",
+    "anchor": "JEST-CASE backend/src/common/applied-schema-contract.spec.ts::domain persistence joined journey BP-BLUEPRINT-0037-AC-001: Create a table fixture lacking RLS, WITH CHECK, required index"
+   },
+   {
+    "requirement": "BP-JSON-EXTENSION-BOUNDARY-001",
+    "acceptance": "BP-JSON-EXTENSION-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::domain persistence joined journey BP-JSON-EXTENSION-BOUNDARY-AC-001: Reject a proposed schema that places amounts, authority, status"
+   },
+   {
+    "requirement": "BP-NATIVE-DISTRIBUTION-001",
+    "acceptance": "BP-NATIVE-SECURITY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::domain persistence joined journey BP-NATIVE-SECURITY-AC-001: Android and iOS target-artifact tests exercise valid/invalid"
+   },
+   {
+    "requirement": "BP-NATIVE-DISTRIBUTION-001",
+    "acceptance": "BP-BLUEPRINT-0028-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::domain persistence joined journey BP-BLUEPRINT-0028-R02-AC-001: A local green artifact"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-PROGRESSION-WITHDRAW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::domain persistence joined journey BP-PROGRESSION-WITHDRAW-AC-001: Financial/academic/audit history remains"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0034-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::domain persistence joined journey BP-BLUEPRINT-0034-R01-AC-001: Withdraw a learner with active memberships and settled/published"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0210-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::domain persistence joined journey BP-BLUEPRINT-0210-R04-AC-001: Change score/attendance/balance and assert no automatic"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0213-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::domain persistence joined journey BP-BLUEPRINT-0213-R01-AC-001: Voluntary withdrawal accepts minimal optional reason and preserves"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0548-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::domain persistence joined journey BP-BLUEPRINT-0548-R04-AC-001: Map promotion/repeat/graduation/withdrawal/re-entry and omit"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0557-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::domain persistence joined journey BP-BLUEPRINT-0557-AC-001: Withdraw while a learner has library/hostel/financial obligations"
+   },
+   {
+    "requirement": "BP-TENANT-ARCHIVE-001",
+    "acceptance": "BP-TENANT-ARCHIVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/subscription-tenant-resolver.spec.ts::domain persistence joined journey BP-TENANT-ARCHIVE-AC-001: Active jobs/sessions/providers and local clients cannot continue"
+   },
+   {
+    "requirement": "BP-TENANT-ARCHIVE-001",
+    "acceptance": "BP-BLUEPRINT-0040-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/subscription-tenant-resolver.spec.ts::domain persistence joined journey BP-BLUEPRINT-0040-R02-AC-001: Retry tenant creation and require one aggregate"
+   },
+   {
+    "requirement": "BP-TENANT-ARCHIVE-001",
+    "acceptance": "BP-BLUEPRINT-0092-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/subscription-tenant-resolver.spec.ts::domain persistence joined journey BP-BLUEPRINT-0092-R03-AC-001: Exercise each allowed/forbidden edge with effective time, notice"
+   },
+   {
+    "requirement": "BP-TENANT-CONFIG-VERSION-001",
+    "acceptance": "BP-TENANT-CONFIG-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::domain persistence joined journey BP-TENANT-CONFIG-VERSION-AC-001: Updating a tenant override must leave immutable platform catalogue"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-TENANT-PROVISION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence joined journey BP-TENANT-PROVISION-AC-001: Concurrent, replayed, lost-response, abandoned, swapped-subject"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0038-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence joined journey BP-BLUEPRINT-0038-R01-AC-001: Reject group-root/cross-tenant/duplicate pair references"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0040-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence joined journey BP-BLUEPRINT-0040-R01-AC-001: Retry tenant creation and require one aggregate"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0084-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence joined journey BP-BLUEPRINT-0084-R01-AC-001: Inject failure at each pair/principal/grant/entitlement write"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0085-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence joined journey BP-BLUEPRINT-0085-R01-AC-001: Race duplicate bootstrap, lose response and substitute subject"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0103-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence joined journey BP-BLUEPRINT-0103-R01-AC-001: Interrupt registration after provider identity"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0105-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence joined journey BP-BLUEPRINT-0105-R01-AC-001: Omit country/institution/legal acknowledgement or submit invalid"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0467-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::domain persistence joined journey BP-BLUEPRINT-0467-R01-AC-001: Race tenant provisioning with lost response and caller-selected"
+   }
+  ],
+  "PRODUCT-D5-BPA-DOMAIN-PERSISTENCE": [
+   {
+    "requirement": "BP-BLUEPRINT-0029-001",
+    "acceptance": "BP-BLUEPRINT-0029-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0029-AC-001: Compare an intended entity to exact Prisma model, ordered migration"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0030-001",
+    "acceptance": "BP-BLUEPRINT-0030-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0030-AC-001: Change cached authorization or settlement state offline"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0031-001",
+    "acceptance": "BP-BLUEPRINT-0031-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0031-AC-001: Use a valid foreign UUID, null scope or forged global class"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0032-001",
+    "acceptance": "BP-BLUEPRINT-0032-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0032-AC-001: Round-trip Decimal JSON strings and fractional boundary values"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0033-001",
+    "acceptance": "BP-BLUEPRINT-0033-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0033-AC-001: Read an attendance/due date from devices on opposite UTC offsets"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0036-001",
+    "acceptance": "BP-BLUEPRINT-0036-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0036-AC-001: Reuse a provider reference in another merchant account"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0037-001",
+    "acceptance": "BP-BLUEPRINT-0037-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0037-AC-001: Create a table fixture lacking RLS, WITH CHECK, required index"
+   },
+   {
+    "requirement": "BP-JSON-EXTENSION-BOUNDARY-001",
+    "acceptance": "BP-JSON-EXTENSION-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-JSON-EXTENSION-BOUNDARY-AC-001: Reject a proposed schema that places amounts, authority, status"
+   },
+   {
+    "requirement": "BP-NATIVE-DISTRIBUTION-001",
+    "acceptance": "BP-NATIVE-SECURITY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-NATIVE-SECURITY-AC-001: Android and iOS target-artifact tests exercise valid/invalid"
+   },
+   {
+    "requirement": "BP-NATIVE-DISTRIBUTION-001",
+    "acceptance": "BP-BLUEPRINT-0028-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0028-R02-AC-001: A local green artifact"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-PROGRESSION-WITHDRAW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-PROGRESSION-WITHDRAW-AC-001: Financial/academic/audit history remains"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0034-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0034-R01-AC-001: Withdraw a learner with active memberships and settled/published"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0210-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0210-R04-AC-001: Change score/attendance/balance and assert no automatic"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0213-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0213-R01-AC-001: Voluntary withdrawal accepts minimal optional reason and preserves"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0548-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0548-R04-AC-001: Map promotion/repeat/graduation/withdrawal/re-entry and omit"
+   },
+   {
+    "requirement": "BP-PROGRESSION-WITHDRAW-001",
+    "acceptance": "BP-BLUEPRINT-0557-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0557-AC-001: Withdraw while a learner has library/hostel/financial obligations"
+   },
+   {
+    "requirement": "BP-TENANT-ARCHIVE-001",
+    "acceptance": "BP-TENANT-ARCHIVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-TENANT-ARCHIVE-AC-001: Active jobs/sessions/providers and local clients cannot continue"
+   },
+   {
+    "requirement": "BP-TENANT-ARCHIVE-001",
+    "acceptance": "BP-BLUEPRINT-0040-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0040-R02-AC-001: Retry tenant creation and require one aggregate"
+   },
+   {
+    "requirement": "BP-TENANT-ARCHIVE-001",
+    "acceptance": "BP-BLUEPRINT-0092-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0092-R03-AC-001: Exercise each allowed/forbidden edge with effective time, notice"
+   },
+   {
+    "requirement": "BP-TENANT-CONFIG-VERSION-001",
+    "acceptance": "BP-TENANT-CONFIG-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-TENANT-CONFIG-VERSION-AC-001: Updating a tenant override must leave immutable platform catalogue"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-TENANT-PROVISION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-TENANT-PROVISION-AC-001: Concurrent, replayed, lost-response, abandoned, swapped-subject"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0038-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0038-R01-AC-001: Reject group-root/cross-tenant/duplicate pair references"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0040-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0040-R01-AC-001: Retry tenant creation and require one aggregate"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0084-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0084-R01-AC-001: Inject failure at each pair/principal/grant/entitlement write"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0085-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0085-R01-AC-001: Race duplicate bootstrap, lose response and substitute subject"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0103-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0103-R01-AC-001: Interrupt registration after provider identity"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0105-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0105-R01-AC-001: Omit country/institution/legal acknowledgement or submit invalid"
+   },
+   {
+    "requirement": "BP-TENANT-PROVISION-001",
+    "acceptance": "BP-BLUEPRINT-0467-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-domain-persistence-acceptance.spec.ts::domain persistence acceptance BP-BLUEPRINT-0467-R01-AC-001: Race tenant provisioning with lost response and caller-selected"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-DOMAIN-PERSISTENCE": [
+   "backend/src/common/graph-domain-persistence-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-DOMAIN-PERSISTENCE": [
+   "backend/src/common/graph-domain-persistence-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {}
+}

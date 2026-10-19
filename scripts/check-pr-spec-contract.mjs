@@ -25,8 +25,10 @@ export const ALLOWED_ACTIONS = new Set(['opened', 'reopened', 'synchronize', 'ed
 const CLAUSE_PATTERN = /^INV-[A-Z]+-\d{3}$/;
 const SHA1_PATTERN = /^[0-9a-f]{40}$/;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/;
-const WORK_BRANCH_PATTERN = /^(?:feature|fix|chore|release|dependabot)\/[a-z0-9][a-z0-9._/-]*$/;
-const HOTFIX_BRANCH_PATTERN = /^hotfix\/[a-z0-9][a-z0-9._/-]*$/;
+// Owner decision 2026-09-29: the only short-lived work namespace is feature/*
+// (plus bot dependabot/*). fix/*, chore/*, release/* and hotfix/* are retired;
+// an urgent production fix is a feature/* branch promoted through dev.
+const WORK_BRANCH_PATTERN = /^(?:feature|dependabot)\/[a-z0-9][a-z0-9._/-]*$/;
 const SOURCE_COMMAND = 'semgrep --version\nbash scripts/ci-local-gates.sh\n';
 const SOURCE = Object.freeze({
   workflowPath: '.github/workflows/code-quality-gates.yml',
@@ -305,10 +307,10 @@ export function validatePullRequestContract(payload) {
       }
     }
   } else if (base === 'main') {
-    if (head !== 'dev' && !HOTFIX_BRANCH_PATTERN.test(head)) errors.push('Pull requests to main must come from dev or hotfix/*.');
+    errors.push('Pull requests to main must come from dev.');
   } else if (base === 'dev') {
     if (head !== 'main' && !WORK_BRANCH_PATTERN.test(head)) {
-      errors.push('Pull requests to dev must come from feature/*, fix/*, chore/*, release/*, dependabot/*, or main.');
+      errors.push('Pull requests to dev must come from feature/*, dependabot/*, or main.');
     }
   } else if (typeof base === 'string') errors.push(`Unsupported pull-request base branch: ${base}.`);
   return { errors, dependabot, protectedPromotion };

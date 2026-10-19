@@ -1,0 +1,99 @@
+{
+ "feature": "BPA-SESSION-CUSTODY",
+ "tasks": {
+  "PRODUCT-D1-BPA-SESSION-CUSTODY": [
+   {
+    "requirement": "BP-BLUEPRINT-0153-001",
+    "acceptance": "BP-BLUEPRINT-0153-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0156-001",
+    "acceptance": "BP-BLUEPRINT-0156-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEGACY-CREDENTIAL-RETIREMENT-001",
+    "acceptance": "BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-SESSION-CUSTODY": [
+   {
+    "requirement": "BP-BLUEPRINT-0153-001",
+    "acceptance": "BP-BLUEPRINT-0153-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-session-custody-policy-helper.spec.ts::BPA-SESSION-CUSTODY D2 BP-BLUEPRINT-0153-AC-001: refresh-only custody cannot be recorded as accepted without INV-SEC-022 evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0156-001",
+    "acceptance": "BP-BLUEPRINT-0156-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-session-custody-policy-helper.spec.ts::BPA-SESSION-CUSTODY D2 BP-BLUEPRINT-0156-AC-001: configured parameters must equal the approved security profile"
+   },
+   {
+    "requirement": "BP-LEGACY-CREDENTIAL-RETIREMENT-001",
+    "acceptance": "BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-session-custody-policy-helper.spec.ts::BPA-SESSION-CUSTODY D2 BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001: redacted inventory, rehearsed removal and restore, no secret in receipts"
+   }
+  ],
+  "PRODUCT-D3-BPA-SESSION-CUSTODY": [
+   {
+    "requirement": "BP-BLUEPRINT-0153-001",
+    "acceptance": "BP-BLUEPRINT-0153-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/bff-session-authenticator.spec.ts::BPA-SESSION-CUSTODY D3 BP-BLUEPRINT-0153-AC-001: cookie plus Bearer is rejected as ambiguous and one credential authority holds whatever custody is proposed"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0156-001",
+    "acceptance": "BP-BLUEPRINT-0156-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/bff-http-policy.helper.spec.ts::BPA-SESSION-CUSTODY D3 BP-BLUEPRINT-0156-AC-001: configured parameters must equal the approved security profile"
+   },
+   {
+    "requirement": "BP-LEGACY-CREDENTIAL-RETIREMENT-001",
+    "acceptance": "BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/applied-schema-fallback.spec.ts::BPA-SESSION-CUSTODY D3 BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001: redacted inventory, rehearsed removal and restore, no secret in receipts"
+   }
+  ],
+  "PRODUCT-D4-BPA-SESSION-CUSTODY": [
+   {
+    "requirement": "BP-BLUEPRINT-0153-001",
+    "acceptance": "BP-BLUEPRINT-0153-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/auth-session.controller.spec.ts::BPA-SESSION-CUSTODY D4 BP-BLUEPRINT-0153-AC-001: auth session routes accept exactly one credential channel and keep no second credential store, whatever custody is proposed"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0156-001",
+    "acceptance": "BP-BLUEPRINT-0156-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/bff-session-lifecycle.helper.spec.ts::BPA-SESSION-CUSTODY D4 BP-BLUEPRINT-0156-AC-001: configured parameters must equal the approved security profile"
+   },
+   {
+    "requirement": "BP-LEGACY-CREDENTIAL-RETIREMENT-001",
+    "acceptance": "BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/auth.integration.spec.ts::BPA-SESSION-CUSTODY D4 BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001: redacted inventory, rehearsed removal and restore, no secret in receipts"
+   }
+  ],
+  "PRODUCT-D5-BPA-SESSION-CUSTODY": [
+   {
+    "requirement": "BP-BLUEPRINT-0153-001",
+    "acceptance": "BP-BLUEPRINT-0153-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-session-custody-acceptance.spec.ts::BPA-SESSION-CUSTODY D5 BP-BLUEPRINT-0153-AC-001: refresh-only custody cannot be recorded as accepted without INV-SEC-022 evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0156-001",
+    "acceptance": "BP-BLUEPRINT-0156-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-session-custody-acceptance.spec.ts::BPA-SESSION-CUSTODY D5 BP-BLUEPRINT-0156-AC-001: configured parameters must equal the approved security profile"
+   },
+   {
+    "requirement": "BP-LEGACY-CREDENTIAL-RETIREMENT-001",
+    "acceptance": "BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-session-custody-acceptance.spec.ts::BPA-SESSION-CUSTODY D5 BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001: redacted inventory, rehearsed removal and restore, no secret in receipts"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-SESSION-CUSTODY": [
+   "backend/src/common/graph-session-custody-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-SESSION-CUSTODY": [
+   "backend/src/common/graph-session-custody-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {}
+}

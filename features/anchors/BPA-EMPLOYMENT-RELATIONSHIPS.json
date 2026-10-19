@@ -1,0 +1,155 @@
+{
+ "feature": "BPA-EMPLOYMENT-RELATIONSHIPS",
+ "tasks": {
+  "PRODUCT-D1-BPA-EMPLOYMENT-RELATIONSHIPS": [
+   {
+    "requirement": "BP-BLUEPRINT-0216-001",
+    "acceptance": "BP-BLUEPRINT-0216-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001",
+    "acceptance": "BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DATA-PURPOSE-001",
+    "acceptance": "BP-EMPLOYMENT-DATA-PURPOSE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-IDENTITY-LINK-001",
+    "acceptance": "BP-EMPLOYMENT-IDENTITY-LINK-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TERMS-001",
+    "acceptance": "BP-EMPLOYMENT-TERMS-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-EMPLOYMENT-RELATIONSHIPS": [
+   {
+    "requirement": "BP-BLUEPRINT-0216-001",
+    "acceptance": "BP-BLUEPRINT-0216-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-relationships-policy-helper.spec.ts::EmploymentRelationships policy helper BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001",
+    "acceptance": "BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-relationships-policy-helper.spec.ts::EmploymentRelationships policy helper BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001 hire a staff member without creating roles"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DATA-PURPOSE-001",
+    "acceptance": "BP-EMPLOYMENT-DATA-PURPOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-relationships-policy-helper.spec.ts::EmploymentRelationships policy helper BP-EMPLOYMENT-DATA-PURPOSE-AC-001 an ordinary manager reads assignment/contact fields"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-IDENTITY-LINK-001",
+    "acceptance": "BP-EMPLOYMENT-IDENTITY-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-relationships-policy-helper.spec.ts::EmploymentRelationships policy helper BP-EMPLOYMENT-IDENTITY-LINK-AC-001 recruit two applicants sharing email/name/government identifier"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TERMS-001",
+    "acceptance": "BP-EMPLOYMENT-TERMS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-relationships-policy-helper.spec.ts::EmploymentRelationships policy helper BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf"
+   }
+  ],
+  "PRODUCT-D3-BPA-EMPLOYMENT-RELATIONSHIPS": [
+   {
+    "requirement": "BP-BLUEPRINT-0216-001",
+    "acceptance": "BP-BLUEPRINT-0216-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::EmploymentRelationships D3 server primitive BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001",
+    "acceptance": "BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::EmploymentRelationships D3 server primitive BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001 hire a staff member without creating roles"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DATA-PURPOSE-001",
+    "acceptance": "BP-EMPLOYMENT-DATA-PURPOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::EmploymentRelationships D3 server primitive BP-EMPLOYMENT-DATA-PURPOSE-AC-001 an ordinary manager reads assignment/contact fields"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-IDENTITY-LINK-001",
+    "acceptance": "BP-EMPLOYMENT-IDENTITY-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::EmploymentRelationships D3 server primitive BP-EMPLOYMENT-IDENTITY-LINK-AC-001 recruit two applicants sharing email/name/government identifier"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TERMS-001",
+    "acceptance": "BP-EMPLOYMENT-TERMS-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.controller.spec.ts::EmploymentRelationships D3 server primitive BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf"
+   }
+  ],
+  "PRODUCT-D4-BPA-EMPLOYMENT-RELATIONSHIPS": [
+   {
+    "requirement": "BP-BLUEPRINT-0216-001",
+    "acceptance": "BP-BLUEPRINT-0216-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.service.spec.ts::EmploymentRelationships D4 joined journey BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001",
+    "acceptance": "BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.service.spec.ts::EmploymentRelationships D4 joined journey BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001 hire a staff member without creating roles"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DATA-PURPOSE-001",
+    "acceptance": "BP-EMPLOYMENT-DATA-PURPOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.service.spec.ts::EmploymentRelationships D4 joined journey BP-EMPLOYMENT-DATA-PURPOSE-AC-001 an ordinary manager reads assignment/contact fields"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-IDENTITY-LINK-001",
+    "acceptance": "BP-EMPLOYMENT-IDENTITY-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.service.spec.ts::EmploymentRelationships D4 joined journey BP-EMPLOYMENT-IDENTITY-LINK-AC-001 recruit two applicants sharing email/name/government identifier"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TERMS-001",
+    "acceptance": "BP-EMPLOYMENT-TERMS-AC-001",
+    "anchor": "JEST-CASE backend/src/staff/staff.service.spec.ts::EmploymentRelationships D4 joined journey BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf"
+   }
+  ],
+  "PRODUCT-D5-BPA-EMPLOYMENT-RELATIONSHIPS": [
+   {
+    "requirement": "BP-BLUEPRINT-0216-001",
+    "acceptance": "BP-BLUEPRINT-0216-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-relationships-acceptance.spec.ts::EmploymentRelationships acceptance BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001",
+    "acceptance": "BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-relationships-acceptance.spec.ts::EmploymentRelationships acceptance BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001 hire a staff member without creating roles"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-DATA-PURPOSE-001",
+    "acceptance": "BP-EMPLOYMENT-DATA-PURPOSE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-relationships-acceptance.spec.ts::EmploymentRelationships acceptance BP-EMPLOYMENT-DATA-PURPOSE-AC-001 an ordinary manager reads assignment/contact fields"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-IDENTITY-LINK-001",
+    "acceptance": "BP-EMPLOYMENT-IDENTITY-LINK-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-relationships-acceptance.spec.ts::EmploymentRelationships acceptance BP-EMPLOYMENT-IDENTITY-LINK-AC-001 recruit two applicants sharing email/name/government identifier"
+   },
+   {
+    "requirement": "BP-EMPLOYMENT-TERMS-001",
+    "acceptance": "BP-EMPLOYMENT-TERMS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-employment-relationships-acceptance.spec.ts::EmploymentRelationships acceptance BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-EMPLOYMENT-RELATIONSHIPS": [
+   "backend/src/common/graph-employment-relationships-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-EMPLOYMENT-RELATIONSHIPS": [
+   "backend/src/common/graph-employment-relationships-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-EMPLOYMENT-RELATIONSHIPS": [
+   "backend/src/staff/employment-relationships.controller.ts",
+   "backend/src/staff/employment-relationships.helper.ts",
+   "backend/src/staff/dto/employment-relationships.dto.ts"
+  ]
+ }
+}

@@ -50,8 +50,9 @@ BrightPath has **four delivery surfaces**. Before contributing, understand which
 1. **Use the canonical repository**: BrightPath is private and fork pull
    requests are intentionally disabled. An authorized contributor clones the
    canonical repository and pushes only a short-lived work branch.
-2. **Branch from `dev`** using `feature/<name>`, `fix/<name>`, or
-   `chore/<name>` (`hotfix/<name>` branches from `main`)
+2. **Branch from `dev`** using `feature/<name>`; `feature/*` is the only
+   short-lived human branch namespace (`fix/*`, `chore/*`, `release/*` and
+   `hotfix/*` are retired and rejected by the PR contract)
 3. **Specify first**: identify the applicable clause in
    `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`; add a general,
    falsifiable clause before or in the same commit when the requirement is new
@@ -69,17 +70,17 @@ BrightPath has **four delivery surfaces**. Before contributing, understand which
    recovery chain; any `N/A` needs a reason and canonical approver record.
    PR-body prose and copied exit claims are not evidence
 6. **Commit** using [Conventional Commits](https://www.conventionalcommits.org/)
-7. **Push and open a PR to `dev`**; an urgent `hotfix/*` instead targets
-   `main`. Production promotion is a separate `dev` → `main` pull request after
-   release gates pass. Use squash/rebase for short-lived work, but use a merge
+7. **Push and open a PR to `dev`**. An urgent production fix is
+   also a `feature/*` branch from `dev`: merge it to `dev`, then promote it at
+   once. Production promotion is a separate `dev` → `main` pull request after
+   release gates pass; only `dev` may target `main`. Use squash/rebase for short-lived work, but use a merge
    commit for `dev` → `main` and the immediate `main` → `dev` reconciliation so
    both exact protected-branch parents survive. These protected-head transitions
    use the pinned-actor machine route; do not add a direct attestation commit to
    `dev` or `main`.
 
-`main` and `dev` are persistent protected branches. Feature, fix, chore,
-release, and hotfix branches are short-lived; do not push directly to either
-protected branch. Dependabot updates also target `dev` through its pinned bot,
+`main` and `dev` are persistent protected branches. Feature branches are
+short-lived; do not push directly to either protected branch. Dependabot updates also target `dev` through its pinned bot,
 GitHub/web-flow signature provenance, ancestry, ecosystem-file allowlist, and
 same-action structured `uses:`-only workflow path. Root workflow/checker changes
 use the signed, content-addressed, issue-recorded dry-run/CAS maintenance tool;

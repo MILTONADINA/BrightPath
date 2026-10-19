@@ -430,6 +430,30 @@ const INVERTED = /\bnot\b|<>|!=|[<>]|\bis\s+(?:not\s+)?(?:false|true|unknown|dis
 const TENANT_COL = /(?<![\w$.])"?tenant_id"?(?![\w$])/i;
 
 /**
+ * Positive grammar for subqueries: every outermost `(SELECT ... FROM ...)` must
+ * carry a WHERE that itself binds the caller (recursively), so a tautology in
+ * the subquery (`auth.uid() = auth.uid()`, `... OR true`) cannot satisfy the
+ * outer bind. FROM-less selects (`(select auth.uid())`) are plain expressions.
+ */
+function subqueriesBindCaller(e) {
+  const masked = maskQuoted(e);
+  const open = /\(\s*select\b/gi;
+  let m;
+  while ((m = open.exec(masked)) !== null) {
+    const parenAt = m.index;
+    const body = balancedBody(masked, parenAt);
+    open.lastIndex = parenAt + body.length + 2;
+    const select = body.replace(/^\s*select\b/i, '');
+    if (topLevelIndex(select, 'from') === -1) continue;
+    const at = topLevelIndex(select, 'where');
+    if (at === -1) return false;
+    const where = e.slice(parenAt + 1 + (body.length - select.length) + at + 'where'.length, parenAt + 1 + body.length);
+    if (!bindsCaller(where)) return false;
+  }
+  return true;
+}
+
+/**
  * Does the expression bind a row to the caller? OR: every branch must; AND: one
  * binding conjunct suffices, so tautology conjuncts (`x = x`) add nothing.
  * Atom: `tenant_id` compared with a tenant resolver, the caller's JWT/uid or a
@@ -444,6 +468,7 @@ function bindsCaller(text) {
   const ands = splitTopLevel(e, 'and');
   if (ands.length > 1) return ands.some(bindsCaller);
   if (constTruth(e) !== null) return constTruth(e) === false;
+  if (!subqueriesBindCaller(e)) return false;
   const code = maskQuoted(e).replace(/\(\s*select\s+/gi, '(')
     .replace(/\b(?:auth|public)?\s*\.?\s*(?:uid|jwt|role)\s*\(\s*\)\s+is\s+not\s+null/gi, ' ');
   // JSON path operators contain `>`; neutralise them before the inversion check.

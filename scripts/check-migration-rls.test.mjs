@@ -262,6 +262,16 @@ test('a policy on a tenant table must name a tenant or the caller, not just be n
     'tenant_id NOT IN (SELECT m.tenant_id FROM public.memberships m WHERE m.user_id = (select auth.uid()))']) {
     assert.deepEqual(on('pi', inverted), ['pi:open-policy'], `inverted ${inverted}`);
   }
+  for (const tautology of ['tenant_id IN (SELECT tenant_id FROM public.profiles WHERE auth.uid() = auth.uid())',
+    'tenant_id IN (SELECT tenant_id FROM public.profiles WHERE auth.uid() = id OR true)',
+    'tenant_id IN (SELECT tenant_id FROM public.profiles)',
+    'tenant_id IN (SELECT tenant_id FROM public.profiles WHERE id IN (SELECT id FROM public.p2 WHERE auth.uid() = auth.uid()))']) {
+    assert.deepEqual(on('ps', tautology), ['ps:open-policy'], `subquery ${tautology}`);
+  }
+  for (const good of ['tenant_id IN (SELECT tenant_id FROM public.profiles WHERE id = auth.uid())',
+    'tenant_id IN (SELECT tenant_id FROM public.profiles WHERE id IN (SELECT id FROM public.p2 WHERE p2.user_id = auth.uid()))']) {
+    assert.deepEqual(on('psg', good), [], good);
+  }
   for (const good of ["tenant_id = (current_setting('request.jwt.claims', true)::jsonb ->> 'tenant_id')::uuid",
     "tenant_id = current_setting('request.jwt.claim.sub', true)::uuid", 'tenant_id = ANY (ARRAY[public.get_user_tenant_id()])']) {
     assert.deepEqual(on('pj', good), [], good);

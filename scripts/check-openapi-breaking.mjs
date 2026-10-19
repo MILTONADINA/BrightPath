@@ -42,7 +42,7 @@ const MIN_RELEASED_OPERATIONS = 1_600;
 // content hash, so shrinking it (and openapi.json with it) cannot go unreviewed.
 // Refreshing the snapshot at a release means updating this hash in the same,
 // reviewed change: `shasum -a 256 backend/openapi.released.json`.
-export const RELEASED_SHA256 = "77950437ad749c3a02b27d0eb4216b34dbcc0d07671b7ffd4e4062ef300d1cf9";
+export const RELEASED_SHA256 = "23c66636d2f7326c15e3a86d05c851d907d2d7776e2bd1d87f27e2ecae1cb34d";
 const CLAUSE_ID = /^INV-[A-Z]+-\d{3}$/;
 
 function resolveRef(doc, node) {

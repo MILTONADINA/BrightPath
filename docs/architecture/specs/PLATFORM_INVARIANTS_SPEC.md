@@ -8868,10 +8868,10 @@ registration or disappears MUST be removed from it.
 naming a file that does not exist; a registered floor below 1 or a guard floor that differs from
 its real test count; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
 
-**Why:** Ten script tests had no registered gate: three true orphans
+**Why:** Eight script tests had no gate that ran them: three true orphans
 (`check-portal-coverage-surface`, `verify-vercel-deployment` and
 `owner-pending-migrations-runbook`) and five run only by the engineering graph
-(three now registered, two in `UNREGISTERED_DEBT`). Two more,
+(three now registered, two in `UNREGISTERED_DEBT`). Separately, two more,
 `check-governance-bootstrap-source` and `branch-governance-maintenance`, already ran
 under `scripts/run-governance-bootstrap-proof.mjs` (invoked by `gate-integrity.yml`)
 with floors 6 and 10, lower than their real counts of 27 and 25; they are now also

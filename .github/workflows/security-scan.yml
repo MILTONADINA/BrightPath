@@ -1,13 +1,21 @@
 name: Security Scanning
 
 on:
-  push:
-    branches: [main, dev]
+  # Owner decision 2026-09-29: scans run only on pushes to main (plus manual
+  # dispatch); no schedule or other-branch triggers. Disclosed exception
+  # (INV-VERIFY-050): job "Secret & Credential Scanning" is a required context
+  # of ruleset 23949090, so this workflow keeps `pull_request` on main and dev
+  # until the owner edits the ruleset. Only secret-scan runs on pull requests;
+  # codeql, dependency-scan and license-check carry
+  # `if: github.event_name != 'pull_request'` so they run on main pushes and
+  # manual dispatch only. secret-scan runs on the free local self-hosted
+  # runner (vars.BP_LINUX_RUNNER), so the Actions-minutes reason no longer
+  # applies. scripts/test-verification-workflow-guards.py pins this exception.
   pull_request:
     branches: [main, dev]
-  schedule:
-    # Run weekly on Monday at 10 AM UTC
-    - cron: '0 10 * * 1'
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
@@ -19,6 +27,7 @@ jobs:
   # CodeQL Analysis
   codeql:
     name: CodeQL Analysis
+    if: github.event_name != 'pull_request'
     # Stays GitHub-hosted: CodeQL CLI bundle has no linux-arm64 build.
     runs-on: ubuntu-latest
     permissions:
@@ -78,6 +87,7 @@ jobs:
   # Dependency Vulnerability Scanning
   dependency-scan:
     name: Dependency Vulnerability Scan
+    if: github.event_name != 'pull_request'
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
@@ -159,6 +169,7 @@ jobs:
   # License Compliance Check
   license-check:
     name: License Compliance
+    if: github.event_name != 'pull_request'
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4

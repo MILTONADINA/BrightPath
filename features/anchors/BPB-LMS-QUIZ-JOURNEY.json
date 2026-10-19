@@ -1,0 +1,83 @@
+{
+ "feature": "BPB-LMS-QUIZ-JOURNEY",
+ "tasks": {
+  "PRODUCT-D1-BPB-LMS-QUIZ-JOURNEY": [
+   {
+    "requirement": "BP-BLUEPRINT-0657-001",
+    "acceptance": "BP-BLUEPRINT-0657-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0658-001",
+    "acceptance": "BP-BLUEPRINT-0658-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-LMS-QUIZ-JOURNEY": [
+   {
+    "requirement": "BP-BLUEPRINT-0657-001",
+    "acceptance": "BP-BLUEPRINT-0657-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-journey-policy-helper.spec.ts::graph-lms-quiz-journey policy helper BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0658-001",
+    "acceptance": "BP-BLUEPRINT-0658-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-journey-policy-helper.spec.ts::graph-lms-quiz-journey policy helper BP-BLUEPRINT-0658-AC-001: Roll the device clock backward and disconnect during a timed quiz"
+   }
+  ],
+  "PRODUCT-D3-BPB-LMS-QUIZ-JOURNEY": [
+   {
+    "requirement": "BP-BLUEPRINT-0657-001",
+    "acceptance": "BP-BLUEPRINT-0657-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessments.service.spec.ts::BPB-LMS-QUIZ-JOURNEY D3 server primitives BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0658-001",
+    "acceptance": "BP-BLUEPRINT-0658-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessment-authorization-race.spec.ts::BPB-LMS-QUIZ-JOURNEY D3 server primitives BP-BLUEPRINT-0658-AC-001: Roll the device clock backward and disconnect during a timed quiz"
+   }
+  ],
+  "PRODUCT-D4-BPB-LMS-QUIZ-JOURNEY": [
+   {
+    "requirement": "BP-BLUEPRINT-0657-001",
+    "acceptance": "BP-BLUEPRINT-0657-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/assessments/AssessmentsManagement.test.tsx::BPB-LMS-QUIZ-JOURNEY D4 joined journey BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0658-001",
+    "acceptance": "BP-BLUEPRINT-0658-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessments.controller.spec.ts::BPB-LMS-QUIZ-JOURNEY D4 joined journey BP-BLUEPRINT-0658-AC-001: Roll the device clock backward and disconnect during a timed quiz"
+   }
+  ],
+  "PRODUCT-D5-BPB-LMS-QUIZ-JOURNEY": [
+   {
+    "requirement": "BP-BLUEPRINT-0657-001",
+    "acceptance": "BP-BLUEPRINT-0657-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-journey-acceptance.spec.ts::graph-lms-quiz-journey acceptance BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0658-001",
+    "acceptance": "BP-BLUEPRINT-0658-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-journey-acceptance.spec.ts::graph-lms-quiz-journey acceptance BP-BLUEPRINT-0658-AC-001: Roll the device clock backward and disconnect during a timed quiz"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D4-BPB-LMS-QUIZ-JOURNEY": [
+   "apps/portal/src/pages/assessments/AssessmentsManagement.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-LMS-QUIZ-JOURNEY": [
+   "backend/src/common/graph-lms-quiz-journey-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-LMS-QUIZ-JOURNEY": [
+   "backend/src/common/graph-lms-quiz-journey-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-QUIZ-JOURNEY": [
+   "backend/src/assessments/lms-quiz-journey.controller.ts",
+   "backend/src/assessments/lms-quiz-journey.helper.ts",
+   "backend/src/assessments/dto/lms-quiz-journey.dto.ts"
+  ]
+ }
+}

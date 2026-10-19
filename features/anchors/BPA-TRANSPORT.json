@@ -1,0 +1,219 @@
+{
+ "feature": "BPA-TRANSPORT",
+ "tasks": {
+  "PRODUCT-D1-BPA-TRANSPORT": [
+   {
+    "requirement": "BP-TRANSPORT-ALIGHT-001",
+    "acceptance": "BP-TRANSPORT-ALIGHT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TRANSPORT-ASSIGN-001",
+    "acceptance": "BP-TRANSPORT-ASSIGN-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TRANSPORT-BOARD-001",
+    "acceptance": "BP-TRANSPORT-BOARD-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TRANSPORT-CHILD-CUSTODY-001",
+    "acceptance": "BP-TRANSPORT-CHILD-CUSTODY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TRANSPORT-INCIDENT-001",
+    "acceptance": "BP-TRANSPORT-INCIDENT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TRANSPORT-ROUTE-001",
+    "acceptance": "BP-TRANSPORT-ROUTE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TRANSPORT-VEHICLE-001",
+    "acceptance": "BP-TRANSPORT-VEHICLE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-TRANSPORT": [
+   {
+    "requirement": "BP-TRANSPORT-ALIGHT-001",
+    "acceptance": "BP-TRANSPORT-ALIGHT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transport-policy-helper.spec.ts::BPA-TRANSPORT D2 BP-TRANSPORT-ALIGHT-AC-001: boarded flag or phone number cannot authorize release; replay idempotent; uncertainty visible"
+   },
+   {
+    "requirement": "BP-TRANSPORT-ASSIGN-001",
+    "acceptance": "BP-TRANSPORT-ASSIGN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transport-policy-helper.spec.ts::BPA-TRANSPORT D2 BP-TRANSPORT-ASSIGN-AC-001: competing assignments respect capacity; guardian needs custody and consent"
+   },
+   {
+    "requirement": "BP-TRANSPORT-BOARD-001",
+    "acceptance": "BP-TRANSPORT-BOARD-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transport-policy-helper.spec.ts::BPA-TRANSPORT D2 BP-TRANSPORT-BOARD-AC-001: assignment is not boarding; duplicate, wrong-trip and stale authority reconcile"
+   },
+   {
+    "requirement": "BP-TRANSPORT-CHILD-CUSTODY-001",
+    "acceptance": "BP-TRANSPORT-CHILD-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transport-policy-helper.spec.ts::BPA-TRANSPORT D2 BP-TRANSPORT-CHILD-CUSTODY-AC-001: custody changes only against current assignment and authority; outage shows manual procedure"
+   },
+   {
+    "requirement": "BP-TRANSPORT-INCIDENT-001",
+    "acceptance": "BP-TRANSPORT-INCIDENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transport-policy-helper.spec.ts::BPA-TRANSPORT D2 BP-TRANSPORT-INCIDENT-AC-001: report is not a finding; no automatic police contact; outage keeps physical process"
+   },
+   {
+    "requirement": "BP-TRANSPORT-ROUTE-001",
+    "acceptance": "BP-TRANSPORT-ROUTE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transport-policy-helper.spec.ts::BPA-TRANSPORT D2 BP-TRANSPORT-ROUTE-AC-001: draft reveals no learner locations; versions preserve assigned-trip history"
+   },
+   {
+    "requirement": "BP-TRANSPORT-VEHICLE-001",
+    "acceptance": "BP-TRANSPORT-VEHICLE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transport-policy-helper.spec.ts::BPA-TRANSPORT D2 BP-TRANSPORT-VEHICLE-AC-001: stale capacity or missing safety evidence blocks new assignments; no fitness claim"
+   }
+  ],
+  "PRODUCT-D3-BPA-TRANSPORT": [
+   {
+    "requirement": "BP-TRANSPORT-ALIGHT-001",
+    "acceptance": "BP-TRANSPORT-ALIGHT-AC-001",
+    "anchor": "JEST-CASE backend/src/transport/transport-trips.service.spec.ts::BPA-TRANSPORT D3 BP-TRANSPORT-ALIGHT-AC-001: boarded flag or phone number cannot authorize release; replay idempotent; uncertainty visible"
+   },
+   {
+    "requirement": "BP-TRANSPORT-ASSIGN-001",
+    "acceptance": "BP-TRANSPORT-ASSIGN-AC-001",
+    "anchor": "JEST-CASE backend/src/transport/transport-assignments.service.spec.ts::BPA-TRANSPORT D3 BP-TRANSPORT-ASSIGN-AC-001: competing assignments respect capacity; guardian needs custody and consent"
+   },
+   {
+    "requirement": "BP-TRANSPORT-BOARD-001",
+    "acceptance": "BP-TRANSPORT-BOARD-AC-001",
+    "anchor": "JEST-CASE backend/src/transport/transport-trips.service.spec.ts::BPA-TRANSPORT D3 BP-TRANSPORT-BOARD-AC-001: assignment is not boarding; duplicate, wrong-trip and stale authority reconcile"
+   },
+   {
+    "requirement": "BP-TRANSPORT-CHILD-CUSTODY-001",
+    "acceptance": "BP-TRANSPORT-CHILD-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/transport/transport-assignments.service.spec.ts::BPA-TRANSPORT D3 BP-TRANSPORT-CHILD-CUSTODY-AC-001: custody changes only against current assignment and authority; outage shows manual procedure"
+   },
+   {
+    "requirement": "BP-TRANSPORT-INCIDENT-001",
+    "acceptance": "BP-TRANSPORT-INCIDENT-AC-001",
+    "anchor": "JEST-CASE backend/src/transport/transport-incidents.service.spec.ts::BPA-TRANSPORT D3 BP-TRANSPORT-INCIDENT-AC-001: report is not a finding; no automatic police contact; outage keeps physical process"
+   },
+   {
+    "requirement": "BP-TRANSPORT-ROUTE-001",
+    "acceptance": "BP-TRANSPORT-ROUTE-AC-001",
+    "anchor": "JEST-CASE backend/src/transport/transport-routes.service.spec.ts::BPA-TRANSPORT D3 BP-TRANSPORT-ROUTE-AC-001: draft reveals no learner locations; versions preserve assigned-trip history"
+   },
+   {
+    "requirement": "BP-TRANSPORT-VEHICLE-001",
+    "acceptance": "BP-TRANSPORT-VEHICLE-AC-001",
+    "anchor": "JEST-CASE backend/src/transport/transport-fleet.service.spec.ts::BPA-TRANSPORT D3 BP-TRANSPORT-VEHICLE-AC-001: stale capacity or missing safety evidence blocks new assignments; no fitness claim"
+   }
+  ],
+  "PRODUCT-D4-BPA-TRANSPORT": [
+   {
+    "requirement": "BP-TRANSPORT-ALIGHT-001",
+    "acceptance": "BP-TRANSPORT-ALIGHT-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/transport/transport_custody_journey_test.dart::BPA-TRANSPORT D4 BP-TRANSPORT-ALIGHT-AC-001: boarded flag or phone number cannot authorize release; replay idempotent; uncertainty visible"
+   },
+   {
+    "requirement": "BP-TRANSPORT-ASSIGN-001",
+    "acceptance": "BP-TRANSPORT-ASSIGN-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/transport/TransportManagement.test.tsx::BPA-TRANSPORT D4 BP-TRANSPORT-ASSIGN-AC-001: competing assignments respect capacity; guardian needs custody and consent"
+   },
+   {
+    "requirement": "BP-TRANSPORT-BOARD-001",
+    "acceptance": "BP-TRANSPORT-BOARD-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/transport/transport_custody_journey_test.dart::BPA-TRANSPORT D4 BP-TRANSPORT-BOARD-AC-001: assignment is not boarding; duplicate, wrong-trip and stale authority reconcile"
+   },
+   {
+    "requirement": "BP-TRANSPORT-CHILD-CUSTODY-001",
+    "acceptance": "BP-TRANSPORT-CHILD-CUSTODY-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/transport/transport_custody_journey_test.dart::BPA-TRANSPORT D4 BP-TRANSPORT-CHILD-CUSTODY-AC-001: custody changes only against current assignment and authority; outage shows manual procedure"
+   },
+   {
+    "requirement": "BP-TRANSPORT-INCIDENT-001",
+    "acceptance": "BP-TRANSPORT-INCIDENT-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/transport/transport_incident_journey_test.dart::BPA-TRANSPORT D4 BP-TRANSPORT-INCIDENT-AC-001: report is not a finding; no automatic police contact; outage keeps physical process"
+   },
+   {
+    "requirement": "BP-TRANSPORT-ROUTE-001",
+    "acceptance": "BP-TRANSPORT-ROUTE-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/transport/TransportRouteManagement.test.tsx::BPA-TRANSPORT D4 BP-TRANSPORT-ROUTE-AC-001: draft reveals no learner locations; versions preserve assigned-trip history"
+   },
+   {
+    "requirement": "BP-TRANSPORT-VEHICLE-001",
+    "acceptance": "BP-TRANSPORT-VEHICLE-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/transport/TransportFleet.test.tsx::BPA-TRANSPORT D4 BP-TRANSPORT-VEHICLE-AC-001: stale capacity or missing safety evidence blocks new assignments; no fitness claim"
+   }
+  ],
+  "PRODUCT-D5-BPA-TRANSPORT": [
+   {
+    "requirement": "BP-TRANSPORT-ALIGHT-001",
+    "acceptance": "BP-TRANSPORT-ALIGHT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transport-acceptance.spec.ts::BPA-TRANSPORT D5 BP-TRANSPORT-ALIGHT-AC-001: boarded flag or phone number cannot authorize release; replay idempotent; uncertainty visible"
+   },
+   {
+    "requirement": "BP-TRANSPORT-ASSIGN-001",
+    "acceptance": "BP-TRANSPORT-ASSIGN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transport-acceptance.spec.ts::BPA-TRANSPORT D5 BP-TRANSPORT-ASSIGN-AC-001: competing assignments respect capacity; guardian needs custody and consent"
+   },
+   {
+    "requirement": "BP-TRANSPORT-BOARD-001",
+    "acceptance": "BP-TRANSPORT-BOARD-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transport-acceptance.spec.ts::BPA-TRANSPORT D5 BP-TRANSPORT-BOARD-AC-001: assignment is not boarding; duplicate, wrong-trip and stale authority reconcile"
+   },
+   {
+    "requirement": "BP-TRANSPORT-CHILD-CUSTODY-001",
+    "acceptance": "BP-TRANSPORT-CHILD-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transport-acceptance.spec.ts::BPA-TRANSPORT D5 BP-TRANSPORT-CHILD-CUSTODY-AC-001: custody changes only against current assignment and authority; outage shows manual procedure"
+   },
+   {
+    "requirement": "BP-TRANSPORT-INCIDENT-001",
+    "acceptance": "BP-TRANSPORT-INCIDENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transport-acceptance.spec.ts::BPA-TRANSPORT D5 BP-TRANSPORT-INCIDENT-AC-001: report is not a finding; no automatic police contact; outage keeps physical process"
+   },
+   {
+    "requirement": "BP-TRANSPORT-ROUTE-001",
+    "acceptance": "BP-TRANSPORT-ROUTE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transport-acceptance.spec.ts::BPA-TRANSPORT D5 BP-TRANSPORT-ROUTE-AC-001: draft reveals no learner locations; versions preserve assigned-trip history"
+   },
+   {
+    "requirement": "BP-TRANSPORT-VEHICLE-001",
+    "acceptance": "BP-TRANSPORT-VEHICLE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transport-acceptance.spec.ts::BPA-TRANSPORT D5 BP-TRANSPORT-VEHICLE-AC-001: stale capacity or missing safety evidence blocks new assignments; no fitness claim"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D3-BPA-TRANSPORT": [
+   "backend/src/transport/transport-incidents.service.spec.ts"
+  ],
+  "PRODUCT-D4-BPA-TRANSPORT": [
+   "apps/flutter/test/features/transport/transport_custody_journey_test.dart",
+   "apps/portal/src/pages/transport/TransportManagement.test.tsx",
+   "apps/flutter/test/features/transport/transport_incident_journey_test.dart",
+   "apps/portal/src/pages/transport/TransportRouteManagement.test.tsx",
+   "apps/portal/src/pages/transport/TransportFleet.test.tsx"
+  ],
+  "PRODUCT-D2-BPA-TRANSPORT": [
+   "backend/src/common/graph-transport-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-TRANSPORT": [
+   "backend/src/common/graph-transport-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-TRANSPORT": [
+   "backend/src/transport/transport-incidents.service.ts",
+   "backend/src/transport/transport.helper.ts"
+  ],
+  "PRODUCT-D4-BPA-TRANSPORT": [
+   "apps/flutter/lib/features/transport/transport_custody_screen.dart",
+   "apps/flutter/lib/features/transport/transport_incident_screen.dart",
+   "apps/flutter/lib/core/router/app_router.dart"
+  ]
+ }
+}

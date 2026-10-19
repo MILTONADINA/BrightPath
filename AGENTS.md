@@ -184,14 +184,16 @@ resume the retained handoff.
 
 - `main` is the permanent production branch; `dev` is the permanent integration
   branch. Direct pushes to either are prohibited.
-- Short-lived `feature/*`, `fix/*`, and `chore/*` branches start from current
-  `dev` and return only through a pull request to `dev`; optional `release/*`
-  stabilization follows the same route.
+- The only short-lived human branch namespace is `feature/*`: it starts from
+  current `dev` and returns only through a pull request to `dev`. The retired
+  `fix/*`, `chore/*`, `release/*` and `hotfix/*` prefixes are rejected.
 - Production promotion is a `dev` → `main` pull request using a
   provenance-preserving merge commit; every main advance is immediately
   reconciled by a merge-commit `main` → `dev` pull request.
-- An urgent `hotfix/*` starts from `main`, returns through a PR to `main`, and is
-  immediately followed by a canonical `main` → `dev` reconciliation PR.
+- Only `dev` may open a pull request to `main`. An urgent production fix is an
+  ordinary `feature/*` branch from `dev`, merged to `dev`, then promoted at once
+  by a `dev` → `main` pull request followed by the canonical
+  `main` → `dev` reconciliation PR.
 - BrightPath is private and does not accept fork PRs. Authorized contributors
   use short-lived branches in `MILTONADINA/BrightPath`; authenticated Dependabot
   updates use `dependabot/*` → `dev`.

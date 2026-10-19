@@ -60,7 +60,7 @@ test('evaluateChain turns an uncovered table into a blocking problem', () => {
 });
 
 const tenantTable = (t, extra = '') =>
-  `CREATE TABLE public.${t} (id int, tenant_id uuid); ${enable(t)} CREATE POLICY p ON public.${t} USING (tenant_id IS NOT NULL); ${extra}`;
+  `CREATE TABLE public.${t} (id int, tenant_id uuid); ${enable(t)} CREATE POLICY p ON public.${t} USING (tenant_id = public.get_user_tenant_id()); ${extra}`;
 
 test('a CREATE TABLE built by string concatenation inside EXECUTE is replayed and refused', () => {
   const sql = "DO $$ BEGIN EXECUTE 'CREA'||'TE TABLE public.a5 (tenant_id uuid)'; END $$;";
@@ -83,7 +83,7 @@ test('a CREATE TABLE spliced by concat, concat_ws, format %s or replace inside E
 
 test('non-table dynamic EXECUTE and trigger EXECUTE FUNCTION in a DO block are not opaque', () => {
   assert.equal(opaqueDdl("DO $$ BEGIN EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', 't'); END $$;").length, 0);
-  assert.equal(opaqueDdl("DO $$ BEGIN EXECUTE format('CREATE POLICY p ON public.%I USING (tenant_id IS NOT NULL)', 't'); END $$;").length, 0);
+  assert.equal(opaqueDdl("DO $$ BEGIN EXECUTE format('CREATE POLICY p ON public.%I USING (tenant_id = public.get_user_tenant_id())', 't'); END $$;").length, 0);
 });
 
 test('ALTER POLICY re-evaluates USING, WITH CHECK and TO', () => {
@@ -102,7 +102,7 @@ test('constant predicates are folded, data-dependent ones are not', () => {
     assert.equal(isOpenPolicy(`CREATE POLICY p ON public.t USING (${open})`), true, open);
     assert.equal(isOpenPolicy(`CREATE POLICY p ON public.t FOR INSERT WITH CHECK (${open})`), true, open);
   }
-  for (const closed of ['false', 'true AND false', 'NOT true', "'1'='2'", 'tenant_id IS NOT NULL', "current_setting('x') = 'y'", 'true AND tenant_id = auth.uid()', 'false OR x']) {
+  for (const closed of ['false', 'true AND false', 'NOT true', "'1'='2'", "current_setting('x') = 'y'", 'true AND tenant_id = auth.uid()', 'false OR x']) {
     assert.notEqual(constTruth(closed), true, closed);
     assert.equal(isOpenPolicy(`CREATE POLICY p ON public.t USING (${closed})`), false, closed);
   }
@@ -111,14 +111,14 @@ test('constant predicates are folded, data-dependent ones are not', () => {
 test('RENAME COLUMN tenant_id is tracked in both directions', () => {
   assert.deepEqual(problems(tenantTable('r1', 'ALTER TABLE public.r1 RENAME COLUMN tenant_id TO org_id;')), ['r1:unclassified-no-tenant-id']);
   assert.deepEqual(problems(tenantTable('r2', 'ALTER TABLE public.r2 RENAME tenant_id TO org_id;')), ['r2:unclassified-no-tenant-id']);
-  const back = `CREATE TABLE public.r3 (id int, org_id uuid); ${enable('r3')} CREATE POLICY p ON public.r3 USING (org_id IS NOT NULL);
+  const back = `CREATE TABLE public.r3 (id int, org_id uuid); ${enable('r3')} CREATE POLICY p ON public.r3 USING (org_id = public.get_user_tenant_id());
     ALTER TABLE public.r3 RENAME COLUMN org_id TO tenant_id;`;
   assert.deepEqual(problems(back), []);
   assert.deepEqual(problems(tenantTable('r4', 'ALTER TABLE public.r4 RENAME CONSTRAINT a TO b;')), []);
 });
 
 test('only the select list gives a CREATE TABLE AS / SELECT INTO table a tenant_id', () => {
-  const finish = (t) => `${enable(t)} CREATE POLICY p ON public.${t} USING (id IS NOT NULL);`;
+  const finish = (t) => `${enable(t)} CREATE POLICY p ON public.${t} USING (id = public.get_user_tenant_id());`;
   const ctas = (t, select) => problems(`CREATE TABLE public.${t} AS ${select}; ${finish(t)}`);
   assert.deepEqual(ctas('c1', 'SELECT 1 AS id FROM public.nowhere WHERE tenant_id = 1'), ['c1:unclassified-no-tenant-id']);
   assert.deepEqual(ctas('c2', 'SELECT 1 AS id, 2 AS tenant_id'), []);
@@ -225,12 +225,27 @@ test('a backslash-escaped quote in E-string does not hide the next statement', (
 });
 
 test('self-comparison and signed-in-only predicates name no tenant and are open', () => {
-  for (const open of ['tenant_id = tenant_id', 'tenant_id=tenant_id', 'auth.uid() IS NOT NULL', "auth.role() = 'authenticated'", '(tenant_id)::uuid = tenant_id']) {
+  for (const open of ['tenant_id = tenant_id', 'tenant_id=tenant_id', 'auth.uid() IS NOT NULL', "auth.role() = 'authenticated'", '(tenant_id)::uuid = tenant_id',
+    '(select auth.uid()) IS NOT NULL', '( SELECT auth.uid() ) IS NOT NULL', 'tenant_id IS NOT NULL', 'EXISTS (SELECT 1)', 'auth.role() IS NOT NULL',
+    '((SELECT auth.uid()) IS NOT NULL) AND (tenant_id IS NOT NULL)']) {
     assert.equal(isOpenPolicy(`CREATE POLICY p ON public.t USING (${open})`), true, open);
   }
-  for (const closed of ['tenant_id = other_id', 'tenant_id = auth.uid()', 'tenant_id IS NOT NULL']) {
+  for (const closed of ['tenant_id = other_id', 'tenant_id = auth.uid()', 'EXISTS (SELECT 1 FROM public.m WHERE m.user_id = auth.uid())']) {
     assert.equal(isOpenPolicy(`CREATE POLICY p ON public.t USING (${closed})`), false, closed);
   }
   const sql = `CREATE TABLE public.sc (tenant_id uuid); ${enable('sc')} CREATE POLICY p ON public.sc USING (tenant_id = tenant_id);`;
   assert.deepEqual(problems(sql), ['sc:open-policy']);
+});
+
+test('a policy on a tenant table must name a tenant or the caller, not just be non-constant', () => {
+  const on = (name, using) => problems(`CREATE TABLE public.${name} (id int, tenant_id uuid, flag int); ${enable(name)} CREATE POLICY p ON public.${name} FOR ALL TO authenticated USING (${using});`);
+  for (const bad of ['flag > 0', '(select auth.uid()) IS NOT NULL', 'tenant_id IS NOT NULL', 'EXISTS (SELECT 1)', 'auth.role() IS NOT NULL', 'auth.uid() IS NOT NULL AND flag > 0']) {
+    assert.deepEqual(on('pt', bad), ['pt:open-policy'], bad);
+  }
+  for (const good of ['tenant_id = public.get_user_tenant_id()', 'id = (select auth.uid())', 'false', 'public.is_platform_admin()']) {
+    assert.deepEqual(on('pg', good), [], good);
+  }
+  const insertCheck = (check) => problems(`CREATE TABLE public.ic (tenant_id uuid); ${enable('ic')} CREATE POLICY p ON public.ic FOR INSERT TO authenticated WITH CHECK (${check});`);
+  assert.deepEqual(insertCheck('((SELECT auth.uid()) IS NOT NULL) AND (tenant_id IS NOT NULL)'), ['ic:open-policy']);
+  assert.deepEqual(insertCheck('tenant_id = public.get_user_tenant_id()'), []);
 });

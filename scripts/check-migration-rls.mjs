@@ -414,8 +414,13 @@ function lacksTenantPredicate(def) {
 const TENANT_RESOLVERS = /\b(?:public\s*\.\s*)?get_user_tenant_id\s*\(/i;
 /** Functions that decide a caller's authority on their own (bare predicate or membership set). */
 const AUTHORITY_FNS = /\b(?:(?:public\s*\.\s*)?(?:is_platform_admin|is_org_admin|user_org_ids|user_has_role)|app_private\s*\.\s*(?:can_admin_organization|can_manage_role_scope|can_manage_policy_template|is_active_conversation_participant))\s*\(/i;
-const CALLER_VALUE = /\bauth\s*\.\s*(?:uid|jwt)\s*\(|\bcurrent_setting\s*\(/i;
-const COMPARES = /<>|!=|<=|>=|=|<|>|\bin\s*\(|\bany\s*\(/i;
+const CALLER_VALUE = /\bauth\s*\.\s*(?:uid|jwt)\s*\(/i;
+/** Only the GUCs PostgREST sets from the verified JWT name the caller; any other GUC is arbitrary. */
+const CALLER_GUC = /\bcurrent_setting\s*\(\s*'request\.jwt\.claims?(?:\.[a-z_]+)?'\s*(?:,\s*(?:true|false)\s*)?\)/gi;
+/** Only equality-shaped binds scope a row: `=`, `IN (...)`, `= ANY (...)`. */
+const COMPARES = /=|\bin\s*\(|\bany\s*\(/i;
+/** Negations, inversions and range comparisons turn a bind into its complement. */
+const INVERTED = /\bnot\b|<>|!=|[<>]|\bis\s+(?:not\s+)?(?:false|true|unknown|distinct)\b|=\s*(?:false|null)\b/i;
 const TENANT_COL = /(?<![\w$.])"?tenant_id"?(?![\w$])/i;
 
 /**
@@ -435,11 +440,16 @@ function bindsCaller(text) {
   if (constTruth(e) !== null) return constTruth(e) === false;
   const code = maskQuoted(e).replace(/\(\s*select\s+/gi, '(')
     .replace(/\b(?:auth|public)?\s*\.?\s*(?:uid|jwt|role)\s*\(\s*\)\s+is\s+not\s+null/gi, ' ');
-  const cmp = COMPARES.test(code);
+  // JSON path operators contain `>`; neutralise them before the inversion check.
+  const flat = code.replace(/->>|->|#>>|#>|@>|<@/g, ' ').replace(/\bis\s+not\s+null\b/gi, ' ');
+  if (INVERTED.test(flat)) return false;
+  const gucs = [...e.matchAll(/\bcurrent_setting\s*\(/gi)].length;
+  if (gucs !== [...e.matchAll(CALLER_GUC)].length) return false;
+  const cmp = COMPARES.test(flat);
   // A row column compared with the caller's resolved tenant binds it (renamed columns included).
   if (cmp && TENANT_RESOLVERS.test(code)) return true;
-  if (TENANT_COL.test(code) && cmp && CALLER_VALUE.test(code)) return true;
-  if (/\bauth\s*\.\s*uid\s*\(/i.test(code) && cmp && /\b(?:select\b[\s\S]*\bfrom\b|"?[A-Za-z_]\w*"?\s*(?:=|<>|!=)|(?:=|<>|!=)\s*"?[A-Za-z_]\w*"?)/i.test(code)) return true;
+  if (TENANT_COL.test(code) && cmp && (CALLER_VALUE.test(code) || gucs > 0)) return true;
+  if (/\bauth\s*\.\s*uid\s*\(/i.test(code) && cmp && /\b(?:select\b[\s\S]*\bfrom\b|"?[A-Za-z_]\w*"?\s*=|=\s*"?[A-Za-z_]\w*"?)/i.test(code)) return true;
   return AUTHORITY_FNS.test(code);
 }
 

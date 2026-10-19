@@ -32,6 +32,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CURRENT_PATH = "backend/openapi.json";
 const RELEASED_PATH = "backend/openapi.released.json";
+const SPEC_PATH = "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md";
 const EXCEPTIONS_PATH = "scripts/openapi-breaking-exceptions.json";
 const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
 // A truncated or empty snapshot would trivially "contain" nothing to break.
@@ -513,33 +514,91 @@ function compareServers(ctx) {
   }
 }
 
-/** Pure comparison; returns the list of breaking findings (with stable keys). */
-export function compareSpecs(released, current) {
-  const ctx = { old: released, next: current, findings: [] };
-  const oldPaths = released.paths ?? {};
-  const newPaths = current.paths ?? {};
-  for (const [path, oldItem] of Object.entries(oldPaths)) {
-    const newItem = newPaths[path];
+/**
+ * Compare path items (or webhook items) and, recursively, the callbacks of every
+ * released operation: a client or receiver implements them just as it does a path.
+ */
+function compareOperationTrees(ctx, oldItems, newItems, prefix) {
+  for (const [name, oldItem] of Object.entries(oldItems)) {
+    const newItem = newItems[name];
+    const label = `${prefix}${name}`;
     if (!newItem) {
-      ctx.findings.push({ kind: "removed-path", where: path, detail: "path removed" });
+      ctx.findings.push({ kind: "removed-path", where: label, detail: `${prefix ? "webhook" : "path"} removed` });
       continue;
     }
     for (const method of METHODS) {
       if (!oldItem[method]) continue;
-      const id = `${method.toUpperCase()} ${path}`;
+      const id = `${method.toUpperCase()} ${label}`;
       if (!newItem[method]) {
         ctx.findings.push({ kind: "removed-operation", where: id, detail: "operation removed" });
         continue;
       }
       compareOperation(ctx, id, oldItem, newItem, oldItem[method], newItem[method]);
+      compareCallbacks(ctx, id, oldItem[method], newItem[method]);
     }
   }
-  compareSecuritySchemes(ctx);
-  compareServers(ctx);
-  return ctx.findings.map((f) => ({ ...f, key: `${f.kind} ${f.where} :: ${f.detail}` }));
 }
 
-export function validateExceptions(doc) {
+function compareCallbacks(ctx, id, oldOp, newOp) {
+  for (const [cbName, oldCb] of Object.entries(oldOp.callbacks ?? {})) {
+    const newCb = newOp.callbacks?.[cbName];
+    const where = `${id} callback ${cbName}`;
+    if (!newCb || typeof newCb !== "object") {
+      ctx.findings.push({ kind: "removed-callback", where, detail: "callback removed" });
+      continue;
+    }
+    compareOperationTrees(ctx, oldCb, newCb, `${where} `);
+  }
+}
+
+/** Schemas published in components stay compatible even when no path references them. */
+function compareComponentSchemas(ctx) {
+  const oldSchemas = ctx.old.components?.schemas ?? {};
+  const newSchemas = ctx.next.components?.schemas ?? {};
+  for (const name of Object.keys(oldSchemas)) {
+    const where = `schema ${name}`;
+    if (!(name in newSchemas)) {
+      ctx.findings.push({ kind: "removed-schema", where, detail: "component schema removed" });
+      continue;
+    }
+    // Direction is unknown without a referencing path, so only direction-free
+    // breaks apply: removal and a changed top-level type.
+    const [ot, nt] = [typeSet(resolveRef(ctx.old, oldSchemas[name]) ?? {}), typeSet(resolveRef(ctx.next, newSchemas[name]) ?? {})];
+    if (ot !== null && ot !== nt) {
+      ctx.findings.push({ kind: "changed-type", where, detail: `${ot} -> ${nt ?? "untyped"}` });
+    }
+  }
+}
+
+/** Pure comparison; returns the list of breaking findings (with stable keys). */
+export function compareSpecs(released, current) {
+  const ctx = { old: released, next: current, findings: [] };
+  const oldPaths = released.paths ?? {};
+  const newPaths = current.paths ?? {};
+  compareOperationTrees(ctx, oldPaths, newPaths, "");
+  compareOperationTrees(ctx, released.webhooks ?? {}, current.webhooks ?? {}, "webhook ");
+  compareComponentSchemas(ctx);
+  compareSecuritySchemes(ctx);
+  compareServers(ctx);
+  const seenKeys = new Set();
+  return ctx.findings
+    .map((f) => ({ ...f, key: `${f.kind} ${f.where} :: ${f.detail}` }))
+    .filter((f) => !seenKeys.has(f.key) && seenKeys.add(f.key));
+}
+
+/** Clause ids defined as `### INV-X-NNN` headings in the invariants spec. */
+export function loadClauseIds(file = SPEC_PATH) {
+  const text = readFileSync(resolve(ROOT, file), "utf8");
+  return new Set([...text.matchAll(/^#{2,4}\s+(INV-[A-Z]+-\d{3})\b/gm)].map((m) => m[1]));
+}
+
+const MAX_EXCEPTION_DAYS = 180;
+
+/**
+ * Each exception is a reviewed, time-boxed waiver: the clause must exist in the
+ * spec, a named approver must own it, and it expires (at most 180 days out).
+ */
+export function validateExceptions(doc, { clauses = loadClauseIds(), now = new Date() } = {}) {
   const problems = [];
   const list = doc?.exceptions;
   if (!Array.isArray(list)) return ["exceptions file must contain an `exceptions` array"];
@@ -554,14 +613,25 @@ export function validateExceptions(doc) {
     }
     if (typeof e?.clause !== "string" || !CLAUSE_ID.test(e.clause)) {
       problems.push(`${at}: clause must be a clause id such as INV-CONTRACT-032`);
+    } else if (!clauses.has(e.clause)) {
+      problems.push(`${at}: clause ${e.clause} is not defined in ${SPEC_PATH}`);
+    }
+    if (typeof e?.approver !== "string" || e.approver.trim().length < 3) {
+      problems.push(`${at}: approver must name the reviewer who approved the break`);
+    }
+    const expires = typeof e?.expires === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.expires) ? Date.parse(`${e.expires}T23:59:59Z`) : NaN;
+    if (Number.isNaN(expires)) problems.push(`${at}: expires must be a YYYY-MM-DD date`);
+    else if (expires < now.getTime()) problems.push(`${at}: exception expired on ${e.expires}`);
+    else if (expires > now.getTime() + MAX_EXCEPTION_DAYS * 86_400_000) {
+      problems.push(`${at}: expires ${e.expires} is more than ${MAX_EXCEPTION_DAYS} days away`);
     }
   });
   return problems;
 }
 
 /** Apply exceptions: returns { blocked, excepted, problems }. */
-export function evaluate(released, current, exceptionsDoc) {
-  const problems = validateExceptions(exceptionsDoc);
+export function evaluate(released, current, exceptionsDoc, options) {
+  const problems = validateExceptions(exceptionsDoc, options);
   const findings = compareSpecs(released, current);
   const allowed = new Set((exceptionsDoc?.exceptions ?? []).map((e) => e.key));
   const blocked = findings.filter((f) => !allowed.has(f.key));
@@ -603,8 +673,22 @@ function argValue(flag, fallback) {
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 }
 
+/** In CI the gate must read the committed snapshot and the real spec; overrides are for scratch proofs. */
+export function overriddenInputs(env, releasedArg, currentArg) {
+  if (!env.CI && !env.GITHUB_ACTIONS) return [];
+  const out = [];
+  if (releasedArg !== RELEASED_PATH) out.push(`--released ${releasedArg} is not allowed in CI; the pinned ${RELEASED_PATH} is always used`);
+  if (currentArg !== CURRENT_PATH) out.push(`--current ${currentArg} is not allowed in CI; ${CURRENT_PATH} is always compared`);
+  return out;
+}
+
 function main() {
   const releasedArg = argValue("--released", RELEASED_PATH);
+  const overrides = overriddenInputs(process.env, argValue("--released", RELEASED_PATH), argValue("--current", CURRENT_PATH));
+  if (overrides.length) {
+    for (const p of overrides) console.error(`FAIL: ${p}`);
+    return 1;
+  }
   const released = readJson(releasedArg);
   // Scratch proofs may pass --released; the committed snapshot is always pinned.
   const pinProblems =
@@ -940,7 +1024,9 @@ export function selftest() {
   const next = baseSpec();
   delete next.paths["/items/{id}"];
   const key = compareSpecs(baseSpec(), next)[0].key;
-  const good = { exceptions: [{ key, reason: "endpoint replaced by /v2 before any native release", clause: "INV-CONTRACT-032" }] };
+  const soon = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const entry = { key, reason: "endpoint replaced by /v2 before any native release", clause: "INV-CONTRACT-032", approver: "api-owner", expires: soon };
+  const good = { exceptions: [entry] };
   let r = evaluate(baseSpec(), next, good);
   check("reviewed exception admits the intentional break", r.blocked.length === 0 && r.problems.length === 0 && r.excepted.length === 1);
   r = evaluate(baseSpec(), next, { exceptions: [] });
@@ -954,6 +1040,28 @@ export function selftest() {
   r = evaluate(baseSpec(), next, { exceptions: [good.exceptions[0], good.exceptions[0]] });
   check("duplicate exception is rejected", r.problems.some((p) => p.includes("duplicate")));
   check("malformed exceptions file is rejected", validateExceptions({}).length === 1);
+  const rejects = (patch, word) => validateExceptions({ exceptions: [{ ...entry, ...patch }] }).some((p) => p.includes(word));
+  check("exception citing an undefined clause is rejected", rejects({ clause: "INV-CONTRACT-999" }, "not defined"));
+  check("exception without an approver is rejected", rejects({ approver: undefined }, "approver"));
+  check("exception without an expiry is rejected", rejects({ expires: undefined }, "expires"));
+  check("expired exception is rejected", rejects({ expires: "2020-01-01" }, "expired"));
+  check("exception expiring beyond the cap is rejected", rejects({ expires: "2999-01-01" }, "days away"));
+  check("CI refuses an overridden --released", overriddenInputs({ CI: "true" }, "/tmp/x.json", CURRENT_PATH).length === 1);
+  check("CI refuses an overridden --current", overriddenInputs({ GITHUB_ACTIONS: "true" }, RELEASED_PATH, "/tmp/y.json").length === 1);
+  check("local runs may override for scratch proofs", overriddenInputs({}, "/tmp/x.json", "/tmp/y.json").length === 0);
+  const withWebhook = (doc, op) => ({ ...doc, webhooks: { hook: { post: op } } });
+  const hookOp = { operationId: "hook", responses: { 200: { description: "ok" } } };
+  check("removed webhook is breaking", compareSpecs(withWebhook(baseSpec(), hookOp), baseSpec()).some((f) => f.kind === "removed-path"));
+  const cbSpec = (cb) => {
+    const d = baseSpec();
+    d.paths["/items"].get.callbacks = cb;
+    return d;
+  };
+  const cbOp = { post: { responses: { 200: { description: "ok" } } } };
+  check("removed callback is breaking", compareSpecs(cbSpec({ done: { "{$request.body#/url}": cbOp } }), cbSpec({})).some((f) => f.kind === "removed-callback"));
+  const schemaSpec = (schemas) => ({ ...baseSpec(), components: { ...baseSpec().components, schemas } });
+  check("removed unreferenced component schema is breaking", compareSpecs(schemaSpec({ Orphan: { type: "object" } }), schemaSpec({})).some((f) => f.kind === "removed-schema"));
+  check("retyped unreferenced component schema is breaking", compareSpecs(schemaSpec({ Orphan: { type: "object" } }), schemaSpec({ Orphan: { type: "string" } })).some((f) => f.kind === "changed-type"));
 
   const failed = results.filter((x) => !x.ok);
   if (failed.length) {

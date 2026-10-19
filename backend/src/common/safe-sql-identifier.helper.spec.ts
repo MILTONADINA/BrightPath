@@ -127,6 +127,24 @@ describe('assertSafeIdentifier', () => {
     }
   });
 
+  it.each([
+    ['mixed-case', 'Terms'],
+    ['quoted', '"terms"'],
+    ['semicolon', 'terms; DROP TABLE x'],
+    ['whitespace', 'two words'],
+    ['empty', ''],
+  ])(
+    'refuses an allow-list holding a %s entry, even for a member',
+    (_l, entry) => {
+      expect(() =>
+        assertSafeIdentifier(entry, 'table', { allowed: ['terms', entry] }),
+      ).toThrow(/unsafe table allow-list entry/);
+      expect(() =>
+        assertSafeIdentifier('terms', 'table', { allowed: ['terms', entry] }),
+      ).toThrow(/unsafe table allow-list entry/);
+    },
+  );
+
   it('keeps an allow-list authoritative over the shape options', () => {
     expect(() =>
       assertSafeIdentifier('NOWAIT', 'row lock mode', {

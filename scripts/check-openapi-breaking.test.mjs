@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { readFileSync } from 'node:fs';
 
-import { RELEASED_SHA256, compareSpecs, evaluate, releasedPinProblems, selftest } from './check-openapi-breaking.mjs';
+import { RELEASED_SHA256, compareSpecs, evaluate, overriddenInputs, releasedPinProblems, selftest, validateExceptions } from './check-openapi-breaking.mjs';
 
 const schema = (body) => ({
   openapi: '3.0.0',
@@ -87,7 +87,7 @@ test('an exception covers only the exact break it was reviewed for', () => {
   second.components.schemas.In.properties.a.maxLength = 10;
   const [reviewed] = compareSpecs(released, first);
   const doc = {
-    exceptions: [{ key: reviewed.key, reason: 'reviewed intentional tightening', clause: 'INV-CONTRACT-032' }],
+    exceptions: [{ key: reviewed.key, reason: 'reviewed intentional tightening', clause: 'INV-CONTRACT-032', approver: 'api-owner', expires: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10) }],
   };
   assert.equal(evaluate(released, first, doc).blocked.length, 0);
   assert.equal(evaluate(released, second, doc).blocked.length, 1);
@@ -103,4 +103,29 @@ test('a shrunken snapshot is refused by the pin even above the count floors', ()
   const doc = JSON.parse(readFileSync(new URL('../backend/openapi.released.json', import.meta.url), 'utf8'));
   delete doc.paths[Object.keys(doc.paths)[0]];
   assert.equal(releasedPinProblems(JSON.stringify(doc, null, 2) + '\n').length, 1);
+});
+
+test('an exception must cite a real clause, name an approver and expire', () => {
+  const entry = { key: 'k', reason: 'reviewed intentional tightening', clause: 'INV-CONTRACT-032', approver: 'api-owner', expires: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10) };
+  assert.deepEqual(validateExceptions({ exceptions: [entry] }), []);
+  for (const [patch, word] of [[{ clause: 'INV-CONTRACT-999' }, 'not defined'], [{ approver: '' }, 'approver'], [{ expires: undefined }, 'expires'],
+    [{ expires: '2020-01-01' }, 'expired'], [{ expires: '2999-01-01' }, 'days away']]) {
+    assert.ok(validateExceptions({ exceptions: [{ ...entry, ...patch }] }).some((p) => p.includes(word)), word);
+  }
+});
+
+test('CI refuses overridden gate inputs', () => {
+  assert.equal(overriddenInputs({ CI: 'true' }, '/tmp/x.json', 'backend/openapi.json').length, 1);
+  assert.equal(overriddenInputs({ GITHUB_ACTIONS: 'true' }, 'backend/openapi.released.json', '/tmp/y.json').length, 1);
+  assert.equal(overriddenInputs({}, '/tmp/x.json', '/tmp/y.json').length, 0);
+});
+
+test('webhooks, callbacks and unreferenced component schemas are compared', () => {
+  const op = { responses: { 200: { description: 'ok' } } };
+  const base = { openapi: '3.0.0', paths: {}, components: { schemas: { Orphan: { type: 'object' } } } };
+  const kindsOf = (a, b) => compareSpecs(a, b).map((f) => f.kind);
+  assert.deepEqual(kindsOf({ ...base, webhooks: { hook: { post: op } } }, base), ['removed-path']);
+  assert.deepEqual(kindsOf({ ...base, components: { schemas: {} }, paths: { '/a': { get: { ...op, callbacks: { done: { cb: { post: op } } } } } } },
+    { ...base, components: { schemas: {} }, paths: { '/a': { get: op } } }), ['removed-callback']);
+  assert.deepEqual(kindsOf(base, { ...base, components: { schemas: {} } }), ['removed-schema']);
 });

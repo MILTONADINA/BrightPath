@@ -604,15 +604,14 @@ export interface LiveCascadeCountClient {
 }
 
 const LIVE_CASCADE_GUARD = { errorPrefix: 'live cascade guard' } as const;
-/** A registry name is admitted only if it is a plain lower-snake identifier. */
-const PLAIN_NAME = /^[a-z][a-z0-9_]{0,62}$/;
-const wellFormed = (names: readonly string[]) =>
-  names.filter((name) => PLAIN_NAME.test(name));
-/** Read at call time so the allow-list is always the registry as it stands. */
-const liveCascadeNames = (pick: (child: LiveCascadeChild) => string) =>
-  wellFormed([
-    ...new Set(Object.values(LIVE_CASCADE_CHILDREN).flat().map(pick)),
-  ]);
+/**
+ * Read at call time so the allow-list is always the registry as it stands.
+ * Not filtered: `assertSafeIdentifier` rejects a malformed registry entry
+ * outright, so a bad entry fails closed instead of being silently dropped.
+ */
+const liveCascadeNames = (pick: (child: LiveCascadeChild) => string) => [
+  ...new Set(Object.values(LIVE_CASCADE_CHILDREN).flat().map(pick)),
+];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** `null` means "not a usable number" — which must never read as zero. */
@@ -669,7 +668,7 @@ function childCountQuery(
   const parent = Prisma.raw(
     `public.${assertSafeIdentifier(parentTable, 'parent table', {
       ...LIVE_CASCADE_GUARD,
-      allowed: wellFormed(Object.keys(LIVE_CASCADE_CHILDREN)),
+      allowed: Object.keys(LIVE_CASCADE_CHILDREN),
     })}`,
   );
   // A child without tenant_id is visible only through a parent of this tenant.

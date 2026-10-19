@@ -126,6 +126,33 @@ function hasReservedPart(name: string): boolean {
   return name.split('.').some((part) => RESERVED_WORDS.has(part.toLowerCase()));
 }
 
+/** A spliced allow-list entry is lower-snake (optionally qualified) or an upper-case keyword phrase. */
+const ALLOW_LIST_ENTRY = new RegExp(
+  `^(?:${LOWER_PART}(?:\\.${LOWER_PART})?|[A-Z]+(?: [A-Z]+)*)$`,
+);
+
+/**
+ * The allow-list is spliced unquoted, so each entry must itself be a plain
+ * identifier or keyword: a mixed-case or quoted entry would be case-folded or
+ * parsed as syntax by PostgreSQL. (A reserved word is an exact, deliberate
+ * member of a closed set and fails loudly in SQL, so it stays admissible.) A bad entry is a programmer error
+ * and is refused outright, never filtered out.
+ */
+function assertAllowListEntries(
+  allowed: readonly string[],
+  what: string,
+  prefix: string,
+): void {
+  for (const entry of allowed) {
+    if (typeof entry !== 'string' || !ALLOW_LIST_ENTRY.test(entry)) {
+      throw new Error(
+        `${prefix}refusing an unsafe ${what} allow-list entry ` +
+          JSON.stringify(entry),
+      );
+    }
+  }
+}
+
 /**
  * Returns `name` unchanged when it is a safe identifier, otherwise throws.
  * Default shape is lower-snake `[a-z][a-z0-9_]*` (a letter first), at most 63
@@ -137,6 +164,13 @@ export function assertSafeIdentifier(
   what: string,
   options: SafeIdentifierOptions = {},
 ): string {
+  if (options.allowed) {
+    assertAllowListEntries(
+      options.allowed,
+      what,
+      options.errorPrefix ? `${options.errorPrefix}: ` : '',
+    );
+  }
   if (
     typeof name !== 'string' ||
     !(options.allowed

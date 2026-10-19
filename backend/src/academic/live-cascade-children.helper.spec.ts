@@ -683,6 +683,22 @@ describe('countLiveCascadeChildren', () => {
     }
   });
 
+  it('rejects a malformed registry entry as an unsafe allow-list entry, never dropping it', async () => {
+    LIVE_CASCADE_CHILDREN.terms.push({
+      ...LIVE_CASCADE_CHILDREN.terms[0],
+      table: 'Mixed_Case',
+    });
+    const client = clientFor('terms');
+    try {
+      await expect(
+        countLiveCascadeChildren(client, 'terms', 'id', PARENT_ID, TENANT_ID),
+      ).rejects.toThrow(/unsafe table allow-list entry/);
+      expect(client.calls).toHaveLength(0);
+    } finally {
+      LIVE_CASCADE_CHILDREN.terms.pop();
+    }
+  });
+
   it('counts every covered child in one query, naming each live table', async () => {
     const client = clientFor('terms');
     const result = await countLiveCascadeChildren(
@@ -786,8 +802,15 @@ describe('countLiveCascadeChildren', () => {
         .split('UNION ALL')
         .find((seg) => seg.includes('public.legacy_tenantless_child'))!;
       expect(segment).toBeDefined();
-      // The child has no tenant_id column, so it is never filtered on one ...
-      expect(segment).not.toContain('FILTER (WHERE tenant_id');
+      // The child has no tenant_id column, so the only tenant_id this segment
+      // may mention is the parent-scope subquery asserted below: remove that
+      // one clause and no tenant_id may remain anywhere else.
+      const outsideParentScope = segment.replace(
+        /parent_id IN \(SELECT id FROM public\.\w+ WHERE tenant_id = [^)]*\)/,
+        '',
+      );
+      expect(outsideParentScope).not.toContain('tenant_id');
+      expect(outsideParentScope).not.toContain('FILTER (WHERE');
       expect(segment).toContain('NULL::bigint');
       // ... but the query itself scopes it to a parent row of the caller's
       // tenant, without relying on the caller having locked the parent first.

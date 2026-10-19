@@ -36,6 +36,9 @@ jobs:
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # INV-DATA-002 needs the merge base with the PR's base branch.
+          fetch-depth: 0
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -50,6 +53,11 @@ jobs:
 
       - name: INV-CONTRACT-012 — browser data stays behind NestJS
         run: node scripts/check-direct-db-calls.mjs --selftest && node scripts/check-direct-db-calls.mjs
+
+      - name: INV-DATA-002 — migration versions are unique and new ones sort after the base's newest
+        env:
+          BASE_REF: ${{ github.base_ref || 'dev' }}
+        run: node scripts/check-migration-order.mjs --base "origin/$BASE_REF"
 
       - name: Proofs that these gates fail closed
         # Each proof file must both PASS and have run at least `floor` tests: a

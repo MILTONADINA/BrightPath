@@ -1944,5 +1944,13 @@ node --test --test-reporter=tap scripts/prisma-schema-drift.test.mjs scripts/pri
 bash scripts/check-migration-replay.sh --selftest
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[61] Migration versions are unique and new migrations sort after the base's newest (INV-DATA-002)."
+# Fixture proofs first (duplicate, older, equal, rename, malformed), then the real tree
+# against the merge base with origin/dev (or dev). An unresolvable base fails closed.
+node --test --test-reporter=tap scripts/check-migration-order.test.mjs
+[ $? -ne 0 ] && fail=1
+node scripts/check-migration-order.mjs
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

@@ -9090,6 +9090,37 @@ not compared Prisma attributes is in ADR-008), wired as
 gate [60] of `scripts/ci-local-gates.sh`. Rationale and the hosted-deploy procedure are
 in ADR-008 (migration replay parity), which is documentation, not an enforcing control.
 
+### INV-DATA-002 — Migration versions MUST be unique, and a PR's new migrations MUST sort after the newest migration at the merge base
+
+**Applies to:** `supabase/migrations/*.sql` and every pull request that adds, renames,
+or renumbers a migration
+
+**Normative:** Every `supabase/migrations/*.sql` file name MUST match
+`YYYYMMDDHHMMSS_snake_case.sql` (`README.md` and `tests/` are not migrations). The
+14-digit version prefix MUST be unique across the directory. In a pull request, every
+migration file added relative to the merge base with the base branch MUST have a
+version strictly greater than the newest migration version present at that merge base;
+a rename that changes the version counts as an addition, a rename that keeps the version
+does not. An unresolvable base, no merge base, or an empty migration directory MUST fail
+the check, never pass it.
+
+**Falsified by:** Two migration files sharing a version prefix; a migration added by a
+pull request whose version is equal to or older than the base's newest; a malformed
+migration name; or the check passing in any of those states or with an unresolvable base.
+
+**Why:** Parallel pull requests picked the same version and slots older than dev's head.
+The round-5 fix on #318 renamed a migration to `20261018020000`, a version dev already
+held (`assessment_soft_delete`), and earlier `20260906*` migrations in pcg-a and #303
+would have applied out of order after dev's `20261018*`. Supabase applies by version, so a
+duplicate collides in the migration history and an older slot is skipped or replayed out
+of order on environments that already passed it. No gate caught either case.
+
+**Enforced by:** `scripts/check-migration-order.mjs` (`--base <rev>`, default
+`origin/dev` then `dev`), its fixture proofs in `scripts/check-migration-order.test.mjs`
+(duplicate, older, equal, correct addition, renames, malformed name, unresolvable base),
+wired as gate [61] of `scripts/ci-local-gates.sh` and as a step of the required
+`Enforcement machinery` job in `.github/workflows/gate-integrity.yml`.
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

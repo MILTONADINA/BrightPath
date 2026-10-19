@@ -18,13 +18,13 @@ import {
   FileIngestState,
 } from './file-ingest-state';
 
-// PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20260929120000_file_ingest_lifecycle.sql
-// PENDING-MIGRATION-COVERAGE: file_records.object_etag @ 20260929120000_file_ingest_lifecycle.sql
-// PENDING-MIGRATION-COVERAGE: file_records.scan_attempts @ 20260929120000_file_ingest_lifecycle.sql
-// PENDING-MIGRATION-COVERAGE: file_records.scan_started_at @ 20260929120000_file_ingest_lifecycle.sql
-// PENDING-MIGRATION-COVERAGE: file_records.scanned_at @ 20260929120000_file_ingest_lifecycle.sql
-// PENDING-MIGRATION-COVERAGE: file_records.scan_policy_version @ 20260929120000_file_ingest_lifecycle.sql
-// PENDING-MIGRATION-COVERAGE: file_records.rejection_reason @ 20260929120000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20261018060000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.object_etag @ 20261018060000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.scan_attempts @ 20261018060000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.scan_started_at @ 20261018060000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.scanned_at @ 20261018060000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.scan_policy_version @ 20261018060000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.rejection_reason @ 20261018060000_file_ingest_lifecycle.sql
 
 const NOW = new Date('2026-09-29T10:00:00.000Z');
 const PDF = Uint8Array.from(Buffer.from('%PDF-1.7 rest of file', 'utf8'));

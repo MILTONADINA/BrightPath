@@ -51,7 +51,9 @@ export class DocumentsUploadController {
   @Roles(...WRITE_ROLES)
   @ApiOperation({ summary: 'Create a document from an uploaded file' })
   @ApiCreatedResponse({ type: DocumentResponseDto })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Caller identity incomplete' })
+  @ApiResponse({ status: 404, description: 'FILE.NOT_FOUND' })
   @ApiResponse({
     status: 409,
     description: 'FILE.NOT_READY (retry) or FILE.ALREADY_ATTACHED',

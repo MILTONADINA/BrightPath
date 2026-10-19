@@ -28,10 +28,10 @@ interface FileRow {
 
 /**
  * PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
- * PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20260929120000_file_ingest_lifecycle.sql
- * PENDING-MIGRATION-COVERAGE: file_records.object_etag @ 20260929120000_file_ingest_lifecycle.sql
- * PENDING-MIGRATION-COVERAGE: file_records.scan_attempts @ 20260929120000_file_ingest_lifecycle.sql
- * PENDING-MIGRATION-COVERAGE: file_records.scan_started_at @ 20260929120000_file_ingest_lifecycle.sql
+ * PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20261018060000_file_ingest_lifecycle.sql
+ * PENDING-MIGRATION-COVERAGE: file_records.object_etag @ 20261018060000_file_ingest_lifecycle.sql
+ * PENDING-MIGRATION-COVERAGE: file_records.scan_attempts @ 20261018060000_file_ingest_lifecycle.sql
+ * PENDING-MIGRATION-COVERAGE: file_records.scan_started_at @ 20261018060000_file_ingest_lifecycle.sql
  * INV-CONTRACT-008 / INV-VERIFY-023: this stateful fixture models the desired
  * post-migration contract; it does not prove confirmation works in production.
  */
@@ -1153,7 +1153,7 @@ describe('FilesService', () => {
       await expect(
         service.getFile('any', 'tenant-1', { userId: 'u', roles: ['teacher'] }),
       ).rejects.toMatchObject({
-        migration: '20260929120000_file_ingest_lifecycle.sql',
+        migration: '20261018060000_file_ingest_lifecycle.sql',
       });
     });
 

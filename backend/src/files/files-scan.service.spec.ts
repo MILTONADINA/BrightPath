@@ -8,9 +8,9 @@ import {
   FILE_SCAN_SWEEP_BATCH,
 } from './file-ingest-state';
 
-// PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20260929120000_file_ingest_lifecycle.sql
-// PENDING-MIGRATION-COVERAGE: file_records.scan_attempts @ 20260929120000_file_ingest_lifecycle.sql
-// PENDING-MIGRATION-COVERAGE: file_records.scan_started_at @ 20260929120000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20261018060000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.scan_attempts @ 20261018060000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.scan_started_at @ 20261018060000_file_ingest_lifecycle.sql
 
 const PDF = Uint8Array.from(Buffer.from('%PDF-1.7 body', 'utf8'));
 const stream = (bytes: Uint8Array) =>

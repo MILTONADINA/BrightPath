@@ -438,7 +438,7 @@ D	supabase/.temp/project-ref
 D	supabase/.temp/rest-version
 D	supabase/.temp/storage-migration
 D	supabase/.temp/storage-version
-A	supabase/migrations/20260929120000_file_ingest_lifecycle.sql
+A	supabase/migrations/20261018060000_file_ingest_lifecycle.sql
 A	supabase/migrations/tests/fixtures/bff_http_postgres_bootstrap.sql
 A	supabase/migrations/tests/fixtures/bff_http_postgres_service_role.sql
 M	vercel.json

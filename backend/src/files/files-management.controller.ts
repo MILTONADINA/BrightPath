@@ -17,6 +17,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { requireCallerIdentity } from '../auth/require-caller-identity.helper';
 import { FilesService } from './files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -68,13 +69,13 @@ export class FilesManagementController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Req() req: Request,
   ): Promise<FileResponseDto> {
-    const tenantId = req.user?.tenant_id ?? '';
+    const { tenantId, userId } = requireCallerIdentity(req);
     // PARENT/STUDENT callers must own the file (uploaded it, or it is attached
     // to their own / their child's student record) — tenant scoping alone is a
     // within-tenant IDOR. Only roles matched for this route may trigger the
     // service's staff short-circuit; excluded secondary roles are irrelevant.
     return this.filesService.getFile(id, tenantId, {
-      userId: req.user?.sub ?? '',
+      userId,
       roles:
         (req as Request & { authorizedRoles?: AppRole[] }).authorizedRoles ??
         [],
@@ -103,8 +104,7 @@ export class FilesManagementController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Req() req: Request,
   ): Promise<void> {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
+    const { tenantId, userId } = requireCallerIdentity(req);
     await this.filesService.deleteFile(id, tenantId, userId);
   }
 }

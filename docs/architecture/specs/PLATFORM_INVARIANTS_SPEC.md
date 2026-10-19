@@ -6458,7 +6458,8 @@ in behind an HttpOnly cookie that JavaScript cannot clear.
 **Enforced by:** `apps/portal/src/tests/lib/auth/web-session/web-session-transport.test.ts`,
 `apps/portal/src/tests/lib/auth/web-session/web-session-production-fail-closed.test.ts`
 (production fails closed to the BFF transport with the flag absent, false, empty or
-misspelled),
+misspelled; also run by its own `[web-session]` gate in
+`scripts/ci-local-gates.sh`, floor 6 tests),
 `apps/portal/src/tests/lib/auth/web-session/web-session-store.test.ts`,
 `apps/portal/src/tests/lib/auth/web-session/web-session-supabase-guard.test.ts`,
 `apps/portal/src/tests/lib/auth/web-session/web-session-backend-client.test.ts`,

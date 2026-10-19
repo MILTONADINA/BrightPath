@@ -11,7 +11,7 @@ import type {
   BffSessionCrypto,
 } from './bff-session-crypto.helper';
 
-const MIGRATION = '20261007160000_web_ceremony_challenges.sql';
+const MIGRATION = '20261018060100_web_ceremony_challenges.sql';
 const FEATURE = 'Web ceremony storage';
 const unavailable = () =>
   new ServiceUnavailableException('Web ceremony storage is unavailable');

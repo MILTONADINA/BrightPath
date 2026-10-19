@@ -15,6 +15,7 @@ import {
   ApiParam,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { DocumentsManagerService } from './documents-manager.service';
 import { UpdateDocumentDto } from './dto/update-document.dto';
@@ -90,6 +91,10 @@ export class DocumentsManagerController {
   @ApiOperation({ summary: 'Get a download URL for a document' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: DocumentDownloadResponseDto })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Document not found' })
+  @ApiResponse({ status: 409, description: 'FILE.NOT_READY — retry shortly' })
+  @ApiResponse({ status: 502, description: 'Storage could not sign the URL' })
   download(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,

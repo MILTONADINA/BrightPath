@@ -19,7 +19,7 @@ describe('withAppliedFileSchema (INV-CONTRACT-008)', () => {
       }),
     ).rejects.toMatchObject({
       constructor: PendingMigrationException,
-      migration: '20260929120000_file_ingest_lifecycle.sql',
+      migration: '20261018060000_file_ingest_lifecycle.sql',
       feature: 'File read',
     });
   });

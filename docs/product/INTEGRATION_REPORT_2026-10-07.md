@@ -140,7 +140,7 @@ an entry from `RETIRED_OPERATION_IDS` (F1), so that edit cannot be walked back.
 - For each of those shared files, every line any lane added is present in the
   integrated file (multiset containment; 27 lane-file pairs, 0 missing).
 - The two migrations (`20260906020000_durable_bff_sessions.sql`,
-  `20260929120000_file_ingest_lifecycle.sql`) touch disjoint objects, and all six
+  `20261018060000_file_ingest_lifecycle.sql`) touch disjoint objects, and all six
   DDL files (bootstrap, baseline, applied DDL, service-role fixture, both
   migrations) replay without error into one PostgreSQL 17 database: 5 `bff_*`
   tables, 8 `bff_*` functions and 7 new `file_records` columns.

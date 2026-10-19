@@ -714,7 +714,7 @@ Branch `feature/d3-file-lifecycle` (from `origin/feature/graph-agent-launch`,
 base `e75af030d`). State: **`FIXED-NOT-LIVE`**. Nine commits close the listed
 D3-FILE gaps in repository code with unit, mutation and real-database proof;
 nothing here is deployed, and migration
-`supabase/migrations/20260929120000_file_ingest_lifecycle.sql` MUST be applied
+`supabase/migrations/20261018060000_file_ingest_lifecycle.sql` MUST be applied
 before this backend deploys — until then every `file_records` path answers a
 503 naming `PENDING_MIGRATION.FILE_INGEST_LIFECYCLE` (INV-CONTRACT-008), not a
 500. The migration is expand-only (INV-CONTRACT-026). Commits:
@@ -827,7 +827,7 @@ into `avatar_url` (pre-existing, now visible); no `scripts/masterpiece/state.jso
 round entry or graph receipt was written (live repository locked).
 
 **Current immediate next:** verify `list()` metadata carries `eTag` on the
-production bucket, then apply `20260929120000_file_ingest_lifecycle.sql` and
+production bucket, then apply `20261018060000_file_ingest_lifecycle.sql` and
 deploy backend + portal from one HEAD; make the not-ready read outcome retryable
 in Flutter (`FileUploadOfflineException`/`touchAttempt`); switch the Flutter
 chat reconcile to `attachmentFileId`; bring assignment, LMS and document
@@ -1001,7 +1001,7 @@ signature-verifiable by `sig-v1`, but widening the category is a policy choice
 
 Not closed:
 - Production preconditions are unchanged. The two pending file migrations
-  (`20260817011000`, `20260929120000`) must be applied before this backend
+  (`20260817011000`, `20261018060000`) must be applied before this backend
   deploys, and the production bucket's `list()` must be shown to carry `eTag`.
   Deploy portal and backend from one HEAD: older portals' multipart and
   `file_path` calls now 400.
@@ -1194,7 +1194,7 @@ Not closed (owner or production authority unless noted):
 
 **Current immediate next:**
 1. Production (owner authority): verify `eTag` on the production bucket's
-   `list()`; apply `20260817011000` and `20260929120000`; deploy backend and
+   `list()`; apply `20260817011000` and `20261018060000`; deploy backend and
    portal from one HEAD.
 2. Decide `assignment` and `document` formats and sizes under `OWNER-FILE-001`.
 3. Write and review the pre-binding backfill migration (owner applies).

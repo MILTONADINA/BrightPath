@@ -19,6 +19,7 @@ import { FilesService } from './files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { requireCallerIdentity } from '../auth/require-caller-identity.helper';
 import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
 import {
   RequestUploadUrlDto,
@@ -60,8 +61,7 @@ export class FilesController {
     @Body() dto: RequestUploadUrlDto,
     @Req() req: Request,
   ): Promise<UploadUrlResponseDto> {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
+    const { tenantId, userId } = requireCallerIdentity(req);
     return this.filesService.requestUploadUrl(dto, tenantId, userId);
   }
 
@@ -84,6 +84,7 @@ export class FilesController {
     type: FileResponseDto,
   })
   @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Path does not belong to tenant' })
   @ApiResponse({
     status: 404,
@@ -93,8 +94,7 @@ export class FilesController {
     @Body() dto: ConfirmUploadDto,
     @Req() req: Request,
   ): Promise<FileResponseDto> {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
+    const { tenantId, userId } = requireCallerIdentity(req);
 
     // The client sends the real file name / MIME / size in ConfirmUploadDto;
     // fall back to deriving the name from the path. The service additionally

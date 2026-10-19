@@ -33,7 +33,7 @@ readonly BFF_HTTP_JEST_TEST_FLOOR=15 # 14 two-instance HTTP/database cases plus 
 readonly BFF_CEREMONY_ADMIN_DATABASE="brightpath_bff_ceremony_test"
 readonly BFF_CEREMONY_JEST_TEST_FILE="src/auth/bff-ceremony.postgres.integration.spec.ts"
 readonly BFF_CEREMONY_JEST_TEST_FLOOR=26 # 25 two-instance HTTP/database cases plus one admission case
-readonly BFF_CEREMONY_MIGRATION="supabase/migrations/20261007160000_web_ceremony_challenges.sql"
+readonly BFF_CEREMONY_MIGRATION="supabase/migrations/20261018060100_web_ceremony_challenges.sql"
 readonly POSTGRES_TEST_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
 readonly POSTGRES_TEST_FLOOR=1
 readonly SCHOOL_SCOPE_POSTGRES_TEST_FILE="supabase/migrations/tests/r124_school_authorization_scope.postgres.test.mjs"
@@ -288,7 +288,7 @@ for _required_file in \
     "backend/$IMPORT_RECOVERY_JEST_TEST_FILE" \
     "backend/$PASSKEY_JEST_TEST_FILE" \
     "backend/$FILE_LIFECYCLE_JEST_TEST_FILE" \
-    "supabase/migrations/20260929120000_file_ingest_lifecycle.sql" \
+    "supabase/migrations/20261018060000_file_ingest_lifecycle.sql" \
     "backend/$JEST_TEST_FILE" \
     "backend/$WRITER_JEST_TEST_FILE" \
     "$WRITER_SUPABASE_IDENTITIES_FIXTURE" \

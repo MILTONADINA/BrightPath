@@ -39,13 +39,13 @@ import {
 } from '../lms/material-evidence.helper';
 
 // PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
-// PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20260929120000_file_ingest_lifecycle.sql
-// PENDING-MIGRATION-COVERAGE: file_records.object_etag @ 20260929120000_file_ingest_lifecycle.sql
-// PENDING-MIGRATION-COVERAGE: file_records.scan_attempts @ 20260929120000_file_ingest_lifecycle.sql
-// PENDING-MIGRATION-COVERAGE: file_records.scan_started_at @ 20260929120000_file_ingest_lifecycle.sql
-// PENDING-MIGRATION-COVERAGE: file_records.scanned_at @ 20260929120000_file_ingest_lifecycle.sql
-// PENDING-MIGRATION-COVERAGE: file_records.scan_policy_version @ 20260929120000_file_ingest_lifecycle.sql
-// PENDING-MIGRATION-COVERAGE: file_records.rejection_reason @ 20260929120000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20261018060000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.object_etag @ 20261018060000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.scan_attempts @ 20261018060000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.scan_started_at @ 20261018060000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.scanned_at @ 20261018060000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.scan_policy_version @ 20261018060000_file_ingest_lifecycle.sql
+// PENDING-MIGRATION-COVERAGE: file_records.rejection_reason @ 20261018060000_file_ingest_lifecycle.sql
 
 /**
  * INV-STORAGE-004 real-PostgreSQL proof. The lifecycle migration is applied
@@ -205,7 +205,7 @@ describePg(
       const migration = await readFile(
         join(
           __dirname,
-          '../../../supabase/migrations/20260929120000_file_ingest_lifecycle.sql',
+          '../../../supabase/migrations/20261018060000_file_ingest_lifecycle.sql',
         ),
         'utf8',
       );

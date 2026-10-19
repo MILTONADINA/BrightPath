@@ -1966,5 +1966,27 @@ node --test --test-reporter=tap scripts/prisma-schema-drift.test.mjs scripts/pri
 bash scripts/check-migration-replay.sh --selftest
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[web-session] A production portal build can only select the BFF web session (INV-SEC-028)."
+echo "     ADR-005 release blocker: import.meta.env.PROD selects the cookie transport"
+echo "     whatever VITE_ENABLE_BFF_WEB_SESSION holds, so persistSession: true is"
+echo "     unreachable in a production bundle. The proof builds the real client under PROD."
+WEB_SESSION_PROD_OUT=$(env CI=true NO_COLOR=1 FORCE_COLOR=0 \
+  VITE_SUPABASE_URL=http://localhost:54321 \
+  VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbG...ting \
+  VITE_STORAGE_ENCRYPTION_KEY=dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc= \
+  VITE_SUPABASE_PROJECT_ID=test-project VITE_SANDBOX=1 \
+  pnpm --filter @brightpath/portal exec vitest run --no-coverage \
+  src/tests/lib/auth/web-session/web-session-production-fail-closed.test.ts 2>&1)
+WEB_SESSION_PROD_STATUS=$?
+WEB_SESSION_PROD_PASSED=$(printf '%s\n' "$WEB_SESSION_PROD_OUT" \
+  | awk '/^[[:space:]]*Tests[[:space:]]/ { for(i=1;i<=NF;i++) if($i=="passed") print $(i-1) }' | tail -1)
+if [ "$WEB_SESSION_PROD_STATUS" -ne 0 ] || [ "${WEB_SESSION_PROD_PASSED:-0}" -lt 6 ]; then
+  echo "FAIL: production web-session fail-closed proof (exit $WEB_SESSION_PROD_STATUS, ${WEB_SESSION_PROD_PASSED:-0} passed, floor 6):"
+  printf '%s\n' "$WEB_SESSION_PROD_OUT"
+  fail=1
+else
+  echo "PASS: production web-session fail-closed proof — $WEB_SESSION_PROD_PASSED tests"
+fi
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

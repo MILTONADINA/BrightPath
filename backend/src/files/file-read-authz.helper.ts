@@ -1,8 +1,9 @@
+import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLE_HIERARCHY } from '../auth/app-roles';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import {
-  resolveActorOrganizationScope,
+  resolveActorCapabilityOrganizationScope,
   scopeCoversRecordOrganization,
 } from '../common/organization-scope.helper';
 
@@ -124,10 +125,19 @@ export async function callerRelatedToStudent(
     select: { organization_id: true },
   });
   if (!student) return false;
-  const scope = await resolveActorOrganizationScope(
-    prisma,
-    tenantId,
-    caller.userId,
-  );
-  return scopeCoversRecordOrganization(scope, student.organization_id);
+  // Scope comes only from the role rows that grant the staff authority used
+  // here: a student/parent row at another school must never widen it.
+  const staffRoles = caller.roles.filter((role) => !isEndUserRole(role));
+  try {
+    const scope = await resolveActorCapabilityOrganizationScope(
+      prisma,
+      tenantId,
+      caller.userId,
+      staffRoles,
+    );
+    return scopeCoversRecordOrganization(scope, student.organization_id);
+  } catch (err) {
+    if (err instanceof ForbiddenException) return false;
+    throw err;
+  }
 }

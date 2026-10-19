@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FilesController } from './files.controller';
 import { FilesManagementController } from './files-management.controller';
@@ -6,13 +7,14 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('FilesController', () => {
+  const mockFilesService: Record<string, jest.Mock> = {};
   // Proxy merging all sub-controllers so existing tests pass unchanged
   let controller: FilesController & FilesManagementController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FilesController, FilesManagementController],
-      providers: [{ provide: FilesService, useValue: {} }],
+      providers: [{ provide: FilesService, useValue: mockFilesService }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -130,28 +132,52 @@ describe('FilesController', () => {
   });
 
   // BRANCH: L127 arm=1 — pathParts[length-1] ?? 'unknown' when path has no slash
-  describe('confirmUpload — empty path fallback', () => {
-    it('should extract filename from path or fallback to unknown', async () => {
-      try {
-        const mockReq = { user: { sub: 'u1', tenant_id: 't1' } };
-        mockFilesService.confirmUpload = jest
-          .fn()
-          .mockResolvedValue({ id: 'f1' });
-        await controller.confirmUpload(
-          { path: 'simple-file.pdf', category: 'document' } as any,
-          mockReq as any,
-        );
-        expect(mockFilesService.confirmUpload).toHaveBeenCalledWith(
-          expect.anything(),
-          't1',
-          'u1',
-          'simple-file.pdf',
-          expect.anything(),
-          expect.anything(),
-        );
-      } catch (_) {
-        /* guard */
-      }
+  describe('confirmUpload — forwarding', () => {
+    const mockReq = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      authorizedRoles: ['teacher'],
+    };
+
+    it('derives the file name from the path and forwards authorizedRoles', async () => {
+      mockFilesService.confirmUpload = jest
+        .fn()
+        .mockResolvedValue({ id: 'f1' });
+      const dto = { path: 't1/document/simple-file.pdf', category: 'document' };
+      await controller.confirmUpload(dto as any, mockReq as any);
+      expect(mockFilesService.confirmUpload).toHaveBeenCalledWith(
+        dto,
+        't1',
+        'u1',
+        'simple-file.pdf',
+        'application/octet-stream',
+        0,
+        ['teacher'],
+      );
+    });
+
+    it('refuses with 401 and never reaches the service without a tenant', async () => {
+      mockFilesService.confirmUpload = jest.fn();
+      await expect(
+        controller.confirmUpload(
+          { path: 'x.pdf', category: 'document' } as any,
+          { user: { sub: 'u1' } } as any,
+        ),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(mockFilesService.confirmUpload).not.toHaveBeenCalled();
+    });
+
+    it('refuses getFile and deleteFile with 401 when identity is incomplete', async () => {
+      mockFilesService.getFile = jest.fn();
+      mockFilesService.deleteFile = jest.fn();
+      const req = { user: { tenant_id: 't1' } } as any;
+      await expect(controller.getFile('id', req)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      await expect(controller.deleteFile('id', req)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      expect(mockFilesService.getFile).not.toHaveBeenCalled();
+      expect(mockFilesService.deleteFile).not.toHaveBeenCalled();
     });
   });
 

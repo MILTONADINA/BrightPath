@@ -101,4 +101,65 @@ describe('assertMayBindStudentEntity', () => {
     ).rejects.toThrow('may not attach');
     expect(storage.confirmUpload).not.toHaveBeenCalled();
   });
+
+  describe('staff scope comes only from the staff role rows', () => {
+    function scopedPrisma(
+      rows: Array<{ role: string; organization_id: string | null }>,
+    ) {
+      const prisma = prismaMock();
+      // The own-record probe (profile_id filter) finds nothing; the school
+      // lookup finds the student at school B.
+      prisma.students.findFirst = jest
+        .fn()
+        .mockImplementation(async (args: { where: { profile_id?: string } }) =>
+          args.where.profile_id ? null : { organization_id: 'school-b' },
+        );
+      prisma.user_roles.findMany = jest.fn().mockResolvedValue(rows);
+      return prisma;
+    }
+
+    it('allows a staff uploader whose staff row covers the student school', async () => {
+      const prisma = scopedPrisma([
+        { role: 'teacher', organization_id: 'school-b' },
+      ]);
+      await expect(
+        assertMayBindStudentEntity(
+          prisma as never,
+          't1',
+          { userId: 'u1', roles: ['teacher'] },
+          'student',
+          stu,
+        ),
+      ).resolves.toBeUndefined();
+    });
+
+    it('allows a tenant-wide staff row', async () => {
+      const prisma = scopedPrisma([{ role: 'teacher', organization_id: null }]);
+      await expect(
+        assertMayBindStudentEntity(
+          prisma as never,
+          't1',
+          { userId: 'u1', roles: ['teacher'] },
+          'student',
+          stu,
+        ),
+      ).resolves.toBeUndefined();
+    });
+
+    it('refuses staff at school A who is only a student at school B', async () => {
+      const prisma = scopedPrisma([
+        { role: 'teacher', organization_id: 'school-a' },
+        { role: 'student', organization_id: 'school-b' },
+      ]);
+      await expect(
+        assertMayBindStudentEntity(
+          prisma as never,
+          't1',
+          { userId: 'u1', roles: ['teacher', 'student'] },
+          'student',
+          stu,
+        ),
+      ).rejects.toThrow('may not attach');
+    });
+  });
 });

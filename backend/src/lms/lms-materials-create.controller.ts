@@ -39,6 +39,12 @@ export class LmsMaterialsCreateController {
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Create a course-material metadata record' })
   @ApiResponse({ status: 201, description: 'Course material created' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 404,
+    description: 'File, course, subject or class not found',
+  })
   @ApiResponse({
     status: 409,
     description: 'FILE.NOT_READY (retry) or FILE.ALREADY_ATTACHED',

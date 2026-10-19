@@ -44,7 +44,7 @@ export const PENDING_MIGRATION = {
   HOD_AUTHORITY_AND_SCOPING:
     '20260817021000_w008_hod_authority_and_scoping.sql',
   FILE_UPLOAD_PATH_CLAIMS: '20260817011000_file_upload_path_claims.sql',
-  FILE_INGEST_LIFECYCLE: '20260929120000_file_ingest_lifecycle.sql',
+  FILE_INGEST_LIFECYCLE: '20261018060000_file_ingest_lifecycle.sql',
   DURABLE_DUNNING_DISPATCHES: '20260817014000_durable_dunning_dispatches.sql',
   MEDICAL_ENCRYPTION_ENVELOPES:
     '20260817032000_w011_medical_encryption_envelopes.sql',

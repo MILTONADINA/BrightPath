@@ -11119,6 +11119,15 @@
           },
           "400": {
             "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No role row authorizes this"
+          },
+          "404": {
+            "description": "Course, subject or class not found"
           }
         },
         "security": [
@@ -11490,6 +11499,9 @@
           },
           "400": {
             "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
           },
           "403": {
             "description": "Path does not belong to tenant\n\nSync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
@@ -59477,6 +59489,15 @@
           "201": {
             "description": "Course material created"
           },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "File, course, subject or class not found"
+          },
           "409": {
             "description": "FILE.NOT_READY (retry) or FILE.ALREADY_ATTACHED"
           },
@@ -62202,8 +62223,14 @@
               }
             }
           },
+          "400": {
+            "description": "Validation failed"
+          },
           "401": {
             "description": "Caller identity incomplete"
+          },
+          "404": {
+            "description": "FILE.NOT_FOUND"
           },
           "409": {
             "description": "FILE.NOT_READY (retry) or FILE.ALREADY_ATTACHED"
@@ -62269,6 +62296,18 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Document not found"
+          },
+          "409": {
+            "description": "FILE.NOT_READY — retry shortly"
+          },
+          "502": {
+            "description": "Storage could not sign the URL"
           }
         },
         "security": [

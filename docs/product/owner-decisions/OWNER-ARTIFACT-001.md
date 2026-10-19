@@ -19,7 +19,7 @@ rollback?
   generated OpenAPI document and TypeScript client from that commit.
 - The ordered migration set from `supabase/migrations/`, including the BFF
   session migration (`20260906020000`) and the file-lifecycle migration
-  (`20260929120000`), applied before deploy.
+  (`20261018060000`), applied before deploy.
 - Vercel configuration (`vercel.json`, `apps/portal/vercel.json`,
   `backend/vercel.json` with its crons) and Supabase settings receipts: Data API
   off, Realtime off, sign-ups off, buckets private (`docs/OWNER_ACTIONS.md`).

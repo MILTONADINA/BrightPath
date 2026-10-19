@@ -243,7 +243,7 @@ Signed off by: <owner>   Date:
 ### 6.1 The order, and why the first cutover differs from every later one
 
 First cutover (production is behind: ledger head `20260726140338`; 64 pending
-migrations plus `20260906020000` (BFF) and `20260929120000` (file lifecycle), per
+migrations plus `20260906020000` (BFF) and `20261018060000` (file lifecycle), per
 the census; derive the exact list with the command in
 `docs/OWNER_PENDING_MIGRATIONS.md`):
 
@@ -303,7 +303,7 @@ RPCs and 7 `file_records` columns): that is the measured state
 omits `eTag` (`backend/src/files/path-safety.helper.ts` on
 `origin/feature/d3-file-lifecycle`), so an environment whose bucket listing lacks
 it cannot register any file. The check belongs in **staging, with a disposable
-object, before `20260929120000_file_ingest_lifecycle.sql` is pushed**, and in
+object, before `20261018060000_file_ingest_lifecycle.sql` is pushed**, and in
 production before the migration only if the profile enables any file operation
 (the draft profile's list B keeps files off, so production records
 `N/A: file operations disabled by profile <digest>` and the check repeats before

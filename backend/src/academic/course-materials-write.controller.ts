@@ -40,6 +40,12 @@ export class CourseMaterialsWriteController {
   @ApiOperation({ summary: 'Create a course material record' })
   @ApiResponse({ status: 201, description: 'Course material created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'No role row authorizes this' })
+  @ApiResponse({
+    status: 404,
+    description: 'Course, subject or class not found',
+  })
   create(@Body() dto: AcademicCreateCourseMaterialDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     const uploadedBy = req.user?.sub ?? '';

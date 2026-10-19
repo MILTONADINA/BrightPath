@@ -268,6 +268,13 @@ test('a policy on a tenant table must name a tenant or the caller, not just be n
     'tenant_id IN (SELECT tenant_id FROM public.profiles WHERE id IN (SELECT id FROM public.p2 WHERE auth.uid() = auth.uid()))']) {
     assert.deepEqual(on('ps', tautology), ['ps:open-policy'], `subquery ${tautology}`);
   }
+  for (const setOp of ['tenant_id IN (SELECT tenant_id FROM public.profiles p WHERE p.id = auth.uid() UNION SELECT tenant_id FROM public.profiles)',
+    'tenant_id IN (SELECT tenant_id FROM public.profiles p WHERE p.id = auth.uid() UNION ALL SELECT tenant_id FROM public.profiles)',
+    'tenant_id IN (SELECT tenant_id FROM public.profiles p WHERE p.id = auth.uid() UNION SELECT tenant_id FROM public.profiles WHERE true)',
+    'EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() UNION SELECT 1 FROM public.profiles)']) {
+    assert.deepEqual(on('pu', setOp), ['pu:open-policy'], `set operation ${setOp}`);
+  }
+  assert.deepEqual(on('pug', 'tenant_id IN (SELECT tenant_id FROM public.profiles p WHERE p.id = auth.uid() UNION ALL SELECT tenant_id FROM public.memberships m WHERE m.user_id = auth.uid())'), [], 'every branch binds');
   for (const good of ['tenant_id IN (SELECT tenant_id FROM public.profiles WHERE id = auth.uid())',
     'tenant_id IN (SELECT tenant_id FROM public.profiles WHERE id IN (SELECT id FROM public.p2 WHERE p2.user_id = auth.uid()))']) {
     assert.deepEqual(on('psg', good), [], good);

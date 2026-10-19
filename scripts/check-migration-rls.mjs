@@ -444,11 +444,21 @@ function subqueriesBindCaller(e) {
     const body = balancedBody(masked, parenAt);
     open.lastIndex = parenAt + body.length + 2;
     const select = body.replace(/^\s*select\b/i, '');
-    if (topLevelIndex(select, 'from') === -1) continue;
-    const at = topLevelIndex(select, 'where');
-    if (at === -1) return false;
-    const where = e.slice(parenAt + 1 + (body.length - select.length) + at + 'where'.length, parenAt + 1 + body.length);
-    if (!bindsCaller(where)) return false;
+    const base = parenAt + 1 + (body.length - select.length);
+    // A top-level UNION/INTERSECT/EXCEPT makes every branch its own select that must bind.
+    let start = 0;
+    for (;;) {
+      const rest = select.slice(start);
+      const op = topLevelIndex(rest, 'union|intersect|except');
+      const branch = op === -1 ? rest : rest.slice(0, op);
+      if (topLevelIndex(branch, 'from') !== -1) {
+        const at = topLevelIndex(branch, 'where');
+        if (at === -1) return false;
+        if (!bindsCaller(e.slice(base + start + at + 'where'.length, base + start + branch.length))) return false;
+      }
+      if (op === -1) break;
+      start += op + /^\w+/.exec(rest.slice(op))[0].length;
+    }
   }
   return true;
 }

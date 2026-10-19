@@ -1,0 +1,233 @@
+{
+ "feature": "BPB-LMS-QUIZ-MODEL",
+ "tasks": {
+  "PRODUCT-D1-BPB-LMS-QUIZ-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0642-001",
+    "acceptance": "BP-BLUEPRINT-0642-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0643-001",
+    "acceptance": "BP-BLUEPRINT-0643-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0644-001",
+    "acceptance": "BP-BLUEPRINT-0644-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0645-001",
+    "acceptance": "BP-BLUEPRINT-0645-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0646-001",
+    "acceptance": "BP-BLUEPRINT-0646-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0647-001",
+    "acceptance": "BP-BLUEPRINT-0647-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0648-001",
+    "acceptance": "BP-BLUEPRINT-0648-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0649-001",
+    "acceptance": "BP-BLUEPRINT-0649-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-LMS-QUIZ-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0642-001",
+    "acceptance": "BP-BLUEPRINT-0642-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0643-001",
+    "acceptance": "BP-BLUEPRINT-0643-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0644-001",
+    "acceptance": "BP-BLUEPRINT-0644-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0644-AC-001: Use a matching question with multiple-choice options and fractional totals that exceed the maximum"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0645-001",
+    "acceptance": "BP-BLUEPRINT-0645-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0645-AC-001: Inspect every learner API, source map, cache and offline package with answer-key canaries"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0646-001",
+    "acceptance": "BP-BLUEPRINT-0646-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0646-AC-001: Submit a quiz while explanations are unpublished"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0647-001",
+    "acceptance": "BP-BLUEPRINT-0647-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0648-001",
+    "acceptance": "BP-BLUEPRINT-0648-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0649-001",
+    "acceptance": "BP-BLUEPRINT-0649-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0649-AC-001: Race attempt creation using a caller-selected attempt number"
+   }
+  ],
+  "PRODUCT-D3-BPB-LMS-QUIZ-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0642-001",
+    "acceptance": "BP-BLUEPRINT-0642-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessments.service.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0643-001",
+    "acceptance": "BP-BLUEPRINT-0643-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessments.service.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0644-001",
+    "acceptance": "BP-BLUEPRINT-0644-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/dto/create-assessment.dto.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0644-AC-001: Use a matching question with multiple-choice options and fractional totals that exceed the maximum"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0645-001",
+    "acceptance": "BP-BLUEPRINT-0645-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessment-read.helper.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0645-AC-001: Inspect every learner API, source map, cache and offline package with answer-key canaries"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0646-001",
+    "acceptance": "BP-BLUEPRINT-0646-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessment-read.helper.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0646-AC-001: Submit a quiz while explanations are unpublished"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0647-001",
+    "acceptance": "BP-BLUEPRINT-0647-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessment-release-edit-race.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0648-001",
+    "acceptance": "BP-BLUEPRINT-0648-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessments.service.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0649-001",
+    "acceptance": "BP-BLUEPRINT-0649-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessment-authorization-race.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0649-AC-001: Race attempt creation using a caller-selected attempt number"
+   }
+  ],
+  "PRODUCT-D4-BPB-LMS-QUIZ-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0642-001",
+    "acceptance": "BP-BLUEPRINT-0642-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessments.controller.spec.ts::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0643-001",
+    "acceptance": "BP-BLUEPRINT-0643-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/assessments/AssessmentsManagement.test.tsx::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0644-001",
+    "acceptance": "BP-BLUEPRINT-0644-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessments.controller.spec.ts::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0644-AC-001: Use a matching question with multiple-choice options and fractional totals that exceed the maximum"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0645-001",
+    "acceptance": "BP-BLUEPRINT-0645-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessments-read.controller.spec.ts::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0645-AC-001: Inspect every learner API, source map, cache and offline package with answer-key canaries"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0646-001",
+    "acceptance": "BP-BLUEPRINT-0646-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessments-read.controller.spec.ts::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0646-AC-001: Submit a quiz while explanations are unpublished"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0647-001",
+    "acceptance": "BP-BLUEPRINT-0647-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/assessments/AssessmentsManagement.test.tsx::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0648-001",
+    "acceptance": "BP-BLUEPRINT-0648-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessments.controller.spec.ts::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0649-001",
+    "acceptance": "BP-BLUEPRINT-0649-AC-001",
+    "anchor": "JEST-CASE backend/src/assessments/assessments.controller.spec.ts::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0649-AC-001: Race attempt creation using a caller-selected attempt number"
+   }
+  ],
+  "PRODUCT-D5-BPB-LMS-QUIZ-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0642-001",
+    "acceptance": "BP-BLUEPRINT-0642-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0643-001",
+    "acceptance": "BP-BLUEPRINT-0643-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0644-001",
+    "acceptance": "BP-BLUEPRINT-0644-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0644-AC-001: Use a matching question with multiple-choice options and fractional totals that exceed the maximum"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0645-001",
+    "acceptance": "BP-BLUEPRINT-0645-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0645-AC-001: Inspect every learner API, source map, cache and offline package with answer-key canaries"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0646-001",
+    "acceptance": "BP-BLUEPRINT-0646-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0646-AC-001: Submit a quiz while explanations are unpublished"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0647-001",
+    "acceptance": "BP-BLUEPRINT-0647-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0648-001",
+    "acceptance": "BP-BLUEPRINT-0648-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0649-001",
+    "acceptance": "BP-BLUEPRINT-0649-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0649-AC-001: Race attempt creation using a caller-selected attempt number"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D4-BPB-LMS-QUIZ-MODEL": [
+   "apps/portal/src/pages/assessments/AssessmentsManagement.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-LMS-QUIZ-MODEL": [
+   "backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-LMS-QUIZ-MODEL": [
+   "backend/src/common/graph-lms-quiz-model-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-QUIZ-MODEL": [
+   "backend/src/assessments/lms-quiz-model.controller.ts",
+   "backend/src/assessments/lms-quiz-model.helper.ts",
+   "backend/src/assessments/dto/lms-quiz-model.dto.ts"
+  ]
+ }
+}

@@ -1,0 +1,193 @@
+{
+  "feature": "BPB-SECURITY-KEYS-SUPPLY-CHAIN",
+  "tasks": {
+    "PRODUCT-D1-BPB-SECURITY-KEYS-SUPPLY-CHAIN": [
+      {
+        "requirement": "BP-BLUEPRINT-0425-001",
+        "acceptance": "BP-BLUEPRINT-0425-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0428-001",
+        "acceptance": "BP-BLUEPRINT-0428-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0429-001",
+        "acceptance": "BP-BLUEPRINT-0429-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0430-001",
+        "acceptance": "BP-BLUEPRINT-0430-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-NATIVE-TRANSPORT-TRUST-001",
+        "acceptance": "BP-NATIVE-SECURITY-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-NATIVE-TRANSPORT-TRUST-001",
+        "acceptance": "BP-BLUEPRINT-0426-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      }
+    ],
+    "PRODUCT-D2-BPB-SECURITY-KEYS-SUPPLY-CHAIN": [
+      {
+        "requirement": "BP-BLUEPRINT-0425-001",
+        "acceptance": "BP-BLUEPRINT-0425-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-security-keys-supply-chain-policy-helper.spec.ts::securityKeysSupplyChainPolicy BP-BLUEPRINT-0425-AC-001 Key rotation with an old backup restore keeps data recoverable and searches inside policy"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0428-001",
+        "acceptance": "BP-BLUEPRINT-0428-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-security-keys-supply-chain-policy-helper.spec.ts::securityKeysSupplyChainPolicy BP-BLUEPRINT-0428-AC-001 Secret canaries stay out of artifacts and logs and rotation recovers through the approved store"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0429-001",
+        "acceptance": "BP-BLUEPRINT-0429-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-security-keys-supply-chain-policy-helper.spec.ts::securityKeysSupplyChainPolicy BP-BLUEPRINT-0429-AC-001 A removed scanner target or expired exception fails the gate"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0430-001",
+        "acceptance": "BP-BLUEPRINT-0430-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-security-keys-supply-chain-policy-helper.spec.ts::securityKeysSupplyChainPolicy BP-BLUEPRINT-0430-AC-001 A rebuilt or wrong-branch artifact is rejected by provenance and deployment verification"
+      },
+      {
+        "requirement": "BP-NATIVE-TRANSPORT-TRUST-001",
+        "acceptance": "BP-NATIVE-SECURITY-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-security-keys-supply-chain-policy-helper.spec.ts::securityKeysSupplyChainPolicy BP-NATIVE-SECURITY-AC-001 Native target-artifact tests prove trust, presence, device-risk and distribution never manufacture authority"
+      },
+      {
+        "requirement": "BP-NATIVE-TRANSPORT-TRUST-001",
+        "acceptance": "BP-BLUEPRINT-0426-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-security-keys-supply-chain-policy-helper.spec.ts::securityKeysSupplyChainPolicy BP-BLUEPRINT-0426-AC-001 A normally invalid certificate fails and pinning stays disabled pending the ADR"
+      }
+    ],
+    "PRODUCT-D3-BPB-SECURITY-KEYS-SUPPLY-CHAIN": [
+      {
+        "requirement": "BP-BLUEPRINT-0425-001",
+        "acceptance": "BP-BLUEPRINT-0425-AC-001",
+        "anchor": "JEST-CASE backend/src/auth/bff-session-crypto.helper.spec.ts::ADR-005 BFF credential custody recovers old ciphertext under retained versioned keys after rotation and a backup restore"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0428-001",
+        "acceptance": "BP-BLUEPRINT-0428-AC-001",
+        "anchor": "JEST-CASE backend/src/auth/supabase.strategy.spec.ts::SupabaseStrategy validates tokens through provider signing keys, holds no invented JWT secret and recovers after provider key rotation"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0429-001",
+        "acceptance": "BP-BLUEPRINT-0429-AC-001",
+        "anchor": "JEST-CASE backend/src/common/production-licenses.spec.ts::rejects a removed scanner target and an expired exception instead of printing a concealed success"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0430-001",
+        "acceptance": "BP-BLUEPRINT-0430-AC-001",
+        "anchor": "JEST-CASE backend/src/common/deployment-artifact-identity.spec.ts::rejects a healthy response from the wrong artifact"
+      },
+      {
+        "requirement": "BP-NATIVE-TRANSPORT-TRUST-001",
+        "acceptance": "BP-NATIVE-SECURITY-AC-001",
+        "anchor": "JEST-CASE backend/src/security/security-devices.service.spec.ts::SecurityDevicesService device-risk, root and jailbreak signals never grant authority or telemetry permission"
+      },
+      {
+        "requirement": "BP-NATIVE-TRANSPORT-TRUST-001",
+        "acceptance": "BP-BLUEPRINT-0426-AC-001",
+        "anchor": "DART-CASE apps/flutter/test/core/security/transport_trust_test.dart::embedded mutation suite passes"
+      }
+    ],
+    "PRODUCT-D4-BPB-SECURITY-KEYS-SUPPLY-CHAIN": [
+      {
+        "requirement": "BP-BLUEPRINT-0425-001",
+        "acceptance": "BP-BLUEPRINT-0425-AC-001",
+        "anchor": "JEST-CASE backend/src/security/security.service.spec.ts::SecurityService getMFASecret fails closed instead of returning stored bytes when decryption fails after key rotation"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0428-001",
+        "acceptance": "BP-BLUEPRINT-0428-AC-001",
+        "anchor": "JEST-CASE backend/src/security/security-apikeys.service.spec.ts::SecurityApiKeysService never returns key material after creation and keeps secret canaries out of responses and logs"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0429-001",
+        "acceptance": "BP-BLUEPRINT-0429-AC-001",
+        "anchor": "JEST-CASE backend/src/security/security-settings.service.spec.ts::SecuritySettingsService never reports a supply-chain control as enforced without current scan evidence"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0430-001",
+        "acceptance": "BP-BLUEPRINT-0430-AC-001",
+        "anchor": "JEST-CASE backend/src/security/security.controller.spec.ts::SecurityController release evidence reports the verified artifact digest only after post-activation deployment verification"
+      },
+      {
+        "requirement": "BP-NATIVE-TRANSPORT-TRUST-001",
+        "acceptance": "BP-NATIVE-SECURITY-AC-001",
+        "anchor": "JEST-CASE backend/src/security/security-devices.controller.spec.ts::SecurityDevicesController ignores client trust, presence and distribution claims as server authority"
+      },
+      {
+        "requirement": "BP-NATIVE-TRANSPORT-TRUST-001",
+        "acceptance": "BP-BLUEPRINT-0426-AC-001",
+        "anchor": "DART-CASE apps/flutter/test/core/api/api_client_coverage2_test.dart::ApiClient uses unmodified platform transport trust the IO adapter has no application-supplied HttpClient factory"
+      }
+    ],
+    "PRODUCT-D5-BPB-SECURITY-KEYS-SUPPLY-CHAIN": [
+      {
+        "requirement": "BP-BLUEPRINT-0425-001",
+        "acceptance": "BP-BLUEPRINT-0425-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-security-keys-supply-chain-acceptance.spec.ts::security keys supply chain acceptance BP-BLUEPRINT-0425-AC-001 Key rotation with an old backup restore keeps data recoverable and searches inside policy"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0428-001",
+        "acceptance": "BP-BLUEPRINT-0428-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-security-keys-supply-chain-acceptance.spec.ts::security keys supply chain acceptance BP-BLUEPRINT-0428-AC-001 Secret canaries stay out of artifacts and logs and rotation recovers through the approved store"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0429-001",
+        "acceptance": "BP-BLUEPRINT-0429-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-security-keys-supply-chain-acceptance.spec.ts::security keys supply chain acceptance BP-BLUEPRINT-0429-AC-001 A removed scanner target or expired exception fails the gate"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0430-001",
+        "acceptance": "BP-BLUEPRINT-0430-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-security-keys-supply-chain-acceptance.spec.ts::security keys supply chain acceptance BP-BLUEPRINT-0430-AC-001 A rebuilt or wrong-branch artifact is rejected by provenance and deployment verification"
+      },
+      {
+        "requirement": "BP-NATIVE-TRANSPORT-TRUST-001",
+        "acceptance": "BP-NATIVE-SECURITY-AC-001",
+        "anchor": "DEVICE-CASE apps/flutter/integration_test/native_target_artifact_matrix_test.dart::journey: BP-NATIVE-SECURITY-AC-001: No invalid certificate, local-presence result, device-risk signal or distribution metadata manufactures server authority, telemetry permission or availability"
+      },
+      {
+        "requirement": "BP-NATIVE-TRANSPORT-TRUST-001",
+        "acceptance": "BP-BLUEPRINT-0426-AC-001",
+        "anchor": "DEVICE-CASE apps/flutter/integration_test/native_transport_trust_test.dart::journey: BP-BLUEPRINT-0426-AC-001: A normally invalid certificate fails with a typed unavailable outcome and pinning stays disabled"
+      }
+    ]
+  },
+  "new_paths": {
+    "PRODUCT-D3-BPB-SECURITY-KEYS-SUPPLY-CHAIN": [
+      "backend/src/common/production-licenses.spec.ts",
+      "backend/src/common/deployment-artifact-identity.spec.ts",
+      "apps/flutter/test/core/security/transport_trust_test.dart"
+    ],
+    "PRODUCT-D4-BPB-SECURITY-KEYS-SUPPLY-CHAIN": [
+      "apps/flutter/test/core/api/api_client_coverage2_test.dart"
+    ],
+    "PRODUCT-D5-BPB-SECURITY-KEYS-SUPPLY-CHAIN": [
+      "apps/flutter/integration_test/native_transport_trust_test.dart",
+      "apps/flutter/integration_test/native_target_artifact_matrix_test.dart",
+      "backend/src/common/graph-security-keys-supply-chain-acceptance.spec.ts"
+    ],
+    "PRODUCT-D2-BPB-SECURITY-KEYS-SUPPLY-CHAIN": [
+      "backend/src/common/graph-security-keys-supply-chain-policy-helper.spec.ts"
+    ]
+  },
+  "implementation_paths": {
+    "PRODUCT-D3-BPB-SECURITY-KEYS-SUPPLY-CHAIN": [
+      "backend/src/common/production-licenses.helper.ts",
+      "backend/src/common/deployment-artifact-identity.helper.ts",
+      "apps/flutter/lib/core/security/transport_trust.dart",
+      "backend/src/auth/security-keys-supply-chain.controller.ts",
+      "backend/src/auth/security-keys-supply-chain.helper.ts",
+      "backend/src/auth/dto/security-keys-supply-chain.dto.ts"
+    ]
+  }
+}

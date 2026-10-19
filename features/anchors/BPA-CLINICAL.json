@@ -1,0 +1,230 @@
+{
+ "feature": "BPA-CLINICAL",
+ "tasks": {
+  "PRODUCT-D1-BPA-CLINICAL": [
+   {
+    "requirement": "BP-CLINICAL-CARE-BOUNDARY-001",
+    "acceptance": "BP-CLINICAL-CARE-BOUNDARY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-HEALTH-BILLING-001",
+    "acceptance": "BP-HEALTH-BILLING-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-HEALTH-EMERGENCY-ACTION-001",
+    "acceptance": "BP-HEALTH-EMERGENCY-ACTION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-HEALTH-ENCOUNTER-001",
+    "acceptance": "BP-HEALTH-ENCOUNTER-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-HEALTH-MEDICATION-ADMINISTER-001",
+    "acceptance": "BP-HEALTH-MEDICATION-ADMINISTER-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-HEALTH-MEDICATION-ORDER-001",
+    "acceptance": "BP-HEALTH-MEDICATION-ORDER-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-HEALTH-REFERRAL-001",
+    "acceptance": "BP-HEALTH-REFERRAL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-HEALTH-SCREENING-001",
+    "acceptance": "BP-HEALTH-SCREENING-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-CLINICAL": [
+   {
+    "requirement": "BP-CLINICAL-CARE-BOUNDARY-001",
+    "acceptance": "BP-CLINICAL-CARE-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-CLINICAL-CARE-BOUNDARY-AC-001: Care boundary: a general learner profile and clinic billing request cannot reveal diagnosis/medication reason"
+   },
+   {
+    "requirement": "BP-HEALTH-BILLING-001",
+    "acceptance": "BP-HEALTH-BILLING-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-HEALTH-BILLING-AC-001: Clinical billing: a health encounter cannot silently charge a payer"
+   },
+   {
+    "requirement": "BP-HEALTH-EMERGENCY-ACTION-001",
+    "acceptance": "BP-HEALTH-EMERGENCY-ACTION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-HEALTH-EMERGENCY-ACTION-AC-001: Emergency action: an app alert neither verifies safety nor authorizes a diagnosis/treatment"
+   },
+   {
+    "requirement": "BP-HEALTH-ENCOUNTER-001",
+    "acceptance": "BP-HEALTH-ENCOUNTER-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-HEALTH-ENCOUNTER-AC-001: Encounter: a general learner profile cannot read diagnoses or clinical free text"
+   },
+   {
+    "requirement": "BP-HEALTH-MEDICATION-ADMINISTER-001",
+    "acceptance": "BP-HEALTH-MEDICATION-ADMINISTER-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-HEALTH-MEDICATION-ADMINISTER-AC-001: Medication administration: an order is not administration"
+   },
+   {
+    "requirement": "BP-HEALTH-MEDICATION-ORDER-001",
+    "acceptance": "BP-HEALTH-MEDICATION-ORDER-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-HEALTH-MEDICATION-ORDER-AC-001: Medication order: a nurse visit, parent message or prior administration cannot create an order"
+   },
+   {
+    "requirement": "BP-HEALTH-REFERRAL-001",
+    "acceptance": "BP-HEALTH-REFERRAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-HEALTH-REFERRAL-AC-001: Referral: a referral cannot publish the whole health record, claim the external clinician received it or"
+   },
+   {
+    "requirement": "BP-HEALTH-SCREENING-001",
+    "acceptance": "BP-HEALTH-SCREENING-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-HEALTH-SCREENING-AC-001: Screening: a screening result is not a diagnosis or automatic exclusion"
+   }
+  ],
+  "PRODUCT-D3-BPA-CLINICAL": [
+   {
+    "requirement": "BP-CLINICAL-CARE-BOUNDARY-001",
+    "acceptance": "BP-CLINICAL-CARE-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/clinic-visit-organization-scope.helper.spec.ts::BPA-CLINICAL D3 BP-CLINICAL-CARE-BOUNDARY-AC-001: Care boundary: a general learner profile and clinic billing request cannot reveal diagnosis/medication reason"
+   },
+   {
+    "requirement": "BP-HEALTH-BILLING-001",
+    "acceptance": "BP-HEALTH-BILLING-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/clinic-visits.service.spec.ts::BPA-CLINICAL D3 BP-HEALTH-BILLING-AC-001: Clinical billing: a health encounter cannot silently charge a payer"
+   },
+   {
+    "requirement": "BP-HEALTH-EMERGENCY-ACTION-001",
+    "acceptance": "BP-HEALTH-EMERGENCY-ACTION-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/clinic-visits.service.spec.ts::BPA-CLINICAL D3 BP-HEALTH-EMERGENCY-ACTION-AC-001: Emergency action: an app alert neither verifies safety nor authorizes a diagnosis/treatment"
+   },
+   {
+    "requirement": "BP-HEALTH-ENCOUNTER-001",
+    "acceptance": "BP-HEALTH-ENCOUNTER-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/clinic-visits.service.spec.ts::BPA-CLINICAL D3 BP-HEALTH-ENCOUNTER-AC-001: Encounter: a general learner profile cannot read diagnoses or clinical free text"
+   },
+   {
+    "requirement": "BP-HEALTH-MEDICATION-ADMINISTER-001",
+    "acceptance": "BP-HEALTH-MEDICATION-ADMINISTER-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/clinic-visits.helpers.spec.ts::BPA-CLINICAL D3 BP-HEALTH-MEDICATION-ADMINISTER-AC-001: Medication administration: an order is not administration"
+   },
+   {
+    "requirement": "BP-HEALTH-MEDICATION-ORDER-001",
+    "acceptance": "BP-HEALTH-MEDICATION-ORDER-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/dto/create-clinic-visit.dto.spec.ts::BPA-CLINICAL D3 BP-HEALTH-MEDICATION-ORDER-AC-001: Medication order: a nurse visit, parent message or prior administration cannot create an order"
+   },
+   {
+    "requirement": "BP-HEALTH-REFERRAL-001",
+    "acceptance": "BP-HEALTH-REFERRAL-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/clinic-visits.service.spec.ts::BPA-CLINICAL D3 BP-HEALTH-REFERRAL-AC-001: Referral: a referral cannot publish the whole health record, claim the external clinician received it or"
+   },
+   {
+    "requirement": "BP-HEALTH-SCREENING-001",
+    "acceptance": "BP-HEALTH-SCREENING-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/clinic-visits.helpers.spec.ts::BPA-CLINICAL D3 BP-HEALTH-SCREENING-AC-001: Screening: a screening result is not a diagnosis or automatic exclusion"
+   }
+  ],
+  "PRODUCT-D4-BPA-CLINICAL": [
+   {
+    "requirement": "BP-CLINICAL-CARE-BOUNDARY-001",
+    "acceptance": "BP-CLINICAL-CARE-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-CLINICAL-CARE-BOUNDARY-AC-001: Care boundary: a general learner profile and clinic billing request cannot reveal diagnosis/medication reason"
+   },
+   {
+    "requirement": "BP-HEALTH-BILLING-001",
+    "acceptance": "BP-HEALTH-BILLING-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-HEALTH-BILLING-AC-001: Clinical billing: a health encounter cannot silently charge a payer"
+   },
+   {
+    "requirement": "BP-HEALTH-EMERGENCY-ACTION-001",
+    "acceptance": "BP-HEALTH-EMERGENCY-ACTION-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-HEALTH-EMERGENCY-ACTION-AC-001: Emergency action: an app alert neither verifies safety nor authorizes a diagnosis/treatment"
+   },
+   {
+    "requirement": "BP-HEALTH-ENCOUNTER-001",
+    "acceptance": "BP-HEALTH-ENCOUNTER-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-HEALTH-ENCOUNTER-AC-001: Encounter: a general learner profile cannot read diagnoses or clinical free text"
+   },
+   {
+    "requirement": "BP-HEALTH-MEDICATION-ADMINISTER-001",
+    "acceptance": "BP-HEALTH-MEDICATION-ADMINISTER-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-HEALTH-MEDICATION-ADMINISTER-AC-001: Medication administration: an order is not administration"
+   },
+   {
+    "requirement": "BP-HEALTH-MEDICATION-ORDER-001",
+    "acceptance": "BP-HEALTH-MEDICATION-ORDER-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-HEALTH-MEDICATION-ORDER-AC-001: Medication order: a nurse visit, parent message or prior administration cannot create an order"
+   },
+   {
+    "requirement": "BP-HEALTH-REFERRAL-001",
+    "acceptance": "BP-HEALTH-REFERRAL-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-HEALTH-REFERRAL-AC-001: Referral: a referral cannot publish the whole health record, claim the external clinician received it or"
+   },
+   {
+    "requirement": "BP-HEALTH-SCREENING-001",
+    "acceptance": "BP-HEALTH-SCREENING-AC-001",
+    "anchor": "JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-HEALTH-SCREENING-AC-001: Screening: a screening result is not a diagnosis or automatic exclusion"
+   }
+  ],
+  "PRODUCT-D5-BPA-CLINICAL": [
+   {
+    "requirement": "BP-CLINICAL-CARE-BOUNDARY-001",
+    "acceptance": "BP-CLINICAL-CARE-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-CLINICAL-CARE-BOUNDARY-AC-001: Care boundary: a general learner profile and clinic billing request cannot reveal diagnosis/medication reason"
+   },
+   {
+    "requirement": "BP-HEALTH-BILLING-001",
+    "acceptance": "BP-HEALTH-BILLING-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-HEALTH-BILLING-AC-001: Clinical billing: a health encounter cannot silently charge a payer"
+   },
+   {
+    "requirement": "BP-HEALTH-EMERGENCY-ACTION-001",
+    "acceptance": "BP-HEALTH-EMERGENCY-ACTION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-HEALTH-EMERGENCY-ACTION-AC-001: Emergency action: an app alert neither verifies safety nor authorizes a diagnosis/treatment"
+   },
+   {
+    "requirement": "BP-HEALTH-ENCOUNTER-001",
+    "acceptance": "BP-HEALTH-ENCOUNTER-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-HEALTH-ENCOUNTER-AC-001: Encounter: a general learner profile cannot read diagnoses or clinical free text"
+   },
+   {
+    "requirement": "BP-HEALTH-MEDICATION-ADMINISTER-001",
+    "acceptance": "BP-HEALTH-MEDICATION-ADMINISTER-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-HEALTH-MEDICATION-ADMINISTER-AC-001: Medication administration: an order is not administration"
+   },
+   {
+    "requirement": "BP-HEALTH-MEDICATION-ORDER-001",
+    "acceptance": "BP-HEALTH-MEDICATION-ORDER-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-HEALTH-MEDICATION-ORDER-AC-001: Medication order: a nurse visit, parent message or prior administration cannot create an order"
+   },
+   {
+    "requirement": "BP-HEALTH-REFERRAL-001",
+    "acceptance": "BP-HEALTH-REFERRAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-HEALTH-REFERRAL-AC-001: Referral: a referral cannot publish the whole health record, claim the external clinician received it or"
+   },
+   {
+    "requirement": "BP-HEALTH-SCREENING-001",
+    "acceptance": "BP-HEALTH-SCREENING-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-HEALTH-SCREENING-AC-001: Screening: a screening result is not a diagnosis or automatic exclusion"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-CLINICAL": [
+   "backend/src/common/graph-clinical-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-CLINICAL": [
+   "backend/src/common/graph-clinical-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-CLINICAL": [
+   "backend/src/clinic-visits/clinical.controller.ts",
+   "backend/src/clinic-visits/clinical.helper.ts",
+   "backend/src/clinic-visits/dto/clinical.dto.ts"
+  ]
+ }
+}

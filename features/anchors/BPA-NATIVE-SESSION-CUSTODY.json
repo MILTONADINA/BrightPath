@@ -1,0 +1,1563 @@
+{
+ "feature": "BPA-NATIVE-SESSION-CUSTODY",
+ "tasks": {
+  "PRODUCT-D1-BPA-NATIVE-SESSION-CUSTODY": [
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-AUDIT-WRITE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0015-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0067-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0068-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0200-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0203-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0301-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0011-001",
+    "acceptance": "BP-BLUEPRINT-0011-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-EVENT-FEED-READ-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0016-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0061-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0125-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0288-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0409-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0410-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-FILE-REVOCATION-BOUNDARY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-BLUEPRINT-0010-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-BLUEPRINT-0097-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-BLUEPRINT-0427-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-FILE-TRANSFER-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0010-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0327-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0328-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0398-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0480-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-IDENTIFIER-CONTRACT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0015-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0021-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0066-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0067-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-GATE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0014-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0094-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0095-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0157-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0169-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0201-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0207-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0214-R05-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0217-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0224-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0233-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0348-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-NATIVE-PROVIDER-CUSTODY-001",
+    "acceptance": "BP-NATIVE-PROVIDER-CUSTODY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-GATE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0012-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0013-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0014-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0027-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0028-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0075-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0094-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0158-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0280-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0379-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-PUSH-WAKE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0016-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0287-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0293-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0409-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-NATIVE-SESSION-CUSTODY": [
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-AUDIT-WRITE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-AUDIT-WRITE-AC-001: Injected audit-write failure at each boundary proves rollback-before-effect or durable pre-attempt"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0015-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0015-R01-AC-001: Crash between business transition and job/outbox insert, then expire a claim on another instance"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0067-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0067-R02-AC-001: After a leased job's worker dies, another instance claims only the expired generation"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0068-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0068-R01-AC-001: Inject audit insertion failure into reversible mutation"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0200-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0200-R04-AC-001: Inject audit/outbox failure at submission/decision/response/reservation boundaries"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0203-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0203-R03-AC-001: Race dispute/narrow/revoke with audit failure and queued disclosure"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0301-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0301-R01-AC-001: Kill a Vercel worker before and after provider effect"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0011-001",
+    "acceptance": "BP-BLUEPRINT-0011-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0011-AC-001: Remove tenant, school or resource predicates separately from reads/counts/writes"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-EVENT-FEED-READ-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-EVENT-FEED-READ-AC-001: Multi-instance publication, cursor tamper/scope swap, duplicate/order gap"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0016-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0016-R01-AC-001: Create an event on instance A, poll on B, then reconnect beyond retention"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0061-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0061-R01-AC-001: Publish on one instance, restart and poll from another"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0125-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0125-R02-AC-001: Revoke on A while B serves cached authorization and cursor polls"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0288-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0288-R02-AC-001: Lose the response after provider acceptance"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0409-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0409-R01-AC-001: Restart one of two backend instances after event publication"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0410-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0410-AC-001: Revoke a resource relationship before polling an already-stored event"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-FILE-REVOCATION-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-FILE-REVOCATION-BOUNDARY-AC-001: Tests revoke or narrow authority before issue, after direct-capability issue/before fetch"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-BLUEPRINT-0010-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0010-R02-AC-001: Change object/purpose/scope or call Storage listing with an issued byte URL"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-BLUEPRINT-0097-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0097-R02-AC-001: Revoke after capability issue or provider initiation"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-BLUEPRINT-0427-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0427-AC-001: Leak/replay a file capability and request a held or withdrawn object"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-FILE-TRANSFER-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-FILE-TRANSFER-AC-001: Object/caller/scope swap, byte/range mismatch, interruption, process restart"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0010-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0010-R01-AC-001: Change object/purpose/scope or call Storage listing with an issued byte URL"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0327-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0327-R02-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0328-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0328-R01-AC-001: A single PUT success cannot close path/capability custody defects or imply resumability"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0398-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0398-AC-001: Use provider-shaped URL text in an issued capability, then test persistence/log/export"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0480-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0480-R02-AC-001: Walk every file edge and attempt RESERVED-to-USABLE or QUARANTINED-to-attached shortcuts"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-IDENTIFIER-CONTRACT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-IDENTIFIER-CONTRACT-AC-001: Contract/schema and behavioral mutation tests swap/reuse/omit each identifier"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0015-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0015-R02-AC-001: Crash between business transition and job/outbox insert, then expire a claim on another instance"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0021-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0021-R01-AC-001: Swap catalogue type, intent, request, key or server effect ID and reject malformed binding"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0066-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0066-R01-AC-001: Replay identical intent through a route alias and observe the same result"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0067-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0067-R01-AC-001: After a leased job's worker dies, another instance claims only the expired generation"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-GATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-GATE-AC-001: Missing, expired, contradictory, sandbox-only, unhealthy (under BP-LEGAL-001)"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0014-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0014-R02-AC-001: A multi-region or dedicated-tenant proposal lacking consistency, data-flow"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0094-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0094-R01-AC-001: Change data_region without deployment/provider migration"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0095-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0095-R01-AC-001: A network expansion missing processor/backup/transfer evidence cannot imply a regional replica"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0157-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0157-R02-AC-001: Emit login/recovery events with seeded raw email/phone/IP/token"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0169-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0169-R01-AC-001: Reject an activity/clinic/library/boarding operation proposal missing its actors"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0201-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0201-R02-AC-001: Without field-specific necessity/basis/timing/audience approval"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0207-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0207-R02-AC-001: Omit unapproved financial/clinical/conduct evidence from a handover packet and prevent debt/library"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0214-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0214-R05-AC-001: An application/health/identity document cannot attach after confirm alone or expose a separate"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0217-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0217-R01-AC-001: A deployment lacking an effective employer/country/contract rule cannot use sample leave, tax"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0224-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0224-R01-AC-001: Without field-specific necessity/timing/reviewer/fairness authority, protected traits, photo"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0233-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0233-R01-AC-001: Attempt pay calculation with missing/expired employer-country"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0348-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0348-R01-AC-001: A generic law name, guessed breach deadline or advertised provider region cannot prove"
+   },
+   {
+    "requirement": "BP-NATIVE-PROVIDER-CUSTODY-001",
+    "acceptance": "BP-NATIVE-PROVIDER-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-NATIVE-PROVIDER-CUSTODY-AC-001: For the proposed refresh-only design, inspect platform storage after login, refresh"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-GATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-GATE-AC-001: Missing, expired, contradictory, sandbox-only, unhealthy (under BP-OPS-READINESS-001)"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0012-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0012-R01-AC-001: End one application instance after durable job claim and use another to reconcile"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0013-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0013-R02-AC-001: Omit project/team/plan, origin, region or cron-limit evidence from an artifact proposal"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0014-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0014-R01-AC-001: A multi-region or dedicated-tenant proposal lacking consistency, data-flow"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0027-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0027-R01-AC-001: Inject queue delay, provider outage and restore corruption"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0028-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0028-R01-AC-001: A local green artifact without signing/domain/provider/legal/activation receipts cannot be labelled"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0075-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0075-R01-AC-001: Restore an exact backup, execute authorized application reads/writes and bounded counts"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0094-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0094-R02-AC-001: Change data_region without deployment/provider migration"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0158-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0158-R01-AC-001: Inspect authenticated JSON, error, redirect, static and download responses through Vercel"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0280-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0280-R02-AC-001: A synthetic indeterminate payment and callback authentication failure trigger distinct redacted"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0379-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0379-R01-AC-001: A green component test cannot claim user success"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-PUSH-WAKE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-PUSH-WAKE-AC-001: Wrong/stale device token, logged-out/revoked principal, duplicate/out-of-order/missing push"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0016-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0016-R02-AC-001: Create an event on instance A, poll on B, then reconnect beyond retention"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0287-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0287-R03-AC-001: Provider accepted, push wake and authenticated read generate three different states"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0293-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0293-R01-AC-001: A reused token from another tenant/environment receives no wake event"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0409-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-policy-helper.spec.ts::policy: BP-BLUEPRINT-0409-R02-AC-001: Restart one of two backend instances after event publication"
+   }
+  ],
+  "PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY": [
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-AUDIT-WRITE-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/impersonation-audit.service.spec.ts::primitive: BP-AUDIT-WRITE-AC-001: Injected audit-write failure at each boundary proves rollback-before-effect or durable pre-attempt"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0015-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/passkey-ceremony-commit.spec.ts::primitive: BP-BLUEPRINT-0015-R01-AC-001: Crash between business transition and job/outbox insert, then expire a claim on another instance"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0067-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/bff-session-lifecycle.helper.spec.ts::primitive: BP-BLUEPRINT-0067-R02-AC-001: After a leased job's worker dies, another instance claims only the expired generation"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0068-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/impersonation.service.spec.ts::primitive: BP-BLUEPRINT-0068-R01-AC-001: Inject audit insertion failure into reversible mutation"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0200-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/signup-intents.service.spec.ts::primitive: BP-BLUEPRINT-0200-R04-AC-001: Inject audit/outbox failure at submission/decision/response/reservation boundaries"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0203-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/revoke-role-ceiling.spec.ts::primitive: BP-BLUEPRINT-0203-R03-AC-001: Race dispute/narrow/revoke with audit failure and queued disclosure"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0301-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/bff-session-lifecycle.helper.spec.ts::primitive: BP-BLUEPRINT-0301-R01-AC-001: Kill a Vercel worker before and after provider effect"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0011-001",
+    "acceptance": "BP-BLUEPRINT-0011-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/auth-permission-organization-scope.spec.ts::primitive: BP-BLUEPRINT-0011-AC-001: Remove tenant, school or resource predicates separately from reads/counts/writes"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-EVENT-FEED-READ-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-event-feed-cursor.spec.ts::primitive: BP-EVENT-FEED-READ-AC-001: Multi-instance publication, cursor tamper/scope swap, duplicate/order gap"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0016-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-event-feed-cursor.spec.ts::primitive: BP-BLUEPRINT-0016-R01-AC-001: Create an event on instance A, poll on B, then reconnect beyond retention"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0061-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-event-feed-cursor.spec.ts::primitive: BP-BLUEPRINT-0061-R01-AC-001: Publish on one instance, restart and poll from another"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0125-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/session-tracking.helper.spec.ts::primitive: BP-BLUEPRINT-0125-R02-AC-001: Revoke on A while B serves cached authorization and cursor polls"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0288-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-event-feed-cursor.spec.ts::primitive: BP-BLUEPRINT-0288-R02-AC-001: Lose the response after provider acceptance"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0409-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-event-feed-cursor.spec.ts::primitive: BP-BLUEPRINT-0409-R01-AC-001: Restart one of two backend instances after event publication"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0410-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-event-feed-cursor.spec.ts::primitive: BP-BLUEPRINT-0410-AC-001: Revoke a resource relationship before polling an already-stored event"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-FILE-REVOCATION-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-file-revocation-boundary.spec.ts::primitive: BP-FILE-REVOCATION-BOUNDARY-AC-001: Tests revoke or narrow authority before issue, after direct-capability issue/before fetch"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-BLUEPRINT-0010-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-file-revocation-boundary.spec.ts::primitive: BP-BLUEPRINT-0010-R02-AC-001: Change object/purpose/scope or call Storage listing with an issued byte URL"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-BLUEPRINT-0097-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-file-revocation-boundary.spec.ts::primitive: BP-BLUEPRINT-0097-R02-AC-001: Revoke after capability issue or provider initiation"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-BLUEPRINT-0427-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-file-revocation-boundary.spec.ts::primitive: BP-BLUEPRINT-0427-AC-001: Leak/replay a file capability and request a held or withdrawn object"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-FILE-TRANSFER-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-file-transfer-capability.spec.ts::primitive: BP-FILE-TRANSFER-AC-001: Object/caller/scope swap, byte/range mismatch, interruption, process restart"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0010-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-file-transfer-capability.spec.ts::primitive: BP-BLUEPRINT-0010-R01-AC-001: Change object/purpose/scope or call Storage listing with an issued byte URL"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0327-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-file-transfer-capability.spec.ts::primitive: BP-BLUEPRINT-0327-R02-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0328-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-file-transfer-capability.spec.ts::primitive: BP-BLUEPRINT-0328-R01-AC-001: A single PUT success cannot close path/capability custody defects or imply resumability"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0398-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-file-transfer-capability.spec.ts::primitive: BP-BLUEPRINT-0398-AC-001: Use provider-shaped URL text in an issued capability, then test persistence/log/export"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0480-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-file-transfer-capability.spec.ts::primitive: BP-BLUEPRINT-0480-R02-AC-001: Walk every file edge and attempt RESERVED-to-USABLE or QUARANTINED-to-attached shortcuts"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-IDENTIFIER-CONTRACT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identifier-contract.spec.ts::primitive: BP-IDENTIFIER-CONTRACT-AC-001: Contract/schema and behavioral mutation tests swap/reuse/omit each identifier"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0015-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identifier-contract.spec.ts::primitive: BP-BLUEPRINT-0015-R02-AC-001: Crash between business transition and job/outbox insert, then expire a claim on another instance"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0021-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identifier-contract.spec.ts::primitive: BP-BLUEPRINT-0021-R01-AC-001: Swap catalogue type, intent, request, key or server effect ID and reject malformed binding"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0066-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identifier-contract.spec.ts::primitive: BP-BLUEPRINT-0066-R01-AC-001: Replay identical intent through a route alias and observe the same result"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0067-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identifier-contract.spec.ts::primitive: BP-BLUEPRINT-0067-R01-AC-001: After a leased job's worker dies, another instance claims only the expired generation"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-GATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.spec.ts::primitive: BP-GATE-AC-001: Missing, expired, contradictory, sandbox-only, unhealthy (under BP-LEGAL-001)"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0014-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.spec.ts::primitive: BP-BLUEPRINT-0014-R02-AC-001: A multi-region or dedicated-tenant proposal lacking consistency, data-flow"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0094-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.spec.ts::primitive: BP-BLUEPRINT-0094-R01-AC-001: Change data_region without deployment/provider migration"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0095-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.spec.ts::primitive: BP-BLUEPRINT-0095-R01-AC-001: A network expansion missing processor/backup/transfer evidence cannot imply a regional replica"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0157-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.spec.ts::primitive: BP-BLUEPRINT-0157-R02-AC-001: Emit login/recovery events with seeded raw email/phone/IP/token"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0169-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.spec.ts::primitive: BP-BLUEPRINT-0169-R01-AC-001: Reject an activity/clinic/library/boarding operation proposal missing its actors"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0201-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.spec.ts::primitive: BP-BLUEPRINT-0201-R02-AC-001: Without field-specific necessity/basis/timing/audience approval"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0207-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.spec.ts::primitive: BP-BLUEPRINT-0207-R02-AC-001: Omit unapproved financial/clinical/conduct evidence from a handover packet and prevent debt/library"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0214-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.spec.ts::primitive: BP-BLUEPRINT-0214-R05-AC-001: An application/health/identity document cannot attach after confirm alone or expose a separate"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0217-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.spec.ts::primitive: BP-BLUEPRINT-0217-R01-AC-001: A deployment lacking an effective employer/country/contract rule cannot use sample leave, tax"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0224-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.spec.ts::primitive: BP-BLUEPRINT-0224-R01-AC-001: Without field-specific necessity/timing/reviewer/fairness authority, protected traits, photo"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0233-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.spec.ts::primitive: BP-BLUEPRINT-0233-R01-AC-001: Attempt pay calculation with missing/expired employer-country"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0348-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.spec.ts::primitive: BP-BLUEPRINT-0348-R01-AC-001: A generic law name, guessed breach deadline or advertised provider region cannot prove"
+   },
+   {
+    "requirement": "BP-NATIVE-PROVIDER-CUSTODY-001",
+    "acceptance": "BP-NATIVE-PROVIDER-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/auth-session.controller.spec.ts::primitive: BP-NATIVE-PROVIDER-CUSTODY-AC-001: For the proposed refresh-only design, inspect platform storage after login, refresh"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-GATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.spec.ts::primitive: BP-GATE-AC-001: Missing, expired, contradictory, sandbox-only, unhealthy (under BP-OPS-READINESS-001)"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0012-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.spec.ts::primitive: BP-BLUEPRINT-0012-R01-AC-001: End one application instance after durable job claim and use another to reconcile"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0013-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.spec.ts::primitive: BP-BLUEPRINT-0013-R02-AC-001: Omit project/team/plan, origin, region or cron-limit evidence from an artifact proposal"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0014-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.spec.ts::primitive: BP-BLUEPRINT-0014-R01-AC-001: A multi-region or dedicated-tenant proposal lacking consistency, data-flow"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0027-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.spec.ts::primitive: BP-BLUEPRINT-0027-R01-AC-001: Inject queue delay, provider outage and restore corruption"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0028-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.spec.ts::primitive: BP-BLUEPRINT-0028-R01-AC-001: A local green artifact without signing/domain/provider/legal/activation receipts cannot be labelled"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0075-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.spec.ts::primitive: BP-BLUEPRINT-0075-R01-AC-001: Restore an exact backup, execute authorized application reads/writes and bounded counts"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0094-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.spec.ts::primitive: BP-BLUEPRINT-0094-R02-AC-001: Change data_region without deployment/provider migration"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0158-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.spec.ts::primitive: BP-BLUEPRINT-0158-R01-AC-001: Inspect authenticated JSON, error, redirect, static and download responses through Vercel"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0280-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.spec.ts::primitive: BP-BLUEPRINT-0280-R02-AC-001: A synthetic indeterminate payment and callback authentication failure trigger distinct redacted"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0379-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.spec.ts::primitive: BP-BLUEPRINT-0379-R01-AC-001: A green component test cannot claim user success"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-PUSH-WAKE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-push-wake.spec.ts::primitive: BP-PUSH-WAKE-AC-001: Wrong/stale device token, logged-out/revoked principal, duplicate/out-of-order/missing push"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0016-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-push-wake.spec.ts::primitive: BP-BLUEPRINT-0016-R02-AC-001: Create an event on instance A, poll on B, then reconnect beyond retention"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0287-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-push-wake.spec.ts::primitive: BP-BLUEPRINT-0287-R03-AC-001: Provider accepted, push wake and authenticated read generate three different states"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0293-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-push-wake.spec.ts::primitive: BP-BLUEPRINT-0293-R01-AC-001: A reused token from another tenant/environment receives no wake event"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0409-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-push-wake.spec.ts::primitive: BP-BLUEPRINT-0409-R02-AC-001: Restart one of two backend instances after event publication"
+   }
+  ],
+  "PRODUCT-D4-BPA-NATIVE-SESSION-CUSTODY": [
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-AUDIT-WRITE-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/auth-reauth.integration.spec.ts::journey: BP-AUDIT-WRITE-AC-001: Injected audit-write failure at each boundary proves rollback-before-effect or durable pre-attempt"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0015-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/bff-session-store.integration.spec.ts::journey: BP-BLUEPRINT-0015-R01-AC-001: Crash between business transition and job/outbox insert, then expire a claim on another instance"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0067-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/bff-session.store.spec.ts::journey: BP-BLUEPRINT-0067-R02-AC-001: After a leased job's worker dies, another instance claims only the expired generation"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0068-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles.controller.spec.ts::journey: BP-BLUEPRINT-0068-R01-AC-001: Inject audit insertion failure into reversible mutation"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0200-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/signup-intents.controller.spec.ts::journey: BP-BLUEPRINT-0200-R04-AC-001: Inject audit/outbox failure at submission/decision/response/reservation boundaries"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0203-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/role-context-delete.helper.spec.ts::journey: BP-BLUEPRINT-0203-R03-AC-001: Race dispute/narrow/revoke with audit failure and queued disclosure"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0301-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/bff-session-store.integration.spec.ts::journey: BP-BLUEPRINT-0301-R01-AC-001: Kill a Vercel worker before and after provider effect"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0011-001",
+    "acceptance": "BP-BLUEPRINT-0011-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles-guard-organization-scope.spec.ts::journey: BP-BLUEPRINT-0011-AC-001: Remove tenant, school or resource predicates separately from reads/counts/writes"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-EVENT-FEED-READ-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/realtime/event_feed_catchup_test.dart::journey: BP-EVENT-FEED-READ-AC-001: Multi-instance publication, cursor tamper/scope swap, duplicate/order gap"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0016-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/realtime/event_feed_catchup_test.dart::journey: BP-BLUEPRINT-0016-R01-AC-001: Create an event on instance A, poll on B, then reconnect beyond retention"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0061-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/realtime/event_feed_catchup_test.dart::journey: BP-BLUEPRINT-0061-R01-AC-001: Publish on one instance, restart and poll from another"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0125-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/auth-session.controller.spec.ts::journey: BP-BLUEPRINT-0125-R02-AC-001: Revoke on A while B serves cached authorization and cursor polls"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0288-R02-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/realtime/event_feed_catchup_test.dart::journey: BP-BLUEPRINT-0288-R02-AC-001: Lose the response after provider acceptance"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0409-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/realtime/event_feed_catchup_test.dart::journey: BP-BLUEPRINT-0409-R01-AC-001: Restart one of two backend instances after event publication"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0410-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/roles-guard-cross-tenant-resource-target.spec.ts::journey: BP-BLUEPRINT-0410-AC-001: Revoke a resource relationship before polling an already-stored event"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-FILE-REVOCATION-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-file-revocation-boundary.journey.spec.ts::journey: BP-FILE-REVOCATION-BOUNDARY-AC-001: Tests revoke or narrow authority before issue, after direct-capability issue/before fetch"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-BLUEPRINT-0010-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-file-revocation-boundary.journey.spec.ts::journey: BP-BLUEPRINT-0010-R02-AC-001: Change object/purpose/scope or call Storage listing with an issued byte URL"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-BLUEPRINT-0097-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-file-revocation-boundary.journey.spec.ts::journey: BP-BLUEPRINT-0097-R02-AC-001: Revoke after capability issue or provider initiation"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-BLUEPRINT-0427-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-file-revocation-boundary.journey.spec.ts::journey: BP-BLUEPRINT-0427-AC-001: Leak/replay a file capability and request a held or withdrawn object"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-FILE-TRANSFER-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/api/file_transfer_capability_test.dart::journey: BP-FILE-TRANSFER-AC-001: Object/caller/scope swap, byte/range mismatch, interruption, process restart"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0010-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/api/file_transfer_capability_test.dart::journey: BP-BLUEPRINT-0010-R01-AC-001: Change object/purpose/scope or call Storage listing with an issued byte URL"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0327-R02-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/api/file_transfer_capability_test.dart::journey: BP-BLUEPRINT-0327-R02-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0328-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/api/file_transfer_capability_test.dart::journey: BP-BLUEPRINT-0328-R01-AC-001: A single PUT success cannot close path/capability custody defects or imply resumability"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0398-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/api/file_transfer_capability_test.dart::journey: BP-BLUEPRINT-0398-AC-001: Use provider-shaped URL text in an issued capability, then test persistence/log/export"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0480-R02-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/api/file_transfer_capability_test.dart::journey: BP-BLUEPRINT-0480-R02-AC-001: Walk every file edge and attempt RESERVED-to-USABLE or QUARANTINED-to-attached shortcuts"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-IDENTIFIER-CONTRACT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identifier-contract.journey.spec.ts::journey: BP-IDENTIFIER-CONTRACT-AC-001: Contract/schema and behavioral mutation tests swap/reuse/omit each identifier"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0015-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/passkey-ceremony-commit.spec.ts::journey: BP-BLUEPRINT-0015-R02-AC-001: Crash between business transition and job/outbox insert, then expire a claim on another instance"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0021-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identifier-contract.journey.spec.ts::journey: BP-BLUEPRINT-0021-R01-AC-001: Swap catalogue type, intent, request, key or server effect ID and reject malformed binding"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0066-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-identifier-contract.journey.spec.ts::journey: BP-BLUEPRINT-0066-R01-AC-001: Replay identical intent through a route alias and observe the same result"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0067-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/bff-session-lifecycle.helper.spec.ts::journey: BP-BLUEPRINT-0067-R01-AC-001: After a leased job's worker dies, another instance claims only the expired generation"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-GATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.journey.spec.ts::journey: BP-GATE-AC-001: Missing, expired, contradictory, sandbox-only, unhealthy (under BP-LEGAL-001)"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0014-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.journey.spec.ts::journey: BP-BLUEPRINT-0014-R02-AC-001: A multi-region or dedicated-tenant proposal lacking consistency, data-flow"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0094-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.journey.spec.ts::journey: BP-BLUEPRINT-0094-R01-AC-001: Change data_region without deployment/provider migration"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0095-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.journey.spec.ts::journey: BP-BLUEPRINT-0095-R01-AC-001: A network expansion missing processor/backup/transfer evidence cannot imply a regional replica"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0157-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/session-tracking.helper.spec.ts::journey: BP-BLUEPRINT-0157-R02-AC-001: Emit login/recovery events with seeded raw email/phone/IP/token"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0169-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.journey.spec.ts::journey: BP-BLUEPRINT-0169-R01-AC-001: Reject an activity/clinic/library/boarding operation proposal missing its actors"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0201-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.journey.spec.ts::journey: BP-BLUEPRINT-0201-R02-AC-001: Without field-specific necessity/basis/timing/audience approval"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0207-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.journey.spec.ts::journey: BP-BLUEPRINT-0207-R02-AC-001: Omit unapproved financial/clinical/conduct evidence from a handover packet and prevent debt/library"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0214-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.journey.spec.ts::journey: BP-BLUEPRINT-0214-R05-AC-001: An application/health/identity document cannot attach after confirm alone or expose a separate"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0217-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.journey.spec.ts::journey: BP-BLUEPRINT-0217-R01-AC-001: A deployment lacking an effective employer/country/contract rule cannot use sample leave, tax"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0224-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.journey.spec.ts::journey: BP-BLUEPRINT-0224-R01-AC-001: Without field-specific necessity/timing/reviewer/fairness authority, protected traits, photo"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0233-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.journey.spec.ts::journey: BP-BLUEPRINT-0233-R01-AC-001: Attempt pay calculation with missing/expired employer-country"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0348-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-legal-matrix-gate.journey.spec.ts::journey: BP-BLUEPRINT-0348-R01-AC-001: A generic law name, guessed breach deadline or advertised provider region cannot prove"
+   },
+   {
+    "requirement": "BP-NATIVE-PROVIDER-CUSTODY-001",
+    "acceptance": "BP-NATIVE-PROVIDER-CUSTODY-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/auth/native_provider_custody_test.dart::journey: BP-NATIVE-PROVIDER-CUSTODY-AC-001: For the proposed refresh-only design, inspect platform storage after login, refresh"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-GATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.journey.spec.ts::journey: BP-GATE-AC-001: Missing, expired, contradictory, sandbox-only, unhealthy (under BP-OPS-READINESS-001)"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0012-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.journey.spec.ts::journey: BP-BLUEPRINT-0012-R01-AC-001: End one application instance after durable job claim and use another to reconcile"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0013-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.journey.spec.ts::journey: BP-BLUEPRINT-0013-R02-AC-001: Omit project/team/plan, origin, region or cron-limit evidence from an artifact proposal"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0014-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.journey.spec.ts::journey: BP-BLUEPRINT-0014-R01-AC-001: A multi-region or dedicated-tenant proposal lacking consistency, data-flow"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0027-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.journey.spec.ts::journey: BP-BLUEPRINT-0027-R01-AC-001: Inject queue delay, provider outage and restore corruption"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0028-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.journey.spec.ts::journey: BP-BLUEPRINT-0028-R01-AC-001: A local green artifact without signing/domain/provider/legal/activation receipts cannot be labelled"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0075-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/applied-schema-fallback.spec.ts::journey: BP-BLUEPRINT-0075-R01-AC-001: Restore an exact backup, execute authorized application reads/writes and bounded counts"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0094-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.journey.spec.ts::journey: BP-BLUEPRINT-0094-R02-AC-001: Change data_region without deployment/provider migration"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0158-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/auth/bff-http-policy.helper.spec.ts::journey: BP-BLUEPRINT-0158-R01-AC-001: Inspect authenticated JSON, error, redirect, static and download responses through Vercel"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0280-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.journey.spec.ts::journey: BP-BLUEPRINT-0280-R02-AC-001: A synthetic indeterminate payment and callback authentication failure trigger distinct redacted"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0379-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ops-readiness-gate.journey.spec.ts::journey: BP-BLUEPRINT-0379-R01-AC-001: A green component test cannot claim user success"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-PUSH-WAKE-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/notifications/push_wake_catchup_test.dart::journey: BP-PUSH-WAKE-AC-001: Wrong/stale device token, logged-out/revoked principal, duplicate/out-of-order/missing push"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0016-R02-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/notifications/push_wake_catchup_test.dart::journey: BP-BLUEPRINT-0016-R02-AC-001: Create an event on instance A, poll on B, then reconnect beyond retention"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0287-R03-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/notifications/push_wake_catchup_test.dart::journey: BP-BLUEPRINT-0287-R03-AC-001: Provider accepted, push wake and authenticated read generate three different states"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0293-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/notifications/push_wake_catchup_test.dart::journey: BP-BLUEPRINT-0293-R01-AC-001: A reused token from another tenant/environment receives no wake event"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0409-R02-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/notifications/push_wake_catchup_test.dart::journey: BP-BLUEPRINT-0409-R02-AC-001: Restart one of two backend instances after event publication"
+   }
+  ],
+  "PRODUCT-D5-BPA-NATIVE-SESSION-CUSTODY": [
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-AUDIT-WRITE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-AUDIT-WRITE-AC-001: Injected audit-write failure at each boundary proves rollback-before-effect or durable pre-attempt"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0015-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0015-R01-AC-001: Crash between business transition and job/outbox insert, then expire a claim on another instance"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0067-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0067-R02-AC-001: After a leased job's worker dies, another instance claims only the expired generation"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0068-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0068-R01-AC-001: Inject audit insertion failure into reversible mutation"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0200-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0200-R04-AC-001: Inject audit/outbox failure at submission/decision/response/reservation boundaries"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0203-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0203-R03-AC-001: Race dispute/narrow/revoke with audit failure and queued disclosure"
+   },
+   {
+    "requirement": "BP-AUDIT-ATOMICITY-001",
+    "acceptance": "BP-BLUEPRINT-0301-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0301-R01-AC-001: Kill a Vercel worker before and after provider effect"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0011-001",
+    "acceptance": "BP-BLUEPRINT-0011-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0011-AC-001: Remove tenant, school or resource predicates separately from reads/counts/writes"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-EVENT-FEED-READ-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-EVENT-FEED-READ-AC-001: Multi-instance publication, cursor tamper/scope swap, duplicate/order gap"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0016-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0016-R01-AC-001: Create an event on instance A, poll on B, then reconnect beyond retention"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0061-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0061-R01-AC-001: Publish on one instance, restart and poll from another"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0125-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0125-R02-AC-001: Revoke on A while B serves cached authorization and cursor polls"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0288-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0288-R02-AC-001: Lose the response after provider acceptance"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0409-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0409-R01-AC-001: Restart one of two backend instances after event publication"
+   },
+   {
+    "requirement": "BP-EVENT-FEED-READ-001",
+    "acceptance": "BP-BLUEPRINT-0410-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0410-AC-001: Revoke a resource relationship before polling an already-stored event"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-FILE-REVOCATION-BOUNDARY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-FILE-REVOCATION-BOUNDARY-AC-001: Tests revoke or narrow authority before issue, after direct-capability issue/before fetch"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-BLUEPRINT-0010-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0010-R02-AC-001: Change object/purpose/scope or call Storage listing with an issued byte URL"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-BLUEPRINT-0097-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0097-R02-AC-001: Revoke after capability issue or provider initiation"
+   },
+   {
+    "requirement": "BP-FILE-REVOCATION-BOUNDARY-001",
+    "acceptance": "BP-BLUEPRINT-0427-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0427-AC-001: Leak/replay a file capability and request a held or withdrawn object"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-FILE-TRANSFER-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-FILE-TRANSFER-AC-001: Object/caller/scope swap, byte/range mismatch, interruption, process restart"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0010-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0010-R01-AC-001: Change object/purpose/scope or call Storage listing with an issued byte URL"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0327-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0327-R02-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0328-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0328-R01-AC-001: A single PUT success cannot close path/capability custody defects or imply resumability"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0398-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0398-AC-001: Use provider-shaped URL text in an issued capability, then test persistence/log/export"
+   },
+   {
+    "requirement": "BP-FILE-TRANSFER-001",
+    "acceptance": "BP-BLUEPRINT-0480-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0480-R02-AC-001: Walk every file edge and attempt RESERVED-to-USABLE or QUARANTINED-to-attached shortcuts"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-IDENTIFIER-CONTRACT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-IDENTIFIER-CONTRACT-AC-001: Contract/schema and behavioral mutation tests swap/reuse/omit each identifier"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0015-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0015-R02-AC-001: Crash between business transition and job/outbox insert, then expire a claim on another instance"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0021-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0021-R01-AC-001: Swap catalogue type, intent, request, key or server effect ID and reject malformed binding"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0066-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0066-R01-AC-001: Replay identical intent through a route alias and observe the same result"
+   },
+   {
+    "requirement": "BP-IDENTIFIER-CONTRACT-001",
+    "acceptance": "BP-BLUEPRINT-0067-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0067-R01-AC-001: After a leased job's worker dies, another instance claims only the expired generation"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-GATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-GATE-AC-001: Missing, expired, contradictory, sandbox-only, unhealthy (under BP-LEGAL-001)"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0014-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0014-R02-AC-001: A multi-region or dedicated-tenant proposal lacking consistency, data-flow"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0094-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0094-R01-AC-001: Change data_region without deployment/provider migration"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0095-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0095-R01-AC-001: A network expansion missing processor/backup/transfer evidence cannot imply a regional replica"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0157-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0157-R02-AC-001: Emit login/recovery events with seeded raw email/phone/IP/token"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0169-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0169-R01-AC-001: Reject an activity/clinic/library/boarding operation proposal missing its actors"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0201-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0201-R02-AC-001: Without field-specific necessity/basis/timing/audience approval"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0207-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0207-R02-AC-001: Omit unapproved financial/clinical/conduct evidence from a handover packet and prevent debt/library"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0214-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0214-R05-AC-001: An application/health/identity document cannot attach after confirm alone or expose a separate"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0217-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0217-R01-AC-001: A deployment lacking an effective employer/country/contract rule cannot use sample leave, tax"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0224-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0224-R01-AC-001: Without field-specific necessity/timing/reviewer/fairness authority, protected traits, photo"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0233-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0233-R01-AC-001: Attempt pay calculation with missing/expired employer-country"
+   },
+   {
+    "requirement": "BP-LEGAL-001",
+    "acceptance": "BP-BLUEPRINT-0348-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0348-R01-AC-001: A generic law name, guessed breach deadline or advertised provider region cannot prove"
+   },
+   {
+    "requirement": "BP-NATIVE-PROVIDER-CUSTODY-001",
+    "acceptance": "BP-NATIVE-PROVIDER-CUSTODY-AC-001",
+    "anchor": "DEVICE-CASE apps/flutter/integration_test/native_session_custody_test.dart::acceptance: BP-NATIVE-PROVIDER-CUSTODY-AC-001: For the proposed refresh-only design, inspect platform storage after login, refresh"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-GATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-GATE-AC-001: Missing, expired, contradictory, sandbox-only, unhealthy (under BP-OPS-READINESS-001)"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0012-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0012-R01-AC-001: End one application instance after durable job claim and use another to reconcile"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0013-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0013-R02-AC-001: Omit project/team/plan, origin, region or cron-limit evidence from an artifact proposal"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0014-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0014-R01-AC-001: A multi-region or dedicated-tenant proposal lacking consistency, data-flow"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0027-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0027-R01-AC-001: Inject queue delay, provider outage and restore corruption"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0028-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0028-R01-AC-001: A local green artifact without signing/domain/provider/legal/activation receipts cannot be labelled"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0075-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0075-R01-AC-001: Restore an exact backup, execute authorized application reads/writes and bounded counts"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0094-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0094-R02-AC-001: Change data_region without deployment/provider migration"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0158-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0158-R01-AC-001: Inspect authenticated JSON, error, redirect, static and download responses through Vercel"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0280-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0280-R02-AC-001: A synthetic indeterminate payment and callback authentication failure trigger distinct redacted"
+   },
+   {
+    "requirement": "BP-OPS-READINESS-001",
+    "acceptance": "BP-BLUEPRINT-0379-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-native-session-custody-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0379-R01-AC-001: A green component test cannot claim user success"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-PUSH-WAKE-AC-001",
+    "anchor": "DEVICE-CASE apps/flutter/integration_test/native_session_custody_test.dart::acceptance: BP-PUSH-WAKE-AC-001: Wrong/stale device token, logged-out/revoked principal, duplicate/out-of-order/missing push"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0016-R02-AC-001",
+    "anchor": "DEVICE-CASE apps/flutter/integration_test/native_session_custody_test.dart::acceptance: BP-BLUEPRINT-0016-R02-AC-001: Create an event on instance A, poll on B, then reconnect beyond retention"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0287-R03-AC-001",
+    "anchor": "DEVICE-CASE apps/flutter/integration_test/native_session_custody_test.dart::acceptance: BP-BLUEPRINT-0287-R03-AC-001: Provider accepted, push wake and authenticated read generate three different states"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0293-R01-AC-001",
+    "anchor": "DEVICE-CASE apps/flutter/integration_test/native_session_custody_test.dart::acceptance: BP-BLUEPRINT-0293-R01-AC-001: A reused token from another tenant/environment receives no wake event"
+   },
+   {
+    "requirement": "BP-PUSH-WAKE-001",
+    "acceptance": "BP-BLUEPRINT-0409-R02-AC-001",
+    "anchor": "DEVICE-CASE apps/flutter/integration_test/native_session_custody_test.dart::acceptance: BP-BLUEPRINT-0409-R02-AC-001: Restart one of two backend instances after event publication"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY": [
+   "backend/src/common/graph-event-feed-cursor.spec.ts",
+   "backend/src/common/graph-file-revocation-boundary.spec.ts",
+   "backend/src/common/graph-file-transfer-capability.spec.ts",
+   "backend/src/common/graph-identifier-contract.spec.ts",
+   "backend/src/common/graph-legal-matrix-gate.spec.ts",
+   "backend/src/common/graph-ops-readiness-gate.spec.ts",
+   "backend/src/common/graph-push-wake.spec.ts"
+  ],
+  "PRODUCT-D4-BPA-NATIVE-SESSION-CUSTODY": [
+   "apps/flutter/test/core/api/file_transfer_capability_test.dart",
+   "apps/flutter/test/core/auth/native_provider_custody_test.dart",
+   "apps/flutter/test/core/notifications/push_wake_catchup_test.dart",
+   "apps/flutter/test/core/realtime/event_feed_catchup_test.dart",
+   "backend/src/common/graph-file-revocation-boundary.journey.spec.ts",
+   "backend/src/common/graph-identifier-contract.journey.spec.ts",
+   "backend/src/common/graph-legal-matrix-gate.journey.spec.ts",
+   "backend/src/common/graph-ops-readiness-gate.journey.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-NATIVE-SESSION-CUSTODY": [
+   "apps/flutter/integration_test/native_session_custody_test.dart",
+   "backend/src/common/graph-native-session-custody-acceptance.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-NATIVE-SESSION-CUSTODY": [
+   "backend/src/common/graph-native-session-custody-policy-helper.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-NATIVE-SESSION-CUSTODY": [
+   "backend/src/common/graph-event-feed-cursor.helper.ts",
+   "backend/src/common/graph-file-revocation-boundary.helper.ts",
+   "backend/src/common/graph-file-transfer-capability.helper.ts",
+   "backend/src/common/graph-identifier-contract.helper.ts",
+   "backend/src/common/graph-legal-matrix-gate.helper.ts",
+   "backend/src/common/graph-ops-readiness-gate.helper.ts",
+   "backend/src/common/graph-push-wake.helper.ts",
+   "backend/src/auth/native-session-custody.controller.ts",
+   "backend/src/auth/native-session-custody.helper.ts",
+   "backend/src/auth/dto/native-session-custody.dto.ts"
+  ],
+  "PRODUCT-D4-BPA-NATIVE-SESSION-CUSTODY": [
+   "apps/flutter/lib/core/api/file_transfer_capability.dart",
+   "apps/flutter/lib/core/auth/native_provider_custody.dart",
+   "apps/flutter/lib/core/notifications/push_wake_catchup.dart",
+   "apps/flutter/lib/core/realtime/event_feed_catchup.dart"
+  ]
+ }
+}

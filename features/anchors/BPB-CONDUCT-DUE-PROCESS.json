@@ -1,0 +1,511 @@
+{
+ "feature": "BPB-CONDUCT-DUE-PROCESS",
+ "tasks": {
+  "PRODUCT-D1-BPB-CONDUCT-DUE-PROCESS": [
+   {
+    "requirement": "BP-BLUEPRINT-0734-001",
+    "acceptance": "BP-BLUEPRINT-0734-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0735-001",
+    "acceptance": "BP-BLUEPRINT-0735-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0736-001",
+    "acceptance": "BP-BLUEPRINT-0736-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0737-001",
+    "acceptance": "BP-BLUEPRINT-0737-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0738-001",
+    "acceptance": "BP-BLUEPRINT-0738-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0739-001",
+    "acceptance": "BP-BLUEPRINT-0739-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0740-001",
+    "acceptance": "BP-BLUEPRINT-0740-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0741-001",
+    "acceptance": "BP-BLUEPRINT-0741-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0742-001",
+    "acceptance": "BP-BLUEPRINT-0742-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-001",
+    "acceptance": "BP-BLUEPRINT-0743-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0743-APPEAL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-FINDING-001",
+    "acceptance": "BP-BLUEPRINT-0743-FINDING-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001",
+    "acceptance": "BP-BLUEPRINT-0743-OUTCOME-EXECUTE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-RETENTION-001",
+    "acceptance": "BP-BLUEPRINT-0743-RETENTION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0744-001",
+    "acceptance": "BP-BLUEPRINT-0744-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0745-001",
+    "acceptance": "BP-BLUEPRINT-0745-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0746-001",
+    "acceptance": "BP-BLUEPRINT-0746-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0747-001",
+    "acceptance": "BP-BLUEPRINT-0747-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0748-001",
+    "acceptance": "BP-BLUEPRINT-0748-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-CONDUCT-DUE-PROCESS": [
+   {
+    "requirement": "BP-BLUEPRINT-0734-001",
+    "acceptance": "BP-BLUEPRINT-0734-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0734-AC-001: Intake leaves the learner status at allegation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0735-001",
+    "acceptance": "BP-BLUEPRINT-0735-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0735-AC-001: An emergency measure expires or escalates and is never a sanction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0736-001",
+    "acceptance": "BP-BLUEPRINT-0736-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0736-AC-001: Distinct versioned records replace one mutable status"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0737-001",
+    "acceptance": "BP-BLUEPRINT-0737-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0737-AC-001: Unsupported criminal or external labels are denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0738-001",
+    "acceptance": "BP-BLUEPRINT-0738-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0738-AC-001: Witness statements and attachments need their own purpose and custody"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0739-001",
+    "acceptance": "BP-BLUEPRINT-0739-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0739-AC-001: A hearing cannot be finalized by inferring waiver"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0740-001",
+    "acceptance": "BP-BLUEPRINT-0740-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0740-AC-001: Counseling and money obligations stay separate from the sanction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0741-001",
+    "acceptance": "BP-BLUEPRINT-0741-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0741-AC-001: School-admin and guardian roles do not see every partition"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0742-001",
+    "acceptance": "BP-BLUEPRINT-0742-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0742-AC-001: Replayed reports yield one intake and triage precedes investigation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-001",
+    "acceptance": "BP-BLUEPRINT-0743-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0743-AC-001: A finding is refused without notice or an advocate"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0743-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0743-APPEAL-AC-001: An overturned finding corrects projections without changing protected history"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-FINDING-001",
+    "acceptance": "BP-BLUEPRINT-0743-FINDING-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0743-FINDING-AC-001: A fully evidenced fair process yields a reasoned decision"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001",
+    "acceptance": "BP-BLUEPRINT-0743-OUTCOME-EXECUTE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0743-OUTCOME-EXECUTE-AC-001: Execution applies only the approved outcome of a current valid finding"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-RETENTION-001",
+    "acceptance": "BP-BLUEPRINT-0743-RETENTION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0743-RETENTION-AC-001: A retention plan purges, holds and seals truthfully"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0744-001",
+    "acceptance": "BP-BLUEPRINT-0744-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0744-AC-001: Expired or incomplete conduct policy refuses only the dependent decision"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0745-001",
+    "acceptance": "BP-BLUEPRINT-0745-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0745-AC-001: Categories, history and model recommendations decide nothing automatically"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0746-001",
+    "acceptance": "BP-BLUEPRINT-0746-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0746-AC-001: Local custom cannot bypass rights or force restorative practice"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0747-001",
+    "acceptance": "BP-BLUEPRINT-0747-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0747-AC-001: Offline drafts are encrypted and never replace emergency response"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0748-001",
+    "acceptance": "BP-BLUEPRINT-0748-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-policy-helper.spec.ts::graph conduct-due-process policy BP-BLUEPRINT-0748-AC-001: The due-process chain is verified end to end before activation"
+   }
+  ],
+  "PRODUCT-D3-BPB-CONDUCT-DUE-PROCESS": [
+   {
+    "requirement": "BP-BLUEPRINT-0734-001",
+    "acceptance": "BP-BLUEPRINT-0734-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary-incidents.service.spec.ts::BP-BLUEPRINT-0734-001 BP-BLUEPRINT-0734-AC-001: Intake leaves the learner status at allegation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0735-001",
+    "acceptance": "BP-BLUEPRINT-0735-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary-incidents.service.spec.ts::BP-BLUEPRINT-0735-001 BP-BLUEPRINT-0735-AC-001: An emergency measure expires or escalates and is never a sanction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0736-001",
+    "acceptance": "BP-BLUEPRINT-0736-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.service.spec.ts::BP-BLUEPRINT-0736-001 BP-BLUEPRINT-0736-AC-001: Distinct versioned records replace one mutable status"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0737-001",
+    "acceptance": "BP-BLUEPRINT-0737-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary-incidents.service.spec.ts::BP-BLUEPRINT-0737-001 BP-BLUEPRINT-0737-AC-001: Unsupported criminal or external labels are denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0738-001",
+    "acceptance": "BP-BLUEPRINT-0738-AC-001",
+    "anchor": "JEST-CASE backend/src/files/files.service.spec.ts::BP-BLUEPRINT-0738-001 BP-BLUEPRINT-0738-AC-001: Witness statements and attachments need their own purpose and custody"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0739-001",
+    "acceptance": "BP-BLUEPRINT-0739-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary-hearings.service.spec.ts::BP-BLUEPRINT-0739-001 BP-BLUEPRINT-0739-AC-001: A hearing cannot be finalized by inferring waiver"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0740-001",
+    "acceptance": "BP-BLUEPRINT-0740-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.service.spec.ts::BP-BLUEPRINT-0740-001 BP-BLUEPRINT-0740-AC-001: Counseling and money obligations stay separate from the sanction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0741-001",
+    "acceptance": "BP-BLUEPRINT-0741-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary-authorization.spec.ts::BP-BLUEPRINT-0741-001 BP-BLUEPRINT-0741-AC-001: School-admin and guardian roles do not see every partition"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0742-001",
+    "acceptance": "BP-BLUEPRINT-0742-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary-incidents.service.spec.ts::BP-BLUEPRINT-0742-001 BP-BLUEPRINT-0742-AC-001: Replayed reports yield one intake and triage precedes investigation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-001",
+    "acceptance": "BP-BLUEPRINT-0743-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary-hearings.service.spec.ts::BP-BLUEPRINT-0743-001 BP-BLUEPRINT-0743-AC-001: A finding is refused without notice or an advocate"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0743-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary-hearings.service.spec.ts::BP-BLUEPRINT-0743-APPEAL-001 BP-BLUEPRINT-0743-APPEAL-AC-001: An overturned finding corrects projections without changing protected history"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-FINDING-001",
+    "acceptance": "BP-BLUEPRINT-0743-FINDING-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary-hearings.service.spec.ts::BP-BLUEPRINT-0743-FINDING-001 BP-BLUEPRINT-0743-FINDING-AC-001: A fully evidenced fair process yields a reasoned decision"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001",
+    "acceptance": "BP-BLUEPRINT-0743-OUTCOME-EXECUTE-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.service.spec.ts::BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001 BP-BLUEPRINT-0743-OUTCOME-EXECUTE-AC-001: Execution applies only the approved outcome of a current valid finding"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-RETENTION-001",
+    "acceptance": "BP-BLUEPRINT-0743-RETENTION-AC-001",
+    "anchor": "JEST-CASE backend/src/files/files-storage-gc.helper.spec.ts::BP-BLUEPRINT-0743-RETENTION-001 BP-BLUEPRINT-0743-RETENTION-AC-001: A retention plan purges, holds and seals truthfully"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0744-001",
+    "acceptance": "BP-BLUEPRINT-0744-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.service.spec.ts::BP-BLUEPRINT-0744-001 BP-BLUEPRINT-0744-AC-001: Expired or incomplete conduct policy refuses only the dependent decision"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0745-001",
+    "acceptance": "BP-BLUEPRINT-0745-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.service.spec.ts::BP-BLUEPRINT-0745-001 BP-BLUEPRINT-0745-AC-001: Categories, history and model recommendations decide nothing automatically"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0746-001",
+    "acceptance": "BP-BLUEPRINT-0746-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary-authorization.spec.ts::BP-BLUEPRINT-0746-001 BP-BLUEPRINT-0746-AC-001: Local custom cannot bypass rights or force restorative practice"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0747-001",
+    "acceptance": "BP-BLUEPRINT-0747-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary-incidents.service.spec.ts::BP-BLUEPRINT-0747-001 BP-BLUEPRINT-0747-AC-001: Offline drafts are encrypted and never replace emergency response"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0748-001",
+    "acceptance": "BP-BLUEPRINT-0748-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary-authorization.spec.ts::BP-BLUEPRINT-0748-001 BP-BLUEPRINT-0748-AC-001: The due-process chain is verified end to end before activation"
+   }
+  ],
+  "PRODUCT-D4-BPB-CONDUCT-DUE-PROCESS": [
+   {
+    "requirement": "BP-BLUEPRINT-0734-001",
+    "acceptance": "BP-BLUEPRINT-0734-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.controller.spec.ts::BP-BLUEPRINT-0734-001 BP-BLUEPRINT-0734-AC-001: Intake leaves the learner status at allegation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0735-001",
+    "acceptance": "BP-BLUEPRINT-0735-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.controller.spec.ts::BP-BLUEPRINT-0735-001 BP-BLUEPRINT-0735-AC-001: An emergency measure expires or escalates and is never a sanction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0736-001",
+    "acceptance": "BP-BLUEPRINT-0736-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/dto/disciplinary.dto.spec.ts::BP-BLUEPRINT-0736-001 BP-BLUEPRINT-0736-AC-001: Distinct versioned records replace one mutable status"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0737-001",
+    "acceptance": "BP-BLUEPRINT-0737-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/dto/disciplinary.dto.spec.ts::BP-BLUEPRINT-0737-001 BP-BLUEPRINT-0737-AC-001: Unsupported criminal or external labels are denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0738-001",
+    "acceptance": "BP-BLUEPRINT-0738-AC-001",
+    "anchor": "JEST-CASE backend/src/files/files.controller.spec.ts::BP-BLUEPRINT-0738-001 BP-BLUEPRINT-0738-AC-001: Witness statements and attachments need their own purpose and custody"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0739-001",
+    "acceptance": "BP-BLUEPRINT-0739-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.controller.spec.ts::BP-BLUEPRINT-0739-001 BP-BLUEPRINT-0739-AC-001: A hearing cannot be finalized by inferring waiver"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0740-001",
+    "acceptance": "BP-BLUEPRINT-0740-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/dto/disciplinary.dto.spec.ts::BP-BLUEPRINT-0740-001 BP-BLUEPRINT-0740-AC-001: Counseling and money obligations stay separate from the sanction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0741-001",
+    "acceptance": "BP-BLUEPRINT-0741-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.controller.spec.ts::BP-BLUEPRINT-0741-001 BP-BLUEPRINT-0741-AC-001: School-admin and guardian roles do not see every partition"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0742-001",
+    "acceptance": "BP-BLUEPRINT-0742-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.controller.spec.ts::BP-BLUEPRINT-0742-001 BP-BLUEPRINT-0742-AC-001: Replayed reports yield one intake and triage precedes investigation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-001",
+    "acceptance": "BP-BLUEPRINT-0743-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.controller.spec.ts::BP-BLUEPRINT-0743-001 BP-BLUEPRINT-0743-AC-001: A finding is refused without notice or an advocate"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0743-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.controller.spec.ts::BP-BLUEPRINT-0743-APPEAL-001 BP-BLUEPRINT-0743-APPEAL-AC-001: An overturned finding corrects projections without changing protected history"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-FINDING-001",
+    "acceptance": "BP-BLUEPRINT-0743-FINDING-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.controller.spec.ts::BP-BLUEPRINT-0743-FINDING-001 BP-BLUEPRINT-0743-FINDING-AC-001: A fully evidenced fair process yields a reasoned decision"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001",
+    "acceptance": "BP-BLUEPRINT-0743-OUTCOME-EXECUTE-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.controller.spec.ts::BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001 BP-BLUEPRINT-0743-OUTCOME-EXECUTE-AC-001: Execution applies only the approved outcome of a current valid finding"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-RETENTION-001",
+    "acceptance": "BP-BLUEPRINT-0743-RETENTION-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.controller.spec.ts::BP-BLUEPRINT-0743-RETENTION-001 BP-BLUEPRINT-0743-RETENTION-AC-001: A retention plan purges, holds and seals truthfully"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0744-001",
+    "acceptance": "BP-BLUEPRINT-0744-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.controller.spec.ts::BP-BLUEPRINT-0744-001 BP-BLUEPRINT-0744-AC-001: Expired or incomplete conduct policy refuses only the dependent decision"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0745-001",
+    "acceptance": "BP-BLUEPRINT-0745-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/dto/disciplinary.dto.spec.ts::BP-BLUEPRINT-0745-001 BP-BLUEPRINT-0745-AC-001: Categories, history and model recommendations decide nothing automatically"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0746-001",
+    "acceptance": "BP-BLUEPRINT-0746-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.controller.spec.ts::BP-BLUEPRINT-0746-001 BP-BLUEPRINT-0746-AC-001: Local custom cannot bypass rights or force restorative practice"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0747-001",
+    "acceptance": "BP-BLUEPRINT-0747-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/security/conduct_report_draft_test.dart::BP-BLUEPRINT-0747-AC-001: Offline drafts are encrypted and never replace emergency response"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0748-001",
+    "acceptance": "BP-BLUEPRINT-0748-AC-001",
+    "anchor": "JEST-CASE backend/src/disciplinary/disciplinary.controller.spec.ts::BP-BLUEPRINT-0748-001 BP-BLUEPRINT-0748-AC-001: The due-process chain is verified end to end before activation"
+   }
+  ],
+  "PRODUCT-D5-BPB-CONDUCT-DUE-PROCESS": [
+   {
+    "requirement": "BP-BLUEPRINT-0734-001",
+    "acceptance": "BP-BLUEPRINT-0734-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0734-AC-001: Intake leaves the learner status at allegation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0735-001",
+    "acceptance": "BP-BLUEPRINT-0735-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0735-AC-001: An emergency measure expires or escalates and is never a sanction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0736-001",
+    "acceptance": "BP-BLUEPRINT-0736-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0736-AC-001: Distinct versioned records replace one mutable status"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0737-001",
+    "acceptance": "BP-BLUEPRINT-0737-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0737-AC-001: Unsupported criminal or external labels are denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0738-001",
+    "acceptance": "BP-BLUEPRINT-0738-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0738-AC-001: Witness statements and attachments need their own purpose and custody"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0739-001",
+    "acceptance": "BP-BLUEPRINT-0739-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0739-AC-001: A hearing cannot be finalized by inferring waiver"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0740-001",
+    "acceptance": "BP-BLUEPRINT-0740-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0740-AC-001: Counseling and money obligations stay separate from the sanction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0741-001",
+    "acceptance": "BP-BLUEPRINT-0741-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0741-AC-001: School-admin and guardian roles do not see every partition"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0742-001",
+    "acceptance": "BP-BLUEPRINT-0742-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0742-AC-001: Replayed reports yield one intake and triage precedes investigation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-001",
+    "acceptance": "BP-BLUEPRINT-0743-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0743-AC-001: A finding is refused without notice or an advocate"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-APPEAL-001",
+    "acceptance": "BP-BLUEPRINT-0743-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0743-APPEAL-AC-001: An overturned finding corrects projections without changing protected history"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-FINDING-001",
+    "acceptance": "BP-BLUEPRINT-0743-FINDING-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0743-FINDING-AC-001: A fully evidenced fair process yields a reasoned decision"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001",
+    "acceptance": "BP-BLUEPRINT-0743-OUTCOME-EXECUTE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0743-OUTCOME-EXECUTE-AC-001: Execution applies only the approved outcome of a current valid finding"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0743-RETENTION-001",
+    "acceptance": "BP-BLUEPRINT-0743-RETENTION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0743-RETENTION-AC-001: A retention plan purges, holds and seals truthfully"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0744-001",
+    "acceptance": "BP-BLUEPRINT-0744-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0744-AC-001: Expired or incomplete conduct policy refuses only the dependent decision"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0745-001",
+    "acceptance": "BP-BLUEPRINT-0745-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0745-AC-001: Categories, history and model recommendations decide nothing automatically"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0746-001",
+    "acceptance": "BP-BLUEPRINT-0746-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0746-AC-001: Local custom cannot bypass rights or force restorative practice"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0747-001",
+    "acceptance": "BP-BLUEPRINT-0747-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0747-AC-001: Offline drafts are encrypted and never replace emergency response"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0748-001",
+    "acceptance": "BP-BLUEPRINT-0748-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-conduct-due-process-acceptance.spec.ts::graph conduct-due-process acceptance BP-BLUEPRINT-0748-AC-001: The due-process chain is verified end to end before activation"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-CONDUCT-DUE-PROCESS": [
+   "backend/src/common/graph-conduct-due-process-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D4-BPB-CONDUCT-DUE-PROCESS": [
+   "apps/flutter/test/features/security/conduct_report_draft_test.dart"
+  ],
+  "PRODUCT-D5-BPB-CONDUCT-DUE-PROCESS": [
+   "backend/src/common/graph-conduct-due-process-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-CONDUCT-DUE-PROCESS": [
+   "backend/src/disciplinary/conduct-due-process.controller.ts",
+   "backend/src/disciplinary/conduct-due-process.helper.ts",
+   "backend/src/disciplinary/dto/conduct-due-process.dto.ts"
+  ],
+  "PRODUCT-D4-BPB-CONDUCT-DUE-PROCESS": [
+   "apps/flutter/lib/features/security/conduct_report_draft.dart"
+  ]
+ }
+}

@@ -1,0 +1,285 @@
+{
+ "feature": "BPB-LMS-OFFLINE-EXPERIENCE",
+ "tasks": {
+  "PRODUCT-D1-BPB-LMS-OFFLINE-EXPERIENCE": [
+   {
+    "requirement": "BP-BLUEPRINT-0672-001",
+    "acceptance": "BP-BLUEPRINT-0672-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0675-001",
+    "acceptance": "BP-BLUEPRINT-0675-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0676-001",
+    "acceptance": "BP-BLUEPRINT-0676-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0677-001",
+    "acceptance": "BP-BLUEPRINT-0677-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0678-001",
+    "acceptance": "BP-BLUEPRINT-0678-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0679-001",
+    "acceptance": "BP-BLUEPRINT-0679-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0680-001",
+    "acceptance": "BP-BLUEPRINT-0680-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0681-001",
+    "acceptance": "BP-BLUEPRINT-0681-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0682-001",
+    "acceptance": "BP-BLUEPRINT-0682-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0683-001",
+    "acceptance": "BP-BLUEPRINT-0683-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-LMS-OFFLINE-EXPERIENCE": [
+   {
+    "requirement": "BP-BLUEPRINT-0672-001",
+    "acceptance": "BP-BLUEPRINT-0672-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0672-AC-001: Preload content without a declared byte bound, expiry or custody key"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0675-001",
+    "acceptance": "BP-BLUEPRINT-0675-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0675-AC-001: Attempt an offline quiz download before leakage and timing proofs exist"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0676-001",
+    "acceptance": "BP-BLUEPRINT-0676-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0676-AC-001: Benchmark only a high-end phone on fast Wi-Fi"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0677-001",
+    "acceptance": "BP-BLUEPRINT-0677-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0677-AC-001: Require HEVC decoding or mandatory streaming on an unsupported device"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0678-001",
+    "acceptance": "BP-BLUEPRINT-0678-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0678-AC-001: Exceed the measured single-request transfer limit while resumability is unapproved"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0679-001",
+    "acceptance": "BP-BLUEPRINT-0679-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0679-AC-001: Complete a quiz or forum with screen reader, keyboard or switch and large text"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0680-001",
+    "acceptance": "BP-BLUEPRINT-0680-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0680-AC-001: Enable SMS assignment notices and request USSD grades"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0681-001",
+    "acceptance": "BP-BLUEPRINT-0681-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0681-AC-001: Require video to access essential content or print private data without policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0682-001",
+    "acceptance": "BP-BLUEPRINT-0682-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0682-AC-001: Render every LMS screen with synthetic data"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0683-001",
+    "acceptance": "BP-BLUEPRINT-0683-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0683-AC-001: Scope, payload and object denials refuse before publication or disclosure"
+   }
+  ],
+  "PRODUCT-D3-BPB-LMS-OFFLINE-EXPERIENCE": [
+   {
+    "requirement": "BP-BLUEPRINT-0672-001",
+    "acceptance": "BP-BLUEPRINT-0672-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.service.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0672-AC-001: Preload content without a declared byte bound, expiry or custody key"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0675-001",
+    "acceptance": "BP-BLUEPRINT-0675-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-packs.service.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0675-AC-001: Attempt an offline quiz download before leakage and timing proofs exist"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0676-001",
+    "acceptance": "BP-BLUEPRINT-0676-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0676-AC-001: Benchmark only a high-end phone on fast Wi-Fi"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0677-001",
+    "acceptance": "BP-BLUEPRINT-0677-AC-001",
+    "anchor": "JEST-CASE backend/src/files/files-storage.service.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0677-AC-001: Require HEVC decoding or mandatory streaming on an unsupported device"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0678-001",
+    "acceptance": "BP-BLUEPRINT-0678-AC-001",
+    "anchor": "JEST-CASE backend/src/files/files-upload.service.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0678-AC-001: Exceed the measured single-request transfer limit while resumability is unapproved"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0679-001",
+    "acceptance": "BP-BLUEPRINT-0679-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-coverage-gaps.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0679-AC-001: Complete a quiz or forum with screen reader, keyboard or switch and large text"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0680-001",
+    "acceptance": "BP-BLUEPRINT-0680-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-reads.service.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0680-AC-001: Enable SMS assignment notices and request USSD grades"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0681-001",
+    "acceptance": "BP-BLUEPRINT-0681-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-materials-query.service.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0681-AC-001: Require video to access essential content or print private data without policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0682-001",
+    "acceptance": "BP-BLUEPRINT-0682-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-coverage-gaps.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0682-AC-001: Render every LMS screen with synthetic data"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0683-001",
+    "acceptance": "BP-BLUEPRINT-0683-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-library-authorization-boundary.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0683-AC-001: Scope, payload and object denials refuse before publication or disclosure"
+   }
+  ],
+  "PRODUCT-D4-BPB-LMS-OFFLINE-EXPERIENCE": [
+   {
+    "requirement": "BP-BLUEPRINT-0672-001",
+    "acceptance": "BP-BLUEPRINT-0672-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0672-AC-001: Preload content without a declared byte bound, expiry or custody key"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0675-001",
+    "acceptance": "BP-BLUEPRINT-0675-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0675-AC-001: Attempt an offline quiz download before leakage and timing proofs exist"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0676-001",
+    "acceptance": "BP-BLUEPRINT-0676-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0676-AC-001: Benchmark only a high-end phone on fast Wi-Fi"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0677-001",
+    "acceptance": "BP-BLUEPRINT-0677-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-materials-write.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0677-AC-001: Require HEVC decoding or mandatory streaming on an unsupported device"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0678-001",
+    "acceptance": "BP-BLUEPRINT-0678-AC-001",
+    "anchor": "JEST-CASE backend/src/files/files.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0678-AC-001: Exceed the measured single-request transfer limit while resumability is unapproved"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0679-001",
+    "acceptance": "BP-BLUEPRINT-0679-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/lms/ForumDetail.test.tsx::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0679-AC-001: Complete a quiz or forum with screen reader, keyboard or switch and large text"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0680-001",
+    "acceptance": "BP-BLUEPRINT-0680-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-reads.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0680-AC-001: Enable SMS assignment notices and request USSD grades"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0681-001",
+    "acceptance": "BP-BLUEPRINT-0681-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-materials-write.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0681-AC-001: Require video to access essential content or print private data without policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0682-001",
+    "acceptance": "BP-BLUEPRINT-0682-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0682-AC-001: Render every LMS screen with synthetic data"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0683-001",
+    "acceptance": "BP-BLUEPRINT-0683-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-coverage-gaps.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0683-AC-001: Scope, payload and object denials refuse before publication or disclosure"
+   }
+  ],
+  "PRODUCT-D5-BPB-LMS-OFFLINE-EXPERIENCE": [
+   {
+    "requirement": "BP-BLUEPRINT-0672-001",
+    "acceptance": "BP-BLUEPRINT-0672-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/portal/e2e/lms-offline-boundary.spec.ts::chromium::graph-lms-offline-experience acceptance BP-BLUEPRINT-0672-AC-001: Preload content without a declared byte bound, expiry or custody key"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0675-001",
+    "acceptance": "BP-BLUEPRINT-0675-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/portal/e2e/lms-offline-boundary.spec.ts::chromium::graph-lms-offline-experience acceptance BP-BLUEPRINT-0675-AC-001: Attempt an offline quiz download before leakage and timing proofs exist"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0676-001",
+    "acceptance": "BP-BLUEPRINT-0676-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-acceptance.spec.ts::graph-lms-offline-experience acceptance BP-BLUEPRINT-0676-AC-001: Benchmark only a high-end phone on fast Wi-Fi"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0677-001",
+    "acceptance": "BP-BLUEPRINT-0677-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-acceptance.spec.ts::graph-lms-offline-experience acceptance BP-BLUEPRINT-0677-AC-001: Require HEVC decoding or mandatory streaming on an unsupported device"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0678-001",
+    "acceptance": "BP-BLUEPRINT-0678-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-acceptance.spec.ts::graph-lms-offline-experience acceptance BP-BLUEPRINT-0678-AC-001: Exceed the measured single-request transfer limit while resumability is unapproved"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0679-001",
+    "acceptance": "BP-BLUEPRINT-0679-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/portal/e2e/lms-accessibility.spec.ts::chromium::graph-lms-offline-experience acceptance BP-BLUEPRINT-0679-AC-001: Complete a quiz or forum with screen reader, keyboard or switch and large text"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0680-001",
+    "acceptance": "BP-BLUEPRINT-0680-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-acceptance.spec.ts::graph-lms-offline-experience acceptance BP-BLUEPRINT-0680-AC-001: Enable SMS assignment notices and request USSD grades"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0681-001",
+    "acceptance": "BP-BLUEPRINT-0681-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-acceptance.spec.ts::graph-lms-offline-experience acceptance BP-BLUEPRINT-0681-AC-001: Require video to access essential content or print private data without policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0682-001",
+    "acceptance": "BP-BLUEPRINT-0682-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-acceptance.spec.ts::graph-lms-offline-experience acceptance BP-BLUEPRINT-0682-AC-001: Render every LMS screen with synthetic data"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0683-001",
+    "acceptance": "BP-BLUEPRINT-0683-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-offline-experience-acceptance.spec.ts::graph-lms-offline-experience acceptance BP-BLUEPRINT-0683-AC-001: Scope, payload and object denials refuse before publication or disclosure"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D4-BPB-LMS-OFFLINE-EXPERIENCE": [
+   "apps/portal/src/pages/lms/ForumDetail.test.tsx"
+  ],
+  "PRODUCT-D5-BPB-LMS-OFFLINE-EXPERIENCE": [
+   "apps/portal/e2e/lms-offline-boundary.spec.ts",
+   "apps/portal/e2e/lms-accessibility.spec.ts",
+   "backend/src/common/graph-lms-offline-experience-acceptance.spec.ts"
+  ],
+  "PRODUCT-D2-BPB-LMS-OFFLINE-EXPERIENCE": [
+   "backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-OFFLINE-EXPERIENCE": [
+   "backend/src/lms/lms-offline-experience.controller.ts",
+   "backend/src/lms/lms-offline-experience.helper.ts",
+   "backend/src/lms/dto/lms-offline-experience.dto.ts"
+  ]
+ }
+}

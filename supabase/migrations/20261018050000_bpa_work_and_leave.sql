@@ -520,7 +520,7 @@ CREATE TABLE IF NOT EXISTS public.timesheets (
   CONSTRAINT timesheets_staff_fk
     FOREIGN KEY (tenant_id, staff_id)
     REFERENCES public.staff (tenant_id, id),
-  CONSTRAINT timesheets_period_uq UNIQUE (tenant_id, staff_id, period_start, period_end),
+  CONSTRAINT timesheets_period_uq UNIQUE (tenant_id, organization_id, staff_id, period_start, period_end),
   CONSTRAINT timesheets_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT timesheets_tenant_id_id_uq UNIQUE (tenant_id, id),
   CONSTRAINT timesheets_scope_uq UNIQUE (tenant_id, id, organization_id, staff_id)

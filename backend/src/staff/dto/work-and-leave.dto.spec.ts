@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { randomUUID } from 'node:crypto';
+import { getMetadataStorage } from 'class-validator';
 import {
   WL_CODES,
   WlPolicyError,
@@ -283,6 +284,41 @@ describe('request bodies', () => {
     await refuses(D.TermVersionDto, { ...terms, effective_from: '1 June' });
     await refuses(D.TermVersionDto, { ...terms, salary: 5000 });
     await refuses(D.TermVersionDto, { expected_version: 1, ...base });
+  });
+
+  it('every version field is capped at the 32-bit column limit, like the history query', async () => {
+    const fields: Array<[new () => unknown, string]> = [
+      [D.TermVersionDto, 'expected_version'],
+      [D.TermVersionDto, 'corrects_version'],
+      [D.ScheduleDraftDto, 'expected_version'],
+      [D.TimesheetDecisionDto, 'expected_version'],
+      [D.TimesheetCorrectionDto, 'expected_version'],
+      [D.LeaveDecisionDto, 'expected_version'],
+      [D.LeavePolicyDto, 'expected_version'],
+      [D.CriteriaDto, 'expected_version'],
+      [D.AssessmentDto, 'expected_version'],
+      [D.AssessmentDto, 'corrects_version'],
+      [D.AssessmentResponseDto, 'assessment_version'],
+      [D.AssessmentAppealDto, 'assessment_version'],
+      [D.AssessmentDto, 'criteria_version'],
+      [D.SourceRefDto, 'version'],
+    ];
+    for (const [dto, property] of fields) {
+      const max = getMetadataStorage()
+        .getTargetValidationMetadatas(dto, '', true, false)
+        .find((m) => m.propertyName === property && m.name === 'max');
+      expect({ dto: dto.name, property, max: max?.constraints }).toEqual({
+        dto: dto.name,
+        property,
+        max: [2147483647],
+      });
+    }
+    await refuses(D.TermVersionDto, {
+      expected_version: 2147483648,
+      reason: 'Raise',
+      effective_from: '2026-06-01',
+      ...base,
+    });
   });
 
   it('the history and notice bodies are bounded', async () => {

@@ -147,7 +147,7 @@ describe('PrincipalApprovalsListService', () => {
       expect(mockPrisma.staff_leave_requests.findMany).not.toHaveBeenCalled();
     });
 
-    it('lists only the leaves the caller manages; a NULL-scope role row grants none', async () => {
+    it('lists only the leaves the caller manages, keyed on the request school and never the staff member current school; a NULL-scope role row grants none', async () => {
       withTenant();
       hr();
       grants(
@@ -163,7 +163,6 @@ describe('PrincipalApprovalsListService', () => {
       ).toEqual({
         tenant_id: 't-1',
         organization_id: { in: ['org-1', 'org-2'] },
-        staff: { is: { organization_id: { in: ['org-1'] } } },
         status: 'pending',
       });
 
@@ -238,7 +237,6 @@ describe('PrincipalApprovalsListService', () => {
         tenant_id: 't-1',
         status: 'pending',
         organization_id: { in: ['org-1'] },
-        staff: { is: { organization_id: { in: ['org-1'] } } },
       });
     });
 

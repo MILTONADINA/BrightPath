@@ -8139,7 +8139,7 @@ model timesheets {
   request_digest  String
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
-  @@unique([tenant_id, staff_id, period_start, period_end], map: "timesheets_period_uq")
+  @@unique([tenant_id, organization_id, staff_id, period_start, period_end], map: "timesheets_period_uq")
   @@unique([tenant_id, intent_id], map: "timesheets_intent_uq")
   @@unique([tenant_id, id], map: "timesheets_tenant_id_id_uq")
   @@unique([tenant_id, id, organization_id, staff_id], map: "timesheets_scope_uq")

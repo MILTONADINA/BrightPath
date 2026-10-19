@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { NotFoundException } from '@nestjs/common';
 import * as D from './dto/work-and-leave.dto';
+import { WL_CODES } from '../common/graph-work-and-leave-policy-helper';
 import {
   ADMIN,
   ADMIN_X,
@@ -356,7 +357,49 @@ describe('a timesheet intent replayed after a transfer', () => {
     const first = await w.helper.prepareTimesheet(actor(ADMIN), dto);
     transfer(w, S1, O2);
 
-    await refused(() => w.helper.prepareTimesheet(actor(ADMIN_X), dto), 404);
+    const replay = await refused(
+      () => w.helper.prepareTimesheet(actor(ADMIN_X), dto),
+      404,
+    );
     expect(first.id).toEqual(expect.any(String));
+    // the answer is the one a genuine miss gives: same code, message and body
+    const miss = await refused(
+      () => w.helper.getTimesheet(actor(ADMIN_X), randomUUID()),
+      404,
+    );
+    expect(replay.code).toBe(miss.code);
+    expect(replay.message).toBe(miss.message);
+    expect(replay.getResponse()).toEqual(miss.getResponse());
+  });
+
+  it("a new school's timesheet for the same period is not blocked by A's row", async () => {
+    const w = createWorld();
+    const period = {
+      staff_id: S1,
+      period_start: '2026-03-02',
+      period_end: '2026-03-03',
+    };
+    await w.helper.prepareTimesheet(actor(ADMIN), {
+      ...period,
+      intent_id: intent(),
+    });
+    transfer(w, S1, O2);
+
+    const second = await w.helper.prepareTimesheet(actor(ADMIN_X), {
+      ...period,
+      intent_id: intent(),
+    });
+    expect(second.id).toEqual(expect.any(String));
+    expect(w.rows('timesheets')).toHaveLength(2);
+    // within the new school the period is still taken
+    await refused(
+      () =>
+        w.helper.prepareTimesheet(actor(ADMIN_X), {
+          ...period,
+          intent_id: intent(),
+        }),
+      409,
+      WL_CODES.TIMESHEET_EXISTS,
+    );
   });
 });

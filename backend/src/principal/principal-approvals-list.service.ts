@@ -106,13 +106,6 @@ export class PrincipalApprovalsListService {
       tenant_id: scope.tenantId,
       organization_id: { in: leaves },
       status: 'pending',
-      ...(scope.tenantWide
-        ? {}
-        : {
-            staff: {
-              is: { organization_id: { in: scope.organizationIds } },
-            },
-          }),
     };
     const [rows, total] = await Promise.all([
       this.prisma.staff_leave_requests.findMany({

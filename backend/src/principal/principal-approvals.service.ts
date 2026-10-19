@@ -86,11 +86,11 @@ export class PrincipalApprovalsService {
 
   /**
    * Count pending staff leave requests with the same predicate as the list the
-   * count badges: only the leaf schools the caller manages (never a wildcard).
+   * count badges: only the leaf schools the caller manages (never a wildcard). The request's
+   * own school is the boundary; the staff member's current school is not.
    */
   async leaveRequestsCount(
     tenantId: string,
-    organizationIds: readonly string[] | null | undefined,
     leaves: readonly string[],
   ): Promise<{ count: number }> {
     if (!tenantId || leaves.length === 0) return { count: 0 };
@@ -99,13 +99,6 @@ export class PrincipalApprovalsService {
         tenant_id: tenantId,
         organization_id: { in: [...leaves] },
         status: 'pending',
-        ...(organizationIds
-          ? {
-              staff: {
-                is: { organization_id: { in: [...organizationIds] } },
-              },
-            }
-          : {}),
       },
     });
     return { count };
@@ -123,7 +116,7 @@ export class PrincipalApprovalsService {
       organizationIds
         ? Promise.resolve({ count: 0 })
         : this.expensesCount(tenantId),
-      this.leaveRequestsCount(tenantId, organizationIds, leaves),
+      this.leaveRequestsCount(tenantId, leaves),
     ]);
     return {
       assessments: assessments.count,
@@ -165,7 +158,6 @@ export class PrincipalApprovalsService {
     );
     return this.leaveRequestsCount(
       scope.tenantId,
-      scope.tenantWide ? null : scope.organizationIds,
       await this.managedLeafIds(scope.tenantId, userId),
     );
   }

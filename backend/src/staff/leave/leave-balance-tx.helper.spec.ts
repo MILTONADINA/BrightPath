@@ -1068,6 +1068,34 @@ describe('ledger posting duties and replay', () => {
     // a changed retry never looks like success and never posts a second entry
     expect(w.rows('leave_balance_ledger')).toHaveLength(1);
   });
+
+  it("reads the replay under tenant AND school, so a transferred employee's old entry is never echoed (ADR-006 AC-008)", async () => {
+    const w = createWorld();
+    const key = intent();
+    await post(w, S1, ADMIN, { intent_id: key });
+    const moved = w.rows('staff').find((r) => r.id === S1);
+    if (!moved) throw new Error('seeded staff row missing');
+    moved.organization_id = O2;
+    const reads: Row[] = [];
+    w.db.intercept = (call) => {
+      if (call.table === 'leave_balance_ledger' && call.op === 'findFirst')
+        reads.push(call.args);
+      return undefined;
+    };
+
+    // the new school's admin gets no replay of school A's entry
+    await refused(
+      () => post(w, S1, ADMIN_X, { intent_id: key }),
+      409,
+      WL_CODES.INTENT_CONFLICT,
+    );
+    expect(reads.length).toBeGreaterThan(0);
+    for (const args of reads)
+      expect(args).toMatchObject({
+        where: { tenant_id: T, organization_id: O2, staff_id: S1 },
+      });
+    expect(w.rows('leave_balance_ledger')).toHaveLength(1);
+  });
 });
 
 describe('a same-intent twin that wins a race on another constraint (round-8)', () => {

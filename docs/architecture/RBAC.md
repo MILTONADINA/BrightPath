@@ -162,8 +162,10 @@ The operations of `BPA-WORK-AND-LEAVE` are behind the server-evaluated
 `staff.hr.enabled` flag (absent while off) and decide authority in NestJS with
 explicit tenant and leaf predicates. A role label or rank never grants
 authority here (see "Roles are grouping inputs, not blanket authorization");
-authority is a named capability exercised within a granted leaf scope. The spec
-names the capabilities: `employment.terms.change`, `employment.schedule.publish`,
+authority is a named capability exercised within a granted leaf scope. The
+capabilities are named here; no `PLATFORM_INVARIANTS_SPEC.md` clause names them
+yet, and adding one is an owner decision, recorded as open:
+`employment.terms.change`, `employment.schedule.publish`,
 `employment.clock.manual`, `employment.timesheet.approve`,
 `employment.leave.decide`, `employment.leave.read`,
 `employment.assessment.record` and `payroll.input.admit`. Issuing those grants
@@ -179,6 +181,15 @@ Rules that hold today:
   tenant-wide wildcard, so an admin whose only row is NULL-scoped is told "not
   found" everywhere until given an explicit leaf grant. Out-of-scope records
   answer exactly like missing ones (404).
+- **A transfer does not carry history across the school boundary**
+  (ADR-006 SCHOOL-SCOPE-AC-008). Terms, schedules, timesheets, requests and the
+  leave ledger are recorded under the school they were made in and are keyed
+  and read per `(tenant_id, organization_id, ...)`: the new school starts a
+  fresh version sequence and a fresh leave balance, and the old school's rows
+  stay visible only to the old school, answered as 404 everywhere else. Making
+  history visible across schools after a transfer needs a separately specified
+  relationship; that is an ADR/owner decision, is out of scope for this
+  feature, and is NOT granted by any role, rank or tenant-wide grant.
 - **Separation of duties, no exception** (O-16-2, O-43-1d): nobody approves or
   corrects their own timesheet, decides their own leave, assesses themselves,
   changes their own employment terms or posts to their own leave balance; a

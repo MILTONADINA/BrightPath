@@ -520,8 +520,11 @@ export async function postLeaveEntry(
   // committed, a changed retry is a conflict, never a faithful-looking echo.
   const replayOf = async () => {
     const committed = await deps.prisma.leave_balance_ledger.findFirst({
+      // Tenant AND school (ADR-006 AC-008): an entry another school posted
+      // before a transfer is not this school's replay; the read never sees it.
       where: {
         tenant_id: tenantId,
+        organization_id: staff.organization_id,
         staff_id: staffId,
         intent_id: dto.intent_id,
       },

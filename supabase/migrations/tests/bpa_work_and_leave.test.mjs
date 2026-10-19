@@ -1616,3 +1616,72 @@ test("#BPA-43 a mutable head moves only forward by one onto an existing version,
     await refused(database, `UPDATE public.performance_assessments SET current_version = 2 WHERE id = '${head}'`, "23000");
   });
 });
+
+test("#BPA-43 a transfer keys timesheets, schedule versions and their no-overlap on the leaf (ADR-006 AC-008)", async () => {
+  await withMigrated(async (database) => {
+    // one implicit transaction: the deferred head check needs its version 1
+    const sheet = (organization_id) => {
+      const id = next();
+      return `${insert("timesheets", {
+        id,
+        tenant_id: T,
+        organization_id,
+        staff_id: S1,
+        period_start: "2026-03-02",
+        period_end: "2026-03-31",
+        current_version: 1,
+        created_by: MGR,
+        intent_id: next(),
+        request_digest: "d",
+      })}; ${insert("timesheet_versions", {
+        id: next(),
+        tenant_id: T,
+        organization_id,
+        timesheet_id: id,
+        staff_id: S1,
+        subject_user_id: U1,
+        version: 1,
+        state: "DRAFT",
+        entries: "[]",
+        flags: "{}",
+        created_by: MGR,
+        intent_id: next(),
+        request_digest: "d",
+      })}`;
+    };
+    const schedule = (organization_id, version, extra = {}) =>
+      insert("work_schedule_versions", {
+        id: next(),
+        tenant_id: T,
+        organization_id,
+        staff_id: S1,
+        version,
+        status: "PUBLISHED",
+        effective_from: "2026-03-02",
+        shifts: "[]",
+        notice_ref: "NOTICE-1",
+        notice_recorded_at: "2026-03-01T00:00:00Z",
+        published_by: MGR,
+        published_at: "2026-03-01T00:00:00Z",
+        publish_intent_id: next(),
+        publish_digest: "p",
+        created_by: MGR,
+        intent_id: next(),
+        request_digest: "d",
+        ...extra,
+      });
+    await database.exec(sheet(O1));
+    await database.exec(schedule(O1, 1));
+    await database.exec(
+      `UPDATE public.staff SET organization_id = '${O2}' WHERE id = '${S1}'`,
+    );
+    // school A's rows never occupy school B's slot: same period, same version
+    // number and overlapping dates are all free at the new leaf
+    await database.exec(sheet(O2));
+    await database.exec(schedule(O2, 1));
+    // within the new leaf every one of those keys still holds
+    await refused(database, sheet(O2), "23505");
+    await refused(database, schedule(O2, 1), "23505");
+    await refused(database, schedule(O2, 2), "23P01", /no_overlap|conflicting key/i);
+  });
+});

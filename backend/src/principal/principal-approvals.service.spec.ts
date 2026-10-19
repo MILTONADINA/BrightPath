@@ -94,7 +94,7 @@ describe('PrincipalApprovalsService', () => {
 
   describe('leaveRequestsCount', () => {
     it('returns 0 when tenant is empty', async () => {
-      expect(await service.leaveRequestsCount('', null, ['o-1'])).toEqual({
+      expect(await service.leaveRequestsCount('', ['o-1'])).toEqual({
         count: 0,
       });
       expect(mockPrisma.staff_leave_requests.count).not.toHaveBeenCalled();
@@ -102,7 +102,7 @@ describe('PrincipalApprovalsService', () => {
 
     it('counts pending leave requests', async () => {
       mockPrisma.staff_leave_requests.count.mockResolvedValue(2);
-      expect(await service.leaveRequestsCount('t-1', null, ['o-1'])).toEqual({
+      expect(await service.leaveRequestsCount('t-1', ['o-1'])).toEqual({
         count: 2,
       });
       expect(mockPrisma.staff_leave_requests.count).toHaveBeenCalledWith({
@@ -115,7 +115,7 @@ describe('PrincipalApprovalsService', () => {
     });
 
     it('counts nothing when the caller manages no leaf', async () => {
-      expect(await service.leaveRequestsCount('t-1', null, [])).toEqual({
+      expect(await service.leaveRequestsCount('t-1', [])).toEqual({
         count: 0,
       });
       expect(mockPrisma.staff_leave_requests.count).not.toHaveBeenCalled();
@@ -178,7 +178,6 @@ describe('PrincipalApprovalsService', () => {
           tenant_id: 'tenant-two-school-tag',
           organization_id: { in: ['school-a-tag'] },
           status: 'pending',
-          staff: { is: { organization_id: { in: ['school-a-tag'] } } },
         },
       });
       expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
@@ -311,13 +310,12 @@ describe('PrincipalApprovalsService', () => {
           organization_id: { in: ['school-a-tag', 'school-b-tag'] },
         },
       });
-      expect(
-        mockPrisma.staff_leave_requests.count.mock.calls[0][0].where.staff,
-      ).toEqual({
-        is: {
-          organization_id: { in: ['school-a-tag', 'school-b-tag'] },
-        },
-      });
+      // the request's own school is the boundary; the staff member's current
+      // school (which moves on a transfer) is not part of the predicate
+      const leaveWhere =
+        mockPrisma.staff_leave_requests.count.mock.calls[0][0].where;
+      expect(leaveWhere).not.toHaveProperty('staff');
+      expect(leaveWhere.organization_id).toBeDefined();
     });
   });
 });

@@ -391,6 +391,7 @@ export class TermVersionDto {
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   expected_version!: number;
 
   @SchoolDate('First effective day (omit when correcting a version)', true)
@@ -414,6 +415,7 @@ export class TermVersionDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   corrects_version?: number;
 
   @Ref('Schedule reference')
@@ -507,6 +509,7 @@ export class ScheduleDraftDto {
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   expected_version!: number;
 
   @SchoolDate('First effective day')
@@ -665,6 +668,7 @@ export class TimesheetDecisionDto {
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiPropertyOptional({ type: TimesheetReviewDto })
@@ -702,6 +706,7 @@ export class TimesheetCorrectionDto {
   @ApiProperty({ minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({ type: [TimesheetCorrectionEntryDto] })
@@ -731,6 +736,7 @@ export class LeaveDecisionDto {
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({ enum: ['APPROVED', 'PARTIAL', 'REJECTED'] })
@@ -839,6 +845,7 @@ export class LeavePolicyDto {
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   expected_version!: number;
 
   @SchoolDate('First effective day')
@@ -976,6 +983,7 @@ export class CriteriaDto {
   @ApiProperty({ minimum: 0 })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   expected_version!: number;
 
   @SchoolDate('First effective day')
@@ -1012,6 +1020,7 @@ export class SourceRefDto {
   @ApiProperty({ minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   version!: number;
 }
 
@@ -1073,6 +1082,7 @@ export class AssessmentDto {
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   criteria_version!: number;
 
   @ApiProperty({ enum: ['PERFORMANCE_REVIEW', 'DEVELOPMENT'] })
@@ -1109,6 +1119,7 @@ export class AssessmentDto {
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiPropertyOptional({
@@ -1118,6 +1129,7 @@ export class AssessmentDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   corrects_version?: number;
 
   @ApiPropertyOptional({
@@ -1135,6 +1147,7 @@ export class AssessmentResponseDto {
   @ApiProperty({ minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   assessment_version!: number;
 
   @ApiProperty({ enum: ['RESPONSE', 'ACCOMMODATION'] })
@@ -1155,6 +1168,7 @@ export class AssessmentAppealDto {
   @ApiProperty({ minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   assessment_version!: number;
 
   @ApiProperty({ maxLength: 4000 })

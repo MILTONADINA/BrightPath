@@ -24,8 +24,8 @@ const TEST_PATH = /scripts\/[A-Za-z0-9_./-]+\.test\.mjs/g;
 
 /**
  * Command segments that really execute: continuations joined; comments, echo/printf, YAML keys
- * other than `run:`, heredoc bodies, `if`/`then` guarded lines (including multi-line if blocks) and `|| true`/`|| :` swallowed
- * lines dropped. A line is split on `&&`, and each segment must START with its command.
+ * other than `run:`, heredoc bodies, YAML `if:`/`continue-on-error` (step or job), `if`/`then` guarded lines (including multi-line if blocks) and `|| true`/`|| :` swallowed
+ * lines dropped. A line is split on `&&`; each segment must START with its command and contain no `;`, `&` or `|`.
  */
 export function commandLines(text) {
   const joined = text.replace(/\\\r?\n\s*/g, ' ');
@@ -33,20 +33,27 @@ export function commandLines(text) {
   let heredoc = null;
   let ifDepth = 0;
   const rawLines = joined.split('\n');
-  const dropped = new Set(); // lines of YAML steps marked `continue-on-error: true`
+  const dropped = new Set(); // lines of YAML steps/jobs with an `if:` or a `continue-on-error` other than false
+  const indentOf = (s) => s.match(/^\s*/)[0].length;
+  const KEY = /^(\s*)(-\s+)?(if|continue-on-error):\s*(.*?)\s*$/;
   for (let i = 0; i < rawLines.length; i++) {
-    const m = rawLines[i].match(/^(\s*)-\s+[\w-]+:/);
+    const m = rawLines[i].match(KEY);
     if (!m) continue;
+    const value = m[4].replace(/\s+#.*$/, '');
+    if (m[3] === 'continue-on-error' && /^(?:false|['"]false['"])$/.test(value)) continue;
+    const keyIndent = m[1].length + (m[2] ? m[2].length : 0);
+    let start;
     let end = i + 1;
-    while (end < rawLines.length) {
-      const nxt = rawLines[end];
-      const ind = nxt.match(/^\s*/)[0].length;
-      if (nxt.trim() && (ind < m[1].length || (ind === m[1].length && /^\s*-\s/.test(nxt)))) break;
-      end++;
+    if (m[2]) { // `- if: ...` is the first key of a list item that spans until the next line at or left of the dash
+      start = i;
+      while (end < rawLines.length && !(rawLines[end].trim() && indentOf(rawLines[end]) <= m[1].length)) end++;
+    } else { // a key of the enclosing mapping (step or job): drop from its parent line to the end of that mapping
+      start = i;
+      while (start > 0 && !(rawLines[start - 1].trim() && indentOf(rawLines[start - 1]) < keyIndent)) start--;
+      if (start > 0) start--;
+      while (end < rawLines.length && !(rawLines[end].trim() && indentOf(rawLines[end]) < keyIndent)) end++;
     }
-    if (rawLines.slice(i, end).some((s) => /^\s*(?:-\s+)?continue-on-error:\s*(?:true|['"]true['"])\s*(?:#.*)?$/.test(s))) {
-      for (let k = i; k < end; k++) dropped.add(k);
-    }
+    for (let k = start; k < end; k++) dropped.add(k);
   }
   for (const [idx, raw] of rawLines.entries()) {
     if (dropped.has(idx)) continue;
@@ -63,6 +70,8 @@ export function commandLines(text) {
     const body = l.replace(/^-\s+/, '').replace(/^run:\s*(?:[|>][-+]?\s*)?/, '')
       .replace(/^[A-Za-z_][A-Za-z0-9_]*=\$\(\s*/, '');
     for (const seg of body.split('&&').map((s) => s.trim())) {
+      // `;`, a lone `&` (background) or `|` after masking redirections can discard the exit code
+      if (/[;&|]/.test(seg.replace(/\d*[<>]&\d*-?/g, ''))) continue;
       if (seg && !/^(?:echo|printf)\b/.test(seg)) out.push(seg);
     }
   }
@@ -181,6 +190,16 @@ test('fixture: lines that do not execute the file are not registrations', () => 
   assert.deepEqual(nodeOnly('      - name: soft\n        run: node --test scripts/n9.test.mjs\n        continue-on-error: true\n'), []);
   assert.deepEqual(nodeOnly('      - name: soft\n        continue-on-error: true\n        run: |\n          node --test scripts/n10.test.mjs\n      - name: hard\n        run: node --test scripts/n11.test.mjs\n'), ['scripts/n11.test.mjs']);
   assert.deepEqual(nodeOnly('      - name: hard\n        continue-on-error: false\n        run: node --test scripts/n12.test.mjs\n'), ['scripts/n12.test.mjs']);
+  assert.deepEqual(nodeOnly('node --test scripts/a3.test.mjs; true\n'), []);
+  assert.deepEqual(nodeOnly('node --test scripts/a3b.test.mjs; echo done\n'), []);
+  assert.deepEqual(nodeOnly('node --test scripts/a2.test.mjs &\n'), []);
+  assert.deepEqual(nodeOnly('node --test scripts/a2b.test.mjs | cat\n'), []);
+  assert.deepEqual(nodeOnly('      - name: off\n        if: ${{ false }}\n        run: node --test scripts/i1.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('      - if: ${{ false }}\n        run: node --test scripts/i2.test.mjs\n      - run: node --test scripts/i3.test.mjs\n'), ['scripts/i3.test.mjs']);
+  assert.deepEqual(nodeOnly('      - name: soft\n        continue-on-error: ${{ true }}\n        run: node --test scripts/c1.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('jobs:\n  a:\n    continue-on-error: true\n    steps:\n      - run: node --test scripts/j1.test.mjs\n  b:\n    steps:\n      - run: node --test scripts/j2.test.mjs\n'), ['scripts/j2.test.mjs']);
+  assert.deepEqual(nodeOnly('jobs:\n  a:\n    runs-on: x\n    steps:\n      - run: node --test scripts/j3.test.mjs\n    continue-on-error: true\n'), []);
+  assert.deepEqual(nodeOnly('jobs:\n  a:\n    if: false\n    steps:\n      - run: node --test scripts/j4.test.mjs\n  b:\n    steps:\n      - run: node --test scripts/j5.test.mjs 2>&1\n'), ['scripts/j5.test.mjs']);
   assert.deepEqual(nodeOnly('cat <<EOF\nnode --test scripts/n4.test.mjs\nrun_proof scripts/n5.test.mjs 3\nEOF\n'), []);
   assert.deepEqual(nodeOnly("cat <<'EOF'\nrun_proof scripts/n5.test.mjs 3\nEOF\n"), []);
   assert.deepEqual(nodeOnly('out=$(node --test scripts/asg.test.mjs 2>&1)\n'), ['scripts/asg.test.mjs']);

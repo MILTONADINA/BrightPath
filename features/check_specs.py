@@ -15,9 +15,16 @@ tasks = {t['id']: t for t in cat['tasks']}
 features = sorted({t.split('-', 2)[2] for t in tasks if t.startswith('PRODUCT-D1-')})
 only = set(sys.argv[2:])
 problems = []
+unknown = sorted(only - set(features))
+if unknown:
+    problems.append('unknown feature selector(s): ' + ', '.join(unknown))
+    print(json.dumps({'features': 0, 'problems': len(problems), 'first': problems}, indent=1))
+    sys.exit(1)
+checked = 0
 def rid(x): return x if isinstance(x, str) else (x.get('id') if isinstance(x, dict) else str(x))
 for f in features:
     if only and f not in only: continue
+    checked += 1
     mds = [p for p in FEAT.glob('feature-*.md') if re.search(rf'^\*\*BrightPath feature:\*\* {re.escape(f)}\s*$', p.read_text(), re.M)]
     aj = FEAT / 'anchors' / f'{f}.json'
     if len(mds) != 1 or not aj.exists():
@@ -46,7 +53,7 @@ for f in features:
             elif tid.startswith('PRODUCT-D1-') != a.startswith('SPEC-CASE'): problems.append(f'{tid}: wrong anchor kind {a[:50]}')
             elif not a.startswith('SPEC-CASE'):
                 path = a.split(' ', 1)[1].split('::', 1)[0]
-                if path not in prefixes and not any(path.startswith(p.rstrip('/') + '/') for p in prefixes if not p.endswith(('.ts', '.tsx', '.dart', '.py', '.js', '.mjs'))):
+                if path not in prefixes and not any(path.startswith(p) for p in prefixes if p.endswith('/')):
                     problems.append(f'{tid}: anchor file outside write paths {path}')
-print(json.dumps({'features': len(only) or len(features), 'problems': len(problems), 'first': sorted(set(problems))[:50]}, indent=1))
+print(json.dumps({'features': checked, 'problems': len(problems), 'first': sorted(set(problems))[:50]}, indent=1))
 sys.exit(1 if problems else 0)

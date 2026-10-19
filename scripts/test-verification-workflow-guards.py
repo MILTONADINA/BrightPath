@@ -1512,6 +1512,21 @@ def scan_trigger_errors(workflow: str, name: str | None = None) -> list[str]:
                 f"{name} pull_request trigger must be exactly "
                 f"{SCAN_PR_TRIGGER_EXCEPTIONS[name]!r}"
             )
+    jobs = parsed.get("jobs")
+    if name == "security-scan.yml" and isinstance(jobs, dict):
+        for job_id, job in jobs.items():
+            if job_id == "secret-scan":
+                continue
+            condition = job.get("if") if isinstance(job, dict) else None
+            if (
+                not isinstance(condition, str)
+                or re.sub(r"\s+", "", condition.strip().removeprefix("${{").removesuffix("}}"))
+                != "github.event_name!='pull_request'"
+            ):
+                errors.append(
+                    f"job {job_id} must set `if: github.event_name != 'pull_request'`; "
+                    "only secret-scan may run on pull requests"
+                )
     return errors
 
 
@@ -1733,6 +1748,16 @@ def check_scan_workflow_triggers() -> None:
         ("security-scan.yml", "stale allow-list entry (pull_request removed)", scan_fixtures[
             "security-scan.yml"
         ].replace("  pull_request:\n    branches: [main, dev]\n", "", 1)),
+        ("security-scan.yml", "codeql PR condition removed", scan_fixtures[
+            "security-scan.yml"
+        ].replace("    if: github.event_name != 'pull_request'\n", "", 1)),
+        ("security-scan.yml", "license-check PR condition removed", scan_fixtures[
+            "security-scan.yml"
+        ].replace(
+            "    name: License Compliance\n    if: github.event_name != 'pull_request'\n",
+            "    name: License Compliance\n",
+            1,
+        )),
         ("nuclei-scan.yml", "pull_request added to non-listed scan", nuclei.replace(
             "  push:\n", "  pull_request:\n  push:\n", 1
         )),

@@ -129,6 +129,20 @@ describe('LeaveService', () => {
   afterEach(() => jest.restoreAllMocks());
 
   describe('createRequest', () => {
+    it('counts and stores the same written calendar days for a same-day offset timestamp span', async () => {
+      const w = createWorld();
+      await seed(w, '4');
+
+      const row = (await file(w, U1, {
+        start_date: '2026-10-19T00:00:00+03:00',
+        end_date: '2026-10-19T23:59:00+03:00',
+      })) as Row;
+
+      expect(row).toMatchObject({ requested_days: '1.00' });
+      expect(String(row.start_date)).toContain('2026-10-19');
+      expect(String(row.end_date)).toContain('2026-10-19');
+    });
+
     it('refuses an insufficient balance as a coded 409 that names the balance and the request', async () => {
       const w = createWorld();
       await seed(w, '2');

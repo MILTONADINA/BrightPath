@@ -20,6 +20,9 @@ import { LeaveStatus } from './dto/create-leave-request.dto';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
+/** The written calendar date (YYYY-MM-DD) of an ISO date or timestamp. */
+const day = (iso: string): string => iso.slice(0, 10);
+
 /**
  * deriveLeaveDays — server-authoritative leave-day count for a [start, end]
  * span (R92). The client-supplied `total_days` is untrusted: it is decoupled
@@ -35,22 +38,19 @@ export function deriveLeaveDays(start: string, end: string): number {
   if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
     throw new BadRequestException('Invalid leave dates');
   }
-  if (endDate < startDate) {
+  // Leave is a calendar-date span: the WRITTEN date (what `day` stores and
+  // digests) is the one count basis, so an offset timestamp cannot count a
+  // different number of days than the dates persisted.
+  const startDay = Date.parse(`${day(start)}T00:00:00Z`);
+  const endDay = Date.parse(`${day(end)}T00:00:00Z`);
+  if (Number.isNaN(startDay) || Number.isNaN(endDay)) {
+    throw new BadRequestException('Invalid leave dates');
+  }
+  if (endDay < startDay) {
     throw new BadRequestException(
       'Leave end date must not be before start date',
     );
   }
-  // Normalise to UTC midnight so DST / sub-day offsets cannot skew the count.
-  const startDay = Date.UTC(
-    startDate.getUTCFullYear(),
-    startDate.getUTCMonth(),
-    startDate.getUTCDate(),
-  );
-  const endDay = Date.UTC(
-    endDate.getUTCFullYear(),
-    endDate.getUTCMonth(),
-    endDate.getUTCDate(),
-  );
   return Math.round((endDay - startDay) / MS_PER_DAY) + 1;
 }
 
@@ -163,8 +163,6 @@ export async function createLeaveRequestTx(
   });
   return head;
 }
-
-const day = (iso: string): string => iso.slice(0, 10);
 
 /**
  * File a leave request for the caller: derived days, the employer policy in

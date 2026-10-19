@@ -1203,7 +1203,7 @@ describe('a same-intent twin that wins a race on another constraint (round-8)', 
     expect(w.rows('manual_emergency_leave_records')).toHaveLength(1);
   });
 
-  it("reconcile authorises against the staff member's CURRENT school, not the one stored on the record", async () => {
+  it('reconcile authorises the school that STORED the record, never the one the employee moved to (ADR-006 AC-008)', async () => {
     const w = createWorld();
     const { id } = (await recordEmergencyLeave(deps(w), T, ADMIN, {
       staff_id: S1,
@@ -1217,15 +1217,15 @@ describe('a same-intent twin that wins a race on another constraint (round-8)', 
     if (!moved) throw new Error('seed row missing');
     moved.organization_id = O2;
 
-    // the old school's admin no longer reaches the record
+    // the new school's admin cannot reach the old school's record
     await expect(
-      reconcileEmergencyLeave(deps(w), T, id, ADMIN, intent()),
+      reconcileEmergencyLeave(deps(w), T, id, ADMIN_X, intent()),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(w.rows('staff_leave_requests')).toEqual([]);
-    // the new school's admin does, and the request is filed in the new school
-    await reconcileEmergencyLeave(deps(w), T, id, ADMIN_X, intent());
+    // the school that took it still can, and files it in its own ledger
+    await reconcileEmergencyLeave(deps(w), T, id, ADMIN, intent());
     expect(w.rows('staff_leave_requests')[0]).toMatchObject({
-      organization_id: O2,
+      organization_id: O1,
     });
   });
 });

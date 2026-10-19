@@ -653,18 +653,19 @@ export async function reconcileEmergencyLeave(
     where: { id: recordId, tenant_id: tenantId },
   });
   if (!record) throw new NotFoundException('Emergency record not found');
-  // The staff member's CURRENT school governs, not the one stored when the
-  // paper record was taken: a transferred member's record is out of the old
-  // school's reach (ADR-006).
+  // The record belongs to the school that took it (ADR-006 AC-008): that
+  // stored school is authorised, never the employee's current one, so a school
+  // the employee later transferred to cannot reach it. Out of scope and
+  // missing answer identically.
   const staff = await deps.prisma.staff.findFirst({
     where: { id: record.staff_id, tenant_id: tenantId, deleted_at: null },
-    select: { organization_id: true },
+    select: { id: true },
   });
   if (!staff) throw new NotFoundException('Emergency record not found');
   await deps.selfStaff.assertScope(
     tenantId,
     actorUserId,
-    staff.organization_id,
+    record.organization_id,
     HR_ROLES,
     'Emergency record not found',
   );
@@ -680,7 +681,7 @@ export async function reconcileEmergencyLeave(
         ) + 1;
       const head = await createLeaveRequestTx(tx, {
         tenantId,
-        organizationId: staff.organization_id,
+        organizationId: record.organization_id,
         staffId: record.staff_id,
         createdBy: actorUserId,
         leaveType: record.leave_type_ref,

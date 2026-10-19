@@ -67,9 +67,12 @@ export function commandLines(text) {
     ifDepth = Math.max(0, ifDepth + (l.match(/(?:^|[;&|(]\s*)if\s+(?!\()/g) ?? []).length - (l.match(/(?:^|[;&|(]\s*)fi\b/g) ?? []).length);
     if (inIf || /^(?:elif|then|else)\b/.test(l) || /;\s*then\b/.test(l)) continue;
     if (/\|\|/.test(l)) continue; // any `||` fallback (true, :, exit 0, echo ok, ...) can swallow the exit code
-    const body = l.replace(/^-\s+/, '').replace(/^run:\s*(?:[|>][-+]?\s*)?/, '')
+    const body = l.replace(/^-\s+/, '').replace(/^run:\s*(?:[|>][-+]?\s*)?['"]?/, '')
       .replace(/^[A-Za-z_][A-Za-z0-9_]*=\$\(\s*/, '');
+    let guarded = false; // after a `[ ]`, `[[ ]]` or `test` condition the rest of the line may not run
     for (const seg of body.split('&&').map((s) => s.trim())) {
+      if (/^(?:\[|test\b)/.test(seg)) guarded = true;
+      if (guarded) continue;
       // `;`, a lone `&` (background) or `|` after masking redirections can discard the exit code
       if (/[;&|]/.test(seg.replace(/\d*[<>]&\d*-?/g, ''))) continue;
       if (seg && !/^(?:echo|printf)\b/.test(seg)) out.push(seg);
@@ -77,6 +80,10 @@ export function commandLines(text) {
   }
   return out;
 }
+
+// `node --test` flags that make a run execute fewer (or zero) tests than the file holds.
+const NARROWING = /(?:^|\s)--test-(?:name-pattern|skip-pattern|only|shard)(?:[=\s]|$)/;
+const isNodeTest = (line) => /^node\s+--test\b/.test(line) && !NARROWING.test(line);
 
 /** Map of registered test path -> { form, floor } extracted from gate sources. */
 export function registrations({ workflows, gatesScript }) {
@@ -86,13 +93,13 @@ export function registrations({ workflows, gatesScript }) {
     for (const line of commandLines(text)) {
       const rp = line.match(/^run_proof\s+(scripts\/\S+\.test\.mjs)\s+(\d+)\s*$/);
       if (rp) { add(rp[1], { form: `run_proof (${name})`, floor: Number(rp[2]) }); continue; }
-      if (/^node\s+--test\b/.test(line)) for (const p of line.match(TEST_PATH) ?? []) add(p, { form: `node --test (${name})`, floor: null });
+      if (isNodeTest(line)) for (const p of line.match(TEST_PATH) ?? []) add(p, { form: `node --test (${name})`, floor: null });
     }
   }
   for (const line of commandLines(gatesScript)) {
     const nf = line.match(/^node_test_floor\s+(?:'[^']*'|"[^"]*")\s+(scripts\/\S+\.test\.mjs)\s+(\d+)\s*$/);
     if (nf) { add(nf[1], { form: 'node_test_floor (ci-local-gates.sh)', floor: Number(nf[2]) }); continue; }
-    if (/^node\s+--test\b/.test(line)) for (const p of line.match(TEST_PATH) ?? []) add(p, { form: 'node --test (ci-local-gates.sh)', floor: null });
+    if (isNodeTest(line)) for (const p of line.match(TEST_PATH) ?? []) add(p, { form: 'node --test (ci-local-gates.sh)', floor: null });
   }
   return out;
 }
@@ -200,6 +207,15 @@ test('fixture: lines that do not execute the file are not registrations', () => 
   assert.deepEqual(nodeOnly('jobs:\n  a:\n    continue-on-error: true\n    steps:\n      - run: node --test scripts/j1.test.mjs\n  b:\n    steps:\n      - run: node --test scripts/j2.test.mjs\n'), ['scripts/j2.test.mjs']);
   assert.deepEqual(nodeOnly('jobs:\n  a:\n    runs-on: x\n    steps:\n      - run: node --test scripts/j3.test.mjs\n    continue-on-error: true\n'), []);
   assert.deepEqual(nodeOnly('jobs:\n  a:\n    if: false\n    steps:\n      - run: node --test scripts/j4.test.mjs\n  b:\n    steps:\n      - run: node --test scripts/j5.test.mjs 2>&1\n'), ['scripts/j5.test.mjs']);
+  assert.deepEqual(nodeOnly('node --test --test-name-pattern=zzz scripts/f1.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('node --test --test-skip-pattern=. scripts/f2.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('node --test --test-only scripts/f3.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('node --test --test-shard=1/2 scripts/f4.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('node --test --test-name-pattern zzz scripts/f5.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('run: \'[ -n "$X" ] && node --test scripts/g1.test.mjs\'\n'), []);
+  assert.deepEqual(nodeOnly('[[ -n "$X" ]] && node --test scripts/g2.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('test -n "$X" && node --test scripts/g3.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('cd scripts && node --test scripts/g4.test.mjs\n'), ['scripts/g4.test.mjs']);
   assert.deepEqual(nodeOnly('cat <<EOF\nnode --test scripts/n4.test.mjs\nrun_proof scripts/n5.test.mjs 3\nEOF\n'), []);
   assert.deepEqual(nodeOnly("cat <<'EOF'\nrun_proof scripts/n5.test.mjs 3\nEOF\n"), []);
   assert.deepEqual(nodeOnly('out=$(node --test scripts/asg.test.mjs 2>&1)\n'), ['scripts/asg.test.mjs']);

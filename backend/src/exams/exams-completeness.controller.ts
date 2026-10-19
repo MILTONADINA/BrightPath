@@ -6,11 +6,13 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CompletenessQueryDto, MissingGradesQueryDto } from './dto/exams.dto';
+import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('Exams')
 @ApiBearerAuth('supabase-jwt')
 @Controller('exams')
 @UseGuards(SupabaseGuard, RolesGuard)
+@ApiAssessmentUnavailable()
 export class ExamsCompletenessController {
   constructor(private readonly examsService: ExamsService) {}
 

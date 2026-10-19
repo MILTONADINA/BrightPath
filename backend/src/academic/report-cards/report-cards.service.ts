@@ -61,13 +61,13 @@ export class ReportCardsService {
       deleted_at: null,
       student_id: studentId,
       tenant_id: tenantId,
-      assessments: { term_id: termId },
+      assessments: { term_id: termId, deleted_at: null },
       // verified_at preserves legacy explicit grade publishes; the assessment
       // status covers the named release workflow. is_published alone is too
       // broad because it is also true during verified-but-unreleased review.
       OR: [
         { verified_at: { not: null } },
-        { assessments: { status: 'released' } },
+        { assessments: { status: 'released', deleted_at: null } },
       ],
     })) as unknown as GradeRecord[];
 
@@ -137,12 +137,12 @@ export class ReportCardsService {
           deleted_at: null,
           tenant_id: tenantId,
           student_id: { in: studentIds },
-          assessments: { term_id: termId },
+          assessments: { term_id: termId, deleted_at: null },
           // Bulk PDFs are persisted/emailed too. Match the single-card visibility
           // gate so a staff-started job cannot bake review-stage marks into them.
           OR: [
             { verified_at: { not: null } },
-            { assessments: { status: 'released' } },
+            { assessments: { status: 'released', deleted_at: null } },
           ],
         }) as unknown as Promise<GradeRecord[]>,
         loadCompleteReportCardAttendance(

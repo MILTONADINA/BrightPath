@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
+import { requireAssessmentSoftDeleteSchema } from '../assessments/assessment-soft-delete.proxy';
 import { getScopedAdvancedAnalyticsOverview } from './advanced-analytics-overview.helper';
 import {
   AnalyticsAccessContext,
@@ -50,14 +51,15 @@ export class AdvancedPerformanceService {
           'st.organization_id',
         )
       : Prisma.empty;
-    const rows = await this.prisma.$queryRaw<
-      Array<{
-        course_id: string;
-        course_name: string;
-        month: string;
-        avg_marks: number | null;
-      }>
-    >(Prisma.sql`
+    const rows = await requireAssessmentSoftDeleteSchema(() =>
+      this.prisma.$queryRaw<
+        Array<{
+          course_id: string;
+          course_name: string;
+          month: string;
+          avg_marks: number | null;
+        }>
+      >(Prisma.sql`
       SELECT a.course_id AS course_id,
              COALESCE(c.course_name, 'Unknown') AS course_name,
              to_char(g.created_at AT TIME ZONE ${tz}, 'YYYY-MM') AS month,
@@ -65,6 +67,7 @@ export class AdvancedPerformanceService {
       FROM grades g
       JOIN students st ON st.id = g.student_id AND st.tenant_id = g.tenant_id
       JOIN assessments a ON a.id = g.assessment_id AND a.tenant_id = g.tenant_id
+       AND a.deleted_at IS NULL
       LEFT JOIN courses c ON c.id = a.course_id AND c.tenant_id = g.tenant_id
       WHERE g.tenant_id = ${user.tenant_id}::uuid
         AND g.deleted_at IS NULL
@@ -73,7 +76,8 @@ export class AdvancedPerformanceService {
         ${organizationFilter}
       GROUP BY a.course_id, c.course_name,
                to_char(g.created_at AT TIME ZONE ${tz}, 'YYYY-MM')
-    `);
+    `),
+    );
 
     // Group the per-(course, month) averages back into one entry per course,
     // preserving first-seen order. monthly maps month -> that month's DB-side

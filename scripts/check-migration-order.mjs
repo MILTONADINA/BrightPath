@@ -4,13 +4,18 @@
  * after the newest migration at the merge base.
  *
  * Rules (all violations are printed with the file name; any violation exits 1):
- *   1. every supabase/migrations/*.sql name is YYYYMMDDHHMMSS_snake.sql
- *      (README.md and tests/ are ignored);
+ *   1. every file in supabase/migrations/ is named YYYYMMDDHHMMSS_snake.sql
+ *      (only README.md and sub-directories such as tests/ are exempt; a
+ *      X.SQL or x.sql.bak is flagged, not skipped);
  *   2. every 14-digit version prefix is unique;
- *   3. every migration file added relative to the merge base of --base and HEAD
- *      has a version strictly greater than the newest version at that merge
- *      base. A rename that keeps an existing version (suffix-only) is not an
- *      addition.
+ *   3. every migration present at the merge base of --base and HEAD keeps its
+ *      version (a suffix-only rename is allowed; deleting or re-versioning it
+ *      is a violation, because environments already applied that version);
+ *   4. every migration file added relative to that merge base has a version
+ *      greater than the newest version there. Equal is unreachable by rules 2
+ *      and 3 (a duplicate or a kept-version rename), so only older is tested.
+ *      A rename that keeps an existing version is not an addition. The gate
+ *      compares versions only, not file content or the suffix.
  *
  * Usage:
  *   node scripts/check-migration-order.mjs [--base <rev>]
@@ -41,8 +46,9 @@ function resolveBase(requested) {
   return null;
 }
 
+// Only README.md is exempt by name; directories (tests/) are dropped by the callers.
 function migrationFiles(names) {
-  return names.filter((n) => n.endsWith('.sql'));
+  return names.filter((n) => n !== 'README.md');
 }
 
 export function checkMigrationOrder({ current, baseNames }) {
@@ -63,17 +69,25 @@ export function checkMigrationOrder({ current, baseNames }) {
       }
     }
   }
-  const baseVersions = baseNames.map((n) => NAME.exec(n)?.[1]).filter(Boolean);
-  const newest = baseVersions.sort().at(-1) ?? null;
+  const baseByVersion = new Map();
+  for (const n of baseNames) {
+    const v = NAME.exec(n)?.[1];
+    if (v) baseByVersion.set(v, [...(baseByVersion.get(v) ?? []), n]);
+  }
+  const newest = [...baseByVersion.keys()].sort().at(-1) ?? null;
   const baseSet = new Set(baseNames);
-  const currentSet = new Set(current);
+  const currentVersions = new Set(byVersion.keys());
+  for (const [version, names] of baseByVersion) {
+    if (!currentVersions.has(version)) {
+      violations.push(
+        `${names.join(', ')}: base migration version ${version} was deleted or re-versioned`,
+      );
+    }
+  }
   for (const name of current) {
     const m = NAME.exec(name);
     if (!m || baseSet.has(name)) continue;
-    const keptVersion = baseNames.some((b) => b.startsWith(`${m[1]}_`) && !currentSet.has(b));
-    if (keptVersion) continue; // suffix-only rename of an existing migration
-    // A version equal to the base newest is unreachable here: the base file still
-    // present trips the duplicate rule, and one removed is the keptVersion rename.
+    if (baseByVersion.has(m[1])) continue; // suffix-only rename of an existing migration
     if (newest !== null && m[1] < newest) {
       violations.push(
         `${name}: added version ${m[1]} does not sort after the base's newest ${newest}`,
@@ -108,10 +122,10 @@ function main(argv) {
   }
   const current = migrationFiles(readdirSync(DIR, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name));
   const baseNames = migrationFiles(
-    git(['ls-tree', '--name-only', mergeBase, `${DIR}/`])
+    git(['ls-tree', mergeBase, `${DIR}/`])
       .split('\n')
-      .filter(Boolean)
-      .map((p) => p.slice(DIR.length + 1)),
+      .filter((l) => /^\d+ blob /.test(l))
+      .map((l) => l.slice(l.indexOf('\t') + 1).slice(DIR.length + 1)),
   );
   if (current.length === 0) {
     console.error('check-migration-order: scanned 0 migrations; refusing to pass');
@@ -130,6 +144,14 @@ function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+function isMain() {
+  try {
+    return Boolean(process.argv[1]) && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  } catch {
+    return false; // argv[1] is not a real path (e.g. `node -e`): imported, not run
+  }
+}
+
+if (isMain()) {
   process.exit(main(process.argv.slice(2)));
 }

@@ -9149,18 +9149,22 @@ in ADR-008 (migration replay parity), which is documentation, not an enforcing c
 **Applies to:** `supabase/migrations/*.sql` and every pull request that adds, renames,
 or renumbers a migration
 
-**Normative:** Every `supabase/migrations/*.sql` file name MUST match
-`YYYYMMDDHHMMSS_snake_case.sql` (`README.md` and `tests/` are not migrations). The
-14-digit version prefix MUST be unique across the directory. In a pull request, every
-migration file added relative to the merge base with the base branch MUST have a
-version strictly greater than the newest migration version present at that merge base;
-a rename that changes the version counts as an addition, a rename that keeps the version
-does not. An unresolvable base, no merge base, or an empty migration directory MUST fail
-the check, never pass it.
+**Normative:** Every file in `supabase/migrations/` MUST be named
+`YYYYMMDDHHMMSS_snake_case.sql`; only `README.md` and sub-directories such as `tests/`
+are exempt, so `X.SQL`, `x.sql.bak` and `x.txt` are malformed names. The 14-digit
+version prefix MUST be unique across the directory. In a pull request, every migration
+present at the merge base with the base branch MUST remain present under the same
+version: a suffix-only rename is allowed, deleting or re-versioning it is a violation
+(environments that already applied that version would re-run it). Every migration file
+added relative to that merge base MUST have a version greater than the newest migration
+version present there. The check compares versions only, not file content or the suffix
+text. An unresolvable base, no merge base, a missing migrations directory, or an empty
+one MUST fail the check, never pass it.
 
 **Falsified by:** Two migration files sharing a version prefix; a migration added by a
-pull request whose version is equal to or older than the base's newest; a malformed
-migration name; or the check passing in any of those states or with an unresolvable base.
+pull request whose version is equal to or older than the base's newest; a base migration
+deleted or re-versioned; a malformed migration name; or the check passing in any of those
+states or with an unresolvable base.
 
 **Why:** Parallel pull requests picked the same version and slots older than dev's head.
 The round-5 fix on #318 renamed a migration to `20261018020000`, a version dev already
@@ -9171,7 +9175,9 @@ of order on environments that already passed it. No gate caught either case.
 
 **Enforced by:** `scripts/check-migration-order.mjs` (`--base <rev>`, default
 `origin/dev` then `dev`), its fixture proofs in `scripts/check-migration-order.test.mjs`
-(duplicate, older, equal, correct addition, renames, malformed name, unresolvable base,
+(duplicate, older, equal, correct addition, renames, re-versioning and deletion of a base
+migration, malformed names including `.SQL`, `.bak` and `.txt`, unresolvable base,
+missing directory, `--base` without a value, default `origin/dev`-then-`dev` fallback,
 merge base older than the base tip),
 wired as gate [61] of `scripts/ci-local-gates.sh` and as a step of the required
 `Enforcement machinery` job in `.github/workflows/gate-integrity.yml`.

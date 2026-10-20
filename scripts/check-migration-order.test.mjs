@@ -1,25 +1,29 @@
 // INV-DATA-002 — fixtures for scripts/check-migration-order.mjs in throwaway git repos.
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const GATE = resolve(dirname(fileURLToPath(import.meta.url)), 'check-migration-order.mjs');
+const ROOT = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'mig-order-'));
+after(() => rmSync(ROOT, { recursive: true, force: true }));
+let seq = 0;
+const scratch = () => mkdtempSync(join(ROOT, `f${seq++}-`));
 
 function git(cwd, ...args) {
-  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], {
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], {
     cwd,
     stdio: 'ignore',
   });
 }
 
 /** Repo whose `main` holds the given base migrations; HEAD is a new branch off it. */
-function fixture(baseNames) {
-  const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'mig-order-'));
-  git(dir, 'init', '-q', '-b', 'main');
+function fixture(baseNames, mainBranch = 'main') {
+  const dir = scratch();
+  git(dir, 'init', '-q', '-b', mainBranch);
   mkdirSync(join(dir, 'supabase/migrations/tests'), { recursive: true });
   writeFileSync(join(dir, 'supabase/migrations/README.md'), 'readme\n');
   writeFileSync(join(dir, 'supabase/migrations/tests/t.sql'), 'select 1;\n');
@@ -35,7 +39,7 @@ function add(dir, name) {
 }
 
 function run(dir) {
-  const r = spawnSync('node', [GATE, '--base', 'main'], { cwd: dir, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [GATE, '--base', 'main'], { cwd: dir, encoding: 'utf8' });
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 }
 
@@ -102,28 +106,39 @@ test('a rename onto a version another file holds fails', () => {
 });
 
 test('a malformed name fails', () => {
-  for (const bad of ['2026101900_short.sql', '20261019000000_Upper.sql', '20261019000000-dash.sql', '20261019000000_.sql']) {
+  for (const bad of [
+    '2026101900_short.sql',
+    '20261019000000_Upper.sql',
+    '20261019000000-dash.sql',
+    '20261019000000_.sql',
+    '20261019000000_upper.SQL',
+    '20261019000000_backup.sql.bak',
+    '20261019000000_notes.txt',
+    'zz_not_a_migration.sql',
+  ]) {
     const dir = fixture(BASE);
     add(dir, bad);
     const r = run(dir);
     assert.equal(r.code, 1, `${bad}: ${r.out}`);
     assert.match(r.out, /malformed name/);
+    assert.ok(r.out.includes(bad), `${bad} named in output: ${r.out}`);
   }
 });
 
 test('an unresolvable base fails closed', () => {
   const dir = fixture(BASE);
-  const r = spawnSync('node', [GATE, '--base', 'no-such-rev'], { cwd: dir, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [GATE, '--base', 'no-such-rev'], { cwd: dir, encoding: 'utf8' });
   assert.equal(r.status, 2);
+  assert.match(r.stderr, /cannot resolve base no-such-rev/);
 });
 
 test('the gate still runs, and fails closed, when its own path contains a space', () => {
   const dir = fixture(BASE);
-  const spaced = join(mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'mig-order-')), 'sp ace');
+  const spaced = join(scratch(), 'sp ace');
   mkdirSync(spaced, { recursive: true });
   const copy = join(spaced, 'check-migration-order.mjs');
   copyFileSync(GATE, copy);
-  const r = spawnSync('node', [copy, '--base', 'no-such-rev'], { cwd: dir, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [copy, '--base', 'no-such-rev'], { cwd: dir, encoding: 'utf8' });
   assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
   assert.match(r.stderr, /cannot resolve base/);
 });
@@ -148,7 +163,7 @@ test('an empty migrations directory fails closed', () => {
 
 /** Like fixture(), but main gains a newer migration AFTER the branch point. */
 function movedOnFixture() {
-  const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'mig-order-'));
+  const dir = scratch();
   git(dir, 'init', '-q', '-b', 'main');
   mkdirSync(join(dir, 'supabase/migrations'), { recursive: true });
   for (const n of BASE) writeFileSync(join(dir, 'supabase/migrations', n), 'select 1;\n');
@@ -171,4 +186,106 @@ test('compares against the merge base, not the base tip, when dev has moved on',
   const fail = run(dir);
   assert.equal(fail.code, 1, fail.out);
   assert.match(fail.out, /20261001000001_old\.sql/);
+});
+
+test('a rename to a newer version fails: the base version is gone', () => {
+  const dir = fixture(BASE);
+  const m = join(dir, 'supabase/migrations');
+  renameSync(join(m, '20261001000000_first.sql'), join(m, '20261020000000_first.sql'));
+  const r = run(dir);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /20261001000000_first\.sql: base migration version 20261001000000 was deleted or re-versioned/);
+});
+
+test('deleting a base migration fails', () => {
+  const dir = fixture(BASE);
+  rmSync(join(dir, 'supabase/migrations/20261001000000_first.sql'));
+  const r = run(dir);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /deleted or re-versioned/);
+});
+
+test('a base migration with a malformed name does not license a same-prefix addition', () => {
+  const dir = fixture([...BASE, '20261001000001-dash.sql']);
+  const m = join(dir, 'supabase/migrations');
+  rmSync(join(m, '20261001000001-dash.sql'));
+  add(dir, '20261001000001_old.sql');
+  const r = run(dir);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /20261001000001_old\.sql: added version 20261001000001 does not sort after/);
+});
+
+test('a base with no migrations accepts any well-formed addition', () => {
+  const dir = fixture([]);
+  add(dir, '20200101000000_first.sql');
+  const r = run(dir);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /base newest null/);
+});
+
+test('a directory named like a migration is ignored, not scanned as a file', () => {
+  const dir = fixture(BASE);
+  mkdirSync(join(dir, 'supabase/migrations/20261019000000_dir.sql'));
+  const r = run(dir);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /PASS \(2 migrations/);
+});
+
+test('a missing migrations directory fails closed', () => {
+  const dir = fixture(BASE);
+  rmSync(join(dir, 'supabase/migrations'), { recursive: true, force: true });
+  const r = run(dir);
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /supabase\/migrations missing/);
+});
+
+test('--base without a value fails closed', () => {
+  const dir = fixture(BASE);
+  const r = spawnSync(process.execPath, [GATE, '--base'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /--base needs a revision/);
+});
+
+/** dev tip holds a newer migration than origin/dev; the branch starts at the dev tip. */
+function defaultBaseFixture() {
+  const dir = fixture(BASE, 'dev');
+  const old = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).trim();
+  git(dir, 'switch', '-q', 'dev');
+  writeFileSync(join(dir, 'supabase/migrations/20261025000000_dev_tip.sql'), 'select 1;\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'dev tip');
+  git(dir, 'switch', '-q', 'feature/x');
+  git(dir, 'merge', '-q', '--ff-only', 'dev');
+  return { dir, old };
+}
+
+const runDefault = (dir) => {
+  const r = spawnSync(process.execPath, [GATE], { cwd: dir, encoding: 'utf8' });
+  return { code: r.status, out: `${r.stdout}${r.stderr}` };
+};
+
+test('the default base falls back to dev when origin/dev does not exist', () => {
+  const { dir } = defaultBaseFixture();
+  const r = runDefault(dir);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /base newest 20261025000000/);
+});
+
+test('the default base prefers origin/dev over dev', () => {
+  const { dir, old } = defaultBaseFixture();
+  git(dir, 'update-ref', 'refs/remotes/origin/dev', old);
+  const r = runDefault(dir);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /base newest 20261018020000/);
+});
+
+test('importing the gate under a non-file argv[1] does not throw', () => {
+  const url = pathToFileURL(GATE).href;
+  const r = spawnSync(
+    process.execPath,
+    ['-e', "import(process.argv[2]).then(() => console.log('imported'))", '/no/such/path', url],
+    { encoding: 'utf8' },
+  );
+  assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+  assert.match(r.stdout, /imported/);
 });

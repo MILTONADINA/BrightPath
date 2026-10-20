@@ -8806,11 +8806,13 @@ evidence from that tool lineage.
 and every release promotion
 
 **Normative:** The canonical remote MUST retain `main` as the production branch
-and `dev` as the integration branch. Ordinary work MUST use a short-lived
-`feature/*`, `fix/*`, or `chore/*` branch created from `dev` and return through a
-pull request to `dev`; production promotion MUST use a `dev` to `main` pull
-request. An urgent `hotfix/*` MAY branch from and return to `main`, but the exact
-result MUST then be reconciled through a canonical `main` to `dev` pull request.
+and `dev` as the integration branch. Every human change, including an urgent
+production fix, MUST use a short-lived `feature/*` branch created from `dev` and
+return through a pull request to `dev`; production promotion MUST use a `dev`
+to `main` pull request, and no other head MAY target `main`. The retired
+`fix/*`, `chore/*`, `release/*`, and `hotfix/*` prefixes, and every other
+prefix, MUST be rejected on every base. Every main advance MUST then be
+reconciled through a canonical `main` to `dev` pull request.
 Automated dependency updates MAY use `dependabot/*` targeting `dev` only through
 the authenticated route below. Every Dependabot ecosystem entry MUST target
 `dev` and use a `monthly` interval. The four version-update entries MUST
@@ -8869,7 +8871,7 @@ MUST NOT exist at repository scope. The privileged verifier MUST have only
 its weekly schedule, push-to-`main` and default-branch `branch_governance_verify` repository-dispatch
 triggers, MUST NOT expose selectable-ref or pull-request execution, and MUST
 match the reviewed normalized workflow digest. Every merged
-canonical `dev` or `hotfix/*` main advance MUST have exactly one subsequent
+canonical `dev` main advance MUST have exactly one subsequent
 canonical `main` to `dev` reconciliation whose head contains the main-advance
 merge result before another main advance may merge. For the newest advance this
 MAY be an open PR bound to both current branch-head SHAs; every earlier advance
@@ -9069,7 +9071,7 @@ They MUST instead bind the exact live source-branch SHA, current base SHA,
 canonical repository, allowed event, and pinned governance actor as both PR
 author and event sender; all ordinary required checks MUST still run. The
 change-level lifecycle evidence MUST remain attributable to the source
-work/hotfix PR. A source-branch movement or actor/SHA mismatch MUST fail.
+`feature/*` PR. A source-branch movement or actor/SHA mismatch MUST fail.
 
 The only dependency-update machine route is an untouched Dependabot PR. It MUST be
 authored by GitHub account `dependabot[bot]` ID `49699333`, use a canonical
@@ -9135,6 +9137,13 @@ perform the documented integration flow nor prove that pre-production changes
 passed the same specification gates. Requiring linear history plus squash or
 rebase on both permanent branches also made a second promotion/reconciliation
 cycle impossible because the first promotion discarded shared commit identity.
+On 2026-09-29 the owner narrowed the topology to `main`, `dev`, and short-lived
+`feature/*` (plus bot `dependabot/*`): five human prefixes and a second route
+into production multiplied the states the contract and verifier had to prove
+without adding a capability `feature/*` → `dev` → `main` lacks. The owner also
+moved every scan to pushes on `main` and slowed Dependabot to a monthly,
+two-PR cadence so scheduled and per-PR scan runs stop consuming the limited
+Actions budget while production-bound code is still scanned.
 
 **Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,

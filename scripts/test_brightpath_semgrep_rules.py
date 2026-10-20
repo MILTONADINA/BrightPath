@@ -161,6 +161,21 @@ export function decodeFinanceValue(value: string) {
 }
 """
 
+VOID_LOCK_FIXTURE = """\
+export async function probe(tx: any, key: string, ms: number) {
+  await tx.$queryRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
+  await tx.$queryRaw(Prisma.sql`SELECT pg_advisory_xact_lock_shared(1)`);
+  await tx.$queryRaw`SELECT pg_advisory_lock_shared(1)`;
+  await tx.$queryRaw`SELECT pg_advisory_unlock_all()`;
+  await tx.$queryRaw`SELECT pg_catalog.pg_advisory_xact_lock(1)`;
+  await tx.$queryRawUnsafe('SELECT pg_notify($1, $2)', 'c', 'm');
+  await tx.$queryRaw`SELECT pg_sleep_for('1 second')`;
+  await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
+  await tx.$queryRaw`WITH x AS MATERIALIZED (SELECT pg_advisory_xact_lock(1)) SELECT 1 AS ok FROM (SELECT 1) t CROSS JOIN x`;
+  await tx.$queryRaw`SELECT pg_try_advisory_xact_lock(1) AS locked`;
+}
+"""
+
 
 def run_fixture(config: str) -> list[dict]:
     with tempfile.TemporaryDirectory(prefix="brightpath-semgrep-rules-") as directory:
@@ -175,6 +190,7 @@ def run_fixture(config: str) -> list[dict]:
             "apps/portal/src/components/forms/MoneyAlias.tsx": PORTAL_MONEY_ALIAS_FIXTURE,
             "backend/src/probe.service.ts": BACKEND_FIXTURE,
             "supabase/functions/probe/index.ts": EDGE_FIXTURE,
+            "backend/src/probe-lock.service.ts": VOID_LOCK_FIXTURE,
             "backend/src/probe-invoice.helper.ts": MONEY_CONTEXT_FIXTURE,
             "backend/src/analytics/probe-data.helper.ts": ANALYTICS_MONEY_ROOT_FIXTURE,
             "backend/src/admin/admin-cost-metrics.service.ts": COST_CONTEXT_FIXTURE,
@@ -290,6 +306,10 @@ def behavior_failures(config: str) -> list[str]:
         "brightpath-no-success-false-200-in-controllers": {
             ("backend/src/probe.service.ts", 3),
         },
+        "brightpath-no-queryraw-void-function": {
+            ("backend/src/probe-lock.service.ts", line)
+            for line in (2, 3, 4, 5, 6, 7, 8)
+        },
     }
     for rule, required in expected.items():
         missing = required - found.get(rule, set())
@@ -328,6 +348,10 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-money-arithmetic-after-display-conversion": {
             ("apps/portal/src/components/forms/MoneyAlias.tsx", 16),
+        },
+        "brightpath-no-queryraw-void-function": {
+            ("backend/src/probe-lock.service.ts", line)
+            for line in (9, 10, 11)
         },
     }
     for rule, rejected in forbidden.items():
@@ -430,6 +454,17 @@ def main() -> int:
             "      - pattern-not-regex: 'justified:'\n\n"
             "  - id: brightpath-no-parsefloat-in-money-context",
             1,
+        ),
+        "void-function detector removed": config.replace(
+            "  - id: brightpath-no-queryraw-void-function",
+            "  - id: brightpath-disabled-queryraw-void-function",
+            1,
+        ),
+        "shared advisory lock variants dropped": config.replace(
+            "(?:_shared)?", "", 1
+        ),
+        "pg_catalog qualifier dropped": config.replace(
+            "(?:(?:public|pg_catalog)\\.)?", "(?:public\\.)?", 1
         ),
     }
     for name, mutated in mutations.items():

@@ -8,7 +8,6 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
-import type { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from './natural-key-lock.helper';
 
 function ownedDatabaseUrl(): string {
@@ -47,14 +46,12 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 describePg('withNaturalKeyLock against real PostgreSQL', () => {
   let pool: Pool;
   let prisma: PrismaClient;
-  let service: PrismaService;
 
   beforeAll(() => {
     pool = new Pool({ connectionString: ownedDatabaseUrl(), max: 8 });
     prisma = new PrismaClient({
       adapter: new PrismaPg(pool, { schema: 'public' }),
     });
-    service = prisma as unknown as PrismaService;
   });
 
   afterAll(async () => {
@@ -90,7 +87,7 @@ describePg('withNaturalKeyLock against real PostgreSQL', () => {
 
   it('acquires the transaction lock and returns the work result without error', async () => {
     await expect(
-      withNaturalKeyLock(service, 'proof-runs', ['tenant-a', 1], async (tx) => {
+      withNaturalKeyLock(prisma, 'proof-runs', ['tenant-a', 1], async (tx) => {
         const { 0: row } = await tx.$queryRaw<
           Array<{ held: number }>
         >`SELECT count(*)::int AS held FROM pg_locks
@@ -101,7 +98,7 @@ describePg('withNaturalKeyLock against real PostgreSQL', () => {
   });
 
   it('releases the lock when the transaction ends', async () => {
-    await withNaturalKeyLock(service, 'proof-release', ['t'], async () => 1);
+    await withNaturalKeyLock(prisma, 'proof-release', ['t'], async () => 1);
     await expect(
       pool
         .query(`SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND granted`)
@@ -117,7 +114,7 @@ describePg('withNaturalKeyLock against real PostgreSQL', () => {
     const firstIn = new Promise<void>((r) => (firstEntered = r));
 
     const first = withNaturalKeyLock(
-      service,
+      prisma,
       'proof-serial',
       ['tenant-a', 'same'],
       async () => {
@@ -130,7 +127,7 @@ describePg('withNaturalKeyLock against real PostgreSQL', () => {
     );
     await firstIn;
     const second = withNaturalKeyLock(
-      service,
+      prisma,
       'proof-serial',
       ['tenant-a', 'same'],
       async () => {
@@ -158,7 +155,7 @@ describePg('withNaturalKeyLock against real PostgreSQL', () => {
     const firstIn = new Promise<void>((r) => (firstEntered = r));
 
     const first = withNaturalKeyLock(
-      service,
+      prisma,
       'proof-parallel',
       ['tenant-a', 'one'],
       async () => {
@@ -170,7 +167,7 @@ describePg('withNaturalKeyLock against real PostgreSQL', () => {
     await firstIn;
     await expect(
       withNaturalKeyLock(
-        service,
+        prisma,
         'proof-parallel',
         ['tenant-a', 'two'],
         async () => 'two',

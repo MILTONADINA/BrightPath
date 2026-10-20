@@ -4603,10 +4603,23 @@ moved between the two APIs.
 `withNaturalKeyLock`, used by about 26 files) shipped broken: a real-Postgres run
 returned 500 on `POST /academic/enrollment` and `POST /staff/assignments`.
 
-**Enforced by:** `ENFORCED` — Semgrep rule `brightpath-no-queryraw-void-function`
-in `.claude/semgrep/brightpath-invariants.yml`, run by gate `[8]`
-(`scripts/semgrep-invariants-ratchet.sh`); real-database proof in
-`backend/src/common/natural-key-lock.postgres.integration.spec.ts`.
+**Enforced by:** Semgrep rule `brightpath-no-queryraw-void-function` in
+`.claude/semgrep/brightpath-invariants.yml`, run by gate `[8]`
+(`scripts/semgrep-invariants-ratchet.sh`) and canaried (positive, negative and
+mutation cases) in `scripts/test_brightpath_semgrep_rules.py`. The rule matches
+a literal top-level `SELECT` of `pg_advisory_xact_lock`, `pg_advisory_lock`,
+their `_shared` forms, `pg_advisory_unlock_all`, `pg_notify` and
+`pg_sleep`/`pg_sleep_for`/`pg_sleep_until` (optionally `public.` or
+`pg_catalog.` qualified) passed directly to `$queryRaw`/`$queryRawUnsafe`; that
+closed list is the mechanically enforced scope of "any other void-returning
+function". The real PostgreSQL proof in
+`backend/src/common/natural-key-lock.postgres.integration.spec.ts` is executed
+by gate `[17]` through `scripts/run-migration-regression-gate.sh`, which runs
+the r124 finance Postgres regression runner (its `# INV-CONC-037` block), and
+covers the shared `withNaturalKeyLock` helper. SQL assembled in a
+variable before `$queryRaw(q)`, and void functions outside the list, are not
+detected statically; a new void function is added to the rule's list in the
+same change that introduces it.
 
 ---
 

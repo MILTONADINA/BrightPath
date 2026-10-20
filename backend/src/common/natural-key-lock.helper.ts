@@ -1,5 +1,4 @@
-import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { Prisma, PrismaClient } from '@prisma/client';
 
 /**
  * Serialize a create decision on a stable, tenant-bound natural key.
@@ -9,7 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
  * waiter performs its lookup only after the winner commits or rolls back.
  */
 export function withNaturalKeyLock<T>(
-  prisma: PrismaService,
+  prisma: Pick<PrismaClient, '$transaction'>,
   namespace: string,
   identity: readonly unknown[],
   work: (tx: Prisma.TransactionClient) => Promise<T>,

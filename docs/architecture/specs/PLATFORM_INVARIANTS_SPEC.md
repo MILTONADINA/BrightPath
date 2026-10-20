@@ -1864,6 +1864,47 @@ bulk-import discovery, admission, and per-row revalidation are covered by
 gate `[17]` runs both, rejects skipped or shrunken PostgreSQL evidence, and
 destroys the runner-owned database container afterward.
 
+### INV-TENANCY-013 — A by-id read MUST carry tenant, school and resource in the query
+
+**Applies to:** backend (every by-id read of a school-owned record: students,
+classes and class sections, enrolments, school profiles, and the sibling reads
+that expose them)
+
+**Normative:** A read keyed by a caller-supplied id MUST put the tenant, the
+caller's school scope and the resource id in the same database predicate. The
+school scope is derived server-side from the role rows that authorized the
+route (ADR-006) and is never widened by the id, a path or query school id, or a
+client claim. A record outside the caller's tenant or school MUST be
+indistinguishable from a missing one: HTTP 404, never `200` with a null body,
+never `403` naming a sibling school, and never a post-fetch filter. A caller
+authorized only by a guardian or self relationship (parent, student) is decided
+by that relationship, not by a school row. A caller with no school scope matches
+nothing; a tenant-wide actor still stays inside its own tenant.
+
+**Falsified by:** `GET /classes/:id` returning `200 {data: null}` for another
+tenant's class; `GET /students/:id` returning a school-2 student to a school-1
+teacher; `GET /organization/schools/:id/basic` returning a sibling school to any
+role; an id lookup that fetches by `tenant_id` and compares the school after the
+fetch.
+
+**Why:** the per-role end-to-end suite reproduced all three on a two-school
+tenant. Prisma runs as `service_role` and bypasses RLS, so the query predicate is
+the only boundary (INV-TENANCY-001/002). Reads that already compared the school
+after the fetch answered `403` for a sibling school, which confirms the record
+exists.
+
+**Enforced by:** `PARTIALLY ENFORCED` — the in-memory-WHERE evaluators in
+`backend/src/common/guards/school-scoped-resource.guards.spec.ts`,
+`backend/src/classes/class-scoped-read.helper.spec.ts`,
+`backend/src/organization/organization-school-basic.helper.spec.ts`,
+`backend/src/students/students.service.spec.ts` and
+`backend/src/students/students-profile.service.spec.ts` prove the sibling-school
+and cross-tenant 404 plus the in-scope read; route wiring of the
+student/section/enrolment guards is pinned by
+`backend/src/common/guards/school-scoped-resource.wiring.spec.ts`. List and
+aggregate endpoints, and by-id reads in modules outside this sweep, remain
+detection-only.
+
 ---
 
 ## INV-AUTHZ — who may do what

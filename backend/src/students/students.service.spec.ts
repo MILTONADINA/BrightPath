@@ -1059,6 +1059,78 @@ describe('StudentsService', () => {
   });
 
   describe('findOne', () => {
+    const tenantWideCaller = {
+      authorizedRoles: ['admin' as const],
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    };
+    const school1Caller = {
+      authorizedRoles: ['teacher' as const],
+      organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
+    };
+
+    // INV-TENANCY-013: the school predicate rides inside the student query.
+    it('binds a school-scoped caller read to its schools inside the query', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's-1' });
+
+      await service.findOne('s-1', 'user-1', school1Caller);
+
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 's-1',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+            organization_id: { in: ['school-1'] },
+          },
+        }),
+      );
+    });
+
+    it('404s a school-2 student for a school-1 caller (query matches nothing)', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      const rows = [
+        { id: 's-2', tenant_id: 'tenant-1', organization_id: 'school-2' },
+      ];
+      mockPrismaService.students.findFirst.mockImplementation(
+        async ({ where }: { where: Record<string, any> }) =>
+          rows.find(
+            (r) =>
+              r.id === where.id &&
+              r.tenant_id === where.tenant_id &&
+              (!where.organization_id ||
+                where.organization_id.in.includes(r.organization_id)),
+          ) ?? null,
+      );
+
+      await expect(
+        service.findOne('s-2', 'user-1', school1Caller),
+      ).rejects.toThrow('Student not found');
+      await expect(
+        service.findOne('s-2', 'user-1', tenantWideCaller),
+      ).resolves.toMatchObject({ id: 's-2' });
+    });
+
+    it('fails closed when the caller carries no school scope', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.findOne('s-1', 'user-1', { authorizedRoles: ['teacher'] }),
+      ).rejects.toThrow('Student not found');
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ organization_id: { in: [] } }),
+        }),
+      );
+    });
+
     it('should return a student with full includes', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
       mockPrismaService.profiles = {
@@ -1071,7 +1143,7 @@ describe('StudentsService', () => {
       };
       mockPrismaService.students.findFirst.mockResolvedValue(mockStudent);
 
-      const result = await service.findOne('s-1', 'user-1');
+      const result = await service.findOne('s-1', 'user-1', tenantWideCaller);
 
       expect(result).toEqual(mockStudent);
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
@@ -1091,7 +1163,7 @@ describe('StudentsService', () => {
         tenant_id: 'tenant-1',
       });
 
-      await service.findOne('s-1', 'user-1');
+      await service.findOne('s-1', 'user-1', tenantWideCaller);
 
       const arg = mockPrismaService.students.findFirst.mock.calls[0][0];
       expect(arg.include).toBeUndefined();
@@ -1134,9 +1206,9 @@ describe('StudentsService', () => {
       };
       mockPrismaService.students.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('nonexistent', 'user-1')).rejects.toThrow(
-        'Student not found',
-      );
+      await expect(
+        service.findOne('nonexistent', 'user-1', tenantWideCaller),
+      ).rejects.toThrow('Student not found');
     });
 
     it('should throw DomainException when user tenant not found', async () => {
@@ -1144,9 +1216,9 @@ describe('StudentsService', () => {
         findUnique: jest.fn().mockResolvedValue(null),
       };
 
-      await expect(service.findOne('s-1', 'bad-user')).rejects.toThrow(
-        'User tenant not found',
-      );
+      await expect(
+        service.findOne('s-1', 'bad-user', tenantWideCaller),
+      ).rejects.toThrow('User tenant not found');
     });
   });
 

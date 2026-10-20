@@ -11,6 +11,7 @@ import {
   StudentsListFilters,
 } from './students-list-page.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import type { Prisma } from '@prisma/client';
 import type { UpdateStudentDto } from './dto/update-student.dto';
 import {
   NO_STUDENT_ORGANIZATION_SCOPE,
@@ -49,7 +50,16 @@ export class StudentsCoreService {
     );
   }
 
-  async findOne(id: string, userId: string) {
+  /**
+   * INV-TENANCY-013: `readScope` is the caller's school predicate (see
+   * `studentReadScopeWhere`) and is part of the single query below, so a
+   * sibling-school or foreign-tenant id matches nothing and is a 404.
+   */
+  async findOne(
+    id: string,
+    userId: string,
+    readScope: Prisma.studentsWhereInput,
+  ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -61,7 +71,7 @@ export class StudentsCoreService {
       );
 
     const student = await this.prisma.students.findFirst({
-      where: { id, tenant_id: user.tenant_id, deleted_at: null },
+      where: { id, tenant_id: user.tenant_id, deleted_at: null, ...readScope },
       // Explicit scalar allowlist: medical data belongs behind
       // /medical-records, so legacy students.notes can never escape here.
       select: STUDENT_DETAIL_SELECT,
@@ -91,13 +101,15 @@ export class StudentsCoreService {
     );
   }
 
+  // Writes: the school predicate is enforced by StudentSchoolScopeGuard on the
+  // route (INV-TENANCY-013); here the tenant-only read supplies the row.
   async updateStatus(id: string, status: string, userId: string) {
-    const student = await this.findOne(id, userId);
+    const student = await this.findOne(id, userId, {});
     return transitionStudentStatus(this.prisma, student, status);
   }
 
   async remove(id: string, userId: string) {
-    const student = await this.findOne(id, userId);
+    const student = await this.findOne(id, userId, {});
     // Cascade the soft-delete to enrollments so the student leaves rosters /
     // attendance / active counts (they filter enrollment deleted_at).
     return softDeleteStudentCascade(this.prisma, id, student.tenant_id);

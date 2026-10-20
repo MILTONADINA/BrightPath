@@ -6,6 +6,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { buildCounselingSessionData } from './students-profile.helpers';
 import { ENROLLED_STATUSES } from './enrollment-status';
 import {
+  callerStudentScopeWhere,
   enforceParentChildAccess,
   CallerContext,
 } from './students-profile-access.helper';
@@ -120,7 +121,12 @@ export class StudentsProfileService {
     caller?: CallerContext,
   ) {
     const student = await this.prisma.students.findFirst({
-      where: { profile_id: profileId, deleted_at: null, tenant_id: tenantId },
+      where: {
+        profile_id: profileId,
+        deleted_at: null,
+        tenant_id: tenantId,
+        ...callerStudentScopeWhere(caller),
+      },
       include: {
         student_enrollments: {
           where: {
@@ -151,7 +157,12 @@ export class StudentsProfileService {
     caller?: CallerContext,
   ) {
     const student = await this.prisma.students.findFirst({
-      where: { profile_id: profileId, deleted_at: null, tenant_id: tenantId },
+      where: {
+        profile_id: profileId,
+        deleted_at: null,
+        tenant_id: tenantId,
+        ...callerStudentScopeWhere(caller),
+      },
       include: {
         student_enrollments: {
           where: {
@@ -183,7 +194,12 @@ export class StudentsProfileService {
     caller?: CallerContext,
   ) {
     const student = await this.prisma.students.findFirst({
-      where: { profile_id: profileId, deleted_at: null, tenant_id: tenantId },
+      where: {
+        profile_id: profileId,
+        deleted_at: null,
+        tenant_id: tenantId,
+        ...callerStudentScopeWhere(caller),
+      },
       select: { id: true },
     });
     await enforceParentChildAccess(this.prisma, student?.id, tenantId, caller);

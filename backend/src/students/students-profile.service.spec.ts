@@ -322,3 +322,72 @@ describe('StudentsProfileService — createCounselingSession FK-on-write (R37-01
     expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
   });
 });
+
+// INV-TENANCY-013: by-profile lookups carry the caller's school predicate in
+// the student query itself.
+describe('StudentsProfileService — school scope on by-profile reads', () => {
+  const tenant = 'tenant-1';
+  const rows = [
+    {
+      id: 'stu-1',
+      profile_id: 'p-1',
+      tenant_id: tenant,
+      organization_id: 's1',
+    },
+    {
+      id: 'stu-2',
+      profile_id: 'p-2',
+      tenant_id: tenant,
+      organization_id: 's2',
+    },
+  ];
+  const school1Teacher = {
+    userId: 't-1',
+    roles: ['teacher'],
+    organizationScope: { tenantWide: false, organizationIds: ['s1'] },
+  };
+  let service: StudentsProfileService;
+  let findFirst: jest.Mock;
+
+  beforeEach(() => {
+    findFirst = jest.fn(
+      async ({ where }: { where: Record<string, any> }) =>
+        rows.find(
+          (r) =>
+            r.profile_id === where.profile_id &&
+            r.tenant_id === where.tenant_id &&
+            (!where.organization_id ||
+              where.organization_id.in.includes(r.organization_id)),
+        ) ?? null,
+    );
+    service = new StudentsProfileService({
+      students: { findFirst },
+      guardians: { findFirst: jest.fn() },
+    } as unknown as PrismaService);
+  });
+
+  it.each([
+    ['getByProfile'],
+    ['getByProfileWithEnrollments'],
+    ['getStudentIdByProfile'],
+  ] as const)('%s: school-1 staff reads school 1, not school 2', async (m) => {
+    await expect(
+      service[m]('p-1', tenant, school1Teacher),
+    ).resolves.toMatchObject({ id: 'stu-1' });
+    await expect(service[m]('p-2', tenant, school1Teacher)).resolves.toBeNull();
+  });
+
+  it('a tenant-wide admin reads either school of its tenant', async () => {
+    const admin = {
+      userId: 'a-1',
+      roles: ['admin'],
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    };
+    await expect(
+      service.getByProfile('p-2', tenant, admin),
+    ).resolves.toMatchObject({ id: 'stu-2' });
+    await expect(
+      service.getByProfile('p-2', 'tenant-other', admin),
+    ).resolves.toBeNull();
+  });
+});

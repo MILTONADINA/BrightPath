@@ -24,6 +24,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 import { AuditService } from '../audit/audit.service';
 import {
   COUNSELING_ROLES,
@@ -38,7 +39,7 @@ import { runBulkStudentImport } from './students-profile-bulk-import.helper';
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
 @Controller('students')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, StudentSchoolScopeGuard)
 export class StudentsProfileController {
   constructor(
     private readonly studentsService: StudentsService,

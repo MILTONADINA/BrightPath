@@ -74,7 +74,7 @@ describe('OrganizationController', () => {
     it('should get school basic info', async () => {
       service.getSchoolBasic.mockResolvedValue({ id: 's1', name: 'School A' });
       const result = await controller.getSchoolBasic(user, 's1');
-      expect(service.getSchoolBasic).toHaveBeenCalledWith('t1', 's1');
+      expect(service.getSchoolBasic).toHaveBeenCalledWith('t1', 's1', 'u1');
       expect(result).toEqual({ id: 's1', name: 'School A' });
     });
 

@@ -1,5 +1,8 @@
 import { PrismaService } from '../prisma/prisma.service';
+import type { Prisma } from '@prisma/client';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
+import { studentReadScopeWhere } from '../common/guards/school-scoped-resource.guards';
 
 /**
  * Caller context used to enforce parent-child linkage on profile reads.
@@ -10,6 +13,23 @@ import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 export interface CallerContext {
   userId: string;
   roles: string[];
+  /** Schools of the rows that authorized the route (RolesGuard). */
+  organizationScope?: ActorOrganizationScope;
+}
+
+/**
+ * INV-TENANCY-013: school predicate for a profile -> student lookup. Staff are
+ * confined to their schools inside the query; learner-only callers are decided
+ * by the guardian/self link below. No caller = internal call, no predicate.
+ */
+export function callerStudentScopeWhere(
+  caller?: CallerContext,
+): Prisma.studentsWhereInput {
+  if (!caller) return {};
+  return studentReadScopeWhere({
+    authorizedRoles: caller.roles,
+    organizationScope: caller.organizationScope,
+  });
 }
 
 /**

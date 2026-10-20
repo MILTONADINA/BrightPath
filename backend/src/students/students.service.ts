@@ -9,8 +9,14 @@ import {
   CallerContext,
 } from './students-profile.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { studentReadScopeWhere } from '../common/guards/school-scoped-resource.guards';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { StudentBulkImportEffectIdentity } from './student-bulk-import-effect.helper';
 
+type StudentReadCaller = Pick<
+  RoleScopedRequest,
+  'organizationScope' | 'authorizedRoles'
+>;
 interface FindAllOptions {
   userId: string;
   organizationScope?: ActorOrganizationScope;
@@ -62,8 +68,8 @@ export class StudentsService {
     return this.coreSvc.findAll(options);
   }
 
-  findOne(id: string, userId: string) {
-    return this.coreSvc.findOne(id, userId);
+  findOne(id: string, userId: string, caller: StudentReadCaller) {
+    return this.coreSvc.findOne(id, userId, studentReadScopeWhere(caller));
   }
 
   update(

@@ -18,6 +18,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 
 const READ_ROLES = [
   UserRole.TEACHER,
@@ -34,7 +35,7 @@ const READ_ROLES = [
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
 @Controller('students')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, StudentSchoolScopeGuard)
 export class StudentsPagesController {
   constructor(private readonly service: StudentsPagesService) {}
 

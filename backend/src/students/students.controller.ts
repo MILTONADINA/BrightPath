@@ -26,6 +26,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 import {
   requiresWardenStudentIdentity,
   STUDENT_LIST_ROLES,
@@ -103,9 +104,9 @@ export class StudentsController {
   @ApiResponse({ status: 404, description: 'Student not found' })
   findOne(
     @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: { user: { sub: string } },
+    @Request() req: RoleScopedRequest,
   ) {
-    return this.studentsService.findOne(id, req.user.sub);
+    return this.studentsService.findOne(id, req.user.sub, req);
   }
 
   @Patch(':id')
@@ -126,6 +127,7 @@ export class StudentsController {
 
   @Patch(':id/status')
   @Roles(UserRole.ADMIN)
+  @UseGuards(StudentSchoolScopeGuard)
   @ApiOperation({ summary: 'Update a student status' })
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
@@ -137,6 +139,7 @@ export class StudentsController {
 
   @Delete(':id')
   @Roles(UserRole.ADMIN)
+  @UseGuards(StudentSchoolScopeGuard)
   @ApiOperation({ summary: 'Delete a student record' })
   remove(
     @Param('id', ParseUUIDPipe) id: string,

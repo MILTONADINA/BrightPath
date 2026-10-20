@@ -39,6 +39,11 @@ export async function assertClassInOrganizationScope(
   return row;
 }
 
+/**
+ * INV-TENANCY-013: a section read carries tenant + id + the caller's school
+ * predicate in ONE query. A sibling-school or foreign-tenant section matches
+ * nothing and is the same 404 as a missing one (no existence oracle).
+ */
 export async function assertClassSectionInOrganizationScope(
   prisma: PrismaService,
   sectionId: string,
@@ -46,18 +51,15 @@ export async function assertClassSectionInOrganizationScope(
   scope: ActorOrganizationScope,
 ) {
   const row = await prisma.class_sections.findFirst({
-    where: { id: sectionId, tenant_id: tenantId },
-    select: {
-      id: true,
-      classes: { select: { organization_id: true } },
+    where: {
+      id: sectionId,
+      tenant_id: tenantId,
+      classes: {
+        is: { tenant_id: tenantId, ...classOrganizationWhere(scope) },
+      },
     },
+    select: { id: true },
   });
   if (!row) throw new NotFoundException('Class section not found');
-  if (
-    !row.classes ||
-    !scopeCoversRecordOrganization(scope, row.classes.organization_id)
-  ) {
-    throw new ForbiddenException('Class section belongs to another school');
-  }
   return row;
 }

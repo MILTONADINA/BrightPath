@@ -9,9 +9,8 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -25,7 +24,7 @@ export class StudentsByProfileController {
   @ApiOperation({ summary: 'Get student record by user profile ID' })
   getByProfile(
     @Param('profileId', ParseUUIDPipe) profileId: string,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
     // PARENT/STUDENT callers must be linked to (or be) the resolved student.
     // The route param is profileId (not studentId) so ParentChildGuard can't
@@ -35,7 +34,11 @@ export class StudentsByProfileController {
     return this.studentsService.getByProfile(
       profileId,
       req.user?.tenant_id ?? '',
-      { userId: req.user?.sub ?? '', roles: req.authorizedRoles ?? [] },
+      {
+        userId: req.user?.sub ?? '',
+        roles: req.authorizedRoles ?? [],
+        organizationScope: req.organizationScope,
+      },
     );
   }
 
@@ -46,12 +49,16 @@ export class StudentsByProfileController {
   })
   getByProfileWithEnrollments(
     @Param('profileId', ParseUUIDPipe) profileId: string,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
     return this.studentsService.getByProfileWithEnrollments(
       profileId,
       req.user?.tenant_id ?? '',
-      { userId: req.user?.sub ?? '', roles: req.authorizedRoles ?? [] },
+      {
+        userId: req.user?.sub ?? '',
+        roles: req.authorizedRoles ?? [],
+        organizationScope: req.organizationScope,
+      },
     );
   }
 
@@ -60,7 +67,7 @@ export class StudentsByProfileController {
   @ApiOperation({ summary: 'Get student ID by profile ID' })
   getStudentIdByProfile(
     @Param('profileId', ParseUUIDPipe) profileId: string,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
     // Forward the caller context so the service's parent-child linkage check
     // runs (matching the two sibling handlers above). Without it,
@@ -69,7 +76,11 @@ export class StudentsByProfileController {
     return this.studentsService.getStudentIdByProfile(
       profileId,
       req.user?.tenant_id ?? '',
-      { userId: req.user?.sub ?? '', roles: req.authorizedRoles ?? [] },
+      {
+        userId: req.user?.sub ?? '',
+        roles: req.authorizedRoles ?? [],
+        organizationScope: req.organizationScope,
+      },
     );
   }
 }

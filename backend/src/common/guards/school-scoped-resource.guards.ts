@@ -1,0 +1,158 @@
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import type { RoleScopedRequest } from '../../auth/roles.guard';
+import { isLearnerOnly } from '../../grades/grades-learner-visibility.helper';
+import { PrismaService } from '../../prisma/prisma.service';
+import {
+  type ActorOrganizationScope,
+  requiredOrganizationRecordScopeWhere,
+} from '../organization-scope.helper';
+
+/**
+ * INV-TENANCY-013 — a by-id read of a school-owned record carries tenant,
+ * school and resource predicates derived from the authenticated principal's
+ * route-authorizing role rows (ADR-006), never from the caller-supplied id.
+ *
+ * These guards run AFTER RolesGuard (which publishes `organizationScope` and
+ * `authorizedRoles`). Each issues one query whose WHERE holds
+ * `id + tenant_id + school scope`; a miss is a 404, identical for "does not
+ * exist", "another tenant" and "sibling school", so nothing is revealed.
+ */
+type ScopedRequest = RoleScopedRequest & { params?: Record<string, string> };
+
+const NO_SCOPE: ActorOrganizationScope = {
+  tenantWide: false,
+  organizationIds: [],
+};
+
+/** Scope of the rows that authorized this route; none when absent (fail closed). */
+export function requestSchoolScope(
+  req: Pick<RoleScopedRequest, 'organizationScope'>,
+): ActorOrganizationScope {
+  return req.organizationScope ?? NO_SCOPE;
+}
+
+/**
+ * Prisma fragment restricting `students` to the caller's schools. Parent and
+ * student callers are authorized by the guardian / self relationship that
+ * ParentChildGuard proves, so they get no school predicate.
+ */
+export function studentReadScopeWhere(req: {
+  organizationScope?: ActorOrganizationScope;
+  authorizedRoles?: readonly string[];
+}): Prisma.studentsWhereInput {
+  if (isLearnerOnly(req.authorizedRoles)) return {};
+  return requiredOrganizationRecordScopeWhere(requestSchoolScope(req));
+}
+
+abstract class SchoolScopedResourceGuard implements CanActivate {
+  protected readonly logger = new Logger(this.constructor.name);
+
+  constructor(protected readonly prisma: PrismaService) {}
+
+  protected abstract readonly params: readonly string[];
+  protected abstract readonly label: string;
+  protected abstract exists(
+    id: string,
+    tenantId: string,
+    req: ScopedRequest,
+  ): Promise<boolean>;
+
+  /** Parent/student relationship readers are decided by ParentChildGuard. */
+  protected skip(_req: ScopedRequest): boolean {
+    return false;
+  }
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const req = context.switchToHttp().getRequest<ScopedRequest>();
+    if (this.skip(req)) return true;
+    const id = this.params
+      .map((name) => req.params?.[name])
+      .find((value): value is string => typeof value === 'string');
+    if (!id) return true;
+    const tenantId = req.user?.tenant_id;
+    if (!tenantId || !(await this.exists(id, tenantId, req))) {
+      this.logger.warn(
+        `School-scope denial: ${this.label} not in caller scope`,
+      );
+      throw new NotFoundException(`${this.label} not found`);
+    }
+    return true;
+  }
+}
+
+/** `:id` / `:studentId` must be a student in the caller's school. */
+@Injectable()
+export class StudentSchoolScopeGuard extends SchoolScopedResourceGuard {
+  protected readonly params = ['studentId', 'id'];
+  protected readonly label = 'Student';
+
+  protected skip(req: ScopedRequest): boolean {
+    return isLearnerOnly(req.authorizedRoles);
+  }
+
+  protected async exists(id: string, tenantId: string, req: ScopedRequest) {
+    const row = await this.prisma.students.findFirst({
+      where: { id, tenant_id: tenantId, ...studentReadScopeWhere(req) },
+      select: { id: true },
+    });
+    return row !== null;
+  }
+}
+
+/** `:classSectionId` must be a section of a class in the caller's school. */
+@Injectable()
+export class ClassSectionSchoolScopeGuard extends SchoolScopedResourceGuard {
+  protected readonly params = ['classSectionId'];
+  protected readonly label = 'Class section';
+
+  protected async exists(id: string, tenantId: string, req: ScopedRequest) {
+    const scope = requestSchoolScope(req);
+    const row = await this.prisma.class_sections.findFirst({
+      where: {
+        id,
+        tenant_id: tenantId,
+        classes: {
+          is: {
+            tenant_id: tenantId,
+            ...(scope.tenantWide
+              ? {}
+              : { organization_id: { in: scope.organizationIds } }),
+          },
+        },
+      },
+      select: { id: true },
+    });
+    return row !== null;
+  }
+}
+
+/** `:id` must be an enrollment of a student in the caller's school. */
+@Injectable()
+export class EnrollmentSchoolScopeGuard extends SchoolScopedResourceGuard {
+  protected readonly params = ['id'];
+  protected readonly label = 'Enrollment';
+
+  protected async exists(id: string, tenantId: string, req: ScopedRequest) {
+    const row = await this.prisma.student_enrollments.findFirst({
+      where: {
+        id,
+        tenant_id: tenantId,
+        students: {
+          is: {
+            tenant_id: tenantId,
+            ...requiredOrganizationRecordScopeWhere(requestSchoolScope(req)),
+          },
+        },
+      },
+      select: { id: true },
+    });
+    return row !== null;
+  }
+}

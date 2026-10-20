@@ -115,6 +115,7 @@ export class OrganizationController {
     const school = await this.organizationService.getSchoolBasic(
       user.tenant_id,
       id,
+      user.sub,
     );
     if (!school) {
       throw new NotFoundException('School not found');

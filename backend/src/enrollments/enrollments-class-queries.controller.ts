@@ -18,11 +18,20 @@ import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  ClassSectionSchoolScopeGuard,
+  EnrollmentSchoolScopeGuard,
+} from '../common/guards/school-scoped-resource.guards';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
 @Controller('enrollments')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(
+  SupabaseGuard,
+  RolesGuard,
+  ClassSectionSchoolScopeGuard,
+  EnrollmentSchoolScopeGuard,
+)
 export class EnrollmentsClassQueriesController {
   constructor(private readonly enrollmentsService: EnrollmentsService) {}
 

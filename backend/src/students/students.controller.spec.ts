@@ -205,8 +205,13 @@ describe('StudentsController', () => {
   describe('findOne', () => {
     it('should call service with id and user sub', () => {
       mockStudentsService.findOne.mockResolvedValue({ id: 's1' });
-      controller.findOne('s1', mockReqSub());
-      expect(mockStudentsService.findOne).toHaveBeenCalledWith('s1', 'user-1');
+      const req = mockReqSub();
+      controller.findOne('s1', req);
+      expect(mockStudentsService.findOne).toHaveBeenCalledWith(
+        's1',
+        'user-1',
+        req,
+      );
     });
   });
 

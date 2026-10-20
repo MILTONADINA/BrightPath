@@ -12,7 +12,10 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/admin_cost_metrics_controller_cost_metrics200_response.dart';
 import 'package:brightpath_api/src/model/create_contract_override_dto.dart';
 import 'package:brightpath_api/src/model/create_email_whitelist_dto.dart';
+import 'package:brightpath_api/src/model/data_import_log_controller_log_import201_response.dart';
+import 'package:brightpath_api/src/model/import_history_page_dto.dart';
 import 'package:brightpath_api/src/model/import_log_dto.dart';
+import 'package:brightpath_api/src/model/test_data_cleanup_response_dto.dart';
 import 'package:brightpath_api/src/model/update_contract_override_dto.dart';
 
 class AdminApi {
@@ -33,9 +36,9 @@ class AdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TestDataCleanupResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> adminControllerCleanupTestData({
+  Future<Response<TestDataCleanupResponseDto>> adminControllerCleanupTestData({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -64,18 +67,44 @@ class AdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TestDataCleanupResponseDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(TestDataCleanupResponseDto),
+            ) as TestDataCleanupResponseDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TestDataCleanupResponseDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
-  /// Get import history for the current tenant
+  /// Get import history for the current tenant (keyset paged)
   ///
   ///
   /// Parameters:
   /// * [limit] - Number of items per page
-  /// * [after] - Cursor for forward pagination (opaque string from previous response)
-  /// * [before] - Cursor for backward pagination
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
-  /// * [sort] - Sort field and direction (e.g., created_at:desc)
+  /// * [after] - Opaque forward cursor: `meta.nextCursor` from the previous response
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -83,14 +112,11 @@ class AdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ImportHistoryPageDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> adminControllerGetImportHistory({
-    num? limit = 25,
+  Future<Response<ImportHistoryPageDto>> adminControllerGetImportHistory({
+    int? limit = 25,
     String? after,
-    String? before,
-    num? page,
-    String? sort,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -116,26 +142,12 @@ class AdminApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
           _serializers,
           after,
-          const FullType(String),
-        ),
-      if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
-      if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
           const FullType(String),
         ),
     };
@@ -149,7 +161,36 @@ class AdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ImportHistoryPageDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(ImportHistoryPageDto),
+            ) as ImportHistoryPageDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ImportHistoryPageDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Tenant Supabase usage and estimated monthly cost
@@ -287,7 +328,7 @@ class AdminApi {
   }
 
   /// Record a bulk-import execution in the audit trail
-  ///
+  /// Idempotent per (tenant, job): a retry returns the row already recorded.
   ///
   /// Parameters:
   /// * [importLogDto]
@@ -298,9 +339,10 @@ class AdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [DataImportLogControllerLogImport201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> dataImportLogControllerLogImport({
+  Future<Response<DataImportLogControllerLogImport201Response>>
+  dataImportLogControllerLogImport({
     required ImportLogDto importLogDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -346,7 +388,38 @@ class AdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    DataImportLogControllerLogImport201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                DataImportLogControllerLogImport201Response,
+              ),
+            ) as DataImportLogControllerLogImport201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<DataImportLogControllerLogImport201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a per-tenant contract override

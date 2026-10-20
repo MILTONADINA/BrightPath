@@ -10,6 +10,13 @@ import { prodConsole } from "@/lib/production-logger";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { tenantToday } from "@/lib/date/tenant-day";
 
+interface ImportHistoryRow {
+  id: string;
+  action: string;
+  created_at: string;
+  changes: Record<string, unknown> | null;
+}
+
 export function useImportHistory() {
   const { profile } = useAuth();
   return useQuery({
@@ -18,7 +25,9 @@ export function useImportHistory() {
       if (!profile?.tenant_id) return [];
       // INV-TRUTH-001: a transport/database failure is not proof that no
       // imports have ever run. Preserve the rejection for every renderer.
-      const response = await backendApi.get('/admin/import-history?limit=10');
+      // Keyset page `{ success, data, meta }` (INV-CONTRACT-035): the rows are
+      // `response.data`; `meta.hasMore` says older imports exist beyond the 10.
+      const response = await backendApi.get<ImportHistoryRow[]>('/admin/import-history?limit=10');
       return response.data || [];
     },
     enabled: !!profile?.tenant_id,

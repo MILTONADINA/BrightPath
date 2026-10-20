@@ -344,6 +344,7 @@ import 'package:brightpath_api/src/model/credit_note_page_response_dto.dart';
 import 'package:brightpath_api/src/model/credit_note_response_dto.dart';
 import 'package:brightpath_api/src/model/current_user_roles_response_dto.dart';
 import 'package:brightpath_api/src/model/dashboard_stats_response_dto.dart';
+import 'package:brightpath_api/src/model/data_import_log_controller_log_import201_response.dart';
 import 'package:brightpath_api/src/model/decide_transfer_dto.dart';
 import 'package:brightpath_api/src/model/dedup_guardian_dto.dart';
 import 'package:brightpath_api/src/model/dedup_staff_dto.dart';
@@ -455,6 +456,9 @@ import 'package:brightpath_api/src/model/idempotency_record_dto.dart';
 import 'package:brightpath_api/src/model/immunization_record.dart';
 import 'package:brightpath_api/src/model/import_course_units_dto.dart';
 import 'package:brightpath_api/src/model/import_guardian_link_dto.dart';
+import 'package:brightpath_api/src/model/import_history_entry_dto.dart';
+import 'package:brightpath_api/src/model/import_history_meta_dto.dart';
+import 'package:brightpath_api/src/model/import_history_page_dto.dart';
 import 'package:brightpath_api/src/model/import_log_dto.dart';
 import 'package:brightpath_api/src/model/import_student_record_dto.dart';
 import 'package:brightpath_api/src/model/import_student_row_dto.dart';
@@ -794,6 +798,7 @@ import 'package:brightpath_api/src/model/term_financial_report_response_dto.dart
 import 'package:brightpath_api/src/model/term_invoice_response_dto.dart';
 import 'package:brightpath_api/src/model/terminate_other_sessions_dto.dart';
 import 'package:brightpath_api/src/model/test_connection_dto.dart';
+import 'package:brightpath_api/src/model/test_data_cleanup_response_dto.dart';
 import 'package:brightpath_api/src/model/test_email_connection_dto.dart';
 import 'package:brightpath_api/src/model/toggle_automation_workflow_dto.dart';
 import 'package:brightpath_api/src/model/toggle_feature_flag_dto.dart';
@@ -1312,6 +1317,7 @@ part 'serializers.g.dart';
   CreditNoteResponseDto,
   CurrentUserRolesResponseDto,
   DashboardStatsResponseDto,
+  DataImportLogControllerLogImport201Response,
   DecideTransferDto,
   DedupGuardianDto,
   DedupStaffDto,
@@ -1423,6 +1429,9 @@ part 'serializers.g.dart';
   ImmunizationRecord,
   ImportCourseUnitsDto,
   ImportGuardianLinkDto,
+  ImportHistoryEntryDto,
+  ImportHistoryMetaDto,
+  ImportHistoryPageDto,
   ImportLogDto,
   ImportStudentRecordDto,
   ImportStudentRowDto,
@@ -1762,6 +1771,7 @@ part 'serializers.g.dart';
   TermInvoiceResponseDto,
   TerminateOtherSessionsDto,
   TestConnectionDto,
+  TestDataCleanupResponseDto,
   TestEmailConnectionDto,
   ToggleAutomationWorkflowDto,
   ToggleFeatureFlagDto,

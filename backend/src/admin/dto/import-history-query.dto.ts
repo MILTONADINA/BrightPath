@@ -1,7 +1,43 @@
-import { PaginationQueryDto } from '../../common/dto/pagination.dto';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { Transform } from 'class-transformer';
 
 /**
- * GET /admin/import-history paging (INV-TRUTH-022): validated `limit` (1-100)
- * and `page`; a malformed value is a 400, never a silent default.
+ * GET /admin/import-history keyset paging (API_DESIGN_SPEC section 1,
+ * INV-CONTRACT-035). `audit_logs` is live append-only data, so this is a
+ * LIVE_KEYSET list: only `limit` and `after` exist. `page`, `before` and
+ * `sort` are deliberately absent, so the global forbidNonWhitelisted pipe
+ * rejects them with a 400 instead of silently ignoring them.
  */
-export class ImportHistoryQueryDto extends PaginationQueryDto {}
+export class ImportHistoryQueryDto {
+  @ApiPropertyOptional({
+    description: 'Number of items per page',
+    default: 25,
+    minimum: 1,
+    maximum: 100,
+    type: 'integer',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  @Transform(({ value }) => parseInt(String(value), 10))
+  limit?: number = 25;
+
+  @ApiPropertyOptional({
+    description:
+      'Opaque forward cursor: `meta.nextCursor` from the previous response',
+    maxLength: 2048,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  after?: string;
+}

@@ -1,15 +1,59 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
+  BadRequestException,
   ForbiddenException,
   InternalServerErrorException,
+  Logger,
+  ValidationPipe,
 } from '@nestjs/common';
-import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
+import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { AdminController } from './admin.controller';
+import { DataImportLogController } from './data-import-log.controller';
 import { ImportHistoryQueryDto } from './dto/import-history-query.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+
+type Row = {
+  id: string;
+  created_at: Date;
+  tenant_id: string;
+  resource_type: string;
+  action: string;
+  resource_id?: string;
+};
+
+/**
+ * In-memory audit_logs honouring the Prisma arguments the reader sends
+ * (where / orderBy / cursor / skip / take), so paging is proven end to end.
+ */
+function fakeAuditLogs(rows: Row[]) {
+  const matching = (where: Record<string, any>) =>
+    rows.filter(
+      (r) =>
+        r.tenant_id === where.tenant_id &&
+        r.resource_type === where.resource_type &&
+        r.action.startsWith(where.action.startsWith),
+    );
+  return {
+    findMany: jest.fn(async (args: Record<string, any>) => {
+      const sorted = matching(args.where).sort(
+        (a, b) =>
+          b.created_at.getTime() - a.created_at.getTime() ||
+          (a.id < b.id ? 1 : -1),
+      );
+      const start = args.cursor
+        ? sorted.findIndex((r) => r.id === args.cursor.id) + (args.skip ?? 0)
+        : 0;
+      return sorted.slice(start, start + args.take);
+    }),
+    count: jest.fn(
+      async (args: Record<string, any>) => matching(args.where).length,
+    ),
+  };
+}
 
 describe('AdminController', () => {
   let controller: AdminController;
@@ -18,6 +62,20 @@ describe('AdminController', () => {
   // req.user is populated by SupabaseStrategy.validate, which returns the
   // tenant under the snake_case `tenant_id` key (matches the real shape).
   const mockUser = { userId: 'user-1', tenant_id: 'tenant-1' };
+  const tenantWide = { tenantWide: true, organizationIds: [] };
+  const schoolOnly = { tenantWide: false, organizationIds: ['school-a'] };
+  const reqWith = (organizationScope: unknown) =>
+    ({ organizationScope }) as any;
+  const pipe = () =>
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+  const validate = (value: Record<string, unknown>) =>
+    pipe().transform(value, { type: 'query', metatype: ImportHistoryQueryDto });
+  const query = (q: Partial<ImportHistoryQueryDto> = {}) =>
+    Object.assign(new ImportHistoryQueryDto(), q);
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -26,7 +84,7 @@ describe('AdminController', () => {
         {
           provide: PrismaService,
           useValue: {
-            audit_logs: { findMany: jest.fn() },
+            audit_logs: { findMany: jest.fn(), count: jest.fn() },
             grades: { deleteMany: jest.fn() },
             attendance_entries: { deleteMany: jest.fn() },
             invoices: { deleteMany: jest.fn() },
@@ -38,6 +96,7 @@ describe('AdminController', () => {
 
     controller = module.get<AdminController>(AdminController);
     prisma = module.get(PrismaService);
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
     jest
       .spyOn((controller as any).logger, 'error')
       .mockImplementation(() => {});
@@ -45,90 +104,209 @@ describe('AdminController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const tenantWide = { tenantWide: true, organizationIds: [] };
-  const schoolOnly = { tenantWide: false, organizationIds: ['school-a'] };
-  const reqWith = (organizationScope: unknown) =>
-    ({ organizationScope }) as any;
-  const validate = (value: Record<string, unknown>) =>
-    new ValidationPipe({ transform: true, whitelist: true }).transform(value, {
-      type: 'query',
-      metatype: ImportHistoryQueryDto,
+  describe('getImportHistory', () => {
+    it('reads a keyset page: tenant + producer discriminant, id tie-break, limit+1', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([
+        { id: 'log1', created_at: new Date() },
+      ]);
+      prisma.audit_logs.count.mockResolvedValue(1);
+
+      const result = await controller.getImportHistory(
+        mockUser,
+        reqWith(tenantWide),
+        query(),
+      );
+
+      expect(result).toMatchObject({
+        success: true,
+        data: [{ id: 'log1' }],
+        meta: { total: 1, limit: 25, hasMore: false, nextCursor: null },
+      });
+      const where = {
+        tenant_id: 'tenant-1',
+        resource_type: 'import',
+        action: { startsWith: 'import_' },
+      };
+      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith({
+        where,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: 26,
+      });
+      expect(prisma.audit_logs.count).toHaveBeenCalledWith({ where });
     });
 
-  describe('getImportHistory', () => {
-    it('should return import logs scoped by tenantId', async () => {
-      const mockLogs = [{ id: 'log1', action: 'import_students' }];
-      prisma.audit_logs.findMany.mockResolvedValue(mockLogs);
+    it('traverses three pages of tied timestamps with no duplicate or dropped row', async () => {
+      const sameInstant = new Date('2026-10-19T10:00:00.000Z');
+      const rows: Row[] = Array.from({ length: 5 }, (_, i) => ({
+        id: `row-${i}`,
+        created_at: sameInstant,
+        tenant_id: 'tenant-1',
+        resource_type: 'import',
+        action: 'import_students',
+      }));
+      rows.push({ ...rows[0], id: 'other-tenant', tenant_id: 'tenant-2' });
+      prisma.audit_logs = fakeAuditLogs(rows);
 
-      const result = await controller.getImportHistory(mockUser, {});
+      const seen: string[] = [];
+      let after: string | undefined;
+      let pages = 0;
+      do {
+        const page: any = await controller.getImportHistory(
+          mockUser,
+          reqWith(tenantWide),
+          query({ limit: 2, after }),
+        );
+        seen.push(...page.data.map((r: Row) => r.id));
+        after = page.meta.nextCursor ?? undefined;
+        pages += 1;
+        expect(page.meta.hasMore).toBe(after !== undefined);
+      } while (after && pages < 10);
 
-      expect(result).toEqual(mockLogs);
-      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            tenant_id: 'tenant-1',
-            resource_type: 'import',
-            action: { startsWith: 'import_' },
-          },
-        }),
-      );
+      expect(pages).toBe(3);
+      expect(seen).toEqual(['row-4', 'row-3', 'row-2', 'row-1', 'row-0']);
+    });
+
+    it('turns a malformed cursor into a 400 without querying rows', async () => {
+      await expect(
+        controller.getImportHistory(
+          mockUser,
+          reqWith(tenantWide),
+          query({ after: 'not-a-cursor' }),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
     });
 
     it('propagates an import-history database failure instead of returning []', async () => {
       const databaseFailure = new Error('DB error');
       prisma.audit_logs.findMany.mockRejectedValue(databaseFailure);
+      prisma.audit_logs.count.mockResolvedValue(0);
 
-      await expect(controller.getImportHistory(mockUser, {})).rejects.toBe(
-        databaseFailure,
-      );
+      await expect(
+        controller.getImportHistory(mockUser, reqWith(tenantWide), query()),
+      ).rejects.toBe(databaseFailure);
       expect((controller as any).logger.error).toHaveBeenCalledWith(
         'getImportHistory failed',
         'DB error',
       );
     });
 
-    it('takes the requested limit and skips earlier pages', async () => {
-      prisma.audit_logs.findMany.mockResolvedValue([]);
-
-      await controller.getImportHistory(mockUser, { limit: 5, page: 3 });
-
-      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 5, skip: 10 }),
-      );
+    it('logs and rethrows a non-Error rejection untouched', async () => {
+      prisma.audit_logs.findMany.mockRejectedValueOnce('string-error');
+      prisma.audit_logs.count.mockResolvedValue(0);
+      await expect(
+        controller.getImportHistory(mockUser, reqWith(tenantWide), query()),
+      ).rejects.toBe('string-error');
     });
 
-    it('defaults to the first page of 25 when no paging is provided', async () => {
-      prisma.audit_logs.findMany.mockResolvedValue([]);
+    it.each([
+      ['a school-scoped admin', reqWith(schoolOnly)],
+      ['a caller with no resolved scope', reqWith(undefined)],
+    ])(
+      'refuses %s with 403: audit_logs has no school column',
+      async (_n, req) => {
+        await expect(
+          controller.getImportHistory(mockUser, req, query()),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
+      },
+    );
 
-      await controller.getImportHistory(mockUser, {});
-
-      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 25, skip: 0 }),
-      );
+    it.each([
+      ['an absent tenant', {}],
+      ['an empty tenant', { userId: '', tenant_id: '' }],
+    ])('refuses %s with 403 instead of returning []', async (_n, user) => {
+      await expect(
+        controller.getImportHistory(user, reqWith(tenantWide), query()),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
     });
 
     it.each([
       ['non-numeric limit', { limit: 'abc' }],
       ['limit above 100', { limit: '101' }],
       ['limit of zero', { limit: '0' }],
-      ['page of zero', { page: '0' }],
-    ])('rejects a %s with 400 instead of silently coercing', async (_n, q) => {
+      ['page (offset paging is not offered)', { page: '1' }],
+      ['before (backward paging is not offered)', { before: 'x' }],
+      ['sort (the order is fixed)', { sort: 'created_at:asc' }],
+      ['an oversized cursor', { after: 'a'.repeat(2049) }],
+    ])('rejects %s with 400 (forbidNonWhitelisted)', async (_n, q) => {
       await expect(validate(q)).rejects.toBeInstanceOf(BadRequestException);
     });
 
-    it('binds the validated DTO as the query metatype', () => {
+    it('accepts limit=100 and a cursor', async () => {
+      await expect(
+        validate({ limit: '100', after: 'abc' }),
+      ).resolves.toMatchObject({
+        limit: 100,
+        after: 'abc',
+      });
+    });
+
+    it('binds the validated DTO to the @Query() argument', () => {
+      const args = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        AdminController,
+        'getImportHistory',
+      );
+      const queryArg = Object.entries(args).find(([key]) =>
+        key.startsWith(`${RouteParamtypes.QUERY}:`),
+      );
+      expect(queryArg).toBeDefined();
+      const index = (queryArg![1] as { index: number }).index;
       const types = Reflect.getMetadata(
         'design:paramtypes',
         AdminController.prototype,
         'getImportHistory',
       );
-      expect(types[1]).toBe(ImportHistoryQueryDto);
+      expect(types[index]).toBe(ImportHistoryQueryDto);
     });
+  });
 
-    it('accepts limit=100 and a later page', async () => {
-      await expect(
-        validate({ limit: '100', page: '2' }),
-      ).resolves.toMatchObject({ limit: 100, page: 2 });
+  // INV-CONTRACT-035: producer and reader are exercised against ONE store.
+  describe('producer/reader pair (INV-CONTRACT-035)', () => {
+    it('lists the row POST /data/import/log persisted, and no client-reported row', async () => {
+      const store: Row[] = [
+        {
+          id: 'telemetry',
+          created_at: new Date('2026-10-19T09:00:00.000Z'),
+          tenant_id: 'tenant-1',
+          resource_type: 'import',
+          action: 'client.reported',
+        },
+      ];
+      const jobId = '11111111-1111-4111-8111-111111111111';
+      const writer = new DataImportLogController({
+        job_queue: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: jobId,
+            payload: {
+              entityType: 'staff',
+              result: { success: 1, failed: 0, errors: [] },
+            },
+          }),
+        },
+        audit_logs: {
+          create: jest.fn(async ({ data }: { data: Row }) => {
+            const row = { ...data, id: 'written', created_at: new Date() };
+            store.push(row);
+            return row;
+          }),
+        },
+      } as any);
+      await writer.logImport({ job_id: jobId }, {
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        headers: {},
+      } as any);
+      prisma.audit_logs = fakeAuditLogs(store);
+
+      const page: any = await controller.getImportHistory(
+        mockUser,
+        reqWith(tenantWide),
+        query(),
+      );
+      expect(page.data.map((r: Row) => r.id)).toEqual(['written']);
+      expect(page.data[0].action).toBe('import_staff');
     });
   });
 
@@ -152,8 +330,11 @@ describe('AdminController', () => {
       });
     });
 
-    it('deletes only the caller tenant rows in non-production', async () => {
+    it('deletes only the caller tenant rows, in reverse dependency order, in one transaction', async () => {
       await withEnv('test', async () => {
+        prisma.grades.deleteMany.mockReturnValue('grades-op');
+        prisma.attendance_entries.deleteMany.mockReturnValue('attendance-op');
+        prisma.invoices.deleteMany.mockReturnValue('invoices-op');
         prisma.$transaction.mockResolvedValue([]);
 
         const result = await controller.cleanupTestData(
@@ -161,7 +342,10 @@ describe('AdminController', () => {
           reqWith(tenantWide),
         );
 
-        expect(result.success).toBe(true);
+        expect(result).toEqual({
+          success: true,
+          message: 'Test data cleaned up',
+        });
         const scoped = { where: { tenant_id: 'tenant-1' } };
         expect(prisma.grades.deleteMany).toHaveBeenCalledWith(scoped);
         expect(prisma.attendance_entries.deleteMany).toHaveBeenCalledWith(
@@ -169,6 +353,11 @@ describe('AdminController', () => {
         );
         expect(prisma.invoices.deleteMany).toHaveBeenCalledWith(scoped);
         expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+        expect(prisma.$transaction).toHaveBeenCalledWith([
+          'grades-op',
+          'attendance-op',
+          'invoices-op',
+        ]);
       });
     });
 
@@ -182,6 +371,33 @@ describe('AdminController', () => {
         ).rejects.toThrow(ForbiddenException);
         expect(prisma.grades.deleteMany).not.toHaveBeenCalled();
         expect(prisma.$transaction).not.toHaveBeenCalled();
+      });
+    });
+
+    it.each([
+      ['absent user', {}],
+      ['empty tenant_id', { userId: '', tenant_id: '' }],
+    ])('refuses %s with a 403 and deletes nothing', async (_n, user) => {
+      await withEnv('test', async () => {
+        await expect(
+          controller.cleanupTestData(user, reqWith(tenantWide)),
+        ).rejects.toThrow(ForbiddenException);
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+        expect(prisma.grades.deleteMany).not.toHaveBeenCalled();
+      });
+    });
+
+    it('throws a 500 (without leaking detail) when $transaction rejects', async () => {
+      await withEnv('test', async () => {
+        prisma.$transaction.mockRejectedValue(
+          new Error('Constraint violation'),
+        );
+        const attempt = controller.cleanupTestData(
+          mockUser,
+          reqWith(tenantWide),
+        );
+        await expect(attempt).rejects.toThrow(InternalServerErrorException);
+        await expect(attempt).rejects.toThrow('Test data cleanup failed');
       });
     });
 
@@ -201,88 +417,24 @@ describe('AdminController', () => {
     });
   });
 
-  describe('getImportHistory - error handling', () => {
-    it('preserves the original rejection for the global exception filter', async () => {
-      const databaseFailure = new Error('DB error');
-      controller['prisma'].audit_logs = {
-        findMany: jest.fn().mockRejectedValue(databaseFailure),
-      };
-      const user = { userId: 'u1', tenant_id: 't1' };
-      await expect(controller.getImportHistory(user, {})).rejects.toBe(
-        databaseFailure,
-      );
-    });
-  });
-
-  describe('cleanupTestData — error catch (line 90)', () => {
-    it('should throw a 500 (without leaking detail) when $transaction rejects', async () => {
-      const originalEnv = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'test';
-      prisma.$transaction.mockRejectedValue(new Error('Constraint violation'));
-
-      await expect(
-        controller.cleanupTestData(mockUser, reqWith(tenantWide)),
-      ).rejects.toThrow(InternalServerErrorException);
-      await expect(
-        controller.cleanupTestData(mockUser, reqWith(tenantWide)),
-      ).rejects.toThrow('Test data cleanup failed');
-      process.env.NODE_ENV = originalEnv;
-    });
-  });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('getImportHistory — user without tenant returns [] without querying', async () => {
-    const result = await controller.getImportHistory({} as any, {});
-    expect(result).toEqual([]);
-    expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
-  });
-
-  it('getImportHistory — empty tenant_id returns [] without querying', async () => {
-    const result = await controller.getImportHistory(
-      { userId: '', tenant_id: '' } as any,
-      {},
-    );
-    expect(result).toEqual([]);
-    expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
-  });
-
-  it('cleanupTestData — absent user is refused with a 403 and deletes nothing', async () => {
-    const originalEnv = process.env.NODE_ENV;
-    process.env.NODE_ENV = 'test';
-    try {
-      await expect(
-        controller.cleanupTestData({} as any, reqWith(tenantWide)),
-      ).rejects.toThrow(ForbiddenException);
-      expect(prisma.$transaction).not.toHaveBeenCalled();
-      expect(prisma.grades.deleteMany).not.toHaveBeenCalled();
-    } finally {
-      process.env.NODE_ENV = originalEnv;
-    }
-  });
-
-  it('cleanupTestData — empty tenant_id is refused with a 403', async () => {
-    const originalEnv = process.env.NODE_ENV;
-    process.env.NODE_ENV = 'test';
-    try {
-      await expect(
-        controller.cleanupTestData(
-          { userId: '', tenant_id: '' } as any,
-          reqWith(tenantWide),
-        ),
-      ).rejects.toThrow(ForbiddenException);
-      expect(prisma.$transaction).not.toHaveBeenCalled();
-    } finally {
-      process.env.NODE_ENV = originalEnv;
-    }
-  });
-
-  describe('branch coverage — null/fallback arms', () => {
-    it('getImportHistory error non-Error fallback', async () => {
-      prisma.audit_logs.findMany.mockRejectedValueOnce('string-error');
-      await expect(
-        controller.getImportHistory({ userId: 'u1', tenant_id: 't1' }, {}),
-      ).rejects.toBe('string-error');
+  describe('OpenAPI contract', () => {
+    const codes = (fn: unknown) =>
+      Object.keys(
+        Reflect.getMetadata('swagger/apiResponse', fn as object),
+      ).sort();
+    it('documents every status the handlers can produce', () => {
+      expect(codes(AdminController.prototype.getImportHistory)).toEqual([
+        '200',
+        '400',
+        '401',
+        '403',
+      ]);
+      expect(codes(AdminController.prototype.cleanupTestData)).toEqual([
+        '200',
+        '401',
+        '403',
+        '500',
+      ]);
     });
   });
 });

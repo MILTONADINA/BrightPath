@@ -58723,57 +58723,39 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
             "name": "after",
             "required": false,
             "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "description": "Opaque forward cursor: `meta.nextCursor` from the previous response",
             "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
+              "maxLength": 2048,
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Import history logs returned"
+            "description": "Import history page returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportHistoryPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid limit, malformed cursor or unknown query parameter"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - admin only"
+            "description": "Forbidden - no tenant context or not tenant-wide authority"
           }
         },
         "security": [
@@ -58781,7 +58763,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Get import history for the current tenant",
+        "summary": "Get import history for the current tenant (keyset paged)",
         "tags": [
           "Admin"
         ]
@@ -58793,13 +58775,23 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Test data cleaned up"
+            "description": "Test data cleaned up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestDataCleanupResponseDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - admin only"
+            "description": "Forbidden - production environment, no tenant context, or not tenant-wide authority"
+          },
+          "500": {
+            "description": "Test data cleanup failed"
           }
         },
         "security": [
@@ -58815,6 +58807,7 @@
     },
     "/api/v1/data/import/log": {
       "post": {
+        "description": "Idempotent per (tenant, job): a retry returns the row already recorded.",
         "operationId": "DataImportLogController_logImport",
         "parameters": [],
         "requestBody": {
@@ -58829,7 +58822,51 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Import recorded (or already recorded for this job)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ImportHistoryEntryDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "job_id is not a UUID or the body has unknown fields"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - role, or the token carries no tenant or user"
+          },
+          "404": {
+            "description": "No completed import job of this caller exists in the tenant"
+          },
+          "422": {
+            "description": "The completed job carries no valid server result"
           }
         },
         "security": [
@@ -91281,6 +91318,148 @@
             ]
           }
         }
+      },
+      "ImportHistoryEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "user_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "action": {
+            "type": "string",
+            "example": "import_students"
+          },
+          "resource_type": {
+            "type": "string",
+            "example": "import"
+          },
+          "resource_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "changes": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "import_type, file_name, records_total, records_success, records_failed"
+          },
+          "ip_address": {
+            "type": "string",
+            "nullable": true
+          },
+          "user_agent": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "example": "success"
+          },
+          "error_message": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "user_id",
+          "action",
+          "resource_type",
+          "resource_id",
+          "changes",
+          "ip_address",
+          "user_agent",
+          "status",
+          "error_message",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "ImportHistoryMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "ImportHistoryPageDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportHistoryEntryDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ImportHistoryMetaDto"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "meta"
+        ]
+      },
+      "TestDataCleanupResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "Test data cleaned up"
+          }
+        },
+        "required": [
+          "success",
+          "message"
+        ]
       },
       "ImportLogDto": {
         "type": "object",

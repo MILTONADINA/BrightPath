@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ValidationPipe } from '@nestjs/common';
+import { ForbiddenException, ValidationPipe } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { DataImportLogController } from './data-import-log.controller';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -12,7 +13,10 @@ describe('DataImportLogController', () => {
 
   const mockPrisma = {
     job_queue: { findFirst: jest.fn() },
-    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'a1' }) },
+    audit_logs: {
+      create: jest.fn().mockResolvedValue({ id: 'a1' }),
+      findFirst: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -29,7 +33,7 @@ describe('DataImportLogController', () => {
     controller = module.get<DataImportLogController>(DataImportLogController);
   });
 
-  afterEach(() => jest.clearAllMocks());
+  afterEach(() => jest.resetAllMocks());
 
   const mockReq = (user?: Record<string, unknown>) =>
     ({
@@ -42,39 +46,51 @@ describe('DataImportLogController', () => {
     job_id: '11111111-1111-4111-8111-111111111111',
   };
 
+  const completedJob = {
+    id: dto.job_id,
+    payload: {
+      entityType: 'staff',
+      fileName: 'server-owned.csv',
+      result: { success: 8, failed: 2, errors: [] },
+    },
+  };
+
+  const uniqueViolation = () =>
+    new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+      code: 'P2002',
+      clientVersion: 'test',
+    });
+
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
 
   it('derives a mathematically consistent audit outcome from a completed server job', async () => {
-    mockPrisma.job_queue.findFirst.mockResolvedValue({
-      id: dto.job_id,
-      payload: {
-        entityType: 'staff',
-        fileName: 'server-owned.csv',
-        result: { success: 8, failed: 2, errors: [] },
-      },
-    });
+    mockPrisma.job_queue.findFirst.mockResolvedValue(completedJob);
+    mockPrisma.audit_logs.create.mockResolvedValue({ id: 'a1' });
     await controller.logImport(dto, mockReq());
 
-    // INV-CONTRACT-035: the row is stored under the action GET
-    // /admin/import-history lists (not AuditService.record's 'client.reported').
+    // INV-CONTRACT-035: the row is stored under the literal discriminant
+    // GET /admin/import-history lists (not AuditService.record's
+    // 'client.reported'). admin.controller.spec.ts asserts the same literals.
     expect(mockPrisma.audit_logs.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
+      data: {
         tenant_id: 'tenant-1',
         user_id: 'user-1',
         action: 'import_staff',
         resource_type: 'import',
         resource_id: dto.job_id,
         status: 'success',
-        changes: expect.objectContaining({
+        ip_address: '10.0.0.2',
+        user_agent: 'jest',
+        changes: {
           import_type: 'staff',
           file_name: 'server-owned.csv',
           records_total: 10,
           records_success: 8,
           records_failed: 2,
-        }),
-      }),
+        },
+      },
     });
   });
 
@@ -106,7 +122,7 @@ describe('DataImportLogController', () => {
     });
   });
 
-  it('requires the completed job to belong to the JWT tenant', async () => {
+  it('binds the job to the JWT tenant AND to the caller who enqueued it', async () => {
     mockPrisma.job_queue.findFirst.mockResolvedValue(null);
 
     await expect(
@@ -119,9 +135,24 @@ describe('DataImportLogController', () => {
         tenant_id: 'real',
         queue: 'import',
         status: 'completed',
+        payload: { path: ['userId'], equals: 'u2' },
       },
       select: { id: true, payload: true },
     });
+    expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no user', undefined],
+    ['no tenant', { sub: 'user-1' }],
+    ['no subject', { tenant_id: 'tenant-1' }],
+    ['an empty tenant', { sub: 'user-1', tenant_id: '' }],
+  ])('refuses %s with 403 before any lookup or write', async (_n, user) => {
+    const req = { ...mockReq(), user } as any;
+    await expect(controller.logImport(dto, req)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(mockPrisma.job_queue.findFirst).not.toHaveBeenCalled();
     expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
   });
 
@@ -138,6 +169,62 @@ describe('DataImportLogController', () => {
       'Completed import job has no valid server result',
     );
     expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
+  });
+
+  describe('idempotency (unique index uq_audit_logs_import_job)', () => {
+    it('returns the row already recorded when the insert hits the unique index', async () => {
+      mockPrisma.job_queue.findFirst.mockResolvedValue(completedJob);
+      mockPrisma.audit_logs.create.mockRejectedValue(uniqueViolation());
+      mockPrisma.audit_logs.findFirst.mockResolvedValue({ id: 'first' });
+
+      await expect(controller.logImport(dto, mockReq())).resolves.toEqual({
+        id: 'first',
+      });
+      expect(mockPrisma.audit_logs.create).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.audit_logs.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          resource_type: 'import',
+          resource_id: dto.job_id,
+          action: { startsWith: 'import_' },
+        },
+      });
+    });
+
+    it('rethrows any other write failure', async () => {
+      const outage = new Error('connection lost');
+      mockPrisma.job_queue.findFirst.mockResolvedValue(completedJob);
+      mockPrisma.audit_logs.create.mockRejectedValue(outage);
+
+      await expect(controller.logImport(dto, mockReq())).rejects.toBe(outage);
+      expect(mockPrisma.audit_logs.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('rethrows the violation when the winning row cannot be found', async () => {
+      const violation = uniqueViolation();
+      mockPrisma.job_queue.findFirst.mockResolvedValue(completedJob);
+      mockPrisma.audit_logs.create.mockRejectedValue(violation);
+      mockPrisma.audit_logs.findFirst.mockResolvedValue(null);
+
+      await expect(controller.logImport(dto, mockReq())).rejects.toBe(
+        violation,
+      );
+    });
+  });
+
+  it('documents every status the handler can produce', () => {
+    const responses = Reflect.getMetadata(
+      'swagger/apiResponse',
+      DataImportLogController.prototype.logImport,
+    );
+    expect(Object.keys(responses).sort()).toEqual([
+      '201',
+      '400',
+      '401',
+      '403',
+      '404',
+      '422',
+    ]);
   });
 
   it('pins POST /data/import/log to the admin roles (INV-SEC-003)', () => {

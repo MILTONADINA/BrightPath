@@ -3523,6 +3523,19 @@ its filter to also match client-reported rows, because a client cannot attest a
 domain outcome. A producer/reader pair MUST be covered by tests that assert the
 persisted discriminant and the reader's `where` against the same literal.
 
+A history reader over live append-only data is a `LIVE_KEYSET` list
+(API_DESIGN_SPEC section 1): `{data, meta}` with an opaque `after` cursor and a
+unique tie-break (`created_at desc, id desc`). Offset paging is permitted only
+over a `STATIC_BOUNDED` catalogue, and the clause or ADR that grants it MUST
+state that reason; `audit_logs` is not such a catalogue, so offset, `page`,
+`before` and `sort` are not offered on `GET /admin/import-history` and are
+rejected with a 400. A table with no school column (`audit_logs`) MUST be read
+tenant-wide only, so a school-scoped role row is refused with a 403. A producer
+of such a row MUST be idempotent per source record (a unique index, with the
+unique violation returning the row already recorded), MUST bind the source
+record to the attesting caller, and MUST refuse an identity-less token with a
+403 rather than coerce it to an empty string.
+
 **Falsified by:** `POST /data/import/log` storing `client.reported` while
 `GET /admin/import-history` filters `action` containing `import`, so every
 logged import is invisible.

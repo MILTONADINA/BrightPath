@@ -3525,8 +3525,9 @@ parameter that selects a fail-open default when omitted MUST be required:
 `platform` on `GET /app/version-check` is required (`required: true` in
 `backend/openapi.json` and the generated Dart SDK, unchanged from the prior
 contract) and is one of `android|ios|windows|macos|unknown`
-(case-insensitive); the Flutter client always sends it. Unknown query
-parameters are rejected.
+(the server lowercases it before validating, so any letter case is accepted;
+the OpenAPI enum and Dart SDK advertise the lowercase canonical form, which the
+Flutter client always sends). Unknown query parameters are rejected.
 
 **Falsified by:** `GET /app/version-check?platform=android&currentVersion=1.2`
 returning 500 (or a missing `currentVersion` returning 200 with a forced
@@ -3542,10 +3543,13 @@ cementing the wrong layer.
 **Enforced by:** `backend/src/app-version/app-version.integration.spec.ts`
 (malformed, missing, over-long and repeated `currentVersion`, and invalid,
 missing and repeated `platform`, and unknown parameters, return 400 through the
-global `ValidationPipe`, whose flags the spec reads from the production
-`app-setup.ts` literal),
+production pipeline installed by `configureApp` in `app-setup.ts`, including its
+`exceptionFactory`, with the documented failure envelope),
 `backend/src/app-version/app-version.controller.spec.ts` (the rule that fires),
-and `scripts/check-endpoint-dto-binding.mjs` (gate `[54]`) for DTO binding.
+and `scripts/check-endpoint-dto-binding.mjs` (gate `[54]`), which checks ONLY
+that the parameter binds to a class-validator DTO and that the global pipe keeps
+its flags — it cannot see the required, enum, format or unknown-parameter rules,
+which the integration spec alone proves.
 
 ---
 

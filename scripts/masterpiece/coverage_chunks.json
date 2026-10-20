@@ -2350,6 +2350,8 @@
   "id": 60,
   "area": "backend/src/app-version",
   "files": [
+   "backend/src/app-version/app-version-check-query.dto.ts",
+   "backend/src/app-version/app-version-response.dto.ts",
    "backend/src/app-version/app-version.controller.ts",
    "backend/src/app-version/app-version.helpers.ts",
    "backend/src/app-version/app-version.module.ts"

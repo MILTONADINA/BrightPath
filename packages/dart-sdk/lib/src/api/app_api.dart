@@ -122,7 +122,7 @@ class AppApi {
   /// Called by the Flutter native app on launch to determine if an update is available or required.  Does NOT require authentication — this must be callable before the user logs in.
   ///
   /// Parameters:
-  /// * [platform] - Target platform of the calling app
+  /// * [platform] - Target platform of the calling app. Send lowercase; the server also accepts any letter case and normalises it to lowercase.
   /// * [currentVersion] - Strict MAJOR.MINOR.PATCH version of the installed app
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request

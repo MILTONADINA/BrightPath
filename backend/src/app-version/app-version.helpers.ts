@@ -1,6 +1,15 @@
 import { ConfigService } from '@nestjs/config';
 
-export type AppPlatform = 'android' | 'ios' | 'windows' | 'macos' | 'unknown';
+/** Single source for the platform enum: the DTO, OpenAPI and helpers share it. */
+export const APP_VERSION_PLATFORMS = [
+  'android',
+  'ios',
+  'windows',
+  'macos',
+  'unknown',
+] as const;
+
+export type AppPlatform = (typeof APP_VERSION_PLATFORMS)[number];
 
 export const STRICT_VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const MOBILE_PLATFORMS: AppPlatform[] = ['android', 'ios'];
@@ -10,9 +19,8 @@ const MOBILE_PLATFORMS: AppPlatform[] = ['android', 'ios'];
  */
 
 export function normalizePlatform(raw?: string | null): AppPlatform {
-  const allowed: AppPlatform[] = ['android', 'ios', 'windows', 'macos'];
-  const lower = (raw ?? '').toLowerCase() as AppPlatform;
-  return allowed.includes(lower) ? lower : 'unknown';
+  const lower = (raw ?? '').toLowerCase();
+  return APP_VERSION_PLATFORMS.find((p) => p === lower) ?? 'unknown';
 }
 
 export function getVersionConfig(

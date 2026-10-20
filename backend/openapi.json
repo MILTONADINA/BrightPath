@@ -60369,7 +60369,7 @@
             "name": "platform",
             "required": true,
             "in": "query",
-            "description": "Target platform of the calling app",
+            "description": "Target platform of the calling app. Send lowercase; the server also accepts any letter case and normalises it to lowercase.",
             "schema": {
               "type": "string",
               "enum": [
@@ -92030,11 +92030,47 @@
           "message": {
             "type": "string",
             "example": "Validation failed"
+          },
+          "errors": {
+            "type": "object",
+            "description": "Per-field validation failures, e.g. { fields: [{ field, constraints }] }",
+            "example": {
+              "fields": [
+                {
+                  "field": "platform",
+                  "constraints": {
+                    "isIn": "platform must be…"
+                  }
+                }
+              ]
+            }
           }
         },
         "required": [
           "code",
           "message"
+        ]
+      },
+      "VersionCheckErrorMetaDto": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/app/version-check"
+          },
+          "method": {
+            "type": "string",
+            "example": "GET"
+          }
+        },
+        "required": [
+          "timestamp",
+          "path",
+          "method"
         ]
       },
       "VersionCheckErrorResponseDto": {
@@ -92051,12 +92087,16 @@
           },
           "error": {
             "$ref": "#/components/schemas/VersionCheckErrorDetailDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/VersionCheckErrorMetaDto"
           }
         },
         "required": [
           "success",
           "data",
-          "error"
+          "error",
+          "meta"
         ]
       },
       "BackupMetadataDto": {

@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/version_check_error_meta_dto.dart';
 import 'package:brightpath_api/src/model/version_check_error_detail_dto.dart';
 import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
@@ -16,6 +17,7 @@ part 'version_check_error_response_dto.g.dart';
 /// * [success]
 /// * [data]
 /// * [error]
+/// * [meta]
 @BuiltValue()
 abstract class VersionCheckErrorResponseDto
     implements
@@ -31,6 +33,9 @@ abstract class VersionCheckErrorResponseDto
 
   @BuiltValueField(wireName: r'error')
   VersionCheckErrorDetailDto get error;
+
+  @BuiltValueField(wireName: r'meta')
+  VersionCheckErrorMetaDto get meta;
 
   VersionCheckErrorResponseDto._();
 
@@ -78,6 +83,11 @@ class _$VersionCheckErrorResponseDtoSerializer
     yield serializers.serialize(
       object.error,
       specifiedType: const FullType(VersionCheckErrorDetailDto),
+    );
+    yield r'meta';
+    yield serializers.serialize(
+      object.meta,
+      specifiedType: const FullType(VersionCheckErrorMetaDto),
     );
   }
 
@@ -127,6 +137,13 @@ class _$VersionCheckErrorResponseDtoSerializer
             specifiedType: const FullType(VersionCheckErrorDetailDto),
           ) as VersionCheckErrorDetailDto;
           result.error.replace(valueDes);
+          break;
+        case r'meta':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(VersionCheckErrorMetaDto),
+          ) as VersionCheckErrorMetaDto;
+          result.meta.replace(valueDes);
           break;
         default:
           unhandled.add(key);

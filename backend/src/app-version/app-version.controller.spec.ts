@@ -39,10 +39,7 @@ describe('AppVersionController', () => {
   });
 
   it('should have version check methods', () => {
-    const methods = Object.getOwnPropertyNames(
-      Object.getPrototypeOf(controller),
-    );
-    expect(methods.length).toBeGreaterThan(1);
+    expect(typeof controller.versionCheck).toBe('function');
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========

@@ -1,15 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, Matches, MaxLength } from 'class-validator';
-import { STRICT_VERSION } from './app-version.helpers';
+import {
+  APP_VERSION_PLATFORMS,
+  AppPlatform,
+  STRICT_VERSION,
+} from './app-version.helpers';
 
-export const APP_VERSION_PLATFORMS = [
-  'android',
-  'ios',
-  'windows',
-  'macos',
-  'unknown',
-] as const;
+export { APP_VERSION_PLATFORMS };
 
 /** Longest accepted `currentVersion`; the regex alone is unbounded. */
 export const APP_VERSION_MAX_LENGTH = 32;
@@ -22,13 +20,15 @@ export const APP_VERSION_MAX_LENGTH = 32;
 export class VersionCheckQueryDto {
   @ApiProperty({
     enum: APP_VERSION_PLATFORMS,
-    description: 'Target platform of the calling app',
+    description:
+      'Target platform of the calling app. Send lowercase; the server also ' +
+      'accepts any letter case and normalises it to lowercase.',
   })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.toLowerCase() : value,
   )
   @IsIn(APP_VERSION_PLATFORMS)
-  platform!: (typeof APP_VERSION_PLATFORMS)[number];
+  platform!: AppPlatform;
 
   @ApiProperty({
     example: '1.2.3',

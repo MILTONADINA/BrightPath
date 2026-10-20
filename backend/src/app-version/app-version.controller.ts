@@ -1,65 +1,13 @@
 import { Controller, Get, Query, HttpCode, HttpStatus } from '@nestjs/common';
-import {
-  ApiOperation,
-  ApiProperty,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { Public } from '../auth/public.decorator';
-import {
-  normalizePlatform,
-  getVersionConfig,
-  compareSemver,
-} from './app-version.helpers';
+import { getVersionConfig, compareSemver } from './app-version.helpers';
 import { VersionCheckQueryDto } from './app-version-check-query.dto';
-
-// ---------------------------------------------------------------------------
-// Response DTO (also used as Swagger schema)
-// ---------------------------------------------------------------------------
-
-export class VersionCheckResponseDto {
-  /** Latest released version for this platform */
-  @ApiProperty({ example: '1.4.0' })
-  currentVersion!: string;
-
-  /** Lowest version still allowed to connect — older clients must update */
-  @ApiProperty({ example: '1.2.0' })
-  minimumVersion!: string;
-
-  /** Store / download URL for the update */
-  @ApiProperty({ format: 'uri' })
-  updateUrl!: string;
-
-  /**
-   * Convenience flag — true when the client's supplied `currentVersion` is
-   * below `minimumVersion`.  Computed server-side so the client doesn't need
-   * to re-implement semver comparison.
-   */
-  @ApiProperty({ type: Boolean })
-  isForceUpdate!: boolean;
-}
-
-/** `error` member of the standard failure envelope (HttpExceptionFilter). */
-export class VersionCheckErrorDetailDto {
-  @ApiProperty({ example: 'VALIDATION.FAILED' })
-  code!: string;
-
-  @ApiProperty({ example: 'Validation failed' })
-  message!: string;
-}
-
-/** Failure envelope returned with HTTP 400 for GET /app/version-check. */
-export class VersionCheckErrorResponseDto {
-  @ApiProperty({ example: false })
-  success!: boolean;
-
-  @ApiProperty({ nullable: true, type: Object, example: null })
-  data!: null;
-
-  @ApiProperty({ type: VersionCheckErrorDetailDto })
-  error!: VersionCheckErrorDetailDto;
-}
+import {
+  VersionCheckErrorResponseDto,
+  VersionCheckResponseDto,
+} from './app-version-response.dto';
 
 // ---------------------------------------------------------------------------
 // Controller
@@ -117,12 +65,11 @@ export class AppVersionController {
     type: VersionCheckErrorResponseDto,
   })
   versionCheck(@Query() query: VersionCheckQueryDto): VersionCheckResponseDto {
-    const p = normalizePlatform(query.platform);
     const {
       currentVersion: serverCurrent,
       minimumVersion: serverMinimum,
       updateUrl,
-    } = getVersionConfig(this.config, p);
+    } = getVersionConfig(this.config, query.platform);
 
     const isForceUpdate =
       compareSemver(query.currentVersion, serverMinimum) < 0;

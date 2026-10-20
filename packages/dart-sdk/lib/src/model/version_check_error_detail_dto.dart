@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -13,6 +14,7 @@ part 'version_check_error_detail_dto.g.dart';
 /// Properties:
 /// * [code]
 /// * [message]
+/// * [errors] - Per-field validation failures, e.g. { fields: [{ field, constraints }] }
 @BuiltValue()
 abstract class VersionCheckErrorDetailDto
     implements
@@ -22,6 +24,10 @@ abstract class VersionCheckErrorDetailDto
 
   @BuiltValueField(wireName: r'message')
   String get message;
+
+  /// Per-field validation failures, e.g. { fields: [{ field, constraints }] }
+  @BuiltValueField(wireName: r'errors')
+  JsonObject? get errors;
 
   VersionCheckErrorDetailDto._();
 
@@ -63,6 +69,13 @@ class _$VersionCheckErrorDetailDtoSerializer
       object.message,
       specifiedType: const FullType(String),
     );
+    if (object.errors != null) {
+      yield r'errors';
+      yield serializers.serialize(
+        object.errors,
+        specifiedType: const FullType(JsonObject),
+      );
+    }
   }
 
   @override
@@ -103,6 +116,13 @@ class _$VersionCheckErrorDetailDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.message = valueDes;
+          break;
+        case r'errors':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(JsonObject),
+          ) as JsonObject;
+          result.errors = valueDes;
           break;
         default:
           unhandled.add(key);

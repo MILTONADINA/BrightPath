@@ -18,13 +18,17 @@
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import request = require('supertest');
-import { readFileSync } from 'fs';
-import { join } from 'path';
+import { configureApp } from '../app-setup';
 import { AppVersionController } from './app-version.controller';
+import {
+  VersionCheckErrorDetailDto,
+  VersionCheckErrorMetaDto,
+  VersionCheckErrorResponseDto,
+} from './app-version-response.dto';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 
@@ -61,31 +65,6 @@ function buildConfigServiceMock(
   };
 }
 
-/**
- * Reads the three boolean ValidationPipe flags from the production
- * `new ValidationPipe({...})` literal in app-setup.ts and fails loudly if any
- * is absent, so this spec cannot silently drift from production.
- */
-function productionPipeFlags(): {
-  whitelist: boolean;
-  forbidNonWhitelisted: boolean;
-  transform: boolean;
-} {
-  const src = readFileSync(join(__dirname, '..', 'app-setup.ts'), 'utf8');
-  const flag = (name: string): boolean => {
-    const m = new RegExp(
-      `new ValidationPipe\\([\\s\\S]*?\\b${name}: (true|false)`,
-    ).exec(src);
-    if (!m) throw new Error(`app-setup.ts ValidationPipe lacks ${name}`);
-    return m[1] === 'true';
-  };
-  return {
-    whitelist: flag('whitelist'),
-    forbidNonWhitelisted: flag('forbidNonWhitelisted'),
-    transform: flag('transform'),
-  };
-}
-
 // ── Test suite ─────────────────────────────────────────────────────────────
 
 describe('App version check contract integration (GET /api/v1/app/version-check)', () => {
@@ -110,8 +89,9 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
     }).compile();
 
     app = module.createNestApplication();
-    app.setGlobalPrefix('api/v1');
-    app.useGlobalPipes(new ValidationPipe(productionPipeFlags()));
+    // The exact production pipeline (ValidationPipe flags AND its
+    // exceptionFactory, global prefix) — not a re-read or a copy of it.
+    configureApp(app, { skipCors: true });
     await app.init();
   });
 
@@ -405,6 +385,33 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
       expect(res.body.success).toBe(false);
       expect(res.body.data).toBeNull();
       expect(res.body.error.code).toBe('VALIDATION.FAILED');
+      expect(res.body.error.message).toBe('Validation failed');
+      expect(res.body.error.errors.fields).toEqual([
+        expect.objectContaining({ field: 'platform' }),
+      ]);
+      expect(res.body.meta).toEqual({
+        timestamp: expect.any(String),
+        path: '/api/v1/app/version-check',
+        method: 'GET',
+      });
+
+      // Every top-level and error member of the real body is documented.
+      const documented = (target: object): string[] =>
+        (
+          (Reflect.getMetadata(
+            'swagger/apiModelPropertiesArray',
+            target,
+          ) as string[]) ?? []
+        ).map((key) => key.replace(/^:/, ''));
+      expect(documented(VersionCheckErrorResponseDto.prototype).sort()).toEqual(
+        Object.keys(res.body).sort(),
+      );
+      expect(Object.keys(res.body.error).sort()).toEqual(
+        documented(VersionCheckErrorDetailDto.prototype).sort(),
+      );
+      expect(Object.keys(res.body.meta).sort()).toEqual(
+        documented(VersionCheckErrorMetaDto.prototype).sort(),
+      );
     });
 
     it('missing currentVersion query param is rejected with 400, not coerced to 0.0.0', async () => {

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 
 import {
@@ -10,8 +12,15 @@ import {
   evaluateChain,
   findViolations,
   isOpenPolicy,
+  legacyStaleProblems,
+  nonPublicTableDdl,
   opaqueDdl,
+  PRIVILEGE_LEGACY,
+  PRIVILEGE_LEGACY_SIZE,
   privilegeDdl,
+  privilegeProblems,
+  TENANT_RESOLVER_LEGACY,
+  TENANT_RESOLVER_LEGACY_SIZE,
   replayChain,
   effectiveStatement,
   selftest,
@@ -334,8 +343,25 @@ const ACCEPTED = [
   'id = auth.uid()',
   'false',
   'public.is_platform_admin()',
+  // Round 38: each allowlisted authority shape is one schema-anchored call (or a column in its result set).
+  "public.user_has_role('owner')", "public.user_has_role(ARRAY['owner','admin'])", 'public.is_org_admin()', 'is_org_admin()',
+  'id IN (public.user_org_ids())', 'id = ANY (public.user_org_ids())', 'app_private.can_admin_organization(id)',
+  'app_private.can_manage_role_scope(tenant_id, id)', 'app_private.is_active_conversation_participant(id)',
+  "EXISTS (SELECT 1 FROM public.user_roles ur WHERE ur.user_id = (SELECT auth.uid()) AND ur.role IN ('platform_admin', 'super_admin'))",
+  'EXISTS (SELECT 1 FROM public.conversation_participants cp WHERE cp.conversation_id = tv.id AND cp.user_id = auth.uid())',
 ];
 const REJECTED = [
+  // Round 38: whole-atom authority grammar, schema-anchored, and a membership EXISTS must be tied to the row.
+  'public.is_platform_admin() IS NOT NULL', "public.user_has_role('x') IN (true, false)",
+  'public.is_platform_admin() = ANY (ARRAY[true, false])', "public.user_has_role('a') = public.user_has_role('b')",
+  'EXISTS (SELECT 1 FROM public.profiles pr WHERE pr.id = auth.uid())', 'evil.is_platform_admin()',
+  'app_private.is_platform_admin()', 'public.can_admin_organization(id)', 'public.user_has_role(flag)',
+  'public.is_platform_admin() = true',
+  'EXISTS (SELECT 1 FROM public.profiles pr WHERE pr.id = pr.id AND pr.user_id = auth.uid())',
+  'EXISTS (SELECT 1 FROM public.conversation_participants cp WHERE cp.conversation_id = id AND cp.user_id = auth.uid())',
+  "EXISTS (SELECT 1 FROM public.user_roles ur WHERE ur.user_id = auth.uid() AND ur.role IN ('owner'))",
+  "EXISTS (SELECT 1 FROM public.user_roles ur WHERE ur.user_id = auth.uid() AND ur.role IN ('platform_admin', 'x'))",
+  "EXISTS (SELECT 1 FROM public.user_roles ur WHERE ur.user_id = auth.uid() AND ur.role IN ('platform_admin')) = EXISTS (SELECT 1)",
   'flag > 0', 'tenant_id IS NOT NULL', 'EXISTS (SELECT 1)', 'auth.role() IS NOT NULL', 'auth.uid() IS NOT NULL AND flag > 0',
   'length(tenant_id::text) > 0', "coalesce(tenant_id, '') <> ''", 'public.is_anything()', 'tenant_id = tenant_id AND flag = 1',
   'tenant_id IS NOT NULL AND public.get_user_tenant_id() IS NOT NULL', 'public.is_platform_admin() OR flag > 0',
@@ -575,3 +601,143 @@ test('round 37: privilege-widening statements are refused by default; benign nei
     'CREATE OR REPLACE FUNCTION public.other_fn() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;',
   ]) assert.deepEqual(privilegeDdl(sql), [], sql);
 });
+
+
+// ---------------------------------------------------------------- round 38
+
+const FILE = '20260101000000_t.sql';
+const chainProblems = (sql) => evaluateChain([{ name: FILE, sql }], [], []).problems
+  .filter((p) => /cannot be replayed|unrecognised construct/.test(p));
+const refused = (sql) => chainProblems(sql).length > 0;
+
+test('round 38 (findings 1 and 2): an EXECUTE operand the lint cannot read as written is refused, whatever it hides', () => {
+  const run = (operand, declare = '') => `DO $$ ${declare} BEGIN EXECUTE ${operand}; END $$;`;
+  const hidden = [
+    run("E'CREATE\\x20TABLE public.e1 (id int)'"),
+    run("'CREATE /* a /* b */ c */ TABLE public.e2 (id int)'"),
+    run("'CREATE FOREIGN/* a /* b */ c */TABLE public.ft (id int) SERVER s'"),
+    run("E'CREATE FOREIGN\\x20TABLE public.ft (id int) SERVER s'"),
+    run("format('%s %s public.e4b (id int)', a, b)", "DECLARE a text := 'CREATE'; b text := 'TABLE';"),
+    run("E'ALTER TABLE public.t DISABLE ROW LEVEL\\x20SECURITY'"),
+    run("E'ALTER TABLE public.t NO\\x20FORCE ROW LEVEL SECURITY'"),
+    run("E'ALTER ROLE x BYPASS\\x52LS'"),
+    run("E'GRANT AL\\x4c ON public.t TO anon'"),
+    run("E'ALTER TABLE public.t OWNER\\x20TO x'"),
+    run("E'CREATE\\u0020TABLE public.e5 (id int)'"),
+    run("E'CREATE\\040TABLE public.e6 (id int)'"),
+    run("U&'CREATE\\0020TABLE public.e7 (id int)'"),
+    run("$é$CREATE TABLE public.e8 (id int)$é$"),
+    run("v"),
+  ];
+  for (const sql of hidden) assert.ok(refused(sql), sql);
+  // A plain `--` or `/* */` comment inside an executed string is still SQL: the replay folds it away and sees the statement.
+  for (const comment of ["-- c\n", '/* c */', '\r']) {
+    const sql = `${tenantTable('cm')} DO $$ BEGIN EXECUTE 'ALTER TABLE public.cm DISABLE ROW LEVEL ${comment} SECURITY'; END $$;`;
+    assert.ok(problems(sql).includes('cm:no-rls'), JSON.stringify(comment));
+  }
+  // Same class, spelled plainly and readable: accepted by the EXECUTE rule (the plain literal is replayed instead).
+  for (const sql of [
+    run("'REVOKE ALL ON public.t FROM anon'"),
+    run("format('CREATE INDEX IF NOT EXISTS %I ON public.%I (id)', p, t)", 'DECLARE p text; t text;'),
+    run("format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r)", 'DECLARE r text;'),
+    run("format('COMMENT ON TABLE public.%I IS %L', t, 'x')", 'DECLARE t text;'),
+  ]) assert.deepEqual(chainProblems(sql), [], sql);
+});
+
+test('round 38 (finding 3): the lexer reads what Postgres reads, so a table cannot hide from the replay', () => {
+  const seen = (sql) => [...chain(sql).keys()];
+  assert.deepEqual(seen('SELECT 1 AS a$b$; CREATE TABLE public.hid (id int); SELECT 2 AS c$b$;'), ['hid']);
+  assert.deepEqual(seen('-- note\rCREATE TABLE public.cr (id int);'), ['cr']);
+  assert.deepEqual(seen('CREATE TABLE public.état (id int);'), ['état']);
+  assert.deepEqual(seen('CREATE TABLE public."日本" (id int);'), ['日本']);
+  assert.deepEqual(seen('SELECT $1; CREATE TABLE public.after_param (id int);'), ['after_param']);
+  // A real dollar quote still hides its text: only an identifier-glued `$` is not a quote.
+  assert.deepEqual(seen("SELECT $q$ CREATE TABLE public.in_text (id int); $q$;"), []);
+  for (const sql of [
+    'CREATE TABLE app.noprot (id int);',
+    'CREATE TABLE "app"."noprot" (id int);',
+    'CREATE TABLE public.mv (id int); ALTER TABLE public.mv SET SCHEMA app;',
+    'CREATE TABLE app.ctas AS SELECT 1;',
+    'SELECT 1 INTO app.si;',
+    "DO $$ BEGIN CREATE TABLE app.in_do (id int); END $$;",
+    'CREATE TABLE public.u&"x" (id int);',
+    'SET standard_conforming_strings = off;',
+    "SELECT set_config('row_security', 'off', true);",
+  ]) assert.ok(refused(sql), sql);
+  assert.deepEqual(nonPublicTableDdl('CREATE TABLE public.ok (id int); CREATE TEMP TABLE t (id int);'), []);
+  assert.deepEqual(nonPublicTableDdl('CREATE TABLE staging.x (id int); ALTER TABLE staging.x SET SCHEMA public;'),
+    ['table created outside schema public (the lint covers public only)']);
+});
+
+test('round 38 (finding 4): a permissive policy is accepted only when it is literally an allowlisted shape', () => {
+  const on = (clause, extra = '') => problems(`CREATE TABLE public.tp (id int, tenant_id uuid); ${enable('tp')} CREATE POLICY p ON public.tp ${extra} ${clause};`);
+  for (const bad of ['FOR ALL TO authenticated', 'FOR SELECT', 'FOR UPDATE TO authenticated', 'TO PUBLIC']) {
+    assert.deepEqual(on(bad), ['tp:open-policy'], `no clauses: ${bad}`);
+  }
+  assert.deepEqual(on('TO service_role'), [], 'service_role-only without clauses cannot reach a non-bypass caller');
+  assert.deepEqual(on('AS RESTRICTIVE FOR ALL TO authenticated'), [], 'a restrictive policy never grants');
+});
+
+test('round 38 (finding 5): role and privilege statements outside the allowlisted shapes are refused by default', () => {
+  for (const sql of [
+    'ALTER ROLE authenticated SUPERUSER;', 'ALTER USER authenticated WITH SUPERUSER;', 'CREATE ROLE evil LOGIN SUPERUSER;',
+    'CREATE USER evil;', 'CREATE GROUP evil;', 'DROP ROLE authenticated;',
+    'GRANT SELECT ON public.t TO anon;', 'GRANT SELECT ON ALL TABLES IN SCHEMA public TO anon, authenticated;',
+    'GRANT SELECT ON public.t TO PUBLIC;', 'GRANT SELECT ON public.t TO authenticated, "anon";',
+    'GRANT service_role TO anon;', 'GRANT postgres TO authenticated;',
+    'GRANT SELECT ON public.t TO GROUP g;', 'GRANT SELECT ON public.t TO current_user;',
+    'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO anon;',
+    'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO PUBLIC;',
+    'ALTER DEFAULT PRIVILEGES IN SCHEMA public;',
+    'REASSIGN OWNED BY a TO b;', 'SET ROLE postgres;', 'SET LOCAL ROLE postgres;', 'SET SESSION AUTHORIZATION postgres;',
+    'ALTER ROLE authenticated SET row_security = off;', 'ALTER SYSTEM SET max_connections = 1;', 'ALTER DATABASE postgres SET x = 1;',
+    'ALTER SCHEMA public RENAME TO old;', 'SET search_path = app;', 'SET LOCAL search_path TO app, public;',
+    "DO $$ BEGIN EXECUTE 'GRANT SELECT ON public.t TO anon'; END $$;",
+    "DO $$ BEGIN GRANT SELECT ON public.t TO anon; END $$;",
+    "CREATE FUNCTION public.f() RETURNS void LANGUAGE plpgsql AS $f$ BEGIN ALTER ROLE authenticated SUPERUSER; END $f$;",
+    "CREATE FUNCTION public.f() RETURNS void LANGUAGE plpgsql AS $f$ BEGIN EXECUTE 'GRANT SELECT ON public.t TO anon'; END $f$;",
+    "DO $$ BEGIN EXECUTE format('GRANT SELECT ON public.t TO %I', r); END $$;",
+  ]) assert.ok(refused(sql), sql);
+  for (const sql of [
+    'GRANT SELECT ON public.t TO authenticated;', 'GRANT ALL ON public.t TO service_role;', 'GRANT USAGE ON SCHEMA public TO authenticated, service_role;',
+    'GRANT EXECUTE ON FUNCTION public.f(uuid) TO service_role WITH GRANT OPTION;', 'REVOKE ALL ON public.t FROM anon, PUBLIC;',
+    'ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon;',
+    'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO authenticated;',
+    'ALTER ROLE app NOBYPASSRLS;', 'ALTER ROLE app WITH NOSUPERUSER NOLOGIN;',
+    "COMMENT ON TABLE public.t IS 'grant select to anon; set role postgres';",
+    "CREATE FUNCTION public.f() RETURNS void LANGUAGE sql SET search_path = public AS $$ SELECT 1 $$;",
+    "DO $$ BEGIN RAISE NOTICE 'GRANT SELECT ON t TO anon'; END $$;",
+  ]) assert.deepEqual(chainProblems(sql), [], sql);
+});
+
+const migrationFiles = () => readdirSync('supabase/migrations').filter((f) => /^\d{14}_.+\.sql$/.test(f))
+  .map((name) => ({ name, sql: readFileSync(`supabase/migrations/${name}`, 'utf8') }));
+
+test('round 38 (finding 6): every grandfathered exemption is content-addressed, pinned in size and shown stale when unneeded', () => {
+  const files = migrationFiles();
+  assert.equal(Object.keys(TENANT_RESOLVER_LEGACY).length, TENANT_RESOLVER_LEGACY_SIZE);
+  assert.equal(Object.keys(PRIVILEGE_LEGACY).length, PRIVILEGE_LEGACY_SIZE);
+  assert.deepEqual(privilegeProblems(files), []);
+  const resolverLabel = 'redefinition of get_user_tenant_id()';
+  const grantLabel = 'GRANT to a role other than';
+  const [resolverFile] = Object.keys(TENANT_RESOLVER_LEGACY);
+  const [grantFile] = Object.keys(PRIVILEGE_LEGACY);
+  const sqlOf = (name) => files.find((f) => f.name === name).sql;
+  // Changed content: the exemption no longer applies, so the construct is refused and the entry is reported.
+  const edited = files.map((f) => (f.name === resolverFile ? { ...f, sql: `${f.sql}\n-- edited` } : f));
+  assert.ok(privilegeProblems(edited).some((p) => p.includes(resolverFile) && p.includes('unrecognised construct')));
+  assert.ok(privilegeProblems(edited).some((p) => p.includes('stale TENANT_RESOLVER_LEGACY') && p.includes('content changed')));
+  // Missing file / file that no longer needs the exemption.
+  assert.ok(privilegeProblems(files.filter((f) => f.name !== grantFile)).some((p) => p.includes('stale PRIVILEGE_LEGACY') && p.includes('file is gone')));
+  const clean = { name: grantFile, sql: 'SELECT 1;' };
+  const stale = legacyStaleProblems([clean], { [grantFile]: 'x'.repeat(64) }, grantLabel, 'PRIVILEGE_LEGACY', 1);
+  assert.ok(stale.some((p) => p.includes('content changed')), 'a hash mismatch is stale');
+  const noLongerNeeded = legacyStaleProblems([clean], { [grantFile]: createHashOf(clean.sql) }, grantLabel, 'PRIVILEGE_LEGACY', 1);
+  assert.ok(noLongerNeeded.some((p) => p.includes('no longer needs it')));
+  // Size pins bind from both sides: a new entry cannot be added, a removed one must lower the pin.
+  assert.ok(legacyStaleProblems(files, { ...TENANT_RESOLVER_LEGACY, extra: 'x' }, resolverLabel, 'TENANT_RESOLVER_LEGACY', TENANT_RESOLVER_LEGACY_SIZE).some((p) => p.includes('above its ceiling')));
+  assert.ok(legacyStaleProblems(files, {}, resolverLabel, 'TENANT_RESOLVER_LEGACY', TENANT_RESOLVER_LEGACY_SIZE).some((p) => p.includes('below its ceiling')));
+  assert.ok(sqlOf(grantFile).length > 0);
+});
+
+const createHashOf = (sql) => createHash('sha256').update(sql).digest('hex');

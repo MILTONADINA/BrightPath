@@ -1891,13 +1891,42 @@ legacy entry fails). Dollar-quote tags may be any identifier, including
 non-ASCII (`$é$`); `EXPLAIN [ANALYZE] CREATE TABLE ... AS`, `WITH ... SELECT ...
 INTO` and `ALTER TABLE x * ...` are replayed as the statements they run. A
 `TENANT_CHILD_VIA_PARENT` entry MUST name a replayed `public` parent table that
-carries `tenant_id`. A policy satisfies the policy requirement only if its
-predicate is not constant-open and, on a tenant table, binds the row to the
-caller through a positive grammar: `tenant_id` compared with the caller's tenant
-(resolver or `tenant_id` claim, never the `sub` claim or `auth.uid()`), the
-caller's uid or `sub` claim compared with an owner column, a membership
-subquery whose own WHERE binds the caller, or an allow-listed authority
-function. This lint is defence in depth; the backend's explicit predicates are
+carries `tenant_id`. The lint fails closed on what it cannot read: an `EXECUTE`
+operand is accepted only as one plain literal (or a `format()` template) whose
+text carries no backslash escape in an `E'...'` string, no comment marker, and,
+when a `%s` takes a variable, opens with a literal `REVOKE`, `GRANT` or policy
+keyword; `U&"..."` / `U&'...'`, `standard_conforming_strings` and `row_security`
+settings and `SET search_path` statements are refused; a `$` glued to an
+identifier is not a dollar quote and a bare carriage return ends a line comment;
+non-ASCII identifiers are read; and a table created in, or moved by `SET
+SCHEMA` to, any schema other than `public` is refused because the lint covers
+`public` only. Role and privilege statements are accepted only in allowlisted
+shapes: `GRANT ... ON ... TO` roles in {`authenticated`, `service_role`,
+`postgres`}, any `REVOKE`, `ALTER DEFAULT PRIVILEGES` with either, and `ALTER
+ROLE` attributes that only remove authority (`NOSUPERUSER`, `NOBYPASSRLS`, ...);
+role DDL, role membership, `SET ROLE`, `SET SESSION AUTHORIZATION`, `REASSIGN
+OWNED`, `ALTER SYSTEM/DATABASE`, `ALTER SCHEMA ... RENAME`, a grant to `anon`
+or `PUBLIC`, `BYPASSRLS`, `GRANT ALL`, `NO FORCE ROW LEVEL SECURITY`, `OWNER
+TO`, materialised views and a redefined `get_user_tenant_id()` are refused. The
+only exemptions are exact file + sha256 pairs frozen in
+`TENANT_RESOLVER_LEGACY` (3) and `PRIVILEGE_LEGACY` (2) and the frozen
+`DYNAMIC_DDL_LEGACY` list; each list is pinned in size from both sides, and an
+entry whose file is gone, changed or no longer needs it fails. The lint also
+refuses a chain shorter than `MIN_MIGRATIONS` (150) migrations or `MIN_PUBLIC_TABLES`
+(300) replayed public tables. A policy satisfies the policy requirement only if its
+predicate is not constant-open and, on a tenant table, is literally one
+allowlisted shape that binds the row to the caller: `tenant_id` compared with
+the caller's tenant (resolver or `tenant_id` claim, never the `sub` claim or
+`auth.uid()`), the caller's uid or `sub` claim compared with an owner column, a
+`column IN (subquery)` or `EXISTS (subquery)` whose own WHERE binds the caller
+(an `EXISTS` also ties a column of its own FROM to a column of the policy row,
+or is the platform-role check on `user_roles`), or exactly one schema-anchored
+authority call (`public.` or bare `is_platform_admin`, `is_org_admin`,
+`user_org_ids`, `user_has_role` with literal arguments; `app_private.`
+`can_admin_organization`, `can_manage_role_scope`, `can_manage_policy_template`,
+`is_active_conversation_participant`), alone or as `column IN (call)`. A
+permissive policy with neither `USING` nor `WITH CHECK` is not an allowlisted
+shape. This lint is defence in depth; the backend's explicit predicates are
 the authoritative tenant boundary. Violations that predate the
 gate live in a shrink-only baseline: a new violation, a stale entry or a count
 different from the pinned ceiling fails (above it is refused; below it requires

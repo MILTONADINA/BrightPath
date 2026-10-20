@@ -7,6 +7,7 @@ import {
 } from '../academic/live-cascade-children.helper';
 import { deleteSubjectSafely } from '../academic/subject-delete-guard.helper';
 import {
+  CASCADE_DESCENDANTS,
   assertNoCascadeWipe,
   cascadeExposure,
 } from '../backup/backup-restore-guard.helper';
@@ -296,6 +297,28 @@ describe('prototype-chain keys are absent, not inherited', () => {
     'cascadeExposure treats %s as a parent with no children',
     (key) => {
       expect(cascadeExposure([key], new Set())).toEqual([]);
+    },
+  );
+
+  it.each(KEYS)(
+    'rawTenantCount treats %s as no count table: unverifiable, no query',
+    async (key) => {
+      // A descendant named like an Object.prototype member reaches rawTenantCount
+      // (the client has no delegate of that name); it must read as absent.
+      const parent = 'zz_proto_parent';
+      CASCADE_DESCENDANTS[parent] = [key];
+      try {
+        const client = { $queryRaw: jest.fn() };
+        await expect(
+          assertNoCascadeWipe(client, TENANT, [parent], new Set()),
+        ).rejects.toMatchObject({
+          status: 400,
+          message: expect.stringContaining('could not verify'),
+        });
+        expect(client.$queryRaw).not.toHaveBeenCalled();
+      } finally {
+        delete CASCADE_DESCENDANTS[parent];
+      }
     },
   );
 

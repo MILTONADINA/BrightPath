@@ -70,6 +70,9 @@ const CLASSES = Object.freeze([
  */
 const TAG_BODY = '(?:[A-Za-z_\\u0080-\\uFFFF][A-Za-z0-9_\\u0080-\\uFFFF]*)?';
 const TAG_AT = new RegExp(`^\\$${TAG_BODY}\\$`);
+/** A `$` that continues an identifier (`a$b$`) never opens a dollar quote; Postgres reads it as part of the name. */
+const IDENT_CHAR = /[A-Za-z0-9_$\u0080-\uFFFF]/;
+const tagAt = (sql, i) => (i > 0 && IDENT_CHAR.test(sql[i - 1]) ? null : TAG_AT.exec(sql.slice(i)));
 
 /**
  * End index (exclusive) of the quoted run opening at `at`. An `E'...'` string
@@ -97,7 +100,8 @@ export function stripComments(sql) {
     const c = sql[i];
     const two = sql.slice(i, i + 2);
     if (two === '--') {
-      while (i < n && sql[i] !== '\n') i += 1;
+      // A bare carriage return ends a line comment in Postgres, exactly like a newline.
+      while (i < n && sql[i] !== '\n' && sql[i] !== '\r') i += 1;
     } else if (two === '/*') {
       let depth = 1;
       i += 2;
@@ -112,7 +116,7 @@ export function stripComments(sql) {
       i = quotedEnd(sql, i);
       out += sql.slice(start, i);
     } else if (c === '$') {
-      const tag = TAG_AT.exec(sql.slice(i));
+      const tag = tagAt(sql, i);
       if (tag) {
         const end = sql.indexOf(tag[0], i + tag[0].length);
         const stop = end === -1 ? n : end + tag[0].length;
@@ -144,7 +148,7 @@ export function splitStatements(sql) {
       i = quotedEnd(sql, i);
       buf += sql.slice(start, i);
     } else if (c === '$') {
-      const tag = TAG_AT.exec(sql.slice(i));
+      const tag = tagAt(sql, i);
       if (tag) {
         const end = sql.indexOf(tag[0], i + tag[0].length);
         const stop = end === -1 ? n : end + tag[0].length;
@@ -161,7 +165,7 @@ export function splitStatements(sql) {
   return out;
 }
 
-const IDENT = String.raw`(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)`;
+const IDENT = String.raw`(?:"(?:[^"]|"")+"|[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_$\u0080-\uFFFF]*)`;
 const QNAME = `${IDENT}(?:\\s*\\.\\s*${IDENT})?`;
 
 function unquote(identifier) {
@@ -409,9 +413,10 @@ function definitionIsOpen(def) {
  */
 function lacksTenantPredicate(def) {
   if (def.restrictive) return false;
-  if (def.using === undefined && def.check === undefined) return false;
   if (def.roles !== undefined
     && !def.roles.split(',').some((r) => unquote(r.trim()).toLowerCase() !== 'service_role')) return false;
+  // A permissive policy with neither USING nor WITH CHECK names no tenant at all: it is not an allowlisted shape.
+  if (def.using === undefined && def.check === undefined) return true;
   // Scoped = constant deny, a tenant mention, the caller's own identity compared
   // to a row (owner scope), or a project function (role/tenant resolver).
   // `auth.uid() IS NOT NULL` and friends fold to open before this is reached.
@@ -645,12 +650,68 @@ export function bindsCallerCanonical(e) {
   // Owner scope: the caller's uid (or `sub` claim) compared directly with one row column.
   if (OWNER_EQ_UID.test(code)) return true;
   if (OWNER_EQ_SUB.test(e)) return true;
-  // Membership: the whole atom is EXISTS (subquery) or `<column> IN (subquery)`; every FROM-subquery's
-  // WHERE already bound the caller (subqueriesBindCaller above), so nothing else may ride along.
-  if (MEMBERSHIP_SUBQUERY.test(e) && /\bauth\s*\.\s*uid\s*\(/i.test(code)) return true;
-  return AUTHORITY_FNS.test(code);
+  // Membership: the whole atom is `EXISTS (subquery)` (correlated to the row) or `<column> IN (subquery)`; every
+  // FROM-subquery's WHERE already bound the caller (subqueriesBindCaller above), so nothing else may ride along.
+  if (wholeMembership(e) && /\bauth\s*\.\s*uid\s*\(/i.test(code)) return true;
+  // Authority functions: the whole atom is one schema-anchored call (or the row's column in its result set).
+  return AUTHORITY_ATOM.test(code);
 }
 
+/** One allow-listed authority call with literal arguments (project functions) or literal/column arguments (app_private). */
+const LIT = String.raw`(?:'_*'|-?\d+(?:\.\d+)?|true|false)`;
+const LIT_ARG = String.raw`(?:${LIT}|array\s*\[\s*${LIT}(?:\s*,\s*${LIT})*\s*\])`;
+const COL_ARG = String.raw`(?!(?:null|true|false|auth|current_setting|select|array)\b)(?:"?[a-z_]\w*"?\s*\.\s*)?"?[a-z_]\w*"?(?![\w$(.])`;
+const PUBLIC_FN = String.raw`(?:public\s*\.\s*)?(?:is_platform_admin|is_org_admin|user_org_ids|user_has_role)\s*\(\s*(?:${LIT_ARG}(?:\s*,\s*${LIT_ARG})*)?\s*\)`;
+const PRIVATE_FN = String.raw`app_private\s*\.\s*(?:can_admin_organization|can_manage_role_scope|can_manage_policy_template|is_active_conversation_participant)\s*\(\s*(?:(?:${LIT_ARG}|${COL_ARG})(?:\s*,\s*(?:${LIT_ARG}|${COL_ARG}))*)?\s*\)`;
+const AUTHORITY_CALL = `(?:${PUBLIC_FN}|${PRIVATE_FN})`;
+const AUTHORITY_ATOM = new RegExp(`^\\s*(?:${AUTHORITY_CALL}|${COL_ARG}\\s*(?:=\\s*any\\s*|in\\s*)\\(\\s*${AUTHORITY_CALL}\\s*\\))\\s*$`, 'i');
+
+/** Qualifiers (alias, else table name) a FROM clause introduces. */
+function fromQualifiers(fromText) {
+  const names = new Set();
+  for (const m of fromText.matchAll(new RegExp(`(?:^|\\bjoin\\b|,)\\s*(?:only\\s+)?(${QNAME})(?:\\s+(?:as\\s+)?(?!(?:on|using|join|inner|left|right|full|cross|natural|where)\\b)(${IDENT}))?`, 'gi'))) {
+    names.add(m[2] ? unquote(m[2]) : parseQName(m[1]).name);
+  }
+  return names;
+}
+
+/** `a.x = b.y` where exactly one side is a column of the subquery's own FROM: the subquery is tied to the policy's row. */
+function whereCorrelates(where, inner) {
+  const ref = String.raw`("?[a-z_]\w*"?)\s*\.\s*"?[a-z_]\w*"?`;
+  return splitTopLevel(where, 'and').some((conjunct) => {
+    const m = new RegExp(`^\\s*\\(?\\s*${ref}\\s*=\\s*${ref}\\s*\\)?\\s*$`, 'i').exec(conjunct);
+    return m !== null && (inner.has(unquote(m[1])) !== inner.has(unquote(m[2])));
+  });
+}
+
+/**
+ * The whole atom is one membership test whose parenthesised subquery ends the
+ * atom: `<column> IN|= ANY (SELECT ...)`, or `EXISTS (SELECT ... FROM ... WHERE
+ * ...)` whose WHERE ties a column of its own FROM to a column of the policy row
+ * (an EXISTS about the caller alone says nothing of the row).
+ */
+function wholeMembership(e) {
+  const masked = maskQuoted(e);
+  const exists = /^\s*exists\s*\(\s*select\b/i.exec(masked);
+  const column = new RegExp(`^\\s*${COL_REF}\\s*(?:=\\s*any\\s*|in\\s*)\\(\\s*select\\b`, 'i').exec(masked);
+  const head = exists ?? column;
+  if (!head) return false;
+  const open = head[0].lastIndexOf('(');
+  if (balancedBody(masked, open).length !== masked.length - open - 2 || masked.slice(open + 1).trimEnd().slice(-1) !== ')') return false;
+  if (column) return true;
+  const body = balancedBody(masked, open);
+  const from = topLevelIndex(body, 'from');
+  const where = topLevelIndex(body, 'where');
+  if (from === -1 || where === -1 || where < from) return false;
+  const inner = fromQualifiers(body.slice(from + 'from'.length, where));
+  if (whereCorrelates(body.slice(where + 'where'.length), inner)) return true;
+  // The one uncorrelated shape: the caller holds a platform role (global authority, not a row of any tenant).
+  const real = balancedBody(e, open);
+  return PLATFORM_ROLE_EXISTS.test(real.replace(/^\s*select\s+1\s+/i, ''));
+}
+/** `FROM [public.]user_roles x WHERE x.user_id = auth.uid() AND x.role IN ('platform_admin'[, 'super_admin'])` (either order). */
+const PLATFORM_ROLE_EXISTS = new RegExp(
+  String.raw`^from\s+(?:"?public"?\s*\.\s*)?"?user_roles"?\s+(?:as\s+)?(\w+)\s+where\s+(?:\1\.user_id\s*=\s*${UID_CALL}\s+and\s+\1\.role\s+(?:in\s*\(\s*'(?:platform_admin|super_admin)'(?:\s*,\s*'(?:platform_admin|super_admin)')?\s*\)|=\s*'(?:platform_admin|super_admin)')|\1\.role\s+(?:in\s*\(\s*'(?:platform_admin|super_admin)'(?:\s*,\s*'(?:platform_admin|super_admin)')?\s*\)|=\s*'(?:platform_admin|super_admin)')\s+and\s+\1\.user_id\s*=\s*${UID_CALL})\s*$`, 'i');
 
 /**
  * Does a `SELECT list [INTO x] FROM ...` produce a `tenant_id` column? Only the
@@ -816,7 +877,7 @@ const foldConcat = (text) => text
   // SQL joins adjacent string literals separated by a newline.
   .replace(/'[ \t]*\r?\n\s*'/g, '')
   // A comment inside a string that is later executed (`CREATE FOREIGN/**/TABLE`) is still SQL.
-  .replace(/'(?:[^']|'')*'/g, (lit) => lit.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' '));
+  .replace(/'(?:[^']|'')*'/g, (lit) => lit.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\r\n]*/g, ' '));
 
 let doCount = 0;
 function statementsOf(sql) {
@@ -851,13 +912,30 @@ function canAssembleCreateTable(text) {
 }
 
 // A literal is single-quoted or dollar-quoted with an ASCII tag (any other tag is not understood).
-const PLAIN_LITERAL_OPERAND = new RegExp(String.raw`^\s*e?(?:'(?:[^']|'')*'|(\$[A-Za-z_]*\$)[\s\S]*?\1)\s*(?:using\b[\s\S]*)?$`, 'i');
+const PLAIN_LITERAL_OPERAND = new RegExp(String.raw`^\s*(e?)(?:'((?:[^']|'')*)'|(\$[A-Za-z_]*\$)([\s\S]*?)\3)\s*(?:using\b[\s\S]*)?$`, 'i');
+
+/**
+ * A literal whose text the lint can read as written. Backslash escapes in an
+ * `E'...'` string (`\x20`, `\u0020`, octal) and comment markers inside the
+ * string (nested comments are not stripped) let a statement hide from every
+ * keyword scan, so a string carrying either is not plain.
+ */
+function readableLiteral(escapeFlag, body) {
+  if (escapeFlag && body.includes('\\')) return false;
+  return !/\/\*|\*\/|--/.test(body);
+}
+
+function isPlainLiteralOperand(operand) {
+  const m = PLAIN_LITERAL_OPERAND.exec(operand);
+  if (!m) return false;
+  return m[2] !== undefined ? readableLiteral(m[1], m[2]) : readableLiteral('', m[4]);
+}
 
 /** Index of the `;` ending the statement at `from`, skipping single- and dollar-quoted text; -1 if none. */
 function statementEnd(text, from) {
   for (let i = from; i < text.length; i += 1) {
     if (text[i] === "'") { i = quotedEnd(text, i) - 1; continue; }
-    const tag = /^\$[A-Za-z_]*\$/.exec(text.slice(i, i + 80));
+    const tag = tagAt(text, i);
     if (tag) {
       const close = text.indexOf(tag[0], i + tag[0].length);
       if (close === -1) return -1;
@@ -868,6 +946,7 @@ function statementEnd(text, from) {
 }
 
 const FORMAT_OPERAND = new RegExp(String.raw`^\s*format\s*\(\s*(e?'(?:[^']|'')*'|(\$[A-Za-z_]*\$)[\s\S]*?\2)\s*(?:,([\s\S]*))?\)\s*(?:using\b[\s\S]*)?$`, 'i');
+const FORMAT_OPENER = /^\s*(?:revoke|grant|drop\s+policy|create\s+policy|alter\s+policy)\b/i;
 const CREATE_NEXT = /^create\s+(?:or\s+replace\s+)?(?:policy|(?:unique\s+)?index|trigger|function|schema|extension|type|view|sequence|role)\b/i;
 
 /**
@@ -880,6 +959,11 @@ function safeFormatOperand(operand) {
   const m = FORMAT_OPERAND.exec(operand);
   if (!m) return false;
   const lit = m[2] ? m[1].slice(m[2].length, -m[2].length) : m[1].replace(/^e/i, '').slice(1, -1).replace(/''/g, "'");
+  if (!readableLiteral(!m[2] && /^e/i.test(m[1]), lit)) return false;
+  // %s splices raw text. With a variable argument the template must open with a literal protection-narrowing or
+  // policy keyword, never a placeholder: `format('%s %s public.t', a, b)` is whatever the variables spell.
+  const literalArgs = topLevelItems(foldConcat(m[3] ?? '')).every((a) => /^(?:e?'(?:[^']|'')*'|-?\d+(?:\.\d+)?)$/i.test(a));
+  if (/%(?:\d+\$)?s/.test(lit) && !literalArgs && !FORMAT_OPENER.test(lit)) return false;
   // Only %s splices raw text; %I and %L quote what they insert and cannot spell a keyword.
   if (/\b(?:foreign|import)\b/i.test(lit) || /[A-Za-z]%(?:\d+\$)?s|%(?:\d+\$)?s[A-Za-z]/.test(lit)) return false;
   if (/%(?:\d+\$)?s\s+(?:\w+\s+)*?table\b/i.test(lit)) return false;
@@ -907,7 +991,7 @@ function hasNonLiteralExecute(body) {
     if (/\b(?:grant|revoke)\s+(?:\w+\s*,\s*)*$/i.test(before)) continue;
     const end = statementEnd(body, hit.index + hit[0].length);
     const operand = body.slice(hit.index + hit[0].length, end === -1 ? undefined : end);
-    if (PLAIN_LITERAL_OPERAND.test(operand) || safeFormatOperand(operand)) continue;
+    if (isPlainLiteralOperand(operand) || safeFormatOperand(operand)) continue;
     // Fail closed (round 37): an operand that is not one plain literal (variable,
     // call, concatenation) cannot be positively classified, whatever it spells.
     return true;
@@ -1480,31 +1564,191 @@ export const TENANT_RESOLVER_LEGACY = Object.freeze({
   '20260207000006_fix_get_user_tenant_id.sql': '3534f0f28bf4636e9b94740a8c48028aaf60a54439b8d0588fc71cba1d2088bf',
 });
 
-/** Labels of privilege-widening statements in `sql` (top level, DO bodies and function bodies alike). */
+/** Function/procedure bodies: every `$tag$...$tag$` run and `AS '...'` literal of a CREATE FUNCTION/PROCEDURE statement. */
+function functionBodies(statement) {
+  if (!FUNCTION_DDL.test(statement)) return [];
+  const out = [];
+  for (let i = 0; i < statement.length; i += 1) {
+    if (statement[i] === "'") { i = quotedEnd(statement, i) - 1; continue; }
+    const tag = statement[i] === '$' ? tagAt(statement, i) : null;
+    if (!tag) continue;
+    const end = statement.indexOf(tag[0], i + tag[0].length);
+    out.push(statement.slice(i + tag[0].length, end === -1 ? undefined : end));
+    if (end === -1) break;
+    i = end + tag[0].length - 1;
+  }
+  const quoted = /\bas\s+e?'((?:[^']|'')*)'/i.exec(statement);
+  if (quoted) out.push(stripComments(quoted[1].replace(/''/g, "'")));
+  return out;
+}
+
+/** Text an `EXECUTE` operand runs: its one plain literal, or the literal template of a format(); else null. */
+function executedText(piece) {
+  const keyword = /(?<![\w$])execute\b(?!\s+(?:function|procedure)\b)/i.exec(maskQuoted(piece));
+  if (!keyword) return null;
+  const operand = piece.slice(keyword.index + keyword[0].length);
+  const plain = PLAIN_LITERAL_OPERAND.exec(operand);
+  if (plain) return plain[2] !== undefined ? plain[2].replace(/''/g, "'") : plain[4];
+  const format = FORMAT_OPERAND.exec(operand);
+  if (!format) return null;
+  return format[2] ? format[1].slice(format[2].length, -format[2].length) : format[1].replace(/^e/i, '').slice(1, -1).replace(/''/g, "'");
+}
+
+/**
+ * Every statement that can run: the top-level ones, the statements inside DO
+ * and function bodies, and the text each literal EXECUTE runs, recursively.
+ * Strings are kept; classifiers blank them, so only EXECUTE text counts.
+ */
+export function allPieces(sql) {
+  const out = [];
+  const add = (statement, depth) => {
+    out.push(statement);
+    if (depth > 6) return;
+    const bodies = [doBodyOf(statement), ...functionBodies(statement)].filter((b) => b !== null);
+    for (const body of bodies) {
+      for (const inner of splitStatements(foldConcat(body))) {
+        add(inner, depth + 1);
+        const text = executedText(inner);
+        if (text !== null) for (const dynamic of splitStatements(foldConcat(stripComments(text)))) add(dynamic, depth + 1);
+      }
+    }
+  };
+  for (const statement of splitStatements(stripComments(sql))) add(foldConcat(statement), 0);
+  return out;
+}
+
+/** Roles a migration may grant to: signed-in callers, the backend and the owner. `anon`, PUBLIC and every other role are refused. */
+const GRANTEES_OK = new Set(['authenticated', 'service_role', 'postgres']);
+const PRIVILEGE_START = new RegExp(
+  String.raw`(?<![\w$."])(grant|revoke|reassign\s+owned|(?:alter|create|drop)\s+(?:role|user|group)|alter\s+default\s+privileges|set\s+(?:local\s+|session\s+)?(?:role|session\s+authorization)|reset\s+(?:role|session\s+authorization)|alter\s+system|alter\s+database|security\s+label|alter\s+schema\b[^;]*?\brename)\b`, 'i');
+
+/** Grantees named after the last top-level TO of a GRANT, or null when they are not all plain role names. */
+function granteesOf(text) {
+  const to = topLevelIndex(text, 'to');
+  if (to === -1) return null;
+  const list = text.slice(to + 2).replace(/\s+with\s+grant\s+option\b[\s\S]*$/i, '').replace(/\s+granted\s+by\b[\s\S]*$/i, '').trim();
+  const names = list.split(',').map((n) => n.trim()).map((n) => (/^group\s+/i.test(n) ? '' : n));
+  if (names.length === 0) return null;
+  return names.map((n) => (new RegExp(`^${IDENT}$`).test(n) ? unquote(n) : null));
+}
+
+/**
+ * Positive classification of the role/privilege statement a piece runs: GRANT
+ * ... ON ... TO <allowed roles>, REVOKE, and ALTER DEFAULT PRIVILEGES with
+ * either of those. Every other shape of the class (role DDL, role membership,
+ * SET ROLE, REASSIGN OWNED, ALTER SYSTEM/DATABASE, a grant to anon/PUBLIC or to
+ * a placeholder) is refused. Returns a label, or null when the piece is fine.
+ */
+function privilegeShapeProblem(piece) {
+  const text = blankStrings(piece);
+  const start = PRIVILEGE_START.exec(text);
+  if (!start) return null;
+  const head = start[1].toLowerCase();
+  if (head === 'revoke') return null;
+  let grant = text.slice(start.index);
+  if (/^alter\s+default\s+privileges/.test(head)) {
+    const inner = /\b(grant|revoke)\b/i.exec(grant);
+    if (!inner || inner[1].toLowerCase() === 'revoke') return inner ? null : 'ALTER DEFAULT PRIVILEGES without GRANT or REVOKE';
+    grant = grant.slice(inner.index);
+  } else if (/^alter\s+(?:role|user)$/.test(head) && ROLE_NARROWING.test(grant)) return null;
+  else if (head !== 'grant') return `${head.toUpperCase().replace(/\s+/g, ' ')} (role, ownership or session authority)`;
+  if (!/\bon\b/i.test(grant)) return 'GRANT of role membership';
+  const grantees = granteesOf(grant);
+  if (grantees === null || grantees.some((g) => g === null || !GRANTEES_OK.has(g))) {
+    return 'GRANT to a role other than authenticated, service_role or postgres (anon, PUBLIC, a placeholder, ...)';
+  }
+  return null;
+}
+
+/** The one ALTER ROLE shape allowed: attributes that only remove authority (`NOSUPERUSER`, `NOBYPASSRLS`, ...). */
+const ROLE_NARROWING = new RegExp(`^alter\\s+(?:role|user)\\s+${IDENT}\\s+(?:with\\s+)?(?:no(?:superuser|bypassrls|createdb|createrole|replication|login|inherit)(?:\\s+|$))+$`, 'i');
+
+/** Constructs that make a statement unreadable to every keyword scan; refused wherever they appear. */
+const UNREADABLE = [
+  ['Unicode-escaped identifier or string (U&"..." / U&\'...\')', /(?<![\w$])u&\s*["']/i],
+  ['standard_conforming_strings or row_security setting', /\b(?:standard_conforming_strings|row_security)\b/i],
+];
+const SEARCH_PATH_SET = /^\s*set\s+(?:local\s+|session\s+)?search_path\b/i;
+
+/** Labels of privilege-widening or unreadable statements in `sql`: top level, DO bodies, function bodies and EXECUTE text alike. */
 export function privilegeDdl(sql) {
   const found = [];
-  for (const statement of splitStatements(stripComments(sql))) {
-    const text = foldConcat(statement);
-    const body = doBodyOf(statement);
-    const pieces = [text, ...(body === null ? [] : splitStatements(foldConcat(body)))];
-    for (const [label, re] of PRIVILEGE_SHAPES) if (pieces.some((p) => re.test(p.trim()))) found.push(label);
+  const stripped = stripComments(sql);
+  for (const [label, re] of UNREADABLE) if (re.test(stripped)) found.push(label);
+  for (const piece of allPieces(sql)) {
+    for (const [label, re] of PRIVILEGE_SHAPES) if (re.test(piece.trim())) found.push(label);
+    const shape = privilegeShapeProblem(piece);
+    if (shape !== null) found.push(shape);
+    if (SEARCH_PATH_SET.test(blankStrings(piece.trim()))) found.push('SET search_path outside a function header');
   }
   return [...new Set(found)];
 }
 
-function privilegeProblems(files) {
-  const problems = [];
-  for (const { name, sql } of files) {
-    const legacy = TENANT_RESOLVER_LEGACY[name] === createHash('sha256').update(sql).digest('hex');
-    for (const label of privilegeDdl(sql)) {
-      if (legacy && label.startsWith('redefinition of get_user_tenant_id')) continue;
-      problems.push(`${name}: unrecognised construct (${label}); rewrite in a supported form or add an allowlisted shape with a test`);
-    }
+/** Tables a migration creates or moves outside schema `public`: the lint covers only `public`, so these are refused. */
+export function nonPublicTableDdl(sql) {
+  const found = [];
+  for (const { text } of statementsOf(sql)) {
+    const statement = effectiveStatement(text);
+    if (CREATE_TEMP.test(statement)) continue;
+    const created = CREATE_TABLE.exec(statement) ?? (() => {
+      const into = SELECT_INTO.exec(blankStrings(statement));
+      return into && !into[1] ? [null, into[2]] : null;
+    })();
+    if (created && parseQName(created[1]).schema !== 'public') found.push('table created outside schema public (the lint covers public only)');
+    const alter = ALTER_TABLE.exec(statement);
+    const moved = alter && new RegExp(`^set\\s+schema\\s+(${IDENT})\\s*$`, 'i').exec(alter[2].trim());
+    if (moved && unquote(moved[1]) !== 'public') found.push('table moved out of schema public by SET SCHEMA');
+  }
+  return [...new Set(found)];
+}
+
+const RESOLVER_LABEL = 'redefinition of get_user_tenant_id()';
+const GRANT_LABEL = 'GRANT to a role other than';
+/**
+ * Base migrations that grant to `anon` (PostgREST read access, frozen history),
+ * pinned by file + sha256. Like TENANT_RESOLVER_LEGACY it may only shrink.
+ */
+export const PRIVILEGE_LEGACY = Object.freeze({
+  '20260420140000_grant_postgrest_access.sql': '0b76a906547f50ef18b2550993bc09d859e3d6afbb3fbf645cd4cb1ea1f19134',
+  '20260822132000_enforce_postgrest_privilege_boundaries.sql': '2a1c15925480509b73ec326300f00530cbd3854f3a2a62b6e603af81070ef68b',
+});
+// Pinned from above and below, so the lists can neither grow nor go stale unnoticed: lower these when an entry goes.
+export const TENANT_RESOLVER_LEGACY_SIZE = 3;
+export const PRIVILEGE_LEGACY_SIZE = 2;
+
+const sha256 = (sql) => createHash('sha256').update(sql).digest('hex');
+
+/** Exemptions are content-addressed: a missing file, a changed file or one that no longer needs it is stale. */
+export function legacyStaleProblems(files, legacy, labelPrefix, name, size) {
+  const problems = ceilingProblems(Object.keys(legacy).length, size).map((p) => `${name}: ${p}`);
+  for (const [file, hash] of Object.entries(legacy)) {
+    const found = files.find((f) => f.name === file);
+    if (!found) problems.push(`stale ${name} entry ${file} (file is gone; delete it and lower the size pin)`);
+    else if (sha256(found.sql) !== hash) problems.push(`stale ${name} entry ${file} (content changed; the exemption no longer applies)`);
+    else if (!privilegeDdl(found.sql).some((l) => l.startsWith(labelPrefix))) problems.push(`stale ${name} entry ${file} (no longer needs it; delete it and lower the size pin)`);
   }
   return problems;
 }
 
-export function evaluateChain(files, allowlist, baseline, legacy = DYNAMIC_DDL_LEGACY) {
+export function privilegeProblems(files, resolverLegacy = TENANT_RESOLVER_LEGACY, privilegeLegacy = PRIVILEGE_LEGACY) {
+  const problems = [];
+  for (const { name, sql } of files) {
+    const hash = sha256(sql);
+    for (const label of privilegeDdl(sql)) {
+      if (label.startsWith(RESOLVER_LABEL) && resolverLegacy[name] === hash) continue;
+      if (label.startsWith(GRANT_LABEL) && privilegeLegacy[name] === hash) continue;
+      problems.push(`${name}: unrecognised construct (${label}); rewrite in a supported form or add an allowlisted shape with a test`);
+    }
+    for (const label of nonPublicTableDdl(sql)) {
+      problems.push(`${name}: unrecognised construct (${label}); rewrite in a supported form or add an allowlisted shape with a test`);
+    }
+  }
+  problems.push(...legacyStaleProblems(files, resolverLegacy, RESOLVER_LABEL, 'TENANT_RESOLVER_LEGACY', TENANT_RESOLVER_LEGACY_SIZE));
+  problems.push(...legacyStaleProblems(files, privilegeLegacy, GRANT_LABEL, 'PRIVILEGE_LEGACY', PRIVILEGE_LEGACY_SIZE));
+  return problems;
+}
+
+export function evaluateChain(files, allowlist, baseline, legacy = DYNAMIC_DDL_LEGACY, grandfathered = {}) {
   const problems = [];
   if (files.length < MIN_MIGRATIONS) {
     problems.push(`scanned only ${files.length} migrations (expected >= ${MIN_MIGRATIONS})`);
@@ -1525,7 +1769,7 @@ export function evaluateChain(files, allowlist, baseline, legacy = DYNAMIC_DDL_L
       problems.push(`stale DYNAMIC_DDL_LEGACY entry ${name} (no dynamic protection DDL left; delete it)`);
     }
   }
-  problems.push(...privilegeProblems(files));
+  problems.push(...privilegeProblems(files, grandfathered.resolver, grandfathered.privilege));
   problems.push(...allowlistProblems(allowlist, tables));
   const violations = findViolations(tables, allowlist);
   const { added, stale } = compareBaseline(violations, baseline);

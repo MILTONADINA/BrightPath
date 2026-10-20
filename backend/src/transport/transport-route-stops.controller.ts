@@ -126,7 +126,7 @@ export class TransportRouteStopsController {
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({ summary: 'Publish the next immutable route version' })
   @RoutePublishResponse()
-  @TransportByIdErrors('Route')
+  @TransportByIdErrors('Route', 'routeId')
   publishRoute(
     @Param('routeId', ParseUUIDPipe) routeId: string,
     @Body() dto: PublishRouteDto,
@@ -139,7 +139,7 @@ export class TransportRouteStopsController {
   @Roles(...TRANSPORT_OPERATION_ROLES)
   @ApiOperation({ summary: 'Route version history plus the draft projection' })
   @RouteVersionsResponse()
-  @TransportByIdErrors('Route')
+  @TransportByIdErrors('Route', 'routeId')
   listRouteVersions(
     @Param('routeId', ParseUUIDPipe) routeId: string,
     @Query() query: RouteVersionListQueryDto,

@@ -92,24 +92,16 @@ export function TransportDeleteResponse(
 export const TRANSPORT_TENANT_REQUIRED =
   'Tenant context required: the caller carries no tenant, so nothing was read or written';
 
-/** The 403 `requireActorId` throws when the caller's token carries no subject. */
-export const TRANSPORT_ACTOR_REQUIRED =
-  'Authenticated user required: the caller carries no subject, so nothing was written';
-
 /** 403 with one line per typed refusal code the handler can answer. */
 export function TransportForbiddenResponse(
-  ...reasons: Array<
-    TransportForbiddenRefusal | 'tenant_required' | 'actor_required'
-  >
+  ...reasons: Array<TransportForbiddenRefusal | 'tenant_required'>
 ): MethodDecorator {
   return ApiForbiddenResponse({
     description: reasons
       .map((r) =>
         r === 'tenant_required'
           ? TRANSPORT_TENANT_REQUIRED
-          : r === 'actor_required'
-            ? TRANSPORT_ACTOR_REQUIRED
-            : `${TRANSPORT_REFUSALS[r].code}: ${REFUSAL_MESSAGES[r]}`,
+          : `${TRANSPORT_REFUSALS[r].code}: ${REFUSAL_MESSAGES[r]}`,
       )
       .join('; '),
   });

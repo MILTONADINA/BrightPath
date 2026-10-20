@@ -35,8 +35,10 @@ import {
   TransportTripsErrors,
   TransportManifestLimitResponse,
 } from './transport-write-response.swagger';
+import { requireActorId } from '../common/require-actor-id';
 import { TransportUnavailableResponse } from './transport-conflict-response.swagger';
 
+const actorOf = (req: AuthenticatedRequest) => requireActorId(req.user?.sub);
 /** Transport trips (portal /transport/trips). */
 @TransportTripsErrors()
 @Controller('transport/trips')
@@ -52,7 +54,7 @@ export class TransportTripsController {
   })
   @ApiOkResponse({ type: [TransportTripDto] })
   list(@Req() req: AuthenticatedRequest, @Query() query: ListTripsQueryDto) {
-    return this.service.list(req.user.sub, query.limit ?? 20, query.page);
+    return this.service.list(actorOf(req), query.limit ?? 20, query.page);
   }
 
   @Get('today')
@@ -60,7 +62,7 @@ export class TransportTripsController {
   @ApiOperation({ summary: "List today's trips" })
   @ApiOkResponse({ type: [TransportTripDto] })
   today(@Req() req: AuthenticatedRequest, @Query() query: TodayTripsQueryDto) {
-    return this.service.today(req.user.sub, query.limit, query.page);
+    return this.service.today(actorOf(req), query.limit, query.page);
   }
 
   @Post()
@@ -68,7 +70,7 @@ export class TransportTripsController {
   @ApiOperation({ summary: 'Schedule a trip (idempotent by intent_id)' })
   @TransportTripResponse('create')
   create(@Req() req: AuthenticatedRequest, @Body() dto: CreateTripDto) {
-    return this.service.create(req.user.sub, dto);
+    return this.service.create(actorOf(req), dto);
   }
 
   @Patch(':id')
@@ -81,7 +83,7 @@ export class TransportTripsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateTripDto,
   ) {
-    return this.service.update(req.user.sub, id, dto);
+    return this.service.update(actorOf(req), id, dto);
   }
 
   // ===== BPA-TRANSPORT custody (idempotent; the physical headcount remains) =====
@@ -96,7 +98,7 @@ export class TransportTripsController {
     @Param('tripId', ParseUUIDPipe) tripId: string,
     @Body() dto: RecordBoardingDto,
   ) {
-    return this.service.recordBoarding(req.user.sub, tripId, dto);
+    return this.service.recordBoarding(actorOf(req), tripId, dto);
   }
 
   @Post(':tripId/alightings')
@@ -110,7 +112,7 @@ export class TransportTripsController {
     @Param('tripId', ParseUUIDPipe) tripId: string,
     @Body() dto: RecordAlightingDto,
   ) {
-    return this.service.recordAlighting(req.user.sub, tripId, dto);
+    return this.service.recordAlighting(actorOf(req), tripId, dto);
   }
 
   @Get(':tripId/manifest')
@@ -125,7 +127,7 @@ export class TransportTripsController {
     @Req() req: AuthenticatedRequest,
     @Param('tripId', ParseUUIDPipe) tripId: string,
   ) {
-    return this.service.getManifest(req.user.sub, tripId);
+    return this.service.getManifest(actorOf(req), tripId);
   }
 
   @Post(':tripId/handovers/:eventId/resolutions')
@@ -143,6 +145,6 @@ export class TransportTripsController {
     @Param('eventId', ParseUUIDPipe) eventId: string,
     @Body() dto: ResolveHandoverDto,
   ) {
-    return this.service.resolveHandover(req.user.sub, tripId, eventId, dto);
+    return this.service.resolveHandover(actorOf(req), tripId, eventId, dto);
   }
 }

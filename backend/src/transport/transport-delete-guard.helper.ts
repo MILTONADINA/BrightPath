@@ -94,7 +94,7 @@ export async function assertVehicleHasNoHistory(
       where: { vehicle_id: vehicleId, tenant_id: tenantId },
     }),
     // Safety evidence (insurance, inspection, ...). Its FK is NO ACTION since
-    // 20261018120000_transport_vehicle_evidence_no_cascade.sql, so an uncounted
+    // 20261020000300_transport_vehicle_evidence_no_cascade.sql, so an uncounted
     // row would surface as a raw FK error instead of this typed 409.
     // The table exists only after the transport migration: 503, not 500.
     requireAppliedSchema(...TRANSPORT_SCHEMA, () =>

@@ -107,7 +107,7 @@ export class TransportRoutesService {
     id: string,
     tenantId: string,
     intentId: string,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    actorUserId: string,
   ) {
     return publishRouteVersion(
       this.prisma,
@@ -123,7 +123,7 @@ export class TransportRoutesService {
     id: string,
     tenantId: string,
     query: RouteVersionQuery = {},
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    actorUserId: string,
   ) {
     return listRouteVersions(this.prisma, tenantId, actorUserId, id, query);
   }

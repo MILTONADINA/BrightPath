@@ -395,6 +395,17 @@ describe('BPA-TRANSPORT D3', () => {
               r.tenant_id === where.tenant_id,
           ),
         ),
+        findUnique: jest.fn(async ({ where }: Row) => {
+          const key = where.tenant_id_vehicle_id_kind;
+          return (
+            evidenceRows.find(
+              (r) =>
+                r.tenant_id === key.tenant_id &&
+                r.vehicle_id === key.vehicle_id &&
+                r.kind === key.kind,
+            ) ?? null
+          );
+        }),
         upsert: jest.fn(async ({ where, create, update }: Row) => {
           const key = where.tenant_id_vehicle_id_kind;
           const hit = evidenceRows.find(
@@ -677,6 +688,35 @@ describe('BPA-TRANSPORT D3', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it('a replayed identical evidence write keeps its recorder; a changed one re-stamps', async () => {
+    const db = makeDb();
+    const fleet = fleetFor(db);
+    const dto: UpdateVehicleDto = {
+      evidence: [
+        {
+          kind: 'insurance',
+          expires_at: future(60).toISOString(),
+          reference: 'policy-1',
+        },
+      ],
+    };
+    await fleet.updateVehicle('veh-1', TENANT, dto, 'u-admin');
+    await fleet.updateVehicle('veh-1', TENANT, dto, 'u-replayer');
+    expect(db.transport_vehicle_evidence.upsert).toHaveBeenCalledTimes(1);
+    expect(db.evidenceRows[0].recorded_by).toBe('u-admin');
+    await fleet.updateVehicle(
+      'veh-1',
+      TENANT,
+      { evidence: [{ ...dto.evidence![0], reference: 'policy-2' }] },
+      'u-replayer',
+    );
+    expect(db.transport_vehicle_evidence.upsert).toHaveBeenCalledTimes(2);
+    expect(db.evidenceRows[0]).toMatchObject({
+      reference: 'policy-2',
+      recorded_by: 'u-replayer',
+    });
+  });
+
   it('counts the vehicle service record as evidence of kind service and an unknown actor as forbidden', async () => {
     const db = makeDb();
     db.settings.value = { required_evidence_kinds: ['service'] };
@@ -696,9 +736,9 @@ describe('BPA-TRANSPORT D3', () => {
     ).toContainEqual({ code: 'evidence_expired', kind: 'service' });
     // No named actor holds a role: nothing is disclosed.
     db.user_roles.findMany.mockResolvedValueOnce([]);
-    await expect(fleet.getVehicleRecords('veh-1', TENANT)).rejects.toThrow(
-      'role',
-    );
+    await expect(
+      fleet.getVehicleRecords('veh-1', TENANT, 'u-none'),
+    ).rejects.toThrow('role');
   });
 
   it("counts the vehicle's own insurance and service dates as valid through their whole day", async () => {

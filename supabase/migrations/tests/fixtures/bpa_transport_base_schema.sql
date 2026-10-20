@@ -1,5 +1,5 @@
 -- Hermetic test fixture only. The minimal APPLIED-schema prerequisites that
--- 20261009003800_bpa_transport.sql references (tenants, organizations,
+-- 20261020000100_bpa_transport.sql references (tenants, organizations,
 -- students, vehicles, routes, trips), reduced to the columns the migration and
 -- the transport tests touch. The roles anon, authenticated and service_role are
 -- created by the test harness (cluster-global on a real PostgreSQL). Never run

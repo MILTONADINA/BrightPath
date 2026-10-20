@@ -1,5 +1,9 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiNotFoundResponse } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse,
+  ApiNotFoundResponse,
+  ApiParam,
+} from '@nestjs/swagger';
 
 /** 400 from DTO or UUID-pipe validation, which every handler with a body or an id runs. */
 export const TransportValidationResponse = (): MethodDecorator =>
@@ -16,9 +20,18 @@ export const TransportNotFoundResponse = (what: string): MethodDecorator =>
     description: `${what} not found in the authorized scope`,
   });
 
-/** The 400 and 404 of a handler that takes an id and reads that one resource. */
-export const TransportByIdErrors = (what: string): MethodDecorator =>
+/**
+ * The 400 and 404 of a handler that takes an id and reads that one resource.
+ * `param` also documents that path param as a uuid (the ParseUUIDPipe contract).
+ */
+export const TransportByIdErrors = (
+  what: string,
+  param?: string,
+): MethodDecorator =>
   applyDecorators(
     TransportValidationResponse(),
     TransportNotFoundResponse(what),
+    ...(param
+      ? [ApiParam({ name: param, type: 'string', format: 'uuid' })]
+      : []),
   );

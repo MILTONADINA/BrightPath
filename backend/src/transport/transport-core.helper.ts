@@ -61,7 +61,7 @@ export const logger = new Logger('Transport');
  * answers a 503 that names the migration instead of an opaque 500; there is no
  * substitute for an absent table, so there is no fallback either.
  */
-export const BPA_TRANSPORT_MIGRATION = '20261009003800_bpa_transport.sql';
+export const BPA_TRANSPORT_MIGRATION = '20261020000100_bpa_transport.sql';
 export const TRANSPORT_SCHEMA = [
   'School transport',
   BPA_TRANSPORT_MIGRATION,

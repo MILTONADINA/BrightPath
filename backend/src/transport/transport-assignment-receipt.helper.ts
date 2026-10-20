@@ -4,7 +4,7 @@ import { Db, foreignIntent, intentConflict } from './transport-core.helper';
 
 const RECEIPT_SCHEMA = [
   'BPA-TRANSPORT assignment consent receipts',
-  '20261017120000_transport_assignment_intent_consent.sql',
+  '20261020000200_transport_assignment_intent_consent.sql',
 ] as const;
 
 export interface AssignmentIntentReceipt {

@@ -35894,6 +35894,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -35965,6 +35966,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -36046,6 +36048,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -36455,6 +36458,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -36541,6 +36545,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -37562,7 +37567,7 @@
             "description": "Request validation failed or a referenced transport resource is invalid"
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
           },
           "403": {
             "description": "Transport role or school access required"
@@ -37634,7 +37639,7 @@
             "description": "Request validation failed or a referenced transport resource is invalid"
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
           },
           "403": {
             "description": "Transport role or school access required"
@@ -37727,7 +37732,7 @@
             "description": "Request validation failed or a referenced transport resource is invalid"
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
           },
           "403": {
             "description": "Transport role or school access required"
@@ -37811,7 +37816,7 @@
             "description": "Request validation failed or a referenced transport resource is invalid"
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
           },
           "403": {
             "description": "Transport role or school access required"
@@ -37898,7 +37903,7 @@
             "description": "Request validation failed or a referenced transport resource is invalid"
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
           },
           "403": {
             "description": "Transport role or school access required"
@@ -37985,7 +37990,7 @@
             "description": "Request validation failed or a referenced transport resource is invalid"
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
           },
           "403": {
             "description": "TRANSPORT.HANDOVER.UNVERIFIED: The recipient could not be verified for release."
@@ -38062,7 +38067,7 @@
             "description": "Request validation failed or a referenced transport resource is invalid"
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
           },
           "403": {
             "description": "Transport role or school access required"
@@ -38158,7 +38163,7 @@
             "description": "Request validation failed or a referenced transport resource is invalid"
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token"
+            "description": "Missing, expired or invalid bearer token; Authenticated actor required"
           },
           "403": {
             "description": "TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person.; TRANSPORT.HANDOVER.UNVERIFIED: The recipient could not be verified for release."

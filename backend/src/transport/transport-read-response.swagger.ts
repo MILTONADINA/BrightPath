@@ -82,7 +82,7 @@ export function TransportRouteDetailResponse(): MethodDecorator {
       summary: 'Get a route with its stops and publication state',
     }),
     ApiOkResponse({ type: TransportRouteDetailResponseDto }),
-    TransportByIdErrors('Route'),
+    TransportByIdErrors('Route', 'id'),
     TransportUnavailableResponse(),
   );
 }
@@ -100,7 +100,7 @@ export function TransportRouteUpdateResponse(): MethodDecorator {
   return applyDecorators(
     ApiOperation({ summary: 'Update a route' }),
     ApiOkResponse({ type: TransportRouteRowDto }),
-    TransportByIdErrors('Route'),
+    TransportByIdErrors('Route', 'id'),
     TransportUnavailableResponse(),
   );
 }

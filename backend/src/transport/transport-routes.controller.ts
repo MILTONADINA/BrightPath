@@ -137,7 +137,7 @@ export class TransportRoutesController {
     'routeHasAssignments',
     'routeHasVersions',
   )
-  @TransportByIdErrors('Route')
+  @TransportByIdErrors('Route', 'id')
   @TransportUnavailableResponse()
   deleteRoute(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);

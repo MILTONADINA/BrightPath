@@ -38,9 +38,7 @@ import {
 
 const created = (
   type: Type,
-  forbidden: Array<
-    TransportForbiddenRefusal | 'tenant_required' | 'actor_required'
-  >,
+  forbidden: Array<TransportForbiddenRefusal | 'tenant_required'>,
   ...conflicts: TransportConflictReason[]
 ) =>
   applyDecorators(
@@ -158,7 +156,8 @@ export const TransportTripsErrors = () =>
     ApiTags('Transport'),
     ApiBearerAuth('supabase-jwt'),
     ApiUnauthorizedResponse({
-      description: 'Missing, expired or invalid bearer token',
+      description:
+        'Missing, expired or invalid bearer token; Authenticated actor required',
     }),
     ApiBadRequestResponse({
       description:

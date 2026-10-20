@@ -2530,11 +2530,11 @@ describe('BPA-TRANSPORT D5', () => {
     }
     const migrationPath = resolve(
       __dirname,
-      '../../../supabase/migrations/20261009003800_bpa_transport.sql',
+      '../../../supabase/migrations/20261020000100_bpa_transport.sql',
     );
     const bundledMigrationPath = join(
       __dirname,
-      'fixtures/20261009003800_bpa_transport.sql',
+      'fixtures/20261020000100_bpa_transport.sql',
     );
     const migration = readFileSync(bundledMigrationPath, 'utf8');
     if (existsSync(migrationPath)) {

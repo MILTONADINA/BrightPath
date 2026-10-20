@@ -1,7 +1,7 @@
 // Clauses: INV-CONC-001 (the database serializes custody writes) and INV-VERIFY-002
 // (this file is pinned by the scripts/run-migration-regression-gate.sh floors).
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import test, { after, before } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -23,14 +23,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 const migration = await readFile(
   resolve(
     process.env.MIGRATIONS_DIR ?? join(here, '..'),
-    '20261009003800_bpa_transport.sql',
+    '20261020000100_bpa_transport.sql',
   ),
   'utf8',
 );
 const followUpMigrations = await Promise.all(
   [
-    '20261017120000_transport_assignment_intent_consent.sql',
-    '20261018120000_transport_vehicle_evidence_no_cascade.sql',
+    '20261020000200_transport_assignment_intent_consent.sql',
+    '20261020000300_transport_vehicle_evidence_no_cascade.sql',
   ].map((file) =>
     readFile(resolve(process.env.MIGRATIONS_DIR ?? join(here, '..'), file), 'utf8'),
   ),
@@ -703,4 +703,25 @@ test('a vehicle with safety evidence cannot be deleted (evidence FK is NO ACTION
     [ids.vehicleA2],
   );
   assert.equal(kept.rows[0].n, 1);
+});
+
+test('transport migrations sort after dev newest and keep their relative order', async () => {
+  const dir = resolve(process.env.MIGRATIONS_DIR ?? join(here, '..'));
+  const files = (await readdir(dir)).filter((f) => /^\d{14}_.+\.sql$/.test(f)).sort();
+  const transport = [
+    '20261020000100_bpa_transport.sql',
+    '20261020000200_transport_assignment_intent_consent.sql',
+    '20261020000300_transport_vehicle_evidence_no_cascade.sql',
+  ];
+  const devNewest = '20261018020000_assessment_soft_delete.sql';
+  assert.ok(files.includes(devNewest), devNewest);
+  const indexes = transport.map((f) => files.indexOf(f));
+  assert.ok(indexes.every((i) => i > files.indexOf(devNewest)));
+  assert.deepEqual([...indexes].sort((a, b) => a - b), indexes);
+});
+
+test('the vehicle evidence FK swap runs in one explicit transaction', () => {
+  const lines = followUpMigrations[1].split('\n').filter((l) => l && !l.startsWith('--'));
+  assert.equal(lines[0], 'BEGIN;');
+  assert.equal(lines.at(-1), 'COMMIT;');
 });

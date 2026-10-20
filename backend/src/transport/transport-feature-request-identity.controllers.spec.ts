@@ -12,6 +12,10 @@ import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { TransportAssignmentsController } from './transport-assignments.controller';
 import { TransportRouteStopsController } from './transport-route-stops.controller';
 import { TransportStudentAssignmentsController } from './transport-student-assignments.controller';
+import { TransportTripsController } from './transport-trips.controller';
+import { TransportFuelController } from './transport-fuel.controller';
+import { TransportOfficerStatsController } from './transport-officer-stats.controller';
+import { TransportVehicleRecordsController } from './transport-vehicle-records.controller';
 
 /**
  * Every handler below derives tenant and/or actor from the verified JWT. A
@@ -36,6 +40,28 @@ const CONTROLLERS: ReadonlyArray<readonly [Type<object>, readonly Row[]]> = [
     ],
   ],
   [TransportStudentAssignmentsController, [['endTripAssignment', true, true]]],
+  [
+    TransportTripsController,
+    [
+      ['list', false, true],
+      ['today', false, true],
+      ['create', false, true],
+      ['update', false, true],
+      ['board', false, true],
+      ['alight', false, true],
+      ['manifest', false, true],
+      ['resolveHandover', false, true],
+    ],
+  ],
+  [
+    TransportFuelController,
+    [
+      ['list', false, true],
+      ['create', false, true],
+    ],
+  ],
+  [TransportOfficerStatsController, [['officerStats', false, true]]],
+  [TransportVehicleRecordsController, [['records', true, true]]],
 ];
 
 // Any call into a dependency fails the test: nothing may be reached. Reading

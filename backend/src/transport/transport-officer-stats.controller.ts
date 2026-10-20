@@ -13,6 +13,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
 
 /** Transport-officer dashboard aggregate stats. */
 @ApiTags('Transport')
@@ -36,6 +37,6 @@ export class TransportOfficerStatsController {
   })
   @TransportNotFoundResponse('Caller tenant')
   officerStats(@Req() req: AuthenticatedRequest) {
-    return this.service.officerStats(req.user.sub);
+    return this.service.officerStats(requireActorId(req.user?.sub));
   }
 }

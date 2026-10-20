@@ -15,6 +15,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
 import {
   TransportFuelCreateResponse,
   TransportFuelListResponse,
@@ -37,7 +38,7 @@ export class TransportFuelController {
   )
   @TransportFuelListResponse()
   list(@Req() req: AuthenticatedRequest, @Query() query: ListLimitQueryDto) {
-    return this.service.list(req.user.sub, query.limit ?? 20);
+    return this.service.list(requireActorId(req.user?.sub), query.limit ?? 20);
   }
 
   @Post()
@@ -49,6 +50,6 @@ export class TransportFuelController {
   )
   @TransportFuelCreateResponse()
   create(@Req() req: AuthenticatedRequest, @Body() dto: CreateFuelLogDto) {
-    return this.service.create(req.user.sub, dto);
+    return this.service.create(requireActorId(req.user?.sub), dto);
   }
 }

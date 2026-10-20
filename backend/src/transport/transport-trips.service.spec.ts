@@ -677,7 +677,7 @@ describe('TransportTripsService', () => {
         })
         .catch((e) => e);
       expect(unavailable).toBeInstanceOf(ServiceUnavailableException);
-      expect(unavailable.message).toContain('20261009003800_bpa_transport.sql');
+      expect(unavailable.message).toContain('20261020000100_bpa_transport.sql');
       expect(prisma.transport_trips.create).not.toHaveBeenCalled();
     });
 
@@ -696,7 +696,7 @@ describe('TransportTripsService', () => {
         })
         .catch((e) => e);
       expect(unavailable).toBeInstanceOf(ServiceUnavailableException);
-      expect(unavailable.message).toContain('20261009003800_bpa_transport.sql');
+      expect(unavailable.message).toContain('20261020000100_bpa_transport.sql');
       expect(prisma.transport_trips.create).not.toHaveBeenCalled();
     });
 

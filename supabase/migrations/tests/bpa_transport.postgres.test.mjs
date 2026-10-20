@@ -25,14 +25,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 const migration = await readFile(
   resolve(
     process.env.MIGRATIONS_DIR ?? join(here, '..'),
-    '20261009003800_bpa_transport.sql',
+    '20261020000100_bpa_transport.sql',
   ),
   'utf8',
 );
 const followUpMigrations = await Promise.all(
   [
-    '20261017120000_transport_assignment_intent_consent.sql',
-    '20261018120000_transport_vehicle_evidence_no_cascade.sql',
+    '20261020000200_transport_assignment_intent_consent.sql',
+    '20261020000300_transport_vehicle_evidence_no_cascade.sql',
   ].map((file) =>
     readFile(resolve(process.env.MIGRATIONS_DIR ?? join(here, '..'), file), 'utf8'),
   ),

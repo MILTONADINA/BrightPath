@@ -43,11 +43,7 @@ export class TransportFleetService {
   }
 
   /** FR-013/FR-014: "records complete" / "records incomplete", never "safe". */
-  getVehicleRecords(
-    id: string,
-    tenantId: string,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
-  ) {
+  getVehicleRecords(id: string, tenantId: string, actorUserId: string) {
     return getVehicleRecordsView(this.prisma, tenantId, actorUserId, id);
   }
 

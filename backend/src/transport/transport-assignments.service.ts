@@ -95,10 +95,7 @@ export class TransportAssignmentsService {
   }
 
   /** FR-003/FR-004: capacity, consent and custody checked in one serializable transaction. */
-  assignLearnerToTrip(
-    data: AssignLearnerInput,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
-  ) {
+  assignLearnerToTrip(data: AssignLearnerInput, actorUserId: string) {
     return assignLearnerToTrip(this.prisma, data, actorUserId);
   }
 
@@ -106,7 +103,7 @@ export class TransportAssignmentsService {
   endTripAssignment(
     assignmentId: string,
     tenantId: string,
-    actorUserId = MISSING_TRANSPORT_ACTOR,
+    actorUserId: string,
   ) {
     return endTripAssignment(this.prisma, tenantId, actorUserId, assignmentId);
   }

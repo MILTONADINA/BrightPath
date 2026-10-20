@@ -338,7 +338,7 @@ test('the transport custody migration has a portable PGlite floor and an isolate
     new URL('../supabase/migrations/tests/bpa_transport.postgres.test.mjs', import.meta.url),
     'utf8'
   );
-  assert.match(proof, /20261009003800_bpa_transport\.sql/);
+  assert.match(proof, /20261020000100_bpa_transport\.sql/);
   assert.match(proof, /SET ROLE service_role/);
   assert.match(proof, /wait_event_type/);
   assert.doesNotMatch(proof, /(?:test|describe)\.skip|SKIP:/);

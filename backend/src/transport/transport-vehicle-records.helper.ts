@@ -197,7 +197,7 @@ export interface VehicleEvidenceInput {
   reference: string;
 }
 
-/** Upsert by (tenant, vehicle, kind); the vehicle's school is the row's school. */
+/** Upsert by (tenant, vehicle, kind), skipping an unchanged row; the vehicle's school is the row's school. */
 export function upsertVehicleEvidence(
   db: Db,
   ctx: TransportContext,
@@ -207,14 +207,28 @@ export function upsertVehicleEvidence(
   return requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
     for (const item of items) {
       const expiresAt = item.expires_at ? new Date(item.expires_at) : null;
-      await db.transport_vehicle_evidence.upsert({
-        where: {
-          tenant_id_vehicle_id_kind: {
-            tenant_id: ctx.tenantId,
-            vehicle_id: vehicle.id,
-            kind: item.kind,
-          },
+      const where = {
+        tenant_id_vehicle_id_kind: {
+          tenant_id: ctx.tenantId,
+          vehicle_id: vehicle.id,
+          kind: item.kind,
         },
+      };
+      const current = await db.transport_vehicle_evidence.findUnique({
+        where,
+        select: { reference: true, expires_at: true },
+      });
+      // A replayed identical write changes nothing: it must not re-stamp
+      // recorded_by with whoever replays it.
+      if (
+        current?.reference === item.reference &&
+        (current.expires_at?.getTime() ?? null) ===
+          (expiresAt?.getTime() ?? null)
+      ) {
+        continue;
+      }
+      await db.transport_vehicle_evidence.upsert({
+        where,
         create: {
           tenant_id: ctx.tenantId,
           organization_id: vehicle.organization_id,

@@ -188,8 +188,28 @@ void configure(dynamic options) {
   options.attachScreenshot ??= true;
   options.sendDefaultPii = false
       ..attachScreenshot = true;
+  var u = 'http://x'; options.attachScreenshot = true;
+  var v = "//"; options.sendDefaultPii = true;
+  var w = 'http://x'; options.attachScreenshot = false;
+  var x = '//'; // options.sendDefaultPii = true;
 }
 """
+
+FLUTTER_OBSERVER_FIXTURE = """\
+void build() {
+  final a = SentryNavigatorObserver();
+  final b = SentryNavigatorObserver(hub: hub);
+  final c = 'x//'; final d = SentryNavigatorObserver ();
+  // SentryNavigatorObserver()
+  final e = NavigatorObserver();
+  final f = sentryNavigatorObserver();
+  final g = 'SentryNavigatorObserver(';
+}
+"""
+
+# Prefix of the Flutter telemetry rule: skips `//` comments but not a `//`
+# inside a quoted string.
+NEW_PREFIX = r'''(?m)^(?:[^/'"\n]|'[^'\n]*'|"[^"\n]*"|/(?!/))*?\b'''
 
 
 def run_fixture(config: str) -> list[dict]:
@@ -216,6 +236,8 @@ def run_fixture(config: str) -> list[dict]:
             "supabase/functions/probe/invoice-amounts.ts": MONEY_CONTEXT_FIXTURE,
             "supabase/functions/tax-report/index.ts": FINANCE_CONTEXT_FIXTURE,
             "apps/flutter/lib/core/monitoring/probe.dart": FLUTTER_TELEMETRY_FIXTURE,
+            "apps/flutter/lib/core/probe_nav.dart": FLUTTER_OBSERVER_FIXTURE,
+            "apps/flutter/lib/core/monitoring/sentry_bootstrap.dart": FLUTTER_OBSERVER_FIXTURE,
         }
         for relative, source in fixtures.items():
             path = root / relative
@@ -324,7 +346,10 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-flutter-telemetry-leak-options": {
             ("apps/flutter/lib/core/monitoring/probe.dart", line)
-            for line in (2, 3, 4, 8, 9, 10, 13, 14, 15, 16, 21, 24, 26)
+            for line in (2, 3, 4, 8, 9, 10, 13, 14, 15, 16, 21, 24, 26, 27, 28)
+        },
+        "brightpath-no-raw-sentry-navigator-observer": {
+            ("apps/flutter/lib/core/probe_nav.dart", line) for line in (2, 3, 4)
         },
     }
     for rule, required in expected.items():
@@ -367,7 +392,14 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-flutter-telemetry-leak-options": {
             ("apps/flutter/lib/core/monitoring/probe.dart", line)
-            for line in (5, 6, 7, 11, 12, 17, 18, 19, 20, 23, 25)
+            for line in (5, 6, 7, 11, 12, 17, 18, 19, 20, 23, 25, 29, 30)
+        },
+        "brightpath-no-raw-sentry-navigator-observer": {
+            ("apps/flutter/lib/core/probe_nav.dart", line) for line in (5, 6, 7, 8)
+        }
+        | {
+            ("apps/flutter/lib/core/monitoring/sentry_bootstrap.dart", line)
+            for line in (2, 3, 4)
         },
     }
     for rule, rejected in forbidden.items():
@@ -476,7 +508,18 @@ def main() -> int:
             r"(?!false\s*(?:[;,)\]}]|\.\.|\z))\S", r"(?!false\b)[A-Za-z_]", 1
         ),
         "flutter detector no longer ignores comments": config.replace(
-            r"(?m)^(?:(?!//).)*?\b(attach", r"(?m)^.*?\b(attach", 1
+            NEW_PREFIX + r"(attach", r"(?m)^.*?\b(attach", 1
+        ),
+        "flutter detector treats any earlier // as a comment": config.replace(
+            NEW_PREFIX + r"(attach", r"(?m)^(?:(?!//).)*?\b(attach", 1
+        ),
+        "raw navigator observer detector removed": config.replace(
+            "  - id: brightpath-no-raw-sentry-navigator-observer",
+            "  - id: brightpath-disabled-raw-sentry-navigator-observer",
+            1,
+        ),
+        "raw navigator observer exclusion dropped": config.replace(
+            '      exclude: ["**/sentry_bootstrap.dart"]\n', "", 1
         ),
         "flutter surface dropped": config.replace(
             'include: ["apps/flutter/lib"]', 'include: ["apps/flutter/disabled"]', 1

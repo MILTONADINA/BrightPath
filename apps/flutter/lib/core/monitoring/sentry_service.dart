@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
@@ -33,12 +34,16 @@ class SentryService {
     required FutureOr<void> Function() appRunner,
     @visibleForTesting String? dsn,
     @visibleForTesting SentryInitializer? initializer,
+    @visibleForTesting bool? isReleaseBuild,
+    @visibleForTesting void Function(String message)? log,
   }) async {
     final state = await startSentry(
       dsn: dsn ?? _dsn,
       environment: _environment,
       appRunner: appRunner,
       initializer: initializer ?? SentryFlutter.init,
+      isReleaseBuild: isReleaseBuild ?? kReleaseMode,
+      log: log ?? debugPrint,
     );
     lastInitState = state;
     if (state == SentryInitState.enabled) {
@@ -61,6 +66,16 @@ class SentryService {
   @visibleForTesting
   static set initialisedForTest(bool value) => _initialised = value;
 
+  /// Logs a capture without ever throwing: a user-defined `toString()` on
+  /// [exception] must not lose the report.
+  static void _logCapture(Object? exception) {
+    try {
+      debugPrint('[SentryService] captureException: $exception');
+    } catch (_) {
+      debugPrint('[SentryService] captureException: <unprintable>');
+    }
+  }
+
   /// Captures an exception together with optional structured [extras]. Safe
   /// to call when Sentry is not initialised — falls back to [debugPrint].
   static Future<void> captureException(
@@ -69,7 +84,7 @@ class SentryService {
     Map<String, dynamic>? extras,
     String? screenName,
   }) async {
-    debugPrint('[SentryService] captureException: $exception');
+    _logCapture(exception);
 
     if (!_initialised) return;
 
@@ -152,8 +167,12 @@ class SentryService {
 
   /// Returns a [NavigatorObserver] recording navigation breadcrumbs and
   /// spans. Safe before [init] — uninitialised returns a no-op observer.
-  static NavigatorObserver get navigatorObserver =>
-      _initialised || _dsn.isNotEmpty
-          ? sentryNavigatorObserver()
-          : NavigatorObserver();
+  static NavigatorObserver get navigatorObserver => navigatorObserverFor(
+        active: _initialised || _dsn.isNotEmpty,
+        hub: navigatorHub,
+      );
+
+  /// Hub the observer binds to, replaceable in tests (null = global hub).
+  @visibleForTesting
+  static Hub? navigatorHub;
 }

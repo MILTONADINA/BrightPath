@@ -61,8 +61,37 @@ final Map<String, bool Function(Object?)> sentryExtraRules = {
       RegExp(r'^_?[A-Z][A-Za-z0-9]{0,60}(Exception|Error)$').hasMatch(v),
 };
 
-/// Route-like names keep their static segments; segments holding a digit or
-/// longer than 24 chars become `:id`. Anything else unsafe is redacted.
+/// Static route segments of `lib/core/router`; a segment not on this list is
+/// replaced by `:id`, so a name-shaped token (`jane_doe`) cannot survive.
+const Set<String> sentryAllowedRouteSegments = {
+  'account',
+  'attendance',
+  'clinic',
+  'grades',
+  'home',
+  'login',
+  'messages',
+  'payments',
+  'security',
+  'timetable',
+  'students',
+  'fees',
+  'initiate',
+  'pending',
+  'result',
+  'mark',
+  'entry',
+  'new',
+  'visits',
+  'visit',
+  'round',
+  'incident',
+  'log',
+  'identity-unavailable',
+};
+
+/// Route-like names keep only segments on [sentryAllowedRouteSegments]; every
+/// other segment becomes `:id`. Names with unsafe characters are redacted.
 String? scrubSentryName(String? name) {
   if (name == null || name.isEmpty) return name;
   if (!RegExp(r'^[A-Za-z0-9_/.:-]{1,128}$').hasMatch(name)) {
@@ -70,7 +99,9 @@ String? scrubSentryName(String? name) {
   }
   return name
       .split('/')
-      .map((s) => RegExp(r'\d').hasMatch(s) || s.length > 24 ? ':id' : s)
+      .map(
+        (s) => s.isEmpty || sentryAllowedRouteSegments.contains(s) ? s : ':id',
+      )
       .join('/');
 }
 
@@ -92,17 +123,17 @@ Breadcrumb scrubSentryBreadcrumb(Breadcrumb b) => Breadcrumb(
 /// extra, culprit) are genuinely absent. Kept: ids, timestamps, level,
 /// release/environment, sanitised transaction name, allow-listed tags and
 /// contexts, exception types and frames without variables, breadcrumb
-/// category/level/type/time. Everything else is dropped.
+/// category/level/type/time, SDK name/version and debug images without file
+/// paths. `fingerprint` and `modules` are app-settable free text and are
+/// dropped with everything else not named here.
 SentryEvent scrubSentryEvent(SentryEvent event) => SentryEvent(
       eventId: event.eventId,
       timestamp: event.timestamp,
-      modules: event.modules,
       tags: scrubSentryTags(event.tags),
-      fingerprint: event.fingerprint,
       breadcrumbs: event.breadcrumbs?.map(scrubSentryBreadcrumb).toList(),
       exceptions: event.exceptions?.map(scrubException).toList(),
       threads: event.threads?.map(scrubThread).toList(),
-      sdk: event.sdk,
+      sdk: scrubSentrySdk(event.sdk),
       platform: event.platform,
       logger: event.logger,
       release: event.release,
@@ -113,6 +144,6 @@ SentryEvent scrubSentryEvent(SentryEvent event) => SentryEvent(
       level: event.level,
       user: scrubSentryUser(event.user),
       contexts: scrubSentryContexts(event.contexts),
-      debugMeta: event.debugMeta,
+      debugMeta: scrubSentryDebugMeta(event.debugMeta),
       type: event.type,
     );

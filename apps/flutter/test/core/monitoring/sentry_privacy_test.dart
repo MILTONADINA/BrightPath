@@ -13,6 +13,8 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 String _lib(String name) =>
     File('lib/core/monitoring/$name').readAsStringSync();
 
+const _tenant = '0b9f6a3e-5c1d-4e7a-9f20-3d8a1c6b7e42';
+
 final _leakEnabled = RegExp(
   r'(attachScreenshot|attachViewHierarchy|sendDefaultPii)\s*=\s*true',
 );
@@ -76,7 +78,7 @@ SentryEvent _leakyEvent({Object? throwable}) => SentryEvent(
         ipAddress: '10.0.0.1',
         segment: 'vip',
         geo: SentryGeo(city: 'Nairobi', countryCode: 'KE'),
-        data: {'tenant_id': 't1', 'roles': 'teacher', 'phone': '+254700'},
+        data: {'tenant_id': _tenant, 'roles': 'teacher', 'phone': '+254700'},
       ),
     );
 
@@ -148,7 +150,8 @@ void main() {
       expect(loose.attachViewHierarchy, isFalse);
     });
 
-    test('no library source assigns a leak flag to true', () {
+    test('source smoke check: no monitoring file textually sets a leak flag',
+        () {
       for (final f in [
         'sentry_privacy.dart',
         'sentry_bootstrap.dart',
@@ -164,6 +167,9 @@ void main() {
       final options = SentryFlutterOptions()
         ..attachScreenshot = true
         ..sendDefaultPii = true;
+      // Start from a leaking value so the assertions below prove the wiring.
+      final dynamic loose = options;
+      loose.attachViewHierarchy = true;
       configureSentryOptions(
         options,
         dsn: 'https://k@o.ingest/1',
@@ -192,6 +198,7 @@ void main() {
       final dynamic o = prod;
       expect(o.attachViewHierarchy, isFalse);
       expect(o.attachScreenshot, isFalse);
+      expect(o.sendDefaultPii, isFalse);
     });
 
     test('beforeSend scrubs PII when not dropping', () async {
@@ -220,7 +227,7 @@ void main() {
       expect(user.ipAddress, isNull);
       expect(user.toJson().containsKey('segment'), isFalse);
       expect(user.toJson().containsKey('geo'), isFalse);
-      expect(user.data, {'tenant_id': 't1', 'roles': 'teacher'});
+      expect(user.data, {'tenant_id': _tenant, 'roles': 'teacher'});
     });
 
     test('removes request, server name, message and exception values', () {
@@ -333,6 +340,12 @@ void main() {
         final t = scrubSentryEvent(SentryEvent(tags: {'screen': name}));
         expect(t.tags, isEmpty, reason: name);
       }
+      // Name-shaped route segments become :id; router segments survive.
+      for (final name in ['jane.doe', 'jane_doe', 'jane']) {
+        expect(scrubSentryName(name), ':id', reason: name);
+        expect(scrubSentryName('/grades/$name'), '/grades/:id', reason: name);
+      }
+      expect(scrubSentryName('/payments/pending'), '/payments/pending');
     });
 
     test('threads lose names; frames lose vars; mechanism loses data', () {
@@ -372,6 +385,23 @@ void main() {
         SentryUser(id: 'u', data: {'tenant_id': '', 'roles': ''}),
       )!;
       expect(u.data, isNull);
+    });
+
+    test('key-only allow-listing is not enough: values are validated', () {
+      final u = scrubSentryUser(
+        SentryUser(
+          id: 'u',
+          data: {
+            'tenant_id': 'Jane Student',
+            'roles': 'jane.doe,Jane Student,nurse',
+          },
+        ),
+      )!;
+      expect(u.data, {'roles': 'nurse'});
+      final names = scrubSentryUser(
+        SentryUser(id: 'u', data: {'tenant_id': 'jane', 'roles': 'jane.doe'}),
+      )!;
+      expect(names.data, isNull);
     });
   });
 
@@ -471,13 +501,26 @@ void main() {
     test('never carries an email and keeps id + triage data', () {
       final u = buildSentryUser(
         id: 'u1',
-        tenantId: 't1',
+        tenantId: _tenant,
         roles: ['teacher', 'nurse'],
       )!;
       expect(u.id, 'u1');
       expect(u.email, isNull);
       expect(u.username, isNull);
-      expect(u.data, {'tenant_id': 't1', 'roles': 'teacher,nurse'});
+      expect(u.data, {'tenant_id': _tenant, 'roles': 'teacher,nurse'});
+    });
+
+    test('a name in the tenant or role slot is not sent', () {
+      final u = buildSentryUser(
+        id: 'u1',
+        tenantId: 'Jane Student',
+        roles: ['jane.doe', 'Jane Student', 'teacher'],
+      )!;
+      expect(u.data, {'roles': 'teacher'});
+      expect(
+        buildSentryUser(id: 'u', tenantId: 'jane', roles: ['jane'])!.data,
+        isNull,
+      );
     });
 
     test('null or empty id means signed out', () {
@@ -499,10 +542,10 @@ void main() {
         SentryService.initialisedForTest = false;
         SentryService.configureScope = Sentry.configureScope;
       });
-      SentryService.setUser(id: 'u1', tenantId: 't1', roles: ['teacher']);
+      SentryService.setUser(id: 'u1', tenantId: _tenant, roles: ['teacher']);
       final json = scope.user!.toJson();
       expect(json['id'], 'u1');
-      expect(json['data'], {'tenant_id': 't1', 'roles': 'teacher'});
+      expect(json['data'], {'tenant_id': _tenant, 'roles': 'teacher'});
       expect(json.keys.toSet(), {'id', 'data'});
       SentryService.setUser();
       expect(scope.user, isNull);
@@ -680,6 +723,28 @@ void main() {
       expect(captured!.beforeSendTransaction, isNotNull);
     });
 
+    test('SentryService.init in release without DSN records the loud state',
+        () async {
+      final logs = <String>[];
+      var ran = false;
+      await SentryService.init(
+        appRunner: () => ran = true,
+        dsn: '',
+        isReleaseBuild: true,
+        log: logs.add,
+      );
+      expect(ran, isTrue);
+      expect(
+        SentryService.lastInitState,
+        SentryInitState.disabledMissingDsnRelease,
+      );
+      expect(SentryService.isInitialised, isFalse);
+      expect(
+        logs,
+        [sentryInitMessage(SentryInitState.disabledMissingDsnRelease)],
+      );
+    });
+
     test('SentryService.init without DSN records disabledDebug', () async {
       var ran = false;
       await SentryService.init(appRunner: () => ran = true);
@@ -694,14 +759,40 @@ void main() {
       final off = SentryOptions(dsn: 'https://k@o.ingest/1');
       sentryNavigatorObserver(hub: Hub(off));
       expect(off.sdk.integrations, isNot(contains('UINavigationTracing')));
+      // The helper the service uses: active -> Sentry observer without
+      // auto-transactions; inactive -> a plain no-op observer.
+      final viaHelper = SentryOptions(dsn: 'https://k@o.ingest/1');
+      final active = navigatorObserverFor(active: true, hub: Hub(viaHelper));
+      expect(active, isA<SentryNavigatorObserver>());
+      expect(
+        viaHelper.sdk.integrations,
+        isNot(contains('UINavigationTracing')),
+      );
+      final inactive = navigatorObserverFor(active: false);
+      expect(inactive, isNot(isA<SentryNavigatorObserver>()));
       final on = SentryOptions(dsn: 'https://k@o.ingest/1');
       SentryNavigatorObserver(hub: Hub(on));
       expect(on.sdk.integrations, contains('UINavigationTracing'));
     });
+
+    test('SentryService.navigatorObserver builds it without auto-transactions',
+        () {
+      final options = SentryOptions(dsn: 'https://k@o.ingest/1');
+      SentryService.initialisedForTest = true;
+      SentryService.navigatorHub = Hub(options);
+      addTearDown(() {
+        SentryService.initialisedForTest = false;
+        SentryService.navigatorHub = null;
+      });
+      final observer = SentryService.navigatorObserver;
+      expect(observer, isA<SentryNavigatorObserver>());
+      expect(options.sdk.integrations, isNot(contains('UINavigationTracing')));
+    });
   });
 
-  group('capture call sites stay free of raw URLs and error text', () {
-    test('auth interceptor and sync queue send only fixed extras', () {
+  group('call-site source smoke checks (behaviour: sentry_call_sites_test)',
+      () {
+    test('auth interceptor and sync queue do not textually pass raw text', () {
       final api = File('lib/core/api/auth_interceptor.dart');
       final queue = File('lib/core/offline/sync_queue_persistence.dart');
       expect(api.readAsStringSync(), isNot(contains("'url':")));

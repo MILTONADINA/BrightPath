@@ -9,6 +9,8 @@ import 'package:brightpath/core/monitoring/sentry_service.dart';
 ///   - isInitialised returns false before init (no DSN in test mode)
 ///   - all convenience methods degrade gracefully when uninitialised
 ///   - navigatorObserver returns a non-null observer in all code paths
+const _tenant = '0b9f6a3e-5c1d-4e7a-9f20-3d8a1c6b7e42';
+
 void main() {
   group('SentryService — uninitialised (no DSN)', () {
     test('isInitialised is false when no DSN is configured', () {
@@ -104,7 +106,7 @@ void main() {
       expect(
         () => SentryService.setUser(
           id: 'u1',
-          tenantId: 'tenant-1',
+          tenantId: _tenant,
           roles: ['teacher', 'school_admin'],
         ),
         returnsNormally,
@@ -136,27 +138,27 @@ void main() {
   group('SentryService.buildUserData — role segmentation (FLT-9)', () {
     test('joins roles into a comma string alongside tenant_id', () {
       final data = SentryService.buildUserData(
-        tenantId: 'tenant-1',
+        tenantId: _tenant,
         roles: ['teacher', 'nurse'],
       );
-      expect(data, {'tenant_id': 'tenant-1', 'roles': 'teacher,nurse'});
+      expect(data, {'tenant_id': _tenant, 'roles': 'teacher,nurse'});
     });
 
     test('keeps tenant_id alone when roles are empty or null', () {
       expect(
-        SentryService.buildUserData(tenantId: 't1', roles: []),
-        {'tenant_id': 't1'},
+        SentryService.buildUserData(tenantId: _tenant, roles: []),
+        {'tenant_id': _tenant},
       );
       expect(
-        SentryService.buildUserData(tenantId: 't1'),
-        {'tenant_id': 't1'},
+        SentryService.buildUserData(tenantId: _tenant),
+        {'tenant_id': _tenant},
       );
     });
 
     test('keeps roles alone when tenant is null', () {
       expect(
-        SentryService.buildUserData(roles: ['security_guard']),
-        {'roles': 'security_guard'},
+        SentryService.buildUserData(roles: ['security']),
+        {'roles': 'security'},
       );
     });
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'sentry_privacy.dart';
@@ -74,6 +75,12 @@ void configureSentryOptions(
 /// (INV-SEC-038). [hub] is injectable for tests.
 SentryNavigatorObserver sentryNavigatorObserver({Hub? hub}) =>
     SentryNavigatorObserver(hub: hub, enableAutoTransactions: false);
+
+/// The observer the app mounts: the Sentry one only when [active], otherwise
+/// a no-op. This and [sentryNavigatorObserver] are the only places a
+/// `SentryNavigatorObserver` is constructed (enforced by Semgrep).
+NavigatorObserver navigatorObserverFor({required bool active, Hub? hub}) =>
+    active ? sentryNavigatorObserver(hub: hub) : NavigatorObserver();
 
 /// Signature of [SentryFlutter.init], injectable for tests.
 typedef SentryInitializer = Future<void> Function(

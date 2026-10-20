@@ -2,6 +2,10 @@ import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { timingSafeEqual } from "../_shared/constant-time.ts";
 import {
+  decideSourceIp,
+  parseAllowlistConfig,
+} from "../_shared/source-ip-allowlist.ts";
+import {
   canonicalAuthenticatedProviderAmount,
 } from "../_shared/mobile-money-payment-state.ts";
 import {
@@ -27,28 +31,18 @@ import {
  * Deploy: supabase functions deploy mpesa-webhook
  *
  * Security:
- * - Mandatory IP allowlist (Safaricom IPs only — request rejected if IP is absent or unknown)
+ * - Mandatory config-driven CIDR allowlist (MPESA_CALLBACK_ALLOWED_CIDRS) on the
+ *   platform-written client IP header only; rejected if unset/invalid/absent/unknown
  * - All requests logged with their source IP for audit
  * - Structural validation of the callback payload before any DB writes
  * - Idempotency guard: duplicate CheckoutRequestID is accepted but not re-processed
  */
 
-// Safaricom M-Pesa IP addresses (production + sandbox).
-// Sourced from Safaricom Daraja portal — review after each Safaricom network update.
-const SAFARICOM_IPS = new Set([
-  "196.201.214.200",
-  "196.201.214.206",
-  "196.201.213.114",
-  "196.201.214.207",
-  "196.201.214.208",
-  "196.201.213.44",
-  "196.201.212.127",
-  "196.201.212.128",
-  "196.201.212.129",
-  "196.201.212.132",
-  "196.201.212.136",
-  "196.201.212.138",
-]);
+// Allowlist source: MPESA_CALLBACK_ALLOWED_CIDRS (INV-SEC-036). There is no
+// in-source default: the prior literal list cited only "Safaricom Daraja
+// portal" with no document, URL or date, so it is not a verifiable source.
+// Unset, empty or malformed config rejects every callback (fail closed).
+const ALLOWLIST_ENV = "MPESA_CALLBACK_ALLOWED_CIDRS";
 
 // JSON content-type header used on all responses (no CORS headers — this is server-to-server).
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -529,16 +523,15 @@ export function isValidMpesaCallback(value: unknown): value is MpesaCallback {
 const handleMpesaWebhook = async (req: Request) => {
   // --- Defense-in-depth layer 1: out-of-band shared secret ----------------
   // Daraja does not cryptographically sign its callbacks, so the IP allowlist
-  // below is not sufficient on its own (x-forwarded-for can be spoofed when
-  // the upstream proxy does not normalise it). We additionally require a
+  // below is not sufficient on its own (there is no signature to verify). We additionally require a
   // shared secret that only Safaricom config knows, embedded in the callback
   // URL path/query (e.g. .../mpesa-webhook?s=<random-32B>, or as the trailing
   // path segment). The secret is read from MPESA_WEBHOOK_SECRET. If the env
   // var is unset we fail closed — never accept an unverified callback.
   //
   // LAUNCH GATE: the Supabase project network IP allowlist (dashboard ->
-  // Edge Functions network restrictions) MUST ALSO be enabled for this
-  // function so x-forwarded-for is set by the trusted platform proxy only.
+  // Edge Functions network restrictions) SHOULD ALSO be enabled for this
+  // function; the source IP is taken from the platform-written header only.
   const webhookSecret = Deno.env.get("MPESA_WEBHOOK_SECRET");
   if (!webhookSecret) {
     console.error(
@@ -567,22 +560,22 @@ const handleMpesaWebhook = async (req: Request) => {
   }
 
   // --- Defense-in-depth layer 2: source-IP allowlist ----------------------
-  // Resolve the caller's IP from the first entry in x-forwarded-for, falling
-  // back to x-real-ip.  Both headers can be spoofed in isolation, but
-  // Supabase Edge Functions run behind their own proxy which prepends the
-  // real origin IP — so the first token is the most reliable value available
-  // at this layer.  This MUST be paired with the Supabase project network IP
-  // allowlist (see launch gate above) so the platform proxy is the only
-  // writer of x-forwarded-for.
-  const rawForwardedFor = req.headers.get("x-forwarded-for");
-  const clientIP = rawForwardedFor
-    ? rawForwardedFor.split(",")[0].trim()
-    : (req.headers.get("x-real-ip") ?? "");
-
-  // --- Mandatory IP validation -------------------------------------------
-  // An absent or unrecognised IP is always rejected.  We log before
-  // returning so every probe attempt is auditable.
-  if (!clientIP || !SAFARICOM_IPS.has(clientIP)) {
+  // The client IP is read ONLY from the platform-written header (see
+  // source-ip-allowlist.ts and docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md);
+  // x-forwarded-for / x-real-ip are client-suppliable and are never read.
+  // Config is re-validated per request so a bad value can never fail open.
+  const decision = decideSourceIp(req.headers, Deno.env.get(ALLOWLIST_ENV));
+  if (decision.kind === "misconfigured") {
+    console.error(
+      `[M-Pesa Webhook] ${ALLOWLIST_ENV} unusable (${decision.reason}) — rejecting all requests`,
+    );
+    return new Response(
+      JSON.stringify({ error: "Source allowlist not configured" }),
+      { status: 503, headers: JSON_HEADERS },
+    );
+  }
+  const clientIP = decision.ip;
+  if (decision.kind === "denied") {
     console.warn(
       `[M-Pesa Webhook] REJECTED — unauthorized source IP: "${
         clientIP || "(none)"
@@ -880,6 +873,11 @@ const handleMpesaWebhook = async (req: Request) => {
 // settleFeePayment or logError in tests must not bind 0.0.0.0:8000: sibling
 // test imports otherwise collide on that port, and restricted sandboxes reject it.
 if (import.meta.main) {
+  // Startup validation: refuse to serve with an unusable allowlist.
+  const startup = parseAllowlistConfig(Deno.env.get(ALLOWLIST_ENV));
+  if (!startup.ok) {
+    throw new Error(`${ALLOWLIST_ENV} invalid: ${startup.reason}`);
+  }
   serve(handleMpesaWebhook);
 }
 

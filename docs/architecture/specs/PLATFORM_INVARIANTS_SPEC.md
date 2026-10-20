@@ -5624,6 +5624,32 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase.strategy.spec.ts`.
 
 
+### INV-SEC-036 — Provider-callback source networks MUST be config-driven and fail closed
+
+**Applies to:** every Edge Function or backend route that authenticates a
+provider callback (in whole or part) by source network address.
+
+**Normative:** The permitted source ranges MUST come from operator
+configuration in CIDR syntax, never from a literal in source, and MUST be
+validated before serving and on every request. Unset, empty or any malformed
+entry MUST reject all requests (no partial list). The client address MUST be
+read only from a header the hosting platform overwrites from the TCP peer;
+client-suppliable headers such as `X-Forwarded-For` and `X-Real-IP` MUST NOT be
+consulted at any position. A source address list does not replace other
+controls (shared secret, claim/idempotency); it is one layer.
+
+**Falsified by:** a hard-coded address set; a bad entry being skipped while
+others stay active; an empty list allowing or being treated as "no check";
+any token of a forwarded chain granting access.
+
+**Why:** Hard-coded provider IPs go stale, forcing an emergency deploy or
+dropping real payments, and `X-Forwarded-For` is attacker-controlled.
+
+**Enforced by:** `supabase/functions/_shared/source-ip-allowlist_test.ts`.
+Limit: that the platform header is non-spoofable is a hosting assumption
+verified operationally per `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`.
+
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

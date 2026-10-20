@@ -5624,6 +5624,38 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase.strategy.spec.ts`.
 
 
+### INV-SEC-035 — Destructive development utilities MUST fail closed outside an explicit non-production flag
+
+**Applies to:** every Edge Function (and any other service-role entrypoint)
+whose purpose is bulk deletion or reset of tenant data for development or test
+convenience, currently `cleanup-test-users`.
+
+**Normative:** Such an entrypoint MUST refuse every request, including CORS
+preflight, with `403` before resolving the caller, building a database client,
+parsing the body or touching any row, unless the deployment carries the exact
+flag `ENVIRONMENT=development`. An unset, empty, differently-cased or
+unreadable flag MUST refuse; the absence of a flag MUST NOT enable the
+function. Its responses MUST take `Access-Control-Allow-Origin` from the shared
+exact-match origin allowlist (`_shared/cors.ts`) and MUST NOT answer `*`. The
+flag MUST NOT replace authorization: the verified-caller, tenant-wide admin role
+check and tenant-scoped predicates remain required, and every delete's `{ error }`
+MUST be inspected before success is reported.
+
+**Falsified by:** the function deleting, resolving a caller or building a client
+with `ENVIRONMENT` unset, empty or `production`; a refusal or preflight carrying
+`Access-Control-Allow-Origin: *` or a look-alike origin; the flag being
+treated as a substitute for the role check; or a delete failure producing a
+success response.
+
+**Why:** `cleanup-test-users` held a service-role deletion path behind a
+wildcard CORS policy; a guard that enables on absence, or a policy that any
+origin can drive, turns a development convenience into a production data-loss
+primitive.
+
+**Enforced by:** `supabase/functions/cleanup-test-users/handler_test.ts`
+(behavioural: runs the shipped handler under each flag value, origin, role and
+delete-error case) and `supabase/functions/cleanup-test-users/authorization-scope_test.ts`.
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

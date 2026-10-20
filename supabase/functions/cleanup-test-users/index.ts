@@ -2,29 +2,32 @@
 import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
+import { corsHeaders as allowlistedCorsHeaders } from "../_shared/cors.ts";
 import { hasCleanupAdminRole } from "./authorization.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+import { isCleanupEnvironmentEnabled } from "./environment-guard.ts";
 
 serve(async (req: Request) => {
+  // INV-SEC-035: origins come from the shared exact-match allowlist, never "*".
+  const corsHeaders = allowlistedCorsHeaders(req.headers.get("origin"));
+
+  // INV-SEC-035: fail closed before CORS preflight, authentication, body
+  // parsing or any database effect unless the explicit non-production flag is
+  // set. The default (unset, unreadable or any other value) is refusal.
+  if (!isCleanupEnvironmentEnabled()) {
+    return new Response(
+      JSON.stringify({ error: "Cleanup is disabled outside development" }),
+      {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      },
+    );
+  }
+
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
 
   try {
-    if (Deno.env.get("ENVIRONMENT") !== "development") {
-      return new Response(
-        JSON.stringify({ error: "Cleanup is disabled outside development" }),
-        {
-          status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
-    }
 
     const caller = await resolveCallerTenant(req);
     if ("error" in caller) {

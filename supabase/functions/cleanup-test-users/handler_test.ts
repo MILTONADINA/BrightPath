@@ -1,0 +1,306 @@
+// INV-SEC-035 behavioural tests for cleanup-test-users.
+//
+// The REAL handler out of index.ts is executed (loadEdgeHandler rewrites only
+// import specifiers), so each assertion observes the shipped closure:
+//   - outside ENVIRONMENT=development every request is refused before the
+//     caller is resolved, a client is built or a row is touched;
+//   - CORS never answers "*" and falls back to the exact-origin allowlist;
+//   - the tenant-wide admin role check is kept;
+//   - every delete's `{ error }` is checked before success is reported.
+//
+// Run:
+//   bash scripts/test-edge-functions.sh \
+//     supabase/functions/cleanup-test-users/handler_test.ts
+import {
+  assert,
+  assertEquals,
+  assertNotEquals,
+} from "https://deno.land/std@0.220.0/assert/mod.ts";
+
+import { loadEdgeHandler } from "../_shared/testing/load-edge-handler.ts";
+import {
+  clearCreateClientStub,
+  createFakeSupabaseClient,
+  type PostgrestOp,
+  type PostgrestResult,
+  setCreateClientStub,
+} from "../_shared/testing/fake-supabase-client.ts";
+import {
+  resolveCalls,
+  setCallerTenantAnswer,
+} from "../_shared/testing/caller-tenant-double.ts";
+import { isCleanupEnvironmentEnabled } from "./environment-guard.ts";
+
+Deno.env.set("SUPABASE_URL", "https://stub.supabase.test");
+Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-key-for-tests");
+
+const loaded = await loadEdgeHandler(new URL("./index.ts", import.meta.url), {
+  "../_shared/release-contained-serve.ts": new URL(
+    "../_shared/testing/serve-capture.ts",
+    import.meta.url,
+  ).href,
+  "https://esm.sh/@supabase/supabase-js@2": new URL(
+    "../_shared/testing/fake-supabase-client.ts",
+    import.meta.url,
+  ).href,
+  "../_shared/supabase-client.ts": new URL(
+    "../_shared/testing/caller-tenant-double.ts",
+    import.meta.url,
+  ).href,
+});
+
+const CANONICAL = "https://bright-path-ten.vercel.app";
+const TENANT = "tenant-cleanup-a";
+const USER = "user-cleanup-a";
+
+type Responder = (op: PostgrestOp) => PostgrestResult;
+
+let clientsBuilt = 0;
+
+function install(respond: Responder) {
+  clientsBuilt = 0;
+  const client = createFakeSupabaseClient({ respond });
+  setCreateClientStub(() => {
+    clientsBuilt++;
+    return client;
+  });
+  return client;
+}
+
+const adminRoles: Responder = (op) =>
+  op.table === "user_roles"
+    ? { data: [{ role: "owner", organization_id: null }] }
+    : { count: 3 };
+
+async function call(
+  options: {
+    env?: string | null;
+    method?: string;
+    origin?: string;
+    body?: unknown;
+  } = {},
+): Promise<Response> {
+  if (options.env === null || options.env === undefined) {
+    Deno.env.delete("ENVIRONMENT");
+  } else {
+    Deno.env.set("ENVIRONMENT", options.env);
+  }
+  const headers: Record<string, string> = { Authorization: "Bearer user-jwt" };
+  if (options.origin) headers.origin = options.origin;
+  try {
+    return await loaded.handler(
+      new Request("https://stub.supabase.test/cleanup-test-users", {
+        method: options.method ?? "POST",
+        headers,
+        body: options.method === "OPTIONS"
+          ? undefined
+          : JSON.stringify(options.body ?? { confirm: "DELETE_ALL" }),
+      }),
+    );
+  } finally {
+    Deno.env.delete("ENVIRONMENT");
+  }
+}
+
+function resetCaller() {
+  setCallerTenantAnswer({ userId: USER, tenantId: TENANT });
+}
+
+Deno.test("environment guard enables only the exact development flag", () => {
+  assertEquals(isCleanupEnvironmentEnabled(() => "development"), true);
+  for (
+    const value of [
+      undefined,
+      "",
+      "production",
+      "staging",
+      "Development",
+      " development",
+    ]
+  ) {
+    assertEquals(isCleanupEnvironmentEnabled(() => value), false, `${value}`);
+  }
+  assertEquals(
+    isCleanupEnvironmentEnabled(() => {
+      throw new Error("env read denied");
+    }),
+    false,
+    "an unreadable environment must refuse, never enable",
+  );
+});
+
+for (const env of [null, "", "production", "staging"]) {
+  Deno.test(`refuses with 403 and no effects when ENVIRONMENT=${env ?? "(unset)"}`, async () => {
+    const client = install(adminRoles);
+    resetCaller();
+    const response = await call({ env, origin: CANONICAL });
+    assertEquals(response.status, 403);
+    assertEquals((await response.json()).error, "Cleanup is disabled outside development");
+    assertEquals(resolveCalls.length, 0, "caller must not be resolved");
+    assertEquals(clientsBuilt, 0, "no database client may be built");
+    assertEquals(client.calls.length, 0, "no query may be issued");
+    clearCreateClientStub();
+  });
+}
+
+Deno.test("preflight is also refused outside development", async () => {
+  install(adminRoles);
+  resetCaller();
+  const response = await call({
+    env: "production",
+    method: "OPTIONS",
+    origin: CANONICAL,
+  });
+  assertEquals(response.status, 403);
+  await response.body?.cancel();
+  clearCreateClientStub();
+});
+
+Deno.test("CORS never answers * and rejects look-alike origins", async () => {
+  install(adminRoles);
+  resetCaller();
+  const allowed = await call({
+    env: "development",
+    method: "OPTIONS",
+    origin: "http://localhost:8080",
+  });
+  assertEquals(allowed.status, 200);
+  assertEquals(
+    allowed.headers.get("Access-Control-Allow-Origin"),
+    "http://localhost:8080",
+  );
+  await allowed.body?.cancel();
+
+  const evil = await call({
+    env: "development",
+    method: "OPTIONS",
+    origin: `${CANONICAL}.evil.example`,
+  });
+  assertEquals(evil.headers.get("Access-Control-Allow-Origin"), CANONICAL);
+  await evil.body?.cancel();
+
+  // The refusal response is allowlisted too, not wildcard.
+  const refused = await call({ env: null, origin: "https://attacker.example" });
+  assertNotEquals(refused.headers.get("Access-Control-Allow-Origin"), "*");
+  assertEquals(refused.headers.get("Access-Control-Allow-Origin"), CANONICAL);
+  await refused.body?.cancel();
+  clearCreateClientStub();
+});
+
+Deno.test("an unauthenticated caller gets the resolver status and no query", async () => {
+  const client = install(adminRoles);
+  setCallerTenantAnswer({ error: "Missing authorization", status: 401 });
+  const response = await call({ env: "development" });
+  assertEquals(response.status, 401);
+  assertEquals(client.calls.length, 0);
+  clearCreateClientStub();
+});
+
+for (
+  const roles of [
+    [{ role: "teacher", organization_id: null }],
+    [],
+    [{ role: "school_admin", organization_id: "school-a" }],
+  ]
+) {
+  Deno.test(`denies 403 and deletes nothing for roles ${JSON.stringify(roles)}`, async () => {
+    const client = install((op) =>
+      op.table === "user_roles" ? { data: roles } : { count: 9 }
+    );
+    resetCaller();
+    const response = await call({ env: "development" });
+    assertEquals(response.status, 403);
+    assertEquals((await response.json()).error, "Forbidden");
+    assertEquals(
+      client.calls.filter((op) => op.verb === "delete").length,
+      0,
+    );
+    clearCreateClientStub();
+  });
+}
+
+Deno.test("a failed role lookup is a 500, not an authorization decision", async () => {
+  const client = install((op) =>
+    op.table === "user_roles" ? { error: { message: "down" } } : { count: 1 }
+  );
+  resetCaller();
+  const response = await call({ env: "development" });
+  assertEquals(response.status, 500);
+  assertEquals(client.calls.filter((op) => op.verb === "delete").length, 0);
+  clearCreateClientStub();
+});
+
+Deno.test("requires explicit confirmation and a valid age before deleting", async () => {
+  for (
+    const body of [
+      {},
+      { confirm: "yes" },
+      { confirm: "DELETE_ALL", olderThanDays: -1 },
+      { confirm: "DELETE_ALL", olderThanDays: "abc" },
+    ]
+  ) {
+    const client = install(adminRoles);
+    resetCaller();
+    const response = await call({ env: "development", body });
+    assertEquals(response.status, 400, JSON.stringify(body));
+    assertEquals(client.calls.filter((op) => op.verb === "delete").length, 0);
+    await response.body?.cancel();
+    clearCreateClientStub();
+  }
+});
+
+Deno.test("authorized development cleanup deletes only caller-tenant test rows", async () => {
+  const client = install(adminRoles);
+  resetCaller();
+  const response = await call({
+    env: "development",
+    body: { confirm: "DELETE_ALL", tenantId: "other-tenant" },
+  });
+  assertEquals(response.status, 200);
+  const payload = await response.json();
+  assertEquals(payload.success, true);
+  assertEquals(payload.deleted, { students: 3, subjects: 3 });
+
+  const deletes = client.calls.filter((op) => op.verb === "delete");
+  assertEquals(deletes.map((op) => op.table), ["students", "subjects"]);
+  for (const op of deletes) {
+    assert(
+      op.filters.some((f) =>
+        f.op === "eq" && f.column === "tenant_id" && f.value === TENANT
+      ),
+      `${op.table} delete must be scoped to the verified tenant`,
+    );
+    assert(!op.filters.some((f) => f.value === "other-tenant"));
+  }
+  clearCreateClientStub();
+});
+
+for (const failing of ["students", "subjects"]) {
+  Deno.test(`a failed ${failing} delete is a 500 and never reports success`, async () => {
+    const client = install((op) => {
+      if (op.table === "user_roles") {
+        return { data: [{ role: "owner", organization_id: null }] };
+      }
+      return op.table === failing
+        ? { error: { message: "fk violation" } }
+        : { count: 2 };
+    });
+    resetCaller();
+    const response = await call({ env: "development" });
+    assertEquals(response.status, 500);
+    const payload = await response.json();
+    assertEquals(payload.success, undefined);
+    assertEquals(payload.error, "Cleanup failed");
+    // The 500 must come from the checked `{ error }`, not an unrelated throw:
+    // the failing table was actually attempted, and a failed students delete
+    // stops before subjects are touched.
+    const attempted = client.calls.filter((op) => op.verb === "delete").map(
+      (op) => op.table,
+    );
+    assertEquals(
+      attempted,
+      failing === "students" ? ["students"] : ["students", "subjects"],
+    );
+    clearCreateClientStub();
+  });
+}

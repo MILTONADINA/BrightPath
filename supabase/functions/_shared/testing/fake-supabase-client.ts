@@ -106,6 +106,9 @@ class QueryBuilder implements PromiseLike<PostgrestResult> {
   lte(column: string, value: unknown) {
     return this.filter("lte", column, value);
   }
+  like(column: string, value: unknown) {
+    return this.filter("like", column, value);
+  }
   is(column: string, value: unknown) {
     return this.filter("is", column, value);
   }

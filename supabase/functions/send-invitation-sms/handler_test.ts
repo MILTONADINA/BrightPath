@@ -1,0 +1,285 @@
+// Behavioural tests for send-invitation-sms (the existing
+// _shared/send-invitation-sms-update_test.ts only reads its source text).
+//
+// The REAL entrypoint runs against an in-memory PostgREST / functions.invoke
+// double (loadEdgeHandler rewrites only import specifiers; send-auth.ts is the
+// real module). Covered:
+//   authz denial   - no header 401; anon key or a tenant user JWT 403; the
+//                    internal service caller only
+//   validation     - idempotency key and phone/message/tenant_id required
+//   provider errors- an invoke error, or a non-success send, is a 500 and never
+//                    marks the invitation as sent
+//   writes         - the tracking SELECT precedes the billable invoke, and the
+//                    tracking UPDATE's `{ error }` / missing row is checked
+//
+// Run:
+//   bash scripts/test-edge-functions.sh \
+//     supabase/functions/send-invitation-sms/handler_test.ts
+import {
+  assert,
+  assertEquals,
+} from "https://deno.land/std@0.220.0/assert/mod.ts";
+
+import { loadEdgeHandler } from "../_shared/testing/load-edge-handler.ts";
+import {
+  clearCreateClientStub,
+  createFakeSupabaseClient,
+  type FakeSupabaseClient,
+  type PostgrestOp,
+  type PostgrestResult,
+  setCreateClientStub,
+} from "../_shared/testing/fake-supabase-client.ts";
+
+const SERVICE_KEY = "service-role-key-for-tests";
+Deno.env.set("SUPABASE_URL", "https://stub.supabase.test");
+Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", SERVICE_KEY);
+Deno.env.set("SUPABASE_ANON_KEY", "anon-key-for-tests");
+
+const loaded = await loadEdgeHandler(new URL("./index.ts", import.meta.url), {
+  "../_shared/release-contained-serve.ts": new URL(
+    "../_shared/testing/serve-capture.ts",
+    import.meta.url,
+  ).href,
+  "https://esm.sh/@supabase/supabase-js@2": new URL(
+    "../_shared/testing/fake-supabase-client.ts",
+    import.meta.url,
+  ).href,
+});
+
+const CANONICAL = "https://bright-path-ten.vercel.app";
+const TENANT = "tenant-sms-a";
+const INVITE = "invite-sms-1";
+const PHONE = "+254700000001";
+
+const DATA = {
+  phone: PHONE,
+  message: "Join BrightPath",
+  tenant_id: TENANT,
+  invitation_id: INVITE,
+};
+
+interface World {
+  client: FakeSupabaseClient;
+  invokes: Array<{ name: string; options: unknown }>;
+}
+
+function world(options: {
+  read?: PostgrestResult;
+  update?: PostgrestResult;
+  sms?: { data: unknown; error: unknown };
+}): World {
+  const invokes: World["invokes"] = [];
+  const client = createFakeSupabaseClient({
+    respond: (op: PostgrestOp) =>
+      op.verb === "update"
+        ? (options.update ?? { data: { id: INVITE } })
+        : (options.read ?? { data: { metadata: { keep: "me" } } }),
+    invoke: (name, invokeOptions) => {
+      invokes.push({ name, options: invokeOptions });
+      return Promise.resolve(
+        options.sms ??
+          { data: { success: true, message_id: "sms-9" }, error: null },
+      );
+    },
+  });
+  setCreateClientStub(() => client);
+  return { client, invokes };
+}
+
+function call(
+  init: {
+    token?: string | null;
+    key?: string | null;
+    data?: unknown;
+    origin?: string;
+    method?: string;
+  } = {},
+) {
+  const headers: Record<string, string> = {};
+  if (init.token !== null) {
+    headers.Authorization = `Bearer ${init.token ?? SERVICE_KEY}`;
+  }
+  if (init.key !== null) headers["x-idempotency-key"] = init.key ?? "key-1";
+  if (init.origin) headers.origin = init.origin;
+  const method = init.method ?? "POST";
+  return loaded.handler(
+    new Request("https://stub.supabase.test/send-invitation-sms", {
+      method,
+      headers,
+      body: method === "OPTIONS"
+        ? undefined
+        : JSON.stringify({ data: init.data ?? DATA }),
+    }),
+  );
+}
+
+Deno.test("OPTIONS answers with allowlisted CORS and no effects", async () => {
+  const w = world({});
+  const response = await call({
+    method: "OPTIONS",
+    origin: `${CANONICAL}.evil.example`,
+  });
+  assertEquals(response.status, 200);
+  assertEquals(response.headers.get("Access-Control-Allow-Origin"), CANONICAL);
+  await response.body?.cancel();
+  assertEquals(w.client.calls.length + w.invokes.length, 0);
+  clearCreateClientStub();
+});
+
+Deno.test("no Authorization header -> 401, no effects", async () => {
+  const w = world({});
+  const response = await call({ token: null });
+  assertEquals(response.status, 401);
+  assertEquals(w.client.calls.length + w.invokes.length, 0);
+  clearCreateClientStub();
+});
+
+for (const [label, token] of [
+  ["the anon key", "anon-key-for-tests"],
+  ["a tenant user JWT", "some-tenant-user-jwt"],
+] as const) {
+  Deno.test(`${label} -> 403 and no read, invoke or write`, async () => {
+    const w = world({});
+    const response = await call({ token });
+    assertEquals(response.status, 403);
+    assertEquals(w.client.calls.length + w.invokes.length, 0);
+    clearCreateClientStub();
+  });
+}
+
+Deno.test("missing X-Idempotency-Key -> 400, no effects", async () => {
+  const w = world({});
+  for (const key of [null, "   "]) {
+    const response = await call({ key });
+    assertEquals(response.status, 400);
+    await response.body?.cancel();
+  }
+  assertEquals(w.client.calls.length + w.invokes.length, 0);
+  clearCreateClientStub();
+});
+
+Deno.test("missing phone / message / tenant_id -> 400, no effects", async () => {
+  const w = world({});
+  for (const field of ["phone", "message", "tenant_id"]) {
+    const response = await call({ data: { ...DATA, [field]: "" } });
+    assertEquals(response.status, 400, field);
+    await response.body?.cancel();
+  }
+  assertEquals(w.client.calls.length + w.invokes.length, 0);
+  clearCreateClientStub();
+});
+
+Deno.test("a failed tracking read stops before the billable send", async () => {
+  const w = world({ read: { error: { message: "db down" } } });
+  const response = await call();
+  assertEquals(response.status, 500);
+  assertEquals(w.invokes.length, 0);
+  clearCreateClientStub();
+});
+
+Deno.test("a tracking read error is fatal even when a row is also returned", async () => {
+  const w = world({
+    read: { data: { metadata: {} }, error: { message: "partial failure" } },
+  });
+  const response = await call();
+  assertEquals(response.status, 500);
+  assertEquals(w.invokes.length, 0);
+  clearCreateClientStub();
+});
+
+Deno.test("a missing tracking row (cross-tenant id) stops before the send", async () => {
+  const w = world({ read: { data: null } });
+  const response = await call();
+  assertEquals(response.status, 500);
+  assertEquals(w.invokes.length, 0);
+  assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 0);
+  clearCreateClientStub();
+});
+
+Deno.test("a send-sms invoke error is a 500 and never marks the invitation sent", async () => {
+  const w = world({ sms: { data: null, error: { message: "provider 502" } } });
+  const response = await call();
+  assertEquals(response.status, 500);
+  assertEquals(w.invokes.length, 1);
+  assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 0);
+  clearCreateClientStub();
+});
+
+Deno.test("a non-success provider result is a 500 and writes no tracking", async () => {
+  const w = world({ sms: { data: { success: false }, error: null } });
+  const response = await call();
+  assertEquals(response.status, 500);
+  assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 0);
+  clearCreateClientStub();
+});
+
+Deno.test("success relays idempotently and merges tenant-scoped tracking metadata", async () => {
+  const w = world({});
+  const response = await call({ key: "idem-77" });
+  assertEquals(response.status, 200);
+  const body = await response.json();
+  assertEquals(body.success, true);
+  assertEquals(body.data.message_id, "sms-9");
+
+  const [invoke] = w.invokes;
+  assertEquals(invoke.name, "send-sms");
+  const options = invoke.options as {
+    body: Record<string, unknown>;
+    headers: Record<string, string>;
+  };
+  assertEquals(options.body, {
+    phone_number: PHONE,
+    message: "Join BrightPath",
+    tenant_id: TENANT,
+  });
+  assertEquals(options.headers["x-idempotency-key"], "idem-77");
+
+  const ops = w.client.calls;
+  assertEquals(ops.map((o) => o.verb), ["select", "update"]);
+  const update = ops[1];
+  const metadata = (update.payload as { metadata: Record<string, unknown> })
+    .metadata;
+  assertEquals(metadata.keep, "me", "existing metadata must be preserved");
+  assertEquals(metadata.sms_sent, true);
+  assertEquals(metadata.sms_message_id, "sms-9");
+  for (const op of ops) {
+    assert(
+      op.filters.some((f) =>
+        f.column === "tenant_id" && f.value === TENANT && f.op === "eq"
+      ),
+      `${op.verb} must be tenant-scoped`,
+    );
+    assert(
+      op.filters.some((f) => f.column === "id" && f.value === INVITE),
+    );
+  }
+  clearCreateClientStub();
+});
+
+Deno.test("a failed tracking update is a 500, not a silent 200", async () => {
+  const w = world({ update: { error: { message: "write failed" } } });
+  const response = await call();
+  assertEquals(response.status, 500);
+  assertEquals((await response.json()).success, false);
+  // The 500 must come from the checked `{ error }` after the update ran.
+  assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 1);
+  clearCreateClientStub();
+});
+
+Deno.test("a tracking update that matched no row is a 500", async () => {
+  const w = world({ update: { data: null } });
+  const response = await call();
+  assertEquals(response.status, 500);
+  assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 1);
+  clearCreateClientStub();
+});
+
+Deno.test("without an invitation_id the SMS is sent and no tracking row is touched", async () => {
+  const w = world({});
+  const response = await call({ data: { ...DATA, invitation_id: undefined } });
+  assertEquals(response.status, 200);
+  await response.body?.cancel();
+  assertEquals(w.invokes.length, 1);
+  assertEquals(w.client.calls.length, 0);
+  clearCreateClientStub();
+});

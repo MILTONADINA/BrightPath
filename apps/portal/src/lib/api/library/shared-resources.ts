@@ -126,8 +126,6 @@ export async function publishSharedResource(resourceId: string): Promise<void> {
 export async function grantResourcePermission(
   permissionData: {
     resource_id: string;
-    tenant_id?: string | null;
-    school_id?: string | null;
     access_level: 'view' | 'download' | 'edit' | 'admin';
     expires_at?: string | null;
   },

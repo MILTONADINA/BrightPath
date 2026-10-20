@@ -94729,6 +94729,25 @@
           }
         }
       },
+      "LibraryValidationErrorDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "example": "total_copies"
+          },
+          "constraints": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "class-validator constraint name to message"
+          }
+        },
+        "required": [
+          "field"
+        ]
+      },
       "LibraryErrorResponseDto": {
         "type": "object",
         "properties": {
@@ -94755,6 +94774,13 @@
           "code": {
             "type": "string",
             "description": "Stable refusal code, e.g. LIBRARY.RESERVATION.STALE"
+          },
+          "errors": {
+            "description": "Per-field failures; present on 400 \"Validation failed\" (app-setup.ts ValidationPipe).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryValidationErrorDto"
+            }
           }
         },
         "required": [
@@ -94795,7 +94821,9 @@
           "publication_year": {
             "type": "number",
             "description": "Year of publication",
-            "example": 2022
+            "example": 2022,
+            "minimum": 1000,
+            "maximum": 2100
           },
           "edition": {
             "type": "string",
@@ -94823,12 +94851,16 @@
           "total_copies": {
             "type": "number",
             "description": "Total number of copies",
-            "default": 1
+            "default": 1,
+            "minimum": 0,
+            "maximum": 1000000
           },
           "available_copies": {
             "type": "number",
             "description": "Number of available copies",
-            "default": 1
+            "default": 1,
+            "minimum": 0,
+            "maximum": 1000000
           },
           "shelf_location": {
             "type": "string",
@@ -95014,7 +95046,9 @@
           },
           "publication_year": {
             "type": "number",
-            "description": "Year of publication"
+            "description": "Year of publication",
+            "minimum": 1000,
+            "maximum": 2100
           },
           "edition": {
             "type": "string",
@@ -95038,11 +95072,15 @@
           },
           "total_copies": {
             "type": "number",
-            "description": "Total number of copies"
+            "description": "Total number of copies",
+            "minimum": 0,
+            "maximum": 1000000
           },
           "available_copies": {
             "type": "number",
-            "description": "Number of available copies"
+            "description": "Number of available copies",
+            "minimum": 0,
+            "maximum": 1000000
           },
           "shelf_location": {
             "type": "string",
@@ -95730,7 +95768,8 @@
           "due_on": {
             "type": "string",
             "description": "School-local calendar day",
-            "example": "2026-04-15"
+            "example": "2026-04-15",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           },
           "reservation_id": {
             "type": "string",
@@ -96418,7 +96457,11 @@
           },
           "currency": {
             "type": "string",
-            "example": "KES"
+            "example": "KES",
+            "description": "ISO 4217 code; case-insensitive, normalised to upper case",
+            "minLength": 3,
+            "maxLength": 3,
+            "pattern": "^[A-Za-z]{3}$"
           },
           "policy_version": {
             "type": "string",

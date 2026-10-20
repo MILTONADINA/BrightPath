@@ -191,4 +191,37 @@ describe('BPA-LIBRARY OpenAPI contract', () => {
     expect(bare).toEqual([]);
     expect(wrongNotFound).toEqual([]);
   });
+
+  it('documents the errors array the validation pipe returns on a 400', () => {
+    const schemas = spec.components.schemas;
+    expect(schemas.LibraryErrorResponseDto.properties.errors).toBeDefined();
+    expect(schemas.LibraryValidationErrorDto.properties).toEqual(
+      expect.objectContaining({
+        field: expect.anything(),
+        constraints: expect.anything(),
+      }),
+    );
+  });
+
+  it('publishes the bounds the DTO validators enforce', () => {
+    const props = (name: string) => spec.components.schemas[name].properties;
+    for (const dto of ['CreateBookDto', 'UpdateBookDto']) {
+      expect(props(dto).publication_year).toMatchObject({
+        minimum: 1000,
+        maximum: 2100,
+      });
+      expect(props(dto).total_copies).toMatchObject({
+        minimum: 0,
+        maximum: 1000000,
+      });
+    }
+    expect(props('CommitLibraryLoanDto').due_on.pattern).toBe(
+      '^\\d{4}-\\d{2}-\\d{2}$',
+    );
+    expect(props('AssessLibraryFineDto').currency).toMatchObject({
+      minLength: 3,
+      maxLength: 3,
+      pattern: '^[A-Za-z]{3}$',
+    });
+  });
 });

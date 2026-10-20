@@ -41,7 +41,10 @@ import {
 } from './library-money.swagger';
 
 const who = (req: Request) =>
-  [requireTenantId(req.user?.tenant_id), requireActorId(req.user?.sub)] as const;
+  [
+    requireTenantId(req.user?.tenant_id),
+    requireActorId(req.user?.sub),
+  ] as const;
 
 @LibraryApi()
 @Controller('library')
@@ -65,19 +68,11 @@ export class LibraryController {
     @Query() query: ListLegacyLibraryBooksQueryDto = {},
   ) {
     const { available, ...rest } = query;
-    return this.libraryService.findAllBooks(
-      requireTenantId(req.user?.tenant_id),
-      requireActorId(req.user?.sub),
-      {
-        ...rest,
-        available:
-          available === 'true'
-            ? true
-            : available === 'false'
-              ? false
-              : undefined,
-      },
-    );
+    return this.libraryService.findAllBooks(...who(req), {
+      ...rest,
+      available:
+        available === 'true' ? true : available === 'false' ? false : undefined,
+    });
   }
   @Get('books/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)

@@ -5733,7 +5733,7 @@ also pins the complete migration-file floor and independent R124 finance
 PGlite, focused production-helper, and full-schema production-call-graph
 real-PostgreSQL test floors, including the ADR-005 BFF session transition,
 privilege, epoch-fencing and event-atomicity cases, through
-`scripts/run-migration-regression-gate.sh`; gate `[61]` pins a 61-mutant floor
+`scripts/run-migration-regression-gate.sh`; gate `[62]` pins a 61-mutant floor
 on the BPA-LIBRARY mutation proof (`scripts/library-mutation-proof.mjs --list`),
 fails when the derived catalogue `scripts/library-mutation-catalogue.py` is
 stale, and runs the selftest of
@@ -6058,7 +6058,7 @@ clause is why SPECIFY exists.
 
 **Enforced by:** the Semgrep mutation suite at gate `[8]`, the controller/DTO
 semantic parser at gate `[46]`, the round's clause-bound mutation manifest, and
-gate `[61]` for BPA-LIBRARY (its mutation catalogue is derived from every school
+gate `[62]` for BPA-LIBRARY (its mutation catalogue is derived from every school
 predicate and audit write and fails when stale); cross-surface completeness remains a process obligation of the FIX step.
 
 ### INV-VERIFY-014 — A delegated lane whose runner was blocked is unverified

@@ -86,7 +86,7 @@ export class LibraryResourcesService {
     return this.prisma.shared_resources.create({
       data: {
         tenant_id: tenantId,
-        school_id: dto.school_id ?? null,
+        school_id: dto.organization_id ?? null,
         organization_id: dto.organization_id ?? null,
         resource_type: dto.resource_type ?? null,
         title: dto.title,

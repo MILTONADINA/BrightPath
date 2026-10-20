@@ -80,7 +80,7 @@ export function useSharedResources(resourceType?: string) {
 
   const grantPermissionMutation = useMutation({
     mutationFn: async (permissionData: {
-      resource_id: string; tenant_id?: string | null; school_id?: string | null;
+      resource_id: string;
       access_level: 'view' | 'download' | 'edit' | 'admin'; expires_at?: string | null;
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");

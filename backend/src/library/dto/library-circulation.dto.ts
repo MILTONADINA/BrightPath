@@ -88,6 +88,7 @@ export class CommitLibraryLoanDto extends LibraryIntentDto {
   @ApiProperty({
     description: 'School-local calendar day',
     example: '2026-04-15',
+    pattern: CALENDAR_DAY.source,
   })
   @IsString()
   @Matches(CALENDAR_DAY)

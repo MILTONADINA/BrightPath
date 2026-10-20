@@ -1927,7 +1927,7 @@ node scripts/portal-floating-promises-ratchet.mjs --selftest \
   && node scripts/portal-floating-promises-ratchet.mjs
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[61] BPA-LIBRARY mutation catalogue and real-PostgreSQL proof runner are current."
+hr; echo "[62] BPA-LIBRARY mutation catalogue and real-PostgreSQL proof runner are current."
 # INV-VERIFY-013: the library mutation catalogue is derived from every school
 # predicate and audit write; a stale catalogue means an unproven check.
 # INV-VERIFY-002: the catalogue and the runner selftest assert a floor.

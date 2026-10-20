@@ -59,7 +59,12 @@ export class CreateBookDto {
   @MaxLength(255)
   publisher?: string;
 
-  @ApiPropertyOptional({ description: 'Year of publication', example: 2022 })
+  @ApiPropertyOptional({
+    description: 'Year of publication',
+    example: 2022,
+    minimum: 1000,
+    maximum: 2100,
+  })
   @IsOptional()
   @IsInt()
   @Min(1000)
@@ -99,7 +104,12 @@ export class CreateBookDto {
   @MaxLength(10)
   language?: string;
 
-  @ApiPropertyOptional({ description: 'Total number of copies', default: 1 })
+  @ApiPropertyOptional({
+    description: 'Total number of copies',
+    default: 1,
+    minimum: 0,
+    maximum: 1_000_000,
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -109,6 +119,8 @@ export class CreateBookDto {
   @ApiPropertyOptional({
     description: 'Number of available copies',
     default: 1,
+    minimum: 0,
+    maximum: 1_000_000,
   })
   @IsOptional()
   @IsInt()
@@ -194,7 +206,11 @@ export class UpdateBookDto {
   @MaxLength(255)
   publisher?: string;
 
-  @ApiPropertyOptional({ description: 'Year of publication' })
+  @ApiPropertyOptional({
+    description: 'Year of publication',
+    minimum: 1000,
+    maximum: 2100,
+  })
   @IsOptional()
   @IsInt()
   @Min(1000)
@@ -225,14 +241,22 @@ export class UpdateBookDto {
   @MaxLength(10)
   language?: string;
 
-  @ApiPropertyOptional({ description: 'Total number of copies' })
+  @ApiPropertyOptional({
+    description: 'Total number of copies',
+    minimum: 0,
+    maximum: 1_000_000,
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
   @Max(1_000_000) // R71: cap under int4 (2.1B) — else Postgres 22003 → 500
   total_copies?: number;
 
-  @ApiPropertyOptional({ description: 'Number of available copies' })
+  @ApiPropertyOptional({
+    description: 'Number of available copies',
+    minimum: 0,
+    maximum: 1_000_000,
+  })
   @IsOptional()
   @IsInt()
   @Min(0)

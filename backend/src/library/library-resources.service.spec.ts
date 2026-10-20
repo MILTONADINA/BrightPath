@@ -337,6 +337,37 @@ describe('LibraryResourcesService', () => {
       expect(data.content).toEqual({ tags: [], file_paths: [] });
     });
 
+    it('never stores a client-supplied school_id that no check covered', async () => {
+      prisma.shared_resources.create.mockResolvedValue({ id: 'new3' });
+      await service.create(
+        { title: 'X', is_published: false, school_id: 'school-unchecked' },
+        'u1',
+      );
+      expect(
+        prisma.shared_resources.create.mock.calls[0][0].data.school_id,
+      ).toBeNull();
+    });
+
+    it('stamps school_id from the validated organization_id only', async () => {
+      prisma.shared_resources.create.mockResolvedValue({ id: 'new4' });
+      prisma.organizations.findFirst.mockResolvedValue({ id: 'org1' });
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher', organization_id: 'org1' },
+      ]);
+      await service.create(
+        {
+          title: 'X',
+          is_published: false,
+          organization_id: 'org1',
+          school_id: 'school-unchecked',
+        },
+        'u1',
+      );
+      expect(
+        prisma.shared_resources.create.mock.calls[0][0].data.school_id,
+      ).toBe('org1');
+    });
+
     it('rejects an organization_id outside the caller tenant', async () => {
       prisma.organizations.findFirst.mockResolvedValue(null);
       await expect(

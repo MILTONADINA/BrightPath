@@ -34,7 +34,13 @@ export class AssessLibraryFineDto extends LibraryIntentDto {
   @Max(2_000_000_000)
   amount_minor!: number; // justified: exact integer minor currency units (FR-009), never a float
 
-  @ApiProperty({ example: 'KES' })
+  @ApiProperty({
+    example: 'KES',
+    description: 'ISO 4217 code; case-insensitive, normalised to upper case',
+    minLength: 3,
+    maxLength: 3,
+    pattern: '^[A-Za-z]{3}$',
+  })
   @IsCanonicalCurrencyCode()
   currency!: string;
 

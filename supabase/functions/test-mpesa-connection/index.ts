@@ -92,16 +92,17 @@ serve(async (req: Request) => {
     }
     // Environment is explicit or fail-safe: only the exact strings "production"
     // and "sandbox" are accepted, is_sandbox must be a boolean, and a request
-    // that names neither probes the SANDBOX host, so an omitted or mistyped
-    // value can never reach production. Validated for every caller before any
-    // role lookup or provider request.
-    const requestedEnvironment = body.environment ?? null;
-    const requestedSandbox = body.is_sandbox ?? null;
+    // that OMITS both keys probes the SANDBOX host, so an omitted or mistyped
+    // value can never reach production. A key is PRESENT when it is not
+    // undefined, so an explicit null is a 400, not an omission. Validated for
+    // every caller before any role lookup or provider request.
+    const requestedEnvironment = body.environment;
+    const requestedSandbox = body.is_sandbox;
     if (
-      (requestedEnvironment !== null &&
+      (requestedEnvironment !== undefined &&
         requestedEnvironment !== "production" &&
         requestedEnvironment !== "sandbox") ||
-      (requestedSandbox !== null && typeof requestedSandbox !== "boolean")
+      (requestedSandbox !== undefined && typeof requestedSandbox !== "boolean")
     ) {
       return new Response(
         JSON.stringify({

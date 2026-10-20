@@ -398,12 +398,6 @@ for (
     ],
     ["no environment fields", {}, SANDBOX_HOST, "sandbox"],
     ["explicit sandbox", { environment: "sandbox" }, SANDBOX_HOST, "sandbox"],
-    [
-      "null fields",
-      { environment: null, is_sandbox: null },
-      SANDBOX_HOST,
-      "sandbox",
-    ],
   ] as const
 ) {
   Deno.test(`environment selection: ${label}`, async () => {
@@ -525,6 +519,12 @@ for (
     ["is_sandbox string false", { is_sandbox: "false" }],
     ["is_sandbox 0", { is_sandbox: 0 }],
     ["is_sandbox 1", { is_sandbox: 1 }],
+    ["environment null", { environment: null }],
+    ["is_sandbox null", { is_sandbox: null }],
+    ["environment and is_sandbox both null", {
+      environment: null,
+      is_sandbox: null,
+    }],
   ] as const
 ) {
   for (
@@ -592,6 +592,8 @@ Deno.test("authentication (401) is decided before the half-pair 400 and environm
     const body of [
       { consumer_key: "only-a-key" },
       { consumer_key: "k", consumer_secret: "s", environment: "staging" },
+      { consumer_key: "k", consumer_secret: "s", environment: null },
+      { consumer_key: "k", consumer_secret: "s", is_sandbox: null },
     ]
   ) {
     const scenario = startScenario({});
@@ -646,6 +648,33 @@ const BAD_ENV_ERROR =
 
 // A caller with no body credentials still gets the environment 400 before the
 // role lookup (the loop above covers only callers that supply a pair).
+// INV-SEC-038: an explicit null selector is PRESENT, hence invalid, even when
+// the caller supplies no credentials and could otherwise reach the role lookup.
+for (
+  const [label, extra] of [
+    ["environment null", { environment: null }],
+    ["is_sandbox null", { is_sandbox: null }],
+    ["both null", { environment: null, is_sandbox: null }],
+  ] as const
+) {
+  Deno.test(`${label} without body credentials -> 400, no role lookup, no provider request`, async () => {
+    platformCreds(true);
+    const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
+    try {
+      const response = await loaded.handler(
+        request(bearer(USER_TOKEN), extra),
+      );
+      assertEquals(response.status, 400);
+      assertEquals((await response.json()).error, BAD_ENV_ERROR);
+      assertEquals(rolesLookups(scenario.requests), 0);
+      assertEquals(scenario.providerRequests().length, 0);
+    } finally {
+      scenario.restore();
+      platformCreds(false);
+    }
+  });
+}
+
 Deno.test("an invalid environment without body credentials -> 400, no role lookup", async () => {
   platformCreds(true);
   const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });

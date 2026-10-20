@@ -415,6 +415,15 @@ described in `RBAC.md`'s feature-43 section. Surface: PRT (desktop-heavy), onlin
 offline are a later profile. Success bodies and the error contract
 (400, 401, 403, 404, 409, 422, 429, 503) are published in `backend/openapi.json`.
 
+**School boundary after a transfer (open owner decision).** Every record of this
+family is keyed and read per `(tenant_id, organization_id, ...)`. A transfer
+starts a fresh version sequence and leave balance at the new school, and the old
+school's terms, schedules, timesheets, requests and ledger stay behind its
+boundary, answered as the same 404 as a missing record (ADR-006
+SCHOOL-SCOPE-AC-008 has no staff-transfer clause). Whether a transferred
+employee's history may ever be read across schools is an ADR/owner decision that
+is NOT specified and NOT granted by this feature; this document does not decide it.
+
 | Operation | Roles | Notes |
 |-----------|-------|-------|
 | `POST /staff/{id}/employment-terms`, `GET` (history) | HR; the employee reads their own | compare-and-swap on `expected_version`; nobody changes their own terms |

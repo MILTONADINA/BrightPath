@@ -161,6 +161,7 @@ describe('Approvals', () => {
       leave_type: 'annual',
       reason_category: 'FAMILY',
       status: 'pending',
+      version: 6,
       created_at: '2026-08-20T00:00:00.000Z',
       staff: { profiles: { full_name: 'Jane Lecturer' } },
     }]);
@@ -176,6 +177,34 @@ describe('Approvals', () => {
         'u1',
         'Coverage cannot be maintained',
         expect.any(String),
+        6,
+      );
+    });
+  });
+
+  it('approves with the version the list carried (live page to /decisions)', async () => {
+    principalPortalService.getPendingLeaveRequests.mockResolvedValue([{
+      id: 'leave-2',
+      start_date: '2026-09-01',
+      end_date: '2026-09-03',
+      leave_type: 'annual',
+      reason_category: 'FAMILY',
+      status: 'pending',
+      version: 9,
+      created_at: '2026-08-20T00:00:00.000Z',
+      staff: { profiles: { full_name: 'Jane Lecturer' } },
+    }]);
+
+    const { findByText } = wrap(<Approvals />);
+    fireEvent.click(await findByText('Approve'));
+
+    await waitFor(() => {
+      expect(principalPortalService.approveLeaveRequest).toHaveBeenCalledWith(
+        't1',
+        'leave-2',
+        'u1',
+        expect.any(String),
+        9,
       );
     });
   });

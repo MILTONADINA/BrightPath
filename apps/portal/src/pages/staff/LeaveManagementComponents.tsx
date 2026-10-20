@@ -37,6 +37,7 @@ import { toast } from 'sonner';
 import { useLeaveIntent } from '@/hooks/useLeaveIntent';
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { leaveStatusLabel } from "@/pages/hr/leaveRequestDisplay";
 import type { LeaveRequest as ApiLeaveRequest } from "@/lib/api/staff/leave";
 
 // Mirrors the backend CreateLeaveRequestDto LeaveType enum
@@ -109,7 +110,7 @@ export function LeaveRequestsList({
                                                     request.status === 'rejected' ? 'destructive' :
                                                         'secondary'
                                             }>
-                                                {request.status}
+                                                {leaveStatusLabel(request.status)}
                                             </Badge>
                                             <Badge variant="outline">{request.leave_type}</Badge>
                                         </Box>

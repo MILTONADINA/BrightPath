@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { buildStaffUpdateData } from '../staff-update.helper';
@@ -31,13 +32,13 @@ describe('UpdateStaffDto', () => {
   it('clamps salary to the column scale and range', async () => {
     await expect(
       validates(UpdateStaffDto, { salary: '85000.50' }),
-    ).resolves.toBeDefined();
+    ).resolves.toEqual(expect.any(Object));
     await expect(
       validates(UpdateStaffDto, { salary: '1.234' }),
-    ).rejects.toBeDefined();
+    ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
       validates(UpdateStaffDto, { salary: '-1.00' }),
-    ).rejects.toBeDefined();
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
 
@@ -61,7 +62,7 @@ describe('graph-work-and-leave D3 contract', () => {
     ]) {
       await expect(
         validates(UpdateStaffDto, { ...generic, [field]: 'x' }),
-      ).rejects.toBeDefined();
+      ).rejects.toBeInstanceOf(BadRequestException);
     }
 
     // The legacy in-place compensation field is flagged deprecated and points
@@ -92,13 +93,15 @@ describe('graph-work-and-leave D3 contract', () => {
       reason: 'Raise',
       ...intent(),
     };
-    await expect(validates(D.TermVersionDto, terms)).rejects.toBeDefined();
+    await expect(validates(D.TermVersionDto, terms)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     await expect(
       validates(D.TermVersionDto, { ...terms, expected_version: 3 }),
     ).resolves.toMatchObject({ expected_version: 3 });
     await expect(
       validates(D.TermVersionDto, { ...terms, expected_version: 3, amount: 1 }),
-    ).rejects.toBeDefined();
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('BP-EMPLOYMENT-WORK-SCHEDULE-AC-001 A schedule is planned work and changes keep the prior schedule', async () => {
@@ -115,7 +118,7 @@ describe('graph-work-and-leave D3 contract', () => {
     ]) {
       await expect(
         validates(UpdateStaffDto, { ...generic, [field]: 'x' }),
-      ).rejects.toBeDefined();
+      ).rejects.toBeInstanceOf(BadRequestException);
     }
 
     // A schedule payload is a plan only: it refuses clock, timesheet, leave and
@@ -127,7 +130,9 @@ describe('graph-work-and-leave D3 contract', () => {
       shifts: [{ weekday: 1, starts_at: '08:00', ends_at: '16:00' }],
       ...intent(),
     };
-    await expect(validates(D.ScheduleDraftDto, draft)).resolves.toBeDefined();
+    await expect(validates(D.ScheduleDraftDto, draft)).resolves.toEqual(
+      expect.any(Object),
+    );
     for (const field of [
       'observed_at',
       'approved_minutes',
@@ -137,20 +142,22 @@ describe('graph-work-and-leave D3 contract', () => {
     ]) {
       await expect(
         validates(D.ScheduleDraftDto, { ...draft, [field]: 'x' }),
-      ).rejects.toBeDefined();
+      ).rejects.toBeInstanceOf(BadRequestException);
     }
 
     // A change names the base version (so the prior schedule is preserved) and
     // publishing records the notice obligation.
     const { expected_version: _base, ...noBase } = draft;
     void _base;
-    await expect(validates(D.ScheduleDraftDto, noBase)).rejects.toBeDefined();
+    await expect(validates(D.ScheduleDraftDto, noBase)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     await expect(
       validates(D.SchedulePublishDto, { notice_ref: 'N-1', ...intent() }),
-    ).resolves.toBeDefined();
+    ).resolves.toEqual(expect.any(Object));
     await expect(
       validates(D.SchedulePublishDto, intent()),
-    ).rejects.toBeDefined();
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
 

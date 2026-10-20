@@ -117,6 +117,13 @@ describe('LeaveRequestsList', () => {
     expect(container.textContent).toContain('John Doe');
   });
 
+  it('reads a partially approved status as words, not snake_case', () => {
+    const partial: LeaveRequest = { ...sampleRequests[0], status: 'partially_approved' };
+    const { container } = wrap(<LeaveRequestsList requests={[partial]} showActions={false} />);
+    expect(container.textContent).toContain('partially approved');
+    expect(container.textContent).not.toContain('partially_approved');
+  });
+
   it('falls back to staff_number when profiles.full_name is missing', () => {
     const noName: LeaveRequest = {
       ...sampleRequests[0],

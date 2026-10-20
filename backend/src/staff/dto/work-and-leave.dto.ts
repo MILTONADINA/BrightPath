@@ -709,7 +709,7 @@ export class TimesheetCorrectionDto {
   @Max(2147483647)
   expected_version!: number;
 
-  @ApiProperty({ type: [TimesheetCorrectionEntryDto] })
+  @ApiProperty({ type: [TimesheetCorrectionEntryDto], maxItems: 93 })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(93)
@@ -851,7 +851,7 @@ export class LeavePolicyDto {
   @SchoolDate('First effective day')
   effective_from!: string;
 
-  @ApiProperty({ type: [LeaveTypeRuleDto] })
+  @ApiProperty({ type: [LeaveTypeRuleDto], maxItems: 30 })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(30)
@@ -989,7 +989,7 @@ export class CriteriaDto {
   @SchoolDate('First effective day')
   effective_from!: string;
 
-  @ApiProperty({ type: [CriterionDto] })
+  @ApiProperty({ type: [CriterionDto], maxItems: 50 })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(50)
@@ -997,7 +997,7 @@ export class CriteriaDto {
   @Type(() => CriterionDto)
   criteria!: CriterionDto[];
 
-  @ApiProperty({ enum: ASSESSMENT_SOURCE_KINDS, isArray: true })
+  @ApiProperty({ enum: ASSESSMENT_SOURCE_KINDS, isArray: true, maxItems: 10 })
   @IsArray()
   @ArrayMaxSize(10)
   @IsEnum(ASSESSMENT_SOURCE_KINDS, { each: true })
@@ -1011,6 +1011,7 @@ export class SourceRefDto {
   @ApiProperty({ enum: ASSESSMENT_SOURCE_KINDS })
   @IsString()
   @MaxLength(50)
+  @IsEnum(ASSESSMENT_SOURCE_KINDS)
   kind!: string;
 
   @ApiProperty({ format: 'uuid' })
@@ -1088,6 +1089,7 @@ export class AssessmentDto {
   @ApiProperty({ enum: ['PERFORMANCE_REVIEW', 'DEVELOPMENT'] })
   @IsString()
   @MaxLength(50)
+  @IsEnum(['PERFORMANCE_REVIEW', 'DEVELOPMENT'])
   purpose!: string;
 
   @ApiProperty({
@@ -1106,7 +1108,7 @@ export class AssessmentDto {
   @MaxLength(4000)
   reasons!: string;
 
-  @ApiProperty({ type: [SourceRefDto] })
+  @ApiProperty({ type: [SourceRefDto], maxItems: 20 })
   @IsArray()
   @ArrayMaxSize(20)
   @ValidateNested({ each: true })

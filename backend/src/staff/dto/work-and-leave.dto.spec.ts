@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { randomUUID } from 'node:crypto';
 import { getMetadataStorage } from 'class-validator';
@@ -21,9 +21,9 @@ import {
  */
 const id = () => randomUUID();
 const accepts = (dto: new () => unknown, body: object) =>
-  expect(validates(dto, body)).resolves.toBeDefined();
+  expect(validates(dto, body)).resolves.toBeInstanceOf(dto);
 const refuses = (dto: new () => unknown, body: object) =>
-  expect(validates(dto, body)).rejects.toBeDefined();
+  expect(validates(dto, body)).rejects.toBeInstanceOf(BadRequestException);
 
 describe('principal and route decorators', () => {
   /** Resolve the factory Nest runs for a custom param decorator on a handler. */

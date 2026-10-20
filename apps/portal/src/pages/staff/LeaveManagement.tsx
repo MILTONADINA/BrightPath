@@ -15,6 +15,7 @@ import {
     useStaffLeaveBalance,
 } from '@/hooks/queries/useStaff';
 import { useTeacherStaffId } from '@/hooks/useTeacherPortal';
+import { leaveStatusLabel } from '@/pages/hr/leaveRequestDisplay';
 import Box from "@mui/material/Box";
 import { ErrorState } from '@/components/shared/ErrorState';
 import {
@@ -22,6 +23,13 @@ import {
     CreateLeaveRequestDialog,
     type LeaveRequest,
 } from './LeaveManagementComponents';
+
+const BALANCE_CARDS: ReadonlyArray<readonly [string, string]> = [
+    ['annual', 'Annual Leave'],
+    ['sick', 'Sick Leave'],
+    ['maternity', 'Maternity Leave'],
+    ['paternity', 'Paternity Leave'],
+];
 
 export function StaffLeaveManagementPage() {
     const [requestDialogOpen, setRequestDialogOpen] = useState(false);
@@ -72,50 +80,22 @@ export function StaffLeaveManagementPage() {
             {/* Leave Balance */}
             {leaveBalance && (
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
-                    <Card>
-                        <CardHeader sx={{ pb: 1.5 }}>
-                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Annual Leave</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{balanceByType.annual?.remaining || 0}</Box>
-                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                                {balanceByType.annual?.taken || 0} taken of 21 days
-                            </Box>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader sx={{ pb: 1.5 }}>
-                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sick Leave</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{balanceByType.sick?.remaining || 0}</Box>
-                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                                {balanceByType.sick?.taken || 0} taken of 14 days
-                            </Box>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader sx={{ pb: 1.5 }}>
-                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Maternity Leave</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{balanceByType.maternity?.remaining || 0}</Box>
-                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                                {balanceByType.maternity?.taken || 0} taken of 90 days
-                            </Box>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader sx={{ pb: 1.5 }}>
-                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Paternity Leave</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{balanceByType.paternity?.remaining || 0}</Box>
-                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                                {balanceByType.paternity?.taken || 0} taken of 14 days
-                            </Box>
-                        </CardContent>
-                    </Card>
+                    {BALANCE_CARDS.map(([type, title]) => (
+                        <Card key={type}>
+                            <CardHeader sx={{ pb: 1.5 }}>
+                                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{title}</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{balanceByType[type]?.remaining || 0}</Box>
+                                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                                    {/* The entitlement is the employer's policy figure from the balance row, never a constant. */}
+                                    {balanceByType[type]
+                                        ? `${balanceByType[type].taken} taken of ${balanceByType[type].total} days`
+                                        : 'No balance on record'}
+                                </Box>
+                            </CardContent>
+                        </Card>
+                    ))}
                 </Box>
             )}
 
@@ -134,7 +114,7 @@ export function StaffLeaveManagementPage() {
                             {selectedRequest.days_count != null && ` (${selectedRequest.days_count} days)`}
                         </Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
-                            Status: {selectedRequest.status}
+                            Status: {leaveStatusLabel(selectedRequest.status)}
                             {selectedRequest.reason ? ` • ${selectedRequest.reason}` : ''}
                         </Box>
                     </CardContent>

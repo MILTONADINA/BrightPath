@@ -596,6 +596,27 @@ describe('WorkAndLeaveHelper', () => {
       ).toHaveLength(1);
     });
 
+    it('answers a draft of a school the employee has since left with not found', async () => {
+      const w = createWorld();
+      const row = await w.helper.draftSchedule(actor(ADMIN), draft());
+      const moved = w.rows('staff').find((s) => s.id === S1);
+      if (!moved) throw new Error('seed staff missing');
+      moved.organization_id = O2;
+
+      await refused(
+        () =>
+          w.helper.publishSchedule(actor(ADMIN), row.id, {
+            notice_ref: 'N',
+            intent_id: intent(),
+          }),
+        404,
+        WL_CODES.NOT_FOUND,
+      );
+      expect(w.rows('work_schedule_versions')[0]).toMatchObject({
+        status: 'DRAFT',
+      });
+    });
+
     it('answers an unknown schedule and a manager of another school with not found', async () => {
       const w = createWorld();
       const row = await w.helper.draftSchedule(actor(ADMIN), draft());

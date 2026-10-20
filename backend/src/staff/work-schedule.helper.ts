@@ -172,6 +172,11 @@ export class WorkScheduleHelper {
         });
         if (!draft) throw this.k.notFound();
         await this.k.assertManages(actor, draft.organization_id, MANAGER_ROLES);
+        // Publishing is forward-looking: a draft of a school the employee has
+        // since left is answered like a missing one.
+        const subject = await this.k.subjectOf(actor, draft.staff_id);
+        if (subject.organization_id !== draft.organization_id)
+          throw this.k.notFound();
         const digest = requestDigest({
           op: 'schedule.publish',
           scheduleId,

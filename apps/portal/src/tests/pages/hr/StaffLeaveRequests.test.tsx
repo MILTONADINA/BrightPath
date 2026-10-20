@@ -45,6 +45,15 @@ vi.mock('@/pages/hr/leaveRequestTypes', () => ({
   statusColors: (props: any) => <div data-testid="statusColors">{props.children || 'statusColors'}</div>
 }));
 
+const requestsMock = vi.hoisted(() => ({
+  rows: [] as Array<Record<string, unknown>>,
+}));
+vi.mock('@/hooks/queries/useStaff', () => ({
+  useLeaveRequests: () => ({ data: requestsMock.rows, isLoading: false, error: null }),
+  useApproveLeaveRequest: () => ({ mutate: vi.fn() }),
+  useRejectLeaveRequest: () => ({ mutate: vi.fn() }),
+}));
+
 import StaffLeaveRequests from '@/pages/hr/StaffLeaveRequests';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -56,5 +65,20 @@ describe('StaffLeaveRequests', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<StaffLeaveRequests />);
     expect(container).toBeTruthy();
+  });
+
+  it('reads a partially approved status as words, not snake_case', () => {
+    requestsMock.rows = [{
+      id: 'lr-p', staff_id: 's1', leave_type: 'annual', start_date: '2026-06-01', end_date: '2026-06-03',
+      days_count: 3, created_at: '2026-05-01T00:00:00Z', reason_category: 'family', status: 'partially_approved',
+      staff: { id: 's1', staff_number: 'EMP-1', profiles: { full_name: 'Jane Smith' } },
+    }];
+    try {
+      const { container } = wrap(<StaffLeaveRequests />);
+      expect(container.textContent).toContain('partially approved');
+      expect(container.textContent).not.toContain('partially_approved');
+    } finally {
+      requestsMock.rows = [];
+    }
   });
 });

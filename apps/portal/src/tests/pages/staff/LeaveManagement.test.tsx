@@ -115,10 +115,37 @@ describe('StaffLeaveManagementPage', () => {
       const { getByText, container } = wrap(<StaffLeaveManagementPage />);
       expect(getByText('15.00')).toBeTruthy(); // annual remaining
       expect(getByText('12.00')).toBeTruthy(); // sick remaining
-      expect(container.textContent).toContain('6.00 taken of 21 days');
-      expect(container.textContent).toContain('2.00 taken of 14 days');
+      // the entitlement is the balance row's own total, not a constant
+      expect(container.textContent).toContain('6.00 taken of 21.00 days');
+      expect(container.textContent).toContain('2.00 taken of 14.00 days');
+      expect(container.textContent).toContain('No balance on record');
     } finally {
       balanceMock.current = null;
+    }
+  });
+
+  it('shows the employer policy total, not a hardcoded 21, when the policy grants a different entitlement', () => {
+    balanceMock.current = [
+      { leave_type: 'annual', remaining_days: '27.00', used_days: '3.00', total_days: '30.00' },
+    ];
+    try {
+      const { container } = wrap(<StaffLeaveManagementPage />);
+      expect(container.textContent).toContain('3.00 taken of 30.00 days');
+      expect(container.textContent).not.toContain('of 21');
+    } finally {
+      balanceMock.current = null;
+    }
+  });
+
+  it('reads a partially approved request as words in the details panel, not snake_case', () => {
+    SELECTED_REQUEST.status = 'partially_approved';
+    try {
+      const { getAllByTestId, container } = wrap(<StaffLeaveManagementPage />);
+      fireEvent.click(getAllByTestId('select-request')[0]);
+      expect(container.textContent).toContain('Status: partially approved');
+      expect(container.textContent).not.toContain('partially_approved');
+    } finally {
+      SELECTED_REQUEST.status = 'pending';
     }
   });
 });

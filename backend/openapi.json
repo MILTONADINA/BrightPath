@@ -1983,6 +1983,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -1992,6 +1993,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -2874,6 +2876,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -2883,6 +2886,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -3333,6 +3337,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -3342,6 +3347,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -4195,6 +4201,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -4204,6 +4211,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -7217,6 +7225,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -7226,6 +7235,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -12705,6 +12715,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -12714,6 +12725,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -14266,6 +14278,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -14275,6 +14288,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -14689,6 +14703,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -14698,6 +14713,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -14763,6 +14779,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -14772,6 +14789,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -15487,6 +15505,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -15496,6 +15515,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -15714,6 +15734,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -15723,6 +15744,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -16183,6 +16205,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -16192,6 +16215,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -16580,6 +16604,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -16589,6 +16614,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -17024,6 +17050,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -17033,6 +17060,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -17098,6 +17126,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -17107,6 +17136,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -17688,6 +17718,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -17697,6 +17728,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -18418,6 +18450,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -18427,6 +18460,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -18492,6 +18526,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -18501,6 +18536,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -19615,6 +19651,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -19624,6 +19661,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -21445,6 +21483,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -21454,6 +21493,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -22484,6 +22524,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -22493,6 +22534,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -22867,6 +22909,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -22876,6 +22919,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -23093,6 +23137,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -23102,6 +23147,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -24661,6 +24707,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -24670,6 +24717,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -24865,6 +24913,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -24874,6 +24923,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -25197,6 +25247,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -25206,6 +25257,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -25350,6 +25402,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -25359,6 +25412,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -29573,6 +29627,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -29582,6 +29637,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -29957,6 +30013,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -29966,6 +30023,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -32385,6 +32443,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -32541,6 +32600,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -35306,6 +35366,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -35315,6 +35376,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -36516,6 +36578,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -36525,6 +36588,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -39148,6 +39212,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -39157,6 +39222,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -39526,6 +39592,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -39535,6 +39602,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -39751,6 +39819,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -39760,6 +39829,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -41890,6 +41960,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -41899,6 +41970,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -42261,6 +42333,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -42270,6 +42343,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -42426,6 +42500,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -42435,6 +42510,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -45117,6 +45193,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -45126,6 +45203,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -45427,6 +45505,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -45436,6 +45515,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -49028,6 +49108,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -49037,6 +49118,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -49597,6 +49679,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -49606,6 +49689,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -49769,6 +49853,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -49778,6 +49863,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -49908,6 +49994,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -49917,6 +50004,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -50169,6 +50257,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -50178,6 +50267,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -53095,6 +53185,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -53104,6 +53195,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -56607,6 +56699,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -56616,6 +56709,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -56681,6 +56775,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -56690,6 +56785,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -56755,6 +56851,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -56764,6 +56861,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -57058,6 +57156,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -57067,6 +57166,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -57209,6 +57309,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -57218,6 +57319,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -63079,6 +63181,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -63088,6 +63191,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -63889,6 +63993,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -63898,6 +64003,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -65081,6 +65187,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -65090,6 +65197,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -66550,6 +66658,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -66559,6 +66668,7 @@
             "in": "query",
             "description": "Cursor for backward pagination",
             "schema": {
+              "maxLength": 512,
               "type": "string"
             }
           },
@@ -75187,6 +75297,7 @@
             "minimum": 1
           },
           "entries": {
+            "maxItems": 93,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TimesheetCorrectionEntryDto"
@@ -76039,6 +76150,7 @@
             "example": "2026-03-02"
           },
           "criteria": {
+            "maxItems": 50,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CriterionDto"
@@ -76046,6 +76158,7 @@
           },
           "permitted_sources": {
             "type": "array",
+            "maxItems": 10,
             "items": {
               "type": "string",
               "enum": [
@@ -76158,6 +76271,7 @@
             "maxLength": 4000
           },
           "sources": {
+            "maxItems": 20,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SourceRefDto"
@@ -85075,6 +85189,11 @@
           "status": {
             "type": "string"
           },
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Head version reviewed; send as expected_version to /decisions"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
@@ -85102,6 +85221,7 @@
           "leave_type",
           "reason_category",
           "status",
+          "version",
           "created_at",
           "staff"
         ]
@@ -88545,6 +88665,7 @@
             "example": "2026-03-02"
           },
           "leave_types": {
+            "maxItems": 30,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LeaveTypeRuleDto"

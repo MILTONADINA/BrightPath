@@ -28,6 +28,8 @@ export interface PendingLeaveRequest {
   leave_type: string;
   reason_category: string | null;
   status: string;
+  /** Head version the approver reviews; sent back as `expected_version`. */
+  version: number;
   created_at: Date;
   staff: { profiles: { full_name: string } | null } | null;
 }
@@ -79,6 +81,7 @@ export function toPendingLeaveRequest(
     leave_type: r.leave_type,
     reason_category: r.reason_category,
     status: r.status ?? 'pending',
+    version: r.version,
     created_at: r.created_at,
     staff: r.staff
       ? {

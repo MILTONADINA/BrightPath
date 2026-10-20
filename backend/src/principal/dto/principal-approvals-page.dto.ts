@@ -67,6 +67,12 @@ export class PendingLeaveRequestDto {
   @ApiProperty({ type: String, nullable: true }) reason_category!:
     string | null;
   @ApiProperty() status!: string;
+  @ApiProperty({
+    minimum: 1,
+    description:
+      'Head version reviewed; send as expected_version to /decisions',
+  })
+  version!: number;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: Date;
   @ApiProperty({
     type: 'object',

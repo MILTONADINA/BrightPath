@@ -187,16 +187,23 @@ export async function decideLeaveRequestTx(
     tenant_id: i.tenantId,
     OR: [{ organization_id: i.organizationId }, { organization_id: null }],
   };
+  const head = await tx.staff_leave_requests.findFirst({ where });
+  if (!head) throw new NotFoundException('Leave request not found');
+  // Scope first: no version, status or replay answer is produced before the
+  // head is proven to sit in the authorised school.
+  const organizationId = await resolveAuthorisedLeaf(
+    tx,
+    head,
+    i.organizationId,
+  );
   const replay = await tx.leave_decisions.findFirst({
     where: { tenant_id: i.tenantId, intent_id: i.intentId },
   });
   assertSameLeaf(replay, i.organizationId);
   if (replay) {
     classifyReplay(replay.request_digest, i.digest);
-    return tx.staff_leave_requests.findFirst({ where });
+    return head;
   }
-  const head = await tx.staff_leave_requests.findFirst({ where });
-  if (!head) throw new NotFoundException('Leave request not found');
   if (i.expectedVersion !== undefined && head.version !== i.expectedVersion) {
     throw new WorkLeaveException(
       WL_CODES.LEAVE_STALE_VERSION,
@@ -217,11 +224,6 @@ export async function decideLeaveRequestTx(
       { current_version: head.version, status: head.status },
     );
   }
-  const organizationId = await resolveAuthorisedLeaf(
-    tx,
-    head,
-    i.organizationId,
-  );
   await ledger.lock(
     tx,
     i.tenantId,
@@ -387,6 +389,12 @@ export async function cancelLeaveRequestTx(
   };
   const head = await tx.staff_leave_requests.findFirst({ where });
   if (!head) throw new NotFoundException('Leave request not found');
+  // Scope first: the school is proven before any replay or state answer.
+  const organizationId = await resolveAuthorisedLeaf(
+    tx,
+    head,
+    i.organizationId,
+  );
   // A retry of the same intent returns the committed cancellation, no 2nd refund.
   const replay = await tx.leave_decisions.findFirst({
     where: { tenant_id: i.tenantId, intent_id: i.intentId },
@@ -400,11 +408,6 @@ export async function cancelLeaveRequestTx(
     state: head.status ?? LeaveStatus.PENDING,
     decided_days: head.decided_days?.toFixed(2) ?? null,
   });
-  const organizationId = await resolveAuthorisedLeaf(
-    tx,
-    head,
-    i.organizationId,
-  );
   if (plan.refund)
     await ledger.lock(
       tx,

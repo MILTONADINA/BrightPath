@@ -19,13 +19,13 @@ vi.mock('@/lib/api/backendApi', () => ({
 import { AxiosError, AxiosHeaders } from 'axios';
 import { principalPortalService } from '@/lib/api/principal-portal';
 
-function httpError(status: number): AxiosError {
+function httpError(status: number, code?: string): AxiosError {
   return new AxiosError('request failed', String(status), undefined, undefined, {
     status,
     statusText: '',
     headers: {},
     config: { headers: new AxiosHeaders() },
-    data: {},
+    data: code ? { error: { code } } : {},
   });
 }
 
@@ -69,7 +69,7 @@ describe('api/principal-portal (principalPortalService)', () => {
       .mockRejectedValueOnce(new Error('counts endpoint unavailable'))
       .mockResolvedValueOnce({ data: { count: 4 } })
       .mockResolvedValueOnce({ data: { count: 1 } })
-      .mockRejectedValueOnce(httpError(404));
+      .mockRejectedValueOnce(httpError(404, 'RELEASE.OPERATION.DISABLED'));
 
     const result = await principalPortalService.getPendingApprovals('school1');
     expect(result).toEqual({ assessments: 4, expenses: 1, leaveRequests: 0 });
@@ -394,8 +394,15 @@ describe('api/principal-portal (principalPortalService)', () => {
   });
 
   it('getPendingLeaveRequests treats a 404 (leave family off for the tenant) as an empty queue', async () => {
-    mockGet.mockRejectedValue(httpError(404));
+    mockGet.mockRejectedValue(httpError(404, 'RELEASE.OPERATION.DISABLED'));
     await expect(principalPortalService.getPendingLeaveRequests('tenant1')).resolves.toEqual([]);
+  });
+
+  it('getPendingLeaveRequests does not read an unrelated 404 as "leave is off"', async () => {
+    mockGet.mockRejectedValue(httpError(404));
+    await expect(principalPortalService.getPendingLeaveRequests('tenant1')).rejects.toThrow('request failed');
+    mockGet.mockRejectedValue(httpError(404, 'NOT_FOUND'));
+    await expect(principalPortalService.getPendingLeaveRequests('tenant1')).rejects.toThrow('request failed');
   });
 
   it('getPendingLeaveRequests still propagates a non-404 HTTP failure', async () => {
@@ -415,32 +422,49 @@ describe('api/principal-portal (principalPortalService)', () => {
 
   // ---- approveLeaveRequest ----
 
-  it('approveLeaveRequest posts /staff/leave/requests/:id/approve', async () => {
-    // Canonical route is POST /staff/leave/requests/:id/approve — tenant &
-    // approver are derived server-side from the JWT, not sent by the client.
-    await principalPortalService.approveLeaveRequest('tenant1', 'lr1', 'approver1');
-    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve', {});
+  it('approveLeaveRequest posts the reviewed version to /staff/leave/requests/:id/decisions', async () => {
+    // tenant & approver are derived server-side from the JWT, not sent by the client.
+    await principalPortalService.approveLeaveRequest('tenant1', 'lr1', 'approver1', 'intent-1', 4);
+    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/decisions', {
+      decision: 'APPROVED',
+      expected_version: 4,
+      intent_id: 'intent-1',
+    });
   });
 
   // ---- denyLeaveRequest ----
 
-  it('denyLeaveRequest posts /staff/leave/requests/:id/reject with a reason', async () => {
-    // The backend models a denial as a rejection; the reject DTO requires a
-    // non-empty reason collected from the approver rather than fabricated.
+  it('denyLeaveRequest posts a REJECTED decision with the reviewed version and a reason', async () => {
+    // The reason is collected from the approver rather than fabricated.
     await principalPortalService.denyLeaveRequest(
       'tenant1',
       'lr1',
       'approver1',
-      '  Staffing coverage is unavailable  '
+      '  Staffing coverage is unavailable  ',
+      'intent-2',
+      7
     );
-    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/reject', {
+    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/decisions', {
+      decision: 'REJECTED',
+      expected_version: 7,
       reason: 'Staffing coverage is unavailable',
+      intent_id: 'intent-2',
     });
+  });
+
+  it('never reaches the deprecated one-click /approve and /reject aliases', async () => {
+    await principalPortalService.approveLeaveRequest('tenant1', 'lr1', 'approver1', undefined, 1);
+    await principalPortalService.denyLeaveRequest('tenant1', 'lr1', 'approver1', 'No cover', undefined, 1);
+    const urls = mockPost.mock.calls.map((c) => String(c[0]));
+    expect(urls).toEqual([
+      '/staff/leave/requests/lr1/decisions',
+      '/staff/leave/requests/lr1/decisions',
+    ]);
   });
 
   it('denyLeaveRequest refuses to fabricate a missing reason', async () => {
     await expect(
-      principalPortalService.denyLeaveRequest('tenant1', 'lr1', 'approver1', '   ')
+      principalPortalService.denyLeaveRequest('tenant1', 'lr1', 'approver1', '   ', undefined, 1)
     ).rejects.toThrow('A denial reason is required');
     expect(mockPost).not.toHaveBeenCalled();
   });

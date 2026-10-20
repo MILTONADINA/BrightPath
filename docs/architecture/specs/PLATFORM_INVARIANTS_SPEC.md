@@ -6581,7 +6581,10 @@ denominator is the git source inventory (`git ls-files --cached --others
 not, and an inventory failure aborts instead of widening the set), its
 omission/extra/non-writing proofs in `scripts/masterpiece/test_reachability.py`,
 `scripts/masterpiece/test_control_plane.py`, and
-`scripts/masterpiece/run-round.test.mjs` (gate `[48]`).
+`scripts/masterpiece/run-round.test.mjs` (gate `[48]`), plus the generator proofs
+in `scripts/masterpiece/test_reachable_files_manifest.py` (the manifest is
+regenerated from the importer graph, never hand-edited), floored by
+`python_test_floor` in `scripts/ci-local-gates.sh`.
 
 ### INV-VERIFY-028 — Detector fan-out MUST be resource-bounded
 

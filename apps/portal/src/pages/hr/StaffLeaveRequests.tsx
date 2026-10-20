@@ -49,7 +49,7 @@ import {
 import Box from "@mui/material/Box";
 import { statusColors, type LeaveRequest } from "./leaveRequestTypes";
 import { formatDbDate } from "@/lib/db-calendar-date";
-import { isLeaveApproved, leaveReasonText } from "./leaveRequestDisplay";
+import { isLeaveApproved, leaveReasonText, leaveStatusLabel } from "./leaveRequestDisplay";
 
 export default function StaffLeaveRequests() {
   const [status, setStatus] = useState("pending");
@@ -213,7 +213,7 @@ export default function StaffLeaveRequests() {
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Badge variant={statusColors[request.status] || "outline"}>
-                        {request.status}
+                        {leaveStatusLabel(request.status)}
                       </Badge>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>

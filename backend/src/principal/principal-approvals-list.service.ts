@@ -117,6 +117,7 @@ export class PrincipalApprovalsListService {
           leave_type: true,
           reason_category: true,
           status: true,
+          version: true,
           created_at: true,
           staff: { select: { profiles: { select: { full_name: true } } } },
         },

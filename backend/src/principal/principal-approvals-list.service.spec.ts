@@ -95,6 +95,7 @@ describe('PrincipalApprovalsListService', () => {
       leave_type: 'annual',
       reason_category: 'FAMILY',
       status: 'pending',
+      version: 3,
       created_at: created,
       staff: { profiles: { full_name: 'Jane Doe' } },
       ...extra,
@@ -213,6 +214,19 @@ describe('PrincipalApprovalsListService', () => {
       expect(res.data[0]).toMatchObject({ reason_category: 'FAMILY' });
       expect(res.data[0]).not.toHaveProperty('reason');
       expect(JSON.stringify(res)).not.toMatch(/Funeral|cancer/);
+    });
+
+    it('selects and returns the head version the approver reviews, so /decisions can send expected_version', async () => {
+      withTenant();
+      hr();
+      grants(['principal', 'org-1']);
+      mockPrisma.staff_leave_requests.findMany.mockResolvedValue([row()]);
+      const res = await service.pendingLeaveRequests('u-1', {});
+      expect(
+        mockPrisma.staff_leave_requests.findMany.mock.calls[0][0].select
+          .version,
+      ).toBe(true);
+      expect(res.data[0]).toMatchObject({ version: 3 });
     });
 
     it('maps requester name and defaults missing status/staff', async () => {

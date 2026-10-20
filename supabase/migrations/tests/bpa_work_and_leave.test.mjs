@@ -7,8 +7,9 @@ import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 
 /**
- * Feature 43 (BPA-WORK-AND-LEAVE) database guarantees, proved on PostgreSQL by
- * direct SQL. The in-memory Prisma double of the Jest suites deliberately does
+ * Feature 43 (BPA-WORK-AND-LEAVE) database guarantees, proved by direct SQL on
+ * PGlite (in-process PostgreSQL; the real-PostgreSQL runner is a separate
+ * gate). The in-memory Prisma double of the Jest suites deliberately does
  * NOT model these walls (EXCLUDE, CHECK, append-only and ledger triggers, the
  * payroll source guard, the typed-reference rule, RLS), so this suite is the
  * conformance proof that a writer which bypasses the API still hits them.
@@ -20,6 +21,7 @@ const migrationsDirectory = resolve(
 const MIGRATION = "20261018050000_bpa_work_and_leave.sql";
 const FOLLOW_UP = "20261018050100_bpa_staff_employment_status_no_default.sql";
 const SINGLE_CORRECTION = "20261018050200_bpa_time_observation_single_correction.sql";
+const INTEGRITY = "20261018050300_bpa_work_and_leave_integrity.sql";
 
 const T = "aaaaaaaa-0000-0000-0000-000000000001";
 const T2 = "bbbbbbbb-0000-0000-0000-000000000002";
@@ -1508,6 +1510,89 @@ test("#BPA-43 an observation has at most one correction: a competing replacement
     await database.exec(sql);
     await database.exec(manual({}));
     await database.exec(manual({}));
+  });
+});
+
+test("#BPA-43 integrity walls: days agree with the decision, one entry per version and type, one payroll source once", async () => {
+  await withMigrated(async (database) => {
+    const sql = await readFile(join(migrationsDirectory, INTEGRITY), "utf8");
+    await database.exec(sql);
+    await database.exec(sql); // applying it twice is harmless
+
+    // a grant of zero days, or a rejection that grants days, is refused
+    const snapshot = await scalar(
+      database,
+      `SELECT id FROM public.leave_request_versions WHERE leave_request_id = '${R1}' AND version = 1`,
+    );
+    const decision = (decision, approved_days, extra = {}) =>
+      insert("leave_decisions", {
+        id: next(),
+        tenant_id: T,
+        organization_id: O1,
+        leave_request_id: R1,
+        leave_request_version_id: snapshot,
+        staff_id: S1,
+        decision,
+        approved_days,
+        requested_by_user_id: U1,
+        decided_by: MGR,
+        intent_id: next(),
+        request_digest: "d",
+        ...extra,
+      });
+    await refused(database, decision("APPROVED", 0), "23514");
+    await refused(database, decision("PARTIAL", 0), "23514");
+    await refused(database, decision("REJECTED", 2), "23514");
+    await database.exec(decision("APPROVED", 3));
+
+    // one ledger entry of each type per request version, whatever the intent
+    const entry = (entry_type, days) =>
+      insert("leave_balance_ledger", {
+        id: next(),
+        tenant_id: T,
+        organization_id: O1,
+        staff_id: S1,
+        leave_type_ref: "annual",
+        entry_type,
+        days,
+        provenance: "MANUAL",
+        effective_on: "2026-01-01",
+        intent_id: next(),
+        created_by: MGR,
+        ...(entry_type === "DEBIT" || entry_type === "REFUND"
+          ? { leave_request_version_id: snapshot }
+          : {}),
+      });
+    await database.exec(entry("ACCRUAL", 10));
+    await database.exec(entry("ACCRUAL", 10)); // intent-less entries are unaffected
+    await database.exec(entry("DEBIT", -1));
+    await refused(database, entry("DEBIT", -1), "23505");
+    await database.exec(entry("REFUND", 1));
+    await refused(database, entry("REFUND", 1), "23505");
+  });
+});
+
+test("#BPA-43 one payroll source enters payroll once, never into two cohorts", async () => {
+  await withMigrated(async (database) => {
+    await database.exec(await readFile(join(migrationsDirectory, INTEGRITY), "utf8"));
+    const SECOND = "ca000000-0000-0000-0000-000000000002";
+    await database.exec(cohort());
+    await database.exec(cohort({ id: SECOND }));
+    const approved = await decide(database, S1, R1, "APPROVED", 3, 1);
+    const leaveInput = (cohort_id) =>
+      payroll({
+        cohort_id,
+        source_kind: "LEAVE",
+        source_leave_decision_id: approved,
+        unit: "DAYS",
+        quantity: 3,
+      });
+    await database.exec(leaveInput(COHORT));
+    await refused(database, leaveInput(SECOND), "23505");
+    assert.equal(
+      Number(await scalar(database, "SELECT count(*) FROM public.payroll_time_inputs")),
+      1,
+    );
   });
 });
 

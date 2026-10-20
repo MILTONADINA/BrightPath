@@ -5,6 +5,7 @@ import {
   Min,
   Max,
   IsString,
+  MaxLength,
   Matches,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
@@ -36,16 +37,20 @@ export class PaginationQueryDto {
   @ApiPropertyOptional({
     description:
       'Cursor for forward pagination (opaque string from previous response)',
+    maxLength: 512,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(512)
   after?: string;
 
   @ApiPropertyOptional({
     description: 'Cursor for backward pagination',
+    maxLength: 512,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(512)
   before?: string;
 
   @ApiPropertyOptional({

@@ -315,7 +315,9 @@ describe('PrincipalApprovalsService', () => {
       const leaveWhere =
         mockPrisma.staff_leave_requests.count.mock.calls[0][0].where;
       expect(leaveWhere).not.toHaveProperty('staff');
-      expect(leaveWhere.organization_id).toBeDefined();
+      expect(leaveWhere.organization_id).toEqual({
+        in: ['school-a-tag', 'school-b-tag'],
+      });
     });
   });
 });

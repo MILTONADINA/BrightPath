@@ -1980,6 +1980,74 @@ describe('r27 a school-less request resolves to the authorised school or nothing
   });
 });
 
+describe('r42 scope is proven before any state, version or replay answer (matrix)', () => {
+  const states = [
+    { status: 'pending', version: 1 },
+    { status: 'pending', version: 5 },
+    { status: 'approved', version: 2 },
+    { status: 'rejected', version: 2 },
+    { status: 'cancelled', version: 3 },
+  ];
+  const holders = [
+    { name: 'a request of another school', organization_id: O2, moved: false },
+    {
+      name: 'a school-less request whose staff transferred',
+      organization_id: null,
+      moved: true,
+    },
+  ];
+  const pairs = holders.flatMap((h) => states.map((st) => [h, st] as const));
+
+  it.each(pairs)(
+    'decide and cancel answer 404, never a 409, for %j',
+    async (holder, st) => {
+      const w = createWorld();
+      await seed(w);
+      const head = (await file(w)) as Row;
+      Object.assign(stored(w, head.id), st, {
+        organization_id: holder.organization_id,
+      });
+      if (holder.moved)
+        (w.rows('staff').find((s) => s.id === S1) as Row).organization_id = O2;
+      const input = {
+        tenantId: T,
+        organizationId: O1,
+        requestId: String(head.id),
+        requesterUserId: U1,
+        intentId: intent(),
+        digest: 'd',
+      };
+
+      await refused(
+        () =>
+          w.prisma.$transaction((tx: never) =>
+            decideLeaveRequestTx(tx, w.ledger, {
+              ...input,
+              deciderUserId: HOD,
+              decision: 'APPROVED',
+              expectedVersion: 99,
+              halfDaysAllowed: false,
+            }),
+          ),
+        404,
+      );
+      await refused(
+        () =>
+          w.prisma.$transaction((tx: never) =>
+            cancelLeaveRequestTx(tx, w.ledger, {
+              ...input,
+              actorUserId: HOD,
+              today: '2026-03-09',
+            }),
+          ),
+        404,
+      );
+      expect(w.rows('leave_decisions')).toEqual([]);
+      expect(ledger(w, 'DEBIT')).toEqual([]);
+    },
+  );
+});
+
 /** r124 query and validation regressions retained under the actor-aware facade. */
 describe('r124 LeaveService scoped query and validation regressions', () => {
   it('findAllRequests keeps the alias and exact tenant, school and status predicates', async () => {

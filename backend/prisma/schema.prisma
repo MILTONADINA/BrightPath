@@ -4388,6 +4388,7 @@ model staff_leave_requests {
   @@index([start_date, end_date], map: "idx_staff_leave_requests_dates")
   @@index([staff_id], map: "idx_staff_leave_requests_staff")
   @@index([status], map: "idx_staff_leave_requests_status")
+  @@index([tenant_id, created_at(sort: Desc), id(sort: Desc)], map: "idx_staff_leave_requests_keyset")
   @@index([tenant_id], map: "idx_staff_leave_requests_tenant")
   @@schema("public")
 }

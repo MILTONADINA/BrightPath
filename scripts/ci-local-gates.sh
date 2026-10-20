@@ -1692,6 +1692,7 @@ node --test scripts/check-masterpiece-lifecycle.test.mjs && \
   node scripts/check-release-authority-readiness.mjs && \
   python_test_floor 'blueprint reconciliation mutation proofs' 23 \
     scripts/masterpiece/test_blueprint_reconciliation.py && \
+  # INV-VERIFY-027: the reachable-files manifest is generated, never hand-edited.
   python_test_floor 'reachable files manifest generator proofs' 1 \
     scripts/masterpiece/test_reachable_files_manifest.py && \
   graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 1631 \

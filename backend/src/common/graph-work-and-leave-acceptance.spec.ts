@@ -7,7 +7,7 @@
  * guarantees (EXCLUDE, CHECK, append-only and ledger triggers) are proved by
  * direct SQL against PostgreSQL in the migration proof.
  */
-import { Logger } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PATH_METADATA } from '@nestjs/common/constants';
 import { StaffHodController } from '../staff/staff-hod.controller';
@@ -246,10 +246,10 @@ describe('graph-work-and-leave acceptance', () => {
           hireDate: '2026-01-01',
           [field]: 'x',
         }),
-      ).rejects.toBeDefined();
+      ).rejects.toBeInstanceOf(BadRequestException);
       await expect(
         validates(UpdateStaffDto, { designation: 'Teacher', [field]: 'x' }),
-      ).rejects.toBeDefined();
+      ).rejects.toBeInstanceOf(BadRequestException);
     }
     // Then the capability is off and cannot be turned on without both approvals, or at all here
     await refused(
@@ -401,7 +401,7 @@ describe('graph-work-and-leave acceptance', () => {
           intent_id: intent(),
           [field]: 1,
         }),
-      ).rejects.toBeDefined();
+      ).rejects.toBeInstanceOf(BadRequestException);
     }
     // And enabling location later requires necessity, privacy, alternatives and retention approvals
     await refused(

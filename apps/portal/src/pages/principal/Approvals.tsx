@@ -76,10 +76,10 @@ const Approvals = () => {
 
   // Approve leave request
   const approveLeaveRequestMutation = useMutation({
-    mutationFn: async (requestId: string) => {
+    mutationFn: async ({ requestId, version }: { requestId: string; version: number }) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      const key = `approve:${requestId}`;
-      await principalPortalService.approveLeaveRequest(profile.tenant_id, requestId, profile.id, leaveIntents.take(key));
+      const key = `approve:${requestId}:${version}`;
+      await principalPortalService.approveLeaveRequest(profile.tenant_id, requestId, profile.id, leaveIntents.take(key), version);
       leaveIntents.clear(key);
     },
     onSuccess: () => {
@@ -87,16 +87,17 @@ const Approvals = () => {
       toast.success("Leave request approved");
     },
     onError: (err: Error) => {
+      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] }); // a stale version must reload
       toast.error(`Failed to approve: ${err.message}`);
     },
   });
 
   // Deny leave request
   const denyLeaveRequestMutation = useMutation({
-    mutationFn: async ({ requestId, reason }: { requestId: string; reason: string }) => {
+    mutationFn: async ({ requestId, version, reason }: { requestId: string; version: number; reason: string }) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      const key = `deny:${requestId}:${reason}`;
-      await principalPortalService.denyLeaveRequest(profile.tenant_id, requestId, profile.id, reason, leaveIntents.take(key));
+      const key = `deny:${requestId}:${version}:${reason}`;
+      await principalPortalService.denyLeaveRequest(profile.tenant_id, requestId, profile.id, reason, leaveIntents.take(key), version);
       leaveIntents.clear(key);
     },
     onSuccess: () => {
@@ -104,6 +105,7 @@ const Approvals = () => {
       toast.success("Leave request denied");
     },
     onError: (err: Error) => {
+      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] }); // a stale version must reload
       toast.error(`Failed to deny: ${err.message}`);
     },
   });
@@ -269,11 +271,11 @@ const Approvals = () => {
                       <Box sx={{ display: 'flex', gap: 1 }}>
                         <LeaveDenialAction
                           disabled={denyLeaveRequestMutation.isPending}
-                          onDeny={(reason) => denyLeaveRequestMutation.mutate({ requestId: request.id, reason })}
+                          onDeny={(reason) => denyLeaveRequestMutation.mutate({ requestId: request.id, version: request.version, reason })}
                         />
                         <Button
                           size="sm"
-                          onClick={() => approveLeaveRequestMutation.mutate(request.id)}
+                          onClick={() => approveLeaveRequestMutation.mutate({ requestId: request.id, version: request.version })}
                           disabled={approveLeaveRequestMutation.isPending}
                         >
                           <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />

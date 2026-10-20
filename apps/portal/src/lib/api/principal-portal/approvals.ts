@@ -19,12 +19,12 @@ Object.assign(principalPortalService, {
     );
   },
 
-  async getPendingLeaveRequests(_tenantId: string): Promise<{ id: string; start_date: string; end_date: string; leave_type: string; reason_category: string | null; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]> {
+  async getPendingLeaveRequests(_tenantId: string): Promise<{ id: string; start_date: string; end_date: string; leave_type: string; reason_category: string | null; status: string; version: number; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]> {
     // Failures propagate so the page never presents them as an empty queue —
     // except 404, which is the leave family being switched off for the tenant:
     // that is an empty queue, and must not take the assessments queue down.
     try {
-      return await fetchAllRows<{ id: string; start_date: string; end_date: string; leave_type: string; reason_category: string | null; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }>(
+      return await fetchAllRows<{ id: string; start_date: string; end_date: string; leave_type: string; reason_category: string | null; status: string; version: number; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }>(
         (after) => backendApi.get('/principal/approvals/leave-requests', { params: { limit: 100, after } }),
         { resource: 'Leave requests awaiting approval' },
       );
@@ -38,18 +38,24 @@ Object.assign(principalPortalService, {
     await backendApi.post(`/grades/assessments/${assessmentId}/verify-hod`, { approved: true });
   },
 
-  async approveLeaveRequest(_tenantId: string, requestId: string, _approverId: string, intentId?: string): Promise<void> {
-    // Canonical route is POST /staff/leave/requests/:id/approve — tenant &
-    // approver are derived server-side from the JWT, not sent by the client.
-    await backendApi.post(`/staff/leave/requests/${requestId}/approve`, intentBody(intentId));
+  async approveLeaveRequest(_tenantId: string, requestId: string, _approverId: string, intentId: string | undefined, expectedVersion: number): Promise<void> {
+    // POST /staff/leave/requests/:id/decisions carries the version the approver
+    // reviewed, so a request changed since the page loaded answers 409 instead
+    // of being approved blind. Tenant & approver come from the JWT.
+    await backendApi.post(`/staff/leave/requests/${requestId}/decisions`, {
+      decision: 'APPROVED',
+      expected_version: expectedVersion,
+      ...intentBody(intentId),
+    });
   },
 
-  async denyLeaveRequest(_tenantId: string, requestId: string, _approverId: string, reason: string, intentId?: string): Promise<void> {
-    // Canonical route is POST /staff/leave/requests/:id/reject (the backend
-    // models a denial as a rejection). tenant & approver come from the JWT.
+  async denyLeaveRequest(_tenantId: string, requestId: string, _approverId: string, reason: string, intentId: string | undefined, expectedVersion: number): Promise<void> {
+    // A denial is the REJECTED decision; the reason is the approver's own.
     const normalizedReason = reason.trim();
     if (!normalizedReason) throw new Error('A denial reason is required');
-    await backendApi.post(`/staff/leave/requests/${requestId}/reject`, {
+    await backendApi.post(`/staff/leave/requests/${requestId}/decisions`, {
+      decision: 'REJECTED',
+      expected_version: expectedVersion,
       reason: normalizedReason,
       ...intentBody(intentId),
     });

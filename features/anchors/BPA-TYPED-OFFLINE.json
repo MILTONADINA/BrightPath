@@ -1,0 +1,514 @@
+{
+ "feature": "BPA-TYPED-OFFLINE",
+ "tasks": {
+  "PRODUCT-D1-BPA-TYPED-OFFLINE": [
+   {
+    "requirement": "BP-BLUEPRINT-0017-001",
+    "acceptance": "BP-BLUEPRINT-0017-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-MANIFEST-001",
+    "acceptance": "BP-RELEASE-AC-003",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-MANIFEST-001",
+    "acceptance": "BP-BLUEPRINT-0020-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-MANIFEST-001",
+    "acceptance": "BP-BLUEPRINT-0334-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-RELEASE-AC-005",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0020-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0129-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0137-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0141-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0247-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0321-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0336-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0356-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0360-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0385-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0386-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-TCB-001",
+    "acceptance": "BP-RELEASE-AC-007",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-TCB-001",
+    "acceptance": "BP-BLUEPRINT-0020-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-TCB-001",
+    "acceptance": "BP-BLUEPRINT-0384-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-TYPED-OFFLINE": [
+   {
+    "requirement": "BP-BLUEPRINT-0017-001",
+    "acceptance": "BP-BLUEPRINT-0017-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0017-AC-001: incomplete offline envelope is rejected; named portion works after disconnect"
+   },
+   {
+    "requirement": "BP-RELEASE-MANIFEST-001",
+    "acceptance": "BP-RELEASE-AC-003",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-RELEASE-AC-003: manifest validation rejects every listed defect and reconciles a lost response"
+   },
+   {
+    "requirement": "BP-RELEASE-MANIFEST-001",
+    "acceptance": "BP-BLUEPRINT-0020-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0020-R02-AC-001: deleted catalogue mapping rejects admission; manifest cannot choose its root"
+   },
+   {
+    "requirement": "BP-RELEASE-MANIFEST-001",
+    "acceptance": "BP-BLUEPRINT-0334-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0334-R01-AC-001: profile missing owner bindings cannot activate"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-RELEASE-AC-005",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-RELEASE-AC-005: every operation class is catalogued; neighbouring routes grant nothing"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0020-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0020-R01-AC-001: deleted catalogue mapping rejects admission (operations)"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0129-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0129-R01-AC-001: entry missing purpose, scope, duty separation, projection or revalidation is refused"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0137-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0137-R01-AC-001: tenant-disabled or metadata-missing published operation is denied"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0141-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0141-R02-AC-001: public webhook still needs provider authentication, tenant correlation and idempotency"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0247-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0247-R01-AC-001: finance parent, route or SDK does not enable invoicing, settlement or a provider operation"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0321-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0321-R01-AC-001: documentation row for an offline timetable is not a supported operation"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0336-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0336-R02-AC-001: missing, expired or invalidly signed profile and rollback expose nothing"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0356-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0356-R01-AC-001: search, deep link or SDK cannot expose an unsupported country's operation"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0360-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0360-R01-AC-001: revoked entitlement removes the action and denies URL, deep link, server read and offline replay"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0385-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0385-R01-AC-001: revocation after queueing denies the delayed operation before its effect"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0386-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0386-R01-AC-001: metadata removal or profile revocation during an initiated payment: new effects denied, reconciliation allowed"
+   },
+   {
+    "requirement": "BP-RELEASE-TCB-001",
+    "acceptance": "BP-RELEASE-AC-007",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-RELEASE-AC-007: trusted base establishes from the root; corrupted dependencies expose nothing"
+   },
+   {
+    "requirement": "BP-RELEASE-TCB-001",
+    "acceptance": "BP-BLUEPRINT-0020-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0020-R03-AC-001: deleted catalogue mapping rejects admission (TCB)"
+   },
+   {
+    "requirement": "BP-RELEASE-TCB-001",
+    "acceptance": "BP-BLUEPRINT-0384-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0384-R01-AC-001: bootstrap loads the key registry without a business profile; unknown key or old generation denies"
+   }
+  ],
+  "PRODUCT-D3-BPA-TYPED-OFFLINE": [
+   {
+    "requirement": "BP-BLUEPRINT-0017-001",
+    "acceptance": "BP-BLUEPRINT-0017-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/offline/offline_envelope_contract_test.dart::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0017-AC-001: incomplete offline envelope is rejected; named portion works after disconnect"
+   },
+   {
+    "requirement": "BP-RELEASE-MANIFEST-001",
+    "acceptance": "BP-RELEASE-AC-003",
+    "anchor": "JEST-CASE backend/src/common/release-manifest-validation.spec.ts::BPA-TYPED-OFFLINE D3 BP-RELEASE-AC-003: manifest validation rejects every listed defect and reconciles a lost response"
+   },
+   {
+    "requirement": "BP-RELEASE-MANIFEST-001",
+    "acceptance": "BP-BLUEPRINT-0020-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-manifest-validation.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0020-R02-AC-001: deleted catalogue mapping rejects admission; manifest cannot choose its root"
+   },
+   {
+    "requirement": "BP-RELEASE-MANIFEST-001",
+    "acceptance": "BP-BLUEPRINT-0334-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-manifest-validation.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0334-R01-AC-001: profile missing owner bindings cannot activate"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-RELEASE-AC-005",
+    "anchor": "JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-RELEASE-AC-005: every operation class is catalogued; neighbouring routes grant nothing"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0020-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0020-R01-AC-001: deleted catalogue mapping rejects admission (operations)"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0129-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0129-R01-AC-001: entry missing purpose, scope, duty separation, projection or revalidation is refused"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0137-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0137-R01-AC-001: tenant-disabled or metadata-missing published operation is denied"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0141-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0141-R02-AC-001: public webhook still needs provider authentication, tenant correlation and idempotency"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0247-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0247-R01-AC-001: finance parent, route or SDK does not enable invoicing, settlement or a provider operation"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0321-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0321-R01-AC-001: documentation row for an offline timetable is not a supported operation"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0336-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0336-R02-AC-001: missing, expired or invalidly signed profile and rollback expose nothing"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0356-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0356-R01-AC-001: search, deep link or SDK cannot expose an unsupported country's operation"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0360-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/offline/revoked_entitlement_replay_test.dart::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0360-R01-AC-001: revoked entitlement removes the action and denies URL, deep link, server read and offline replay"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0385-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/offline/revoked_entitlement_replay_test.dart::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0385-R01-AC-001: revocation after queueing denies the delayed operation before its effect"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0386-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0386-R01-AC-001: metadata removal or profile revocation during an initiated payment: new effects denied, reconciliation allowed"
+   },
+   {
+    "requirement": "BP-RELEASE-TCB-001",
+    "acceptance": "BP-RELEASE-AC-007",
+    "anchor": "JEST-CASE backend/src/common/release-tcb.spec.ts::BPA-TYPED-OFFLINE D3 BP-RELEASE-AC-007: trusted base establishes from the root; corrupted dependencies expose nothing"
+   },
+   {
+    "requirement": "BP-RELEASE-TCB-001",
+    "acceptance": "BP-BLUEPRINT-0020-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-tcb.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0020-R03-AC-001: deleted catalogue mapping rejects admission (TCB)"
+   },
+   {
+    "requirement": "BP-RELEASE-TCB-001",
+    "acceptance": "BP-BLUEPRINT-0384-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/release-tcb.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0384-R01-AC-001: bootstrap loads the key registry without a business profile; unknown key or old generation denies"
+   }
+  ],
+  "PRODUCT-D4-BPA-TYPED-OFFLINE": [
+   {
+    "requirement": "BP-BLUEPRINT-0017-001",
+    "acceptance": "BP-BLUEPRINT-0017-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-preload.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0017-AC-001: incomplete offline envelope is rejected; named portion works after disconnect"
+   },
+   {
+    "requirement": "BP-RELEASE-MANIFEST-001",
+    "acceptance": "BP-RELEASE-AC-003",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline.controller.spec.ts::BPA-TYPED-OFFLINE D4 BP-RELEASE-AC-003: manifest validation rejects every listed defect and reconciles a lost response"
+   },
+   {
+    "requirement": "BP-RELEASE-MANIFEST-001",
+    "acceptance": "BP-BLUEPRINT-0020-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-offline.controller.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0020-R02-AC-001: deleted catalogue mapping rejects admission; manifest cannot choose its root"
+   },
+   {
+    "requirement": "BP-RELEASE-MANIFEST-001",
+    "acceptance": "BP-BLUEPRINT-0334-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline-packs.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0334-R01-AC-001: profile missing owner bindings cannot activate"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-RELEASE-AC-005",
+    "anchor": "JEST-CASE backend/src/sync/sync.controller.spec.ts::BPA-TYPED-OFFLINE D4 BP-RELEASE-AC-005: every operation class is catalogued; neighbouring routes grant nothing"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0020-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0020-R01-AC-001: deleted catalogue mapping rejects admission (operations)"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0129-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0129-R01-AC-001: entry missing purpose, scope, duty separation, projection or revalidation is refused"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0137-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline.controller.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0137-R01-AC-001: tenant-disabled or metadata-missing published operation is denied"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0141-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-helper.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0141-R02-AC-001: public webhook still needs provider authentication, tenant correlation and idempotency"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0247-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0247-R01-AC-001: finance parent, route or SDK does not enable invoicing, settlement or a provider operation"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0321-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-generated-contract.integration.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0321-R01-AC-001: documentation row for an offline timetable is not a supported operation"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0336-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/offline/offline.controller.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0336-R02-AC-001: missing, expired or invalidly signed profile and rollback expose nothing"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0356-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-generated-contract.integration.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0356-R01-AC-001: search, deep link or SDK cannot expose an unsupported country's operation"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0360-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-delete-authz.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0360-R01-AC-001: revoked entitlement removes the action and denies URL, deep link, server read and offline replay"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0385-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert-authz.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0385-R01-AC-001: revocation after queueing denies the delayed operation before its effect"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0386-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0386-R01-AC-001: metadata removal or profile revocation during an initiated payment: new effects denied, reconciliation allowed"
+   },
+   {
+    "requirement": "BP-RELEASE-TCB-001",
+    "acceptance": "BP-RELEASE-AC-007",
+    "anchor": "JEST-CASE backend/src/sync/sync-conflict-read.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-RELEASE-AC-007: trusted base establishes from the root; corrupted dependencies expose nothing"
+   },
+   {
+    "requirement": "BP-RELEASE-TCB-001",
+    "acceptance": "BP-BLUEPRINT-0020-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync.controller.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0020-R03-AC-001: deleted catalogue mapping rejects admission (TCB)"
+   },
+   {
+    "requirement": "BP-RELEASE-TCB-001",
+    "acceptance": "BP-BLUEPRINT-0384-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-helper.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0384-R01-AC-001: bootstrap loads the key registry without a business profile; unknown key or old generation denies"
+   }
+  ],
+  "PRODUCT-D5-BPA-TYPED-OFFLINE": [
+   {
+    "requirement": "BP-BLUEPRINT-0017-001",
+    "acceptance": "BP-BLUEPRINT-0017-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0017-AC-001: incomplete offline envelope is rejected; named portion works after disconnect"
+   },
+   {
+    "requirement": "BP-RELEASE-MANIFEST-001",
+    "acceptance": "BP-RELEASE-AC-003",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-RELEASE-AC-003: manifest validation rejects every listed defect and reconciles a lost response"
+   },
+   {
+    "requirement": "BP-RELEASE-MANIFEST-001",
+    "acceptance": "BP-BLUEPRINT-0020-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0020-R02-AC-001: deleted catalogue mapping rejects admission; manifest cannot choose its root"
+   },
+   {
+    "requirement": "BP-RELEASE-MANIFEST-001",
+    "acceptance": "BP-BLUEPRINT-0334-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0334-R01-AC-001: profile missing owner bindings cannot activate"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-RELEASE-AC-005",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-RELEASE-AC-005: every operation class is catalogued; neighbouring routes grant nothing"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0020-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0020-R01-AC-001: deleted catalogue mapping rejects admission (operations)"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0129-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0129-R01-AC-001: entry missing purpose, scope, duty separation, projection or revalidation is refused"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0137-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0137-R01-AC-001: tenant-disabled or metadata-missing published operation is denied"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0141-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0141-R02-AC-001: public webhook still needs provider authentication, tenant correlation and idempotency"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0247-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0247-R01-AC-001: finance parent, route or SDK does not enable invoicing, settlement or a provider operation"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0321-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0321-R01-AC-001: documentation row for an offline timetable is not a supported operation"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0336-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0336-R02-AC-001: missing, expired or invalidly signed profile and rollback expose nothing"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0356-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0356-R01-AC-001: search, deep link or SDK cannot expose an unsupported country's operation"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0360-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0360-R01-AC-001: revoked entitlement removes the action and denies URL, deep link, server read and offline replay"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0385-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0385-R01-AC-001: revocation after queueing denies the delayed operation before its effect"
+   },
+   {
+    "requirement": "BP-RELEASE-OPERATIONS-001",
+    "acceptance": "BP-BLUEPRINT-0386-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0386-R01-AC-001: metadata removal or profile revocation during an initiated payment: new effects denied, reconciliation allowed"
+   },
+   {
+    "requirement": "BP-RELEASE-TCB-001",
+    "acceptance": "BP-RELEASE-AC-007",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-RELEASE-AC-007: trusted base establishes from the root; corrupted dependencies expose nothing"
+   },
+   {
+    "requirement": "BP-RELEASE-TCB-001",
+    "acceptance": "BP-BLUEPRINT-0020-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0020-R03-AC-001: deleted catalogue mapping rejects admission (TCB)"
+   },
+   {
+    "requirement": "BP-RELEASE-TCB-001",
+    "acceptance": "BP-BLUEPRINT-0384-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0384-R01-AC-001: bootstrap loads the key registry without a business profile; unknown key or old generation denies"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D3-BPA-TYPED-OFFLINE": [
+   "apps/flutter/test/offline/offline_envelope_contract_test.dart",
+   "backend/src/common/release-manifest-validation.spec.ts",
+   "backend/src/common/release-operation-catalogue.spec.ts",
+   "apps/flutter/test/offline/revoked_entitlement_replay_test.dart",
+   "backend/src/common/release-tcb.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-TYPED-OFFLINE": [
+   "backend/src/common/graph-typed-offline-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-TYPED-OFFLINE": [
+   "backend/src/common/graph-typed-offline-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-TYPED-OFFLINE": [
+   "apps/flutter/lib/offline/offline_envelope_contract.dart",
+   "backend/src/common/release-manifest-validation.helper.ts",
+   "backend/src/common/release-operation-catalogue.helper.ts",
+   "apps/flutter/lib/offline/revoked_entitlement_replay.dart",
+   "backend/src/common/release-tcb.helper.ts"
+  ]
+ }
+}

@@ -1,0 +1,262 @@
+// Spec clause: INV-VERIFY-062 (every scripts/**/*.test.mjs is executed by a registered gate).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, dirname, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const GUARD_WORKFLOW = '.github/workflows/workflow-guard-tests.yml';
+const TEST_PATH = /scripts\/[A-Za-z0-9_./-]+\.test\.mjs/g;
+
+// Accepted registration forms (each is already in use and each one runs the file with a
+// pass/count check or fails the job on a non-zero exit):
+//  1. `run_proof scripts/<f>.test.mjs <floor>` in any .github/workflows/*.yml. Counts tests and
+//     passes from the TAP stream and fails below the floor. workflow-guard-tests.yml is the home
+//     for new registrations; gate-integrity.yml already uses the same helper.
+//  2. `node_test_floor '<label>' scripts/<f>.test.mjs <floor>` in scripts/ci-local-gates.sh (same
+//     floor semantics; the path may sit on a backslash-continued line).
+//  3. A `node --test ...scripts/<f>.test.mjs` command in scripts/ci-local-gates.sh or a workflow
+//     (check-masterpiece-lifecycle, check-pr-spec-contract, prisma-schema-drift, ...). It runs
+//     the file and fails on non-zero exit, but carries no count floor.
+// Not accepted: a mention in a comment, echo/printf text, a paths: trigger, or a Python text
+// assertion about the file; none of those executes it.
+
+// Rule (CTO ruling 2026-10-18): a line registers a file only when `run_proof`, `node_test_floor`
+// or `node --test` is the FIRST command segment of the line. Whatever follows `&&`, `||`, `;` or
+// `|`, or sits inside `if`/`[`/`test`, is never a registration.
+
+/**
+ * Command segments that really execute: continuations joined; comments, echo/printf, YAML keys
+ * other than `run:`, heredoc bodies, YAML `if:`/`continue-on-error` (step or job), `if`/`then` guarded lines (including multi-line if blocks) and `|| true`/`|| :` swallowed
+ * lines dropped. A line yields only its first `&&` segment, which must START with its command and contain no `;`, `&` or `|`.
+ */
+export function commandLines(text) {
+  const joined = text.replace(/\\\r?\n\s*/g, ' ');
+  const out = [];
+  let heredoc = null;
+  let ifDepth = 0;
+  const rawLines = joined.split('\n');
+  const dropped = new Set(); // lines of YAML steps/jobs with an `if:` or a `continue-on-error` other than false
+  const indentOf = (s) => s.match(/^\s*/)[0].length;
+  const KEY = /^(\s*)(-\s+)?(if|continue-on-error):\s*(.*?)\s*$/;
+  for (let i = 0; i < rawLines.length; i++) {
+    const m = rawLines[i].match(KEY);
+    if (!m) continue;
+    const value = m[4].replace(/\s+#.*$/, '');
+    if (m[3] === 'continue-on-error' && /^(?:false|['"]false['"])$/.test(value)) continue;
+    const keyIndent = m[1].length + (m[2] ? m[2].length : 0);
+    let start;
+    let end = i + 1;
+    if (m[2]) { // `- if: ...` is the first key of a list item that spans until the next line at or left of the dash
+      start = i;
+      while (end < rawLines.length && !(rawLines[end].trim() && indentOf(rawLines[end]) <= m[1].length)) end++;
+    } else { // a key of the enclosing mapping (step or job): drop from its parent line to the end of that mapping
+      start = i;
+      while (start > 0 && !(rawLines[start - 1].trim() && indentOf(rawLines[start - 1]) < keyIndent)) start--;
+      if (start > 0) start--;
+      while (end < rawLines.length && !(rawLines[end].trim() && indentOf(rawLines[end]) < keyIndent)) end++;
+    }
+    for (let k = start; k < end; k++) dropped.add(k);
+  }
+  for (const [idx, raw] of rawLines.entries()) {
+    if (dropped.has(idx)) continue;
+    const l = raw.trim();
+    if (heredoc !== null) { if (l === heredoc) heredoc = null; continue; }
+    const hd = l.match(/<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1/);
+    if (hd) heredoc = hd[2];
+    if (!l || l.startsWith('#')) continue;
+    if (/^-\s+\w+:/.test(l)) ifDepth = 0; // a new YAML step ends any unbalanced shell-looking `if`
+    const inIf = ifDepth > 0 || /^if\b/.test(l);
+    ifDepth = Math.max(0, ifDepth + (l.match(/(?:^|[;&|(]\s*)if\s+(?!\()/g) ?? []).length - (l.match(/(?:^|[;&|(]\s*)fi\b/g) ?? []).length);
+    if (inIf || /^(?:elif|then|else)\b/.test(l) || /;\s*then\b/.test(l)) continue;
+    if (/\|\|/.test(l)) continue; // any `||` fallback (true, :, exit 0, echo ok, ...) can swallow the exit code
+    const body = l.replace(/^-\s+/, '').replace(/^run:\s*(?:[|>][-+]?\s*)?['"]?/, '')
+      .replace(/^[A-Za-z_][A-Za-z0-9_]*=\$\(\s*/, '');
+    const seg = body.split('&&')[0].trim(); // first command segment only
+    // `;`, a lone `&` (background) or `|` after masking redirections can discard the exit code
+    if (/[;&|]/.test(seg.replace(/\d*[<>]&\d*-?/g, ''))) continue;
+    if (seg && !/^(?:echo|printf)\b/.test(seg)) out.push(seg);
+  }
+  return out;
+}
+
+// `node --test` flags that make a run execute fewer (or zero) tests than the file holds.
+const NARROWING = /(?:^|\s)--test-(?:name-pattern|skip-pattern|only|shard)(?:[=\s]|$)/;
+const isNodeTest = (line) => /^node\s+--test\b/.test(line) && !NARROWING.test(line);
+
+/** Map of registered test path -> { form, floor } extracted from gate sources. */
+export function registrations({ workflows, gatesScript }) {
+  const out = new Map();
+  const add = (path, entry) => { if (!out.has(path) || entry.floor !== null) out.set(path, entry); };
+  for (const [name, text] of Object.entries(workflows)) {
+    for (const line of commandLines(text)) {
+      const rp = line.match(/^run_proof\s+(scripts\/\S+\.test\.mjs)\s+(\d+)\s*$/);
+      if (rp) { add(rp[1], { form: `run_proof (${name})`, floor: Number(rp[2]) }); continue; }
+      if (isNodeTest(line)) for (const p of line.match(TEST_PATH) ?? []) add(p, { form: `node --test (${name})`, floor: null });
+    }
+  }
+  for (const line of commandLines(gatesScript)) {
+    const nf = line.match(/^node_test_floor\s+(?:'[^']*'|"[^"]*")\s+(scripts\/\S+\.test\.mjs)\s+(\d+)\s*$/);
+    if (nf) { add(nf[1], { form: 'node_test_floor (ci-local-gates.sh)', floor: Number(nf[2]) }); continue; }
+    if (isNodeTest(line)) for (const p of line.match(TEST_PATH) ?? []) add(p, { form: 'node --test (ci-local-gates.sh)', floor: null });
+  }
+  return out;
+}
+
+/**
+ * Disclosed debt: files executed only by the engineering graph's own task runner (they need
+ * Playwright/Chromium or the installed workspace, which the lightweight guard workflow does not
+ * provision), so no gate runs them yet. This list may only shrink: an entry that is registered or
+ * missing fails below, and its size is pinned.
+ */
+export const UNREGISTERED_DEBT = [
+  'scripts/masterpiece/dashboard/browser.test.mjs',
+  'scripts/masterpiece/vitest-proof-reporter.test.mjs',
+];
+
+export function registrationProblems({ testFiles, registered, debt }) {
+  const problems = [];
+  const files = new Set(testFiles);
+  for (const f of [...files].sort()) {
+    if (!registered.has(f) && !debt.includes(f)) problems.push(`ORPHAN: ${f} is executed by no registered gate`);
+  }
+  for (const [p, e] of [...registered].sort()) {
+    if (!files.has(p)) problems.push(`STALE: ${p} is registered (${e.form}) but does not exist`);
+    if (e.floor !== null && !(e.floor >= 1)) problems.push(`FLOOR: ${p} has a floor below 1`);
+  }
+  for (const p of debt) {
+    if (!files.has(p)) problems.push(`STALE-DEBT: ${p} is listed as unregistered but does not exist`);
+    else if (registered.has(p)) problems.push(`STALE-DEBT: ${p} is now registered; remove it from UNREGISTERED_DEBT`);
+  }
+  return problems;
+}
+
+function walk(dir, out = []) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === 'node_modules') continue;
+    const p = join(dir, e.name);
+    if (e.isDirectory()) walk(p, out);
+    else if (e.isFile() && e.name.endsWith('.test.mjs')) out.push(relative(root, p).split('\\').join('/'));
+  }
+  return out;
+}
+
+function loadSources() {
+  const wfDir = join(root, '.github', 'workflows');
+  const workflows = {};
+  for (const f of readdirSync(wfDir)) if (/\.ya?ml$/.test(f)) workflows[f] = readFileSync(join(wfDir, f), 'utf8');
+  return { workflows, gatesScript: readFileSync(join(root, 'scripts', 'ci-local-gates.sh'), 'utf8') };
+}
+
+const FIX_GATES = "node_test_floor 'x' \\\n  scripts/a.test.mjs 3\n# scripts/c.test.mjs 9\necho \"scripts/d.test.mjs\"\n";
+const FIX_WF = { 'workflow-guard-tests.yml': '          run_proof scripts/b.test.mjs 4\n          # run_proof scripts/e.test.mjs 2\n' };
+
+test('fixture: registrations reads run_proof and node_test_floor, ignoring comments and echo', () => {
+  const r = registrations({ workflows: FIX_WF, gatesScript: FIX_GATES });
+  assert.deepEqual([...r.keys()].sort(), ['scripts/a.test.mjs', 'scripts/b.test.mjs']);
+  assert.equal(r.get('scripts/a.test.mjs').floor, 3);
+  assert.equal(r.get('scripts/b.test.mjs').floor, 4);
+});
+
+test('fixture: an unregistered test file is reported as an orphan', () => {
+  const registered = registrations({ workflows: FIX_WF, gatesScript: FIX_GATES });
+  const p = registrationProblems({ testFiles: ['scripts/a.test.mjs', 'scripts/b.test.mjs', 'scripts/c.test.mjs', 'scripts/d.test.mjs'], registered, debt: [] });
+  assert.deepEqual(p, ['ORPHAN: scripts/c.test.mjs is executed by no registered gate', 'ORPHAN: scripts/d.test.mjs is executed by no registered gate']);
+});
+
+test('fixture: a registration whose file does not exist is reported as stale', () => {
+  const registered = registrations({ workflows: FIX_WF, gatesScript: FIX_GATES });
+  const p = registrationProblems({ testFiles: ['scripts/a.test.mjs'], registered, debt: [] });
+  assert.deepEqual(p, ['STALE: scripts/b.test.mjs is registered (run_proof (workflow-guard-tests.yml)) but does not exist']);
+});
+
+test('fixture: a node --test command line registers its files; a mere mention does not', () => {
+  const r = registrations({ workflows: {}, gatesScript: 'node --test scripts/p.test.mjs\nnode --test scripts/q.test.mjs\nstatus "see scripts/r.test.mjs"\n' });
+  assert.deepEqual([...r.keys()].sort(), ['scripts/p.test.mjs', 'scripts/q.test.mjs']);
+});
+
+test('fixture: debt entries that are registered or missing are reported', () => {
+  const registered = registrations({ workflows: FIX_WF, gatesScript: '' });
+  const p = registrationProblems({ testFiles: ['scripts/b.test.mjs', 'scripts/z.test.mjs'], registered, debt: ['scripts/b.test.mjs', 'scripts/z.test.mjs', 'scripts/gone.test.mjs'] });
+  assert.deepEqual(p, [
+    'STALE-DEBT: scripts/b.test.mjs is now registered; remove it from UNREGISTERED_DEBT',
+    'STALE-DEBT: scripts/gone.test.mjs is listed as unregistered but does not exist',
+  ]);
+});
+
+test('fixture: lines that do not execute the file are not registrations', () => {
+  const nodeOnly = (t) => [...registrations({ workflows: { 'w.yml': t }, gatesScript: '' }).keys()];
+  assert.deepEqual(nodeOnly('      - name: Run node --test scripts/n1.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('if false; then node --test scripts/n2.test.mjs; fi\n'), []);
+  assert.deepEqual(nodeOnly('if false\nthen\n  node --test scripts/n2.test.mjs\nfi\n'), []);
+  assert.deepEqual(nodeOnly('node --test scripts/n3.test.mjs || true\n'), []);
+  assert.deepEqual(nodeOnly('node --test scripts/n6.test.mjs || echo ok\n'), []);
+  assert.deepEqual(nodeOnly('node --test scripts/n7.test.mjs || exit 0\n'), []);
+  assert.deepEqual(nodeOnly('    steps:\n      - name: soft\n        continue-on-error: true\n        run: node --test scripts/n8.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('      - name: soft\n        run: node --test scripts/n9.test.mjs\n        continue-on-error: true\n'), []);
+  assert.deepEqual(nodeOnly('      - name: soft\n        continue-on-error: true\n        run: |\n          node --test scripts/n10.test.mjs\n      - name: hard\n        run: node --test scripts/n11.test.mjs\n'), ['scripts/n11.test.mjs']);
+  assert.deepEqual(nodeOnly('      - name: hard\n        continue-on-error: false\n        run: node --test scripts/n12.test.mjs\n'), ['scripts/n12.test.mjs']);
+  assert.deepEqual(nodeOnly('node --test scripts/a3.test.mjs; true\n'), []);
+  assert.deepEqual(nodeOnly('node --test scripts/a3b.test.mjs; echo done\n'), []);
+  assert.deepEqual(nodeOnly('node --test scripts/a2.test.mjs &\n'), []);
+  assert.deepEqual(nodeOnly('node --test scripts/a2b.test.mjs | cat\n'), []);
+  assert.deepEqual(nodeOnly('      - name: off\n        if: ${{ false }}\n        run: node --test scripts/i1.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('      - if: ${{ false }}\n        run: node --test scripts/i2.test.mjs\n      - run: node --test scripts/i3.test.mjs\n'), ['scripts/i3.test.mjs']);
+  assert.deepEqual(nodeOnly('      - name: soft\n        continue-on-error: ${{ true }}\n        run: node --test scripts/c1.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('jobs:\n  a:\n    continue-on-error: true\n    steps:\n      - run: node --test scripts/j1.test.mjs\n  b:\n    steps:\n      - run: node --test scripts/j2.test.mjs\n'), ['scripts/j2.test.mjs']);
+  assert.deepEqual(nodeOnly('jobs:\n  a:\n    runs-on: x\n    steps:\n      - run: node --test scripts/j3.test.mjs\n    continue-on-error: true\n'), []);
+  assert.deepEqual(nodeOnly('jobs:\n  a:\n    if: false\n    steps:\n      - run: node --test scripts/j4.test.mjs\n  b:\n    steps:\n      - run: node --test scripts/j5.test.mjs 2>&1\n'), ['scripts/j5.test.mjs']);
+  assert.deepEqual(nodeOnly('node --test --test-name-pattern=zzz scripts/f1.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('node --test --test-skip-pattern=. scripts/f2.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('node --test --test-only scripts/f3.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('node --test --test-shard=1/2 scripts/f4.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('node --test --test-name-pattern zzz scripts/f5.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('run: \'[ -n "$X" ] && node --test scripts/g1.test.mjs\'\n'), []);
+  assert.deepEqual(nodeOnly('[[ -n "$X" ]] && node --test scripts/g2.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('test -n "$X" && node --test scripts/g3.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('cd x && node --test scripts/g4.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('node scripts/chk.mjs --selftest && node --test scripts/z7.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('node --test scripts/g5.test.mjs\n'), ['scripts/g5.test.mjs']);
+  assert.deepEqual(nodeOnly('false && node --test scripts/z1.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('command -v foo && node --test scripts/z5.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('export A=1 && pnpm install && node --test scripts/z6.test.mjs\n'), []);
+  assert.deepEqual(nodeOnly('cat <<EOF\nnode --test scripts/n4.test.mjs\nrun_proof scripts/n5.test.mjs 3\nEOF\n'), []);
+  assert.deepEqual(nodeOnly("cat <<'EOF'\nrun_proof scripts/n5.test.mjs 3\nEOF\n"), []);
+  assert.deepEqual(nodeOnly('out=$(node --test scripts/asg.test.mjs 2>&1)\n'), ['scripts/asg.test.mjs']);
+  assert.deepEqual(nodeOnly('        run: node --test scripts/ok.test.mjs\n'), ['scripts/ok.test.mjs']);
+  assert.deepEqual(nodeOnly('cat <<EOF\nx\nEOF\nnode --test scripts/after.test.mjs\n'), ['scripts/after.test.mjs']);
+});
+
+test('every scripts/**/*.test.mjs is executed by a registered gate and every registration exists', () => {
+  const testFiles = walk(join(root, 'scripts'));
+  assert.ok(testFiles.length >= 50, `suspiciously few test files found: ${testFiles.length}`);
+  const registered = registrations(loadSources());
+  assert.deepEqual(registrationProblems({ testFiles, registered, debt: UNREGISTERED_DEBT }), []);
+  for (const p of UNREGISTERED_DEBT) assert.ok(existsSync(join(root, p)), p);
+});
+
+test('unregistered debt may only shrink (pinned to the exact two entries)', () => {
+  assert.deepEqual([...UNREGISTERED_DEBT], [
+    'scripts/masterpiece/dashboard/browser.test.mjs',
+    'scripts/masterpiece/vitest-proof-reporter.test.mjs',
+  ]);
+});
+
+test('the former orphans and this guard are registered with run_proof in workflow-guard-tests.yml', () => {
+  const wf = readFileSync(join(root, GUARD_WORKFLOW), 'utf8');
+  for (const f of [
+    'branch-governance-maintenance', 'check-governance-bootstrap-source', 'check-portal-coverage-surface',
+    'verify-vercel-deployment', 'owner-pending-migrations-runbook', 'script-tests-registered',
+  ]) assert.match(wf, new RegExp(`^\\s*run_proof scripts/${f}\\.test\\.mjs \\d+\\s*$`, 'm'), f);
+});
+
+// The floor registered in workflow-guard-tests.yml must equal the real test count, so deleting a
+// test cannot pass under a looser floor. Every test is a top-level test( call in this file.
+test('registered floor equals the real test count', () => {
+  const guard = readFileSync(join(root, GUARD_WORKFLOW), 'utf8');
+  const m = guard.match(/run_proof scripts\/script-tests-registered\.test\.mjs (\d+)/);
+  assert.ok(m, 'floor registration missing from workflow-guard-tests.yml');
+  const own = readFileSync(fileURLToPath(import.meta.url), 'utf8');
+  assert.equal(Number(m[1]), [...own.matchAll(/^test\(/gm)].length);
+});

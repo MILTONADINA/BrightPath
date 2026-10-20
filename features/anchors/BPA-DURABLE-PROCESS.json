@@ -1,0 +1,1983 @@
+{
+ "feature": "BPA-DURABLE-PROCESS",
+ "tasks": {
+  "PRODUCT-D1-BPA-DURABLE-PROCESS": [
+   {
+    "requirement": "BP-ANNOUNCEMENT-001",
+    "acceptance": "BP-ANNOUNCEMENT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ANNOUNCEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0282-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ANNOUNCEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0285-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-INTEGRITY-001",
+    "acceptance": "BP-AUDIT-EXPORT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-INTEGRITY-001",
+    "acceptance": "BP-BLUEPRINT-0068-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-INTEGRITY-001",
+    "acceptance": "BP-BLUEPRINT-0140-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-AUDIT-WRITE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0068-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0140-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0159-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0431-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0593-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0074-001",
+    "acceptance": "BP-BLUEPRINT-0074-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-DURABLE-JOB-EFFECT-001",
+    "acceptance": "BP-DURABLE-JOB-EFFECT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-FILE-ATTACH-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0062-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0063-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0064-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0194-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0214-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0222-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0325-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0327-R05-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0369-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0401-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0480-R05-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0638-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-FILE-CAPABILITY-CUSTODY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-BLUEPRINT-0064-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-BLUEPRINT-0327-R06-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-BLUEPRINT-0328-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-FILE-CLEANUP-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-BLUEPRINT-0063-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-BLUEPRINT-0401-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-BLUEPRINT-0404-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-FILE-CONFIRM-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0063-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0064-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0214-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0222-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0325-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0327-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0400-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0480-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-FILE-READ-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0063-R05-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0188-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0214-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0243-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0403-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0404-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0481-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-FILE-RESERVE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0062-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0325-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0327-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0397-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0480-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-FILE-SCAN-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0063-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0064-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0214-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0222-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0325-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0327-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0401-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0480-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-EDIT-001",
+    "acceptance": "BP-MESSAGE-EDIT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-RETRACT-001",
+    "acceptance": "BP-MESSAGE-RETRACT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-RELEASE-AC-003",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-RELEASE-AC-008",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0071-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0089-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0137-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0170-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0336-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0385-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0443-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-DURABLE-PROCESS": [
+   {
+    "requirement": "BP-ANNOUNCEMENT-001",
+    "acceptance": "BP-ANNOUNCEMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-ANNOUNCEMENT-AC-001: Author/audience, effective/expiry time, correction, duplicate"
+   },
+   {
+    "requirement": "BP-ANNOUNCEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0282-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0282-R04-AC-001: A caller-supplied parent list, uploaded recipient role or priority"
+   },
+   {
+    "requirement": "BP-ANNOUNCEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0285-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0285-R01-AC-001: A partially materialized audience distinguishes estimates"
+   },
+   {
+    "requirement": "BP-AUDIT-INTEGRITY-001",
+    "acceptance": "BP-AUDIT-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-AUDIT-EXPORT-AC-001: Integrity verification, stable cohort, redaction, scope"
+   },
+   {
+    "requirement": "BP-AUDIT-INTEGRITY-001",
+    "acceptance": "BP-BLUEPRINT-0068-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0068-R02-AC-001: Inject audit insertion failure into reversible mutation"
+   },
+   {
+    "requirement": "BP-AUDIT-INTEGRITY-001",
+    "acceptance": "BP-BLUEPRINT-0140-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0140-R02-AC-001: Inspect allowed/denied operation audit for category, scope/purpose"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-AUDIT-WRITE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-AUDIT-WRITE-AC-001: Injected audit-write failure at each boundary proves"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0068-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0068-R03-AC-001: Inject audit insertion failure into reversible mutation"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0140-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0140-R01-AC-001: Inspect allowed/denied operation audit for category, scope/purpose"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0159-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0159-R01-AC-001: Inject audit/telemetry failure across login, invite, recovery"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0431-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0431-AC-001: For a reversible internal mutation whose audit is mandatory"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0593-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0593-R01-AC-001: Correct a grade and delete the original audit value"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0074-001",
+    "acceptance": "BP-BLUEPRINT-0074-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0074-AC-001: Remove each applicable predicate, namespace constraint"
+   },
+   {
+    "requirement": "BP-DURABLE-JOB-EFFECT-001",
+    "acceptance": "BP-DURABLE-JOB-EFFECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-DURABLE-JOB-EFFECT-AC-001: After a leased job's worker dies, another instance claims"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-FILE-ATTACH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-FILE-ATTACH-AC-001: Cross-tenant/caller/record, rejected/quarantined/expired object"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0062-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0062-R02-AC-001: Submit a public URL or caller bucket/path as attachment identity"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0063-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0063-R03-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0064-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0064-R04-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0194-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0194-R02-AC-001: Submit localized minimum fields for intended period"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0214-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0214-R03-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0222-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0222-R03-AC-001: Attach a bank certificate or ID only after separate conclusive scan"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0325-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0325-R04-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0327-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0327-R05-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0369-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0369-R02-AC-001: A process restart restores only the promised encrypted partitioned"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0401-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0401-R02-AC-001: Timeout the scanner and request attachment, then expire the upload"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0480-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0480-R05-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0638-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0638-AC-001: Submit a confirmed but still quarantined object as an assignment"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-FILE-CAPABILITY-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-FILE-CAPABILITY-CUSTODY-AC-001: Upload and private-read tests inspect Drift/preferences, queues"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-BLUEPRINT-0064-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0064-R02-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-BLUEPRINT-0327-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0327-R06-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-BLUEPRINT-0328-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0328-R02-AC-001: A single PUT success cannot close path/capability custody defects"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-FILE-CLEANUP-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-FILE-CLEANUP-AC-001: Active reference, hold, provider failure, duplicate worker, lost"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-BLUEPRINT-0063-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0063-R04-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-BLUEPRINT-0401-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0401-R03-AC-001: Timeout the scanner and request attachment, then expire the upload"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-BLUEPRINT-0404-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0404-R02-AC-001: Request hostile filenames, executable content, excessive ranges"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-FILE-CONFIRM-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-FILE-CONFIRM-AC-001: Lost/duplicate/concurrent confirmation, wrong object/size/signature"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0063-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0063-R01-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0064-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0064-R01-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0214-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0214-R01-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0222-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0222-R01-AC-001: Attach a bank certificate or ID only after separate conclusive scan"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0325-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0325-R02-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0327-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0327-R03-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0400-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0400-AC-001: Confirm a correct upload and assert the only resulting state"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0480-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0480-R03-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-FILE-READ-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-FILE-READ-AC-001: Current relationship/purpose/scope, issue/renewal, expiry/provider"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0063-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0063-R05-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0188-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0188-R02-AC-001: Fail a recipient channel after valid issue and revoke another"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0214-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0214-R04-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0243-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0243-R03-AC-001: At effective exit revoke specified access at next boundary"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0403-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0403-AC-001: Revoke after a read capability is issued or a proxy range starts"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0404-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0404-R01-AC-001: Request hostile filenames, executable content, excessive ranges"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0481-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0481-AC-001: Read a withdrawn file through proxy ranges and an issued direct"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-FILE-RESERVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-FILE-RESERVE-AC-001: Wrong scope/purpose/type/size, quota, replay/concurrency and expiry"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0062-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0062-R01-AC-001: Submit a public URL or caller bucket/path as attachment identity"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0325-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0325-R01-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0327-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0327-R01-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0397-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0397-AC-001: Reserve an oversized, over-quota or wrong-purpose file using"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0480-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0480-R01-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-FILE-SCAN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-FILE-SCAN-AC-001: Malicious, unsupported, scanner timeout/outage/error, stale policy"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0063-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0063-R02-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0064-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0064-R03-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0214-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0214-R02-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0222-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0222-R02-AC-001: Attach a bank certificate or ID only after separate conclusive scan"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0325-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0325-R03-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0327-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0327-R04-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0401-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0401-R01-AC-001: Timeout the scanner and request attachment, then expire the upload"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0480-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0480-R04-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-MESSAGE-EDIT-001",
+    "acceptance": "BP-MESSAGE-EDIT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-MESSAGE-EDIT-AC-001: Editing a message retains prior lawful evidence and accepted"
+   },
+   {
+    "requirement": "BP-MESSAGE-RETRACT-001",
+    "acceptance": "BP-MESSAGE-RETRACT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-MESSAGE-RETRACT-AC-001: A retraction updates the permitted views idempotently while held"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-RELEASE-AC-003",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-RELEASE-AC-003: Manifest validation rejects missing/duplicate requirements, unknown"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-RELEASE-AC-008",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-RELEASE-AC-008: Every allowed activation transition and every forbidden edge"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0071-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0071-R01-AC-001: For each named specialist prototype enumerate route/sync/job/export"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0089-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0089-R01-AC-001: Remove entitlement after reservation and before effect"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0137-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0137-R02-AC-001: Invoke published but tenant-disabled or metadata-missing operation"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0170-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0170-R01-AC-001: Enable a plan string or route for an unapproved department"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0336-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0336-R01-AC-001: Missing/expired/invalidly signed profile and rollback attempts"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0385-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0385-R02-AC-001: Revoke an entitlement or provider gate after queueing"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0443-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0443-R02-AC-001: Supply only a sandbox PASS or installed SDK secret placeholder"
+   }
+  ],
+  "PRODUCT-D3-BPA-DURABLE-PROCESS": [
+   {
+    "requirement": "BP-ANNOUNCEMENT-001",
+    "acceptance": "BP-ANNOUNCEMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/events/events.service.spec.ts::durable process server primitives BP-ANNOUNCEMENT-AC-001: Author/audience, effective/expiry time, correction, duplicate"
+   },
+   {
+    "requirement": "BP-ANNOUNCEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0282-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/events/events.service.spec.ts::durable process server primitives BP-BLUEPRINT-0282-R04-AC-001: A caller-supplied parent list, uploaded recipient role or priority"
+   },
+   {
+    "requirement": "BP-ANNOUNCEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0285-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/events/events.service.spec.ts::durable process server primitives BP-BLUEPRINT-0285-R01-AC-001: A partially materialized audience distinguishes estimates"
+   },
+   {
+    "requirement": "BP-AUDIT-INTEGRITY-001",
+    "acceptance": "BP-AUDIT-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::durable process server primitives BP-AUDIT-EXPORT-AC-001: Integrity verification, stable cohort, redaction, scope"
+   },
+   {
+    "requirement": "BP-AUDIT-INTEGRITY-001",
+    "acceptance": "BP-BLUEPRINT-0068-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::durable process server primitives BP-BLUEPRINT-0068-R02-AC-001: Inject audit insertion failure into reversible mutation"
+   },
+   {
+    "requirement": "BP-AUDIT-INTEGRITY-001",
+    "acceptance": "BP-BLUEPRINT-0140-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::durable process server primitives BP-BLUEPRINT-0140-R02-AC-001: Inspect allowed/denied operation audit for category, scope/purpose"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-AUDIT-WRITE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::durable process server primitives BP-AUDIT-WRITE-AC-001: Injected audit-write failure at each boundary proves"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0068-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::durable process server primitives BP-BLUEPRINT-0068-R03-AC-001: Inject audit insertion failure into reversible mutation"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0140-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::durable process server primitives BP-BLUEPRINT-0140-R01-AC-001: Inspect allowed/denied operation audit for category, scope/purpose"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0159-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::durable process server primitives BP-BLUEPRINT-0159-R01-AC-001: Inject audit/telemetry failure across login, invite, recovery"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0431-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::durable process server primitives BP-BLUEPRINT-0431-AC-001: For a reversible internal mutation whose audit is mandatory"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0593-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::durable process server primitives BP-BLUEPRINT-0593-R01-AC-001: Correct a grade and delete the original audit value"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0074-001",
+    "acceptance": "BP-BLUEPRINT-0074-AC-001",
+    "anchor": "JEST-CASE backend/src/common/applied-schema-contract.spec.ts::durable process server primitives BP-BLUEPRINT-0074-AC-001: Remove each applicable predicate, namespace constraint"
+   },
+   {
+    "requirement": "BP-DURABLE-JOB-EFFECT-001",
+    "acceptance": "BP-DURABLE-JOB-EFFECT-AC-001",
+    "anchor": "JEST-CASE backend/src/events/events-cron.controller.spec.ts::durable process server primitives BP-DURABLE-JOB-EFFECT-AC-001: After a leased job's worker dies, another instance claims"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-FILE-ATTACH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-FILE-ATTACH-AC-001: Cross-tenant/caller/record, rejected/quarantined/expired object"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0062-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0062-R02-AC-001: Submit a public URL or caller bucket/path as attachment identity"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0063-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0063-R03-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0064-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0064-R04-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0194-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0194-R02-AC-001: Submit localized minimum fields for intended period"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0214-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0214-R03-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0222-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0222-R03-AC-001: Attach a bank certificate or ID only after separate conclusive scan"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0325-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0325-R04-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0327-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0327-R05-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0369-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0369-R02-AC-001: A process restart restores only the promised encrypted partitioned"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0401-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0401-R02-AC-001: Timeout the scanner and request attachment, then expire the upload"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0480-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0480-R05-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0638-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0638-AC-001: Submit a confirmed but still quarantined object as an assignment"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-FILE-CAPABILITY-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-FILE-CAPABILITY-CUSTODY-AC-001: Upload and private-read tests inspect Drift/preferences, queues"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-BLUEPRINT-0064-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0064-R02-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-BLUEPRINT-0327-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0327-R06-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-BLUEPRINT-0328-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0328-R02-AC-001: A single PUT success cannot close path/capability custody defects"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-FILE-CLEANUP-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-FILE-CLEANUP-AC-001: Active reference, hold, provider failure, duplicate worker, lost"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-BLUEPRINT-0063-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0063-R04-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-BLUEPRINT-0401-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0401-R03-AC-001: Timeout the scanner and request attachment, then expire the upload"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-BLUEPRINT-0404-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0404-R02-AC-001: Request hostile filenames, executable content, excessive ranges"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-FILE-CONFIRM-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-FILE-CONFIRM-AC-001: Lost/duplicate/concurrent confirmation, wrong object/size/signature"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0063-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0063-R01-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0064-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0064-R01-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0214-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0214-R01-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0222-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0222-R01-AC-001: Attach a bank certificate or ID only after separate conclusive scan"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0325-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0325-R02-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0327-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0327-R03-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0400-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0400-AC-001: Confirm a correct upload and assert the only resulting state"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0480-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0480-R03-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-FILE-READ-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-FILE-READ-AC-001: Current relationship/purpose/scope, issue/renewal, expiry/provider"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0063-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0063-R05-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0188-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0188-R02-AC-001: Fail a recipient channel after valid issue and revoke another"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0214-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0214-R04-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0243-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0243-R03-AC-001: At effective exit revoke specified access at next boundary"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0403-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0403-AC-001: Revoke after a read capability is issued or a proxy range starts"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0404-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0404-R01-AC-001: Request hostile filenames, executable content, excessive ranges"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0481-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0481-AC-001: Read a withdrawn file through proxy ranges and an issued direct"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-FILE-RESERVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-FILE-RESERVE-AC-001: Wrong scope/purpose/type/size, quota, replay/concurrency and expiry"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0062-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0062-R01-AC-001: Submit a public URL or caller bucket/path as attachment identity"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0325-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0325-R01-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0327-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0327-R01-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0397-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0397-AC-001: Reserve an oversized, over-quota or wrong-purpose file using"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0480-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0480-R01-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-FILE-SCAN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-FILE-SCAN-AC-001: Malicious, unsupported, scanner timeout/outage/error, stale policy"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0063-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0063-R02-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0064-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0064-R03-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0214-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0214-R02-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0222-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0222-R02-AC-001: Attach a bank certificate or ID only after separate conclusive scan"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0325-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0325-R03-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0327-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0327-R04-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0401-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0401-R01-AC-001: Timeout the scanner and request attachment, then expire the upload"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0480-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0480-R04-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-MESSAGE-EDIT-001",
+    "acceptance": "BP-MESSAGE-EDIT-AC-001",
+    "anchor": "JEST-CASE backend/src/events/event-feed-authorization.helper.spec.ts::durable process server primitives BP-MESSAGE-EDIT-AC-001: Editing a message retains prior lawful evidence and accepted"
+   },
+   {
+    "requirement": "BP-MESSAGE-RETRACT-001",
+    "acceptance": "BP-MESSAGE-RETRACT-AC-001",
+    "anchor": "JEST-CASE backend/src/events/event-feed-authorization.helper.spec.ts::durable process server primitives BP-MESSAGE-RETRACT-AC-001: A retraction updates the permitted views idempotently while held"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-RELEASE-AC-003",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-RELEASE-AC-003: Manifest validation rejects missing/duplicate requirements, unknown"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-RELEASE-AC-008",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-RELEASE-AC-008: Every allowed activation transition and every forbidden edge"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0071-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-BLUEPRINT-0071-R01-AC-001: For each named specialist prototype enumerate route/sync/job/export"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0089-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-BLUEPRINT-0089-R01-AC-001: Remove entitlement after reservation and before effect"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0137-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-BLUEPRINT-0137-R02-AC-001: Invoke published but tenant-disabled or metadata-missing operation"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0170-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-BLUEPRINT-0170-R01-AC-001: Enable a plan string or route for an unapproved department"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0336-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-BLUEPRINT-0336-R01-AC-001: Missing/expired/invalidly signed profile and rollback attempts"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0385-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-BLUEPRINT-0385-R02-AC-001: Revoke an entitlement or provider gate after queueing"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0443-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-BLUEPRINT-0443-R02-AC-001: Supply only a sandbox PASS or installed SDK secret placeholder"
+   }
+  ],
+  "PRODUCT-D4-BPA-DURABLE-PROCESS": [
+   {
+    "requirement": "BP-ANNOUNCEMENT-001",
+    "acceptance": "BP-ANNOUNCEMENT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/events/EventAttendeesPage.test.tsx::EventAttendeesPage durable process journey BP-ANNOUNCEMENT-AC-001: Author/audience, effective/expiry time, correction, duplicate"
+   },
+   {
+    "requirement": "BP-ANNOUNCEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0282-R04-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/events/EventAttendeesPage.test.tsx::EventAttendeesPage durable process journey BP-BLUEPRINT-0282-R04-AC-001: A caller-supplied parent list, uploaded recipient role or priority"
+   },
+   {
+    "requirement": "BP-ANNOUNCEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0285-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/events/EventAttendeesPage.test.tsx::EventAttendeesPage durable process journey BP-BLUEPRINT-0285-R01-AC-001: A partially materialized audience distinguishes estimates"
+   },
+   {
+    "requirement": "BP-AUDIT-INTEGRITY-001",
+    "acceptance": "BP-AUDIT-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/pii-mask.util.spec.ts::durable process joined journey BP-AUDIT-EXPORT-AC-001: Integrity verification, stable cohort, redaction, scope"
+   },
+   {
+    "requirement": "BP-AUDIT-INTEGRITY-001",
+    "acceptance": "BP-BLUEPRINT-0068-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/pii-mask.util.spec.ts::durable process joined journey BP-BLUEPRINT-0068-R02-AC-001: Inject audit insertion failure into reversible mutation"
+   },
+   {
+    "requirement": "BP-AUDIT-INTEGRITY-001",
+    "acceptance": "BP-BLUEPRINT-0140-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/pii-mask.util.spec.ts::durable process joined journey BP-BLUEPRINT-0140-R02-AC-001: Inspect allowed/denied operation audit for category, scope/purpose"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-AUDIT-WRITE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/logging.interceptor.spec.ts::durable process joined journey BP-AUDIT-WRITE-AC-001: Injected audit-write failure at each boundary proves"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0068-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/logging.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0068-R03-AC-001: Inject audit insertion failure into reversible mutation"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0140-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/logging.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0140-R01-AC-001: Inspect allowed/denied operation audit for category, scope/purpose"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0159-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/logging.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0159-R01-AC-001: Inject audit/telemetry failure across login, invite, recovery"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0431-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/logging.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0431-AC-001: For a reversible internal mutation whose audit is mandatory"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0593-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/logging.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0593-R01-AC-001: Correct a grade and delete the original audit value"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0074-001",
+    "acceptance": "BP-BLUEPRINT-0074-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-tenant-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0074-AC-001: Remove each applicable predicate, namespace constraint"
+   },
+   {
+    "requirement": "BP-DURABLE-JOB-EFFECT-001",
+    "acceptance": "BP-DURABLE-JOB-EFFECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/cron-secret.guard.spec.ts::durable process joined journey BP-DURABLE-JOB-EFFECT-AC-001: After a leased job's worker dies, another instance claims"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-FILE-ATTACH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-FILE-ATTACH-AC-001: Cross-tenant/caller/record, rejected/quarantined/expired object"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0062-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0062-R02-AC-001: Submit a public URL or caller bucket/path as attachment identity"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0063-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0063-R03-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0064-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0064-R04-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0194-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0194-R02-AC-001: Submit localized minimum fields for intended period"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0214-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0214-R03-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0222-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0222-R03-AC-001: Attach a bank certificate or ID only after separate conclusive scan"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0325-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0325-R04-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0327-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0327-R05-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0369-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0369-R02-AC-001: A process restart restores only the promised encrypted partitioned"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0401-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0401-R02-AC-001: Timeout the scanner and request attachment, then expire the upload"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0480-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0480-R05-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0638-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0638-AC-001: Submit a confirmed but still quarantined object as an assignment"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-FILE-CAPABILITY-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-FILE-CAPABILITY-CUSTODY-AC-001: Upload and private-read tests inspect Drift/preferences, queues"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-BLUEPRINT-0064-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0064-R02-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-BLUEPRINT-0327-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0327-R06-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-BLUEPRINT-0328-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0328-R02-AC-001: A single PUT success cannot close path/capability custody defects"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-FILE-CLEANUP-AC-001",
+    "anchor": "JEST-CASE backend/src/events/events-cron.controller.spec.ts::durable process joined journey BP-FILE-CLEANUP-AC-001: Active reference, hold, provider failure, duplicate worker, lost"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-BLUEPRINT-0063-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/events/events-cron.controller.spec.ts::durable process joined journey BP-BLUEPRINT-0063-R04-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-BLUEPRINT-0401-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/events/events-cron.controller.spec.ts::durable process joined journey BP-BLUEPRINT-0401-R03-AC-001: Timeout the scanner and request attachment, then expire the upload"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-BLUEPRINT-0404-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/events/events-cron.controller.spec.ts::durable process joined journey BP-BLUEPRINT-0404-R02-AC-001: Request hostile filenames, executable content, excessive ranges"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-FILE-CONFIRM-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-FILE-CONFIRM-AC-001: Lost/duplicate/concurrent confirmation, wrong object/size/signature"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0063-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0063-R01-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0064-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0064-R01-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0214-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0214-R01-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0222-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0222-R01-AC-001: Attach a bank certificate or ID only after separate conclusive scan"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0325-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0325-R02-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0327-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0327-R03-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0400-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0400-AC-001: Confirm a correct upload and assert the only resulting state"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0480-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0480-R03-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-FILE-READ-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-FILE-READ-AC-001: Current relationship/purpose/scope, issue/renewal, expiry/provider"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0063-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-BLUEPRINT-0063-R05-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0188-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-BLUEPRINT-0188-R02-AC-001: Fail a recipient channel after valid issue and revoke another"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0214-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-BLUEPRINT-0214-R04-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0243-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-BLUEPRINT-0243-R03-AC-001: At effective exit revoke specified access at next boundary"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0403-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-BLUEPRINT-0403-AC-001: Revoke after a read capability is issued or a proxy range starts"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0404-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-BLUEPRINT-0404-R01-AC-001: Request hostile filenames, executable content, excessive ranges"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0481-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-BLUEPRINT-0481-AC-001: Read a withdrawn file through proxy ranges and an issued direct"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-FILE-RESERVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/app-throttler.guard.spec.ts::durable process joined journey BP-FILE-RESERVE-AC-001: Wrong scope/purpose/type/size, quota, replay/concurrency and expiry"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0062-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/app-throttler.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0062-R01-AC-001: Submit a public URL or caller bucket/path as attachment identity"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0325-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/app-throttler.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0325-R01-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0327-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/app-throttler.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0327-R01-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0397-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/app-throttler.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0397-AC-001: Reserve an oversized, over-quota or wrong-purpose file using"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0480-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/app-throttler.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0480-R01-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-FILE-SCAN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-FILE-SCAN-AC-001: Malicious, unsupported, scanner timeout/outage/error, stale policy"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0063-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0063-R02-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0064-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0064-R03-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0214-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0214-R02-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0222-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0222-R02-AC-001: Attach a bank certificate or ID only after separate conclusive scan"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0325-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0325-R03-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0327-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0327-R04-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0401-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0401-R01-AC-001: Timeout the scanner and request attachment, then expire the upload"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0480-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0480-R04-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-MESSAGE-EDIT-001",
+    "acceptance": "BP-MESSAGE-EDIT-AC-001",
+    "anchor": "JEST-CASE backend/src/events/events.controller.spec.ts::durable process joined journey BP-MESSAGE-EDIT-AC-001: Editing a message retains prior lawful evidence and accepted"
+   },
+   {
+    "requirement": "BP-MESSAGE-RETRACT-001",
+    "acceptance": "BP-MESSAGE-RETRACT-AC-001",
+    "anchor": "JEST-CASE backend/src/events/events.controller.spec.ts::durable process joined journey BP-MESSAGE-RETRACT-AC-001: A retraction updates the permitted views idempotently while held"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-RELEASE-AC-003",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-RELEASE-AC-003: Manifest validation rejects missing/duplicate requirements, unknown"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-RELEASE-AC-008",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-RELEASE-AC-008: Every allowed activation transition and every forbidden edge"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0071-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0071-R01-AC-001: For each named specialist prototype enumerate route/sync/job/export"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0089-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0089-R01-AC-001: Remove entitlement after reservation and before effect"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0137-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0137-R02-AC-001: Invoke published but tenant-disabled or metadata-missing operation"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0170-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0170-R01-AC-001: Enable a plan string or route for an unapproved department"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0336-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0336-R01-AC-001: Missing/expired/invalidly signed profile and rollback attempts"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0385-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0385-R02-AC-001: Revoke an entitlement or provider gate after queueing"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0443-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0443-R02-AC-001: Supply only a sandbox PASS or installed SDK secret placeholder"
+   }
+  ],
+  "PRODUCT-D5-BPA-DURABLE-PROCESS": [
+   {
+    "requirement": "BP-ANNOUNCEMENT-001",
+    "acceptance": "BP-ANNOUNCEMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-ANNOUNCEMENT-AC-001: Author/audience, effective/expiry time, correction, duplicate"
+   },
+   {
+    "requirement": "BP-ANNOUNCEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0282-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0282-R04-AC-001: A caller-supplied parent list, uploaded recipient role or priority"
+   },
+   {
+    "requirement": "BP-ANNOUNCEMENT-001",
+    "acceptance": "BP-BLUEPRINT-0285-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0285-R01-AC-001: A partially materialized audience distinguishes estimates"
+   },
+   {
+    "requirement": "BP-AUDIT-INTEGRITY-001",
+    "acceptance": "BP-AUDIT-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-AUDIT-EXPORT-AC-001: Integrity verification, stable cohort, redaction, scope"
+   },
+   {
+    "requirement": "BP-AUDIT-INTEGRITY-001",
+    "acceptance": "BP-BLUEPRINT-0068-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0068-R02-AC-001: Inject audit insertion failure into reversible mutation"
+   },
+   {
+    "requirement": "BP-AUDIT-INTEGRITY-001",
+    "acceptance": "BP-BLUEPRINT-0140-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0140-R02-AC-001: Inspect allowed/denied operation audit for category, scope/purpose"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-AUDIT-WRITE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-AUDIT-WRITE-AC-001: Injected audit-write failure at each boundary proves"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0068-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0068-R03-AC-001: Inject audit insertion failure into reversible mutation"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0140-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0140-R01-AC-001: Inspect allowed/denied operation audit for category, scope/purpose"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0159-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0159-R01-AC-001: Inject audit/telemetry failure across login, invite, recovery"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0431-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0431-AC-001: For a reversible internal mutation whose audit is mandatory"
+   },
+   {
+    "requirement": "BP-AUDIT-WRITE-001",
+    "acceptance": "BP-BLUEPRINT-0593-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0593-R01-AC-001: Correct a grade and delete the original audit value"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0074-001",
+    "acceptance": "BP-BLUEPRINT-0074-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0074-AC-001: Remove each applicable predicate, namespace constraint"
+   },
+   {
+    "requirement": "BP-DURABLE-JOB-EFFECT-001",
+    "acceptance": "BP-DURABLE-JOB-EFFECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-DURABLE-JOB-EFFECT-AC-001: After a leased job's worker dies, another instance claims"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-FILE-ATTACH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-FILE-ATTACH-AC-001: Cross-tenant/caller/record, rejected/quarantined/expired object"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0062-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0062-R02-AC-001: Submit a public URL or caller bucket/path as attachment identity"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0063-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0063-R03-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0064-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0064-R04-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0194-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0194-R02-AC-001: Submit localized minimum fields for intended period"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0214-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0214-R03-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0222-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0222-R03-AC-001: Attach a bank certificate or ID only after separate conclusive scan"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0325-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0325-R04-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0327-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0327-R05-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0369-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0369-R02-AC-001: A process restart restores only the promised encrypted partitioned"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0401-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0401-R02-AC-001: Timeout the scanner and request attachment, then expire the upload"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0480-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0480-R05-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-FILE-ATTACH-001",
+    "acceptance": "BP-BLUEPRINT-0638-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0638-AC-001: Submit a confirmed but still quarantined object as an assignment"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-FILE-CAPABILITY-CUSTODY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-FILE-CAPABILITY-CUSTODY-AC-001: Upload and private-read tests inspect Drift/preferences, queues"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-BLUEPRINT-0064-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0064-R02-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-BLUEPRINT-0327-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0327-R06-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-CAPABILITY-CUSTODY-001",
+    "acceptance": "BP-BLUEPRINT-0328-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0328-R02-AC-001: A single PUT success cannot close path/capability custody defects"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-FILE-CLEANUP-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-FILE-CLEANUP-AC-001: Active reference, hold, provider failure, duplicate worker, lost"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-BLUEPRINT-0063-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0063-R04-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-BLUEPRINT-0401-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0401-R03-AC-001: Timeout the scanner and request attachment, then expire the upload"
+   },
+   {
+    "requirement": "BP-FILE-CLEANUP-001",
+    "acceptance": "BP-BLUEPRINT-0404-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0404-R02-AC-001: Request hostile filenames, executable content, excessive ranges"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-FILE-CONFIRM-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-FILE-CONFIRM-AC-001: Lost/duplicate/concurrent confirmation, wrong object/size/signature"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0063-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0063-R01-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0064-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0064-R01-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0214-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0214-R01-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0222-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0222-R01-AC-001: Attach a bank certificate or ID only after separate conclusive scan"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0325-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0325-R02-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0327-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0327-R03-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0400-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0400-AC-001: Confirm a correct upload and assert the only resulting state"
+   },
+   {
+    "requirement": "BP-FILE-CONFIRM-001",
+    "acceptance": "BP-BLUEPRINT-0480-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0480-R03-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-FILE-READ-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-FILE-READ-AC-001: Current relationship/purpose/scope, issue/renewal, expiry/provider"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0063-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0063-R05-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0188-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0188-R02-AC-001: Fail a recipient channel after valid issue and revoke another"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0214-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0214-R04-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0243-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0243-R03-AC-001: At effective exit revoke specified access at next boundary"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0403-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0403-AC-001: Revoke after a read capability is issued or a proxy range starts"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0404-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0404-R01-AC-001: Request hostile filenames, executable content, excessive ranges"
+   },
+   {
+    "requirement": "BP-FILE-READ-001",
+    "acceptance": "BP-BLUEPRINT-0481-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0481-AC-001: Read a withdrawn file through proxy ranges and an issued direct"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-FILE-RESERVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-FILE-RESERVE-AC-001: Wrong scope/purpose/type/size, quota, replay/concurrency and expiry"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0062-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0062-R01-AC-001: Submit a public URL or caller bucket/path as attachment identity"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0325-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0325-R01-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0327-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0327-R01-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0397-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0397-AC-001: Reserve an oversized, over-quota or wrong-purpose file using"
+   },
+   {
+    "requirement": "BP-FILE-RESERVE-001",
+    "acceptance": "BP-BLUEPRINT-0480-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0480-R01-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-FILE-SCAN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-FILE-SCAN-AC-001: Malicious, unsupported, scanner timeout/outage/error, stale policy"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0063-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0063-R02-AC-001: Confirm valid bytes and assert QUARANTINED"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0064-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0064-R03-AC-001: Inspect every legacy storage/multipart/confirm path and client"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0214-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0214-R02-AC-001: An application/health/identity document cannot attach after confirm"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0222-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0222-R02-AC-001: Attach a bank certificate or ID only after separate conclusive scan"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0325-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0325-R03-AC-001: A selected local file survives only within approved custody"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0327-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0327-R04-AC-001: A client cannot choose/persist bucket paths or signed capabilities"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0401-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0401-R01-AC-001: Timeout the scanner and request attachment, then expire the upload"
+   },
+   {
+    "requirement": "BP-FILE-SCAN-001",
+    "acceptance": "BP-BLUEPRINT-0480-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0480-R04-AC-001: Walk every file edge and attempt RESERVED-to-USABLE"
+   },
+   {
+    "requirement": "BP-MESSAGE-EDIT-001",
+    "acceptance": "BP-MESSAGE-EDIT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-MESSAGE-EDIT-AC-001: Editing a message retains prior lawful evidence and accepted"
+   },
+   {
+    "requirement": "BP-MESSAGE-RETRACT-001",
+    "acceptance": "BP-MESSAGE-RETRACT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-MESSAGE-RETRACT-AC-001: A retraction updates the permitted views idempotently while held"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-RELEASE-AC-003",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-RELEASE-AC-003: Manifest validation rejects missing/duplicate requirements, unknown"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-RELEASE-AC-008",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-RELEASE-AC-008: Every allowed activation transition and every forbidden edge"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0071-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0071-R01-AC-001: For each named specialist prototype enumerate route/sync/job/export"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0089-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0089-R01-AC-001: Remove entitlement after reservation and before effect"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0137-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0137-R02-AC-001: Invoke published but tenant-disabled or metadata-missing operation"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0170-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0170-R01-AC-001: Enable a plan string or route for an unapproved department"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0336-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0336-R01-AC-001: Missing/expired/invalidly signed profile and rollback attempts"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0385-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0385-R02-AC-001: Revoke an entitlement or provider gate after queueing"
+   },
+   {
+    "requirement": "BP-RELEASE-ACTIVATION-001",
+    "acceptance": "BP-BLUEPRINT-0443-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0443-R02-AC-001: Supply only a sandbox PASS or installed SDK secret placeholder"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-DURABLE-PROCESS": [
+   "backend/src/common/graph-durable-process-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D4-BPA-DURABLE-PROCESS": [
+   "apps/portal/src/pages/events/EventAttendeesPage.test.tsx"
+  ],
+  "PRODUCT-D5-BPA-DURABLE-PROCESS": [
+   "backend/src/common/graph-durable-process-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-DURABLE-PROCESS": [
+   "backend/src/events/durable-process.controller.ts",
+   "backend/src/events/durable-process.helper.ts",
+   "backend/src/events/dto/durable-process.dto.ts"
+  ]
+ }
+}

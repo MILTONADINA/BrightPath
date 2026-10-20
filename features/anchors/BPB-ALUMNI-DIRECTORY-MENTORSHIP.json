@@ -1,0 +1,183 @@
+{
+ "feature": "BPB-ALUMNI-DIRECTORY-MENTORSHIP",
+ "tasks": {
+  "PRODUCT-D1-BPB-ALUMNI-DIRECTORY-MENTORSHIP": [
+   {
+    "requirement": "BP-BLUEPRINT-0714-001",
+    "acceptance": "BP-BLUEPRINT-0714-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0715-001",
+    "acceptance": "BP-BLUEPRINT-0715-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0716-001",
+    "acceptance": "BP-BLUEPRINT-0716-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0717-001",
+    "acceptance": "BP-BLUEPRINT-0717-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0718-001",
+    "acceptance": "BP-BLUEPRINT-0718-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0719-001",
+    "acceptance": "BP-BLUEPRINT-0719-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-ALUMNI-DIRECTORY-MENTORSHIP": [
+   {
+    "requirement": "BP-BLUEPRINT-0714-001",
+    "acceptance": "BP-BLUEPRINT-0714-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-directory-mentorship-policy-helper.spec.ts::graph-alumni-directory-mentorship policy BP-BLUEPRINT-0714-AC-001 Search never matches or counts fields without a grant"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0715-001",
+    "acceptance": "BP-BLUEPRINT-0715-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-directory-mentorship-policy-helper.spec.ts::graph-alumni-directory-mentorship policy BP-BLUEPRINT-0715-AC-001 Withdrawal applies to every boundary"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0716-001",
+    "acceptance": "BP-BLUEPRINT-0716-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-directory-mentorship-policy-helper.spec.ts::graph-alumni-directory-mentorship policy BP-BLUEPRINT-0716-AC-001 Intersecting filters cannot reveal a protected person"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0717-001",
+    "acceptance": "BP-BLUEPRINT-0717-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-directory-mentorship-policy-helper.spec.ts::graph-alumni-directory-mentorship policy BP-BLUEPRINT-0717-AC-001 Mentor match needs human safeguarding review"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0718-001",
+    "acceptance": "BP-BLUEPRINT-0718-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-directory-mentorship-policy-helper.spec.ts::graph-alumni-directory-mentorship policy BP-BLUEPRINT-0718-AC-001 Mentorship measures are not collected without an approved inventory"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0719-001",
+    "acceptance": "BP-BLUEPRINT-0719-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-directory-mentorship-policy-helper.spec.ts::graph-alumni-directory-mentorship policy BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story"
+   }
+  ],
+  "PRODUCT-D3-BPB-ALUMNI-DIRECTORY-MENTORSHIP": [
+   {
+    "requirement": "BP-BLUEPRINT-0714-001",
+    "acceptance": "BP-BLUEPRINT-0714-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/dto/alumni-list-query.dto.spec.ts::graph-alumni-directory-mentorship D3 contract BP-BLUEPRINT-0714-AC-001 Search never matches or counts fields without a grant"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0715-001",
+    "acceptance": "BP-BLUEPRINT-0715-AC-001",
+    "anchor": "JEST-CASE backend/src/consents/consents.controller.spec.ts::graph-alumni-directory-mentorship D3 contract BP-BLUEPRINT-0715-AC-001 Withdrawal applies to every boundary"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0716-001",
+    "acceptance": "BP-BLUEPRINT-0716-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/dto/alumni-list-query.dto.spec.ts::graph-alumni-directory-mentorship D3 contract BP-BLUEPRINT-0716-AC-001 Intersecting filters cannot reveal a protected person"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0717-001",
+    "acceptance": "BP-BLUEPRINT-0717-AC-001",
+    "anchor": "JEST-CASE backend/src/consents/consents.service.spec.ts::graph-alumni-directory-mentorship D3 contract BP-BLUEPRINT-0717-AC-001 Mentor match needs human safeguarding review"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0718-001",
+    "acceptance": "BP-BLUEPRINT-0718-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/dto/alumni-dto-bounds.spec.ts::graph-alumni-directory-mentorship D3 contract BP-BLUEPRINT-0718-AC-001 Mentorship measures are not collected without an approved inventory"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0719-001",
+    "acceptance": "BP-BLUEPRINT-0719-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni.controller.spec.ts::graph-alumni-directory-mentorship D3 contract BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story"
+   }
+  ],
+  "PRODUCT-D4-BPB-ALUMNI-DIRECTORY-MENTORSHIP": [
+   {
+    "requirement": "BP-BLUEPRINT-0714-001",
+    "acceptance": "BP-BLUEPRINT-0714-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/alumni/AlumniManager.test.tsx::graph-alumni-directory-mentorship D4 behaviour BP-BLUEPRINT-0714-AC-001 Search never matches or counts fields without a grant"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0715-001",
+    "acceptance": "BP-BLUEPRINT-0715-AC-001",
+    "anchor": "JEST-CASE backend/src/consents/consent-transition.helper.spec.ts::graph-alumni-directory-mentorship D4 behaviour BP-BLUEPRINT-0715-AC-001 Withdrawal applies to every boundary"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0716-001",
+    "acceptance": "BP-BLUEPRINT-0716-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-list.helper.spec.ts::graph-alumni-directory-mentorship D4 behaviour BP-BLUEPRINT-0716-AC-001 Intersecting filters cannot reveal a protected person"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0717-001",
+    "acceptance": "BP-BLUEPRINT-0717-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni.service.spec.ts::graph-alumni-directory-mentorship D4 behaviour BP-BLUEPRINT-0717-AC-001 Mentor match needs human safeguarding review"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0718-001",
+    "acceptance": "BP-BLUEPRINT-0718-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-stats.service.spec.ts::graph-alumni-directory-mentorship D4 behaviour BP-BLUEPRINT-0718-AC-001 Mentorship measures are not collected without an approved inventory"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0719-001",
+    "acceptance": "BP-BLUEPRINT-0719-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni.service.spec.ts::graph-alumni-directory-mentorship D4 behaviour BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story"
+   }
+  ],
+  "PRODUCT-D5-BPB-ALUMNI-DIRECTORY-MENTORSHIP": [
+   {
+    "requirement": "BP-BLUEPRINT-0714-001",
+    "acceptance": "BP-BLUEPRINT-0714-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-directory-mentorship-acceptance.spec.ts::graph-alumni-directory-mentorship acceptance BP-BLUEPRINT-0714-AC-001 Search never matches or counts fields without a grant"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0715-001",
+    "acceptance": "BP-BLUEPRINT-0715-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-directory-mentorship-acceptance.spec.ts::graph-alumni-directory-mentorship acceptance BP-BLUEPRINT-0715-AC-001 Withdrawal applies to every boundary"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0716-001",
+    "acceptance": "BP-BLUEPRINT-0716-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-directory-mentorship-acceptance.spec.ts::graph-alumni-directory-mentorship acceptance BP-BLUEPRINT-0716-AC-001 Intersecting filters cannot reveal a protected person"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0717-001",
+    "acceptance": "BP-BLUEPRINT-0717-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-directory-mentorship-acceptance.spec.ts::graph-alumni-directory-mentorship acceptance BP-BLUEPRINT-0717-AC-001 Mentor match needs human safeguarding review"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0718-001",
+    "acceptance": "BP-BLUEPRINT-0718-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-directory-mentorship-acceptance.spec.ts::graph-alumni-directory-mentorship acceptance BP-BLUEPRINT-0718-AC-001 Mentorship measures are not collected without an approved inventory"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0719-001",
+    "acceptance": "BP-BLUEPRINT-0719-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-directory-mentorship-acceptance.spec.ts::graph-alumni-directory-mentorship acceptance BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D4-BPB-ALUMNI-DIRECTORY-MENTORSHIP": [
+   "apps/portal/src/tests/pages/alumni/AlumniManager.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-ALUMNI-DIRECTORY-MENTORSHIP": [
+   "backend/src/common/graph-alumni-directory-mentorship-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-ALUMNI-DIRECTORY-MENTORSHIP": [
+   "backend/src/common/graph-alumni-directory-mentorship-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-ALUMNI-DIRECTORY-MENTORSHIP": [
+   "backend/src/alumni/alumni-directory-mentorship.controller.ts",
+   "backend/src/alumni/alumni-directory-mentorship.helper.ts",
+   "backend/src/alumni/dto/alumni-directory-mentorship.dto.ts"
+  ]
+ }
+}

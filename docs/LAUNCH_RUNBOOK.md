@@ -349,7 +349,8 @@ gh workflow run security-scan.yml
 ```
 
 Triage findings:
-- Critical → fix on a hotfix branch before any further deploys.
+- Critical → fix on a `feature/*` branch and promote it through `dev` → `main`
+  before any further deploys.
 - High → file as Q-items in `CTO_QUALITY_STATE.md §3`.
 - Medium/Low → log; address in the next planned hardening pass.
 

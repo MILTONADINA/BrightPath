@@ -1,0 +1,209 @@
+{
+ "feature": "BPB-LMS-ASSIGNMENT-MODEL",
+ "tasks": {
+  "PRODUCT-D1-BPB-LMS-ASSIGNMENT-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0634-001",
+    "acceptance": "BP-BLUEPRINT-0634-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0635-001",
+    "acceptance": "BP-BLUEPRINT-0635-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0636-001",
+    "acceptance": "BP-BLUEPRINT-0636-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0637-001",
+    "acceptance": "BP-BLUEPRINT-0637-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0639-001",
+    "acceptance": "BP-BLUEPRINT-0639-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0640-001",
+    "acceptance": "BP-BLUEPRINT-0640-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0641-001",
+    "acceptance": "BP-BLUEPRINT-0641-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-LMS-ASSIGNMENT-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0634-001",
+    "acceptance": "BP-BLUEPRINT-0634-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts::graph-lms-assignment-model policy helper BP-BLUEPRINT-0634-AC-001: Create an assignment with a cross-school or double anchor"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0635-001",
+    "acceptance": "BP-BLUEPRINT-0635-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts::graph-lms-assignment-model policy helper BP-BLUEPRINT-0635-AC-001: Change the due window or rubric after publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0636-001",
+    "acceptance": "BP-BLUEPRINT-0636-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts::graph-lms-assignment-model policy helper BP-BLUEPRINT-0636-AC-001: Submit a prohibited file type under an otherwise valid format"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0637-001",
+    "acceptance": "BP-BLUEPRINT-0637-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts::graph-lms-assignment-model policy helper BP-BLUEPRINT-0637-AC-001: Retry a submitted assignment and replace its receipt timestamp"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0639-001",
+    "acceptance": "BP-BLUEPRINT-0639-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts::graph-lms-assignment-model policy helper BP-BLUEPRINT-0639-AC-001: Apply a lateness fact as a mutable before/after penalty score"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0640-001",
+    "acceptance": "BP-BLUEPRINT-0640-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts::graph-lms-assignment-model policy helper BP-BLUEPRINT-0640-AC-001: Combine text, file and link under a single-format policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0641-001",
+    "acceptance": "BP-BLUEPRINT-0641-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts::graph-lms-assignment-model policy helper BP-BLUEPRINT-0641-AC-001: Resubmit or withdraw a learner attempt"
+   }
+  ],
+  "PRODUCT-D3-BPB-LMS-ASSIGNMENT-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0634-001",
+    "acceptance": "BP-BLUEPRINT-0634-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-assignments.service.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D3 server primitives BP-BLUEPRINT-0634-AC-001: Create an assignment with a cross-school or double anchor"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0635-001",
+    "acceptance": "BP-BLUEPRINT-0635-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-assignments.service.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D3 server primitives BP-BLUEPRINT-0635-AC-001: Change the due window or rubric after publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0636-001",
+    "acceptance": "BP-BLUEPRINT-0636-AC-001",
+    "anchor": "JEST-CASE backend/src/assignments/assignment-file-uploads.service.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D3 server primitives BP-BLUEPRINT-0636-AC-001: Submit a prohibited file type under an otherwise valid format"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0637-001",
+    "acceptance": "BP-BLUEPRINT-0637-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-submissions.service.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D3 server primitives BP-BLUEPRINT-0637-AC-001: Retry a submitted assignment and replace its receipt timestamp"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0639-001",
+    "acceptance": "BP-BLUEPRINT-0639-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-submit-policy.helper.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D3 server primitives BP-BLUEPRINT-0639-AC-001: Apply a lateness fact as a mutable before/after penalty score"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0640-001",
+    "acceptance": "BP-BLUEPRINT-0640-AC-001",
+    "anchor": "JEST-CASE backend/src/assignments/assignment-submit.helper.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D3 server primitives BP-BLUEPRINT-0640-AC-001: Combine text, file and link under a single-format policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0641-001",
+    "acceptance": "BP-BLUEPRINT-0641-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-submissions.service.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D3 server primitives BP-BLUEPRINT-0641-AC-001: Resubmit or withdraw a learner attempt"
+   }
+  ],
+  "PRODUCT-D4-BPB-LMS-ASSIGNMENT-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0634-001",
+    "acceptance": "BP-BLUEPRINT-0634-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-assignments.controller.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D4 joined journey BP-BLUEPRINT-0634-AC-001: Create an assignment with a cross-school or double anchor"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0635-001",
+    "acceptance": "BP-BLUEPRINT-0635-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/lms/AssignmentsDashboard.test.tsx::BPB-LMS-ASSIGNMENT-MODEL D4 joined journey BP-BLUEPRINT-0635-AC-001: Change the due window or rubric after publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0636-001",
+    "acceptance": "BP-BLUEPRINT-0636-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-submissions.controller.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D4 joined journey BP-BLUEPRINT-0636-AC-001: Submit a prohibited file type under an otherwise valid format"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0637-001",
+    "acceptance": "BP-BLUEPRINT-0637-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/lms/AssignmentSubmissions.test.tsx::BPB-LMS-ASSIGNMENT-MODEL D4 joined journey BP-BLUEPRINT-0637-AC-001: Retry a submitted assignment and replace its receipt timestamp"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0639-001",
+    "acceptance": "BP-BLUEPRINT-0639-AC-001",
+    "anchor": "JEST-CASE backend/src/assignments/assignment-submissions.controller.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D4 joined journey BP-BLUEPRINT-0639-AC-001: Apply a lateness fact as a mutable before/after penalty score"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0640-001",
+    "acceptance": "BP-BLUEPRINT-0640-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/lms/AssignmentSubmissions.test.tsx::BPB-LMS-ASSIGNMENT-MODEL D4 joined journey BP-BLUEPRINT-0640-AC-001: Combine text, file and link under a single-format policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0641-001",
+    "acceptance": "BP-BLUEPRINT-0641-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-submissions.controller.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D4 joined journey BP-BLUEPRINT-0641-AC-001: Resubmit or withdraw a learner attempt"
+   }
+  ],
+  "PRODUCT-D5-BPB-LMS-ASSIGNMENT-MODEL": [
+   {
+    "requirement": "BP-BLUEPRINT-0634-001",
+    "acceptance": "BP-BLUEPRINT-0634-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-model-acceptance.spec.ts::graph-lms-assignment-model acceptance BP-BLUEPRINT-0634-AC-001: Create an assignment with a cross-school or double anchor"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0635-001",
+    "acceptance": "BP-BLUEPRINT-0635-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-model-acceptance.spec.ts::graph-lms-assignment-model acceptance BP-BLUEPRINT-0635-AC-001: Change the due window or rubric after publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0636-001",
+    "acceptance": "BP-BLUEPRINT-0636-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-model-acceptance.spec.ts::graph-lms-assignment-model acceptance BP-BLUEPRINT-0636-AC-001: Submit a prohibited file type under an otherwise valid format"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0637-001",
+    "acceptance": "BP-BLUEPRINT-0637-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-model-acceptance.spec.ts::graph-lms-assignment-model acceptance BP-BLUEPRINT-0637-AC-001: Retry a submitted assignment and replace its receipt timestamp"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0639-001",
+    "acceptance": "BP-BLUEPRINT-0639-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-model-acceptance.spec.ts::graph-lms-assignment-model acceptance BP-BLUEPRINT-0639-AC-001: Apply a lateness fact as a mutable before/after penalty score"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0640-001",
+    "acceptance": "BP-BLUEPRINT-0640-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-model-acceptance.spec.ts::graph-lms-assignment-model acceptance BP-BLUEPRINT-0640-AC-001: Combine text, file and link under a single-format policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0641-001",
+    "acceptance": "BP-BLUEPRINT-0641-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-model-acceptance.spec.ts::graph-lms-assignment-model acceptance BP-BLUEPRINT-0641-AC-001: Resubmit or withdraw a learner attempt"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D4-BPB-LMS-ASSIGNMENT-MODEL": [
+   "apps/portal/src/pages/lms/AssignmentsDashboard.test.tsx",
+   "apps/portal/src/pages/lms/AssignmentSubmissions.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-LMS-ASSIGNMENT-MODEL": [
+   "backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-LMS-ASSIGNMENT-MODEL": [
+   "backend/src/common/graph-lms-assignment-model-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-ASSIGNMENT-MODEL": [
+   "backend/src/lms/lms-assignment-model.controller.ts",
+   "backend/src/lms/lms-assignment-model.helper.ts",
+   "backend/src/lms/dto/lms-assignment-model.dto.ts"
+  ]
+ }
+}

@@ -1,0 +1,280 @@
+{
+ "feature": "BPB-TERTIARY-ATTENDANCE-DECISIONS",
+ "tasks": {
+  "PRODUCT-D1-BPB-TERTIARY-ATTENDANCE-DECISIONS": [
+   {
+    "requirement": "BP-BLUEPRINT-0530-001",
+    "acceptance": "BP-BLUEPRINT-0530-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0531-001",
+    "acceptance": "BP-BLUEPRINT-0531-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0532-001",
+    "acceptance": "BP-BLUEPRINT-0532-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0533-001",
+    "acceptance": "BP-BLUEPRINT-0533-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0538-001",
+    "acceptance": "BP-BLUEPRINT-0538-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0539-001",
+    "acceptance": "BP-BLUEPRINT-0539-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0540-001",
+    "acceptance": "BP-BLUEPRINT-0540-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0541-001",
+    "acceptance": "BP-BLUEPRINT-0541-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0542-001",
+    "acceptance": "BP-BLUEPRINT-0542-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0543-001",
+    "acceptance": "BP-BLUEPRINT-0543-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-TERTIARY-ATTENDANCE-DECISIONS": [
+   {
+    "requirement": "BP-BLUEPRINT-0530-001",
+    "acceptance": "BP-BLUEPRINT-0530-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS policy BP-BLUEPRINT-0530-AC-001 Low attendance percentage without a decision contract creates no bar or warning"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0531-001",
+    "acceptance": "BP-BLUEPRINT-0531-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS policy BP-BLUEPRINT-0531-AC-001 Warning queued then guardian relationship revoked denies delivery"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0532-001",
+    "acceptance": "BP-BLUEPRINT-0532-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS policy BP-BLUEPRINT-0532-AC-001 Ordinary lecturer sees the operational outcome only for an approved absence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0533-001",
+    "acceptance": "BP-BLUEPRINT-0533-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS policy BP-BLUEPRINT-0533-AC-001 Removing the grace and late policy leaves no default grace or late conversion"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0538-001",
+    "acceptance": "BP-BLUEPRINT-0538-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS policy BP-BLUEPRINT-0538-AC-001 Engagement risk is not published without an approved model; approved output is minimum-cohort and contestable"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0539-001",
+    "acceptance": "BP-BLUEPRINT-0539-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS policy BP-BLUEPRINT-0539-AC-001 Pending evidence or an appeal keeps the matching decision state instead of a raw percentage"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0540-001",
+    "acceptance": "BP-BLUEPRINT-0540-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS policy BP-BLUEPRINT-0540-AC-001 Admin title without the exception capability is denied; valid override enforces reason, evidence, expiry and separation of duties"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0541-001",
+    "acceptance": "BP-BLUEPRINT-0541-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS policy BP-BLUEPRINT-0541-AC-001 Valid SMS code under a swapped SIM creates no presence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0542-001",
+    "acceptance": "BP-BLUEPRINT-0542-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS policy BP-BLUEPRINT-0542-AC-001 Biometric activation without measured evidence stays unavailable with the accessible path intact"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0543-001",
+    "acceptance": "BP-BLUEPRINT-0543-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS policy BP-BLUEPRINT-0543-AC-001 Boundary cases must pass before each enabled operation"
+   }
+  ],
+  "PRODUCT-D3-BPB-TERTIARY-ATTENDANCE-DECISIONS": [
+   {
+    "requirement": "BP-BLUEPRINT-0530-001",
+    "acceptance": "BP-BLUEPRINT-0530-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance.service.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS domain BP-BLUEPRINT-0530-AC-001 Low attendance percentage without a decision contract creates no bar or warning"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0531-001",
+    "acceptance": "BP-BLUEPRINT-0531-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-mark.service.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS domain BP-BLUEPRINT-0531-AC-001 Warning queued then guardian relationship revoked denies delivery"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0532-001",
+    "acceptance": "BP-BLUEPRINT-0532-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-record-authz.helper.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS domain BP-BLUEPRINT-0532-AC-001 Ordinary lecturer sees the operational outcome only for an approved absence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0533-001",
+    "acceptance": "BP-BLUEPRINT-0533-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-sessions.service.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS domain BP-BLUEPRINT-0533-AC-001 Removing the grace and late policy leaves no default grace or late conversion"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0538-001",
+    "acceptance": "BP-BLUEPRINT-0538-AC-001",
+    "anchor": "JEST-CASE backend/src/analytics/advanced-engagement.service.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS domain BP-BLUEPRINT-0538-AC-001 Engagement risk is not published without an approved model; approved output is minimum-cohort and contestable"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0539-001",
+    "acceptance": "BP-BLUEPRINT-0539-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-exams.service.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS domain BP-BLUEPRINT-0539-AC-001 Pending evidence or an appeal keeps the matching decision state instead of a raw percentage"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0540-001",
+    "acceptance": "BP-BLUEPRINT-0540-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-write-authz.helper.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS domain BP-BLUEPRINT-0540-AC-001 Admin title without the exception capability is denied; valid override enforces reason, evidence, expiry and separation of duties"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0541-001",
+    "acceptance": "BP-BLUEPRINT-0541-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-bulk.service.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS domain BP-BLUEPRINT-0541-AC-001 Valid SMS code under a swapped SIM creates no presence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0542-001",
+    "acceptance": "BP-BLUEPRINT-0542-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance.module.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS domain BP-BLUEPRINT-0542-AC-001 Biometric activation without measured evidence stays unavailable with the accessible path intact"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0543-001",
+    "acceptance": "BP-BLUEPRINT-0543-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-bulk.service.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS domain BP-BLUEPRINT-0543-AC-001 Boundary cases must pass before each enabled operation"
+   }
+  ],
+  "PRODUCT-D4-BPB-TERTIARY-ATTENDANCE-DECISIONS": [
+   {
+    "requirement": "BP-BLUEPRINT-0530-001",
+    "acceptance": "BP-BLUEPRINT-0530-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance.controller.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS surface BP-BLUEPRINT-0530-AC-001 Low attendance percentage without a decision contract creates no bar or warning"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0531-001",
+    "acceptance": "BP-BLUEPRINT-0531-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-write.controller.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS surface BP-BLUEPRINT-0531-AC-001 Warning queued then guardian relationship revoked denies delivery"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0532-001",
+    "acceptance": "BP-BLUEPRINT-0532-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance.controller.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS surface BP-BLUEPRINT-0532-AC-001 Ordinary lecturer sees the operational outcome only for an approved absence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0533-001",
+    "acceptance": "BP-BLUEPRINT-0533-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/dto/attendance-session.dto.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS surface BP-BLUEPRINT-0533-AC-001 Removing the grace and late policy leaves no default grace or late conversion"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0538-001",
+    "acceptance": "BP-BLUEPRINT-0538-AC-001",
+    "anchor": "JEST-CASE backend/src/analytics/analytics-risk.controller.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS surface BP-BLUEPRINT-0538-AC-001 Engagement risk is not published without an approved model; approved output is minimum-cohort and contestable"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0539-001",
+    "acceptance": "BP-BLUEPRINT-0539-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university-exams.controller.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS surface BP-BLUEPRINT-0539-AC-001 Pending evidence or an appeal keeps the matching decision state instead of a raw percentage"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0540-001",
+    "acceptance": "BP-BLUEPRINT-0540-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-write.controller.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS surface BP-BLUEPRINT-0540-AC-001 Admin title without the exception capability is denied; valid override enforces reason, evidence, expiry and separation of duties"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0541-001",
+    "acceptance": "BP-BLUEPRINT-0541-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/dto/upsert-attendance-entry.dto.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS surface BP-BLUEPRINT-0541-AC-001 Valid SMS code under a swapped SIM creates no presence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0542-001",
+    "acceptance": "BP-BLUEPRINT-0542-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-organization-scope.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS surface BP-BLUEPRINT-0542-AC-001 Biometric activation without measured evidence stays unavailable with the accessible path intact"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0543-001",
+    "acceptance": "BP-BLUEPRINT-0543-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-mark-atomicity.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS surface BP-BLUEPRINT-0543-AC-001 Boundary cases must pass before each enabled operation"
+   }
+  ],
+  "PRODUCT-D5-BPB-TERTIARY-ATTENDANCE-DECISIONS": [
+   {
+    "requirement": "BP-BLUEPRINT-0530-001",
+    "acceptance": "BP-BLUEPRINT-0530-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS acceptance BP-BLUEPRINT-0530-AC-001 Low attendance percentage without a decision contract creates no bar or warning"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0531-001",
+    "acceptance": "BP-BLUEPRINT-0531-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS acceptance BP-BLUEPRINT-0531-AC-001 Warning queued then guardian relationship revoked denies delivery"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0532-001",
+    "acceptance": "BP-BLUEPRINT-0532-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS acceptance BP-BLUEPRINT-0532-AC-001 Ordinary lecturer sees the operational outcome only for an approved absence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0533-001",
+    "acceptance": "BP-BLUEPRINT-0533-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS acceptance BP-BLUEPRINT-0533-AC-001 Removing the grace and late policy leaves no default grace or late conversion"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0538-001",
+    "acceptance": "BP-BLUEPRINT-0538-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS acceptance BP-BLUEPRINT-0538-AC-001 Engagement risk is not published without an approved model; approved output is minimum-cohort and contestable"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0539-001",
+    "acceptance": "BP-BLUEPRINT-0539-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS acceptance BP-BLUEPRINT-0539-AC-001 Pending evidence or an appeal keeps the matching decision state instead of a raw percentage"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0540-001",
+    "acceptance": "BP-BLUEPRINT-0540-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS acceptance BP-BLUEPRINT-0540-AC-001 Admin title without the exception capability is denied; valid override enforces reason, evidence, expiry and separation of duties"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0541-001",
+    "acceptance": "BP-BLUEPRINT-0541-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS acceptance BP-BLUEPRINT-0541-AC-001 Valid SMS code under a swapped SIM creates no presence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0542-001",
+    "acceptance": "BP-BLUEPRINT-0542-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS acceptance BP-BLUEPRINT-0542-AC-001 Biometric activation without measured evidence stays unavailable with the accessible path intact"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0543-001",
+    "acceptance": "BP-BLUEPRINT-0543-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-decisions-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-DECISIONS acceptance BP-BLUEPRINT-0543-AC-001 Boundary cases must pass before each enabled operation"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-TERTIARY-ATTENDANCE-DECISIONS": [
+   "backend/src/common/graph-tertiary-attendance-decisions-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-TERTIARY-ATTENDANCE-DECISIONS": [
+   "backend/src/common/graph-tertiary-attendance-decisions-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-TERTIARY-ATTENDANCE-DECISIONS": [
+   "backend/src/attendance/tertiary-attendance-decisions.controller.ts",
+   "backend/src/attendance/tertiary-attendance-decisions.helper.ts",
+   "backend/src/attendance/dto/tertiary-attendance-decisions.dto.ts"
+  ]
+ }
+}

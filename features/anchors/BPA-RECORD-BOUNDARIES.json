@@ -1,0 +1,2301 @@
+{
+ "feature": "BPA-RECORD-BOUNDARIES",
+ "tasks": {
+  "PRODUCT-D1-BPA-RECORD-BOUNDARIES": [
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-ACADEMIC-ASSIGNMENT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0050-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0087-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0130-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0178-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-ACADEMIC-CALENDAR-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-BLUEPRINT-0050-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-BLUEPRINT-0173-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-BLUEPRINT-0351-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACADEMIC-COHORT-001",
+    "acceptance": "BP-ACADEMIC-COHORT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACADEMIC-COHORT-001",
+    "acceptance": "BP-BLUEPRINT-0050-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-ATTENDANCE-COMMIT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0054-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0316-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0366-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0473-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0518-R05-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0524-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-ATTENDANCE-CORRECT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0054-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0366-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0473-R05-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0518-R06-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-ATTENDANCE-POLICY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0053-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0518-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0529-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-ATTENDANCE-PROJECTION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0054-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0186-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0518-R07-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0529-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0534-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0535-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0536-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0537-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-ATTENDANCE-SESSION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-BLUEPRINT-0053-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-BLUEPRINT-0473-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-BLUEPRINT-0518-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0049-001",
+    "acceptance": "BP-BLUEPRINT-0049-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-DEBT-WRITEOFF-001",
+    "acceptance": "BP-DEBT-WRITEOFF-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-DEBT-WRITEOFF-001",
+    "acceptance": "BP-BLUEPRINT-0269-R05-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-ENROLMENT-CREATE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0051-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0204-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0205-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0215-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0470-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0471-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0545-R04-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-INSTITUTION-MODEL-SEMANTICS-001",
+    "acceptance": "BP-INSTITUTION-MODEL-SEMANTICS-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-MESSAGE-CLASS-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0059-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0282-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0285-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0478-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-MESSAGE-DIRECT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0059-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0282-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0284-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0318-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0478-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-MESSAGE-GROUP-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0059-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0282-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0284-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0478-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-REPORT-CARD-ISSUE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0056-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0065-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0187-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0188-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0475-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-REPORT-CARD-REISSUE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0056-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0187-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0475-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-STATEMENT-VIEW-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0248-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0249-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0267-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0274-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-TRANSFER-INTERNAL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0051-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0087-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0206-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0208-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0471-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ACADEMIC-RESOURCE-VERSION-001",
+    "acceptance": "BP-ACADEMIC-RESOURCE-VERSION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-RECORD-BOUNDARIES": [
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-ACADEMIC-ASSIGNMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-ACADEMIC-ASSIGNMENT-AC-001: Overlap, stale employment, scope change, removal and concurrent assignment revalidate every"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0050-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0050-R03-AC-001: Race two enrolments for one remaining seat and supersede configuration in use"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0087-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0087-R01-AC-001: Move a learner or staff assignment across leaves with only source authority"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0130-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0130-R03-AC-001: A payer requests pickup/clinical data or a teacher acts after assignment expiry"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0178-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0178-R01-AC-001: Remove or expire subject assignment just before grade save"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-ACADEMIC-CALENDAR-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-ACADEMIC-CALENDAR-AC-001: Overlap, invalid local date, concurrent edit, published dependency and rollback cases retain one"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-BLUEPRINT-0050-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0050-R01-AC-001: Race two enrolments for one remaining seat and supersede configuration in use"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-BLUEPRINT-0173-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0173-R01-AC-001: Submit overlapping terms, impossible local time, cross-school room and concurrent schedule"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-BLUEPRINT-0351-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0351-R03-AC-001: CBC, KCSE, WAEC and term examples do not configure an unrelated tertiary/TVET institution"
+   },
+   {
+    "requirement": "BP-ACADEMIC-COHORT-001",
+    "acceptance": "BP-ACADEMIC-COHORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-ACADEMIC-COHORT-AC-001: Period, level, capacity, sibling-school and concurrent change cases cannot create an invalid"
+   },
+   {
+    "requirement": "BP-ACADEMIC-COHORT-001",
+    "acceptance": "BP-BLUEPRINT-0050-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0050-R02-AC-001: Race two enrolments for one remaining seat and supersede configuration in use"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-ATTENDANCE-COMMIT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-ATTENDANCE-COMMIT-AC-001: Unmarked/added/removed learner, concurrent edit, stale policy/assignment"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0054-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0054-R01-AC-001: Replay an offline aggregate after roster change"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0316-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0316-R03-AC-001: A stale roster submission cannot overwrite another teacher's commit"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0366-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0366-R03-AC-001: Walk an authorized teacher through changed roster, unmarked defaults, confirmed bulk mark"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0473-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0473-R04-AC-001: Load a roster, change enrollment elsewhere, then replay offline marks"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0518-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0518-R05-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0524-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0524-R02-AC-001: Lose acknowledgement after offline aggregate attendance commit"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-ATTENDANCE-CORRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-ATTENDANCE-CORRECT-AC-001: Prior version/provenance remains immutable"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0054-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0054-R02-AC-001: Replay an offline aggregate after roster change"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0366-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0366-R04-AC-001: Walk an authorized teacher through changed roster, unmarked defaults, confirmed bulk mark"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0473-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0473-R05-AC-001: Load a roster, change enrollment elsewhere, then replay offline marks"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0518-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0518-R06-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-ATTENDANCE-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-ATTENDANCE-POLICY-AC-001: Duplicate/reserved configured_session_id, invalid status/transition, default-present behavior"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0053-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0053-R02-AC-001: Open two configured sessions on one cohort/day and retry each"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0518-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0518-R01-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0529-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0529-R01-AC-001: Have zero scheduled sessions and a cancelled/excused session correction"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-ATTENDANCE-PROJECTION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-ATTENDANCE-PROJECTION-AC-001: Session aggregation, unmarked/excused treatment, changed policy and incomplete data are labeled"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0054-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0054-R03-AC-001: Replay an offline aggregate after roster change"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0186-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0186-R03-AC-001: Leave a mark UNMARKED and compute projection under named denominator/exclusions"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0518-R07-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0518-R07-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0529-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0529-R02-AC-001: Have zero scheduled sessions and a cancelled/excused session correction"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0534-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0534-R01-AC-001: Export a partial/stale attendance page"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0535-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0535-AC-001: View another learner's course percentages and historical rows"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0536-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0536-AC-001: Request a lecturer register and advisory cases"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0537-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0537-AC-001: Filter institution attendance to a small identifiable cohort or another school"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-ATTENDANCE-SESSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-ATTENDANCE-SESSION-AC-001: Two same-day sessions remain distinct"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-BLUEPRINT-0053-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0053-R01-AC-001: Open two configured sessions on one cohort/day and retry each"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-BLUEPRINT-0473-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0473-R01-AC-001: Load a roster, change enrollment elsewhere, then replay offline marks"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-BLUEPRINT-0518-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0518-R02-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0049-001",
+    "acceptance": "BP-BLUEPRINT-0049-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0049-AC-001: An attendance-authorized user requesting a learner projection receives no clinical, conduct"
+   },
+   {
+    "requirement": "BP-DEBT-WRITEOFF-001",
+    "acceptance": "BP-DEBT-WRITEOFF-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-DEBT-WRITEOFF-AC-001: Preparer/approver separation, reason, threshold, currency, notice/appeal"
+   },
+   {
+    "requirement": "BP-DEBT-WRITEOFF-001",
+    "acceptance": "BP-BLUEPRINT-0269-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0269-R05-AC-001: Race refund, credit and reversal on one settled source"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-ENROLMENT-CREATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-ENROLMENT-CREATE-AC-001: Concurrent/replayed enrolment, capacity/period change, cross-school cohort and partial conversion"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0051-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0051-R01-AC-001: Enrol a learner from an accepted offer"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0204-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0204-R01-AC-001: Race enrolment for final seat with changed offer/period/cohort"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0205-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0205-R01-AC-001: Successful enrolment emits no guardian/payer grant, invoice, transport/boarding/activity placement"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0215-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0215-R02-AC-001: Construct duplicate contacts, conflicted reviewer, revoked relation, capacity race"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0470-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0470-R04-AC-001: Move an application directly from submitted to enrolled using an opaque score"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0471-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0471-R01-AC-001: Transfer a learner while debt and conduct records exist"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0545-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0545-R04-AC-001: Reuse school admission endpoints for tertiary applications"
+   },
+   {
+    "requirement": "BP-INSTITUTION-MODEL-SEMANTICS-001",
+    "acceptance": "BP-INSTITUTION-MODEL-SEMANTICS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-INSTITUTION-MODEL-SEMANTICS-AC-001: A programme/module/credit registration or competency evidence request cannot be coerced into"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-MESSAGE-CLASS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-MESSAGE-CLASS-AC-001: Stale roster/assignment, sibling class, guardian/learner relationship and partial audience failure"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0059-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0059-R03-AC-001: Change a learner relationship after audience snapshot but before dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0282-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0282-R03-AC-001: A caller-supplied parent list, uploaded recipient role or priority flag cannot expand audience"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0285-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0285-R02-AC-001: A partially materialized audience distinguishes estimates, exclusions and committed recipients"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0478-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0478-R02-AC-001: Crash after message acceptance before provider dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-MESSAGE-DIRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-MESSAGE-DIRECT-AC-001: Unrelated relationship, blocked/revoked participant, duplicate/lost send"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0059-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0059-R01-AC-001: Change a learner relationship after audience snapshot but before dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0282-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0282-R01-AC-001: A caller-supplied parent list, uploaded recipient role or priority flag cannot expand audience"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0284-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0284-R01-AC-001: After guardian relationship revocation or blocking, search and historical conversation reload"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0318-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0318-R01-AC-001: Restart and replay one local message yields one accepted append or a visible rejection"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0478-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0478-R01-AC-001: Crash after message acceptance before provider dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-MESSAGE-GROUP-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-MESSAGE-GROUP-AC-001: Membership at send/read/effect time, participant changes, history visibility"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0059-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0059-R02-AC-001: Change a learner relationship after audience snapshot but before dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0282-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0282-R02-AC-001: A caller-supplied parent list, uploaded recipient role or priority flag cannot expand audience"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0284-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0284-R02-AC-001: After guardian relationship revocation or blocking, search and historical conversation reload"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0478-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0478-R03-AC-001: Crash after message acceptance before provider dispatch"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-REPORT-CARD-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-REPORT-CARD-ISSUE-AC-001: Repeated generation, concurrent source change, wrong period/template/curriculum"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0056-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0056-R01-AC-001: Change a grade during rendering or add an unapproved rank/GPA field"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0065-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0065-R02-AC-001: A client-generated PDF or incomplete renderer result cannot be issued"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0187-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0187-R01-AC-001: Change source or fail midway through rendering"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0188-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0188-R01-AC-001: Fail a recipient channel after valid issue and revoke another guardian before retrieval"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0475-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0475-R01-AC-001: Correct grades during a report-card run"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-REPORT-CARD-REISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-REPORT-CARD-REISSUE-AC-001: Supersession, revoked access, download loss and source correction retain both versions/receipts"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0056-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0056-R02-AC-001: Change a grade during rendering or add an unapproved rank/GPA field"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0187-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0187-R02-AC-001: Change source or fail midway through rendering"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0475-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0475-R02-AC-001: Correct grades during a report-card run"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-STATEMENT-VIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-STATEMENT-VIEW-AC-001: Complete stable cohort, row currency, source version, cap/estimate and authorization are explicit"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0248-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0248-R02-AC-001: Change an invoice policy and process a refund"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0249-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0249-R01-AC-001: A payer with settled, pending, disputed and indeterminate amounts receives a complete"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0267-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0267-R01-AC-001: A success redirect and accepted request produce no settled receipt"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0274-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0274-R03-AC-001: A filtered paginated view and export for the same as-of cohort agree exactly by currency"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-TRANSFER-INTERNAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-TRANSFER-INTERNAL-AC-001: Independent source/destination authority, minimum disclosure, response loss, partial handover"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0051-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0051-R02-AC-001: Enrol a learner from an accepted offer"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0087-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0087-R02-AC-001: Move a learner or staff assignment across leaves with only source authority"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0206-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0206-R01-AC-001: Open a transfer request and query destination school before authorized handover"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0208-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0208-R01-AC-001: Lose handover response, revoke consent/authority and retry"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0471-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-BLUEPRINT-0471-R02-AC-001: Transfer a learner while debt and conduct records exist"
+   },
+   {
+    "requirement": "BP-ACADEMIC-RESOURCE-VERSION-001",
+    "acceptance": "BP-ACADEMIC-RESOURCE-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-policy-helper.spec.ts::policy: BP-ACADEMIC-RESOURCE-VERSION-AC-001: An authorized school editor records one resource identity/version with the selected capacity"
+   }
+  ],
+  "PRODUCT-D3-BPA-RECORD-BOUNDARIES": [
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-ACADEMIC-ASSIGNMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::primitive: BP-ACADEMIC-ASSIGNMENT-AC-001: Overlap, stale employment, scope change, removal and concurrent assignment revalidate every"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0050-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::primitive: BP-BLUEPRINT-0050-R03-AC-001: Race two enrolments for one remaining seat and supersede configuration in use"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0087-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::primitive: BP-BLUEPRINT-0087-R01-AC-001: Move a learner or staff assignment across leaves with only source authority"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0130-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::primitive: BP-BLUEPRINT-0130-R03-AC-001: A payer requests pickup/clinical data or a teacher acts after assignment expiry"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0178-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::primitive: BP-BLUEPRINT-0178-R01-AC-001: Remove or expire subject assignment just before grade save"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-ACADEMIC-CALENDAR-AC-001",
+    "anchor": "JEST-CASE backend/src/common/date-query.helper.spec.ts::primitive: BP-ACADEMIC-CALENDAR-AC-001: Overlap, invalid local date, concurrent edit, published dependency and rollback cases retain one"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-BLUEPRINT-0050-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/date-query.helper.spec.ts::primitive: BP-BLUEPRINT-0050-R01-AC-001: Race two enrolments for one remaining seat and supersede configuration in use"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-BLUEPRINT-0173-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/date-query.helper.spec.ts::primitive: BP-BLUEPRINT-0173-R01-AC-001: Submit overlapping terms, impossible local time, cross-school room and concurrent schedule"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-BLUEPRINT-0351-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::primitive: BP-BLUEPRINT-0351-R03-AC-001: CBC, KCSE, WAEC and term examples do not configure an unrelated tertiary/TVET institution"
+   },
+   {
+    "requirement": "BP-ACADEMIC-COHORT-001",
+    "acceptance": "BP-ACADEMIC-COHORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/natural-key-lock.helper.spec.ts::primitive: BP-ACADEMIC-COHORT-AC-001: Period, level, capacity, sibling-school and concurrent change cases cannot create an invalid"
+   },
+   {
+    "requirement": "BP-ACADEMIC-COHORT-001",
+    "acceptance": "BP-BLUEPRINT-0050-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/natural-key-lock.helper.spec.ts::primitive: BP-BLUEPRINT-0050-R02-AC-001: Race two enrolments for one remaining seat and supersede configuration in use"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-ATTENDANCE-COMMIT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-ATTENDANCE-COMMIT-AC-001: Unmarked/added/removed learner, concurrent edit, stale policy/assignment"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0054-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-BLUEPRINT-0054-R01-AC-001: Replay an offline aggregate after roster change"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0316-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-BLUEPRINT-0316-R03-AC-001: A stale roster submission cannot overwrite another teacher's commit"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0366-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-BLUEPRINT-0366-R03-AC-001: Walk an authorized teacher through changed roster, unmarked defaults, confirmed bulk mark"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0473-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-BLUEPRINT-0473-R04-AC-001: Load a roster, change enrollment elsewhere, then replay offline marks"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0518-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::primitive: BP-BLUEPRINT-0518-R05-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0524-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-BLUEPRINT-0524-R02-AC-001: Lose acknowledgement after offline aggregate attendance commit"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-ATTENDANCE-CORRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-ATTENDANCE-CORRECT-AC-001: Prior version/provenance remains immutable"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0054-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-BLUEPRINT-0054-R02-AC-001: Replay an offline aggregate after roster change"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0366-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-BLUEPRINT-0366-R04-AC-001: Walk an authorized teacher through changed roster, unmarked defaults, confirmed bulk mark"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0473-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-BLUEPRINT-0473-R05-AC-001: Load a roster, change enrollment elsewhere, then replay offline marks"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0518-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::primitive: BP-BLUEPRINT-0518-R06-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-ATTENDANCE-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/natural-key-lock.helper.spec.ts::primitive: BP-ATTENDANCE-POLICY-AC-001: Duplicate/reserved configured_session_id, invalid status/transition, default-present behavior"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0053-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/natural-key-lock.helper.spec.ts::primitive: BP-BLUEPRINT-0053-R02-AC-001: Open two configured sessions on one cohort/day and retry each"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0518-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::primitive: BP-BLUEPRINT-0518-R01-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0529-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/natural-key-lock.helper.spec.ts::primitive: BP-BLUEPRINT-0529-R01-AC-001: Have zero scheduled sessions and a cancelled/excused session correction"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-ATTENDANCE-PROJECTION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::primitive: BP-ATTENDANCE-PROJECTION-AC-001: Session aggregation, unmarked/excused treatment, changed policy and incomplete data are labeled"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0054-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::primitive: BP-BLUEPRINT-0054-R03-AC-001: Replay an offline aggregate after roster change"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0186-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::primitive: BP-BLUEPRINT-0186-R03-AC-001: Leave a mark UNMARKED and compute projection under named denominator/exclusions"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0518-R07-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::primitive: BP-BLUEPRINT-0518-R07-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0529-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::primitive: BP-BLUEPRINT-0529-R02-AC-001: Have zero scheduled sessions and a cancelled/excused session correction"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0534-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/keyset-pagination.helper.spec.ts::primitive: BP-BLUEPRINT-0534-R01-AC-001: Export a partial/stale attendance page"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0535-AC-001",
+    "anchor": "JEST-CASE backend/src/common/complete-read.helper.spec.ts::primitive: BP-BLUEPRINT-0535-AC-001: View another learner's course percentages and historical rows"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0536-AC-001",
+    "anchor": "JEST-CASE backend/src/common/keyset-pagination.helper.spec.ts::primitive: BP-BLUEPRINT-0536-AC-001: Request a lecturer register and advisory cases"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0537-AC-001",
+    "anchor": "JEST-CASE backend/src/common/keyset-pagination.helper.spec.ts::primitive: BP-BLUEPRINT-0537-AC-001: Filter institution attendance to a small identifiable cohort or another school"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-ATTENDANCE-SESSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/utc-calendar-day.spec.ts::primitive: BP-ATTENDANCE-SESSION-AC-001: Two same-day sessions remain distinct"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-BLUEPRINT-0053-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/utc-calendar-day.spec.ts::primitive: BP-BLUEPRINT-0053-R01-AC-001: Open two configured sessions on one cohort/day and retry each"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-BLUEPRINT-0473-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/utc-calendar-day.spec.ts::primitive: BP-BLUEPRINT-0473-R01-AC-001: Load a roster, change enrollment elsewhere, then replay offline marks"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-BLUEPRINT-0518-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::primitive: BP-BLUEPRINT-0518-R02-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0049-001",
+    "acceptance": "BP-BLUEPRINT-0049-AC-001",
+    "anchor": "JEST-CASE backend/src/common/pii-mask.util.spec.ts::primitive: BP-BLUEPRINT-0049-AC-001: An attendance-authorized user requesting a learner projection receives no clinical, conduct"
+   },
+   {
+    "requirement": "BP-DEBT-WRITEOFF-001",
+    "acceptance": "BP-DEBT-WRITEOFF-AC-001",
+    "anchor": "JEST-CASE backend/src/common/exact-money.decorator.spec.ts::primitive: BP-DEBT-WRITEOFF-AC-001: Preparer/approver separation, reason, threshold, currency, notice/appeal"
+   },
+   {
+    "requirement": "BP-DEBT-WRITEOFF-001",
+    "acceptance": "BP-BLUEPRINT-0269-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/exact-money.decorator.spec.ts::primitive: BP-BLUEPRINT-0269-R05-AC-001: Race refund, credit and reversal on one settled source"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-ENROLMENT-CREATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/natural-key-lock.helper.spec.ts::primitive: BP-ENROLMENT-CREATE-AC-001: Concurrent/replayed enrolment, capacity/period change, cross-school cohort and partial conversion"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0051-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/natural-key-lock.helper.spec.ts::primitive: BP-BLUEPRINT-0051-R01-AC-001: Enrol a learner from an accepted offer"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0204-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/natural-key-lock.helper.spec.ts::primitive: BP-BLUEPRINT-0204-R01-AC-001: Race enrolment for final seat with changed offer/period/cohort"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0205-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/natural-key-lock.helper.spec.ts::primitive: BP-BLUEPRINT-0205-R01-AC-001: Successful enrolment emits no guardian/payer grant, invoice, transport/boarding/activity placement"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0215-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::primitive: BP-BLUEPRINT-0215-R02-AC-001: Construct duplicate contacts, conflicted reviewer, revoked relation, capacity race"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0470-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/natural-key-lock.helper.spec.ts::primitive: BP-BLUEPRINT-0470-R04-AC-001: Move an application directly from submitted to enrolled using an opaque score"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0471-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/natural-key-lock.helper.spec.ts::primitive: BP-BLUEPRINT-0471-R01-AC-001: Transfer a learner while debt and conduct records exist"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0545-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::primitive: BP-BLUEPRINT-0545-R04-AC-001: Reuse school admission endpoints for tertiary applications"
+   },
+   {
+    "requirement": "BP-INSTITUTION-MODEL-SEMANTICS-001",
+    "acceptance": "BP-INSTITUTION-MODEL-SEMANTICS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::primitive: BP-INSTITUTION-MODEL-SEMANTICS-AC-001: A programme/module/credit registration or competency evidence request cannot be coerced into"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-MESSAGE-CLASS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::primitive: BP-MESSAGE-CLASS-AC-001: Stale roster/assignment, sibling class, guardian/learner relationship and partial audience failure"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0059-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::primitive: BP-BLUEPRINT-0059-R03-AC-001: Change a learner relationship after audience snapshot but before dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0282-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::primitive: BP-BLUEPRINT-0282-R03-AC-001: A caller-supplied parent list, uploaded recipient role or priority flag cannot expand audience"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0285-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::primitive: BP-BLUEPRINT-0285-R02-AC-001: A partially materialized audience distinguishes estimates, exclusions and committed recipients"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0478-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::primitive: BP-BLUEPRINT-0478-R02-AC-001: Crash after message acceptance before provider dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-MESSAGE-DIRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-MESSAGE-DIRECT-AC-001: Unrelated relationship, blocked/revoked participant, duplicate/lost send"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0059-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-BLUEPRINT-0059-R01-AC-001: Change a learner relationship after audience snapshot but before dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0282-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-BLUEPRINT-0282-R01-AC-001: A caller-supplied parent list, uploaded recipient role or priority flag cannot expand audience"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0284-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-BLUEPRINT-0284-R01-AC-001: After guardian relationship revocation or blocking, search and historical conversation reload"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0318-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-BLUEPRINT-0318-R01-AC-001: Restart and replay one local message yields one accepted append or a visible rejection"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0478-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::primitive: BP-BLUEPRINT-0478-R01-AC-001: Crash after message acceptance before provider dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-MESSAGE-GROUP-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::primitive: BP-MESSAGE-GROUP-AC-001: Membership at send/read/effect time, participant changes, history visibility"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0059-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::primitive: BP-BLUEPRINT-0059-R02-AC-001: Change a learner relationship after audience snapshot but before dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0282-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::primitive: BP-BLUEPRINT-0282-R02-AC-001: A caller-supplied parent list, uploaded recipient role or priority flag cannot expand audience"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0284-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::primitive: BP-BLUEPRINT-0284-R02-AC-001: After guardian relationship revocation or blocking, search and historical conversation reload"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0478-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-scope.helper.spec.ts::primitive: BP-BLUEPRINT-0478-R03-AC-001: Crash after message acceptance before provider dispatch"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-REPORT-CARD-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::primitive: BP-REPORT-CARD-ISSUE-AC-001: Repeated generation, concurrent source change, wrong period/template/curriculum"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0056-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::primitive: BP-BLUEPRINT-0056-R01-AC-001: Change a grade during rendering or add an unapproved rank/GPA field"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0065-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::primitive: BP-BLUEPRINT-0065-R02-AC-001: A client-generated PDF or incomplete renderer result cannot be issued"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0187-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::primitive: BP-BLUEPRINT-0187-R01-AC-001: Change source or fail midway through rendering"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0188-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::primitive: BP-BLUEPRINT-0188-R01-AC-001: Fail a recipient channel after valid issue and revoke another guardian before retrieval"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0475-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::primitive: BP-BLUEPRINT-0475-R01-AC-001: Correct grades during a report-card run"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-REPORT-CARD-REISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::primitive: BP-REPORT-CARD-REISSUE-AC-001: Supersession, revoked access, download loss and source correction retain both versions/receipts"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0056-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::primitive: BP-BLUEPRINT-0056-R02-AC-001: Change a grade during rendering or add an unapproved rank/GPA field"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0187-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::primitive: BP-BLUEPRINT-0187-R02-AC-001: Change source or fail midway through rendering"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0475-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::primitive: BP-BLUEPRINT-0475-R02-AC-001: Correct grades during a report-card run"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-STATEMENT-VIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/canonical-currency.decorator.spec.ts::primitive: BP-STATEMENT-VIEW-AC-001: Complete stable cohort, row currency, source version, cap/estimate and authorization are explicit"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0248-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/canonical-currency.decorator.spec.ts::primitive: BP-BLUEPRINT-0248-R02-AC-001: Change an invoice policy and process a refund"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0249-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/canonical-currency.decorator.spec.ts::primitive: BP-BLUEPRINT-0249-R01-AC-001: A payer with settled, pending, disputed and indeterminate amounts receives a complete"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0267-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/canonical-currency.decorator.spec.ts::primitive: BP-BLUEPRINT-0267-R01-AC-001: A success redirect and accepted request produce no settled receipt"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0274-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/keyset-pagination.helper.spec.ts::primitive: BP-BLUEPRINT-0274-R03-AC-001: A filtered paginated view and export for the same as-of cohort agree exactly by currency"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-TRANSFER-INTERNAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-tenant-guard.actor-scope.spec.ts::primitive: BP-TRANSFER-INTERNAL-AC-001: Independent source/destination authority, minimum disclosure, response loss, partial handover"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0051-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-tenant-guard.actor-scope.spec.ts::primitive: BP-BLUEPRINT-0051-R02-AC-001: Enrol a learner from an accepted offer"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0087-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-tenant-guard.actor-scope.spec.ts::primitive: BP-BLUEPRINT-0087-R02-AC-001: Move a learner or staff assignment across leaves with only source authority"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0206-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-tenant-guard.actor-scope.spec.ts::primitive: BP-BLUEPRINT-0206-R01-AC-001: Open a transfer request and query destination school before authorized handover"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0208-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-tenant-guard.actor-scope.spec.ts::primitive: BP-BLUEPRINT-0208-R01-AC-001: Lose handover response, revoke consent/authority and retry"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0471-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/organization-tenant-guard.actor-scope.spec.ts::primitive: BP-BLUEPRINT-0471-R02-AC-001: Transfer a learner while debt and conduct records exist"
+   },
+   {
+    "requirement": "BP-ACADEMIC-RESOURCE-VERSION-001",
+    "acceptance": "BP-ACADEMIC-RESOURCE-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/natural-key-lock.helper.spec.ts::primitive: BP-ACADEMIC-RESOURCE-VERSION-AC-001: An authorized school editor records one resource identity/version with the selected capacity"
+   }
+  ],
+  "PRODUCT-D4-BPA-RECORD-BOUNDARIES": [
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-ACADEMIC-ASSIGNMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/academic/academic-assignment.record-boundary.spec.ts::journey: BP-ACADEMIC-ASSIGNMENT-AC-001: Overlap, stale employment, scope change, removal and concurrent assignment revalidate every"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0050-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/academic/academic-assignment.record-boundary.spec.ts::journey: BP-BLUEPRINT-0050-R03-AC-001: Race two enrolments for one remaining seat and supersede configuration in use"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0087-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/academic/academic-assignment.record-boundary.spec.ts::journey: BP-BLUEPRINT-0087-R01-AC-001: Move a learner or staff assignment across leaves with only source authority"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0130-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/academic/academic-assignment.record-boundary.spec.ts::journey: BP-BLUEPRINT-0130-R03-AC-001: A payer requests pickup/clinical data or a teacher acts after assignment expiry"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0178-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/academic/academic-assignment.record-boundary.spec.ts::journey: BP-BLUEPRINT-0178-R01-AC-001: Remove or expire subject assignment just before grade save"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-ACADEMIC-CALENDAR-AC-001",
+    "anchor": "JEST-CASE backend/src/academic/academic-calendar.record-boundary.spec.ts::journey: BP-ACADEMIC-CALENDAR-AC-001: Overlap, invalid local date, concurrent edit, published dependency and rollback cases retain one"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-BLUEPRINT-0050-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/academic/academic-calendar.record-boundary.spec.ts::journey: BP-BLUEPRINT-0050-R01-AC-001: Race two enrolments for one remaining seat and supersede configuration in use"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-BLUEPRINT-0173-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/academic/academic-calendar.record-boundary.spec.ts::journey: BP-BLUEPRINT-0173-R01-AC-001: Submit overlapping terms, impossible local time, cross-school room and concurrent schedule"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-BLUEPRINT-0351-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/academic/academic-calendar.record-boundary.spec.ts::journey: BP-BLUEPRINT-0351-R03-AC-001: CBC, KCSE, WAEC and term examples do not configure an unrelated tertiary/TVET institution"
+   },
+   {
+    "requirement": "BP-ACADEMIC-COHORT-001",
+    "acceptance": "BP-ACADEMIC-COHORT-AC-001",
+    "anchor": "JEST-CASE backend/src/academic/academic-cohort.record-boundary.spec.ts::journey: BP-ACADEMIC-COHORT-AC-001: Period, level, capacity, sibling-school and concurrent change cases cannot create an invalid"
+   },
+   {
+    "requirement": "BP-ACADEMIC-COHORT-001",
+    "acceptance": "BP-BLUEPRINT-0050-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/academic/academic-cohort.record-boundary.spec.ts::journey: BP-BLUEPRINT-0050-R02-AC-001: Race two enrolments for one remaining seat and supersede configuration in use"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-ATTENDANCE-COMMIT-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-commit.record-boundary.spec.ts::journey: BP-ATTENDANCE-COMMIT-AC-001: Unmarked/added/removed learner, concurrent edit, stale policy/assignment"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0054-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/offline/attendance_roster_conflict_test.dart::journey: BP-BLUEPRINT-0054-R01-AC-001: Replay an offline aggregate after roster change"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0316-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-commit.record-boundary.spec.ts::journey: BP-BLUEPRINT-0316-R03-AC-001: A stale roster submission cannot overwrite another teacher's commit"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0366-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-commit.record-boundary.spec.ts::journey: BP-BLUEPRINT-0366-R03-AC-001: Walk an authorized teacher through changed roster, unmarked defaults, confirmed bulk mark"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0473-R04-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/offline/attendance_roster_conflict_test.dart::journey: BP-BLUEPRINT-0473-R04-AC-001: Load a roster, change enrollment elsewhere, then replay offline marks"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0518-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-commit.record-boundary.spec.ts::journey: BP-BLUEPRINT-0518-R05-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0524-R02-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/offline/attendance_roster_conflict_test.dart::journey: BP-BLUEPRINT-0524-R02-AC-001: Lose acknowledgement after offline aggregate attendance commit"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-ATTENDANCE-CORRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-correction.record-boundary.spec.ts::journey: BP-ATTENDANCE-CORRECT-AC-001: Prior version/provenance remains immutable"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0054-R02-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/offline/attendance_roster_conflict_test.dart::journey: BP-BLUEPRINT-0054-R02-AC-001: Replay an offline aggregate after roster change"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0366-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-correction.record-boundary.spec.ts::journey: BP-BLUEPRINT-0366-R04-AC-001: Walk an authorized teacher through changed roster, unmarked defaults, confirmed bulk mark"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0473-R05-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/offline/attendance_roster_conflict_test.dart::journey: BP-BLUEPRINT-0473-R05-AC-001: Load a roster, change enrollment elsewhere, then replay offline marks"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0518-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-correction.record-boundary.spec.ts::journey: BP-BLUEPRINT-0518-R06-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-ATTENDANCE-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-policy.record-boundary.spec.ts::journey: BP-ATTENDANCE-POLICY-AC-001: Duplicate/reserved configured_session_id, invalid status/transition, default-present behavior"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0053-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-policy.record-boundary.spec.ts::journey: BP-BLUEPRINT-0053-R02-AC-001: Open two configured sessions on one cohort/day and retry each"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0518-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-policy.record-boundary.spec.ts::journey: BP-BLUEPRINT-0518-R01-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0529-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-policy.record-boundary.spec.ts::journey: BP-BLUEPRINT-0529-R01-AC-001: Have zero scheduled sessions and a cancelled/excused session correction"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-ATTENDANCE-PROJECTION-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-projection.record-boundary.spec.ts::journey: BP-ATTENDANCE-PROJECTION-AC-001: Session aggregation, unmarked/excused treatment, changed policy and incomplete data are labeled"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0054-R03-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/offline/attendance_roster_conflict_test.dart::journey: BP-BLUEPRINT-0054-R03-AC-001: Replay an offline aggregate after roster change"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0186-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-projection.record-boundary.spec.ts::journey: BP-BLUEPRINT-0186-R03-AC-001: Leave a mark UNMARKED and compute projection under named denominator/exclusions"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0518-R07-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-projection.record-boundary.spec.ts::journey: BP-BLUEPRINT-0518-R07-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0529-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-projection.record-boundary.spec.ts::journey: BP-BLUEPRINT-0529-R02-AC-001: Have zero scheduled sessions and a cancelled/excused session correction"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0534-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-projection.record-boundary.spec.ts::journey: BP-BLUEPRINT-0534-R01-AC-001: Export a partial/stale attendance page"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0535-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-projection.record-boundary.spec.ts::journey: BP-BLUEPRINT-0535-AC-001: View another learner's course percentages and historical rows"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0536-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-projection.record-boundary.spec.ts::journey: BP-BLUEPRINT-0536-AC-001: Request a lecturer register and advisory cases"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0537-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-projection.record-boundary.spec.ts::journey: BP-BLUEPRINT-0537-AC-001: Filter institution attendance to a small identifiable cohort or another school"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-ATTENDANCE-SESSION-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-session.record-boundary.spec.ts::journey: BP-ATTENDANCE-SESSION-AC-001: Two same-day sessions remain distinct"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-BLUEPRINT-0053-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-session.record-boundary.spec.ts::journey: BP-BLUEPRINT-0053-R01-AC-001: Open two configured sessions on one cohort/day and retry each"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-BLUEPRINT-0473-R01-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/core/offline/attendance_roster_conflict_test.dart::journey: BP-BLUEPRINT-0473-R01-AC-001: Load a roster, change enrollment elsewhere, then replay offline marks"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-BLUEPRINT-0518-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-session.record-boundary.spec.ts::journey: BP-BLUEPRINT-0518-R02-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0049-001",
+    "acceptance": "BP-BLUEPRINT-0049-AC-001",
+    "anchor": "JEST-CASE backend/src/students/learner-projection-partition.record-boundary.spec.ts::journey: BP-BLUEPRINT-0049-AC-001: An attendance-authorized user requesting a learner projection receives no clinical, conduct"
+   },
+   {
+    "requirement": "BP-DEBT-WRITEOFF-001",
+    "acceptance": "BP-DEBT-WRITEOFF-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/debt-writeoff.record-boundary.spec.ts::journey: BP-DEBT-WRITEOFF-AC-001: Preparer/approver separation, reason, threshold, currency, notice/appeal"
+   },
+   {
+    "requirement": "BP-DEBT-WRITEOFF-001",
+    "acceptance": "BP-BLUEPRINT-0269-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/debt-writeoff.record-boundary.spec.ts::journey: BP-BLUEPRINT-0269-R05-AC-001: Race refund, credit and reversal on one settled source"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-ENROLMENT-CREATE-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrolment-create.record-boundary.spec.ts::journey: BP-ENROLMENT-CREATE-AC-001: Concurrent/replayed enrolment, capacity/period change, cross-school cohort and partial conversion"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0051-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrolment-create.record-boundary.spec.ts::journey: BP-BLUEPRINT-0051-R01-AC-001: Enrol a learner from an accepted offer"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0204-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrolment-create.record-boundary.spec.ts::journey: BP-BLUEPRINT-0204-R01-AC-001: Race enrolment for final seat with changed offer/period/cohort"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0205-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrolment-create.record-boundary.spec.ts::journey: BP-BLUEPRINT-0205-R01-AC-001: Successful enrolment emits no guardian/payer grant, invoice, transport/boarding/activity placement"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0215-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrolment-create.record-boundary.spec.ts::journey: BP-BLUEPRINT-0215-R02-AC-001: Construct duplicate contacts, conflicted reviewer, revoked relation, capacity race"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0470-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrolment-create.record-boundary.spec.ts::journey: BP-BLUEPRINT-0470-R04-AC-001: Move an application directly from submitted to enrolled using an opaque score"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0471-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrolment-create.record-boundary.spec.ts::journey: BP-BLUEPRINT-0471-R01-AC-001: Transfer a learner while debt and conduct records exist"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0545-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrolment-create.record-boundary.spec.ts::journey: BP-BLUEPRINT-0545-R04-AC-001: Reuse school admission endpoints for tertiary applications"
+   },
+   {
+    "requirement": "BP-INSTITUTION-MODEL-SEMANTICS-001",
+    "acceptance": "BP-INSTITUTION-MODEL-SEMANTICS-AC-001",
+    "anchor": "JEST-CASE backend/src/academic/institution-model-semantics.record-boundary.spec.ts::journey: BP-INSTITUTION-MODEL-SEMANTICS-AC-001: A programme/module/credit registration or competency evidence request cannot be coerced into"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-MESSAGE-CLASS-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-class.record-boundary.spec.ts::journey: BP-MESSAGE-CLASS-AC-001: Stale roster/assignment, sibling class, guardian/learner relationship and partial audience failure"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0059-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-class.record-boundary.spec.ts::journey: BP-BLUEPRINT-0059-R03-AC-001: Change a learner relationship after audience snapshot but before dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0282-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-class.record-boundary.spec.ts::journey: BP-BLUEPRINT-0282-R03-AC-001: A caller-supplied parent list, uploaded recipient role or priority flag cannot expand audience"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0285-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-class.record-boundary.spec.ts::journey: BP-BLUEPRINT-0285-R02-AC-001: A partially materialized audience distinguishes estimates, exclusions and committed recipients"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0478-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-class.record-boundary.spec.ts::journey: BP-BLUEPRINT-0478-R02-AC-001: Crash after message acceptance before provider dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-MESSAGE-DIRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-direct.record-boundary.spec.ts::journey: BP-MESSAGE-DIRECT-AC-001: Unrelated relationship, blocked/revoked participant, duplicate/lost send"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0059-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-direct.record-boundary.spec.ts::journey: BP-BLUEPRINT-0059-R01-AC-001: Change a learner relationship after audience snapshot but before dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0282-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-direct.record-boundary.spec.ts::journey: BP-BLUEPRINT-0282-R01-AC-001: A caller-supplied parent list, uploaded recipient role or priority flag cannot expand audience"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0284-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-direct.record-boundary.spec.ts::journey: BP-BLUEPRINT-0284-R01-AC-001: After guardian relationship revocation or blocking, search and historical conversation reload"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0318-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-direct.record-boundary.spec.ts::journey: BP-BLUEPRINT-0318-R01-AC-001: Restart and replay one local message yields one accepted append or a visible rejection"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0478-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-direct.record-boundary.spec.ts::journey: BP-BLUEPRINT-0478-R01-AC-001: Crash after message acceptance before provider dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-MESSAGE-GROUP-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-group.record-boundary.spec.ts::journey: BP-MESSAGE-GROUP-AC-001: Membership at send/read/effect time, participant changes, history visibility"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0059-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-group.record-boundary.spec.ts::journey: BP-BLUEPRINT-0059-R02-AC-001: Change a learner relationship after audience snapshot but before dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0282-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-group.record-boundary.spec.ts::journey: BP-BLUEPRINT-0282-R02-AC-001: A caller-supplied parent list, uploaded recipient role or priority flag cannot expand audience"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0284-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-group.record-boundary.spec.ts::journey: BP-BLUEPRINT-0284-R02-AC-001: After guardian relationship revocation or blocking, search and historical conversation reload"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0478-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/messages/message-group.record-boundary.spec.ts::journey: BP-BLUEPRINT-0478-R03-AC-001: Crash after message acceptance before provider dispatch"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-REPORT-CARD-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/report-card-issue.record-boundary.spec.ts::journey: BP-REPORT-CARD-ISSUE-AC-001: Repeated generation, concurrent source change, wrong period/template/curriculum"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0056-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/report-card-issue.record-boundary.spec.ts::journey: BP-BLUEPRINT-0056-R01-AC-001: Change a grade during rendering or add an unapproved rank/GPA field"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0065-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/report-card-issue.record-boundary.spec.ts::journey: BP-BLUEPRINT-0065-R02-AC-001: A client-generated PDF or incomplete renderer result cannot be issued"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0187-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/report-card-issue.record-boundary.spec.ts::journey: BP-BLUEPRINT-0187-R01-AC-001: Change source or fail midway through rendering"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0188-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/report-card-issue.record-boundary.spec.ts::journey: BP-BLUEPRINT-0188-R01-AC-001: Fail a recipient channel after valid issue and revoke another guardian before retrieval"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0475-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/report-card-issue.record-boundary.spec.ts::journey: BP-BLUEPRINT-0475-R01-AC-001: Correct grades during a report-card run"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-REPORT-CARD-REISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/report-card-reissue.record-boundary.spec.ts::journey: BP-REPORT-CARD-REISSUE-AC-001: Supersession, revoked access, download loss and source correction retain both versions/receipts"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0056-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/report-card-reissue.record-boundary.spec.ts::journey: BP-BLUEPRINT-0056-R02-AC-001: Change a grade during rendering or add an unapproved rank/GPA field"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0187-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/report-card-reissue.record-boundary.spec.ts::journey: BP-BLUEPRINT-0187-R02-AC-001: Change source or fail midway through rendering"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0475-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/report-card-reissue.record-boundary.spec.ts::journey: BP-BLUEPRINT-0475-R02-AC-001: Correct grades during a report-card run"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-STATEMENT-VIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/statement-view.record-boundary.spec.ts::journey: BP-STATEMENT-VIEW-AC-001: Complete stable cohort, row currency, source version, cap/estimate and authorization are explicit"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0248-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/statement-view.record-boundary.spec.ts::journey: BP-BLUEPRINT-0248-R02-AC-001: Change an invoice policy and process a refund"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0249-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/statement-view.record-boundary.spec.ts::journey: BP-BLUEPRINT-0249-R01-AC-001: A payer with settled, pending, disputed and indeterminate amounts receives a complete"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0267-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/statement-view.record-boundary.spec.ts::journey: BP-BLUEPRINT-0267-R01-AC-001: A success redirect and accepted request produce no settled receipt"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0274-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/statement-view.record-boundary.spec.ts::journey: BP-BLUEPRINT-0274-R03-AC-001: A filtered paginated view and export for the same as-of cohort agree exactly by currency"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-TRANSFER-INTERNAL-AC-001",
+    "anchor": "JEST-CASE backend/src/students/transfer-internal.record-boundary.spec.ts::journey: BP-TRANSFER-INTERNAL-AC-001: Independent source/destination authority, minimum disclosure, response loss, partial handover"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0051-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/students/transfer-internal.record-boundary.spec.ts::journey: BP-BLUEPRINT-0051-R02-AC-001: Enrol a learner from an accepted offer"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0087-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/students/transfer-internal.record-boundary.spec.ts::journey: BP-BLUEPRINT-0087-R02-AC-001: Move a learner or staff assignment across leaves with only source authority"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0206-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/students/transfer-internal.record-boundary.spec.ts::journey: BP-BLUEPRINT-0206-R01-AC-001: Open a transfer request and query destination school before authorized handover"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0208-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/students/transfer-internal.record-boundary.spec.ts::journey: BP-BLUEPRINT-0208-R01-AC-001: Lose handover response, revoke consent/authority and retry"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0471-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/students/transfer-internal.record-boundary.spec.ts::journey: BP-BLUEPRINT-0471-R02-AC-001: Transfer a learner while debt and conduct records exist"
+   },
+   {
+    "requirement": "BP-ACADEMIC-RESOURCE-VERSION-001",
+    "acceptance": "BP-ACADEMIC-RESOURCE-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/academic/academic-resource-version.record-boundary.spec.ts::journey: BP-ACADEMIC-RESOURCE-VERSION-AC-001: An authorized school editor records one resource identity/version with the selected capacity"
+   }
+  ],
+  "PRODUCT-D5-BPA-RECORD-BOUNDARIES": [
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-ACADEMIC-ASSIGNMENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-ACADEMIC-ASSIGNMENT-AC-001: Overlap, stale employment, scope change, removal and concurrent assignment revalidate every"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0050-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0050-R03-AC-001: Race two enrolments for one remaining seat and supersede configuration in use"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0087-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0087-R01-AC-001: Move a learner or staff assignment across leaves with only source authority"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0130-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0130-R03-AC-001: A payer requests pickup/clinical data or a teacher acts after assignment expiry"
+   },
+   {
+    "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+    "acceptance": "BP-BLUEPRINT-0178-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0178-R01-AC-001: Remove or expire subject assignment just before grade save"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-ACADEMIC-CALENDAR-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-ACADEMIC-CALENDAR-AC-001: Overlap, invalid local date, concurrent edit, published dependency and rollback cases retain one"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-BLUEPRINT-0050-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0050-R01-AC-001: Race two enrolments for one remaining seat and supersede configuration in use"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-BLUEPRINT-0173-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0173-R01-AC-001: Submit overlapping terms, impossible local time, cross-school room and concurrent schedule"
+   },
+   {
+    "requirement": "BP-ACADEMIC-CALENDAR-001",
+    "acceptance": "BP-BLUEPRINT-0351-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0351-R03-AC-001: CBC, KCSE, WAEC and term examples do not configure an unrelated tertiary/TVET institution"
+   },
+   {
+    "requirement": "BP-ACADEMIC-COHORT-001",
+    "acceptance": "BP-ACADEMIC-COHORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-ACADEMIC-COHORT-AC-001: Period, level, capacity, sibling-school and concurrent change cases cannot create an invalid"
+   },
+   {
+    "requirement": "BP-ACADEMIC-COHORT-001",
+    "acceptance": "BP-BLUEPRINT-0050-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0050-R02-AC-001: Race two enrolments for one remaining seat and supersede configuration in use"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-ATTENDANCE-COMMIT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-ATTENDANCE-COMMIT-AC-001: Unmarked/added/removed learner, concurrent edit, stale policy/assignment"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0054-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0054-R01-AC-001: Replay an offline aggregate after roster change"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0316-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0316-R03-AC-001: A stale roster submission cannot overwrite another teacher's commit"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0366-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0366-R03-AC-001: Walk an authorized teacher through changed roster, unmarked defaults, confirmed bulk mark"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0473-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0473-R04-AC-001: Load a roster, change enrollment elsewhere, then replay offline marks"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0518-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0518-R05-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-COMMIT-001",
+    "acceptance": "BP-BLUEPRINT-0524-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0524-R02-AC-001: Lose acknowledgement after offline aggregate attendance commit"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-ATTENDANCE-CORRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-ATTENDANCE-CORRECT-AC-001: Prior version/provenance remains immutable"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0054-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0054-R02-AC-001: Replay an offline aggregate after roster change"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0366-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0366-R04-AC-001: Walk an authorized teacher through changed roster, unmarked defaults, confirmed bulk mark"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0473-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0473-R05-AC-001: Load a roster, change enrollment elsewhere, then replay offline marks"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-CORRECT-001",
+    "acceptance": "BP-BLUEPRINT-0518-R06-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0518-R06-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-ATTENDANCE-POLICY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-ATTENDANCE-POLICY-AC-001: Duplicate/reserved configured_session_id, invalid status/transition, default-present behavior"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0053-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0053-R02-AC-001: Open two configured sessions on one cohort/day and retry each"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0518-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0518-R01-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-POLICY-001",
+    "acceptance": "BP-BLUEPRINT-0529-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0529-R01-AC-001: Have zero scheduled sessions and a cancelled/excused session correction"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-ATTENDANCE-PROJECTION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-ATTENDANCE-PROJECTION-AC-001: Session aggregation, unmarked/excused treatment, changed policy and incomplete data are labeled"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0054-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0054-R03-AC-001: Replay an offline aggregate after roster change"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0186-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0186-R03-AC-001: Leave a mark UNMARKED and compute projection under named denominator/exclusions"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0518-R07-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0518-R07-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0529-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0529-R02-AC-001: Have zero scheduled sessions and a cancelled/excused session correction"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0534-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0534-R01-AC-001: Export a partial/stale attendance page"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0535-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0535-AC-001: View another learner's course percentages and historical rows"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0536-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0536-AC-001: Request a lecturer register and advisory cases"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-PROJECTION-001",
+    "acceptance": "BP-BLUEPRINT-0537-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0537-AC-001: Filter institution attendance to a small identifiable cohort or another school"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-ATTENDANCE-SESSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-ATTENDANCE-SESSION-AC-001: Two same-day sessions remain distinct"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-BLUEPRINT-0053-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0053-R01-AC-001: Open two configured sessions on one cohort/day and retry each"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-BLUEPRINT-0473-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0473-R01-AC-001: Load a roster, change enrollment elsewhere, then replay offline marks"
+   },
+   {
+    "requirement": "BP-ATTENDANCE-SESSION-001",
+    "acceptance": "BP-BLUEPRINT-0518-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0518-R02-AC-001: Reuse existing attendance capture/commit IDs for a course session"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0049-001",
+    "acceptance": "BP-BLUEPRINT-0049-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0049-AC-001: An attendance-authorized user requesting a learner projection receives no clinical, conduct"
+   },
+   {
+    "requirement": "BP-DEBT-WRITEOFF-001",
+    "acceptance": "BP-DEBT-WRITEOFF-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-DEBT-WRITEOFF-AC-001: Preparer/approver separation, reason, threshold, currency, notice/appeal"
+   },
+   {
+    "requirement": "BP-DEBT-WRITEOFF-001",
+    "acceptance": "BP-BLUEPRINT-0269-R05-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0269-R05-AC-001: Race refund, credit and reversal on one settled source"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-ENROLMENT-CREATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-ENROLMENT-CREATE-AC-001: Concurrent/replayed enrolment, capacity/period change, cross-school cohort and partial conversion"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0051-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0051-R01-AC-001: Enrol a learner from an accepted offer"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0204-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0204-R01-AC-001: Race enrolment for final seat with changed offer/period/cohort"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0205-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0205-R01-AC-001: Successful enrolment emits no guardian/payer grant, invoice, transport/boarding/activity placement"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0215-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0215-R02-AC-001: Construct duplicate contacts, conflicted reviewer, revoked relation, capacity race"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0470-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0470-R04-AC-001: Move an application directly from submitted to enrolled using an opaque score"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0471-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0471-R01-AC-001: Transfer a learner while debt and conduct records exist"
+   },
+   {
+    "requirement": "BP-ENROLMENT-CREATE-001",
+    "acceptance": "BP-BLUEPRINT-0545-R04-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0545-R04-AC-001: Reuse school admission endpoints for tertiary applications"
+   },
+   {
+    "requirement": "BP-INSTITUTION-MODEL-SEMANTICS-001",
+    "acceptance": "BP-INSTITUTION-MODEL-SEMANTICS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-INSTITUTION-MODEL-SEMANTICS-AC-001: A programme/module/credit registration or competency evidence request cannot be coerced into"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-MESSAGE-CLASS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-MESSAGE-CLASS-AC-001: Stale roster/assignment, sibling class, guardian/learner relationship and partial audience failure"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0059-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0059-R03-AC-001: Change a learner relationship after audience snapshot but before dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0282-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0282-R03-AC-001: A caller-supplied parent list, uploaded recipient role or priority flag cannot expand audience"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0285-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0285-R02-AC-001: A partially materialized audience distinguishes estimates, exclusions and committed recipients"
+   },
+   {
+    "requirement": "BP-MESSAGE-CLASS-001",
+    "acceptance": "BP-BLUEPRINT-0478-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0478-R02-AC-001: Crash after message acceptance before provider dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-MESSAGE-DIRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-MESSAGE-DIRECT-AC-001: Unrelated relationship, blocked/revoked participant, duplicate/lost send"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0059-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0059-R01-AC-001: Change a learner relationship after audience snapshot but before dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0282-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0282-R01-AC-001: A caller-supplied parent list, uploaded recipient role or priority flag cannot expand audience"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0284-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0284-R01-AC-001: After guardian relationship revocation or blocking, search and historical conversation reload"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0318-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0318-R01-AC-001: Restart and replay one local message yields one accepted append or a visible rejection"
+   },
+   {
+    "requirement": "BP-MESSAGE-DIRECT-001",
+    "acceptance": "BP-BLUEPRINT-0478-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0478-R01-AC-001: Crash after message acceptance before provider dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-MESSAGE-GROUP-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-MESSAGE-GROUP-AC-001: Membership at send/read/effect time, participant changes, history visibility"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0059-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0059-R02-AC-001: Change a learner relationship after audience snapshot but before dispatch"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0282-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0282-R02-AC-001: A caller-supplied parent list, uploaded recipient role or priority flag cannot expand audience"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0284-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0284-R02-AC-001: After guardian relationship revocation or blocking, search and historical conversation reload"
+   },
+   {
+    "requirement": "BP-MESSAGE-GROUP-001",
+    "acceptance": "BP-BLUEPRINT-0478-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0478-R03-AC-001: Crash after message acceptance before provider dispatch"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-REPORT-CARD-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-REPORT-CARD-ISSUE-AC-001: Repeated generation, concurrent source change, wrong period/template/curriculum"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0056-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0056-R01-AC-001: Change a grade during rendering or add an unapproved rank/GPA field"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0065-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0065-R02-AC-001: A client-generated PDF or incomplete renderer result cannot be issued"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0187-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0187-R01-AC-001: Change source or fail midway through rendering"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0188-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0188-R01-AC-001: Fail a recipient channel after valid issue and revoke another guardian before retrieval"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-ISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0475-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0475-R01-AC-001: Correct grades during a report-card run"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-REPORT-CARD-REISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-REPORT-CARD-REISSUE-AC-001: Supersession, revoked access, download loss and source correction retain both versions/receipts"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0056-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0056-R02-AC-001: Change a grade during rendering or add an unapproved rank/GPA field"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0187-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0187-R02-AC-001: Change source or fail midway through rendering"
+   },
+   {
+    "requirement": "BP-REPORT-CARD-REISSUE-001",
+    "acceptance": "BP-BLUEPRINT-0475-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0475-R02-AC-001: Correct grades during a report-card run"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-STATEMENT-VIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-STATEMENT-VIEW-AC-001: Complete stable cohort, row currency, source version, cap/estimate and authorization are explicit"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0248-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0248-R02-AC-001: Change an invoice policy and process a refund"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0249-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0249-R01-AC-001: A payer with settled, pending, disputed and indeterminate amounts receives a complete"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0267-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0267-R01-AC-001: A success redirect and accepted request produce no settled receipt"
+   },
+   {
+    "requirement": "BP-STATEMENT-VIEW-001",
+    "acceptance": "BP-BLUEPRINT-0274-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0274-R03-AC-001: A filtered paginated view and export for the same as-of cohort agree exactly by currency"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-TRANSFER-INTERNAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-TRANSFER-INTERNAL-AC-001: Independent source/destination authority, minimum disclosure, response loss, partial handover"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0051-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0051-R02-AC-001: Enrol a learner from an accepted offer"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0087-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0087-R02-AC-001: Move a learner or staff assignment across leaves with only source authority"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0206-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0206-R01-AC-001: Open a transfer request and query destination school before authorized handover"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0208-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0208-R01-AC-001: Lose handover response, revoke consent/authority and retry"
+   },
+   {
+    "requirement": "BP-TRANSFER-INTERNAL-001",
+    "acceptance": "BP-BLUEPRINT-0471-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0471-R02-AC-001: Transfer a learner while debt and conduct records exist"
+   },
+   {
+    "requirement": "BP-ACADEMIC-RESOURCE-VERSION-001",
+    "acceptance": "BP-ACADEMIC-RESOURCE-VERSION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-record-boundaries-acceptance.spec.ts::acceptance: BP-ACADEMIC-RESOURCE-VERSION-AC-001: An authorized school editor records one resource identity/version with the selected capacity"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D4-BPA-RECORD-BOUNDARIES": [
+   "apps/flutter/test/core/offline/attendance_roster_conflict_test.dart",
+   "backend/src/academic/academic-assignment.record-boundary.spec.ts",
+   "backend/src/academic/academic-calendar.record-boundary.spec.ts",
+   "backend/src/academic/academic-cohort.record-boundary.spec.ts",
+   "backend/src/academic/academic-resource-version.record-boundary.spec.ts",
+   "backend/src/academic/institution-model-semantics.record-boundary.spec.ts",
+   "backend/src/attendance/attendance-commit.record-boundary.spec.ts",
+   "backend/src/attendance/attendance-correction.record-boundary.spec.ts",
+   "backend/src/attendance/attendance-policy.record-boundary.spec.ts",
+   "backend/src/attendance/attendance-projection.record-boundary.spec.ts",
+   "backend/src/attendance/attendance-session.record-boundary.spec.ts",
+   "backend/src/enrollments/enrolment-create.record-boundary.spec.ts",
+   "backend/src/finance/debt-writeoff.record-boundary.spec.ts",
+   "backend/src/finance/statement-view.record-boundary.spec.ts",
+   "backend/src/grades/report-card-issue.record-boundary.spec.ts",
+   "backend/src/grades/report-card-reissue.record-boundary.spec.ts",
+   "backend/src/messages/message-class.record-boundary.spec.ts",
+   "backend/src/messages/message-direct.record-boundary.spec.ts",
+   "backend/src/messages/message-group.record-boundary.spec.ts",
+   "backend/src/students/learner-projection-partition.record-boundary.spec.ts",
+   "backend/src/students/transfer-internal.record-boundary.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-RECORD-BOUNDARIES": [
+   "backend/src/common/graph-record-boundaries-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-RECORD-BOUNDARIES": [
+   "backend/src/common/graph-record-boundaries-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D4-BPA-RECORD-BOUNDARIES": [
+   "apps/flutter/lib/core/offline/attendance_roster_conflict.dart"
+  ]
+ }
+}

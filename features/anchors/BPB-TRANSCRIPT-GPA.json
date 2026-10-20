@@ -1,0 +1,391 @@
+{
+ "feature": "BPB-TRANSCRIPT-GPA",
+ "tasks": {
+  "PRODUCT-D1-BPB-TRANSCRIPT-GPA": [
+   {
+    "requirement": "BP-BLUEPRINT-0579-001",
+    "acceptance": "BP-BLUEPRINT-0579-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0580-001",
+    "acceptance": "BP-BLUEPRINT-0580-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0581-001",
+    "acceptance": "BP-BLUEPRINT-0581-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0582-001",
+    "acceptance": "BP-BLUEPRINT-0582-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0583-001",
+    "acceptance": "BP-BLUEPRINT-0583-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0584-001",
+    "acceptance": "BP-BLUEPRINT-0584-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0585-001",
+    "acceptance": "BP-BLUEPRINT-0585-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0586-001",
+    "acceptance": "BP-BLUEPRINT-0586-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0587-001",
+    "acceptance": "BP-BLUEPRINT-0587-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0588-001",
+    "acceptance": "BP-BLUEPRINT-0588-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0589-001",
+    "acceptance": "BP-BLUEPRINT-0589-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0590-001",
+    "acceptance": "BP-BLUEPRINT-0590-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0591-001",
+    "acceptance": "BP-BLUEPRINT-0591-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0594-001",
+    "acceptance": "BP-BLUEPRINT-0594-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-TRANSCRIPT-GPA": [
+   {
+    "requirement": "BP-BLUEPRINT-0579-001",
+    "acceptance": "BP-BLUEPRINT-0579-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-policy-helper.spec.ts::Graph transcript-gpa policy helper BP-BLUEPRINT-0579-AC-001 infers no 4.0 scale fee or official transcript authority for an unconfigured institution"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0580-001",
+    "acceptance": "BP-BLUEPRINT-0580-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-policy-helper.spec.ts::Graph transcript-gpa policy helper BP-BLUEPRINT-0580-AC-001 accepts no gap overlap or implicit pre-rounding change at any grading band endpoint"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0581-001",
+    "acceptance": "BP-BLUEPRINT-0581-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-policy-helper.spec.ts::Graph transcript-gpa policy helper BP-BLUEPRINT-0581-AC-001 preserves mapping provenance across scale changes and rejects unknown input units"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0582-001",
+    "acceptance": "BP-BLUEPRINT-0582-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-policy-helper.spec.ts::Graph transcript-gpa policy helper BP-BLUEPRINT-0582-AC-001 applies only the named versioned GPA inclusion and credit rule and refuses missing policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0583-001",
+    "acceptance": "BP-BLUEPRINT-0583-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-policy-helper.spec.ts::Graph transcript-gpa policy helper BP-BLUEPRINT-0583-AC-001 reproduces the same content-addressed projection and supersedes atomically on correction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0584-001",
+    "acceptance": "BP-BLUEPRINT-0584-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-policy-helper.spec.ts::Graph transcript-gpa policy helper BP-BLUEPRINT-0584-AC-001 minimizes the transcript to the approved issuer schema fields"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0585-001",
+    "acceptance": "BP-BLUEPRINT-0585-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-policy-helper.spec.ts::Graph transcript-gpa policy helper BP-BLUEPRINT-0585-AC-001 rejects a scanned seal on client bytes and substituted issuer or key evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0586-001",
+    "acceptance": "BP-BLUEPRINT-0586-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-policy-helper.spec.ts::Graph transcript-gpa policy helper BP-BLUEPRINT-0586-AC-001 labels completeness and authenticity independently with pending appealed and omitted results"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0587-001",
+    "acceptance": "BP-BLUEPRINT-0587-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-policy-helper.spec.ts::Graph transcript-gpa policy helper BP-BLUEPRINT-0587-AC-001 reauthorizes purpose and recipient and claims delivery only"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0588-001",
+    "acceptance": "BP-BLUEPRINT-0588-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-policy-helper.spec.ts::Graph transcript-gpa policy helper BP-BLUEPRINT-0588-AC-001 keeps old issued bytes verifiable after key rotation and source correction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0589-001",
+    "acceptance": "BP-BLUEPRINT-0589-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-policy-helper.spec.ts::Graph transcript-gpa policy helper BP-BLUEPRINT-0589-AC-001 publishes no recognition without a versioned award and lawful disclosure decision"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0590-001",
+    "acceptance": "BP-BLUEPRINT-0590-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-policy-helper.spec.ts::Graph transcript-gpa policy helper BP-BLUEPRINT-0590-AC-001 keeps standing a reasoned appealable decision not imposed by a cached GPA"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0591-001",
+    "acceptance": "BP-BLUEPRINT-0591-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-policy-helper.spec.ts::Graph transcript-gpa policy helper BP-BLUEPRINT-0591-AC-001 omits recognition fields from the transcript unless award and issuer disclosure both permit"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0594-001",
+    "acceptance": "BP-BLUEPRINT-0594-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-policy-helper.spec.ts::Graph transcript-gpa policy helper BP-BLUEPRINT-0594-AC-001 passes boundary signing snapshot and appeal recovery cases independently before activation"
+   }
+  ],
+  "PRODUCT-D3-BPB-TRANSCRIPT-GPA": [
+   {
+    "requirement": "BP-BLUEPRINT-0579-001",
+    "acceptance": "BP-BLUEPRINT-0579-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-grading-scale.service.spec.ts::GradesGradingScaleService BP-BLUEPRINT-0579-AC-001 infers no 4.0 scale fee or official transcript authority for an unconfigured institution"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0580-001",
+    "acceptance": "BP-BLUEPRINT-0580-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-scale-active-band.spec.ts::grades scale active band BP-BLUEPRINT-0580-AC-001 accepts no gap overlap or implicit pre-rounding change at any grading band endpoint"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0581-001",
+    "acceptance": "BP-BLUEPRINT-0581-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-academic-scale.spec.ts::grades academic scale BP-BLUEPRINT-0581-AC-001 preserves mapping provenance across scale changes and rejects unknown input units"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0582-001",
+    "acceptance": "BP-BLUEPRINT-0582-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-academic-standing.service.spec.ts::GradesAcademicStandingService GPA rules BP-BLUEPRINT-0582-AC-001 applies only the named versioned GPA inclusion and credit rule and refuses missing policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0583-001",
+    "acceptance": "BP-BLUEPRINT-0583-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-official-report-weighting.spec.ts::official report weighting BP-BLUEPRINT-0583-AC-001 reproduces the same content-addressed projection and supersedes atomically on correction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0584-001",
+    "acceptance": "BP-BLUEPRINT-0584-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-student-report.service.spec.ts::GradesStudentReportService minimization BP-BLUEPRINT-0584-AC-001 minimizes the transcript to the approved issuer schema fields"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0585-001",
+    "acceptance": "BP-BLUEPRINT-0585-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::ExportService issuance authenticity BP-BLUEPRINT-0585-AC-001 rejects a scanned seal on client bytes and substituted issuer or key evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0586-001",
+    "acceptance": "BP-BLUEPRINT-0586-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-transcript-completeness.spec.ts::GradesTranscriptService completeness BP-BLUEPRINT-0586-AC-001 labels completeness and authenticity independently with pending appealed and omitted results"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0587-001",
+    "acceptance": "BP-BLUEPRINT-0587-AC-001",
+    "anchor": "JEST-CASE backend/src/university/university.service.spec.ts::UniversityService transcript requests BP-BLUEPRINT-0587-AC-001 reauthorizes purpose and recipient and claims delivery only"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0588-001",
+    "acceptance": "BP-BLUEPRINT-0588-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.service.spec.ts::ExportService exact bytes BP-BLUEPRINT-0588-AC-001 keeps old issued bytes verifiable after key rotation and source correction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0589-001",
+    "acceptance": "BP-BLUEPRINT-0589-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-learner-visibility.spec.ts::grades learner visibility BP-BLUEPRINT-0589-AC-001 publishes no recognition without a versioned award and lawful disclosure decision"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0590-001",
+    "acceptance": "BP-BLUEPRINT-0590-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-academic-standing.service.spec.ts::GradesAcademicStandingService standing BP-BLUEPRINT-0590-AC-001 keeps standing a reasoned appealable decision not imposed by a cached GPA"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0591-001",
+    "acceptance": "BP-BLUEPRINT-0591-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-student-report.service.spec.ts::GradesStudentReportService recognition field BP-BLUEPRINT-0591-AC-001 omits recognition fields from the transcript unless award and issuer disclosure both permit"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0594-001",
+    "acceptance": "BP-BLUEPRINT-0594-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-academic-reports.service.spec.ts::GradesAcademicReportsService verification BP-BLUEPRINT-0594-AC-001 passes boundary signing snapshot and appeal recovery cases independently before activation"
+   }
+  ],
+  "PRODUCT-D4-BPB-TRANSCRIPT-GPA": [
+   {
+    "requirement": "BP-BLUEPRINT-0579-001",
+    "acceptance": "BP-BLUEPRINT-0579-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-grading-scale.controller.spec.ts::GradesGradingScaleController BP-BLUEPRINT-0579-AC-001 infers no 4.0 scale fee or official transcript authority for an unconfigured institution"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0580-001",
+    "acceptance": "BP-BLUEPRINT-0580-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/GradesManager.test.tsx::GradesManager scale editor BP-BLUEPRINT-0580-AC-001 accepts no gap overlap or implicit pre-rounding change at any grading band endpoint"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0581-001",
+    "acceptance": "BP-BLUEPRINT-0581-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/grades/grade_letter_display_test.dart::grade letter display BP-BLUEPRINT-0581-AC-001 preserves mapping provenance across scale changes and rejects unknown input units"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0582-001",
+    "acceptance": "BP-BLUEPRINT-0582-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-academic-standing.controller.spec.ts::GradesAcademicStandingController BP-BLUEPRINT-0582-AC-001 applies only the named versioned GPA inclusion and credit rule and refuses missing policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0583-001",
+    "acceptance": "BP-BLUEPRINT-0583-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-academic-reports.controller.spec.ts::GradesAcademicReportsController BP-BLUEPRINT-0583-AC-001 reproduces the same content-addressed projection and supersedes atomically on correction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0584-001",
+    "acceptance": "BP-BLUEPRINT-0584-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export-grades.controller.spec.ts::ExportGradesController BP-BLUEPRINT-0584-AC-001 minimizes the transcript to the approved issuer schema fields"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0585-001",
+    "acceptance": "BP-BLUEPRINT-0585-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export.controller.spec.ts::ExportController BP-BLUEPRINT-0585-AC-001 rejects a scanned seal on client bytes and substituted issuer or key evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0586-001",
+    "acceptance": "BP-BLUEPRINT-0586-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/grades/ReportCardGenerator.test.tsx::ReportCardGenerator labels BP-BLUEPRINT-0586-AC-001 labels completeness and authenticity independently with pending appealed and omitted results"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0587-001",
+    "acceptance": "BP-BLUEPRINT-0587-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-student-report.controller.spec.ts::GradesStudentReportController BP-BLUEPRINT-0587-AC-001 reauthorizes purpose and recipient and claims delivery only"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0588-001",
+    "acceptance": "BP-BLUEPRINT-0588-AC-001",
+    "anchor": "JEST-CASE backend/src/export/export-students.controller.spec.ts::ExportStudentsController BP-BLUEPRINT-0588-AC-001 keeps old issued bytes verifiable after key rotation and source correction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0589-001",
+    "acceptance": "BP-BLUEPRINT-0589-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/university/registrar/Dashboard.test.tsx::RegistrarDashboard recognition BP-BLUEPRINT-0589-AC-001 publishes no recognition without a versioned award and lawful disclosure decision"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0590-001",
+    "acceptance": "BP-BLUEPRINT-0590-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-u010-role-contract.spec.ts::grades role contract standing BP-BLUEPRINT-0590-AC-001 keeps standing a reasoned appealable decision not imposed by a cached GPA"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0591-001",
+    "acceptance": "BP-BLUEPRINT-0591-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/features/grades/grades_screen_test.dart::grades screen recognition BP-BLUEPRINT-0591-AC-001 omits recognition fields from the transcript unless award and issuer disclosure both permit"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0594-001",
+    "acceptance": "BP-BLUEPRINT-0594-AC-001",
+    "anchor": "JEST-CASE backend/src/grades/grades-authorization-edge-cases.spec.ts::grades authorization edge cases BP-BLUEPRINT-0594-AC-001 passes boundary signing snapshot and appeal recovery cases independently before activation"
+   }
+  ],
+  "PRODUCT-D5-BPB-TRANSCRIPT-GPA": [
+   {
+    "requirement": "BP-BLUEPRINT-0579-001",
+    "acceptance": "BP-BLUEPRINT-0579-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-acceptance.spec.ts::Graph transcript-gpa acceptance BP-BLUEPRINT-0579-AC-001 infers no 4.0 scale fee or official transcript authority for an unconfigured institution"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0580-001",
+    "acceptance": "BP-BLUEPRINT-0580-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-acceptance.spec.ts::Graph transcript-gpa acceptance BP-BLUEPRINT-0580-AC-001 accepts no gap overlap or implicit pre-rounding change at any grading band endpoint"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0581-001",
+    "acceptance": "BP-BLUEPRINT-0581-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-acceptance.spec.ts::Graph transcript-gpa acceptance BP-BLUEPRINT-0581-AC-001 preserves mapping provenance across scale changes and rejects unknown input units"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0582-001",
+    "acceptance": "BP-BLUEPRINT-0582-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-acceptance.spec.ts::Graph transcript-gpa acceptance BP-BLUEPRINT-0582-AC-001 applies only the named versioned GPA inclusion and credit rule and refuses missing policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0583-001",
+    "acceptance": "BP-BLUEPRINT-0583-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-acceptance.spec.ts::Graph transcript-gpa acceptance BP-BLUEPRINT-0583-AC-001 reproduces the same content-addressed projection and supersedes atomically on correction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0584-001",
+    "acceptance": "BP-BLUEPRINT-0584-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-acceptance.spec.ts::Graph transcript-gpa acceptance BP-BLUEPRINT-0584-AC-001 minimizes the transcript to the approved issuer schema fields"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0585-001",
+    "acceptance": "BP-BLUEPRINT-0585-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-acceptance.spec.ts::Graph transcript-gpa acceptance BP-BLUEPRINT-0585-AC-001 rejects a scanned seal on client bytes and substituted issuer or key evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0586-001",
+    "acceptance": "BP-BLUEPRINT-0586-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-acceptance.spec.ts::Graph transcript-gpa acceptance BP-BLUEPRINT-0586-AC-001 labels completeness and authenticity independently with pending appealed and omitted results"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0587-001",
+    "acceptance": "BP-BLUEPRINT-0587-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-acceptance.spec.ts::Graph transcript-gpa acceptance BP-BLUEPRINT-0587-AC-001 reauthorizes purpose and recipient and claims delivery only"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0588-001",
+    "acceptance": "BP-BLUEPRINT-0588-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-acceptance.spec.ts::Graph transcript-gpa acceptance BP-BLUEPRINT-0588-AC-001 keeps old issued bytes verifiable after key rotation and source correction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0589-001",
+    "acceptance": "BP-BLUEPRINT-0589-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-acceptance.spec.ts::Graph transcript-gpa acceptance BP-BLUEPRINT-0589-AC-001 publishes no recognition without a versioned award and lawful disclosure decision"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0590-001",
+    "acceptance": "BP-BLUEPRINT-0590-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-acceptance.spec.ts::Graph transcript-gpa acceptance BP-BLUEPRINT-0590-AC-001 keeps standing a reasoned appealable decision not imposed by a cached GPA"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0591-001",
+    "acceptance": "BP-BLUEPRINT-0591-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-acceptance.spec.ts::Graph transcript-gpa acceptance BP-BLUEPRINT-0591-AC-001 omits recognition fields from the transcript unless award and issuer disclosure both permit"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0594-001",
+    "acceptance": "BP-BLUEPRINT-0594-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-transcript-gpa-acceptance.spec.ts::Graph transcript-gpa acceptance BP-BLUEPRINT-0594-AC-001 passes boundary signing snapshot and appeal recovery cases independently before activation"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-TRANSCRIPT-GPA": [
+   "backend/src/common/graph-transcript-gpa-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-TRANSCRIPT-GPA": [
+   "backend/src/common/graph-transcript-gpa-acceptance.spec.ts"
+  ],
+  "PRODUCT-D4-BPB-TRANSCRIPT-GPA": [
+   "apps/portal/src/pages/grades/GradesManager.test.tsx",
+   "apps/flutter/test/features/grades/grade_letter_display_test.dart",
+   "apps/portal/src/pages/grades/ReportCardGenerator.test.tsx",
+   "apps/portal/src/pages/university/registrar/Dashboard.test.tsx",
+   "apps/flutter/test/features/grades/grades_screen_test.dart"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-TRANSCRIPT-GPA": [
+   "backend/src/grades/transcript-gpa.controller.ts",
+   "backend/src/grades/transcript-gpa.helper.ts",
+   "backend/src/grades/dto/transcript-gpa.dto.ts"
+  ],
+  "PRODUCT-D4-BPB-TRANSCRIPT-GPA": [
+   "apps/flutter/lib/features/grades/grade_letter_display.dart",
+   "apps/flutter/lib/features/grades/grades_screen.dart"
+  ]
+ }
+}

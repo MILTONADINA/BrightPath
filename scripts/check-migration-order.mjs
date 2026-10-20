@@ -128,7 +128,8 @@ function main(argv) {
   }
   const entries = readdirSync(DIR, { withFileTypes: true }).filter((e) => !e.isDirectory());
   const current = migrationFiles(entries.map((e) => e.name));
-  const nonRegular = migrationFiles(entries.filter((e) => !e.isFile()).map((e) => e.name));
+  // README.md is exempt only as a regular file: a symlinked README.md is flagged like any other.
+  const nonRegular = entries.filter((e) => !e.isFile()).map((e) => e.name);
   // git quotes only names with non-ASCII or control bytes in plain ls-tree output. Such a name
   // fails NAME whether quoted or not, and the Supabase CLI never applies a malformed name, so
   // rule 3 (which tracks applied versions) has nothing to lose by not seeing it.

@@ -157,9 +157,33 @@ test('the gate has no clock rule: structurally valid far-future and calendar-odd
   }
 });
 
+// Any clock, timer or time-formatting API makes the verdict depend on when it runs.
+const CLOCK_API =
+  /\b(Date|performance|hrtime|setTimeout|setInterval|setImmediate|uptime|Intl|toISOString|getTime|toLocale\w*|Temporal)\b/;
+
+test('the clock-API guard recognises every way to read time', () => {
+  for (const bad of [
+    'Date.now()',
+    'new Date()',
+    'Date()',
+    'Date.UTC(1)',
+    'Date.parse(x)',
+    'performance.now()',
+    'process.hrtime.bigint()',
+    'setTimeout(f, 1)',
+    'setInterval(f, 1)',
+    'process.uptime()',
+    'x.getTime()',
+    'x.toISOString()',
+    'Intl.DateTimeFormat()',
+  ]) {
+    assert.match(bad, CLOCK_API, bad);
+  }
+});
+
 test('the gate source never reads the wall clock', () => {
   const src = readFileSync(GATE, 'utf8');
-  assert.doesNotMatch(src, /Date\.now|new Date\(|Date\.UTC/);
+  assert.doesNotMatch(src, CLOCK_API);
 });
 
 test('names with doubled, leading or trailing underscores match the structural rule', () => {
@@ -358,6 +382,94 @@ test('the default base prefers origin/dev over dev', () => {
   const r = runDefault(dir);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /base newest 20261018020000/);
+});
+
+test('the default base fails closed when neither origin/dev nor dev resolves', () => {
+  const dir = fixture(BASE); // only main exists
+  const r = runDefault(dir);
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /cannot resolve base origin\/dev or dev/);
+});
+
+test('--base with an empty value fails closed', () => {
+  const dir = fixture(BASE);
+  const r = spawnSync(process.execPath, [GATE, '--base', ''], { cwd: dir, encoding: 'utf8' });
+  assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
+  assert.match(r.stderr, /--base needs a revision/);
+});
+
+test('a base with migrations and a working tree with none fails closed, not as deletions', () => {
+  const dir = fixture(BASE);
+  const m = join(dir, 'supabase/migrations');
+  for (const n of BASE) rmSync(join(m, n));
+  const r = run(dir);
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /scanned 0 migrations/);
+});
+
+test('a git-quoted non-ASCII filename at the base is tolerated and does not hide real violations', () => {
+  const odd = '20261019000000_caf\u00e9.sql';
+  const dir = fixture([...BASE, odd]);
+  const m = join(dir, 'supabase/migrations');
+  rmSync(join(m, odd));
+  const pass = run(dir);
+  assert.equal(pass.code, 0, pass.out);
+  assert.match(pass.out, /PASS \(2 migrations, 0 added vs merge base, base newest 20261018020000\)/);
+  rmSync(join(m, '20261001000000_first.sql'));
+  const fail = run(dir);
+  assert.equal(fail.code, 1, fail.out);
+  assert.match(fail.out, /20261001000000_first\.sql: base migration version 20261001000000 was deleted/);
+});
+
+test('dangling and directory symlinks at migration names are flagged', () => {
+  const dir = fixture(BASE);
+  const m = join(dir, 'supabase/migrations');
+  symlinkSync('no-such-target.sql', join(m, '20261019000000_dangling.sql'));
+  symlinkSync('tests', join(m, '20261019000001_dirlink.sql'));
+  const r = run(dir);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /20261019000000_dangling\.sql: not a regular file/);
+  assert.match(r.out, /20261019000001_dirlink\.sql: not a regular file/);
+});
+
+test('a symlinked README.md is not exempt', () => {
+  const dir = fixture(BASE);
+  const m = join(dir, 'supabase/migrations');
+  rmSync(join(m, 'README.md'));
+  symlinkSync('20261001000000_first.sql', join(m, 'README.md'));
+  const r = run(dir);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /README\.md: not a regular file/);
+});
+
+test('violations print as VIOLATION supabase/migrations/<name>: <reason>, one per line', () => {
+  const dir = fixture(BASE);
+  add(dir, '20260906000000_old.sql');
+  add(dir, 'bad.txt');
+  const r = run(dir);
+  assert.equal(r.code, 1, r.out);
+  const lines = r.out.split('\n');
+  assert.ok(
+    lines.includes(
+      'VIOLATION supabase/migrations/20260906000000_old.sql: added version 20260906000000 does not sort after the base\'s newest 20261018020000',
+    ),
+    r.out,
+  );
+  assert.ok(
+    lines.includes('VIOLATION supabase/migrations/bad.txt: malformed name (expected YYYYMMDDHHMMSS_snake.sql)'),
+    r.out,
+  );
+  assert.ok(lines.includes('check-migration-order: FAIL (2 violation(s))'), r.out);
+});
+
+test('the gate runs when started through a symlink to it (realpath branch of isMain)', () => {
+  const dir = fixture(BASE);
+  add(dir, '20261019000000_later.sql');
+  const link = join(scratch(), 'gate-link.mjs');
+  symlinkSync(GATE, link);
+  const r = spawnSync(process.execPath, [link, '--base', 'main'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+  assert.match(r.stdout, /PASS \(3 migrations/);
 });
 
 test('importing the gate under a non-file argv[1] does not throw', () => {

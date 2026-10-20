@@ -145,3 +145,30 @@ test('an empty migrations directory fails closed', () => {
   assert.equal(r.code, 2, r.out);
   assert.match(r.out, /scanned 0 migrations/);
 });
+
+/** Like fixture(), but main gains a newer migration AFTER the branch point. */
+function movedOnFixture() {
+  const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'mig-order-'));
+  git(dir, 'init', '-q', '-b', 'main');
+  mkdirSync(join(dir, 'supabase/migrations'), { recursive: true });
+  for (const n of BASE) writeFileSync(join(dir, 'supabase/migrations', n), 'select 1;\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'base');
+  writeFileSync(join(dir, 'supabase/migrations/20261025000000_dev_moved_on.sql'), 'select 1;\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'dev moves on');
+  git(dir, 'switch', '-q', '-c', 'feature/x', 'main~1');
+  return dir;
+}
+
+test('compares against the merge base, not the base tip, when dev has moved on', () => {
+  const dir = movedOnFixture();
+  add(dir, '20261019000000_later.sql'); // after merge-base newest, before base-tip newest
+  const pass = run(dir);
+  assert.equal(pass.code, 0, pass.out);
+  assert.match(pass.out, /base newest 20261018020000/);
+  add(dir, '20261001000001_old.sql'); // before merge-base newest: still fails
+  const fail = run(dir);
+  assert.equal(fail.code, 1, fail.out);
+  assert.match(fail.out, /20261001000001_old\.sql/);
+});

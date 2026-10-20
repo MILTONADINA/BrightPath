@@ -9171,7 +9171,8 @@ of order on environments that already passed it. No gate caught either case.
 
 **Enforced by:** `scripts/check-migration-order.mjs` (`--base <rev>`, default
 `origin/dev` then `dev`), its fixture proofs in `scripts/check-migration-order.test.mjs`
-(duplicate, older, equal, correct addition, renames, malformed name, unresolvable base),
+(duplicate, older, equal, correct addition, renames, malformed name, unresolvable base,
+merge base older than the base tip),
 wired as gate [61] of `scripts/ci-local-gates.sh` and as a step of the required
 `Enforcement machinery` job in `.github/workflows/gate-integrity.yml`.
 

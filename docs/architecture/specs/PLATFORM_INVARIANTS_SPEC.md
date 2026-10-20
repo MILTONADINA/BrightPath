@@ -5640,14 +5640,16 @@ controls (shared secret, claim/idempotency); it is one layer.
 
 **Falsified by:** a hard-coded address set; a bad entry being skipped while
 others stay active; an empty list allowing or being treated as "no check";
-any token of a forwarded chain granting access.
+any token of a forwarded chain granting access; a `/0` range being accepted.
 
 **Why:** Hard-coded provider IPs go stale, forcing an emergency deploy or
-dropping real payments, and `X-Forwarded-For` is attacker-controlled.
+dropping real payments, and `X-Forwarded-For` is attacker-controlled. A range
+of `/0` matches every address and is therefore refused as malformed. Residual
+limit: that the platform header is present and non-forgeable on Supabase hosted
+Edge Functions is a hosting assumption no Supabase document confirms; it needs
+a captured real request before this layer is relied on (operator runbook).
 
 **Enforced by:** `supabase/functions/_shared/source-ip-allowlist_test.ts`.
-Limit: that the platform header is non-spoofable is a hosting assumption
-verified operationally per `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`.
 
 
 ## INV-VERIFY — the integrity of the checks themselves

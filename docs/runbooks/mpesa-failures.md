@@ -146,7 +146,7 @@ supabase functions list
 2. Reconcile and deploy only the reviewed containment artifact through
    `docs/OWNER_ACTIONS.md`; a one-function or historical rollback can restore an
    uncontained handler.
-3. Treat `503 EDGE_RELEASE_AUTHORITY_UNAVAILABLE` as the correct containment
+3. A `503` whose body has `code: MPESA_ALLOWLIST_NOT_CONFIGURED` is a different condition (bad `MPESA_CALLBACK_ALLOWED_CIDRS`; see `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`). Treat `503 EDGE_RELEASE_AUTHORITY_UNAVAILABLE` as the correct containment
    result. Callback configuration, provenance controls and any provider network
    policy are future profile evidence, not a troubleshooting bypass.
 

@@ -49,8 +49,7 @@ retryable failure when durable truth is unavailable.
 - STK Push result (success/failure)
 
 **Security**:
-- IP whitelist (Safaricom IPs)
-- Request signature verification
+- Config-driven source IP allowlist (`MPESA_CALLBACK_ALLOWED_CIDRS`, fail closed) plus a path/query shared secret. Daraja callbacks carry no signature, so none is verified.
 
 ---
 

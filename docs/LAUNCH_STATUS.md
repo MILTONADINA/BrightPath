@@ -130,7 +130,7 @@ Until both lift, no code path that requires the backend or CI verification can a
 | CORS locked to `FRONTEND_URL` | ✅ |
 | Rate limiting (3-tier: 5/sec, 30/10sec, 120/min) | ✅ |
 | Certificate pinning (Flutter release) | ✅ |
-| Webhook signature validation (M-Pesa IP allowlist, Stripe sig, Airtel/MTN secret) | ✅ |
+| Webhook authentication (M-Pesa config-driven IP allowlist + path secret, no signature; Stripe sig; Airtel/MTN secret) | ✅ |
 | RLS tenant isolation | ✅ 340+ tables |
 | `strictNullChecks` | ✅ Enabled (103 errors fixed historically) |
 | Non-root Docker container | ✅ |

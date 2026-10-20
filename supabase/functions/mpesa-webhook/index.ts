@@ -520,7 +520,15 @@ export function isValidMpesaCallback(value: unknown): value is MpesaCallback {
 // Main handler
 // ---------------------------------------------------------------------------
 
-const handleMpesaWebhook = async (req: Request) => {
+export type EnvReader = (name: string) => string | undefined;
+const defaultEnv: EnvReader = (name) => Deno.env.get(name);
+
+// `readEnv` is injectable so the gates are testable without env permissions;
+// serve() below never passes it, so production always reads Deno.env.
+export const handleMpesaWebhook = async (
+  req: Request,
+  readEnv: EnvReader = defaultEnv,
+) => {
   // --- Defense-in-depth layer 1: out-of-band shared secret ----------------
   // Daraja does not cryptographically sign its callbacks, so the IP allowlist
   // below is not sufficient on its own (there is no signature to verify). We additionally require a
@@ -532,7 +540,7 @@ const handleMpesaWebhook = async (req: Request) => {
   // LAUNCH GATE: the Supabase project network IP allowlist (dashboard ->
   // Edge Functions network restrictions) SHOULD ALSO be enabled for this
   // function; the source IP is taken from the platform-written header only.
-  const webhookSecret = Deno.env.get("MPESA_WEBHOOK_SECRET");
+  const webhookSecret = readEnv("MPESA_WEBHOOK_SECRET");
   if (!webhookSecret) {
     console.error(
       "[M-Pesa Webhook] MPESA_WEBHOOK_SECRET not configured — rejecting all requests",
@@ -564,13 +572,16 @@ const handleMpesaWebhook = async (req: Request) => {
   // source-ip-allowlist.ts and docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md);
   // x-forwarded-for / x-real-ip are client-suppliable and are never read.
   // Config is re-validated per request so a bad value can never fail open.
-  const decision = decideSourceIp(req.headers, Deno.env.get(ALLOWLIST_ENV));
+  const decision = decideSourceIp(req.headers, readEnv(ALLOWLIST_ENV));
   if (decision.kind === "misconfigured") {
     console.error(
       `[M-Pesa Webhook] ${ALLOWLIST_ENV} unusable (${decision.reason}) — rejecting all requests`,
     );
     return new Response(
-      JSON.stringify({ error: "Source allowlist not configured" }),
+      JSON.stringify({
+        error: "Source allowlist not configured",
+        code: "MPESA_ALLOWLIST_NOT_CONFIGURED",
+      }),
       { status: 503, headers: JSON_HEADERS },
     );
   }
@@ -873,12 +884,17 @@ const handleMpesaWebhook = async (req: Request) => {
 // settleFeePayment or logError in tests must not bind 0.0.0.0:8000: sibling
 // test imports otherwise collide on that port, and restricted sandboxes reject it.
 if (import.meta.main) {
-  // Startup validation: refuse to serve with an unusable allowlist.
+  // Startup validation: report an unusable allowlist loudly, but keep serving.
+  // A boot crash cannot answer callers; the per-request gate above already
+  // rejects every request with 503 while the value is unusable, and a crash
+  // loop would only hide the cause from operators.
   const startup = parseAllowlistConfig(Deno.env.get(ALLOWLIST_ENV));
   if (!startup.ok) {
-    throw new Error(`${ALLOWLIST_ENV} invalid: ${startup.reason}`);
+    console.error(
+      `[M-Pesa Webhook] ${ALLOWLIST_ENV} invalid at startup: ${startup.reason} — all requests will be rejected with 503`,
+    );
   }
-  serve(handleMpesaWebhook);
+  serve((req) => handleMpesaWebhook(req));
 }
 
 // ---------------------------------------------------------------------------

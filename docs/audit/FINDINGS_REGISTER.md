@@ -321,6 +321,7 @@ const SAFARICOM_IPS = new Set([...]); const clientIP = rawForwardedFor ? rawForw
 - **Proposed fix (NOT applied):** Do NOT apply. Daraja has no signature, so defense-in-depth: (1) enforce the Supabase project network IP allowlist for the function (dashboard/network_restrictions) and document it as a launch gate; (2) keep the code-level IP check but additionally require an out-of-band shared secret in the callback URL path/query that only Safaricom config knows (e.g. /mpesa-webhook/<random-32B>); (3) confirm the platform proxy strips client-supplied x-forwarded-for before this code reads it. Treat the IP check as insufficient alone.
 - **Verify-by:** `Confirm Supabase project IP allowlist is enabled for mpesa-webhook (dashboard / management API) AND a path/query shared-secret guard exists: grep -n 'WEBHOOK_PATH_SECRET|verify' supabase/functions/mpesa-webhook/index.ts returns the secret check before processCallback`
 - **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
+- **Update 2026-10-19 (uncommitted branch work, not closure):** the hard-coded set and `x-forwarded-for` read are replaced by a config-driven allowlist on `cf-connecting-ip` (INV-SEC-036). Still open: Supabase carrying/overwriting that header is unverified, and the project network restriction remains a launch gate.
 
 ### F-013  Role fetch rewired to relative '/api/v1/auth/roles' raw fetch — resolves against the portal origin, not the backend, on the deployed SPA
 - **Area:** sast-quality

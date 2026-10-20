@@ -8,19 +8,36 @@ Clause: INV-SEC-036. Function: `supabase/functions/mpesa-webhook`.
   (a bare address means /32). Example: `196.201.214.200, 196.201.212.0/24`.
 - `MPESA_WEBHOOK_SECRET`: separate path/query secret, unchanged.
 - No default exists in source. Unset, empty, any malformed entry, IPv6 entries,
-  or a network address with host bits set (`1.2.3.4/24`) make the function
-  refuse to start and answer 503 to every request. It never fails open.
+  `/0` ranges, or a network address with host bits set (`1.2.3.4/24`) make every
+  request answer 503 with body code `MPESA_ALLOWLIST_NOT_CONFIGURED`. At startup
+  the function logs the reason and keeps serving (so it can answer 503); it
+  never fails open.
+- This 503 differs from the containment 503 `EDGE_RELEASE_AUTHORITY_UNAVAILABLE`
+  (see `docs/runbooks/mpesa-failures.md`): check the body `code`.
 
 ## Which IP is checked
 
 Only the `cf-connecting-ip` header. `x-forwarded-for` and `x-real-ip` are
-ignored because a caller can send them. Rationale: the Supabase edge sits behind
-Cloudflare, which sets `cf-connecting-ip` from the TCP peer and replaces any
-client-supplied copy. UNVERIFIED in this repo: no Supabase doc was reachable
-when this was written. Before first enabling, confirm with one real or sandbox
-Daraja callback that the logged `Accepted request from IP` is a Safaricom
-address, and that a hand-sent request carrying a forged `cf-connecting-ip` is
-logged with your own IP instead.
+ignored because a caller can send them.
+
+Evidence status (2026-10-19):
+- Cloudflare documents `CF-Connecting-IP` as the client IP connecting to
+  Cloudflare's edge: https://developers.cloudflare.com/fundamentals/reference/http-headers/
+  (read 2026-10-19).
+- NOT established: that Supabase hosted Edge Functions are fronted by
+  Cloudflare, that this header is always present, or that a client-sent copy is
+  overwritten. The Supabase Functions pages checked on 2026-10-19
+  (architecture, limits, troubleshooting) do not state it.
+- If the header is absent every genuine callback gets 403; if it is forgeable
+  only the IP layer is bypassed (the path secret and claim/idempotency still
+  apply).
+
+Before first enabling, capture evidence and attach it to the change ticket:
+1. A sandbox or real Daraja callback whose logged `Accepted request from IP` is
+   a Safaricom address.
+2. A hand-sent request carrying a forged `cf-connecting-ip` that is logged with
+   your own IP instead. If the forged value survives, STOP: treat the IP layer
+   as absent and rely on the Supabase network restriction (owner decision).
 
 ## Rotating the list
 
@@ -34,10 +51,12 @@ logged with your own IP instead.
    `REJECTED — unauthorized source IP` for Safaricom traffic.
 4. After Safaricom confirms the old ranges are retired, remove them with the
    same command.
-5. A 503 `Source allowlist not configured` means the value is unusable; the log
-   line names the first bad entry. Fix the value; do not deploy code.
-6. Rejected genuine callbacks are retried by Safaricom; payments pending past
-   the window are picked up by stale-payment reconciliation.
+5. A 503 with `code: MPESA_ALLOWLIST_NOT_CONFIGURED` means the value is
+   unusable; the log line names the first bad entry. Fix the value; do not
+   deploy code.
+6. Callbacks rejected while the list was wrong are NOT known to be retried by
+   Safaricom (no repo source says so). Treat them as lost and reconcile affected
+   pending payments manually against the Daraja transaction status query.
 
 Test the value offline before setting it:
 `bash scripts/test-edge-functions.sh supabase/functions/_shared/source-ip-allowlist_test.ts`.

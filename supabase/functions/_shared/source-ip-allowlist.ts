@@ -11,7 +11,16 @@
  * matches.
  */
 
-/** Header the Supabase platform edge sets from the TCP peer. See docs/ops. */
+/**
+ * Header read for the client address. Cloudflare documents that CF-Connecting-IP
+ * carries the address of the client connecting to Cloudflare's edge
+ * (https://developers.cloudflare.com/fundamentals/reference/http-headers/,
+ * read 2026-10-19). UNVERIFIED: no Supabase document found 2026-10-19 states
+ * that hosted Edge Functions are fronted by Cloudflare or that this header is
+ * present and overwritten. Absent header => every callback is denied (fail
+ * closed); a forgeable header would weaken only this layer. The runbook
+ * requires a captured real request before this layer is relied on.
+ */
 export const TRUSTED_CLIENT_IP_HEADER = "cf-connecting-ip";
 
 export interface Ipv4Cidr {
@@ -50,8 +59,10 @@ function parseCidr(entry: string): Ipv4Cidr | null {
     if (!/^\d{1,2}$/.test(prefixText)) return null;
     prefix = Number(prefixText);
     if (prefix > 32) return null;
+    // /0 matches every address, i.e. no check at all: refuse it (fail closed).
+    if (prefix === 0) return null;
   }
-  const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
+  const mask = (0xffffffff << (32 - prefix)) >>> 0;
   // Host bits set in a network address are an operator typo; refuse rather
   // than silently widen or narrow the allowed range.
   if (((address & mask) >>> 0) !== address) return null;

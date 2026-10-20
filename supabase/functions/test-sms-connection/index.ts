@@ -2,7 +2,10 @@
 import { serve } from "../_shared/release-contained-serve.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { connectionTestRateLimitResponse } from "../_shared/connection-test-rate-limit.ts";
+import {
+  type ConnectionTestRateLimiter,
+  connectionTestRateLimitResponse,
+} from "../_shared/connection-test-rate-limit.ts";
 import {
   isPlatformAdmin,
   serviceClient,
@@ -10,7 +13,10 @@ import {
 } from "../_shared/test-connection-auth.ts";
 import { probeSms } from "./probe.ts";
 
-serve(async (req: Request) => {
+export async function handleTestSmsConnection(
+  req: Request,
+  rateLimit: ConnectionTestRateLimiter = connectionTestRateLimitResponse,
+): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response("ok", {
       headers: corsHeaders(req.headers.get("origin")),
@@ -31,7 +37,7 @@ serve(async (req: Request) => {
     }
 
     // INV-SEC-041: durable per-caller rate limit before any provider probe.
-    const limited = await connectionTestRateLimitResponse(
+    const limited = await rateLimit(
       req,
       "test-sms-connection",
       auth.userId,
@@ -97,4 +103,6 @@ serve(async (req: Request) => {
       },
     );
   }
-});
+}
+
+if (import.meta.main) serve((req) => handleTestSmsConnection(req));

@@ -63,3 +63,5 @@ export async function connectionTestRateLimitResponse(
     );
   }
 }
+
+export type ConnectionTestRateLimiter = typeof connectionTestRateLimitResponse;

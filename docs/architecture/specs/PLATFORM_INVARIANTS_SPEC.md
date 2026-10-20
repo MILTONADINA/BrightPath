@@ -5715,8 +5715,9 @@ tenant-scoped grant is never broad authority.
 **Applies to:** edge
 
 **Normative:** `verifyUser` in `_shared/test-connection-auth.ts` MUST, after the
-token verifies, reject a caller whose profile is missing or locked, suspended,
-archived or disabled, and a caller whose tenant is missing or inactive
+token verifies, reject a caller whose profile is missing, has `archived_at` set,
+has a non-null, non-string status, or has a status that is locked, suspended, archived or
+disabled after trim and case-folding, and a caller whose tenant is missing or inactive
 (`is_active = false` or a decommissioned, suspended, cancelled or terminated
 status), with 401. A resolved read error MUST answer 503. A profile with no
 tenant is admitted only when it holds the tenant-less platform grant of

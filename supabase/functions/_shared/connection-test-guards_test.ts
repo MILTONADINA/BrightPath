@@ -14,7 +14,13 @@ import {
   CONNECTION_TEST_WINDOW_MS,
   connectionTestRateLimitResponse,
 } from "./connection-test-rate-limit.ts";
+import type { ConnectionTestRateLimiter } from "./connection-test-rate-limit.ts";
 import type { reserveRateLimitedAction } from "./identifier-rate-limit.ts";
+import { handleTestEmailConnection } from "../test-email-connection/index.ts";
+import { handleTestMpesaConnection } from "../test-mpesa-connection/index.ts";
+import { handleTestSmsConnection } from "../test-sms-connection/index.ts";
+import { handleTestStripeConnection } from "../test-stripe-connection/index.ts";
+import { handleTestWhatsappConnection } from "../test-whatsapp-connection/index.ts";
 import {
   isPlatformAdmin,
   serviceClient,
@@ -25,13 +31,45 @@ const ANON_KEY = "anon-stub-key";
 const SERVICE_KEY = "service-stub-key";
 const realFetch = globalThis.fetch;
 
+interface RoleRow {
+  user_id: string;
+  role: string;
+  tenant_id: string | null;
+  school_id: string | null;
+}
+
+/** Evaluates the eq./is.null/in.() predicates the code under test sent. */
+function matchingRoles(url: string, rows: RoleRow[]): RoleRow[] {
+  const params = new URL(url).searchParams;
+  return rows.filter((row) => {
+    for (
+      const column of ["user_id", "tenant_id", "school_id", "role"] as const
+    ) {
+      const predicate = params.get(column);
+      if (predicate === null) continue;
+      const value = row[column];
+      if (predicate === "is.null") {
+        if (value !== null) return false;
+      } else if (predicate.startsWith("eq.")) {
+        if (value !== predicate.slice(3)) return false;
+      } else if (predicate.startsWith("in.(") && predicate.endsWith(")")) {
+        const allowed = predicate.slice(4, -1).split(",");
+        if (value === null || !allowed.includes(value)) return false;
+      } else {
+        throw new Error(`unsupported predicate ${column}=${predicate}`);
+      }
+    }
+    return true;
+  });
+}
+
 interface World {
   profile?: Record<string, unknown> | null;
   profileError?: boolean;
   tenant?: Record<string, unknown> | null;
   tenantError?: boolean;
-  /** Row count a user_roles probe reports (stub ignores the predicates). */
-  roleCount?: number;
+  /** user_roles rows; the stub evaluates the request's PostgREST predicates. */
+  roles?: RoleRow[];
   roleError?: boolean;
   /** Request URLs seen, for predicate assertions. */
   seen: string[];
@@ -70,7 +108,9 @@ function install(world: World) {
           status: 200,
           headers: {
             "Content-Type": "application/json",
-            "content-range": `*/${world.roleCount ?? 0}`,
+            "content-range": `*/${
+              matchingRoles(url, world.roles ?? []).length
+            }`,
           },
         }),
       );
@@ -107,20 +147,55 @@ const ACTIVE_TENANT = { status: "active", is_active: true };
 
 // ---- INV-SEC-039: platform role is a tenant-less, school-less grant --------
 
-Deno.test("INV-SEC-039: isPlatformAdmin probes only tenant-less, school-less rows", async () => {
-  await withWorld({ roleCount: 1 }, async (world) => {
-    assert(await isPlatformAdmin(serviceClient(), "user-1"));
-    const probe = world.seen.find((url) => url.includes("/rest/v1/user_roles"));
-    assert(probe, "user_roles must be probed");
-    assert(
-      probe.includes("tenant_id=is.null"),
-      `probe must require tenant_id IS NULL: ${probe}`,
+const grant = (
+  role: string,
+  scope: Partial<Pick<RoleRow, "tenant_id" | "school_id">> = {},
+): RoleRow => ({
+  user_id: "user-1",
+  role,
+  tenant_id: null,
+  school_id: null,
+  ...scope,
+});
+
+async function platformVerdict(roles: RoleRow[]): Promise<boolean> {
+  return await withWorld(
+    { roles },
+    () => isPlatformAdmin(serviceClient(), "user-1"),
+  );
+}
+
+Deno.test("INV-SEC-039: tenant-less, school-less platform_admin/super_admin rows are platform authority", async () => {
+  assert(await platformVerdict([grant("platform_admin")]));
+  assert(await platformVerdict([grant("super_admin")]));
+});
+
+Deno.test("INV-SEC-039: a tenant- or school-scoped platform-labelled row is never platform authority", async () => {
+  for (const role of ["platform_admin", "super_admin"]) {
+    assertFalse(
+      await platformVerdict([grant(role, { tenant_id: "tenant-1" })]),
+      `${role} with tenant_id`,
     );
-    assert(
-      probe.includes("school_id=is.null"),
-      `probe must require school_id IS NULL: ${probe}`,
+    assertFalse(
+      await platformVerdict([grant(role, { school_id: "school-1" })]),
+      `${role} with school_id`,
     );
-  });
+    assertFalse(
+      await platformVerdict([
+        grant(role, { tenant_id: "tenant-1", school_id: "school-1" }),
+      ]),
+      `${role} with tenant_id and school_id`,
+    );
+  }
+});
+
+Deno.test("INV-SEC-039: other roles and other users' rows are not platform authority", async () => {
+  assertFalse(await platformVerdict([grant("tenant_admin")]));
+  assertFalse(await platformVerdict([grant("admin")]));
+  assertFalse(
+    await platformVerdict([{ ...grant("platform_admin"), user_id: "user-2" }]),
+  );
+  assertFalse(await platformVerdict([]));
 });
 
 // ---- INV-SEC-040: disabled profile / tenant rejected -----------------------
@@ -142,6 +217,81 @@ Deno.test("INV-SEC-040: verifyUser rejects locked/suspended/archived/disabled pr
       },
     );
   }
+});
+
+Deno.test("INV-SEC-040: verifyUser normalises padded and mixed-case statuses", async () => {
+  for (
+    const status of [
+      " SUSPENDED ",
+      "Locked",
+      "LOCKED",
+      "\tDisabled\n",
+      "Archived",
+    ]
+  ) {
+    await withWorld(
+      { profile: { tenant_id: "tenant-1", status }, tenant: ACTIVE_TENANT },
+      async () => {
+        const result = await verifyUser(request());
+        assert("error" in result, `${JSON.stringify(status)} must be rejected`);
+        assertEquals(result.status, 401);
+      },
+    );
+  }
+});
+
+Deno.test("INV-SEC-040: verifyUser rejects an archived profile even with status active", async () => {
+  await withWorld(
+    {
+      profile: { ...ACTIVE, archived_at: "2026-01-01T00:00:00Z" },
+      tenant: ACTIVE_TENANT,
+    },
+    async () => {
+      const result = await verifyUser(request());
+      assert("error" in result);
+      assertEquals(result.status, 401);
+    },
+  );
+  await withWorld(
+    { profile: { ...ACTIVE, archived_at: null }, tenant: ACTIVE_TENANT },
+    async () => {
+      assertEquals(await verifyUser(request()), { userId: "user-1" });
+    },
+  );
+});
+
+Deno.test("INV-SEC-040: verifyUser treats a null status as the active default but rejects other non-string statuses", async () => {
+  await withWorld(
+    { profile: { tenant_id: "tenant-1", status: null }, tenant: ACTIVE_TENANT },
+    async () => {
+      assertEquals(await verifyUser(request()), { userId: "user-1" });
+    },
+  );
+  for (const status of [5, true, {}, ["active"]]) {
+    await withWorld(
+      { profile: { tenant_id: "tenant-1", status }, tenant: ACTIVE_TENANT },
+      async () => {
+        const result = await verifyUser(request());
+        assert("error" in result, `${JSON.stringify(status)} must be rejected`);
+        assertEquals(result.status, 401);
+      },
+    );
+  }
+});
+
+Deno.test("INV-SEC-040: an empty-string tenant_id is tenant-less and needs the platform grant", async () => {
+  const profile = { tenant_id: "", status: "active" };
+  await withWorld({ profile, tenant: ACTIVE_TENANT, roles: [] }, async () => {
+    const result = await verifyUser(request());
+    assert("error" in result);
+    assertEquals(result.status, 403);
+  });
+  await withWorld(
+    { profile, tenant: ACTIVE_TENANT, roles: [grant("platform_admin")] },
+    async () => {
+      assertEquals(await verifyUser(request()), { userId: "user-1" });
+    },
+  );
 });
 
 Deno.test("INV-SEC-040: verifyUser rejects inactive tenants and missing tenant rows", async () => {
@@ -186,14 +336,20 @@ Deno.test("INV-SEC-040: lifecycle read errors are outages (503), not verdicts", 
 
 Deno.test("INV-SEC-040: a tenant-less profile needs the tenant-less platform grant", async () => {
   const tenantless = { tenant_id: null, status: "active" };
-  await withWorld({ profile: tenantless, roleCount: 0 }, async () => {
+  await withWorld({
+    profile: tenantless,
+    roles: [grant("platform_admin", { tenant_id: "tenant-1" })],
+  }, async () => {
     const result = await verifyUser(request());
     assert("error" in result);
     assertEquals(result.status, 403);
   });
-  await withWorld({ profile: tenantless, roleCount: 1 }, async () => {
-    assertEquals(await verifyUser(request()), { userId: "user-1" });
-  });
+  await withWorld(
+    { profile: tenantless, roles: [grant("super_admin")] },
+    async () => {
+      assertEquals(await verifyUser(request()), { userId: "user-1" });
+    },
+  );
   await withWorld({ profile: tenantless, roleError: true }, async () => {
     const result = await verifyUser(request());
     assert("error" in result);
@@ -263,34 +419,153 @@ Deno.test("INV-SEC-041: a counter outage fails closed with 503", async () => {
   assertEquals(response.status, 503);
 });
 
-const functionsDir = new URL("../", import.meta.url);
-for (
-  const fn of [
-    "test-stripe-connection",
-    "test-mpesa-connection",
-    "test-sms-connection",
-    "test-email-connection",
-    "test-whatsapp-connection",
-  ]
-) {
-  Deno.test(`INV-SEC-041: ${fn} rate-limits after authentication and before any provider probe`, async () => {
-    const src = await Deno.readTextFile(
-      new URL(`${fn}/index.ts`, functionsDir),
-    );
-    const verify = src.indexOf("await verifyUser(req)");
-    const limit = src.indexOf("connectionTestRateLimitResponse(");
-    const probe = src.indexOf("fetch(");
-    assert(
-      verify >= 0 && limit > verify,
-      `${fn} must rate-limit after verifyUser`,
-    );
-    assert(
-      src.includes("if (limited) return limited;"),
-      `${fn} must return the limit response`,
-    );
-    assertFalse(
-      probe >= 0 && probe < limit,
-      `${fn} must not probe before the limit`,
-    );
+// ---- INV-SEC-041: real handlers are rate-limited, per user and function ----
+
+const PROVIDER_HOSTS = [
+  "api.stripe.com",
+  "safaricom.co.ke",
+  "africastalking.com",
+  "infobip.com",
+  "twilio.com",
+  "api.resend.com",
+  "api.sendgrid.com",
+  "graph.facebook.com",
+];
+
+interface HandlerCase {
+  fn: string;
+  handle: (
+    req: Request,
+    limiter: ConnectionTestRateLimiter,
+  ) => Promise<Response>;
+  body: Record<string, unknown>;
+  /** The caller's platform grant, when the function needs one to proceed. */
+  roles: RoleRow[];
+}
+
+const HANDLERS: HandlerCase[] = [
+  {
+    fn: "test-stripe-connection",
+    handle: handleTestStripeConnection,
+    body: {},
+    roles: [grant("platform_admin")],
+  },
+  {
+    fn: "test-mpesa-connection",
+    handle: handleTestMpesaConnection,
+    body: { consumer_key: "key", consumer_secret: "secret" },
+    roles: [],
+  },
+  {
+    fn: "test-sms-connection",
+    handle: handleTestSmsConnection,
+    body: { api_key: "key", username: "sandbox" },
+    roles: [],
+  },
+  {
+    fn: "test-email-connection",
+    handle: handleTestEmailConnection,
+    body: {},
+    roles: [grant("platform_admin")],
+  },
+  {
+    fn: "test-whatsapp-connection",
+    handle: handleTestWhatsappConnection,
+    body: { access_token: "token", phone_number_id: "123" },
+    roles: [],
+  },
+];
+
+async function callHandler(
+  testCase: HandlerCase,
+  limiter: ConnectionTestRateLimiter,
+  providerCalls: string[],
+): Promise<Response> {
+  return await withWorld(
+    { profile: ACTIVE, tenant: ACTIVE_TENANT, roles: testCase.roles },
+    async () => {
+      const inner = globalThis.fetch;
+      globalThis.fetch =
+        ((input: Request | URL | string, init?: RequestInit) => {
+          const url = typeof input === "string"
+            ? input
+            : input instanceof URL
+            ? input.toString()
+            : input.url;
+          if (PROVIDER_HOSTS.some((host) => url.includes(host))) {
+            providerCalls.push(url);
+            return Promise.resolve(new Response("{}", { status: 500 }));
+          }
+          return inner(input, init);
+        }) as typeof fetch;
+      Deno.env.set("STRIPE_SECRET_KEY", "sk_test_stub");
+      Deno.env.set("RESEND_API_KEY", "re_stub");
+      try {
+        return await testCase.handle(
+          new Request("https://fn.local/test", {
+            method: "POST",
+            headers: {
+              Authorization: "Bearer valid-user",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(testCase.body),
+          }),
+          limiter,
+        );
+      } finally {
+        Deno.env.delete("STRIPE_SECRET_KEY");
+        Deno.env.delete("RESEND_API_KEY");
+      }
+    },
+  );
+}
+
+for (const testCase of HANDLERS) {
+  Deno.test(`INV-SEC-041: ${testCase.fn} charges the limiter with its own name and the authenticated user`, async () => {
+    const calls: Array<[string, string]> = [];
+    const limiter: ConnectionTestRateLimiter = (_req, fn, userId) => {
+      calls.push([fn, userId]);
+      return Promise.resolve(null);
+    };
+    await callHandler(testCase, limiter, []);
+    assertEquals(calls, [[testCase.fn, "user-1"]]);
+  });
+
+  for (const status of [429, 503]) {
+    Deno.test(`INV-SEC-041: ${testCase.fn} returns the limiter's ${status} and makes no provider call`, async () => {
+      const providerCalls: string[] = [];
+      const limiter: ConnectionTestRateLimiter = () =>
+        Promise.resolve(new Response("{}", { status }));
+      const response = await callHandler(testCase, limiter, providerCalls);
+      assertEquals(response.status, status);
+      assertEquals(providerCalls, []);
+    });
+  }
+
+  Deno.test(`INV-SEC-041: ${testCase.fn} is not limited before authentication succeeds`, async () => {
+    let charged = 0;
+    const limiter: ConnectionTestRateLimiter = () => {
+      charged++;
+      return Promise.resolve(null);
+    };
+    const response = await withWorld({}, () =>
+      testCase.handle(
+        new Request("https://fn.local/test", { method: "POST", body: "{}" }),
+        limiter,
+      ));
+    assertEquals(response.status, 401);
+    assertEquals(charged, 0);
   });
 }
+
+Deno.test("INV-SEC-041: an allowed mpesa call reaches the provider (the no-probe assertion can fail)", async () => {
+  const providerCalls: string[] = [];
+  await callHandler(HANDLERS[1], () => Promise.resolve(null), providerCalls);
+  assertEquals(providerCalls.length, 1);
+});
+
+Deno.test("INV-SEC-041: an allowed sms call reaches the provider (the no-probe assertion can fail)", async () => {
+  const providerCalls: string[] = [];
+  await callHandler(HANDLERS[2], () => Promise.resolve(null), providerCalls);
+  assert(providerCalls.length >= 1);
+});

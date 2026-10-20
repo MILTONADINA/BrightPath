@@ -87,13 +87,25 @@ async function requireActiveAccount(
 ): Promise<VerifyUserResult> {
   const { data: profile, error: profileErr } = await db
     .from("profiles")
-    .select("tenant_id, status")
+    .select("tenant_id, status, archived_at")
     .eq("id", userId)
     .maybeSingle();
   if (profileErr) {
     return { error: "Unable to verify account status", status: 503 };
   }
   if (!profile) {
+    return { error: "Account is not active", status: 401 };
+  }
+  // An archived profile (soft-deleted) is disabled whatever its status says.
+  if (profile.archived_at !== null && profile.archived_at !== undefined) {
+    return { error: "Account is not active", status: 401 };
+  }
+  // `profiles.status` is nullable (default 'active'): null is the legacy
+  // active default, but any other non-string value is unknown and fails closed.
+  if (
+    profile.status !== null && profile.status !== undefined &&
+    typeof profile.status !== "string"
+  ) {
     return { error: "Account is not active", status: 401 };
   }
   const status = typeof profile.status === "string"

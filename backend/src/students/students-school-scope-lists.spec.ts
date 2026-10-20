@@ -38,13 +38,24 @@ students.push({
   created_at: new Date(),
 });
 
+// A soft-deleted student of school 1: its sessions are not listed.
+const deletedStudent = {
+  id: 's1-del',
+  tenant_id: A,
+  organization_id: S1,
+  deleted_at: new Date('2026-01-01'),
+};
+
 const sessions: Row[] = [
   { id: 'cs-1', tenant_id: A, student_id: 's1-a', counselor_id: null },
+  { id: 'cs-del', tenant_id: A, student_id: 's1-del', counselor_id: null },
   { id: 'cs-2', tenant_id: A, student_id: 's2-a', counselor_id: null },
   { id: 'cs-b', tenant_id: 'tenant-b', student_id: 'b-a', counselor_id: null },
 ].map((row) => ({
   ...row,
-  students: students.find((student) => student.id === row.student_id),
+  students: [...students, deletedStudent].find(
+    (student) => student.id === row.student_id,
+  ),
 }));
 
 const school1 = { tenantWide: false, organizationIds: [S1] };
@@ -146,6 +157,11 @@ describe('students lists and aggregates are school-scoped (INV-TENANCY-013)', ()
 
     it('a tenant-wide principal sees its own tenant only', async () => {
       await expect(list(wide)).resolves.toEqual(['cs-1', 'cs-2']);
+    });
+
+    it('does not list the sessions of a soft-deleted student', async () => {
+      await expect(list(wide)).resolves.not.toContain('cs-del');
+      await expect(list(school1)).resolves.not.toContain('cs-del');
     });
 
     it('no scope sees nothing', async () => {

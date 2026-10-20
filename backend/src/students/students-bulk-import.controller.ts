@@ -15,6 +15,7 @@ import {
   FeatureEntitlementGuard,
   RequireEntitlement,
 } from '../entitlements/feature-entitlement.guard';
+import { ApiForbiddenRole } from '../common/decorators/api-student-scope-responses.decorator';
 import { runBulkStudentImport } from './students-profile-bulk-import.helper';
 
 @ApiTags('Students')
@@ -30,6 +31,8 @@ export class StudentsBulkImportController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Bulk import students' })
   @ApiResponse({ status: 201, description: 'Students imported' })
+  @ApiResponse({ status: 400, description: 'Invalid import payload' })
+  @ApiForbiddenRole()
   bulkImportStudents(
     @Body() dto: BulkImportStudentsDto,
     @Request() req: AuthenticatedRequest,

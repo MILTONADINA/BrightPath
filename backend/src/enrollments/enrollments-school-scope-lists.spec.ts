@@ -41,6 +41,22 @@ enrollments.push({
   students: { tenant_id: 'tenant-b', organization_id: 'school-b' },
 });
 
+// Enrolment of a soft-deleted student of school 1: never listed or counted.
+enrollments.push({
+  id: 'e-del',
+  tenant_id: A,
+  student_id: 's1-del',
+  status: 'enrolled',
+  deleted_at: null,
+  academic_year_id: 'year-1',
+  class_section_id: 'sec-1',
+  students: {
+    tenant_id: A,
+    organization_id: S1,
+    deleted_at: new Date('2026-01-01'),
+  },
+});
+
 const school1 = { tenantWide: false, organizationIds: [S1] };
 const wide = { tenantWide: true, organizationIds: [] };
 const none = { tenantWide: false, organizationIds: [] };
@@ -92,6 +108,12 @@ describe('enrolment lists and aggregates are school-scoped (INV-TENANCY-013)', (
     it('a tenant-wide principal lists its whole tenant, never another', async () => {
       const page = await lists.findAll(A, wide);
       expect(ids(page.data)).toEqual(['e1', 'e2', 'e3', 'e4', 'e5']);
+    });
+
+    it('does not list the enrolment of a soft-deleted student', async () => {
+      const page = await lists.findAll(A, wide);
+      expect(ids(page.data)).not.toContain('e-del');
+      expect(page.meta.total).toBe(5);
     });
 
     it('a request without scope lists nothing (fail closed)', async () => {

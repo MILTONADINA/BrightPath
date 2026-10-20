@@ -464,6 +464,44 @@ describe('OrganizationService', () => {
       );
     });
 
+    it.each(['driver', 'cook', 'nurse', 'librarian', 'not-a-role'])(
+      'does not let a school-less %s row become tenant-wide',
+      async (role) => {
+        mockPrismaService.user_roles.findMany.mockResolvedValue([
+          { role, organization_id: null },
+          { role: 'teacher', organization_id: 'school-1' },
+        ]);
+        mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+        await service.getSchoolBasic('tenant-1', 'school-2', actor);
+
+        expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: {
+              id: 'school-2',
+              tenant_id: 'tenant-1',
+              AND: [{ id: { in: ['school-1'] } }],
+            },
+          }),
+        );
+      },
+    );
+
+    it('keeps a school-less governance row tenant-wide', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'principal', organization_id: null },
+      ]);
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await service.getSchoolBasic('tenant-1', 'school-2', actor);
+
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'school-2', tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+
     it('returns a school-scoped actor its own school', async () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'teacher', organization_id: 'school-1' },

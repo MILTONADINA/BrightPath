@@ -1,5 +1,8 @@
 import { APP_ROLES, normalizeRole } from '../../auth/app-roles';
-import { teacherTeachesStudent } from '../../guardians/guardians-access.helper';
+import {
+  teacherTeachesSection,
+  teacherTeachesStudent,
+} from '../../guardians/guardians-access.helper';
 import { isLearnerOnly } from '../../grades/grades-learner-visibility.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { ActorRoleRow } from '../organization-scope.helper';
@@ -22,20 +25,23 @@ export interface StudentReadActor {
 }
 
 /**
- * May this actor read `student`? Evaluated per role row: only rows whose school
- * covers the student count, so ADMIN@school-1 never donates authority over a
- * school-2 student that only TEACHER@school-2 covers.
+ * How a reader's role rows cover ONE school. Evaluated per role row: only rows
+ * whose school covers `organizationId` count, so ADMIN@school-1 never donates
+ * authority over a school-2 record that only TEACHER@school-2 covers.
+ *  - 'school'  : a school-wide role (admin, principal, ...) covers it;
+ *  - 'teacher' : only teacher-bound rows cover it, so a teaching relationship
+ *                to the record must also be proved;
+ *  - 'none'    : no row covers it.
  */
-export async function studentReadRelationshipHolds(
-  prisma: PrismaService,
-  actor: StudentReadActor,
-  student: { id: string; organization_id: string },
-): Promise<boolean> {
+export function readerAuthorityIn(
+  actor: Pick<StudentReadActor, 'authorizedRoleRows'>,
+  organizationId: string,
+): 'school' | 'teacher' | 'none' {
   const roles = (actor.authorizedRoleRows ?? [])
     .filter(
       (row) =>
         (row.organization_id ?? null) === null ||
-        row.organization_id === student.organization_id,
+        row.organization_id === organizationId,
     )
     .map((row) => normalizeRole(row.role))
     .filter((role): role is NonNullable<typeof role> => role !== null);
@@ -44,14 +50,47 @@ export async function studentReadRelationshipHolds(
       (role) => !TEACHER_BOUND_ROLES.has(role) && !isLearnerOnly([role]),
     )
   ) {
-    return true;
+    return 'school';
   }
-  if (!roles.some((role) => TEACHER_BOUND_ROLES.has(role))) return false;
+  return roles.some((role) => TEACHER_BOUND_ROLES.has(role))
+    ? 'teacher'
+    : 'none';
+}
+
+/** May this actor read `student`? See {@link readerAuthorityIn}. */
+export async function studentReadRelationshipHolds(
+  prisma: PrismaService,
+  actor: StudentReadActor,
+  student: { id: string; organization_id: string },
+): Promise<boolean> {
+  const authority = readerAuthorityIn(actor, student.organization_id);
+  if (authority !== 'teacher') return authority === 'school';
   return teacherTeachesStudent(
     prisma,
     actor.tenantId,
     actor.userId,
     student.id,
     student.organization_id,
+  );
+}
+
+/**
+ * May this actor read the roster of a class section of `organizationId`? A
+ * teacher needs the same relationship the per-student read requires: class
+ * teacher of the section, or a timetable assignment in it.
+ */
+export async function sectionReadRelationshipHolds(
+  prisma: PrismaService,
+  actor: StudentReadActor,
+  section: { id: string; organization_id: string },
+): Promise<boolean> {
+  const authority = readerAuthorityIn(actor, section.organization_id);
+  if (authority !== 'teacher') return authority === 'school';
+  return teacherTeachesSection(
+    prisma,
+    actor.tenantId,
+    actor.userId,
+    section.id,
+    section.organization_id,
   );
 }

@@ -17,6 +17,7 @@ import {
 } from '@nestjs/swagger';
 import { StudentCreateCounselingSessionDto } from './dto/create-counseling-session.dto';
 import { StudentsService } from './students.service';
+import { CounselingSessionsQueryDto } from './dto/students-read-queries.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { NO_STUDENT_ORGANIZATION_SCOPE } from './student-atomic-update.helper';
@@ -82,20 +83,19 @@ export class StudentsProfileController {
   @Get('counseling/sessions')
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'List counseling sessions with optional filters' })
-  @ApiStudentScopeResponses()
+  @ApiStudentScopeResponses('Counseling sessions returned')
   getCounselingSessions(
     @Request() req: RoleScopedRequest,
-    @Query('studentId', new ParseUUIDPipe({ optional: true }))
-    studentId?: string,
-    @Query('counselorId', new ParseUUIDPipe({ optional: true }))
-    counselorId?: string,
+    @Query() query: CounselingSessionsQueryDto,
   ) {
+    const { studentId, counselorId } = query;
     auditCounseling(this.auditService, req, 'READ', 'students-list', studentId);
     return this.studentsService.getCounselingSessions(
       req.user?.tenant_id ?? '',
       req.organizationScope ?? NO_STUDENT_ORGANIZATION_SCOPE,
       studentId,
       counselorId,
+      query,
     );
   }
 
@@ -111,7 +111,7 @@ export class StudentsProfileController {
   )
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get number of courses a student is enrolled in' })
-  @ApiStudentScopeResponses()
+  @ApiStudentScopeResponses('Course count returned')
   getCoursesCount(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,

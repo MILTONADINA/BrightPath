@@ -260,12 +260,32 @@ export async function teacherTeachesStudent(
     orderBy: { created_at: 'desc' },
   });
   if (!enrollment) return false;
-  if (enrollment.class_sections?.class_teacher_id === teacher.id) return true;
+  return teacherHoldsSection(
+    prisma,
+    tenantId,
+    teacher.id,
+    {
+      id: enrollment.class_section_id,
+      class_teacher_id: enrollment.class_sections?.class_teacher_id ?? null,
+    },
+    organizationId,
+  );
+}
+
+/** Class teacher of the section, or an active timetable assignment in it. */
+async function teacherHoldsSection(
+  prisma: PrismaService,
+  tenantId: string,
+  teacherStaffId: string,
+  section: { id: string; class_teacher_id: string | null },
+  organizationId: string,
+): Promise<boolean> {
+  if (section.class_teacher_id === teacherStaffId) return true;
   const assignment = await prisma.timetable_entries.findFirst({
     where: {
       tenant_id: tenantId,
-      class_section_id: enrollment.class_section_id,
-      teacher_id: teacher.id,
+      class_section_id: section.id,
+      teacher_id: teacherStaffId,
       timetables: {
         is: {
           tenant_id: tenantId,
@@ -277,6 +297,49 @@ export async function teacherTeachesStudent(
     select: { id: true },
   });
   return assignment !== null;
+}
+
+/**
+ * The same teaching relationship, asked of a class SECTION (roster reads): the
+ * actor is a live staff member of the school and is the section's class
+ * teacher or holds a timetable assignment in it. No academic-year condition -
+ * a section belongs to one school and one class.
+ */
+export async function teacherTeachesSection(
+  prisma: PrismaService,
+  tenantId: string,
+  actorUserId: string,
+  sectionId: string,
+  organizationId: string,
+): Promise<boolean> {
+  const teacher = await prisma.staff.findFirst({
+    where: {
+      user_id: actorUserId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      deleted_at: null,
+    },
+    select: { id: true },
+  });
+  if (!teacher) return false;
+  const section = await prisma.class_sections.findFirst({
+    where: {
+      id: sectionId,
+      tenant_id: tenantId,
+      classes: {
+        is: { tenant_id: tenantId, organization_id: organizationId },
+      },
+    },
+    select: { id: true, class_teacher_id: true },
+  });
+  if (!section) return false;
+  return teacherHoldsSection(
+    prisma,
+    tenantId,
+    teacher.id,
+    section,
+    organizationId,
+  );
 }
 
 /** Common guardian fields affect every linked school, so mutations need all. */

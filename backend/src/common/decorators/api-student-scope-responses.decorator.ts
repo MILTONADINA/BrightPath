@@ -12,13 +12,22 @@ export const ApiSchoolScopeNotFound = (resource: string) =>
     description: `${resource} not found in the caller scope`,
   });
 
-/** 403 + 404 for scope-guarded routes that document no other 403. */
-export const ApiSchoolScopeResponses = (resource: string) =>
+/** 403 for a route whose role gate is the only denial (no resource 404). */
+export const ApiForbiddenRole = () =>
+  ApiResponse({ status: 403, description: 'Forbidden - insufficient role' });
+
+/**
+ * 403 + 404 for scope-guarded routes that document no other 403. Any
+ * `@ApiResponse` here makes Swagger drop its implicit 200, so a route that has
+ * no 2xx of its own passes `ok` and the success response stays published.
+ */
+export const ApiSchoolScopeResponses = (resource: string, ok?: string) =>
   applyDecorators(
-    ApiResponse({ status: 403, description: 'Forbidden - insufficient role' }),
+    ...(ok ? [ApiResponse({ status: 200, description: ok })] : []),
+    ApiForbiddenRole(),
     ApiSchoolScopeNotFound(resource),
   );
 
 export const ApiStudentScopeNotFound = () => ApiSchoolScopeNotFound('Student');
-export const ApiStudentScopeResponses = () =>
-  ApiSchoolScopeResponses('Student');
+export const ApiStudentScopeResponses = (ok?: string) =>
+  ApiSchoolScopeResponses('Student', ok);

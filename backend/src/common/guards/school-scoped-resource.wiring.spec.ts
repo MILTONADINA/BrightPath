@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { EnrollmentsClassQueriesController } from '../../enrollments/enrollments-class-queries.controller';
 import { EnrollmentsController } from '../../enrollments/enrollments.controller';
 import { StudentsController } from '../../students/students.controller';
+import { StudentsLifecycleController } from '../../students/students-lifecycle.controller';
 import { StudentsTranscriptController } from '../../students/students-transcript.controller';
 import { StudentsPagesController } from '../../students/students-pages.controller';
 import { StudentsProfileController } from '../../students/students-profile.controller';
@@ -38,9 +39,9 @@ describe('school scope guard wiring (INV-TENANCY-013)', () => {
   });
 
   it.each(['updateStatus', 'remove'] as const)(
-    'StudentsController.%s is guarded (it reads the student tenant-wide)',
+    'StudentsLifecycleController.%s is guarded (it reads the student tenant-wide)',
     (method) => {
-      expect(guardsOf(StudentsController.prototype[method])).toContain(
+      expect(guardsOf(StudentsLifecycleController.prototype[method])).toContain(
         StudentSchoolScopeGuard,
       );
     },

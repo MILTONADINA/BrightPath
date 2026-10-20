@@ -163,7 +163,7 @@ describe('EnrollmentsService', () => {
           where: {
             tenant_id: 'tenant-1',
             deleted_at: null,
-            students: { is: { tenant_id: 'tenant-1' } },
+            students: { is: { tenant_id: 'tenant-1', deleted_at: null } },
           },
         }),
       );
@@ -184,7 +184,7 @@ describe('EnrollmentsService', () => {
             tenant_id: 'tenant-1',
             class_section_id: 'class-1',
             deleted_at: null,
-            students: { is: { tenant_id: 'tenant-1' } },
+            students: { is: { tenant_id: 'tenant-1', deleted_at: null } },
           },
         }),
       );
@@ -203,7 +203,7 @@ describe('EnrollmentsService', () => {
             tenant_id: 'tenant-1',
             status: 'withdrawn',
             deleted_at: null,
-            students: { is: { tenant_id: 'tenant-1' } },
+            students: { is: { tenant_id: 'tenant-1', deleted_at: null } },
           },
         }),
       );
@@ -224,7 +224,7 @@ describe('EnrollmentsService', () => {
             tenant_id: 'tenant-1',
             academic_year_id: 'ay-7',
             deleted_at: null,
-            students: { is: { tenant_id: 'tenant-1' } },
+            students: { is: { tenant_id: 'tenant-1', deleted_at: null } },
           },
         }),
       );

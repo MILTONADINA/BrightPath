@@ -45,7 +45,7 @@ export class StudentsPagesController {
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: "A student's aggregated recent activity feed" })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiStudentScopeResponses()
+  @ApiStudentScopeResponses('Recent activity returned')
   activities(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
@@ -58,7 +58,7 @@ export class StudentsPagesController {
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: "A student's current class section id" })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiStudentScopeResponses()
+  @ApiStudentScopeResponses('Current class section returned')
   classSection(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,

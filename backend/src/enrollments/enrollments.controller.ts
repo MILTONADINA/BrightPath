@@ -24,6 +24,12 @@ import {
   StudentSchoolScopeGuard,
 } from '../common/guards/school-scoped-resource.guards';
 import { ListEnrollmentsQueryDto } from './dto/list-enrollments-query.dto';
+import {
+  CheckEnrollmentQueryDto,
+  EnrollmentStatsQueryDto,
+} from './dto/enrollment-read-queries.dto';
+import { PageWindowQueryDto } from '../common/dto/page-window.dto';
+import { ApiSchoolScopeResponses } from '../common/decorators/api-student-scope-responses.decorator';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
@@ -65,14 +71,13 @@ export class EnrollmentsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getStats(
     @Req() req: RoleScopedRequest,
-    @Query('academicYearId', new ParseUUIDPipe({ optional: true }))
-    academicYearId?: string,
+    @Query() query: EnrollmentStatsQueryDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.getStats(
       tenantId,
       requestSchoolScope(req),
-      academicYearId,
+      query.academicYearId,
     );
   }
 
@@ -81,35 +86,26 @@ export class EnrollmentsController {
   @ApiOperation({ summary: 'Check if an enrollment already exists' })
   @ApiResponse({ status: 200, description: 'Check result returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
-  @ApiResponse({
-    status: 404,
-    description: 'Student not found in caller scope',
-  })
+  @ApiSchoolScopeResponses('Student')
   async checkExisting(
     @Req() req: RoleScopedRequest,
-    @Query('studentId', ParseUUIDPipe) studentId: string,
-    @Query('classSectionId', ParseUUIDPipe) classSectionId: string,
-    @Query('academicYearId', ParseUUIDPipe) academicYearId: string,
-    @Query('status') status?: string,
+    @Query() query: CheckEnrollmentQueryDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.checkExisting(
       tenantId,
       requestSchoolScope(req),
-      studentId,
-      classSectionId,
-      academicYearId,
-      status,
+      query.studentId,
+      query.classSectionId,
+      query.academicYearId,
+      query.status,
     );
   }
 
   @Get('student/:studentId')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
-  // Cross-family IDOR guard: a PARENT/STUDENT-only caller must be the student
-  // (profile_id == sub) or a linked guardian; staff (hierarchy < 80) pass
-  // through. Without this, any in-tenant studentId would leak another family's
-  // enrollment history. Mirrors GradesReadController.findByStudent.
+  // Cross-family IDOR guard: PARENT/STUDENT-only callers must be the student
+  // or a linked guardian. Mirrors GradesReadController.findByStudent.
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get enrollments for a student' })
   @ApiResponse({
@@ -117,20 +113,20 @@ export class EnrollmentsController {
     description: 'Student enrollments returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSchoolScopeResponses('Student')
   async findByStudent(
     @Req() req: Request,
     @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query() window: PageWindowQueryDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.enrollmentsService.findByStudent(tenantId, studentId);
+    return this.enrollmentsService.findByStudent(tenantId, studentId, window);
   }
 
   @Get('student/:studentId/detailed')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
-  // Cross-family IDOR guard: /detailed additionally returns the student's
-  // first_name/last_name/admission_number + class/grade placement, so an
-  // unguarded PARENT could read another family's child. Restrict to linked
-  // guardians (staff pass through). Mirrors GradesReadController.
+  // Cross-family IDOR guard: /detailed also returns names + placement, so a
+  // PARENT must be a linked guardian (staff pass through).
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get detailed enrollments for a student' })
   @ApiResponse({
@@ -138,11 +134,17 @@ export class EnrollmentsController {
     description: 'Detailed student enrollments returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSchoolScopeResponses('Student')
   async findByStudentDetailed(
     @Req() req: Request,
     @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query() window: PageWindowQueryDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.enrollmentsService.findByStudentDetailed(tenantId, studentId);
+    return this.enrollmentsService.findByStudentDetailed(
+      tenantId,
+      studentId,
+      window,
+    );
   }
 }

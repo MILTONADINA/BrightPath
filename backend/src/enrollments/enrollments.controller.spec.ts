@@ -177,7 +177,9 @@ describe('EnrollmentsController', () => {
     it('should return stats for tenant', async () => {
       getSvc().getStats = jest.fn().mockResolvedValue({ total: 100 });
 
-      const result = await controller.getStats(mockReq(), 'ay-1');
+      const result = await controller.getStats(mockReq(), {
+        academicYearId: 'ay-1',
+      });
 
       expect(getSvc().getStats).toHaveBeenCalledWith(
         'tenant-1',
@@ -195,7 +197,12 @@ describe('EnrollmentsController', () => {
     it('should delegate to service with all params', async () => {
       getSvc().checkExisting = jest.fn().mockResolvedValue({ exists: true });
 
-      await controller.checkExisting(mockReq(), 's1', 'cs1', 'ay1', 'enrolled');
+      await controller.checkExisting(mockReq(), {
+        studentId: 's1',
+        classSectionId: 'cs1',
+        academicYearId: 'ay1',
+        status: 'enrolled',
+      });
 
       expect(getSvc().checkExisting).toHaveBeenCalledWith(
         'tenant-1',
@@ -215,9 +222,9 @@ describe('EnrollmentsController', () => {
     it('should return enrollments for student', async () => {
       getSvc().findByStudent = jest.fn().mockResolvedValue([{ id: 'e1' }]);
 
-      const result = await controller.findByStudent(mockReq(), 's1');
+      const result = await controller.findByStudent(mockReq(), 's1', {});
 
-      expect(getSvc().findByStudent).toHaveBeenCalledWith('tenant-1', 's1');
+      expect(getSvc().findByStudent).toHaveBeenCalledWith('tenant-1', 's1', {});
       expect(result).toHaveLength(1);
     });
   });
@@ -226,11 +233,12 @@ describe('EnrollmentsController', () => {
     it('should return detailed enrollments for student', async () => {
       getSvc().findByStudentDetailed = jest.fn().mockResolvedValue([]);
 
-      await controller.findByStudentDetailed(mockReq(), 's1');
+      await controller.findByStudentDetailed(mockReq(), 's1', {});
 
       expect(getSvc().findByStudentDetailed).toHaveBeenCalledWith(
         'tenant-1',
         's1',
+        {},
       );
     });
   });
@@ -242,24 +250,26 @@ describe('EnrollmentsController', () => {
     it('should default status to enrolled', async () => {
       getSvc().findByClass = jest.fn().mockResolvedValue([]);
 
-      await controller.findByClass(mockReq(), 'cs1');
+      await controller.findByClass(mockReq(), 'cs1', {});
 
       expect(getSvc().findByClass).toHaveBeenCalledWith(
         'tenant-1',
         'cs1',
         'enrolled',
+        {},
       );
     });
 
     it('should use provided status', async () => {
       getSvc().findByClass = jest.fn().mockResolvedValue([]);
 
-      await controller.findByClass(mockReq(), 'cs1', 'withdrawn');
+      await controller.findByClass(mockReq(), 'cs1', { status: 'withdrawn' });
 
       expect(getSvc().findByClass).toHaveBeenCalledWith(
         'tenant-1',
         'cs1',
         'withdrawn',
+        { status: 'withdrawn' },
       );
     });
   });
@@ -268,12 +278,13 @@ describe('EnrollmentsController', () => {
     it('should default status to enrolled', async () => {
       getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
 
-      await controller.findByClassDetailed(mockReq(), 'cs1');
+      await controller.findByClassDetailed(mockReq(), 'cs1', {});
 
       expect(getSvc().findByClassDetailed).toHaveBeenCalledWith(
         'tenant-1',
         'cs1',
         'enrolled',
+        {},
       );
     });
   });
@@ -541,19 +552,23 @@ describe('EnrollmentsController', () => {
 
     it('getStats with missing tenant_id and no academicYearId', async () => {
       getSvc().getStats = jest.fn().mockResolvedValue({});
-      await controller.getStats(reqNoTenant());
+      await controller.getStats(reqNoTenant(), {});
       expect(getSvc().getStats).toHaveBeenCalledWith('', NO_SCOPE, undefined);
     });
 
     it('getStats with academicYearId', async () => {
       getSvc().getStats = jest.fn().mockResolvedValue({});
-      await controller.getStats(reqNoTenant(), 'ay1');
+      await controller.getStats(reqNoTenant(), { academicYearId: 'ay1' });
       expect(getSvc().getStats).toHaveBeenCalledWith('', NO_SCOPE, 'ay1');
     });
 
     it('checkExisting with missing tenant_id', async () => {
       getSvc().checkExisting = jest.fn().mockResolvedValue(null);
-      await controller.checkExisting(reqNoTenant(), 's1', 'cs1', 'ay1');
+      await controller.checkExisting(reqNoTenant(), {
+        studentId: 's1',
+        classSectionId: 'cs1',
+        academicYearId: 'ay1',
+      });
       expect(getSvc().checkExisting).toHaveBeenCalledWith(
         '',
         NO_SCOPE,
@@ -566,13 +581,12 @@ describe('EnrollmentsController', () => {
 
     it('checkExisting with optional status', async () => {
       getSvc().checkExisting = jest.fn().mockResolvedValue(null);
-      await controller.checkExisting(
-        reqNoTenant(),
-        's1',
-        'cs1',
-        'ay1',
-        'enrolled',
-      );
+      await controller.checkExisting(reqNoTenant(), {
+        studentId: 's1',
+        classSectionId: 'cs1',
+        academicYearId: 'ay1',
+        status: 'enrolled',
+      });
       expect(getSvc().checkExisting).toHaveBeenCalledWith(
         '',
         NO_SCOPE,
@@ -585,45 +599,61 @@ describe('EnrollmentsController', () => {
 
     it('findByStudent with missing tenant_id', async () => {
       getSvc().findByStudent = jest.fn().mockResolvedValue([]);
-      await controller.findByStudent(reqNoTenant(), 's1');
-      expect(getSvc().findByStudent).toHaveBeenCalledWith('', 's1');
+      await controller.findByStudent(reqNoTenant(), 's1', {});
+      expect(getSvc().findByStudent).toHaveBeenCalledWith('', 's1', {});
     });
 
     it('findByStudentDetailed with missing tenant_id', async () => {
       getSvc().findByStudentDetailed = jest.fn().mockResolvedValue([]);
-      await controller.findByStudentDetailed(reqNoTenant(), 's1');
-      expect(getSvc().findByStudentDetailed).toHaveBeenCalledWith('', 's1');
+      await controller.findByStudentDetailed(reqNoTenant(), 's1', {});
+      expect(getSvc().findByStudentDetailed).toHaveBeenCalledWith('', 's1', {});
     });
 
     it('findByClass with missing tenant_id and no status (defaults to enrolled)', async () => {
       getSvc().findByClass = jest.fn().mockResolvedValue([]);
-      await controller.findByClass(reqNoTenant(), 'cs1');
-      expect(getSvc().findByClass).toHaveBeenCalledWith('', 'cs1', 'enrolled');
+      await controller.findByClass(reqNoTenant(), 'cs1', {});
+      expect(getSvc().findByClass).toHaveBeenCalledWith(
+        '',
+        'cs1',
+        'enrolled',
+        {},
+      );
     });
 
     it('findByClass with explicit status', async () => {
       getSvc().findByClass = jest.fn().mockResolvedValue([]);
-      await controller.findByClass(reqNoTenant(), 'cs1', 'withdrawn');
-      expect(getSvc().findByClass).toHaveBeenCalledWith('', 'cs1', 'withdrawn');
+      await controller.findByClass(reqNoTenant(), 'cs1', {
+        status: 'withdrawn',
+      });
+      expect(getSvc().findByClass).toHaveBeenCalledWith(
+        '',
+        'cs1',
+        'withdrawn',
+        { status: 'withdrawn' },
+      );
     });
 
     it('findByClassDetailed with missing tenant_id and no status', async () => {
       getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
-      await controller.findByClassDetailed(reqNoTenant(), 'cs1');
+      await controller.findByClassDetailed(reqNoTenant(), 'cs1', {});
       expect(getSvc().findByClassDetailed).toHaveBeenCalledWith(
         '',
         'cs1',
         'enrolled',
+        {},
       );
     });
 
     it('findByClassDetailed with explicit status', async () => {
       getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
-      await controller.findByClassDetailed(reqNoTenant(), 'cs1', 'active');
+      await controller.findByClassDetailed(reqNoTenant(), 'cs1', {
+        status: 'active',
+      });
       expect(getSvc().findByClassDetailed).toHaveBeenCalledWith(
         '',
         'cs1',
         'active',
+        { status: 'active' },
       );
     });
 
@@ -782,13 +812,17 @@ describe('EnrollmentsController', () => {
 
     it('getStats with undefined req.user', async () => {
       getSvc().getStats = jest.fn().mockResolvedValue({});
-      await controller.getStats(reqNoUser());
+      await controller.getStats(reqNoUser(), {});
       expect(getSvc().getStats).toHaveBeenCalledWith('', NO_SCOPE, undefined);
     });
 
     it('checkExisting with undefined req.user', async () => {
       getSvc().checkExisting = jest.fn().mockResolvedValue(null);
-      await controller.checkExisting(reqNoUser(), 's1', 'cs1', 'ay1');
+      await controller.checkExisting(reqNoUser(), {
+        studentId: 's1',
+        classSectionId: 'cs1',
+        academicYearId: 'ay1',
+      });
       expect(getSvc().checkExisting).toHaveBeenCalledWith(
         '',
         NO_SCOPE,
@@ -801,29 +835,35 @@ describe('EnrollmentsController', () => {
 
     it('findByStudent with undefined req.user', async () => {
       getSvc().findByStudent = jest.fn().mockResolvedValue([]);
-      await controller.findByStudent(reqNoUser(), 's1');
-      expect(getSvc().findByStudent).toHaveBeenCalledWith('', 's1');
+      await controller.findByStudent(reqNoUser(), 's1', {});
+      expect(getSvc().findByStudent).toHaveBeenCalledWith('', 's1', {});
     });
 
     it('findByStudentDetailed with undefined req.user', async () => {
       getSvc().findByStudentDetailed = jest.fn().mockResolvedValue([]);
-      await controller.findByStudentDetailed(reqNoUser(), 's1');
-      expect(getSvc().findByStudentDetailed).toHaveBeenCalledWith('', 's1');
+      await controller.findByStudentDetailed(reqNoUser(), 's1', {});
+      expect(getSvc().findByStudentDetailed).toHaveBeenCalledWith('', 's1', {});
     });
 
     it('findByClass with undefined req.user defaults status to enrolled', async () => {
       getSvc().findByClass = jest.fn().mockResolvedValue([]);
-      await controller.findByClass(reqNoUser(), 'cs1');
-      expect(getSvc().findByClass).toHaveBeenCalledWith('', 'cs1', 'enrolled');
+      await controller.findByClass(reqNoUser(), 'cs1', {});
+      expect(getSvc().findByClass).toHaveBeenCalledWith(
+        '',
+        'cs1',
+        'enrolled',
+        {},
+      );
     });
 
     it('findByClassDetailed with undefined req.user defaults status to enrolled', async () => {
       getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
-      await controller.findByClassDetailed(reqNoUser(), 'cs1');
+      await controller.findByClassDetailed(reqNoUser(), 'cs1', {});
       expect(getSvc().findByClassDetailed).toHaveBeenCalledWith(
         '',
         'cs1',
         'enrolled',
+        {},
       );
     });
 
@@ -969,41 +1009,47 @@ describe('EnrollmentsController', () => {
   describe('branch coverage — status || enrolled truthy path', () => {
     it('findByClass with truthy status should pass the provided status', async () => {
       getSvc().findByClass = jest.fn().mockResolvedValue([]);
-      await controller.findByClass(mockReq(), 'cs1', 'active');
+      await controller.findByClass(mockReq(), 'cs1', { status: 'active' });
       expect(getSvc().findByClass).toHaveBeenCalledWith(
         'tenant-1',
         'cs1',
         'active',
+        { status: 'active' },
       );
     });
 
     it('findByClassDetailed with truthy status should pass the provided status', async () => {
       getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
-      await controller.findByClassDetailed(mockReq(), 'cs1', 'withdrawn');
+      await controller.findByClassDetailed(mockReq(), 'cs1', {
+        status: 'withdrawn',
+      });
       expect(getSvc().findByClassDetailed).toHaveBeenCalledWith(
         'tenant-1',
         'cs1',
         'withdrawn',
+        { status: 'withdrawn' },
       );
     });
 
     it('findByClass with empty string status should default to enrolled', async () => {
       getSvc().findByClass = jest.fn().mockResolvedValue([]);
-      await controller.findByClass(mockReq(), 'cs1', '');
+      await controller.findByClass(mockReq(), 'cs1', { status: '' });
       expect(getSvc().findByClass).toHaveBeenCalledWith(
         'tenant-1',
         'cs1',
         'enrolled',
+        { status: '' },
       );
     });
 
     it('findByClassDetailed with empty string status should default to enrolled', async () => {
       getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
-      await controller.findByClassDetailed(mockReq(), 'cs1', '');
+      await controller.findByClassDetailed(mockReq(), 'cs1', { status: '' });
       expect(getSvc().findByClassDetailed).toHaveBeenCalledWith(
         'tenant-1',
         'cs1',
         'enrolled',
+        { status: '' },
       );
     });
   });
@@ -1054,7 +1100,9 @@ describe('EnrollmentsController', () => {
 
   it('getStats — user absent', async () => {
     try {
-      await Promise.resolve(controller.getStats({} as any, undefined as any));
+      await Promise.resolve(
+        controller.getStats({} as any, { academicYearId: undefined as any }),
+      );
     } catch (_) {}
   });
 
@@ -1063,7 +1111,7 @@ describe('EnrollmentsController', () => {
       await Promise.resolve(
         controller.getStats(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
+          { academicYearId: undefined as any },
         ),
       );
     } catch (_) {}
@@ -1072,13 +1120,12 @@ describe('EnrollmentsController', () => {
   it('checkExisting — user absent', async () => {
     try {
       await Promise.resolve(
-        controller.checkExisting(
-          {} as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
+        controller.checkExisting({} as any, {
+          studentId: undefined as any,
+          classSectionId: undefined as any,
+          academicYearId: undefined as any,
+          status: undefined as any,
+        }),
       );
     } catch (_) {}
   });
@@ -1088,10 +1135,12 @@ describe('EnrollmentsController', () => {
       await Promise.resolve(
         controller.checkExisting(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
+          {
+            studentId: undefined as any,
+            classSectionId: undefined as any,
+            academicYearId: undefined as any,
+            status: undefined as any,
+          },
         ),
       );
     } catch (_) {}
@@ -1103,6 +1152,7 @@ describe('EnrollmentsController', () => {
         controller.findByStudent(
           {} as any,
           '00000000-0000-0000-0000-000000000001',
+          {},
         ),
       );
     } catch (_) {}
@@ -1114,6 +1164,7 @@ describe('EnrollmentsController', () => {
         controller.findByStudent(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           '00000000-0000-0000-0000-000000000001',
+          {},
         ),
       );
     } catch (_) {}
@@ -1125,6 +1176,7 @@ describe('EnrollmentsController', () => {
         controller.findByStudentDetailed(
           {} as any,
           '00000000-0000-0000-0000-000000000001',
+          {},
         ),
       );
     } catch (_) {}
@@ -1136,6 +1188,7 @@ describe('EnrollmentsController', () => {
         controller.findByStudentDetailed(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           '00000000-0000-0000-0000-000000000001',
+          {},
         ),
       );
     } catch (_) {}
@@ -1147,7 +1200,7 @@ describe('EnrollmentsController', () => {
         controller.findByClass(
           {} as any,
           '00000000-0000-0000-0000-000000000001',
-          undefined as any,
+          { status: undefined as any },
         ),
       );
     } catch (_) {}
@@ -1159,7 +1212,7 @@ describe('EnrollmentsController', () => {
         controller.findByClass(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           '00000000-0000-0000-0000-000000000001',
-          undefined as any,
+          { status: undefined as any },
         ),
       );
     } catch (_) {}
@@ -1171,7 +1224,7 @@ describe('EnrollmentsController', () => {
         controller.findByClassDetailed(
           {} as any,
           '00000000-0000-0000-0000-000000000001',
-          undefined as any,
+          { status: undefined as any },
         ),
       );
     } catch (_) {}
@@ -1183,7 +1236,7 @@ describe('EnrollmentsController', () => {
         controller.findByClassDetailed(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           '00000000-0000-0000-0000-000000000001',
-          undefined as any,
+          { status: undefined as any },
         ),
       );
     } catch (_) {}
@@ -1499,7 +1552,9 @@ describe('EnrollmentsController', () => {
   it('getStats — empty user object', async () => {
     try {
       await Promise.resolve(
-        controller.getStats({ user: {} } as any, undefined as any),
+        controller.getStats({ user: {} } as any, {
+          academicYearId: undefined as any,
+        }),
       );
     } catch (_) {}
   });
@@ -1507,13 +1562,12 @@ describe('EnrollmentsController', () => {
   it('checkExisting — empty user object', async () => {
     try {
       await Promise.resolve(
-        controller.checkExisting(
-          { user: {} } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
+        controller.checkExisting({ user: {} } as any, {
+          studentId: undefined as any,
+          classSectionId: undefined as any,
+          academicYearId: undefined as any,
+          status: undefined as any,
+        }),
       );
     } catch (_) {}
   });
@@ -1524,6 +1578,7 @@ describe('EnrollmentsController', () => {
         controller.findByStudent(
           { user: {} } as any,
           '00000000-0000-0000-0000-000000000001',
+          {},
         ),
       );
     } catch (_) {}
@@ -1535,6 +1590,7 @@ describe('EnrollmentsController', () => {
         controller.findByStudentDetailed(
           { user: {} } as any,
           '00000000-0000-0000-0000-000000000001',
+          {},
         ),
       );
     } catch (_) {}
@@ -1546,7 +1602,7 @@ describe('EnrollmentsController', () => {
         controller.findByClass(
           { user: {} } as any,
           '00000000-0000-0000-0000-000000000001',
-          undefined as any,
+          { status: undefined as any },
         ),
       );
     } catch (_) {}
@@ -1558,7 +1614,7 @@ describe('EnrollmentsController', () => {
         controller.findByClass(
           { user: { tenant_id: 'tenant-1' } } as any,
           '00000000-0000-0000-0000-000000000001',
-          'graduated',
+          { status: 'graduated' },
         ),
       );
     } catch (_) {}
@@ -1570,7 +1626,7 @@ describe('EnrollmentsController', () => {
         controller.findByClassDetailed(
           { user: {} } as any,
           '00000000-0000-0000-0000-000000000001',
-          undefined as any,
+          { status: undefined as any },
         ),
       );
     } catch (_) {}
@@ -1582,7 +1638,7 @@ describe('EnrollmentsController', () => {
         controller.findByClassDetailed(
           { user: { tenant_id: 'tenant-1' } } as any,
           '00000000-0000-0000-0000-000000000001',
-          'withdrawn',
+          { status: 'withdrawn' },
         ),
       );
     } catch (_) {}

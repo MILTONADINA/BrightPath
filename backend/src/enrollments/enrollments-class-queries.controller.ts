@@ -22,6 +22,7 @@ import {
   ClassSectionSchoolScopeGuard,
   EnrollmentSchoolScopeGuard,
 } from '../common/guards/school-scoped-resource.guards';
+import { ClassRosterQueryDto } from './dto/enrollment-read-queries.dto';
 import { ApiSchoolScopeResponses } from '../common/decorators/api-student-scope-responses.decorator';
 
 @ApiTags('Enrollments')
@@ -48,13 +49,14 @@ export class EnrollmentsClassQueriesController {
   async findByClass(
     @Req() req: Request,
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
-    @Query('status') status?: string,
+    @Query() query: ClassRosterQueryDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.findByClass(
       tenantId,
       classSectionId,
-      status || 'enrolled',
+      query.status || 'enrolled',
+      query,
     );
   }
 
@@ -70,13 +72,14 @@ export class EnrollmentsClassQueriesController {
   async findByClassDetailed(
     @Req() req: Request,
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
-    @Query('status') status?: string,
+    @Query() query: ClassRosterQueryDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.findByClassDetailed(
       tenantId,
       classSectionId,
-      status || 'enrolled',
+      query.status || 'enrolled',
+      query,
     );
   }
 

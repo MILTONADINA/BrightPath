@@ -1,18 +1,11 @@
-import {
-  Controller,
-  Get,
-  ParseUUIDPipe,
-  Query,
-  UseGuards,
-  Req,
-} from '@nestjs/common';
+import { Controller, Get, Query, UseGuards, Req } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
-  ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { StudentEnrollmentsCompatQueryDto } from './dto/enrollment-read-queries.dto';
 import { StudentEnrollmentsCompatService } from './student-enrollments-compat.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -34,19 +27,18 @@ export class StudentEnrollmentsCompatController {
   @Get()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'List student enrollments (flat array)' })
-  @ApiQuery({ name: 'class_section_id', required: false, format: 'uuid' })
-  @ApiQuery({ name: 'status', required: false })
   @ApiResponse({ status: 200, description: 'Enrollment rows' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   list(
     @Req() req: RoleScopedRequest,
-    @Query('class_section_id', new ParseUUIDPipe({ optional: true }))
-    classSectionId?: string,
-    @Query('status') status?: string,
+    @Query() query: StudentEnrollmentsCompatQueryDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.service.list(tenantId, requestSchoolScope(req), {
-      classSectionId,
-      status,
+      classSectionId: query.class_section_id,
+      status: query.status,
+      page: query.page,
+      limit: query.limit,
     });
   }
 }

@@ -29,3 +29,16 @@ export const ACTIVE_ENROLLMENT_STATUSES = ['active', 'enrolled'] as const;
  * array; the `as const` tuple above is read-only). Same transitional values.
  */
 export const ENROLLED_STATUSES: string[] = [...ACTIVE_ENROLLMENT_STATUSES];
+
+/**
+ * Every value a `status` query filter on `student_enrollments` may carry:
+ * the canonical and legacy "enrolled" spellings plus the lifecycle states.
+ */
+export const ENROLLMENT_STATUS_FILTER_VALUES = [
+  'enrolled',
+  'active',
+  'pending',
+  'completed',
+  'withdrawn',
+  'transferred',
+] as const;

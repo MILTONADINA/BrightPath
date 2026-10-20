@@ -1,5 +1,6 @@
 import { ExecutionContext, NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { matches, type Row } from '../testing/in-memory-where';
 import {
   ClassSectionSchoolScopeGuard,
   EnrollmentSchoolScopeGuard,
@@ -11,20 +12,6 @@ import {
  * INV-TENANCY-013. The fake evaluates the WHERE the guard actually sends, so a
  * missing predicate lets the sibling-school / cross-tenant row through.
  */
-type Row = Record<string, unknown>;
-function matches(row: Row, where: Row): boolean {
-  return Object.entries(where).every(([key, cond]) => {
-    if (key === 'AND') return (cond as Row[]).every((c) => matches(row, c));
-    const value = row[key];
-    if (cond && typeof cond === 'object') {
-      const c = cond as Row;
-      if ('in' in c) return (c.in as unknown[]).includes(value);
-      if ('is' in c) return value != null && matches(value as Row, c.is as Row);
-      return value != null && matches(value as Row, c);
-    }
-    return value === cond;
-  });
-}
 const table = (rows: Row[]) => ({
   findFirst: jest.fn(
     async ({ where }: { where: Row }) =>
@@ -104,6 +91,25 @@ const prisma = {
       tenant_id: B,
       classes: { tenant_id: B, organization_id: 'school-b' },
     },
+    // Roster-read relationship fixtures (finding 9).
+    {
+      id: 'sec-own',
+      tenant_id: A,
+      class_teacher_id: 'staff-1',
+      classes: { tenant_id: A, organization_id: S1 },
+    },
+    {
+      id: 'sec-timetabled',
+      tenant_id: A,
+      class_teacher_id: 'staff-other',
+      classes: { tenant_id: A, organization_id: S1 },
+    },
+    {
+      id: 'sec-other',
+      tenant_id: A,
+      class_teacher_id: 'staff-other',
+      classes: { tenant_id: A, organization_id: S1 },
+    },
   ]),
   student_enrollments: table([
     {
@@ -127,6 +133,17 @@ const prisma = {
       tenant_id: B,
       students: { tenant_id: B, organization_id: 'school-b' },
     },
+    // Enrolment of a soft-deleted student of the caller's own school.
+    {
+      id: 'enr-deleted',
+      tenant_id: A,
+      students: {
+        id: 'stu-gone',
+        tenant_id: A,
+        organization_id: S1,
+        deleted_at: new Date('2026-01-01'),
+      },
+    },
     ...[
       ['stu-taught', 'sec-own', 'staff-1', true],
       ['stu-timetable', 'sec-timetabled', 'staff-other', true],
@@ -143,7 +160,7 @@ const prisma = {
       deleted_at: null,
       class_sections: { class_teacher_id: classTeacher },
       academic_years: { tenant_id: A, is_current: current },
-      students: { tenant_id: A, organization_id: S1 },
+      students: { id: String(student), tenant_id: A, organization_id: S1 },
     })),
   ]),
 } as unknown as PrismaService;
@@ -372,6 +389,75 @@ describe('school scoped resource guards (INV-TENANCY-013)', () => {
       await expect(guard.canActivate(ctx(req))).rejects.toThrow(
         NotFoundException,
       );
+    });
+  });
+
+  describe('roster reads by a teacher need a teaching relationship (finding 9)', () => {
+    const sectionGuard = new ClassSectionSchoolScopeGuard(prisma);
+    const enrollmentGuard = new EnrollmentSchoolScopeGuard(prisma);
+    const section = (
+      classSectionId: string,
+      roles = ['teacher'],
+      user = 't1',
+    ) => ctx(request(A, school1, { classSectionId }, roles, user));
+    const enrollment = (id: string, roles = ['teacher'], user = 't1') =>
+      ctx(request(A, school1, { id }, roles, user));
+
+    it('admits the class teacher of the section', async () => {
+      await expect(sectionGuard.canActivate(section('sec-own'))).resolves.toBe(
+        true,
+      );
+    });
+
+    it('admits a teacher with a timetable assignment in the section', async () => {
+      await expect(
+        sectionGuard.canActivate(section('sec-timetabled')),
+      ).resolves.toBe(true);
+    });
+
+    it('404s a same-school section the teacher does not teach', async () => {
+      await expect(
+        sectionGuard.canActivate(section('sec-other')),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('404s a teacher with no staff record in the school', async () => {
+      await expect(
+        sectionGuard.canActivate(section('sec-own', ['teacher'], 'nobody')),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it.each(['admin', 'principal'])(
+      'a school-wide %s reads any section of its school',
+      async (role) => {
+        await expect(
+          sectionGuard.canActivate(section('sec-other', [role])),
+        ).resolves.toBe(true);
+      },
+    );
+
+    it('admits the enrollment of a student the teacher teaches', async () => {
+      await expect(
+        enrollmentGuard.canActivate(enrollment('enr-stu-taught')),
+      ).resolves.toBe(true);
+    });
+
+    it('404s the enrollment of a same-school student the teacher does not teach', async () => {
+      await expect(
+        enrollmentGuard.canActivate(enrollment('enr-stu-untaught')),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('a school-wide admin reads any enrollment of its school', async () => {
+      await expect(
+        enrollmentGuard.canActivate(enrollment('enr-stu-untaught', ['admin'])),
+      ).resolves.toBe(true);
+    });
+
+    it('404s the enrollment of a soft-deleted student (finding 10)', async () => {
+      await expect(
+        enrollmentGuard.canActivate(enrollment('enr-deleted', ['admin'])),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 

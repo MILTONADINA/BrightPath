@@ -7,6 +7,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { buildCounselingSessionData } from './students-profile.helpers';
 import { ENROLLED_STATUSES } from './enrollment-status';
+import type { PageWindow } from '../common/dto/page-window.dto';
 import {
   callerStudentScopeWhere,
   enforceParentChildAccess,
@@ -36,6 +37,7 @@ export class StudentsProfileService {
     scope: ActorOrganizationScope,
     studentId?: string,
     counselorId?: string,
+    window?: PageWindow,
   ) {
     return listCounselingSessions(
       this.prisma,
@@ -43,6 +45,7 @@ export class StudentsProfileService {
       scope,
       studentId,
       counselorId,
+      window,
     );
   }
 

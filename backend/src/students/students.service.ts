@@ -14,6 +14,7 @@ import {
   studentReadScopeWhere,
 } from '../common/guards/school-scoped-resource.guards';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import type { PageWindow } from '../common/dto/page-window.dto';
 import type { StudentBulkImportEffectIdentity } from './student-bulk-import-effect.helper';
 
 type StudentReadCaller = Pick<
@@ -125,12 +126,14 @@ export class StudentsService {
     scope: ActorOrganizationScope,
     studentId?: string,
     counselorId?: string,
+    window?: PageWindow,
   ) {
     return this.profileSvc.getCounselingSessions(
       tenantId,
       scope,
       studentId,
       counselorId,
+      window,
     );
   }
 

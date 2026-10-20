@@ -9,6 +9,7 @@ import type {
   EnrollmentCreateInput,
   EnrollmentFilters,
 } from './enrollment-filters';
+import type { PageWindow } from '../common/dto/page-window.dto';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 @Injectable()
@@ -30,24 +31,39 @@ export class EnrollmentsService {
     return this.listsSvc.findAll(tenantId, scope, filters);
   }
 
-  findByStudent(tenantId: string, studentId: string) {
-    return this.listsSvc.findByStudent(tenantId, studentId);
+  findByStudent(tenantId: string, studentId: string, window?: PageWindow) {
+    return this.listsSvc.findByStudent(tenantId, studentId, window);
   }
 
-  findByStudentDetailed(tenantId: string, studentId: string) {
-    return this.listsSvc.findByStudentDetailed(tenantId, studentId);
+  findByStudentDetailed(
+    tenantId: string,
+    studentId: string,
+    window?: PageWindow,
+  ) {
+    return this.listsSvc.findByStudentDetailed(tenantId, studentId, window);
   }
 
-  findByClass(tenantId: string, classSectionId: string, status = 'enrolled') {
-    return this.listsSvc.findByClass(tenantId, classSectionId, status);
+  findByClass(
+    tenantId: string,
+    classSectionId: string,
+    status = 'enrolled',
+    window?: PageWindow,
+  ) {
+    return this.listsSvc.findByClass(tenantId, classSectionId, status, window);
   }
 
   findByClassDetailed(
     tenantId: string,
     classSectionId: string,
     status = 'enrolled',
+    window?: PageWindow,
   ) {
-    return this.listsSvc.findByClassDetailed(tenantId, classSectionId, status);
+    return this.listsSvc.findByClassDetailed(
+      tenantId,
+      classSectionId,
+      status,
+      window,
+    );
   }
 
   getClassStats(tenantId: string, classSectionId: string) {
@@ -79,19 +95,15 @@ export class EnrollmentsService {
     academicYearId: string,
     status = 'enrolled',
   ) {
-    return this.querySvc.checkExisting(
+    return this.querySvc.checkExistingInScope(
       tenantId,
+      scope,
       studentId,
       classSectionId,
       academicYearId,
       status,
-      scope,
     );
   }
-
-  // ============================================
-  // CRUD
-  // ============================================
 
   create(data: EnrollmentCreateInput) {
     return this.mutationsSvc.create(data);
@@ -104,10 +116,6 @@ export class EnrollmentsService {
   delete(tenantId: string, id: string) {
     return this.mutationsSvc.delete(tenantId, id);
   }
-
-  // ============================================
-  // WITHDRAWAL / TRANSFER / COMPLETE
-  // ============================================
 
   withdraw(tenantId: string, id: string, reason: string) {
     return this.mutationsSvc.withdraw(tenantId, id, reason);
@@ -130,10 +138,6 @@ export class EnrollmentsService {
   complete(tenantId: string, id: string) {
     return this.mutationsSvc.complete(tenantId, id);
   }
-
-  // ============================================
-  // BULK OPERATIONS
-  // ============================================
 
   bulkEnroll(enrollments: Omit<EnrollmentCreateInput, 'enrollment_date'>[]) {
     return this.bulkSvc.bulkEnroll(enrollments);

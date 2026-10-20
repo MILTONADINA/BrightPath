@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsController } from './students.controller';
+import { StudentsLifecycleController } from './students-lifecycle.controller';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -8,6 +9,7 @@ import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('StudentsController', () => {
   let controller: StudentsController;
+  let lifecycle: StudentsLifecycleController;
 
   const mockStudentsService = {
     create: jest.fn(),
@@ -30,7 +32,7 @@ describe('StudentsController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [StudentsController],
+      controllers: [StudentsController, StudentsLifecycleController],
       providers: [{ provide: StudentsService, useValue: mockStudentsService }],
     })
       .overrideGuard(SupabaseGuard)
@@ -42,6 +44,7 @@ describe('StudentsController', () => {
       .compile();
 
     controller = module.get<StudentsController>(StudentsController);
+    lifecycle = module.get(StudentsLifecycleController);
   });
 
   afterEach(() => {
@@ -220,7 +223,7 @@ describe('StudentsController', () => {
   describe('update', () => {
     it('should call service with id, data, and user sub', () => {
       const data = { first_name: 'Jane' } as any;
-      controller.update('s1', data, mockReqSub());
+      lifecycle.update('s1', data, mockReqSub());
       expect(mockStudentsService.update).toHaveBeenCalledWith(
         's1',
         data,
@@ -234,7 +237,7 @@ describe('StudentsController', () => {
   describe('updateStatus', () => {
     it('should call service with id, status value, and user sub', () => {
       const dto = { status: 'graduated' } as any;
-      controller.updateStatus('s1', dto, mockReqSub());
+      lifecycle.updateStatus('s1', dto, mockReqSub());
       expect(mockStudentsService.updateStatus).toHaveBeenCalledWith(
         's1',
         'graduated',
@@ -246,7 +249,7 @@ describe('StudentsController', () => {
   // ========== REMOVE ==========
   describe('remove', () => {
     it('should call service with id and user sub', () => {
-      controller.remove('s1', mockReqSub());
+      lifecycle.remove('s1', mockReqSub());
       expect(mockStudentsService.remove).toHaveBeenCalledWith('s1', 'user-1');
     });
   });
@@ -269,7 +272,7 @@ describe('StudentsController', () => {
 
     it('should propagate errors from remove', async () => {
       mockStudentsService.remove.mockRejectedValue(new Error('Forbidden'));
-      await expect(controller.remove('s1', mockReqSub())).rejects.toThrow(
+      await expect(lifecycle.remove('s1', mockReqSub())).rejects.toThrow(
         'Forbidden',
       );
     });
@@ -309,7 +312,7 @@ describe('StudentsController', () => {
   it('remove — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        controller.remove('00000000-0000-0000-0000-000000000001', {
+        lifecycle.remove('00000000-0000-0000-0000-000000000001', {
           user: { sub: '', tenant_id: '', id: '', tenantId: '' },
         } as any),
       );

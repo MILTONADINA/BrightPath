@@ -19,6 +19,8 @@ export function studentRelationScope(
     students: {
       is: {
         tenant_id: tenantId,
+        // A soft-deleted student's enrolments / sessions are not listed.
+        deleted_at: null,
         ...requiredOrganizationRecordScopeWhere(scope),
       },
     },

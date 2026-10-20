@@ -2,8 +2,34 @@ import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   type ActorOrganizationScope,
+  type ActorRoleRow,
   requiredOrganizationRecordScopeWhere,
 } from '../common/organization-scope.helper';
+import { getRoleLevel, normalizeRole } from '../auth/app-roles';
+
+/** Governance .. teaching roles (levels 10-49) may hold a tenant-wide grant. */
+const TENANT_WIDE_MIN_LEVEL = 10;
+const TENANT_WIDE_MAX_LEVEL = 49;
+
+/**
+ * INV-TENANCY-013 — the school-profile route is open to every authenticated
+ * role, so its scope cannot be the aggregate of all role rows. A school-less
+ * (`organization_id IS NULL`) row is tenant-wide ONLY when its role is a
+ * governance / leadership / management / teaching role (allowlist). A learner,
+ * parent, support-staff role (driver, cook, nurse, librarian...) or a role
+ * string that does not normalize carries no tenant-wide authority. Rows bound
+ * to a school always keep that school.
+ */
+export function schoolBasicRoleRows(
+  rows: readonly ActorRoleRow[],
+): ActorRoleRow[] {
+  return rows.filter((row) => {
+    if ((row.organization_id ?? null) !== null) return true;
+    if (normalizeRole(row.role) === null) return false;
+    const level = getRoleLevel(row.role);
+    return level >= TENANT_WIDE_MIN_LEVEL && level <= TENANT_WIDE_MAX_LEVEL;
+  });
+}
 
 export interface SchoolBasic {
   id: string;

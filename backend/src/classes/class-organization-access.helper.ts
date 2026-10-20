@@ -1,9 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertScopeCoversOrganization,
-  scopeCoversRecordOrganization,
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
 
@@ -22,8 +21,15 @@ export async function assertClassInOrganizationScope(
   scope: ActorOrganizationScope,
   write = false,
 ) {
+  // A read carries the school predicate IN the query: a sibling-school class is
+  // the same 404 as a missing one (no existence oracle). A write keeps the
+  // lookup unscoped so the 403 below names the authority gap.
   const row = await prisma.classes.findFirst({
-    where: { id: classId, tenant_id: tenantId },
+    where: {
+      id: classId,
+      tenant_id: tenantId,
+      ...(write ? {} : classOrganizationWhere(scope)),
+    },
     select: { id: true, organization_id: true },
   });
   if (!row) throw new NotFoundException('Class not found');
@@ -33,8 +39,6 @@ export async function assertClassInOrganizationScope(
       row.organization_id,
       'the class school',
     );
-  } else if (!scopeCoversRecordOrganization(scope, row.organization_id)) {
-    throw new ForbiddenException('Class belongs to another school');
   }
   return row;
 }

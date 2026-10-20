@@ -5,6 +5,11 @@ import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import type { EnrollmentFilters } from './enrollment-filters';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { studentRelationScope } from '../common/student-relation-scope.helper';
+import { type PageWindow, pageWindow } from '../common/dto/page-window.dto';
+import {
+  CLASS_SECTION_REF_SELECT,
+  STUDENT_REF_SELECT,
+} from './enrollments-list-selects';
 
 // List-fetch methods extracted from EnrollmentsQueryService for Q-10.
 // These five methods return collections (with includes for the
@@ -57,21 +62,8 @@ export class EnrollmentsListsService {
       this.prisma.student_enrollments.findMany({
         where,
         include: {
-          students: {
-            select: {
-              id: true,
-              first_name: true,
-              last_name: true,
-              admission_number: true,
-            },
-          },
-          class_sections: {
-            select: {
-              id: true,
-              name: true,
-              grade_levels: { select: { id: true, name: true } },
-            },
-          },
+          students: { select: STUDENT_REF_SELECT },
+          class_sections: { select: CLASS_SECTION_REF_SELECT },
         },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * limit,
@@ -86,49 +78,42 @@ export class EnrollmentsListsService {
     };
   }
 
-  async findByStudent(tenantId: string, studentId: string) {
+  /**
+   * Plain-array lists: `window` (page/limit, default 100, max 100) is the
+   * contract for reading past the first page - see PageWindowQueryDto.
+   */
+  async findByStudent(
+    tenantId: string,
+    studentId: string,
+    window?: PageWindow,
+  ) {
     return this.prisma.student_enrollments.findMany({
       where: { deleted_at: null, student_id: studentId, tenant_id: tenantId },
       include: {
-        class_sections: {
-          select: {
-            id: true,
-            name: true,
-            grade_levels: { select: { id: true, name: true } },
-          },
-        },
+        class_sections: { select: CLASS_SECTION_REF_SELECT },
         academic_years: { select: { id: true, name: true } },
       },
-      orderBy: { created_at: 'desc' },
-      take: 100,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      ...pageWindow(window?.page, window?.limit),
     });
   }
 
-  async findByStudentDetailed(tenantId: string, studentId: string) {
+  async findByStudentDetailed(
+    tenantId: string,
+    studentId: string,
+    window?: PageWindow,
+  ) {
     return this.prisma.student_enrollments.findMany({
       where: { deleted_at: null, student_id: studentId, tenant_id: tenantId },
       include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-        class_sections: {
-          select: {
-            id: true,
-            name: true,
-            grade_levels: { select: { id: true, name: true } },
-          },
-        },
+        students: { select: STUDENT_REF_SELECT },
+        class_sections: { select: CLASS_SECTION_REF_SELECT },
         academic_years: {
           select: { id: true, name: true, start_date: true, end_date: true },
         },
       },
-      orderBy: { created_at: 'desc' },
-      take: 100,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      ...pageWindow(window?.page, window?.limit),
     });
   }
 
@@ -136,6 +121,7 @@ export class EnrollmentsListsService {
     tenantId: string,
     classSectionId: string,
     status = 'enrolled',
+    window?: PageWindow,
   ) {
     return this.prisma.student_enrollments.findMany({
       where: {
@@ -144,18 +130,9 @@ export class EnrollmentsListsService {
         status: this.statusWhere(status),
         tenant_id: tenantId,
       },
-      include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-      },
-      orderBy: { students: { last_name: 'asc' } },
-      take: 100,
+      include: { students: { select: STUDENT_REF_SELECT } },
+      orderBy: [{ students: { last_name: 'asc' } }, { id: 'asc' }],
+      ...pageWindow(window?.page, window?.limit),
     });
   }
 
@@ -163,6 +140,7 @@ export class EnrollmentsListsService {
     tenantId: string,
     classSectionId: string,
     status = 'enrolled',
+    window?: PageWindow,
   ) {
     return this.prisma.student_enrollments.findMany({
       where: {
@@ -174,23 +152,14 @@ export class EnrollmentsListsService {
       include: {
         students: {
           select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
+            ...STUDENT_REF_SELECT,
             profiles: { select: { full_name: true } },
           },
         },
-        class_sections: {
-          select: {
-            id: true,
-            name: true,
-            grade_levels: { select: { id: true, name: true } },
-          },
-        },
+        class_sections: { select: CLASS_SECTION_REF_SELECT },
       },
-      orderBy: { created_at: 'desc' },
-      take: 100,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      ...pageWindow(window?.page, window?.limit),
     });
   }
 }

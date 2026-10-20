@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { studentRelationScope } from '../common/student-relation-scope.helper';
+import { type PageWindow, pageWindow } from '../common/dto/page-window.dto';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -13,6 +14,7 @@ export async function listCounselingSessions(
   scope: ActorOrganizationScope,
   studentId?: string,
   counselorId?: string,
+  window?: PageWindow,
 ) {
   const where: Prisma.counseling_sessionsWhereInput = {
     tenant_id: tenantId,
@@ -39,8 +41,10 @@ export async function listCounselingSessions(
         },
       },
     },
-    orderBy: { session_date: 'desc' },
-    take: 100,
+    // Page window (default 100, max 100): more than one page is read with
+    // page=2.. instead of being silently cut off.
+    orderBy: [{ session_date: 'desc' }, { id: 'desc' }],
+    ...pageWindow(window?.page, window?.limit),
   });
   // R70: hide a soft-deleted counselor (no cascade nulls counselor_id).
   return sessions.map((s) => ({

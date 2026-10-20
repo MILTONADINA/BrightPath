@@ -13,7 +13,10 @@ import {
   type ActorOrganizationScope,
   requiredOrganizationRecordScopeWhere,
 } from '../organization-scope.helper';
-import { studentReadRelationshipHolds } from './student-read-relationship';
+import {
+  sectionReadRelationshipHolds,
+  studentReadRelationshipHolds,
+} from './student-read-relationship';
 
 /**
  * INV-TENANCY-013 — a by-id read of a school-owned record carries tenant,
@@ -144,7 +147,11 @@ export class StudentSchoolScopeGuard extends SchoolScopedResourceGuard {
   }
 }
 
-/** `:classSectionId` must be a section of a class in the caller's school. */
+/**
+ * `:classSectionId` must be a section of a class in the caller's school and,
+ * for a teacher, one the teacher is the class teacher of or is timetabled in
+ * (the roster counterpart of the per-student relationship grant).
+ */
 @Injectable()
 export class ClassSectionSchoolScopeGuard extends SchoolScopedResourceGuard {
   protected readonly params = ['classSectionId'];
@@ -165,13 +172,25 @@ export class ClassSectionSchoolScopeGuard extends SchoolScopedResourceGuard {
           },
         },
       },
-      select: { id: true },
+      select: { id: true, classes: { select: { organization_id: true } } },
     });
-    return row !== null;
+    if (row === null || !row.classes) return false;
+    return sectionReadRelationshipHolds(
+      this.prisma,
+      {
+        tenantId,
+        userId: req.user?.sub ?? '',
+        authorizedRoleRows: req.authorizedRoleRows,
+      },
+      { id: row.id, organization_id: row.classes.organization_id },
+    );
   }
 }
 
-/** `:id` must be an enrollment of a student in the caller's school. */
+/**
+ * `:id` must be an enrollment of a student in the caller's school and, for a
+ * teacher, of a student the teacher teaches (same grant as `students/:id`).
+ */
 @Injectable()
 export class EnrollmentSchoolScopeGuard extends SchoolScopedResourceGuard {
   protected readonly params = ['id'];
@@ -185,12 +204,25 @@ export class EnrollmentSchoolScopeGuard extends SchoolScopedResourceGuard {
         students: {
           is: {
             tenant_id: tenantId,
+            deleted_at: null,
             ...requiredOrganizationRecordScopeWhere(requestSchoolScope(req)),
           },
         },
       },
-      select: { id: true },
+      select: {
+        id: true,
+        students: { select: { id: true, organization_id: true } },
+      },
     });
-    return row !== null;
+    if (row === null || !row.students) return false;
+    return studentReadRelationshipHolds(
+      this.prisma,
+      {
+        tenantId,
+        userId: req.user?.sub ?? '',
+        authorizedRoleRows: req.authorizedRoleRows,
+      },
+      row.students,
+    );
   }
 }

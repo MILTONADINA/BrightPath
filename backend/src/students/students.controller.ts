@@ -3,9 +3,7 @@ import {
   Get,
   Post,
   Body,
-  Patch,
   Param,
-  Delete,
   Query,
   UseGuards,
   Request,
@@ -19,9 +17,8 @@ import {
 } from '@nestjs/swagger';
 import { StudentsService } from './students.service';
 import { CreateStudentDto } from './dto/create-student.dto';
-import { UpdateStudentStatusDto } from './dto/update-student-status.dto';
-import { UpdateStudentDto } from './dto/update-student.dto';
 import { ListStudentsQueryDto } from './dto/list-students-query.dto';
+import { StudentCountQueryDto } from './dto/students-read-queries.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -30,7 +27,7 @@ import {
   requestSchoolScope,
   StudentSchoolScopeGuard,
 } from '../common/guards/school-scoped-resource.guards';
-import { ApiStudentScopeResponses } from '../common/decorators/api-student-scope-responses.decorator';
+import { ApiForbiddenRole } from '../common/decorators/api-student-scope-responses.decorator';
 import {
   requiresWardenStudentIdentity,
   STUDENT_LIST_ROLES,
@@ -77,6 +74,7 @@ export class StudentsController {
   @Get('stats')
   @Roles(...STUDENT_STATS_ROLES)
   @ApiOperation({ summary: 'Get student statistics' })
+  @ApiForbiddenRole()
   getStats(@Request() req: RoleScopedRequest) {
     return this.studentsService.getStats(req.user.sub, req);
   }
@@ -84,11 +82,16 @@ export class StudentsController {
   @Get('count')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Count students (optionally by enrollment status)' })
+  @ApiForbiddenRole()
   countStudents(
     @Request() req: RoleScopedRequest,
-    @Query('enrollment_status') status?: string,
+    @Query() query: StudentCountQueryDto,
   ) {
-    return this.studentsService.countStudents(req.user.sub, req, status);
+    return this.studentsService.countStudents(
+      req.user.sub,
+      req,
+      query.enrollment_status,
+    );
   }
 
   @Get(':id')
@@ -103,47 +106,5 @@ export class StudentsController {
     @Request() req: RoleScopedRequest,
   ) {
     return this.studentsService.findOne(id, req.user.sub, req);
-  }
-
-  @Patch(':id')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Update a student record' })
-  @ApiStudentScopeResponses()
-  update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateStudentDto,
-    @Request() req: RoleScopedRequest,
-  ) {
-    return this.studentsService.update(
-      id,
-      data,
-      req.user.sub,
-      requestSchoolScope(req),
-    );
-  }
-
-  @Patch(':id/status')
-  @Roles(UserRole.ADMIN)
-  @UseGuards(StudentSchoolScopeGuard)
-  @ApiOperation({ summary: 'Update a student status' })
-  @ApiStudentScopeResponses()
-  updateStatus(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateStudentStatusDto,
-    @Request() req: { user: { sub: string } },
-  ) {
-    return this.studentsService.updateStatus(id, dto.status, req.user.sub);
-  }
-
-  @Delete(':id')
-  @Roles(UserRole.ADMIN)
-  @UseGuards(StudentSchoolScopeGuard)
-  @ApiOperation({ summary: 'Delete a student record' })
-  @ApiStudentScopeResponses()
-  remove(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: { user: { sub: string } },
-  ) {
-    return this.studentsService.remove(id, req.user.sub);
   }
 }

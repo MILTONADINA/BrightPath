@@ -1,7 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import { findScopedClass } from './class-scoped-read.helper';
-import { assertClassSectionInOrganizationScope } from './class-organization-access.helper';
+import {
+  assertClassInOrganizationScope,
+  assertClassSectionInOrganizationScope,
+} from './class-organization-access.helper';
 
 /**
  * INV-TENANCY-013 / BUG-01. The fake evaluates the WHERE the helper sends, so
@@ -93,6 +96,36 @@ describe('findScopedClass (GET /classes/:id)', () => {
     await expect(
       findScopedClass(prisma, 'class-s2', 'tenant-a', tenantWide),
     ).resolves.toMatchObject({ id: 'class-s2' });
+  });
+});
+
+describe('assertClassInOrganizationScope (finding 11: no existence oracle)', () => {
+  it('404s (not 403) a sibling-school class on a read', async () => {
+    await expect(
+      assertClassInOrganizationScope(prisma, 'class-s2', 'tenant-a', school1),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('answers a sibling-school class exactly like a missing one', async () => {
+    const sibling = await assertClassInOrganizationScope(
+      prisma,
+      'class-s2',
+      'tenant-a',
+      school1,
+    ).catch((e: Error) => e.message);
+    const missing = await assertClassInOrganizationScope(
+      prisma,
+      'class-none',
+      'tenant-a',
+      school1,
+    ).catch((e: Error) => e.message);
+    expect(sibling).toBe(missing);
+  });
+
+  it('admits an own-school class on a read', async () => {
+    await expect(
+      assertClassInOrganizationScope(prisma, 'class-s1', 'tenant-a', school1),
+    ).resolves.toMatchObject({ id: 'class-s1' });
   });
 });
 

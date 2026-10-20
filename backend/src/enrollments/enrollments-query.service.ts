@@ -10,6 +10,10 @@ import { findActiveYearEnrollment } from './enrollment-active-year-guard';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { studentRelationScope } from '../common/student-relation-scope.helper';
 import { existingEnrollmentWhere } from './enrollment-existing-where.helper';
+import {
+  CLASS_SECTION_REF_SELECT,
+  STUDENT_REF_SELECT,
+} from './enrollments-list-selects';
 
 @Injectable()
 export class EnrollmentsQueryService {
@@ -27,21 +31,8 @@ export class EnrollmentsQueryService {
     const enrollment = await this.prisma.student_enrollments.findFirst({
       where: { deleted_at: null, id, tenant_id: tenantId },
       include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-        class_sections: {
-          select: {
-            id: true,
-            name: true,
-            grade_levels: { select: { id: true, name: true } },
-          },
-        },
+        students: { select: STUDENT_REF_SELECT },
+        class_sections: { select: CLASS_SECTION_REF_SELECT },
       },
     });
     if (!enrollment) throw new NotFoundException('Enrollment not found');
@@ -109,18 +100,39 @@ export class EnrollmentsQueryService {
     return { total, active, withdrawn };
   }
 
-  async checkExisting(
+  /**
+   * Tenant-scoped natural-key lookup for the WRITE paths (transfer target,
+   * create race recovery). The read route must use `checkExistingInScope`.
+   * Default status is BOTH enrolled spellings: prod still holds legacy
+   * 'active' rows, and a guard keyed on 'enrolled' alone would miss them.
+   */
+  checkExisting(
     tenantId: string,
     studentId: string,
     classSectionId: string,
     academicYearId: string,
-    // Default to BOTH currently-enrolled statuses — prod still holds legacy
-    // 'active' rows (see enrollment-status.ts), so an idempotency/duplicate
-    // guard keyed on 'enrolled' alone would miss them and let a double-enroll
-    // slip through (or 500 on the unique constraint).
     status: string | string[] = ENROLLED_STATUSES,
-    // Present on the read route only; the write paths stay tenant-scoped.
-    scope?: ActorOrganizationScope,
+  ) {
+    return this.prisma.student_enrollments.findFirst({
+      where: existingEnrollmentWhere(
+        tenantId,
+        studentId,
+        classSectionId,
+        academicYearId,
+        status,
+        null,
+      ),
+    });
+  }
+
+  /** INV-TENANCY-013: the READ route's lookup; `scope` has no default. */
+  checkExistingInScope(
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    studentId: string,
+    classSectionId: string,
+    academicYearId: string,
+    status: string | string[] = ENROLLED_STATUSES,
   ) {
     return this.prisma.student_enrollments.findFirst({
       where: existingEnrollmentWhere(

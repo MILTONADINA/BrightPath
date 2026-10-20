@@ -15,7 +15,10 @@ export function existingEnrollmentWhere(
   classSectionId: string,
   academicYearId: string,
   status: string | string[],
-  scope?: ActorOrganizationScope,
+  // Required on purpose: `null` is the explicit, greppable tenant-only choice
+  // for write paths; omitting the school predicate can no longer happen by
+  // forgetting an optional argument.
+  scope: ActorOrganizationScope | null,
 ): Prisma.student_enrollmentsWhereInput {
   return {
     deleted_at: null,

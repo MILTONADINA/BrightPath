@@ -173,7 +173,10 @@ describe('StudentsProfileController', () => {
     );
 
     it('logs a READ audit row when listing sessions', () => {
-      controller.getCounselingSessions(mockReq(), 's1', 'c1');
+      controller.getCounselingSessions(mockReq(), {
+        studentId: 's1',
+        counselorId: 'c1',
+      });
       expect(mockAuditService.log).toHaveBeenCalledWith(
         expect.objectContaining({
           tenantId: 'tenant-1',
@@ -204,33 +207,39 @@ describe('StudentsProfileController', () => {
   describe('getCounselingSessions', () => {
     it('should call service with tenant_id, studentId, and counselorId', () => {
       mockStudentsService.getCounselingSessions.mockResolvedValue([]);
-      controller.getCounselingSessions(mockReq(), 's1', 'c1');
+      controller.getCounselingSessions(mockReq(), {
+        studentId: 's1',
+        counselorId: 'c1',
+      });
       expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith(
         'tenant-1',
         NO_SCOPE,
         's1',
         'c1',
+        { studentId: 's1', counselorId: 'c1' },
       );
     });
 
     it('should pass undefined when optional params not provided', () => {
-      controller.getCounselingSessions(mockReq());
+      controller.getCounselingSessions(mockReq(), {});
       expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith(
         'tenant-1',
         NO_SCOPE,
         undefined,
         undefined,
+        {},
       );
     });
 
     it('should fall back to empty string when no tenant_id', async () => {
       mockStudentsService.getCounselingSessions.mockResolvedValue([]);
-      await controller.getCounselingSessions(noTenantReq);
+      await controller.getCounselingSessions(noTenantReq, {});
       expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith(
         '',
         NO_SCOPE,
         undefined,
         undefined,
+        {},
       );
     });
 
@@ -238,14 +247,14 @@ describe('StudentsProfileController', () => {
       mockStudentsService.getCounselingSessions.mockResolvedValue([]);
       await controller.getCounselingSessions(
         { user: { tenant_id: 't1' } } as any,
-        's1',
-        'c1',
+        { studentId: 's1', counselorId: 'c1' },
       );
       expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith(
         't1',
         NO_SCOPE,
         's1',
         'c1',
+        { studentId: 's1', counselorId: 'c1' },
       );
     });
   });

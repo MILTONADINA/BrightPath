@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   loadSchoolBasic,
+  schoolBasicRoleRows,
   type SchoolBasic,
 } from './organization-school-basic.helper';
 import {
@@ -9,7 +10,6 @@ import {
   resolveActorRoleRows,
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
-import { normalizeRole } from '../auth/app-roles';
 import { TenantOnboardingQueryDto } from './dto/tenant-onboarding-query.dto';
 import {
   loadTenantOnboardingPage,
@@ -117,8 +117,8 @@ export class OrganizationMetricsService {
 
   /**
    * INV-TENANCY-013: scope = the actor's own role rows in this tenant. This
-   * route is open to every authenticated role, so a learner/parent row with no
-   * school is NOT tenant-wide authority (only a staff row may be).
+   * route is open to every authenticated role, so only a governance/leadership/
+   * teaching row with no school is tenant-wide (see schoolBasicRoleRows).
    */
   async getSchoolBasicForActor(
     tenantId: string,
@@ -126,13 +126,7 @@ export class OrganizationMetricsService {
     actorUserId: string,
   ): Promise<SchoolBasic | null> {
     const rows = await resolveActorRoleRows(this.prisma, tenantId, actorUserId);
-    const scope = scopeFromRoleRows(
-      rows.filter((row) => {
-        const role = normalizeRole(row.role);
-        const endUser = role === 'student' || role === 'parent';
-        return !(endUser && (row.organization_id ?? null) === null);
-      }),
-    );
+    const scope = scopeFromRoleRows(schoolBasicRoleRows(rows));
     return loadSchoolBasic(this.prisma, tenantId, schoolId, scope);
   }
 

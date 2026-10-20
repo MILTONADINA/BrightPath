@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { type PageWindow, pageWindow } from '../common/dto/page-window.dto';
 import { studentRelationScope } from '../common/student-relation-scope.helper';
 
 /**
@@ -16,7 +17,7 @@ export class StudentEnrollmentsCompatService {
   async list(
     tenantId: string,
     scope: ActorOrganizationScope,
-    filters?: { classSectionId?: string; status?: string },
+    filters?: PageWindow & { classSectionId?: string; status?: string },
   ) {
     const where: Prisma.student_enrollmentsWhereInput = {
       tenant_id: tenantId,
@@ -29,8 +30,10 @@ export class StudentEnrollmentsCompatService {
 
     return this.prisma.student_enrollments.findMany({
       where,
-      take: 1000,
-      orderBy: { created_at: 'desc' },
+      // Page window (default 100, max 100): a class larger than one page is
+      // read with page=2.. instead of being silently cut off.
+      ...pageWindow(filters?.page, filters?.limit),
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       select: {
         id: true,
         student_id: true,

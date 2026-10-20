@@ -2068,8 +2068,8 @@
         "operationId": "StudentsController_getStats",
         "parameters": [],
         "responses": {
-          "200": {
-            "description": ""
+          "403": {
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2092,16 +2092,26 @@
         "parameters": [
           {
             "name": "enrollment_status",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Student status to count (default: all)",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "enrolled",
+                "graduated",
+                "transferred",
+                "withdrawn",
+                "suspended"
+              ]
             }
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "403": {
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2156,7 +2166,7 @@
         ]
       },
       "patch": {
-        "operationId": "StudentsController_update",
+        "operationId": "StudentsLifecycleController_update",
         "parameters": [
           {
             "name": "id",
@@ -2178,6 +2188,9 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Student updated"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2199,7 +2212,7 @@
         ]
       },
       "delete": {
-        "operationId": "StudentsController_remove",
+        "operationId": "StudentsLifecycleController_remove",
         "parameters": [
           {
             "name": "id",
@@ -2211,6 +2224,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Student deleted"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2234,7 +2250,7 @@
     },
     "/api/v1/students/{id}/status": {
       "patch": {
-        "operationId": "StudentsController_updateStatus",
+        "operationId": "StudentsLifecycleController_updateStatus",
         "parameters": [
           {
             "name": "id",
@@ -2256,6 +2272,9 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Student status updated"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2352,23 +2371,53 @@
         "operationId": "StudentsProfileController_getCounselingSessions",
         "parameters": [
           {
-            "name": "studentId",
-            "required": true,
+            "name": "limit",
+            "required": false,
             "in": "query",
+            "description": "Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.",
             "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by student",
+            "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
           {
             "name": "counselorId",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter by counselor staff member",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
+          "200": {
+            "description": "Counseling sessions returned"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2441,6 +2490,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Course count returned"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2479,6 +2531,12 @@
         "responses": {
           "201": {
             "description": "Students imported"
+          },
+          "400": {
+            "description": "Invalid import payload"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2609,8 +2667,11 @@
           "200": {
             "description": "Transcript header info"
           },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
           "404": {
-            "description": "Student not found"
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2645,8 +2706,11 @@
           "200": {
             "description": "Transcript grade history"
           },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
           "404": {
-            "description": "Student not found"
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -2764,6 +2828,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Recent activity returned"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -2800,6 +2867,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Current class section returned"
+          },
           "403": {
             "description": "Forbidden - insufficient role"
           },
@@ -60828,9 +60898,11 @@
         "parameters": [
           {
             "name": "academicYearId",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Academic year",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -60866,6 +60938,7 @@
             "required": true,
             "in": "query",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -60874,6 +60947,7 @@
             "required": true,
             "in": "query",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -60882,15 +60956,25 @@
             "required": true,
             "in": "query",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
           {
             "name": "status",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Enrollment status filter",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "enrolled",
+                "active",
+                "pending",
+                "completed",
+                "withdrawn",
+                "transferred"
+              ]
             }
           }
         ],
@@ -60905,7 +60989,7 @@
             "description": "Forbidden - insufficient role"
           },
           "404": {
-            "description": "Student not found in caller scope"
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -60933,6 +61017,29 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -60941,6 +61048,12 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -60968,6 +61081,29 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -60976,6 +61112,12 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -61005,11 +61147,43 @@
             }
           },
           {
-            "name": "status",
-            "required": true,
+            "name": "limit",
+            "required": false,
             "in": "query",
+            "description": "Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.",
             "schema": {
-              "type": "string"
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Enrollment status filter",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "enrolled",
+                "active",
+                "pending",
+                "completed",
+                "withdrawn",
+                "transferred"
+              ]
             }
           }
         ],
@@ -61054,11 +61228,43 @@
             }
           },
           {
-            "name": "status",
-            "required": true,
+            "name": "limit",
+            "required": false,
             "in": "query",
+            "description": "Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.",
             "schema": {
-              "type": "string"
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Enrollment status filter",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "enrolled",
+                "active",
+                "pending",
+                "completed",
+                "withdrawn",
+                "transferred"
+              ]
             }
           }
         ],
@@ -61662,9 +61868,33 @@
         "operationId": "StudentEnrollmentsCompatController_list",
         "parameters": [
           {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
             "name": "class_section_id",
             "required": false,
             "in": "query",
+            "description": "Class section",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -61674,14 +61904,26 @@
             "name": "status",
             "required": false,
             "in": "query",
+            "description": "Enrollment status filter",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "enrolled",
+                "active",
+                "pending",
+                "completed",
+                "withdrawn",
+                "transferred"
+              ]
             }
           }
         ],
         "responses": {
           "200": {
             "description": "Enrollment rows"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

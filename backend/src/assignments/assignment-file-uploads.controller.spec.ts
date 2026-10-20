@@ -4,6 +4,7 @@ import { AssignmentFileUploadsService } from './assignment-file-uploads.service'
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { UnauthorizedException } from '@nestjs/common';
 
 describe('AssignmentFileUploadsController', () => {
   let controller: AssignmentFileUploadsController;
@@ -68,17 +69,10 @@ describe('AssignmentFileUploadsController', () => {
     expect(result).toEqual({ id: 'sf1' });
   });
 
-  it('passes an empty sub when the JWT has no subject', async () => {
-    await controller.uploadAssignmentFile(
-      'a1',
-      file,
-      {} as AuthenticatedRequest,
-    );
-    expect(service.uploadAssignmentFile).toHaveBeenCalledWith(
-      '',
-      'a1',
-      file,
-      [],
-    );
+  it('rejects with 401 and never calls the service when the JWT has no subject', async () => {
+    await expect(async () =>
+      controller.uploadAssignmentFile('a1', file, {} as AuthenticatedRequest),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(service.uploadAssignmentFile).not.toHaveBeenCalled();
   });
 });

@@ -1,11 +1,18 @@
 import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { UniversityPageQueryDto } from './dto/university-page.dto';
 import { UniversityStructurePagesService } from './university-structure-pages.service';
+import { requireTenantId } from '../common/require-tenant-id';
 
 const STRUCTURE_READ_ROLES = [
   UserRole.ADMIN,
@@ -20,6 +27,8 @@ const STRUCTURE_READ_ROLES = [
 
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('university/structure')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UniversityStructurePagesController {
@@ -29,13 +38,13 @@ export class UniversityStructurePagesController {
   @Roles(...STRUCTURE_READ_ROLES)
   @ApiOperation({ summary: 'Get a keyset page of active faculties' })
   faculties(@Req() req: Request, @Query() query: UniversityPageQueryDto) {
-    return this.pages.faculties(req.user?.tenant_id ?? '', query);
+    return this.pages.faculties(requireTenantId(req.user?.tenant_id), query);
   }
 
   @Get('departments')
   @Roles(...STRUCTURE_READ_ROLES)
   @ApiOperation({ summary: 'Get a keyset page of active departments' })
   departments(@Req() req: Request, @Query() query: UniversityPageQueryDto) {
-    return this.pages.departments(req.user?.tenant_id ?? '', query);
+    return this.pages.departments(requireTenantId(req.user?.tenant_id), query);
   }
 }

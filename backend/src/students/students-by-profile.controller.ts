@@ -6,15 +6,25 @@ import {
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('students')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StudentsByProfileController {
@@ -34,8 +44,11 @@ export class StudentsByProfileController {
     // self-read, PARENT guardian link, matching staff short-circuit).
     return this.studentsService.getByProfile(
       profileId,
-      req.user?.tenant_id ?? '',
-      { userId: req.user?.sub ?? '', roles: req.authorizedRoles ?? [] },
+      requireTenantId(req.user?.tenant_id),
+      {
+        userId: requireActorId(req.user?.sub),
+        roles: req.authorizedRoles ?? [],
+      },
     );
   }
 
@@ -50,8 +63,11 @@ export class StudentsByProfileController {
   ) {
     return this.studentsService.getByProfileWithEnrollments(
       profileId,
-      req.user?.tenant_id ?? '',
-      { userId: req.user?.sub ?? '', roles: req.authorizedRoles ?? [] },
+      requireTenantId(req.user?.tenant_id),
+      {
+        userId: requireActorId(req.user?.sub),
+        roles: req.authorizedRoles ?? [],
+      },
     );
   }
 
@@ -68,8 +84,11 @@ export class StudentsByProfileController {
     // STUDENT could resolve any in-tenant student's record id by profileId.
     return this.studentsService.getStudentIdByProfile(
       profileId,
-      req.user?.tenant_id ?? '',
-      { userId: req.user?.sub ?? '', roles: req.authorizedRoles ?? [] },
+      requireTenantId(req.user?.tenant_id),
+      {
+        userId: requireActorId(req.user?.sub),
+        roles: req.authorizedRoles ?? [],
+      },
     );
   }
 }

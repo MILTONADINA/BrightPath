@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { LabService } from './lab.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -32,14 +34,15 @@ import {
   LabMaintenanceCreateResponse,
   LabMaintenanceListResponse,
 } from './lab-maintenance.swagger';
-
+import { requireTenantId } from '../common/require-tenant-id';
 @ApiTags('Lab')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('lab')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LabInventoryController {
   constructor(private readonly labService: LabService) {}
-
   @Post('maintenance')
   @Roles(...LAB_OPERATOR_ROLES)
   @LabMaintenanceCreateResponse()
@@ -47,13 +50,12 @@ export class LabInventoryController {
     @Body() data: CreateMaintenanceDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.labService.createMaintenance(
       { ...data, tenant_id: tenantId },
       labRequestScope(req),
     );
   }
-
   @Get('maintenance')
   @Roles(...LAB_OPERATOR_ROLES)
   @LabMaintenanceListResponse()
@@ -64,7 +66,7 @@ export class LabInventoryController {
     @Query('limit') limit?: string,
     @Query('page') page?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.labService.findAllMaintenance(tenantId, labRequestScope(req), {
       equipmentId,
       status,
@@ -72,7 +74,6 @@ export class LabInventoryController {
       page: page ? Math.max(parseInt(page, 10) || 1, 1) : 1,
     });
   }
-
   @Post('maintenance/:id/complete')
   @Roles(...LAB_OPERATOR_ROLES)
   @LabMaintenanceCompleteResponse()
@@ -81,10 +82,9 @@ export class LabInventoryController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
     return this.labService.completeMaintenance(
       id,
-      tenantId,
+      requireTenantId(req.user?.tenant_id),
       labRequestScope(req),
     );
   }
@@ -96,7 +96,7 @@ export class LabInventoryController {
     @Body() data: CreateChemicalDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.labService.createChemical(
       { ...data, tenant_id: tenantId },
       labRequestScope(req),
@@ -113,7 +113,7 @@ export class LabInventoryController {
     @Query('limit') limit?: string,
     @Query('page') page?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.labService.findAllChemicals(tenantId, labRequestScope(req), {
       category,
       lowStock: lowStock === 'true',
@@ -131,7 +131,7 @@ export class LabInventoryController {
     @Body() data: UpdateChemicalDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.labService.updateChemical(
       id,
       tenantId,
@@ -144,7 +144,7 @@ export class LabInventoryController {
   @Roles(...LAB_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Get lab statistics' })
   getStats(@Req() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.labService.getStats(tenantId, labRequestScope(req));
   }
 }

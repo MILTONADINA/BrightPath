@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { CommunicationsInboxService } from './communications-inbox.service';
@@ -12,6 +14,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { AppRole } from '../auth/app-roles';
 import { commTenantOrThrow, COMM_ADMIN_ROLES } from './comm-admin.access';
+import { requireActorId } from '../common/require-actor-id';
 
 const INBOX_ROLES = [
   UserRole.ADMIN,
@@ -43,6 +46,8 @@ function inboxRoles(req: Request): readonly AppRole[] {
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('communications')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CommunicationsInboxController {
@@ -57,7 +62,7 @@ export class CommunicationsInboxController {
     @Query('parentProfileId') parentProfileId?: string,
   ) {
     const tenantId = commTenantOrThrow(req);
-    const sub = req.user?.sub ?? '';
+    const sub = requireActorId(req.user?.sub);
     // SECURITY (IDOR): the `parentProfileId` query param is UNTRUSTED. Only an
     // admin/principal/owner (INBOX_OVERRIDE_ROLES, evaluated against the
     // tenant-scoped roles RolesGuard attached) may read another recipient's

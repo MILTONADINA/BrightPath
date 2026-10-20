@@ -11,6 +11,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { NotificationService } from './notification.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -26,6 +28,7 @@ import {
   RegisterDeviceTokenDto,
   UnregisterDeviceTokenDto,
 } from './dto/device-token.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 interface AuthenticatedUser {
   sub: string;
@@ -34,6 +37,8 @@ interface AuthenticatedUser {
 
 @ApiTags('Notifications')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('notifications')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class NotificationBroadcastController {
@@ -81,7 +86,7 @@ export class NotificationBroadcastController {
     @Body() dto: NotifyGradeReleaseDto,
   ) {
     const count = await this.notificationService.fanOutGradeRelease(
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
       dto.assessmentId,
       dto.assessmentName,
       dto.courseName,

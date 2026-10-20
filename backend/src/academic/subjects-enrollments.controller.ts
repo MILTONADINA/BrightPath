@@ -15,6 +15,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -29,6 +31,7 @@ import {
   STUDENT_COURSE_ENROLLMENT_WRITE_ROLES,
 } from './student-course-enrollment-policy.roles';
 import { assertStudentCourseStudentScope } from './student-course-enrollment-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -36,6 +39,8 @@ interface AuthenticatedRequest extends Request {
 
 @ApiTags('Subjects')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic/subjects')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SubjectsEnrollmentsController {
@@ -67,7 +72,7 @@ export class SubjectsEnrollmentsController {
     // tenant filter is the only barrier against reading a foreign tenant's
     // enrollments. ParentChildGuard additionally restricts a STUDENT/PARENT
     // caller to their own / linked student within that tenant.
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     await assertStudentCourseStudentScope(
       this.prisma,
       tenantId,
@@ -98,7 +103,7 @@ export class SubjectsEnrollmentsController {
   ) {
     // FK guard (soft-delete aware) + idempotent create live in the service to
     // keep this controller within its line budget. See R73-14 / R73-10.
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.enrollments.enroll(tenantId, req.user.sub, data);
   }
 
@@ -121,7 +126,7 @@ export class SubjectsEnrollmentsController {
     // hard-delete another tenant's enrollment by passing a foreign id. The
     // service-role connection bypasses RLS, so this tenant-scoped lookup is the
     // only isolation barrier. Mirrors SubjectsWithdrawController's soft path.
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     // R120-24 / INV-CONC-001: the guard read and the delete used to be two
     // unlocked round trips, so a `PATCH /grades/enrollments/:id` committing a
     // grade in between was hard-deleted with no tombstone. They now share one

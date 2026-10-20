@@ -23,7 +23,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertMfaSelfOrAdmin } from './security-mfa-self-scope';
+import { assertMfaSelfOrAdmin, mfaTenantId } from './security-mfa-self-scope';
 import {
   EnableMfaDto,
   VerifyMfaDto,
@@ -78,13 +78,13 @@ export class SecurityMfaController {
     @Req() req: Request,
   ): Promise<EnableMfaResponseDto> {
     await assertMfaSelfOrAdmin(this.prisma, req, userId);
+    const tenant = mfaTenantId(req);
     const { secret, qrCode } = await generateTotpEnrolment(userId);
     await this.securityService.enableMFA(userId, dto.method || 'totp', secret);
 
     // Persist 10 single-use recovery codes (hashed) so losing the authenticator
     // is recoverable. Plaintext is returned ONCE here and never stored.
-    const tenantId = (req.user as { tenant_id?: string })?.tenant_id;
-    const backupCodes = await this.backupCodes.regenerate(userId, tenantId);
+    const backupCodes = await this.backupCodes.regenerate(userId, tenant);
 
     return {
       secret,
@@ -126,8 +126,8 @@ export class SecurityMfaController {
     @Req() req: Request,
   ): Promise<RegenerateBackupCodesResponseDto> {
     await assertMfaSelfOrAdmin(this.prisma, req, userId);
-    const tenantId = (req.user as { tenant_id?: string })?.tenant_id;
-    const backupCodes = await this.backupCodes.regenerate(userId, tenantId);
+    const tenant = mfaTenantId(req);
+    const backupCodes = await this.backupCodes.regenerate(userId, tenant);
     return {
       backupCodes,
       message:

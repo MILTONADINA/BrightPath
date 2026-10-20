@@ -209,4 +209,24 @@ describe('SecurityMfaController', () => {
     expect(backupCodes.regenerate).toHaveBeenCalledWith('u-1', 't-1');
     expect(res.backupCodes).toEqual(['code-1']);
   });
+
+  describe('missing tenant is refused, never inserted as a NULL tenant_id row', () => {
+    const base: Request = Object.create(null);
+    const noTenant: Request = Object.assign(base, { user: { sub: 'u-1' } });
+
+    it('regenerateBackupCodes -> 403 and no regenerate', async () => {
+      await expect(
+        controller.regenerateBackupCodes('u-1', noTenant),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(backupCodes.regenerate).not.toHaveBeenCalled();
+    });
+
+    it('enableMfa -> 403 before any MFA factor is enabled', async () => {
+      await expect(
+        controller.enableMfa('u-1', { method: 'totp' }, noTenant),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(securityService.enableMFA).not.toHaveBeenCalled();
+      expect(backupCodes.regenerate).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -1,3 +1,4 @@
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Request } from 'express';
 import { AuditService } from '../audit/audit.service';
 import {
@@ -57,15 +58,22 @@ describe('counseling.access', () => {
     );
   });
 
-  it('falls back to empty identity when the JWT context is absent', () => {
-    auditCounseling(
-      audit as unknown as AuditService,
-      req({ user: {} }),
-      'CREATE',
-      'create',
-    );
-    expect(audit.log).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: '', userId: '' }),
-    );
+  it('refuses with 403 and logs nothing when the JWT tenant is absent', () => {
+    expect(() =>
+      auditCounseling(audit as never, req({ user: {} }), 'CREATE', 'create'),
+    ).toThrow(ForbiddenException);
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it('refuses with 401 and logs nothing when the JWT actor is absent', () => {
+    expect(() =>
+      auditWelfare(
+        audit as never,
+        req({ user: { tenant_id: 't-1' } }),
+        'UPDATE',
+        'status',
+      ),
+    ).toThrow(UnauthorizedException);
+    expect(audit.log).not.toHaveBeenCalled();
   });
 });

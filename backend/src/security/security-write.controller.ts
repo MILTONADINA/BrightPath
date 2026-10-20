@@ -10,7 +10,13 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { Request } from 'express';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { SecurityWriteService } from './security-write.service';
 import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -27,15 +33,17 @@ import {
   assertTenantWideSecurityAuthority,
   securityOrganizationScope as scope,
 } from './security-tenantwide-authority.helper';
-
-const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+import { requireActorId } from '../common/require-actor-id';
+const sub = (req: Request) =>
+  requireActorId((req.user as { sub?: string })?.sub);
 const session = (req: Request) =>
   (req.user as { sessionId?: string | null } | undefined)?.sessionId;
 const ADMINS = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER];
 const Uuid = (p: string) => Param(p, ParseUUIDPipe);
-
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SecurityWriteController {
@@ -43,7 +51,6 @@ export class SecurityWriteController {
     private readonly writes: SecurityWriteService,
     private readonly security: SecurityService,
   ) {}
-
   @Post('gate-passes/:passId/process')
   @HttpCode(200)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)
@@ -61,7 +68,6 @@ export class SecurityWriteController {
       scope(req),
     );
   }
-
   @Post('settings')
   @HttpCode(200)
   @Roles(...ADMINS)

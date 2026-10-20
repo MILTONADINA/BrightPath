@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { BoardingExeatMessController } from './boarding-exeat-mess.controller';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -118,7 +118,10 @@ describe('BoardingExeatMessController', () => {
         organizationScope: emptyScope,
       } as unknown as Request;
       expect(() => controller.createExeat({} as any, req)).toThrow(
-        BadRequestException,
+        ForbiddenException,
+      );
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
   });
@@ -207,37 +210,43 @@ describe('BoardingExeatMessController', () => {
 
     it('createExeat with missing tenant_id should throw', () => {
       expect(() => controller.createExeat({} as any, reqNoTenant())).toThrow(
-        BadRequestException,
+        ForbiddenException,
+      );
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
-    it('approveExeat with missing sub', () => {
+    it('approveExeat with missing sub', async () => {
       const req = {
         user: { tenant_id: 'tenant-1' },
         organizationScope: emptyScope,
       } as unknown as Request;
-      controller.approveExeat('e1', req);
-      expect(mockBoardingService.approveExeatRequest).toHaveBeenCalledWith(
-        'e1',
-        'tenant-1',
-        '',
-        emptyScope,
+      await expect(
+        (async () => controller.approveExeat('e1', req))(),
+      ).rejects.toThrow(UnauthorizedException);
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
-    it('rejectExeat with missing tenant_id', () => {
-      controller.rejectExeat('e1', { reason: 'No' } as any, reqNoTenant());
-      expect(mockBoardingService.rejectExeatRequest).toHaveBeenCalledWith(
-        'e1',
-        '',
-        'No',
-        emptyScope,
+    it('rejectExeat with missing tenant_id', async () => {
+      await expect(
+        (async () =>
+          controller.rejectExeat(
+            'e1',
+            { reason: 'No' } as never,
+            reqNoTenant(),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
-    it('recordExeatReturn with missing tenant_id', () => {
-      controller.recordExeatReturn('e1', reqNoTenant());
-      expect(mockBoardingService.recordExeatReturn).toHaveBeenCalledWith(
-        'e1',
-        '',
-        emptyScope,
+    it('recordExeatReturn with missing tenant_id', async () => {
+      await expect(
+        (async () => controller.recordExeatReturn('e1', reqNoTenant()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
     it('findExeats with dates', () => {

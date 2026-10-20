@@ -12,6 +12,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { TvetUnitInstructorService } from './tvet-unit-instructor.service';
 import { AssignCompetencyInstructorDto } from './dto/assign-competency-instructor.dto';
@@ -23,6 +25,7 @@ import {
   tvetOrganizationCaller,
   TvetOrganizationRequest,
 } from './tvet-organization-scope.helper';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * TvetUnitInstructorController — assign instructors to TVET competency units.
@@ -30,6 +33,8 @@ import {
  */
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('tvet/competency-units')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetUnitInstructorController {
@@ -54,7 +59,7 @@ export class TvetUnitInstructorController {
   ) {
     return this.service.assign(
       dto,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       tvetOrganizationCaller(
         req as AuthenticatedRequest & TvetOrganizationRequest,
       ),

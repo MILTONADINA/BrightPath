@@ -14,12 +14,15 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AssignmentFilesService } from './assignment-files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * AssignmentFilesController — delete attachments / reminders on assignments.
@@ -28,6 +31,8 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssignmentFilesController {
@@ -46,7 +51,7 @@ export class AssignmentFilesController {
   ): Promise<{ id: string; deleted: true }> {
     return this.filesService.removeAssignmentFile(
       fileId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles,
     );
   }
@@ -70,7 +75,7 @@ export class AssignmentFilesController {
   ): Promise<{ id: string; deleted: true }> {
     return this.filesService.removeSubmissionFile(
       fileId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -88,7 +93,7 @@ export class AssignmentFilesController {
   ): Promise<{ id: string; deleted: true }> {
     return this.filesService.removeReminder(
       reminderId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles,
     );
   }

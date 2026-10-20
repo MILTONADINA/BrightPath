@@ -1254,7 +1254,7 @@ describe('FilesService', () => {
         url: null, // ?? ''
         entity_type: null, // ?? undefined
         entity_id: null, // ?? undefined
-        uploaded_by: null, // ?? ''
+        uploaded_by: null, // surfaced as null, never ''
         created_at: new Date('2026-01-01T00:00:00.000Z'),
         deleted_at: null, // ?. ... ?? null
       });
@@ -1262,7 +1262,7 @@ describe('FilesService', () => {
       expect(dto.url).toBe('');
       expect(dto.entityType).toBeUndefined();
       expect(dto.entityId).toBeUndefined();
-      expect(dto.uploadedBy).toBe('');
+      expect(dto.uploadedBy).toBeNull();
       expect(dto.deletedAt).toBeNull();
     });
 

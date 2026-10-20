@@ -1,4 +1,5 @@
-import { INestApplication } from '@nestjs/common';
+import { authenticatedRequestFixture } from '../../test/request-fixture';
+import { ForbiddenException, INestApplication } from '@nestjs/common';
 import { MODULE_METADATA } from '@nestjs/common/constants';
 import { Test, TestingModule } from '@nestjs/testing';
 import request = require('supertest');
@@ -112,12 +113,14 @@ describe('MessagesController (communication)', () => {
       await app.close();
     });
 
-    it('falls back to an empty tenant when the JWT has no tenant claim', async () => {
-      service.getStats.mockResolvedValue({});
-      await controller.getStats({ user: { sub: 'u1' } } as any);
-      // The service turns '' into a 403 rather than letting '' hit a @db.Uuid
-      // column (Postgres cast error -> 500).
-      expect(service.getStats).toHaveBeenCalledWith('u1', '');
+    it('refuses with 403 when the JWT has no tenant claim', async () => {
+      await expect(
+        (async () =>
+          controller.getStats(
+            authenticatedRequestFixture({ user: { sub: 'u1' } }),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(service.getStats).not.toHaveBeenCalled();
     });
   });
 
@@ -153,22 +156,37 @@ describe('MessagesController (communication)', () => {
     });
   });
 
-  // === Branch: undefined tenant_id triggers ?? '' fallback ===
-  describe('undefined tenant_id fallback', () => {
+  // === Missing tenant_id is refused (403), never forwarded as '' ===
+  describe('undefined tenant_id is refused', () => {
     it('markAsRead with undefined tenant_id', async () => {
-      service.markAsRead.mockResolvedValue({});
-      await controller.markAsRead('m1', { user: { sub: 'u1' } } as any);
-      expect(service.markAsRead).toHaveBeenCalledWith('m1', 'u1', '');
+      await expect(
+        (async () =>
+          controller.markAsRead(
+            'm1',
+            authenticatedRequestFixture({ user: { sub: 'u1' } }),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(service.markAsRead).not.toHaveBeenCalled();
     });
     it('markAsUnread with undefined tenant_id', async () => {
-      service.markAsUnread.mockResolvedValue({});
-      await controller.markAsUnread('m1', { user: { sub: 'u1' } } as any);
-      expect(service.markAsUnread).toHaveBeenCalledWith('m1', 'u1', '');
+      await expect(
+        (async () =>
+          controller.markAsUnread(
+            'm1',
+            authenticatedRequestFixture({ user: { sub: 'u1' } }),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(service.markAsUnread).not.toHaveBeenCalled();
     });
     it('getThread with undefined tenant_id', async () => {
-      service.getThread.mockResolvedValue({});
-      await controller.getThread('m1', { user: { sub: 'u1' } } as any);
-      expect(service.getThread).toHaveBeenCalledWith('m1', 'u1', '');
+      await expect(
+        (async () =>
+          controller.getThread(
+            'm1',
+            authenticatedRequestFixture({ user: { sub: 'u1' } }),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(service.getThread).not.toHaveBeenCalled();
     });
   });
 });

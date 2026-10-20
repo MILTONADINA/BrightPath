@@ -1121,6 +1121,95 @@ else
   fail "could not extract registry ratchet step"
 fi
 
+# INV-TENANCY-012: the empty-identity coercion rule must fire on a positive
+# fixture and stay silent on a negative one (optional filter, spec file).
+if command -v semgrep >/dev/null 2>&1; then
+  IDENT_DIR="$TEST_ROOT/empty-identity"
+  mkdir -p "$IDENT_DIR/backend/src/demo"
+  cat >"$IDENT_DIR/backend/src/demo/positive.ts" <<'TS'
+export function positive(user: { tenant_id?: string; tenantId?: string; sub?: string; app_metadata?: { tenant_id?: string } }, tenantId?: string, userId?: string, actorId?: string) {
+  const a = user.tenant_id ?? '';
+  const b = user?.tenant_id || "";
+  const c = user.sub ?? "";
+  const d = user?.sub || '';
+  const e = tenantId ?? '';
+  const f = tenantId || '';
+  const g = user.tenantId ?? '';
+  const h = req.user.tenant_id ?? '';
+  const i = user.app_metadata?.tenant_id ?? '';
+  const j = tenantId ?? ``;
+  const k = tenantId ? tenantId : '';
+  const l = userId ?? '';
+  const m = args.userId || "";
+  const n = actorId ?? '';
+  const o = req.user!.sub ?? '';
+  const p = { tenantId: '' };
+  const q = { userId: "" };
+  const r = { name: 'x', tenant_id: '' };
+  const s = options ?? { userId: '' };
+  const t = { actorId: `` };
+  const u = row.user_id ?? '';
+  const v = row?.actor_id || "";
+  tenantId ??= '';
+  user.sub ||= "";
+  const w = user['tenant_id'] ?? '';
+  const x = user["sub"] || "";
+  const { tenantId: t1 = '' } = user;
+  const { userId: u1 = "" } = user;
+  function fn({ actorId = '' }: { actorId?: string }) { return actorId; }
+  const ar = ({ sub = '' }: { sub?: string }) => sub;
+  const y1 = actorUserId ?? '';
+  const y2 = record.uploaded_by ?? '';
+  const y3 = { senderId: '' };
+  const y4 = r.initiated_by ?? '';
+  const y5 = row.profile_id || '';
+  const y6 = { owner_id: '' };
+  const y7 = (user.sub) ?? '';
+  const y8 = ((req.user.tenant_id)) || "";
+  return [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, t1, u1, fn, ar, y1, y2, y3, y4, y5, y6, y7, y8];
+}
+TS
+  cat >"$IDENT_DIR/backend/src/demo/negative.ts" <<'TS'
+export function negative(q?: string, name?: string) {
+  const filter = q ?? '';
+  const label = name || '';
+  const mail = user.email ?? '';
+  const subj = row.subject_id ?? '';
+  const who = user.sub ? user.sub : 'anonymous';
+  const body = { name: '', note: '', tenantId: tenantId, userId: null };
+  const { sub = 'x', courseId, tenantId: t = tenantId } = user;
+  const { programId, tenantId } = params;
+  const meta = user['email'] ?? '';
+  const near = row.nearby ?? '';
+  const paren = (row.nearby) ?? '';
+  const nm = names.get(l.tenant_id) ?? '';
+  return [filter, label, mail, subj, who, body, sub, courseId, t, programId, meta, near, paren, nm];
+}
+TS
+  cat >"$IDENT_DIR/backend/src/demo/positive.spec.ts" <<'TS'
+export const inSpec = (user: { sub?: string }) => user.sub ?? '';
+TS
+  (cd "$IDENT_DIR" && semgrep --metrics=off --quiet --json \
+    --config "$REPO_ROOT/.claude/semgrep/brightpath-invariants.yml" . \
+    >report.json 2>report.err)
+  IDENT_PATHS=$(python3 - "$IDENT_DIR/report.json" <<'PY'
+import json, sys
+hits = [r for r in json.load(open(sys.argv[1]))["results"]
+        if r["check_id"].endswith("brightpath-no-empty-identity-coercion")]
+print(",".join(sorted("%s:%d" % (r["path"].split("/")[-1], r["start"]["line"]) for r in hits)))
+PY
+)
+  if [ "$IDENT_PATHS" = "positive.ts:10,positive.ts:11,positive.ts:12,positive.ts:13,positive.ts:14,positive.ts:15,positive.ts:16,positive.ts:17,positive.ts:18,positive.ts:19,positive.ts:2,positive.ts:20,positive.ts:21,positive.ts:22,positive.ts:23,positive.ts:24,positive.ts:25,positive.ts:26,positive.ts:27,positive.ts:28,positive.ts:29,positive.ts:3,positive.ts:30,positive.ts:31,positive.ts:32,positive.ts:33,positive.ts:34,positive.ts:35,positive.ts:36,positive.ts:37,positive.ts:38,positive.ts:39,positive.ts:4,positive.ts:5,positive.ts:6,positive.ts:7,positive.ts:8,positive.ts:9" ]; then
+    pass "empty-identity rule fires on every positive spelling (object literals, ??=, ||=, computed keys, destructuring defaults) and ignores q ?? '' and spec files"
+  else
+    fail "empty-identity rule fixture mismatch: $IDENT_PATHS"
+  fi
+elif [ "${BP_REQUIRE_SEMGREP:-}" = "1" ] || [ "${CI:-}" = "true" ]; then
+  fail "semgrep not installed under CI/BP_REQUIRE_SEMGREP=1; empty-identity rule fixture cannot be skipped"
+else
+  printf 'SKIP: semgrep not installed; empty-identity rule fixture not run\n'
+fi
+
 if [ "$FAILURES" -ne 0 ]; then
   printf '\n%d regression assertion(s) failed\n' "$FAILURES" >&2
   exit 1

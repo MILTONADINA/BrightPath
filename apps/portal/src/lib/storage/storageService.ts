@@ -38,7 +38,7 @@ export interface FileRecord {
   entityType?: string;
   entityId?: string;
   tenantId: string;
-  uploadedBy: string;
+  uploadedBy: string | null;
   createdAt: string;
   signedUrl?: string;
 }

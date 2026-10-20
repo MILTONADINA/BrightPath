@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Request } from 'express';
 import { CommunicationsInboxController } from './communications-inbox.controller';
 import { DECORATORS } from '@nestjs/swagger';
@@ -91,20 +91,24 @@ describe('CommunicationsInboxController', () => {
     expect(inbox.unreadForParent).toHaveBeenCalledWith('t-1', 'u-1');
   });
 
-  it('unread returns [] when no parent id can be resolved', async () => {
-    const res = await controller.unread(
-      req({ user: { tenant_id: 't-1' }, userRoles: [UserRole.PARENT] }),
-    );
-    expect(res).toEqual([]);
+  it('unread refuses with 401 when the caller has no sub', async () => {
+    await expect(
+      (async () =>
+        controller.unread(
+          req({ user: { tenant_id: 't-1' }, userRoles: [UserRole.PARENT] }),
+        ))(),
+    ).rejects.toThrow(UnauthorizedException);
     expect(inbox.unreadForParent).not.toHaveBeenCalled();
   });
 
-  // Even an ADMIN with no resolvable id (no sub, no param honored) gets [].
-  it('unread returns [] for an ADMIN with neither sub nor param', async () => {
-    const res = await controller.unread(
-      req({ user: { tenant_id: 't-1' }, userRoles: [UserRole.ADMIN] }),
-    );
-    expect(res).toEqual([]);
+  // Even an ADMIN with no sub is refused: there is no authenticated actor.
+  it('unread refuses with 401 for an ADMIN with neither sub nor param', async () => {
+    await expect(
+      (async () =>
+        controller.unread(
+          req({ user: { tenant_id: 't-1' }, userRoles: [UserRole.ADMIN] }),
+        ))(),
+    ).rejects.toThrow(UnauthorizedException);
     expect(inbox.unreadForParent).not.toHaveBeenCalled();
   });
 

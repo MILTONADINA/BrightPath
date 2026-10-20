@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AcademicYearsService } from './academic-years.service';
 import { CreateAcademicYearCompatDto } from './dto/create-academic-year-compat.dto';
@@ -11,6 +13,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * AcademicYearsCompatController — exposes the legacy top-level
@@ -19,6 +22,8 @@ import { assertTenantWideOrganizationScope } from '../common/organization-scope.
  */
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic-years')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicYearsCompatController {
@@ -34,7 +39,7 @@ export class AcademicYearsCompatController {
     @Req() req: RoleScopedRequest,
   ) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.yearsService.create({
       tenant_id: tenantId,
       name: dto.name,

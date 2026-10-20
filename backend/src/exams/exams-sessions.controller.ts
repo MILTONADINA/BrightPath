@@ -17,6 +17,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { ExamsService } from './exams.service';
 import { Request } from 'express';
@@ -29,9 +31,13 @@ import {
   ExamSessionsQueryDto,
 } from './dto/exams.dto';
 import { EXAM_SESSION_WRITE_ROLES } from './exam-session-policy.roles';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Exams')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('exams')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ExamsSessionsController {
@@ -47,7 +53,11 @@ export class ExamsSessionsController {
     const tenantId = req.user?.tenant_id;
     if (!tenantId) throw new ForbiddenException('Tenant ID is required');
     // organization_id is stamped server-side from the tenant in the service.
-    return this.examsService.createSession(dto, tenantId, req.user?.sub ?? '');
+    return this.examsService.createSession(
+      dto,
+      tenantId,
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Get('sessions')
@@ -55,7 +65,7 @@ export class ExamsSessionsController {
   @ApiOperation({ summary: 'List exam sessions' })
   @ApiResponse({ status: 200, description: 'Exam session list' })
   findAllSessions(@Req() req: Request, @Query() query: ExamSessionsQueryDto) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.examsService.findAllSessions(tenantId, query.academic_year_id);
   }
 
@@ -69,7 +79,10 @@ export class ExamsSessionsController {
   @ApiOperation({ summary: 'Get exam session by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   findOneSession(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.examsService.findOneSession(id, req.user?.tenant_id ?? '');
+    return this.examsService.findOneSession(
+      id,
+      requireTenantId(req.user?.tenant_id),
+    );
   }
 
   @Patch('sessions/:id')
@@ -81,7 +94,11 @@ export class ExamsSessionsController {
     @Body() dto: UpdateExamSessionDto,
     @Req() req: Request,
   ) {
-    return this.examsService.updateSession(id, req.user?.tenant_id ?? '', dto); // DTO→Prisma type bridge
+    return this.examsService.updateSession(
+      id,
+      requireTenantId(req.user?.tenant_id),
+      dto,
+    ); // DTO→Prisma type bridge
   }
 
   @Get('sessions/:id/statistics')
@@ -95,6 +112,9 @@ export class ExamsSessionsController {
   @ApiOperation({ summary: 'Get statistics for an exam session' })
   @ApiParam({ name: 'id', format: 'uuid' })
   getStatistics(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.examsService.getStatistics(id, req.user?.tenant_id ?? '');
+    return this.examsService.getStatistics(
+      id,
+      requireTenantId(req.user?.tenant_id),
+    );
   }
 }

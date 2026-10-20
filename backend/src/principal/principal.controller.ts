@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { PrincipalService } from './principal.service';
@@ -17,9 +19,8 @@ import {
   PrincipalApprovalCountQueryDto,
   PrincipalOrphanedHodQueryDto,
 } from './dto/principal-query.dto';
-
+import { requireActorId } from '../common/require-actor-id';
 type AuthedReq = RoleScopedRequest;
-
 const PRINCIPAL_ROLES = [
   UserRole.PRINCIPAL,
   UserRole.DEPUTY_PRINCIPAL,
@@ -28,9 +29,10 @@ const PRINCIPAL_ROLES = [
   UserRole.ORG_ADMIN,
   UserRole.PLATFORM_ADMIN,
 ] as const;
-
 @ApiTags('Principal')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('principal')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PrincipalController {
@@ -39,7 +41,6 @@ export class PrincipalController {
     private readonly approvals: PrincipalApprovalsService,
     private readonly hod: PrincipalHodService,
   ) {}
-
   private tenant(req: AuthedReq): Promise<string> {
     return this.principal.resolveTenantId(req.user?.tenant_id, req.user?.sub);
   }
@@ -67,7 +68,7 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalTenantQueryDto,
   ) {
-    return this.approvals.countsForUser(req.user?.sub ?? '');
+    return this.approvals.countsForUser(requireActorId(req.user?.sub));
   }
 
   @Get('approvals/assessments/count')
@@ -82,7 +83,9 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalApprovalCountQueryDto,
   ) {
-    return this.approvals.assessmentsCountForUser(req.user?.sub ?? '');
+    return this.approvals.assessmentsCountForUser(
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Get('approvals/expenses/count')
@@ -109,7 +112,9 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalApprovalCountQueryDto,
   ) {
-    return this.approvals.leaveRequestsCountForUser(req.user?.sub ?? '');
+    return this.approvals.leaveRequestsCountForUser(
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Get('system-alerts')
@@ -123,7 +128,7 @@ export class PrincipalController {
   ) {
     return this.principal.systemAlerts(
       await this.tenant(req),
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 

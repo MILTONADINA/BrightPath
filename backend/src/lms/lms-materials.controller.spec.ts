@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ForbiddenException } from '@nestjs/common';
 
 const TENANT = '11111111-1111-1111-1111-111111111111';
 const KEY = `${TENANT}/lms-materials/abc-notes.pdf`;
@@ -99,14 +100,12 @@ describe('LmsMaterialsController', () => {
       expect(prisma.course_materials.deleteMany).not.toHaveBeenCalled();
     });
 
-    it('scopes to empty tenant when user is absent (no cross-tenant leak)', async () => {
-      prisma.course_materials.findFirst.mockResolvedValue(null);
-      await expect(
+    it('rejects with 403 and touches nothing when the user is absent', async () => {
+      await expect(async () =>
         controller.deleteMaterial('m1', {} as any),
-      ).rejects.toBeInstanceOf(NotFoundException);
-      expect(prisma.course_materials.findFirst).toHaveBeenCalledWith({
-        where: { id: 'm1', tenant_id: '' },
-      });
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.course_materials.findFirst).not.toHaveBeenCalled();
+      expect(prisma.course_materials.deleteMany).not.toHaveBeenCalled();
     });
 
     // ---- F0619 twin: the row went away, the public bytes did not ----

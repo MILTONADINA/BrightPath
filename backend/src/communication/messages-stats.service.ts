@@ -22,8 +22,9 @@ export class MessagesStatsService {
     userId: string,
     tenantId: string,
   ): Promise<CommMessageStatsResponseDto> {
-    // Fail closed. The sibling handlers pass `req.user.tenant_id ?? ''`, and an
-    // empty string reaching a @db.Uuid column is a Postgres cast error → 500.
+    // Fail closed. Handlers once forwarded a missing tenant as an empty
+    // string, and an empty string reaching a @db.Uuid column is a Postgres
+    // cast error → 500.
     // A principal with no tenant claim has no mailbox to summarise.
     if (!tenantId || !userId) {
       throw new ForbiddenException('No tenant context for message stats');

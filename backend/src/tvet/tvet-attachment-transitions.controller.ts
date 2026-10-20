@@ -12,6 +12,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -28,6 +30,8 @@ import {
   TvetOrganizationRequest,
 } from './tvet-organization-scope.helper';
 import { TvetService } from './tvet.service';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 const caller = (req: Request) =>
   tvetOrganizationCaller(req as Request & TvetOrganizationRequest);
@@ -35,6 +39,8 @@ const caller = (req: Request) =>
 /** State-machine transitions split from attachment CRUD for route clarity. */
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetAttachmentTransitionsController {
@@ -50,8 +56,8 @@ export class TvetAttachmentTransitionsController {
   ) {
     return this.tvetService.approveAttachment(
       id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
       caller(req),
     );
   }
@@ -63,7 +69,7 @@ export class TvetAttachmentTransitionsController {
   startAttachment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.tvetService.startAttachment(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       caller(req),
     );
   }
@@ -79,7 +85,7 @@ export class TvetAttachmentTransitionsController {
   ) {
     return this.tvetService.completeAttachment(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       dto.evaluationScore,
       caller(req),
     );
@@ -96,7 +102,7 @@ export class TvetAttachmentTransitionsController {
   ) {
     return this.tvetService.gradeAttachment(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       dto,
       caller(req),
     );

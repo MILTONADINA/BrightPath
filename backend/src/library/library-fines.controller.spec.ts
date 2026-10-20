@@ -1,3 +1,4 @@
+import { WaiveFineDto } from './dto/library.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryFinesController } from './library-fines.controller';
 import { LibraryService } from './library.service';
@@ -7,6 +8,7 @@ import { BadRequestException, ParseEnumPipe } from '@nestjs/common';
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { DECORATORS } from '@nestjs/swagger';
 import { LibraryFineStatus } from './library-query.enums';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('LibraryFinesController', () => {
   let controller: LibraryFinesController;
@@ -108,57 +110,60 @@ describe('LibraryFinesController', () => {
   // BRANCH COVERAGE — null/undefined tenant_id
   // =========================================================================
   describe('branch: findFines with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      getSvc().findFines = jest.fn().mockResolvedValue([]);
-      await controller.findFines(noTenantReq());
-      expect(getSvc().findFines).toHaveBeenCalledWith(
-        '',
-        'u1',
-        expect.any(Object),
-      );
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      await expect(async () =>
+        controller.findFines(noTenantReq()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findFines).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: payFine with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      getSvc().payFine = jest.fn().mockResolvedValue({});
-      await controller.payFine('f1', noTenantReq());
-      expect(getSvc().payFine).toHaveBeenCalledWith('f1', '', 'u1');
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      await expect(async () =>
+        controller.payFine('f1', noTenantReq()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().payFine).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: waiveFine with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      getSvc().waiveFine = jest.fn().mockResolvedValue({});
-      await controller.waiveFine(
-        'f1',
-        { reason: 'mercy' } as any,
-        noTenantReq(),
-      );
-      expect(getSvc().waiveFine).toHaveBeenCalledWith('f1', '', 'mercy', 'u1');
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      await expect(async () =>
+        controller.waiveFine(
+          'f1',
+          Object.assign(new WaiveFineDto(), { reason: 'mercy' }),
+          noTenantReq(),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().waiveFine).not.toHaveBeenCalled();
     });
   });
 
   // Branch coverage — req.user undefined
-  it('findFines with undefined req.user', () => {
-    getSvc().findFines = jest.fn().mockResolvedValue([]);
-    controller.findFines(reqNoUser());
-    expect(getSvc().findFines).toHaveBeenCalledWith('', '', {
-      studentId: undefined,
-      status: undefined,
-    });
+  it('findFines rejects with 403 and never calls the service when req.user is undefined', async () => {
+    await expect(async () => controller.findFines(reqNoUser())).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(getSvc().findFines).not.toHaveBeenCalled();
   });
 
-  it('payFine with undefined req.user', () => {
-    getSvc().payFine = jest.fn().mockResolvedValue({});
-    controller.payFine('f1', reqNoUser());
-    expect(getSvc().payFine).toHaveBeenCalledWith('f1', '', '');
+  it('payFine rejects with 403 and never calls the service when req.user is undefined', async () => {
+    await expect(async () =>
+      controller.payFine('f1', reqNoUser()),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().payFine).not.toHaveBeenCalled();
   });
 
-  it('waiveFine with undefined req.user', () => {
-    getSvc().waiveFine = jest.fn().mockResolvedValue({});
-    controller.waiveFine('f1', { reason: 'mercy' } as any, reqNoUser());
-    expect(getSvc().waiveFine).toHaveBeenCalledWith('f1', '', 'mercy', '');
+  it('waiveFine rejects with 403 and never calls the service when req.user is undefined', async () => {
+    await expect(async () =>
+      controller.waiveFine(
+        'f1',
+        Object.assign(new WaiveFineDto(), { reason: 'mercy' }),
+        reqNoUser(),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().waiveFine).not.toHaveBeenCalled();
   });
 
   // branch coverage — findFines with all filters

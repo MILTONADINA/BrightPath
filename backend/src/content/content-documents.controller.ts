@@ -14,12 +14,15 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { ContentDocumentsService } from './content-documents.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * ContentDocumentsController — document-management write operations.
@@ -27,6 +30,8 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
  */
 @ApiTags('Documents')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('documents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ContentDocumentsController {
@@ -53,6 +58,10 @@ export class ContentDocumentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ): Promise<{ id: string; deleted: true }> {
-    return this.documentsService.remove(id, req.user?.sub ?? '', req.userRoles);
+    return this.documentsService.remove(
+      id,
+      requireActorId(req.user?.sub),
+      req.userRoles,
+    );
   }
 }

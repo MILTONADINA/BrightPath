@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceAnalyticsService } from './finance-analytics.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -19,6 +21,7 @@ import {
   PaymentAnalyticsResponseDto,
   PaymentMethodAnalyticsResponseDto,
 } from './dto/finance-analytics-response.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 const FIN_ROLES = [
   UserRole.ADMIN,
@@ -31,13 +34,15 @@ const FIN_ROLES = [
 /** Finance dashboard analytics endpoints (all static /finance/analytics/* paths). */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/analytics')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceAnalyticsController {
   constructor(private readonly analytics: FinanceAnalyticsService) {}
 
   private sub(req: RoleScopedRequest): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get('monthly-revenue')

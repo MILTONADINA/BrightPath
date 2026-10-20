@@ -19,6 +19,11 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
+import {
+  ApiAssessmentDeleteErrors,
+  ApiAssessmentUnavailable,
+  ApiGradeWriteErrors,
+} from '../assessments/assessment-delete-responses.decorator';
 import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -36,6 +41,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiAssessmentUnavailable()
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherAssessmentsController {
@@ -58,7 +64,7 @@ export class TeacherAssessmentsController {
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Delete an assessment' })
   @ApiParam({ name: 'assessmentId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Assessment deleted' })
+  @ApiAssessmentDeleteErrors()
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
   async deleteAssessment(
@@ -100,9 +106,7 @@ export class TeacherAssessmentsController {
   @ApiOperation({ summary: 'Save grades for an assessment' })
   @ApiParam({ name: 'assessmentId', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Grades saved' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Assessment not found' })
+  @ApiGradeWriteErrors()
   async saveGrades(
     @Request() req: RoleScopedRequest,
     @Param('assessmentId', ParseUUIDPipe) assessmentId: string,

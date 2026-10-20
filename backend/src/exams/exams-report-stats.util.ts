@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireAssessmentSoftDeleteSchema } from '../assessments/assessment-soft-delete.proxy';
 
 interface ExamStatsRow {
   total_students: bigint | number | null;
@@ -52,7 +53,8 @@ export async function aggregateExamStats(
   // "Failed") by the assessments-per-student factor. per_student averages each
   // student's assessment percentages, so total_students is a true DISTINCT
   // headcount and passed/failed/passRate stay consistent (passed+failed = total).
-  const rows = await prisma.$queryRaw<ExamStatsRow[]>`
+  const rows = await requireAssessmentSoftDeleteSchema(
+    () => prisma.$queryRaw<ExamStatsRow[]>`
     WITH per_grade AS (
       SELECT
         g.student_id AS student_id,
@@ -63,7 +65,7 @@ export async function aggregateExamStats(
         END AS pct,
         COALESCE(a.weight, 1)::numeric AS assessment_weight
       FROM grades g
-      JOIN assessments a ON a.id = g.assessment_id
+      JOIN assessments a ON a.id = g.assessment_id AND a.deleted_at IS NULL
       WHERE ${where}
     ),
     per_student AS (
@@ -83,7 +85,8 @@ export async function aggregateExamStats(
       MIN(avg_pct)::float8                        AS lowest_score,
       COUNT(*) FILTER (WHERE avg_pct >= 50)::int  AS passed
     FROM per_student
-  `;
+  `,
+  );
   const row = rows[0];
   const totalStudents = Number(row?.total_students ?? 0);
   if (totalStudents === 0) return null;

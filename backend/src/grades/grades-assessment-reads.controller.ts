@@ -23,6 +23,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 /**
  * Batch grade reads backing the teacher analytics + grade-entry completion
@@ -34,6 +35,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiAssessmentUnavailable()
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesAssessmentReadsController {

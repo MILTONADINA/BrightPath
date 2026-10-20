@@ -30,6 +30,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { Request } from 'express';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ApiAssessmentReadUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('Departments')
 @ApiBearerAuth('supabase-jwt')
@@ -98,6 +99,7 @@ export class DepartmentsController {
   }
 
   @Get(':id/stats')
+  @ApiAssessmentReadUnavailable()
   @ApiOperation({ summary: 'Get department statistics' })
   @ApiParam({ name: 'id', format: 'uuid' })
   getStats(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {

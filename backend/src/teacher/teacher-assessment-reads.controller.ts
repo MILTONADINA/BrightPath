@@ -21,9 +21,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { teacherCallerFromRequest } from './teacher-caller';
 import { TeacherService } from './teacher.service';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
+@ApiAssessmentUnavailable()
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('teacher')

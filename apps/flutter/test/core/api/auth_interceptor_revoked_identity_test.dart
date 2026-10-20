@@ -15,6 +15,7 @@
 // offline workflows the product exists for. Only a 401 on the retry is
 // terminal.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -102,18 +103,38 @@ class _SpyErrorHandler extends ErrorInterceptorHandler {
   Response<dynamic>? resolvedResponse;
   DioException? rejectedError;
 
-  @override
-  void next(DioException error) => nextError = error;
+  final Completer<void> _terminal = Completer<void>();
+
+  /// Completes when the interceptor calls `next`, `resolve` or `reject`.
+  /// `onError` is `void ... async`, so this is the only completion signal;
+  /// awaiting it replaces a fixed wall-clock delay that flaked under load.
+  Future<void> get terminalCall =>
+      _terminal.future.timeout(const Duration(seconds: 10));
+
+  void _signal() {
+    if (!_terminal.isCompleted) _terminal.complete();
+  }
 
   @override
-  void resolve(Response<dynamic> response) => resolvedResponse = response;
+  void next(DioException error) {
+    nextError = error;
+    _signal();
+  }
+
+  @override
+  void resolve(Response<dynamic> response) {
+    resolvedResponse = response;
+    _signal();
+  }
 
   @override
   void reject(
     DioException error, [
     bool callFollowingErrorInterceptor = false,
-  ]) =>
-      rejectedError = error;
+  ]) {
+    rejectedError = error;
+    _signal();
+  }
 }
 
 Future<FakeSecureStorage> _seeded() async {
@@ -144,7 +165,7 @@ void main() {
     final handler = _SpyErrorHandler();
 
     interceptor.onError(_unauthorized(), handler);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await handler.terminalCall;
 
     expect(adapter.fetchCount, 1, reason: 'the retry must be attempted');
     // Pre-fix both of these survived, leaving a revoked user signed in with
@@ -170,8 +191,10 @@ void main() {
     );
     final interceptor = _RefreshingInterceptor(storage, _dioWith(adapter));
 
-    interceptor.onError(_unauthorized(), _SpyErrorHandler());
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final handler = _SpyErrorHandler();
+
+    interceptor.onError(_unauthorized(), handler);
+    await handler.terminalCall;
 
     expect(adapter.fetchCount, 1);
     expect(await storage.read(key: 'access_token'), 'stale');
@@ -186,8 +209,10 @@ void main() {
     final adapter = _FailingAdapter(statusCode: 401);
     final interceptor = _RefreshingInterceptor(storage, _dioWith(adapter));
 
-    interceptor.onError(_unauthorized(), _SpyErrorHandler());
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final handler = _SpyErrorHandler();
+
+    interceptor.onError(_unauthorized(), handler);
+    await handler.terminalCall;
 
     expect(adapter.fetchCount, 1);
     expect(await storage.read(key: 'access_token'), 'stale');
@@ -202,7 +227,7 @@ void main() {
     final handler = _SpyErrorHandler();
 
     interceptor.onError(_unauthorized(), handler);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await handler.terminalCall;
 
     // Offline-first: a dropped 3G request must never sign a teacher out
     // mid-lesson. Over-reaching here would be worse than the bug being fixed.
@@ -217,7 +242,7 @@ void main() {
     final handler = _SpyErrorHandler();
 
     interceptor.onError(_unauthorized(), handler);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await handler.terminalCall;
 
     // A server fault says nothing about the caller's authorization.
     expect(await storage.read(key: 'access_token'), isNotNull);

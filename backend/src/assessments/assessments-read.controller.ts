@@ -21,20 +21,15 @@ import { AssessmentsService } from './assessments.service';
 import { AssessmentStatisticsResponseDto } from './dto/assessment-statistics-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { requireTenantId } from '../common/require-tenant-id';
-const ASSESSMENT_READ_ROLES = [
-  UserRole.TEACHER,
-  UserRole.CLASS_TEACHER,
-  UserRole.ADMIN,
-  UserRole.HOD,
-  UserRole.PRINCIPAL,
-  UserRole.DEPUTY_PRINCIPAL,
-  UserRole.EXAM_OFFICER,
-];
+import { ASSESSMENT_READ_ROLES } from './assessment-read-roles';
+import { ApiAssessmentUnavailable } from './assessment-delete-responses.decorator';
+
 @ApiTags('Assessments')
 @ApiBearerAuth('supabase-jwt')
+@ApiAssessmentUnavailable()
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('assessments')

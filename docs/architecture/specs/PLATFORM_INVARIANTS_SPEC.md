@@ -3572,6 +3572,77 @@ message-hint authoritative-refetch cases in
 `apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
 the complete Flutter suite is executed by gate `[40]`.
 
+### INV-CONTRACT-033 — Health probes MUST bypass throttling only on exact GET paths
+
+**Applies to:** backend HTTP health probes and request throttling
+
+**Normative:** `GET /health`, `GET /api/health`, and `GET /api/v1/health` MUST
+bypass request throttling so monitoring remains available during traffic
+bursts. Every other method or path, including health-like prefixes and child
+paths, MUST remain subject to the configured throttler.
+
+**Falsified by:** throttling any of the three exact GET probes, or exempting a
+non-GET request, a health-like path, or a child path from throttling.
+
+**Why:** Health probes are the platform's availability signal during request
+bursts, while broad prefix exemptions would let unrelated routes bypass their
+configured abuse limits.
+
+**Enforced by:** exact-path and method cases in
+`backend/src/common/guards/app-throttler.guard.spec.ts`, which executes only in
+the canonical backend run (`node scripts/canonical-backend-verification.mjs
+run`). Gate `[28]` of `scripts/ci-local-gates.sh` only proves the verifier
+itself (`scripts/canonical-backend-verification.test.mjs`) and never executes
+the backend suite.
+
+### INV-CONTRACT-031 — A soft-deleted row MUST be invisible to every backend read and write path of its model
+
+**Applies to:** backend (Prisma `assessments` model; any model that adopts
+`deleted_at` tombstones)
+
+**Normative:** A row whose `deleted_at` is set MUST NOT be returned by, counted
+by, aggregated by, updated by, or re-created through any backend read or write
+path of its own model. The live-row predicate MUST be applied centrally to the
+model's Prisma delegate, not per call site, and MUST preserve every tenant and
+school predicate the caller supplied. A delegate `delete`/`deleteMany` MUST
+become a live-row tombstone, and an operation that cannot honour the predicate
+(`upsert`, whose create path would collide with the tombstoned primary key)
+MUST be refused loudly. Reads of the model THROUGH OTHER models' relations are
+not filtered; that is safe only because the delete precondition refuses to
+tombstone an assessment that still has grades (counting tombstoned grades too),
+so no live related row can point at a tombstoned assessment. A relation FILTER
+that qualifies another model by assessment existence (`assessments: { some }`)
+bypasses the proxy and MUST carry `deleted_at: null` itself. RLS does NOT
+filter `deleted_at`: the backend is canonical and Prisma uses `service_role`,
+which bypasses RLS, so the predicate cannot be delegated to the database.
+
+**Falsified by:** a bare `prisma.assessments.findMany()` that returns a
+tombstone; a delegate call that drops the caller's `tenant_id`; `upsert` on a
+tombstoned id raising a raw primary-key violation; a delete path that
+tombstones an assessment which still has grades; a client constructed without
+the proxy.
+
+**Why:** Tombstoned assessments were readable and editable through paths that
+forgot a per-call `deleted_at` filter, and the guard script enforced the proxy
+with no written clause behind it.
+
+**Enforced by:** the central Prisma proxy `applyAssessmentSoftDelete` (applied
+in the `PrismaService` constructor), whose presence and shape are checked by the
+schema-deps guard
+`scripts/check-applied-schema-deps.mjs` at gate `[43]` (`assessmentPrismaProxyIsGuarded` and its
+selftest, which refuses an unwrapped client and a bare unproxied
+`PrismaClient`); the same gate also holds the pending-migration file-existence check: every
+`PENDING_MIGRATION` value in the backend pending-schema helper must name a file
+present in `supabase/migrations/` (selftest: a bogus name fails, the real set passes), because
+the canonical backend run mounts only `backend/`; and the specs
+`backend/src/assessments/assessment-soft-delete.proxy.spec.ts`,
+`backend/src/assessments/assessment-soft-delete-reads.spec.ts`,
+`backend/src/assessments/assessment-soft-delete-index.spec.ts` and
+`backend/src/assessments/assessment-delete-guard.spec.ts`, plus the relation-filter
+case in `backend/src/hod/hod-analytics.service.spec.ts`; and the migration-index
+test `scripts/assessment-soft-delete-migration.test.mjs`, run at gate `[6]` of
+`scripts/ci-local-gates.sh`.
+
 ---
 
 ## INV-CONC — two writers, one truth
@@ -7703,7 +7774,8 @@ The bootstrap additionally enforces the source contract through
 `scripts/check-governance-bootstrap-source.test.mjs`, and the two-cycle graph
 behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
 `scripts/run-governance-bootstrap-proof.mjs` in the unfiltered
-`.github/workflows/gate-integrity.yml`. The runner-placement rule in
+`.github/workflows/gate-integrity.yml` and directly by
+`scripts/ci-local-gates.sh` at gate `[30]`. The runner-placement rule in
 `scripts/privileged-runner-rule.mjs` is applied by
 `scripts/check-governance-bootstrap-source.mjs` and proven by
 `scripts/check-governance-bootstrap-source.test.mjs` and, for its zero-job

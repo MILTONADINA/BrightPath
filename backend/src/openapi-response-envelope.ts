@@ -4,6 +4,7 @@ import type {
   ReferenceObject,
   SchemaObject,
 } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
+import { applyGlobalServiceUnavailable } from './openapi-service-unavailable';
 
 import { applyAuthFailureResponses } from './openapi-auth-failure-responses';
 
@@ -38,7 +39,9 @@ export function createBrightPathOpenApiDocument(
   config: SwaggerConfig,
 ): OpenAPIObject {
   return applyAuthFailureResponses(
-    applyGlobalResponseEnvelope(SwaggerModule.createDocument(app, config)),
+    applyGlobalServiceUnavailable(
+      applyGlobalResponseEnvelope(SwaggerModule.createDocument(app, config)),
+    ),
   );
 }
 

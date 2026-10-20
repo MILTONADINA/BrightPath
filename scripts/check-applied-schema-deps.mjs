@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
  * INV-CONTRACT-008 — shipped code must not depend on an unapplied migration.
+ * INV-CONTRACT-031 — prisma.assessments (the only soft-delete model this gate
+ * covers) is never written through upsert.
  *
  * `supabase/migrations/` is a queue, not the production schema. Production is
  * represented by the Prisma baseline plus the vendored applied DDL. Gate [43]
@@ -41,6 +43,7 @@ const APPLIED = [
 ];
 const PRISMA_SCHEMA = 'backend/prisma/schema.prisma';
 const PENDING_DIR = 'supabase/migrations';
+const PENDING_HELPER = 'backend/src/common/pending-schema.helper.ts';
 const SCAN_ROOTS = [
   // First measurement: 211 shipped edge sources after excluding Deno tests.
   ['supabase/functions', 200],
@@ -1040,6 +1043,30 @@ export function columnRefsIn(src, models, tableRefs) {
   return refs;
 }
 
+function assessmentPrismaProxyIsGuarded(sources) {
+  const files = new Map(sources.map(({ file, source }) => [file, source]));
+  const helper = jsCommentsOnly(
+    files.get('backend/src/assessments/assessment-soft-delete.proxy.ts') ?? '',
+  );
+  const service = jsCommentsOnly(files.get('backend/src/prisma/prisma.service.ts') ?? '');
+  return (
+    /import\s*{\s*PENDING_MIGRATION\s*,\s*requireAppliedSchema\s*,?\s*}\s*from\s*['"]\.\.\/common\/pending-schema\.helper['"]/.test(
+      helper,
+    ) &&
+    /return\s+requireAppliedSchema\s*\(/.test(helper) &&
+    /PENDING_MIGRATION\.ASSESSMENT_SOFT_DELETE/.test(helper) &&
+    /deleted_at\s*:\s*null/.test(helper) &&
+    /if\s*\(WHERE_OPERATIONS\.has\(methodName\)\)\s*\{\s*const first(?::\s*unknown)? = scopedArgs\[0\] \?\? \{\}/.test(
+      helper,
+    ) &&
+    /scopedArgs\[0\]\s*=\s*nextArgs/.test(helper) &&
+    /UNSUPPORTED_OPERATIONS\s*=\s*new Set\(\[\s*['"]upsert['"]\s*\]\)/.test(helper) &&
+    /UNSUPPORTED_OPERATIONS\.has\(operation\)\s*\)\s*\{\s*return\s+Promise\.reject\s*\(/.test(helper) &&
+    /operation\s*===\s*['"]deleteMany['"]/.test(helper) &&
+    /applyAssessmentSoftDelete\s*\(this\)/.test(service)
+  );
+}
+
 export function validateBaseline(value) {
   if (!value || Array.isArray(value) || typeof value !== 'object') return false;
   if (
@@ -1635,6 +1662,114 @@ const SELFTEST = [
     },
   },
   {
+    name: 'assessment proxy is a canonical pending-schema guard for its delegate calls',
+    run: () => {
+      const helper = readFileSync(
+        'backend/src/assessments/assessment-soft-delete.proxy.ts',
+        'utf8',
+      );
+      const service = readFileSync('backend/src/prisma/prisma.service.ts', 'utf8');
+      const models = prismaModelsIn(`
+        model assessments {
+          id String @id
+          deleted_at DateTime?
+        }
+      `);
+      const migration = readFileSync(
+        'supabase/migrations/20261018020000_assessment_soft_delete.sql',
+        'utf8',
+      );
+      const classified = classifyDependencies({
+        sources: [
+          {
+            file: 'backend/src/assessments/example.ts',
+            source:
+              `import { requireAssessmentSoftDeleteSchema } from './assessment-soft-delete.proxy';\n` +
+              `requireAssessmentSoftDeleteSchema(() => prisma.assessments.findMany({}));`,
+          },
+        ],
+        models,
+        appliedFunctions: new Set(),
+        appliedSchema: {
+          tables: new Set(['assessments']),
+          columns: new Set(['assessments.id']),
+        },
+      });
+      const proxySources = [
+        {
+          file: 'backend/src/assessments/assessment-soft-delete.proxy.ts',
+          source: helper,
+        },
+        { file: 'backend/src/prisma/prisma.service.ts', source: service },
+        {
+          file: 'backend/src/assessments/query.ts',
+          source: 'prisma.assessments.findMany();',
+        },
+      ];
+      const proxyClassified = classifyDependencies({
+        sources: proxySources,
+        models,
+        appliedFunctions: new Set(),
+        appliedSchema: {
+          tables: new Set(['assessments']),
+          columns: new Set(['assessments.id']),
+        },
+      });
+      const unwrappedProxyClassified = classifyDependencies({
+        sources: [
+          proxySources[0],
+          {
+            ...proxySources[1],
+            source: service.replace(
+              'return applyAssessmentSoftDelete(this);',
+              'return this;',
+            ),
+          },
+          proxySources[2],
+        ],
+        models,
+        appliedFunctions: new Set(),
+        appliedSchema: {
+          tables: new Set(['assessments']),
+          columns: new Set(['assessments.id']),
+        },
+      });
+      const unproxiedBareClassified = classifyDependencies({
+        sources: [
+          {
+            file: 'backend/src/prisma/prisma.service.ts',
+            source: 'export class PrismaService extends PrismaClient {}',
+          },
+          {
+            file: 'backend/src/assessments/query.ts',
+            source:
+              'const bare = new PrismaClient(); bare.assessments.findMany();',
+          },
+        ],
+        models,
+        appliedFunctions: new Set(),
+        appliedSchema: {
+          tables: new Set(['assessments']),
+          columns: new Set(['assessments.id']),
+        },
+      });
+      return (
+        helper.includes('import {\n  PENDING_MIGRATION,\n  requireAppliedSchema,') &&
+        helper.includes('return requireAppliedSchema(') &&
+        helper.includes('deleted_at: null') &&
+        helper.includes("operation === 'deleteMany'") &&
+        service.includes('return applyAssessmentSoftDelete(this);') &&
+        dependencyNames(classified).columns.length === 0 &&
+        migration.includes('ADD COLUMN IF NOT EXISTS deleted_at') &&
+        dependencyNames(proxyClassified).columns.length === 0 &&
+        dependencyNames(unwrappedProxyClassified).columns.join(',') ===
+          'assessments.deleted_at' &&
+        dependencyNames(unproxiedBareClassified).columns.join(',') ===
+          'assessments.deleted_at'
+      );
+    },
+  },
+  {
     name: 'legacy, malformed, duplicate, and unsorted baselines are rejected',
     run: () =>
       !validateBaseline(['old_shape']) &&
@@ -1759,6 +1894,21 @@ const SELFTEST = [
     },
   },
   {
+    name: 'every PENDING_MIGRATION value must exist in supabase/migrations',
+    run: () => {
+      const names = pendingMigrationNamesIn(readFileSync(PENDING_HELPER, 'utf8'));
+      const files = readdirSync(PENDING_DIR);
+      return (
+        names.length >= 12 &&
+        names.includes('20261018020000_assessment_soft_delete.sql') &&
+        missingPendingMigrations(names, files).length === 0 &&
+        missingPendingMigrations([...names, '29990101000000_bogus.sql'], files)
+          .join(',') === '29990101000000_bogus.sql' &&
+        pendingMigrationNamesIn('export const OTHER = {} as const;').length === 0
+      );
+    },
+  },
+  {
     name: 'Deno, Jest, and Vitest tests are excluded from shipped call sites',
     run: () =>
       isScannedSourceName('index.ts') &&
@@ -1767,6 +1917,28 @@ const SELFTEST = [
       !isScannedSourceName('widget.test.tsx'),
   },
 ];
+
+/**
+ * Every file name in the `PENDING_MIGRATION` map of the backend helper. This
+ * is the repo-level home of the "named pending migration exists" guarantee:
+ * the canonical backend run mounts only backend/, so a jest test cannot see
+ * supabase/migrations (INV-VERIFY-013: every value, not one).
+ */
+export function pendingMigrationNamesIn(helperSource) {
+  const block = helperSource.match(
+    /export\s+const\s+PENDING_MIGRATION\s*=\s*{([\s\S]*?)}\s*as\s+const/,
+  )?.[1];
+  if (!block) return [];
+  return [...block.matchAll(/^\s*[A-Z0-9_]+\s*:\s*(['"])([^'"]+)\1/gm)].map(
+    (match) => match[2],
+  );
+}
+
+/** Named pending migrations that are absent from the available file list. */
+export function missingPendingMigrations(names, availableFiles) {
+  const available = new Set(availableFiles);
+  return names.filter((name) => !available.has(name));
+}
 
 function selftest() {
   let bad = 0;
@@ -1795,35 +1967,51 @@ function addMissing(map, name, file, source, index) {
 const CANONICAL_SCHEMA_GUARDS = new Set([
   'backend/src/common/pending-schema.helper',
   'supabase/functions/_shared/pending-schema',
+  'backend/src/assessments/assessment-soft-delete.proxy',
 ]);
+
+const CANONICAL_ASSESSMENT_GUARD =
+  'backend/src/assessments/assessment-soft-delete.proxy';
 
 /** R124: ranges protected by the real, imported fail-closed schema helper. */
 export function appliedSchemaGuardRanges(source, file) {
   const uncommented = jsCommentsOnly(source);
-  let imported = false;
   const importRegex =
     /\bimport\s*{([^}]*)}\s*from\s*(['"])([^'"]+)\2\s*;?/gs;
+  const guardedBindings = new Set();
   for (const match of uncommented.matchAll(importRegex)) {
-    const exactBinding = match[1]
-      .split(',')
-      .some((binding) => binding.trim() === 'requireAppliedSchema');
-    if (!exactBinding || !match[3].startsWith('.')) continue;
+    if (!match[3].startsWith('.')) continue;
     const target = normalize(join(dirname(file), match[3])).replace(
       /\.ts$/,
       '',
     );
-    if (CANONICAL_SCHEMA_GUARDS.has(target)) {
-      imported = true;
-      break;
+    for (const binding of match[1].split(',')) {
+      const name = binding.trim();
+      if (
+        name === 'requireAppliedSchema' &&
+        CANONICAL_SCHEMA_GUARDS.has(target) &&
+        target !== CANONICAL_ASSESSMENT_GUARD
+      ) {
+        guardedBindings.add(name);
+      }
+      if (
+        name === 'requireAssessmentSoftDeleteSchema' &&
+        target === CANONICAL_ASSESSMENT_GUARD
+      ) {
+        guardedBindings.add(name);
+      }
     }
   }
-  if (!imported) return [];
+  if (guardedBindings.size === 0) return [];
   const code = jsCodeOnly(source);
   const ranges = [];
-  for (const match of code.matchAll(/\brequireAppliedSchema\s*\(/g)) {
-    const open = match.index + match[0].lastIndexOf('(');
-    const close = matchingParen(code, open);
-    if (close !== -1) ranges.push([open, close]);
+  for (const binding of guardedBindings) {
+    const callPattern = new RegExp(`\\b${binding}\\s*\\(`, 'g');
+    for (const match of code.matchAll(callPattern)) {
+      const open = match.index + match[0].lastIndexOf('(');
+      const close = matchingParen(code, open);
+      if (close !== -1) ranges.push([open, close]);
+    }
   }
   return ranges;
 }
@@ -1844,6 +2032,7 @@ export function classifyDependencies({
   knownFunctions = appliedFunctions,
   appliedSchema,
 }) {
+  const assessmentProxyGuarded = assessmentPrismaProxyIsGuarded(sources);
   const missing = {
     rpcs: new Map(),
     tables: new Map(),
@@ -1871,8 +2060,26 @@ export function classifyDependencies({
       if (!appliedSchema.tables.has(ref.name))
         addMissing(missing.tables, ref.name, file, source, ref.index);
     }
+    const implicitAssessmentReads = new Set(
+      tableRefs
+        .filter(
+          (ref) =>
+            ref.model === 'assessments' &&
+            returnsRowsByDefault(ref.method) &&
+            !topLevelObjectKeys(callBodyAt(source, ref.open)).has('select') &&
+            !topLevelObjectKeys(callBodyAt(source, ref.open)).has('omit'),
+        )
+        .map((ref) => ref.index),
+    );
     for (const ref of columnRefsIn(source, models, tableRefs)) {
       if (indexInRanges(ref.index, schemaGuardRanges)) continue;
+      if (
+        assessmentProxyGuarded &&
+        ref.name === 'assessments.deleted_at' &&
+        implicitAssessmentReads.has(ref.index)
+      ) {
+        continue;
+      }
       const table = ref.name.slice(0, ref.name.lastIndexOf('.'));
       if (
         appliedSchema.tables.has(table) &&
@@ -1962,6 +2169,27 @@ function main() {
     console.error(
       `FAIL: parsed only ${prismaModels.size} Prisma models — ${PRISMA_SCHEMA} was truncated or the parser broke.`,
     );
+    process.exit(1);
+  }
+
+  const pendingNames = pendingMigrationNamesIn(
+    readFileSync(PENDING_HELPER, 'utf8'),
+  );
+  if (pendingNames.length < 12) {
+    console.error(
+      `FAIL: parsed only ${pendingNames.length} PENDING_MIGRATION values from ${PENDING_HELPER} — the parser went vacuous.`,
+    );
+    process.exit(1);
+  }
+  const absentPending = missingPendingMigrations(
+    pendingNames,
+    existsSync(PENDING_DIR) ? readdirSync(PENDING_DIR) : [],
+  );
+  if (absentPending.length) {
+    console.error(
+      `FAIL: PENDING_MIGRATION names migration files absent from ${PENDING_DIR}/ — the 503 would tell operators to apply a file that does not exist:`,
+    );
+    for (const name of absentPending) console.error(`  ${name}`);
     process.exit(1);
   }
 

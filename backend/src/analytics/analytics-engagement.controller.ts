@@ -1,12 +1,5 @@
 import { Controller, Get, Post, Body, Req, UseGuards } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiBearerAuth,
-  ApiResponse,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { StatsService } from './stats.service';
 import { AttendanceSummaryService } from './attendance-summary.service';
 import { TrackOnboardingEventDto } from '../organization/dto/track-onboarding-event.dto';
@@ -18,14 +11,16 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
-import { AnalyticsRevenueByMethodResponse } from './analytics-money-responses.swagger';
+import {
+  AnalyticsRevenueByMethodResponse,
+  ApiAnalyticsEngagement,
+} from './analytics-money-responses.swagger';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
+
 // Analytics Engagement Controller (split from AnalyticsMetricsController):
 // attendance, finance, top performers, engagement and class comparisons.
-@ApiTags('Analytics')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiAnalyticsEngagement()
 @Controller('analytics')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AnalyticsEngagementController {
@@ -134,6 +129,7 @@ export class AnalyticsEngagementController {
   }
 
   @Get('class-comparisons')
+  @ApiAssessmentUnavailable()
   @ApiOperation({ summary: 'Get class-level performance comparisons' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })

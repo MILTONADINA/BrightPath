@@ -228,13 +228,14 @@ export function createClassPerformanceHandler(
             let query = supabase
               .from("grades")
               .select(
-                "id, percentage, marks_obtained, max_marks, student_id, assessment_id",
+                "id, percentage, marks_obtained, max_marks, student_id, assessment_id, assessments!inner(id)",
               )
               .in("student_id", batchIds)
               .eq("class_section_id", classSectionId)
               .in("term_id", targetYearTermIds)
               .eq("tenant_id", tenantId)
               .is("deleted_at", null)
+              .is("assessments.deleted_at", null)
               .lte("created_at", createdAtCutoff);
             if (afterId !== null) query = query.gt("id", afterId);
             return query.order("id", { ascending: true }).limit(pageSize);
@@ -263,6 +264,7 @@ export function createClassPerformanceHandler(
             .select("id, name, term_id, max_marks")
             .in("id", batchIds)
             .eq("tenant_id", tenantId)
+            .is("deleted_at", null)
             .lte("created_at", createdAtCutoff);
           if (afterId !== null) query = query.gt("id", afterId);
           return query.order("id", { ascending: true }).limit(pageSize);

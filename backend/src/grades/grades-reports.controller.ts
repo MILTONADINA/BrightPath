@@ -28,6 +28,7 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertReportCardStudentAccess } from '../academic/report-cards/report-card-class-authz.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ApiAssessmentReadUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 /**
  * Grades Reports Controller (split from GradesWorkflowController)
@@ -84,6 +85,7 @@ export class GradesReportsController {
   }
 
   @Get('transcript/:studentId')
+  @ApiAssessmentReadUnavailable()
   @Roles(
     UserRole.ADMIN,
     UserRole.PRINCIPAL,

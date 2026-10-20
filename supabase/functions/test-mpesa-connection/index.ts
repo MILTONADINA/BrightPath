@@ -40,10 +40,35 @@ serve(async (req: Request) => {
     // PLATFORM env credentials is privileged: only a platform_admin may probe
     // Safaricom with the platform's own M-Pesa creds. A non-admin caller MUST
     // supply the creds-to-test in the body.
-    const hasBodyCreds = !!(body.consumer_key && body.consumer_secret);
+    // A credential is a string. A present, non-null value of any other type
+    // (object, number, boolean) is a 400: it would otherwise be stringified
+    // into the Safaricom Basic credentials ("[object Object]").
+    const rawKey = body.consumer_key ?? null;
+    const rawSecret = body.consumer_secret ?? null;
+    if (
+      (rawKey !== null && typeof rawKey !== "string") ||
+      (rawSecret !== null && typeof rawSecret !== "string")
+    ) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "consumer_key and consumer_secret must be strings",
+        }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    const bodyKey = rawKey === "" ? null : rawKey;
+    const bodySecret = rawSecret === "" ? null : rawSecret;
+    const hasBodyCreds = bodyKey !== null && bodySecret !== null;
     // A half-supplied pair must never be completed from the platform's own
     // secret: that would send a mixed key/secret pair to Safaricom.
-    if (!hasBodyCreds && (body.consumer_key || body.consumer_secret)) {
+    if (!hasBodyCreds && (bodyKey !== null || bodySecret !== null)) {
       return new Response(
         JSON.stringify({
           success: false,
@@ -98,9 +123,9 @@ serve(async (req: Request) => {
       mayUsePlatformCreds = await isPlatformAdmin(serviceClient(), auth.userId);
     }
 
-    const consumerKey = body.consumer_key ||
+    const consumerKey = bodyKey ??
       (mayUsePlatformCreds ? Deno.env.get("MPESA_CONSUMER_KEY") : undefined);
-    const consumerSecret = body.consumer_secret ||
+    const consumerSecret = bodySecret ??
       (mayUsePlatformCreds ? Deno.env.get("MPESA_CONSUMER_SECRET") : undefined);
 
     if (!consumerKey || !consumerSecret) {

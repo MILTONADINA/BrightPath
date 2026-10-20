@@ -175,6 +175,11 @@ for (
           0,
           "a mixed key/secret pair must never reach Safaricom",
         );
+        assertEquals(
+          rolesLookups(scenario.requests),
+          0,
+          "a half-supplied pair is refused before any role lookup",
+        );
       } finally {
         scenario.restore();
         platformCreds(false);
@@ -633,5 +638,126 @@ Deno.test("a non-OPTIONS response echoes an allowlisted non-canonical origin", a
     } finally {
       scenario.restore();
     }
+  }
+});
+
+const BAD_ENV_ERROR =
+  'environment must be "production" or "sandbox" and is_sandbox a boolean';
+
+// A caller with no body credentials still gets the environment 400 before the
+// role lookup (the loop above covers only callers that supply a pair).
+Deno.test("an invalid environment without body credentials -> 400, no role lookup", async () => {
+  platformCreds(true);
+  const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
+  try {
+    const response = await loaded.handler(
+      request(bearer(USER_TOKEN), { environment: "staging" }),
+    );
+    assertEquals(response.status, 400);
+    assertEquals((await response.json()).error, BAD_ENV_ERROR);
+    assertEquals(rolesLookups(scenario.requests), 0);
+    assertEquals(scenario.providerRequests().length, 0);
+  } finally {
+    scenario.restore();
+    platformCreds(false);
+  }
+});
+
+// Pinned ordering: the half-pair 400 is decided before the environment 400.
+Deno.test("a half-pair body with an invalid environment reports the half-pair 400", async () => {
+  const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
+  try {
+    const response = await loaded.handler(
+      request(bearer(USER_TOKEN), {
+        consumer_key: "only-a-key",
+        environment: "staging",
+      }),
+    );
+    assertEquals(response.status, 400);
+    assertEquals(
+      (await response.json()).error,
+      "consumer_key and consumer_secret must be supplied together",
+    );
+    assertEquals(rolesLookups(scenario.requests), 0);
+    assertEquals(scenario.providerRequests().length, 0);
+  } finally {
+    scenario.restore();
+  }
+});
+
+Deno.test("a Safaricom 200 with a non-JSON body is a generic 500", async () => {
+  const scenario = startScenario({
+    ...USER,
+    provider: () => new Response("<html>SECRET-DETAIL</html>", { status: 200 }),
+  });
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN), {
+      consumer_key: "k",
+      consumer_secret: "s",
+    }));
+    assertEquals(response.status, 500);
+    const text = await response.text();
+    assertEquals(JSON.parse(text).error, "Connection test failed");
+    assert(!text.includes("SECRET-DETAIL"));
+  } finally {
+    scenario.restore();
+  }
+});
+
+// consumer_key / consumer_secret must be strings: a truthy object used to be
+// stringified into the Safaricom Basic credentials as "[object Object]".
+for (
+  const [label, extra] of [
+    ["object key", { consumer_key: { a: 1 }, consumer_secret: "s" }],
+    ["object secret", { consumer_key: "k", consumer_secret: { a: 1 } }],
+    ["array key", { consumer_key: ["k"], consumer_secret: "s" }],
+    ["number key", { consumer_key: 7, consumer_secret: "s" }],
+    ["true secret", { consumer_key: "k", consumer_secret: true }],
+    ["zero key", { consumer_key: 0, consumer_secret: "s" }],
+    ["object key alone", { consumer_key: { a: 1 } }],
+  ] as const
+) {
+  for (
+    const [who, setup] of [["non-admin", USER], [
+      "platform_admin",
+      ADMIN,
+    ]] as const
+  ) {
+    Deno.test(`${who} with ${label} -> 400, no role lookup, no Safaricom request`, async () => {
+      platformCreds(true);
+      const scenario = startScenario({ ...setup, provider: SAFARICOM_OK });
+      try {
+        const response = await loaded.handler(
+          request(bearer(USER_TOKEN), extra),
+        );
+        assertEquals(response.status, 400);
+        assertEquals(
+          (await response.json()).error,
+          "consumer_key and consumer_secret must be strings",
+        );
+        assertEquals(scenario.providerRequests().length, 0);
+        assertEquals(rolesLookups(scenario.requests), 0);
+      } finally {
+        scenario.restore();
+        platformCreds(false);
+      }
+    });
+  }
+}
+
+Deno.test("empty-string credentials are treated as not supplied", async () => {
+  platformCreds(true);
+  const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN), {
+      consumer_key: "",
+      consumer_secret: "",
+    }));
+    assertEquals(response.status, 200);
+    assertEquals((await response.json()).configured, false);
+    assertEquals(scenario.providerRequests().length, 0);
+  } finally {
+    scenario.restore();
+    platformCreds(false);
   }
 });

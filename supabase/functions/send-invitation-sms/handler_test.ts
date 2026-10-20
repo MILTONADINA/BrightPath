@@ -547,3 +547,39 @@ stubTest(
     }
   },
 );
+
+stubTest(
+  "a stored metadata:null is treated as an empty bag and tracking is persisted",
+  async () => {
+    const w = world({ read: { data: { metadata: null } } });
+    const response = await call();
+    assertEquals(response.status, 200);
+    await response.body?.cancel();
+    const update = w.client.calls.find((o) => o.verb === "update");
+    const metadata = (update?.payload as { metadata: Record<string, unknown> })
+      .metadata;
+    assertEquals(metadata.sms_sent, true);
+    assertEquals(metadata.sms_message_id, "sms-9");
+    assertEquals(metadata.sms_simulated, false);
+  },
+);
+
+// Authentication/authorization is decided before the idempotency-key 400.
+for (
+  const [label, token, status] of [
+    ["no Authorization header", null, 401],
+    ["the anon key", "anon-key-for-tests", 403],
+    ["a tenant user JWT", "some-tenant-user-jwt", 403],
+  ] as const
+) {
+  stubTest(
+    `${label} with no idempotency key -> ${status}, not the key 400`,
+    async () => {
+      const w = world({});
+      const response = await call({ token, key: null });
+      assertEquals(response.status, status);
+      await response.body?.cancel();
+      assertEquals(w.client.calls.length + w.invokes.length, 0);
+    },
+  );
+}

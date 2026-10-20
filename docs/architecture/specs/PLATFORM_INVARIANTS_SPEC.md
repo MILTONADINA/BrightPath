@@ -5698,6 +5698,8 @@ variable among the names pinned by INV-VERIFY-057.
    trigger a provider request. The role lookup is skipped only when
    `test-mpesa-connection` is given a complete caller-supplied credential pair;
    a role-lookup outage MUST be a `500`, never a `403` or a silent skip.
+   `test-email-connection` MUST answer `403` to a verified caller who holds no
+   platform role, before any provider request.
 2. `test-mpesa-connection` MUST answer `401` before any validation `400`, and
    `400` when exactly one of `consumer_key`/`consumer_secret` is supplied, for
    every caller, and MUST NOT complete the pair from the platform secret. A body
@@ -5708,7 +5710,10 @@ variable among the names pinned by INV-VERIFY-057.
    `environment: "production"` or an explicit `is_sandbox: false`;
    `environment` takes precedence over `is_sandbox`; a request naming neither
    probes the sandbox host. The probe MUST be a `GET` of
-   `/oauth/v1/generate?grant_type=client_credentials`.
+   `/oauth/v1/generate?grant_type=client_credentials`. `consumer_key` and
+   `consumer_secret`, when present and not `null`, MUST be strings (anything
+   else is a `400` before any role lookup or provider request); an empty string
+   is treated as not supplied.
 3. Provider failure text MUST NOT be reflected to the caller.
 4. `send-invitation-sms` MUST admit only the internal service-role caller. It
    MUST answer `400` when `X-Idempotency-Key` is missing/blank, when the body
@@ -5716,15 +5721,16 @@ variable among the names pinned by INV-VERIFY-057.
    `phone`, `message` or `tenant_id` is missing or not a non-blank string, or
    when `invitation_id` is present (not absent/`null`) yet not a non-blank
    string. `invitation_id` is optional: without it the SMS is sent untracked and
-   the response MUST report `data.tracked: false`. When it is supplied the
-   function MUST resolve the `user_invitations` tracking row (by id and
-   `tenant_id`) before the billable send, MUST answer `500` with the message
-   `SMS invitation not sent` (never `200`) when the downstream send is
-   unsuccessful (an invoke error, `data: null`, or `success` not true,
-   including `simulation: true` with `success: false`), MUST inspect the
-   `{ error }` and matched row of the tracking update before reporting success,
-   and MUST record `sms_simulated` alongside `sms_sent` so a simulated send is
-   distinguishable from a delivered one.
+   the response MUST report `data.tracked: false`. For tracked and untracked
+   sends alike, the function MUST answer `500` (never `200`) when the downstream
+   send is unsuccessful: an invoke `{ error }` yields the generic
+   `Failed to send SMS invitation`; `data: null`, `success` not true, or
+   `simulation: true` with `success: false` yields the message
+   `SMS invitation not sent`. When `invitation_id` is supplied the function MUST
+   resolve the `user_invitations` tracking row (by id and `tenant_id`) before the
+   billable send, MUST inspect the `{ error }` and matched row of the tracking
+   update before reporting success, and MUST record `sms_simulated` alongside
+   `sms_sent` so a simulated send is distinguishable from a delivered one.
 5. Every response of these functions MUST take `Access-Control-Allow-Origin`
    from the shared exact-match allowlist (echoing an allowlisted request
    origin, otherwise the canonical origin) and MUST NOT answer `*`.
@@ -5737,8 +5743,14 @@ string `is_sandbox` reaching the production host; provider text in a response;
 an SMS sent for a malformed body or a falsy/non-string `invitation_id`, an
 untracked send not reporting `tracked: false`, an unsuccessful send or failed
 tracking write reported as success, or a simulated send recorded as
-indistinguishable from a delivered one; a wildcard, look-alike or
-non-echoed allowlisted CORS origin.
+indistinguishable from a delivered one; a validation `400` (or any
+body-dependent response) answered before the `401`; an M-Pesa probe that is
+not the `GET` token request; `is_sandbox` overriding an explicit `environment`; a role-lookup
+outage answered `403`, `200` or skipped instead of `500`; `send-invitation-sms`
+proceeding without an `X-Idempotency-Key`, or admitting the anon key or a tenant
+user JWT; a non-string `consumer_key`/`consumer_secret` reaching Safaricom;
+`test-email-connection` answering a non-platform caller other than `403`; a
+wildcard, look-alike or non-echoed allowlisted CORS origin.
 
 **Why:** these entrypoints spend platform credentials and billable SMS credit.
 A default that reaches production, a truthy-string flag, or a silently

@@ -157,7 +157,7 @@ export function useFeatureConfigurationPrompt() {
       if (config && !config.configured) {
         return new Promise((resolve) => {
           const handleSetup = () => {
-            navigate(config!.setupRoute);
+            void navigate(config!.setupRoute); // void: navigate does not reject
             resolve(false);
           };
 

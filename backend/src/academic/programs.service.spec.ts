@@ -252,6 +252,22 @@ describe('ProgramsService', () => {
       expect(result.program_name).toBe('BSc');
     });
 
+    it('confines a school-scoped actor with no NULL organization branch', async () => {
+      // programs.organization_id is REQUIRED: `organization_id: null` would 500.
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'admin', organization_id: 'school-a' },
+      ]);
+      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-1' });
+      await service.findOne('prog-1', 'tenant-1', 'actor-1');
+      expect(mockPrismaService.programs.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'prog-1',
+          tenant_id: 'tenant-1',
+          organization_id: { in: ['school-a'] },
+        },
+      });
+    });
+
     it('should throw when not found', async () => {
       mockPrismaService.programs.findFirst.mockResolvedValue(null);
       await expect(

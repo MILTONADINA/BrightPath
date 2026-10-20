@@ -184,7 +184,7 @@ export default function ParentGrades() {
               <CardTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span>Overall Performance</span>
                 <Box sx={{ display: 'flex', gap: 1 }}>
-                  <Button onClick={handleGenerateReportCard} variant="outline">
+                  <Button onClick={() => { void handleGenerateReportCard(); }} variant="outline">
                     <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Generate Report Card
                   </Button>

@@ -65,7 +65,7 @@ export const ActivityFeed = React.memo(function ActivityFeed() {
             <Button
               variant="outline"
               size="icon"
-              onClick={() => refetch()}
+              onClick={() => { void refetch(); /* void: TanStack refetch does not reject by default */ }}
               disabled={isLoading}
               aria-label="Refresh"
               sx={{ height: { sm: 40 }, width: { sm: 40 }, minHeight: { sm: '40px' }, minWidth: { sm: '40px' } }}

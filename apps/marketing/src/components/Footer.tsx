@@ -68,7 +68,7 @@ export default function Footer() {
               </Typography>
               <Link href="/contact" style={{ textDecoration: 'none' }}>
                 <Typography variant="body2" sx={{ color: '#6B7280', '&:hover': { color: '#0A0A0A' } }}>
-                  Contact Form
+                  Contact page
                 </Typography>
               </Link>
             </Box>

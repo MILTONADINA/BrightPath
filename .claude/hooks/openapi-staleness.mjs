@@ -18,7 +18,7 @@ const stamp = resolve(tmpdir(), 'brightpath-openapi-staleness-stamp');
 function main() {
   let input;
   try {
-    input = JSON.parse(readFileSync(0, 'utf8'));
+    input = JSON.parse(readFileSync(0).toString('utf8'));
   } catch {
     return; // fail open — advisor must never break the edit loop
   }

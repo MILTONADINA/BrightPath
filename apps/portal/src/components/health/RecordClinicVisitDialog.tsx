@@ -227,7 +227,7 @@ export function RecordClinicVisitDialog({ open, onOpenChange }: RecordClinicVisi
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
                     <Button
-                        onClick={handleSubmit}
+                        onClick={() => { void handleSubmit(); }}
                         disabled={!canSubmit || recordMutation.isPending || studentsQuery.isLoading || !!studentsQuery.error}
                     >
                         {recordMutation.isPending ? 'Recording…' : 'Record Visit'}

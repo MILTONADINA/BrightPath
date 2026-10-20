@@ -22,9 +22,15 @@ on:
       - 'pnpm-workspace.yaml'
       - '.github/workflows/bundle-size.yml'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Only PR runs share a group (and supersede each other); every push, schedule or dispatch
+  # run gets its own group, so none is ever cancelled or dropped from the pending slot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   bundle-size:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     # `continue-on-error: true` used to sit HERE, at the job level, so the
     # 20MB budget check below could exit 1 and the PR check still went green —
     # the budget could be blown on every PR with nobody told. It belongs on the
@@ -41,7 +47,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
 
       - name: Install dependencies

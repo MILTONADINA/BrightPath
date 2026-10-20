@@ -43,7 +43,7 @@ export function ReauthDialog({
 
     try {
       const result = await onReauth(password);
-      
+
       if (result.success) {
         setPassword("");
         onOpenChange(false);
@@ -75,7 +75,7 @@ export function ReauthDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
           {error && (
             <Alert variant="destructive">
               <ErrorIcon sx={{ height: 16, width: 16 }} />

@@ -1,6 +1,6 @@
 /**
  * Reconciliation Hooks
- * 
+ *
  * Hooks for the Reconciliation page
  */
 
@@ -82,7 +82,7 @@ export function useMatchPayment() {
       invoiceAmountPaid: string;
     }) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "create", "payment_match"); // Treat match as creation of a link/reconciliation
 
       const result = await matchPaymentToInvoice(
@@ -102,8 +102,8 @@ export function useMatchPayment() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
-      queryClient.invalidateQueries({ queryKey: ["unpaid-invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
+      void queryClient.invalidateQueries({ queryKey: ["unpaid-invoices"] });
       toast.success("Payment matched to invoice successfully");
     },
     onError: (err: Error) => {
@@ -128,7 +128,7 @@ export function useAutoMatchPayments() {
       unpaidInvoices: UnpaidInvoice[];
     }) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "create", "payment_match"); // Bulk match
 
       const result = await autoMatchPayments(profile.tenant_id, unmatchedPayments, unpaidInvoices);
@@ -144,8 +144,8 @@ export function useAutoMatchPayments() {
       return result;
     },
     onSuccess: (matchedCount) => {
-      queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
-      queryClient.invalidateQueries({ queryKey: ["unpaid-invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
+      void queryClient.invalidateQueries({ queryKey: ["unpaid-invoices"] });
       toast.success(`Auto-matched ${matchedCount} payment(s)`);
     },
     onError: (err: Error) => {

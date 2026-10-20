@@ -161,7 +161,7 @@ export default function BackupRestoreConsole() {
               aria-label="Select backup file to restore"
               accept="application/json,.json"
               hidden
-              onChange={handleRestoreFile}
+              onChange={(e) => { void handleRestoreFile(e); /* handleRestoreFile catches its own errors */ }}
             />
             <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isRestoring || isCreatingBackup}>
               {isRestoring ? (
@@ -171,7 +171,7 @@ export default function BackupRestoreConsole() {
               )}
               Restore from File
             </Button>
-            <Button onClick={handleCreateBackup} disabled={isCreatingBackup || isRestoring}>
+            <Button onClick={() => { void handleCreateBackup(); /* handleCreateBackup catches its own errors */ }} disabled={isCreatingBackup || isRestoring}>
               {isCreatingBackup ? (
                 <CircularProgress size={16} sx={{ mr: 1 }} />
               ) : (
@@ -202,7 +202,7 @@ export default function BackupRestoreConsole() {
         {/* Backup History */}
         <BackupHistoryTable
           backups={backups}
-          onExport={handleCreateBackup}
+          onExport={() => { void handleCreateBackup(); /* handleCreateBackup catches its own errors */ }}
           busy={isCreatingBackup || isRestoring}
         />
       </Box>

@@ -64,7 +64,7 @@ export function MpesaIntegrationCard() {
       return upsertMpesaSettings(payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["mpesa-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["mpesa-settings"] });
       toast.success("M-Pesa settings saved successfully");
     },
     onError: (error: Error) => {

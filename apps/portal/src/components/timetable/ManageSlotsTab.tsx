@@ -42,7 +42,7 @@ export function ManageSlotsTab() {
     id: null,
   });
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = (id: string) => {
     setDeleteConfirmation({ open: true, id });
   };
 
@@ -220,6 +220,7 @@ export function ManageSlotsTab() {
         cancelText="Cancel"
         variant="destructive"
         onConfirm={confirmDelete}
+        errorReported
       />
     </>
   );

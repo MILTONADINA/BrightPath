@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the shipped branch verifier against two complete graph cycles."""
 from __future__ import annotations
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import subprocess
 import tempfile
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+PRE_472C6BE50_WORKFLOW_SHA256 = 'ca065b0bbcc7a18dad7afc4df20b89e8a5e49bb77d4a965edb04a2f3c7a93a75'
 RULESET_REST_FIXTURE = json.loads((REPO_ROOT / 'scripts/fixtures/github-ruleset-response.json').read_text())
 GITHUB_ACTIONS_APP_ID = 15368
 DEDICATED_PR_APP_ID = 7_654_321
@@ -18,7 +20,6 @@ EXPECTED_BRANCH_CHECK_SOURCES = (
     ('OpenAPI spec freshness', '.github/workflows/code-quality-gates.yml', 'openapi-freshness', 'OpenAPI spec freshness'),
     ('God-file line limits', '.github/workflows/code-quality-gates.yml', 'god-files', 'God-file line limits'),
     ('No unbounded Prisma queries', '.github/workflows/code-quality-gates.yml', 'unbounded-queries', 'No unbounded Prisma queries'),
-    ('sast-semgrep', '.github/workflows/security.yml', 'sast-semgrep', 'sast-semgrep'),
     ('Secret & Credential Scanning', '.github/workflows/security-scan.yml', 'secret-scan', 'Secret & Credential Scanning'),
     ('Scan for secrets', '.github/workflows/gitleaks.yml', 'gitleaks', 'Scan for secrets'),
     ('Enforcement machinery', '.github/workflows/gate-integrity.yml', 'gate-integrity', 'Enforcement machinery'),
@@ -427,9 +428,10 @@ const github = {{
         return None, "github-script harness did not emit an outcome object"
     return outcome, None
 
-def verifier_script() -> str:
+def verifier_script(source: str | None = None) -> str:
     parser = "require 'json'; require 'psych'; value = Psych.safe_load(STDIN.read, aliases: false); STDOUT.write(JSON.generate(value))"
-    result = subprocess.run(['ruby', '-e', parser], input=(REPO_ROOT / '.github/workflows/branch-protection-check.yml').read_text(), text=True, capture_output=True)
+    workflow_source = source if source is not None else (REPO_ROOT / '.github/workflows/branch-protection-check.yml').read_text()
+    result = subprocess.run(['ruby', '-e', parser], input=workflow_source, text=True, capture_output=True)
     if result.returncode:
         raise AssertionError(f'verifier YAML did not parse: {result.stderr}')
     workflow = json.loads(result.stdout)
@@ -562,6 +564,29 @@ def main() -> None:
     check_parameters('unknown pull-request rule parameter', good,
                      lambda p: p.update(unknown_policy=False),
                      'Pull-request rule parameters must have exactly')
+
+    # Prove the source regression: before 472c6be50 the live GitHub response
+    # omitted this disabled field, while the verifier still required it.
+    old_workflow = (REPO_ROOT / 'scripts/fixtures/branch-protection-check.pre-472c6be50.yml').read_bytes()
+    if hashlib.sha256(old_workflow).hexdigest() != PRE_472C6BE50_WORKFLOW_SHA256:
+        raise AssertionError('historical branch-protection fixture SHA-256 mismatch')
+    old_script = verifier_script(old_workflow.decode('utf-8'))
+    omitted_dismissal = clone_scenario(good)
+    pull_request_parameters(omitted_dismissal).pop('dismissal_restriction')
+    old_outcome, error = run_branch_protection_script(old_script, omitted_dismissal)
+    if error:
+        raise AssertionError(f'old verifier harness failed: {error}')
+    old_failures = old_outcome['failed']
+    if not any('Pull-request rule parameters must have exactly' in message for message in old_failures):
+        raise AssertionError(f'old verifier did not reject the omitted field: {old_failures}')
+    current_outcome, error = run_branch_protection_script(script, omitted_dismissal)
+    if error:
+        raise AssertionError(f'current verifier harness failed: {error}')
+    if current_outcome['failed']:
+        raise AssertionError(
+            f"current verifier rejected the omitted field: {current_outcome['failed']}"
+        )
+    print('PASS: current verifier accepts the same omitted GitHub field')
 
 
 if __name__ == '__main__':

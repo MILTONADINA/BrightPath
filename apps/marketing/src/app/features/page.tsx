@@ -15,7 +15,7 @@ import SecurityIcon from '@mui/icons-material/Security';
 import LanguageIcon from '@mui/icons-material/Language';
 
 // Public claims follow the draft release profile
-// (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md) under INV-TRUTH-027:
+// (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md) under INV-TRUTH-028:
 // no provider, curriculum, country or availability claim beyond that profile.
 const categories = [
   {
@@ -53,7 +53,6 @@ const categories = [
     color: '#6B7280',
     features: [
       { name: 'Online Payments', desc: 'Card and mobile-money payments are planned. Fees are recorded manually in the first release.', for: 'Parents, Finance Staff' },
-      { name: 'Messaging and Notifications', desc: 'Teacher-parent messaging, announcements and SMS are planned.', for: 'Teachers, Parents' },
       { name: 'Parent and Student Access', desc: 'Portal access for parents, guardians and students is planned.', for: 'Parents, Students' },
       { name: 'Timetables and Examinations', desc: 'Timetable building and examination management are planned.', for: 'Administrators, Teachers' },
       { name: 'Multi-School Networks', desc: 'Managing several schools from one account is planned.', for: 'School Owners' },
@@ -66,7 +65,7 @@ const platformFeatures = [
   { icon: WifiOffIcon, title: 'Offline Mobile — Planned', desc: 'Offline daily workflows and reconnection sync are planned for the native mobile apps. The first release needs an internet connection.' },
   { icon: PhoneAndroidIcon, title: 'Native Mobile Apps — Planned', desc: 'Native Android and iOS apps are in development and are not available in app stores.' },
   { icon: SecurityIcon, title: 'Scoped Access', desc: 'Designed so that each user reaches only their own school’s records, as their role allows.' },
-  { icon: LanguageIcon, title: 'Built to Grow', desc: 'Designed to grow across countries, institution types and languages; each release states exactly what it supports.' },
+  { icon: LanguageIcon, title: 'Built to Grow', desc: 'BrightPath aims to grow across Africa, its institution types and languages. This is a reach goal, not a current availability claim: each release states exactly what it supports.' },
 ];
 
 export default function FeaturesPage() {

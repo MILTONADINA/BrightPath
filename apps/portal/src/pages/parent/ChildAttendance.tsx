@@ -129,7 +129,7 @@ const ChildAttendance = () => {
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>My Child's Attendance</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>View attendance history and notes</Box>
         </div>
-        <ErrorState error={childrenError} retry={() => refetchChildren()} />
+        <ErrorState error={childrenError} retry={() => void refetchChildren()} />
       </Box>
     );
   }
@@ -179,7 +179,7 @@ const ChildAttendance = () => {
           <AlertDescription>Please select a child to view their attendance.</AlertDescription>
         </Alert>
       ) : attendanceError ? (
-        <ErrorState error={attendanceError} retry={() => refetchAttendance()} />
+        <ErrorState error={attendanceError} retry={() => void refetchAttendance()} />
       ) : (
         <>
           {/* Student Info and Month Selector */}

@@ -67,11 +67,11 @@ export function useSubscriptionBilling() {
     },
     onSuccess: () => {
       toast.success("Invoice generated successfully");
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices-complete"] });
-      queryClient.invalidateQueries({ queryKey: ["subscription-billing-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices-complete"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-billing-summary"] });
       // The Activity tab reads the combined invoice+payment feed under this key.
-      queryClient.invalidateQueries({ queryKey: ["billing-history"] });
+      void queryClient.invalidateQueries({ queryKey: ["billing-history"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to generate invoice: ${error.message}`);
@@ -138,12 +138,12 @@ export function useSubscriptionBilling() {
     },
     onSuccess: () => {
       toast.success("Payment recorded successfully");
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
-      queryClient.invalidateQueries({ queryKey: ["subscription-payments"] });
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices-complete"] });
-      queryClient.invalidateQueries({ queryKey: ["subscription-payments-complete"] });
-      queryClient.invalidateQueries({ queryKey: ["subscription-billing-summary"] });
-      queryClient.invalidateQueries({ queryKey: ["billing-history"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-payments"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices-complete"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-payments-complete"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-billing-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["billing-history"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to record payment: ${error.message}`);
@@ -174,10 +174,10 @@ export function useSubscriptionBilling() {
     },
     onSuccess: () => {
       toast.success("Invoice cancelled");
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices-complete"] });
-      queryClient.invalidateQueries({ queryKey: ["subscription-billing-summary"] });
-      queryClient.invalidateQueries({ queryKey: ["billing-history"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices-complete"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-billing-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["billing-history"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to cancel invoice: ${error.message}`);
@@ -207,10 +207,10 @@ export function useSubscriptionBilling() {
       await financialApi.updateSubscriptionInvoice(id, payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices-complete"] });
-      queryClient.invalidateQueries({ queryKey: ["subscription-billing-summary"] });
-      queryClient.invalidateQueries({ queryKey: ["billing-history"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices-complete"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-billing-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["billing-history"] });
       toast.success("Invoice updated");
     },
     onError: (error: Error) => {
@@ -258,7 +258,7 @@ export function usePlatformInvoices(page = 1) {
         ...(due_date === undefined ? {} : { due_date }),
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["platform-invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["platform-invoices"] });
       toast.success("Invoice updated");
     },
     onError: (error: Error) => {

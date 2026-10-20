@@ -75,7 +75,7 @@ export function useCreateCompetencyUnit() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_unit.created", entityType: "competency_unit", entityId: result?.id, details: { code: unit.unit_code, title: unit.unit_title } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["competency-units"] }); toast({ title: "Competency unit created successfully" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["competency-units"] }); toast({ title: "Competency unit created successfully" }); },
     onError: () => { toast({ title: "Failed to create competency unit", variant: "destructive" }); },
   });
 }
@@ -94,7 +94,7 @@ export function useUpdateCompetencyUnit() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_unit.updated", entityType: "competency_unit", entityId: id, details: { updates: Object.keys(payload) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["competency-units"] }); toast({ title: "Competency unit updated successfully" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["competency-units"] }); toast({ title: "Competency unit updated successfully" }); },
     onError: () => { toast({ title: "Failed to update competency unit", variant: "destructive" }); },
   });
 }
@@ -112,7 +112,7 @@ export function useDeleteCompetencyUnit() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_unit.deleted", entityType: "competency_unit", entityId: id });
       return id;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["competency-units"] }); toast({ title: "Competency unit deleted successfully" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["competency-units"] }); toast({ title: "Competency unit deleted successfully" }); },
     onError: () => { toast({ title: "Failed to delete competency unit", variant: "destructive" }); },
   });
 }
@@ -148,7 +148,7 @@ export function useCreateCompetencyAssessment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_assessment.created", entityType: "competency_assessment", entityId: result?.id, details: { studentId: assessment.student_id, unitId: assessment.unit_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["competency-assessments"] }); toast({ title: "Assessment recorded successfully" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["competency-assessments"] }); toast({ title: "Assessment recorded successfully" }); },
     onError: () => { toast({ title: "Failed to record assessment", variant: "destructive" }); },
   });
 }
@@ -166,7 +166,7 @@ export function useUpdateCompetencyAssessment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_assessment.updated", entityType: "competency_assessment", entityId: id, details: { updates: Object.keys(data) } });
       return (response.data?.data ?? response.data);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["competency-assessments"] }); toast({ title: "Assessment updated successfully" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["competency-assessments"] }); toast({ title: "Assessment updated successfully" }); },
     onError: () => { toast({ title: "Failed to update assessment", variant: "destructive" }); },
   });
 }

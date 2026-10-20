@@ -28,7 +28,7 @@ export function useCreateAnnouncement() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "announcement.created", entityType: "announcement", entityId: result?.id, details: { title: input.title } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['announcements'] }); toast.success('Announcement created'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['announcements'] }); toast.success('Announcement created'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to create announcement'); },
   });
 }
@@ -44,7 +44,7 @@ export function useUpdateAnnouncement() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "announcement.updated", entityType: "announcement", entityId: id, details: { updates: Object.keys(data) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['announcements'] }); toast.success('Announcement updated'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['announcements'] }); toast.success('Announcement updated'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to update announcement'); },
   });
 }
@@ -60,7 +60,7 @@ export function useDeleteAnnouncement() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "announcement.deleted", entityType: "announcement", entityId: id, details: { deleted: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['announcements'] }); toast.success('Announcement deleted'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['announcements'] }); toast.success('Announcement deleted'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to delete announcement'); },
   });
 }
@@ -76,7 +76,7 @@ export function usePublishAnnouncement() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "announcement.published", entityType: "announcement", entityId: id, details: { published: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['announcements'] }); toast.success('Announcement published'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['announcements'] }); toast.success('Announcement published'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to publish'); },
   });
 }
@@ -92,7 +92,7 @@ export function useUnpublishAnnouncement() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "announcement.unpublished", entityType: "announcement", entityId: id, details: { unpublished: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['announcements'] }); toast.success('Announcement unpublished'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['announcements'] }); toast.success('Announcement unpublished'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to unpublish'); },
   });
 }
@@ -108,7 +108,7 @@ export function usePinAnnouncement() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "announcement.pinned", entityType: "announcement", entityId: id, details: { isPinned } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['announcements'] }); toast.success('Announcement updated'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['announcements'] }); toast.success('Announcement updated'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to update'); },
   });
 }

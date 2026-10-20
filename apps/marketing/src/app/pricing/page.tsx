@@ -10,7 +10,7 @@ import ScheduleIcon from '@mui/icons-material/Schedule';
 import DevicesIcon from '@mui/icons-material/Devices';
 
 // Public claims follow the draft release profile
-// (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md) under INV-TRUTH-027.
+// (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md) under INV-TRUTH-028.
 // Prices, plans and trials wait on docs/product/owner-decisions/OWNER-COMMERCIAL-001.md.
 const firstRelease = [
   'Attendance registers taken in the web portal',
@@ -25,7 +25,6 @@ const planned = [
   'Native Android and iOS apps',
   'Offline daily workflows',
   'Online payments, including mobile money',
-  'Messaging and SMS notifications',
   'Parent and student access',
   'Multi-school networks',
 ];
@@ -33,11 +32,11 @@ const planned = [
 const faqs = [
   { q: 'How much does BrightPath cost?', a: 'During early access, pricing and billing terms, including currency, are agreed directly with each participating school. We will publish plans once they are approved.' },
   { q: 'Can parents pay fees online?', a: 'Not yet. In the first release, school finance staff record cash and bank payments manually. Online and mobile-money payments are planned and not yet available.' },
-  { q: 'What happens when the internet goes down?', a: 'The first release needs an internet connection, and nothing is saved on the device while offline. Offline daily workflows are planned for the native apps.' },
+  { q: 'What happens when the internet goes down?', a: 'The first release needs an internet connection and has no offline mode. Anything not yet saved to BrightPath, such as a form you are still filling in, can be lost if the connection or device is lost. Offline daily workflows are planned for the native apps.' },
   { q: 'Do you support TVET and university institutions?', a: 'Not yet. The first release is for a single school. Support for other institution types, including TVET and universities, is planned.' },
   { q: 'How does setup work?', a: 'During early access the BrightPath team sets up your school with you; your administrator then invites staff.' },
-  { q: 'Can I bring records from another system?', a: 'Moving existing records is planned with each school during onboarding. Self-service import is not yet available.' },
-  { q: 'How is school data protected?', a: 'BrightPath is designed so that the server checks each request against the user’s school and role. Before any school goes live, the release must pass an independent security assessment.' },
+  { q: 'Can I bring records from another system?', a: 'Moving records from another system is not yet available, and how existing records would be brought in has not been decided.' },
+  { q: 'How is school data protected?', a: 'BrightPath is designed so that the server checks each request against the user’s school and role.' },
 ];
 
 export default function PricingPage() {

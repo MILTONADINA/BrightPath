@@ -72,7 +72,7 @@ export function CreateCommunicationDialog({
         {isViewOnly ? (
           <CommunicationViewOnly communication={communication} />
         ) : (
-          <form onSubmit={hook.handleSubmit}>
+          <form onSubmit={(e) => { void hook.handleSubmit(e); }}>
             <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 }, py: { sm: 2 } }}>
               {hook.step === 1 && (
                 <CommunicationComposeForm
@@ -100,8 +100,8 @@ export function CreateCommunicationDialog({
                   getFilteredStaff={hook.getFilteredStaff}
                   handleRecipientChange={hook.handleRecipientChange}
                   handleSelectAll={hook.handleSelectAll}
-                  handleSelectByClass={hook.handleSelectByClass}
-                  handleSelectByDepartment={hook.handleSelectByDepartment}
+                  handleSelectByClass={(e) => { void hook.handleSelectByClass(e); }}
+                  handleSelectByDepartment={(e) => { void hook.handleSelectByDepartment(e); }}
                 />
               )}
 

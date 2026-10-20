@@ -168,7 +168,7 @@ export const IndexPricing = ({
                           </Box>
                           <Button
                             sx={{ width: '100%', mt: 1.5, flexShrink: 0 }}
-                            onClick={() => navigate("/school-admin/signup")}
+                            onClick={() => { void navigate("/school-admin/signup"); /* void: router navigation does not reject unhandled */ }}
                           >
                             {hasStandalonePrice ? "Get Started" : "Start Free"}
                           </Button>
@@ -251,7 +251,7 @@ export const IndexPricing = ({
                           </Box>
                           <Button
                             sx={{ width: '100%', mt: 1.5, flexShrink: 0 }}
-                            onClick={() => navigate("/school-admin/signup")}
+                            onClick={() => { void navigate("/school-admin/signup"); /* void: router navigation does not reject unhandled */ }}
                           >
                             {hasGroupPrice ? "Get Started" : "Contact Sales"}
                           </Button>

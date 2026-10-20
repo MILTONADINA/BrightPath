@@ -71,7 +71,7 @@ export function SetupTypeSelection({ onSelectType }: SetupTypeSelectionProps) {
           type="button"
           variant="link"
           sx={{ fontSize: { sm: '1rem' } }}
-          onClick={() => navigate("/auth")}
+          onClick={() => { void navigate("/auth"); /* void: router navigation does not reject unhandled */ }}
         >
           Already have an account? Sign in
         </Button>

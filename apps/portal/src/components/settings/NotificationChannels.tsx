@@ -82,8 +82,8 @@ export function NotificationChannels() {
     onSuccess: () => {
       setSmsApiKey('');
       setWhatsappApiKey('');
-      queryClient.invalidateQueries({ queryKey: ['sms-settings'] });
-      queryClient.invalidateQueries({ queryKey: ['whatsapp-settings'] });
+      void queryClient.invalidateQueries({ queryKey: ['sms-settings'] });
+      void queryClient.invalidateQueries({ queryKey: ['whatsapp-settings'] });
       toast({
         title: 'Settings saved',
         description: 'SMS and WhatsApp channel settings have been updated',

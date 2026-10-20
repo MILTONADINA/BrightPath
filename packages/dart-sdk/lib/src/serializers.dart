@@ -454,6 +454,7 @@ import 'package:brightpath_api/src/model/grade_entry_dto.dart';
 import 'package:brightpath_api/src/model/grade_scale_band_dto.dart';
 import 'package:brightpath_api/src/model/grade_scale_item_dto.dart';
 import 'package:brightpath_api/src/model/grade_submission_dto.dart';
+import 'package:brightpath_api/src/model/grades_controller_get_student_detailed200_response.dart';
 import 'package:brightpath_api/src/model/grades_create_assessment_dto.dart';
 import 'package:brightpath_api/src/model/grades_create_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/grades_update_assessment_dto.dart';
@@ -792,6 +793,12 @@ import 'package:brightpath_api/src/model/stripe_settings_dto.dart';
 import 'package:brightpath_api/src/model/student_create_counseling_session_dto.dart';
 import 'package:brightpath_api/src/model/student_financial_summary_response_dto.dart';
 import 'package:brightpath_api/src/model/student_financial_summary_totals_response_dto.dart';
+import 'package:brightpath_api/src/model/student_grade_assessment_dto.dart';
+import 'package:brightpath_api/src/model/student_grade_detailed_dto.dart';
+import 'package:brightpath_api/src/model/student_grade_subject_dto.dart';
+import 'package:brightpath_api/src/model/student_grade_term_dto.dart';
+import 'package:brightpath_api/src/model/student_grades_detailed_meta_dto.dart';
+import 'package:brightpath_api/src/model/student_grades_detailed_response_dto.dart';
 import 'package:brightpath_api/src/model/student_statement_invoice_response_dto.dart';
 import 'package:brightpath_api/src/model/student_statement_meta_response_dto.dart';
 import 'package:brightpath_api/src/model/student_statement_payment_response_dto.dart';
@@ -1509,6 +1516,7 @@ part 'serializers.g.dart';
   GradeScaleBandDto,
   GradeScaleItemDto,
   GradeSubmissionDto,
+  GradesControllerGetStudentDetailed200Response,
   GradesCreateAssessmentDto,
   GradesCreateEnrollmentDto,
   GradesUpdateAssessmentDto,
@@ -1847,6 +1855,12 @@ part 'serializers.g.dart';
   StudentCreateCounselingSessionDto,
   StudentFinancialSummaryResponseDto,
   StudentFinancialSummaryTotalsResponseDto,
+  StudentGradeAssessmentDto,
+  StudentGradeDetailedDto,
+  StudentGradeSubjectDto,
+  StudentGradeTermDto,
+  StudentGradesDetailedMetaDto,
+  StudentGradesDetailedResponseDto,
   StudentStatementInvoiceResponseDto,
   StudentStatementMetaResponseDto,
   StudentStatementPaymentResponseDto,

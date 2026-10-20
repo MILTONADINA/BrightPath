@@ -35,6 +35,7 @@ import { EventReminderSection } from './EventReminderSection';
 import { EventAttendeeSection } from './EventAttendeeSection';
 import { dbDateToLocalDate, localDateLabel } from '@/lib/db-calendar-date';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { prodConsole } from '@/lib/production-logger';
 
 interface CalendarEventDialogProps {
   open: boolean;
@@ -116,11 +117,21 @@ export function CalendarEventDialog({
       reminder_hours_before: formData.reminder_hours_before,
     };
 
-    if (event) {
-      await updateMutation.mutateAsync({ id: event.id, ...eventData });
-    } else {
-      const created = await createMutation.mutateAsync(eventData);
-      const eventId = created.id;
+    let eventId: string | undefined;
+    try {
+      if (event) {
+        await updateMutation.mutateAsync({ id: event.id, ...eventData });
+      } else {
+        const created = await createMutation.mutateAsync(eventData);
+        eventId = created.id;
+      }
+    } catch (error: unknown) {
+      // useCreateCalendarEvent/useUpdateCalendarEvent.onError already toast; keep the dialog open.
+      prodConsole.error('[CalendarEventDialog] Submit failed:', error);
+      return;
+    }
+
+    if (!event && eventId) {
 
       // Backend EventAttendeeItemDto whitelists only
       // { user_id?, attendee_type, response_status?, attended? } under
@@ -185,7 +196,7 @@ export function CalendarEventDialog({
 
         <Box
           component="form"
-          onSubmit={handleSubmit}
+          onSubmit={(e) => { void handleSubmit(e); }}
           sx={{
             display: { sm: 'flex' },
             flexDirection: { sm: 'column' },

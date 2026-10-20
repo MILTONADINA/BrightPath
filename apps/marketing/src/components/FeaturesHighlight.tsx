@@ -6,7 +6,7 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 
-// Claims follow the draft release profile under INV-TRUTH-027
+// Claims follow the draft release profile under INV-TRUTH-028
 // (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md).
 const features = [
   { title: 'Attendance', desc: 'Take registers in the web portal; every learner is marked deliberately.', icon: EventAvailableIcon },
@@ -14,7 +14,7 @@ const features = [
   { title: 'Fees', desc: 'Invoices, plus manual records of cash and bank payments.', icon: PaymentsIcon },
   { title: 'School Setup', desc: 'Years, terms, classes, subjects and staff assignments.', icon: SettingsIcon },
   { title: 'Staff Access', desc: 'Staff accounts with role-based access.', icon: ManageAccountsIcon },
-  { title: 'Planned', desc: 'Mobile apps, offline work, online payments and messaging are planned and not yet available.', icon: ScheduleIcon },
+  { title: 'Planned', desc: 'Mobile apps, offline work and online payments are planned and not yet available.', icon: ScheduleIcon },
 ];
 
 export default function FeaturesHighlight() {

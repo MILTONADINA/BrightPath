@@ -6379,7 +6379,7 @@ class FinanceApi {
   /// * [page] - Page number (1-based) — use for offset pagination on admin screens
   /// * [sort] - Sort field and direction (e.g., created_at:desc)
   /// * [studentId] - Filter by student id
-  /// * [status] - Filter by status (comma-separated, e.g. pending,processing)
+  /// * [status] - Filter by status (comma-separated, e.g. pending,completed)
   /// * [method] - Filter by one or more payment methods
   /// * [startDate] - Inclusive lower bound on created_at (ISO 8601 timestamp)
   /// * [endDate] - Inclusive upper bound on created_at (ISO 8601 timestamp)

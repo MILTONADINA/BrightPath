@@ -127,4 +127,33 @@ export default tseslint.config(
       "no-console": "off",
     },
   },
+  // INV-TRUTH-027 / gate [59]: promises in portal production code must be
+  // awaited, returned, handled or explicitly voided (a reason comment is advisory). Type-aware,
+  // so it runs only on production src (tests are excluded) and resolves types
+  // through projectService. apps/portal/tsconfig.json is a solution file with
+  // `files: []`; the project that really includes src is tsconfig.app.json,
+  // which projectService reaches through the solution's `references`.
+  // Existing debt is held by scripts/portal-floating-promises-ratchet.mjs
+  // against apps/portal/.floating-promises-baseline.json (shrink-only).
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/**/*.test.{ts,tsx}",
+      "src/**/*.spec.{ts,tsx}",
+      "src/**/tests/**",
+      "src/**/__tests__/**",
+      "src/integrations/supabase/**",
+    ],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      "@typescript-eslint/no-floating-promises": ["error", { ignoreVoid: true }],
+      // Full strength: an async JSX handler's unhandled rejection is the same silent UI failure as a floating promise.
+      "@typescript-eslint/no-misused-promises": "error",
+    },
+  },
 );

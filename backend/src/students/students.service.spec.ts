@@ -1017,7 +1017,7 @@ describe('StudentsService', () => {
         { id: 'student-b', organization_id: 'school-b' },
       ];
       const applyScope = (where: any) => {
-        const allowed = where.AND?.[0]?.OR?.[0]?.organization_id?.in;
+        const allowed = where.organization_id?.in;
         return allowed
           ? sameTenantStudents.filter((row) =>
               allowed.includes(row.organization_id),
@@ -1187,14 +1187,7 @@ describe('StudentsService', () => {
           id: 's-1',
           tenant_id: 'tenant-1',
           deleted_at: null,
-          AND: [
-            {
-              OR: [
-                { organization_id: { in: ['organization-1'] } },
-                { organization_id: null },
-              ],
-            },
-          ],
+          organization_id: { in: ['organization-1'] },
         },
         data: expect.objectContaining({
           first_name: 'Updated',

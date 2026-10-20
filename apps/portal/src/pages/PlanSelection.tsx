@@ -163,7 +163,7 @@ export default function PlanSelection() {
         <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
           Need a custom plan or managing multiple schools?
         </Box>
-        <Button variant="outline" onClick={() => navigate("/contact")} sx={{ minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}>
+        <Button variant="outline" onClick={() => { void navigate("/contact"); /* void: router navigation does not reject unhandled */ }} sx={{ minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}>
           Contact Sales
         </Button>
       </Box>
@@ -188,7 +188,7 @@ export default function PlanSelection() {
                   toast.success(
                     "Payment received. Your plan activates after server verification.",
                   );
-                  navigate("/owner/billing");
+                  void navigate("/owner/billing"); // void: router navigation does not reject unhandled
                 }}
                 onError={(message) => toast.error(message)}
               />

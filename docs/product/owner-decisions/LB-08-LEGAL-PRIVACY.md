@@ -73,7 +73,7 @@ arbitration. None of this is enabled or approved; the marketing lane left the
 text unchanged and marked it with a TODO pointing here. The repository's
 `docs/legal/` templates are generic and unreviewed.
 
-The public-claim vocabulary of `INV-TRUTH-027`
+The public-claim vocabulary of `INV-TRUTH-028`
 (`apps/marketing/src/lib/public-claims.ts`) skips these two pages while they
 are excluded. Run on their rendered text on 2026-10-07, it finds: on the privacy
 page, M-Pesa, Airtel Money, MTN and Stripe; Kenya, Kenyan, Nigeria, Nigerian,

@@ -28,7 +28,7 @@ const CareerExploration: React.FC = () => {
   const queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [selectedCluster, setSelectedCluster] = useState<string | null>(null);
-  
+
   const [newActivity, setNewActivity] = useState<ActivityFormData>({
     activity_type: '' as CareerExplorationActivity['activity_type'],
     title: '',
@@ -89,7 +89,7 @@ const CareerExploration: React.FC = () => {
       created_by: profile?.id
     }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['career-activities'] });
+     void queryClient.invalidateQueries({ queryKey: ['career-activities'] });
       toast.success('Activity created successfully');
       setIsCreateDialogOpen(false);
       setNewActivity({

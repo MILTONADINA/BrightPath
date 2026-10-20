@@ -7,6 +7,7 @@ import * as enrollmentsApi from "@/lib/api/enrollments";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import type { Enrollment } from "@/lib/api/enrollments";
+import { prodConsole } from "@/lib/production-logger";
 
 type EnrollmentInsert = Omit<Enrollment, 'id' | 'created_at' | 'updated_at'>;
 
@@ -79,17 +80,15 @@ export function useCreateEnrollment() {
         user_id: profile.id,
         tenant_id: profile.tenant_id,
       }).catch((err) => {
-        import("@/lib/production-logger").then(({ prodConsole }) => {
-          prodConsole.error("Failed to log audit event:", err);
-        });
+        prodConsole.error("Failed to log audit event:", err);
       });
 
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      queryClient.invalidateQueries({ queryKey: ["students"] });
-      queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
+      void queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      void queryClient.invalidateQueries({ queryKey: ["students"] });
+      void queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
       toast.success("Student enrolled successfully");
     },
     onError: (error: Error) => {
@@ -143,17 +142,15 @@ export function useUpdateEnrollment() {
         user_id: profile.id,
         tenant_id: profile.tenant_id,
       }).catch((err) => {
-        import("@/lib/production-logger").then(({ prodConsole }) => {
-          prodConsole.error("Failed to log audit event:", err);
-        });
+        prodConsole.error("Failed to log audit event:", err);
       });
 
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      queryClient.invalidateQueries({ queryKey: ["students"] });
-      queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
+      void queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      void queryClient.invalidateQueries({ queryKey: ["students"] });
+      void queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
       toast.success("Enrollment updated successfully");
     },
     onError: (error) => {
@@ -197,15 +194,13 @@ export function useDeleteEnrollment() {
         user_id: profile.id,
         tenant_id: profile.tenant_id,
       }).catch((err) => {
-        import("@/lib/production-logger").then(({ prodConsole }) => {
-          prodConsole.error("Failed to log audit event:", err);
-        });
+        prodConsole.error("Failed to log audit event:", err);
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      queryClient.invalidateQueries({ queryKey: ["students"] });
-      queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
+      void queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      void queryClient.invalidateQueries({ queryKey: ["students"] });
+      void queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
       toast.success("Enrollment deleted successfully");
     },
     onError: (error) => {

@@ -57,7 +57,7 @@ export const MessagingChannelsPage = lazyWithRetry(() => import("@/pages/messagi
 export const ConversationsPage = lazyWithRetry(() => import("@/pages/messaging/ConversationsPage"), "ConversationsPage");
 
 // Notifications
-export const NotificationCenter = lazyWithRetry(() => import("@/pages/platform/NotificationCenter"), "NotificationCenter");
+export const NotificationCenter = lazyWithRetry(() => import("@/pages/notifications/NotificationCenter"), "NotificationCenter");
 
 // Grades
 export const ReportCardGenerator = lazyWithRetry(() => import("@/pages/grades/ReportCardGenerator"), "ReportCardGenerator");
@@ -151,3 +151,5 @@ export const StaffLeaveManagement = lazyWithRetry(() => import("@/pages/staff/Le
 // Advanced Features
 export const HouseManagement = lazyWithRetry(() => import("@/components/house/HouseManagement").then(module => ({ default: module.HouseManagementPage })), "HouseManagement");
 export const ClinicManagement = lazyWithRetry(() => import("@/components/health/ClinicManagement").then(module => ({ default: module.ClinicManagementPage })), "ClinicManagement");
+export const Profile = lazyWithRetry(() => import("@/pages/Profile"), "Profile");
+export const SubscriptionRequired = lazyWithRetry(() => import("@/pages/SubscriptionRequired"), "SubscriptionRequired");

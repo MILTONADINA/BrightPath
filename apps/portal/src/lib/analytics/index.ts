@@ -4,7 +4,9 @@ import { Analytics } from "./AnalyticsService";
 // This avoids circular dependency: analytics -> client -> production-logger -> analytics
 import { registerErrorTracker } from "../production-logger";
 registerErrorTracker({
-  trackError: (error, context, severity) => Analytics.trackError(error, context, severity)
+  trackError: (error, context, severity) => {
+    void Analytics.trackError(error, context, severity); // void: trackEvent swallows its own errors
+  }
 });
 
 export type { AnalyticsEventProperties, TrackEventOptions } from "./types";

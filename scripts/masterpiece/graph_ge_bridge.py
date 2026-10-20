@@ -114,9 +114,11 @@ def _hash_file(path):
     return digest.hexdigest()
 
 
+MIN_DEP_ENTRIES = 500  # gate-floor: at least a minimal dependency tree
+
+
 def _dependency_tree_identity(root):
     """Bind installed package bytes, not just npm's inventory manifests."""
-    MIN_DEP_ENTRIES = 500  # gate-floor: at least a minimal dependency tree
     trees = [root / "node_modules", root / "create-graph-app/dist",
              *sorted(root.glob("packages/*/dist"))]
     if not trees[0].is_dir() or trees[0].is_symlink():
@@ -137,6 +139,8 @@ def _dependency_tree_identity(root):
                 if len(entries) >= 25000 or info.st_size > 128 * 1024 * 1024 or total > 2 * 1024 ** 3:
                     raise graph.GraphError("GE installed dependency tree exceeds identity bounds")
                 entries.append((str(path.relative_to(root)), "file", _hash_file(path)))
+    if not entries:
+        raise graph.GraphError("GE installed dependency tree is empty")
     if len(entries) < MIN_DEP_ENTRIES:
         raise graph.GraphError(f"GE installed dependency tree has {len(entries)} entries, floor {MIN_DEP_ENTRIES}")
     return graph.digest(entries)
@@ -472,7 +476,7 @@ def _trusted_json_sha256(value, engine, *, canonical=False):
         raise graph.GraphError("GE JSON hashing requires the reviewed Node identity")
     _assert_node_bytes(node["path"], node)
     script = ("const fs=require('node:fs'),crypto=require('node:crypto');"
-              "const value=JSON.parse(fs.readFileSync(0,'utf8'));"
+              "const value=JSON.parse(fs.readFileSync(0).toString('utf8'));"
               "function canonical(v){if(Array.isArray(v))return v.map(canonical);"
               "if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v)"
               ".sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>[k,canonical(v)]));return v;}"
@@ -1941,7 +1945,7 @@ def _plan_content_sha256(raw, runtime_identity, *, directory, manifest_name):
         raise graph.GraphError("full-plan hashing requires the reviewed Node identity")
     _assert_node_bytes(node["path"], node)
     script = ("const fs=require('node:fs'),crypto=require('node:crypto');"
-              "const plan=JSON.parse(fs.readFileSync(0,'utf8'));"
+              "const plan=JSON.parse(fs.readFileSync(0).toString('utf8'));"
               "if(!plan||typeof plan!=='object'||Array.isArray(plan))process.exit(2);"
               "process.stdout.write(crypto.createHash('sha256').update(JSON.stringify(plan)).digest('hex'));")
     result = subprocess.run([node["path"], "--eval", script], input=raw,

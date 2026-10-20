@@ -7,9 +7,9 @@ import { prodConsole } from "@/lib/production-logger";
 import Box from "@mui/material/Box";
 import { TEMPLATES } from "./DataToolsTemplates.constants";
 
-function handleTemplateDownload(template: typeof TEMPLATES[0]) {
+async function handleTemplateDownload(template: typeof TEMPLATES[0]) {
   try {
-    template.download();
+    await template.download();
     toast.success(`${template.name} template downloaded`);
   } catch (error) {
     prodConsole.error("Template download failed:", error);
@@ -42,7 +42,7 @@ export function CsvTemplatesCard() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => handleTemplateDownload(template)}
+                  onClick={() => { void handleTemplateDownload(template); }} // handleTemplateDownload catches its own errors and toasts
                   sx={{ ml: 1, flexShrink: 0 }}
                 >
                   <DownloadIcon sx={{ height: 16, width: 16 }} />

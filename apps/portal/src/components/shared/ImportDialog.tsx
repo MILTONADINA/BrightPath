@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { reportActionError } from "./guardAction";
 
 interface ImportDialogProps {
   title: string;
@@ -44,9 +45,13 @@ export function ImportDialog({
   const handleImport = async () => {
     if (!file) return;
 
-    await onImport(file);
-    setFile(null);
-    setOpen(false);
+    try {
+      await onImport(file);
+      setFile(null);
+      setOpen(false);
+    } catch (error) {
+      reportActionError(error, "Import failed");
+    }
   };
 
   const downloadTemplate = () => {
@@ -117,7 +122,7 @@ export function ImportDialog({
               Cancel
             </Button>
             <Button
-              onClick={handleImport}
+              onClick={() => { void handleImport(); /* handleImport catches its own errors */ }}
               disabled={!file || isImporting}
             >
               {isImporting ? "Importing..." : "Import"}

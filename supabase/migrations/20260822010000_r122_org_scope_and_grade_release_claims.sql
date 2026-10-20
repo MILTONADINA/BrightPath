@@ -25,7 +25,7 @@ BEGIN
     'tenants',
     'organizations',
     'profiles',
-    'public_users',
+    'users',
     'user_roles',
     'org_users',
     'organization_billing_contacts',
@@ -503,7 +503,7 @@ CREATE POLICY policy_templates_delete ON public.policy_templates
 CREATE TABLE public.grade_release_notification_claims (
   tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
   assessment_id uuid NOT NULL REFERENCES public.assessments(id) ON DELETE CASCADE,
-  recipient_id uuid NOT NULL REFERENCES public.public_users(id) ON DELETE CASCADE,
+  recipient_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
   claimed_at timestamptz(6) NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, assessment_id, recipient_id)
 );

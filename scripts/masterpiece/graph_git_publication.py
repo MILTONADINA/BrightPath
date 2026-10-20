@@ -44,12 +44,11 @@ SOURCE_COMMAND = "semgrep --version\nbash scripts/ci-local-gates.sh\n"
 FINAL_CHECKS = frozenset({
     "Local gates (mirror of scripts/ci-local-gates.sh)", "Edge functions (Deno)",
     "OpenAPI spec freshness", "God-file line limits", "No unbounded Prisma queries",
-    "sast-semgrep", "Secret & Credential Scanning", "Scan for secrets",
-    "Enforcement machinery",
+    "Enforcement machinery", "Secret & Credential Scanning", "Scan for secrets",
 })
 PR_STATUS = "PR specification contract"
 SHA = re.compile(r"[0-9a-f]{40}\Z")
-BRANCH = re.compile(r"(?:feature|fix|chore|release)/[a-z0-9][a-z0-9._/-]*\Z")
+BRANCH = re.compile(r"feature/[a-z0-9][a-z0-9._/-]*\Z")
 JOURNAL = "graph-git-publication.json"
 ENV = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "LC_ALL": "C",
        "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0", "GH_PROMPT_DISABLED": "1",
@@ -887,7 +886,7 @@ class Publisher:
                for change in item["effect"]["evidence"]["changes"]):
             raise graph.GraphError("reviewed effect bytes changed during publication")
 
-    def reserve(self, task, owner, handoff, seq, title, *, kind="chore"):
+    def reserve(self, task, owner, handoff, seq, title, *, kind="feature"):
         with runtime.lease(self.directory):
             if read(self.directory) is not None:
                 raise graph.GraphError("publication already reserved; reconcile or finish it")
@@ -896,7 +895,7 @@ class Publisher:
             node = graph.validate(value)[0].get(task, {})
             if node.get("kind") != "task" or not node.get("payload", {}).get("write_paths"):
                 raise graph.GraphError("publication target is not a selected writable task")
-            if kind not in {"feature", "fix", "chore", "release"}:
+            if kind != "feature":
                 raise graph.GraphError("invalid short-lived branch class")
             handoffs.text(title, "draft PR title", 200)
             if not self.git.clean_index() or self.git.dirty():
@@ -1466,7 +1465,7 @@ def main(argv=None):
     parser.add_argument("--handoff")
     parser.add_argument("--seq", type=int)
     parser.add_argument("--title")
-    parser.add_argument("--kind", default="chore")
+    parser.add_argument("--kind", default="feature")
     parser.add_argument("--scope")
     parser.add_argument("--attestation-scope")
     parser.add_argument("--proof-path")

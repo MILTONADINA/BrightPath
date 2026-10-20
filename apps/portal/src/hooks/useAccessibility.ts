@@ -92,7 +92,7 @@ export function useAccessibility() {
         await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "accessibility_preferences.updated", entityType: "accessibility_preferences", details: { updates: Object.keys(updates) } });
       }
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["accessibility-preferences"] }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["accessibility-preferences"] }); },
     onError: (error: unknown) => { toast({ title: "Failed to update preferences", description: error instanceof Error ? error.message : String(error), variant: "destructive" }); },
   });
 

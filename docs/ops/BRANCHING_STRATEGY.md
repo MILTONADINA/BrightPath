@@ -56,7 +56,7 @@ Every pull request follows the repository's
   reconciled by a two-parent `main` → `dev` merge commit.
 - Only `dev` targets `main`; an urgent fix follows the `feature/*` → `dev` →
   `main` route above.
-- The branch-governance workflow (on every push to `main`) verifies the live GitHub rules for
+- The branch-governance workflow (weekly schedule and every push to `main`) verifies the live GitHub rules for
   both branches; repository documentation alone is not proof of protection.
 - The repository default branch is `main`. Repository merge settings enable
   merge, squash, and rebase. Short-lived work uses squash/rebase; permanent
@@ -116,7 +116,7 @@ automatic). Administration write is deliberate:
 GitHub omits `bypass_actors` unless the token identity can write the ruleset.
 Choose an expiry permitted by repository policy, rotate the secret before that
 date, and revoke the prior token after a successful verifier run. The workflow
-runs only on a push to `main` or the default-branch-only
+runs only on its weekly schedule, a push to `main`, or the default-branch-only
 `branch_governance_verify` repository-dispatch event; it has no selectable-ref
 `workflow_dispatch` route. It fails when the secret is absent or expired, the
 environment/secret isolation differs, an API refuses a read, or GitHub omits
@@ -134,15 +134,27 @@ required by the masterpiece protocol before evidence is accepted.
 Owner decision 2026-09-29: security and scanning workflows run only on pushes
 to `main`, plus manual `workflow_dispatch` (the privileged governance verifier
 uses its default-branch-only repository dispatch instead). They have no
-`pull_request`, `pull_request_target`, `schedule`, or non-`main` push trigger:
+`pull_request_target`, `schedule`, or non-`main` push trigger:
 `security.yml`, `security-scan.yml`, `gitleaks.yml`, `nuclei-scan.yml`,
-`zap-scan.yml`, `portal-coverage.yml`, and `branch-protection-check.yml`.
-Because a required PR context must be reachable on every PR, none of their
-jobs is a required status check. On PRs, the custom-invariant Semgrep ratchet
+`zap-scan.yml`, and `portal-coverage.yml`. They have no `pull_request` trigger
+either, with one disclosed exception (CTO decision under the owner's
+delegation, PR #300): ruleset 23949090 requires `Scan for secrets`
+(`gitleaks.yml`) and `Secret & Credential Scanning` (`security-scan.yml`) on
+every PR to `dev`, so those two workflows keep `pull_request` (`gitleaks.yml`
+unfiltered, `security-scan.yml` on `main` and `dev`). The policy was about
+Actions minutes and these jobs now run on the free local self-hosted runner.
+Removing those triggers needs a ruleset edit first, which is the owner's call.
+`scripts/test-verification-workflow-guards.py` pins the exception through
+`SCAN_PR_TRIGGER_EXCEPTIONS` (clause `INV-VERIFY-050`). `branch-protection-check.yml` is a
+governance drift verifier, not a scan: it keeps its weekly schedule (Monday
+09:00 UTC) in addition to push to `main` and the repository dispatch.
+Because a required PR context must be reachable on every PR, no job of any
+other scan workflow is a required status check; the two contexts above remain
+required. On PRs, the custom-invariant Semgrep ratchet
 and the staged-secret pre-commit hook proof still run inside the required
-`Local gates` mirror of `scripts/ci-local-gates.sh`; registry Semgrep, CodeQL,
-gitleaks history/diff scanning, dependency audits and DAST run only after a
-change reaches `main`.
+`Local gates` mirror of `scripts/ci-local-gates.sh`; registry Semgrep, CodeQL (other than the
+`security-scan.yml` jobs that run on PRs), dependency audits and DAST run only
+after a change reaches `main`; gitleaks and the secret scan also run on PRs.
 The nightly `backup-database.yml` schedule is a backup, not a scan, and is
 unchanged.
 
@@ -274,7 +286,7 @@ new implementation changes. They require the pinned governance actor as both PR
 author and triggering event sender, exact live base/head SHAs, and every normal
 required check, but do not demand an impossible new attestation commit on
 `dev` or `main`. The original `feature/*` PR retains the change-level lifecycle
-receipt. The governance verifier requires both cross-branch merges to preserve
+receipt. The scheduled verifier requires both cross-branch merges to preserve
 the exact API-authenticated base and head as two parents. Its hostile graph
 fixture executes two complete release/reconciliation cycles and rejects a
 one-parent squash on either cycle.
@@ -386,7 +398,7 @@ exemption.
 
 For each ordinary work route, the current base SHA must be an ancestor of the
 head. A protected-branch transition may be genuinely diverged but must contain
-a source commit absent from its base. The governance verifier fails unless every
+a source commit absent from its base. The scheduled verifier fails unless every
 merged canonical `dev` main advance has exactly one canonical
 reconciliation before the next main advance. For the newest main advance that
 may be either an open `main` → `dev` PR bound to both current branch-head SHAs,

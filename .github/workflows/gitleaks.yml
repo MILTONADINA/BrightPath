@@ -1,6 +1,6 @@
 name: gitleaks
 
-# Secret-scanning gate. On pushes to main, gitleaks scans the
+# Secret-scanning gate. On pull requests and pushes to main, gitleaks scans the
 # introduced commits (the diff) and fails the run if a new secret is detected,
 # so credentials can never be (re)committed. Pre-existing history is handled
 # separately by a one-time `git filter-repo` scrub (see security runbook); this
@@ -8,7 +8,13 @@ name: gitleaks
 
 on:
   # Owner decision 2026-09-29: scans run only on pushes to main (plus manual
-  # dispatch); no PR, schedule or other-branch triggers. See INV-VERIFY-050.
+  # dispatch); no schedule or other-branch triggers. Disclosed exception
+  # (INV-VERIFY-050): this workflow's job "Scan for secrets" is a required
+  # context of ruleset 23949090, so it keeps `pull_request` (no filter) until
+  # the owner edits the ruleset. It runs on the free local self-hosted runner
+  # (vars.BP_LINUX_RUNNER), so the Actions-minutes reason no longer applies.
+  # scripts/test-verification-workflow-guards.py pins this exact exception.
+  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
@@ -17,10 +23,16 @@ permissions:
   contents: read
   pull-requests: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Only PR runs share a group (and supersede each other); every push, schedule or dispatch
+  # run gets its own group, so none is ever cancelled or dropped from the pending slot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   gitleaks:
     name: Scan for secrets
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,5 +45,13 @@ jobs:
           # with "GITHUB_TOKEN is now required to scan pull requests".
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
+          # The action's SARIF upload requires the workspace to sit under $HOME;
+          # on the local bp-local runner it lives on the VM disk
+          # (/var/lib/bp-runner), so the upload crashed AFTER "no leaks found"
+          # (run 39110722863). Findings still fail the job and print in the log.
+          # Disabled whenever the BP_LINUX_RUNNER variable is set to any
+          # non-empty value (even "ubuntu-latest"); with it unset the SARIF
+          # artifact is uploaded as before.
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: ${{ vars.BP_LINUX_RUNNER && 'false' || 'true' }}
           # GITLEAKS_LICENSE only required for GitHub Organizations; this repo is
           # under a personal account, where the action is free.

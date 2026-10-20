@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { sourceProblems } from './check-governance-bootstrap-source.mjs';
@@ -13,6 +13,8 @@ const current = {
   root: readFileSync('.github/branch-governance-root.json', 'utf8'),
   spec: readFileSync('docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md', 'utf8'),
 };
+
+const RUNNER_EXPRESSION = '${{ fromJSON(vars.BP_LINUX_RUNNER || \'"ubuntu-latest"\') }}';
 
 function reject(change, expected) {
   assert.match(sourceProblems({ ...current, ...change }).join('\n'), expected);
@@ -28,8 +30,20 @@ test('a path-filtered required job is refused', () => {
 });
 
 test('a conditional required job is refused', () => {
-  reject({ gate: current.gate.replace('    runs-on: ubuntu-latest',
-    '    runs-on: ubuntu-latest\n    if: false') }, /cannot declare if/);
+  reject({ gate: current.gate.replace(`    runs-on: ${RUNNER_EXPRESSION}`,
+    `    runs-on: ${RUNNER_EXPRESSION}\n    if: false`) }, /cannot declare if/);
+});
+
+test('a required job on a hard-coded or altered runner is refused', () => {
+  for (const runsOn of ['ubuntu-latest', 'self-hosted', '[self-hosted, bp-local]',
+    "${{ fromJSON(vars.OTHER_RUNNER || '\"ubuntu-latest\"') }}",
+    "${{ fromJSON(vars.BP_LINUX_RUNNER || '\"self-hosted\"') }}"]) {
+    reject({ gate: current.gate.replace(RUNNER_EXPRESSION, runsOn) }, /Enforcement machinery job is missing/);
+    const at = current.quality.indexOf('  openapi-freshness:\n');
+    const head = current.quality.slice(0, at);
+    const tail = current.quality.slice(at).replace(RUNNER_EXPRESSION, runsOn);
+    reject({ quality: head + tail }, /OpenAPI spec freshness job is missing/);
+  }
 });
 
 test('a conditional OpenAPI required job is refused', () => {
@@ -79,8 +93,8 @@ test('a passing process with no test summary cannot satisfy the proof floor', ()
 });
 
 test('a partial two-cycle graph proof cannot satisfy the required gate', () => {
-  assert.match(graphSummaryProblems('', 0), /passed=0\/6/);
-  assert.match(graphSummaryProblems('PASS: two complete release\/reconciliation cycles\n', 0), /passed=1\/6/);
+  assert.match(graphSummaryProblems('', 0), /passed=0\/7/);
+  assert.match(graphSummaryProblems('PASS: two complete release\/reconciliation cycles\n', 0), /passed=1\/7/);
 });
 
 // The merged required context retains the stack's detectors alongside bootstrap.
@@ -94,4 +108,163 @@ test('removing an inherited detector or proof command is refused', () => {
   ]) {
     reject({ gate: current.gate.replace(command, 'true') }, /source and proof commands/);
   }
+});
+
+const ON_VARIABLE = RUNNER_EXPRESSION;
+const jobYaml = (extra, runsOn = ON_VARIABLE, header = 'on: push') => `name: x
+${header}
+jobs:
+  build:
+    name: Build
+    runs-on: ${runsOn}
+${extra}    steps:
+      - run: echo hi
+`;
+const withWorkflow = (name, source) => ({ workflows: [{ path: `.github/workflows/${name}.yml`, source }] });
+
+test('every current workflow keeps secret-bearing and privileged jobs off the variable runner', () => {
+  const names = readdirSync('.github/workflows').filter((name) => /\.ya?ml$/.test(name));
+  const workflows = names.map((name) => ({
+    path: `.github/workflows/${name}`, source: readFileSync(`.github/workflows/${name}`, 'utf8'),
+  }));
+  assert.ok(workflows.length > 0);
+  assert.deepEqual(sourceProblems({ ...current, workflows }), []);
+});
+
+test('a pull_request_target job on the runner variable is refused', () => {
+  reject(withWorkflow('triage', jobYaml('', ON_VARIABLE, 'on:\n  pull_request_target:')),
+    /triage\.yml job build runs in a pull_request_target workflow/);
+});
+
+test('an environment job on the runner variable is refused', () => {
+  reject(withWorkflow('release', jobYaml('    environment: production\n')),
+    /release\.yml job build declares environment/);
+});
+
+test('a secrets.X job on the runner variable is refused', () => {
+  reject(withWorkflow('notify', jobYaml('    env:\n      TOKEN: ${{ secrets.SLACK_WEBHOOK }}\n')),
+    /notify\.yml job build references secrets\.SLACK_WEBHOOK/);
+});
+
+test('privileged workflow names on the runner variable are refused', () => {
+  for (const name of ['deploy-staging', 'backup-database', 'branch-protection-check', 'pr-spec-contract']) {
+    reject(withWorkflow(name, jobYaml('')), new RegExp(`${name}\\.yml job build is in privileged workflow`));
+  }
+});
+
+test('privileged jobs on a self-hosted label array are refused, GITHUB_TOKEN and hosted runners are allowed', () => {
+  reject(withWorkflow('notify', jobYaml('    environment: x\n', '[self-hosted, bp-local]')), /not GitHub-hosted/);
+  const ok = (name, source) => assert.deepEqual(sourceProblems({ ...current, ...withWorkflow(name, source) }), []);
+  ok('notify', jobYaml('    environment: x\n', 'ubuntu-latest'));
+  ok('plain', jobYaml('    env:\n      T: ${{ secrets.GITHUB_TOKEN }}\n'));
+});
+
+test('every spelling of the secrets context on the runner variable is refused', () => {
+  const forms = {
+    bracket: "${{ secrets['FOO'] }}",
+    json: '${{ toJSON(secrets) }}',
+    bare: '${{ format(\'{0}\', secrets) }}',
+    spaced: '${{ secrets . FOO }}',
+    upper: '${{ SECRETS.FOO }}',
+  };
+  for (const expression of Object.values(forms)) {
+    reject(withWorkflow('notify', jobYaml(`    env:\n      T: "${expression.replaceAll('"', '\\"')}"\n`)),
+      /notify\.yml job build references (secrets\.FOO|the secrets context)/);
+  }
+  reject(withWorkflow('notify', `name: x\non: push\nenv:\n  T: \${{ toJSON(secrets) }}\njobs:\n  build:\n    runs-on: ${ON_VARIABLE}\n    steps:\n      - run: echo hi\n`),
+    /notify\.yml job build references the secrets context/);
+  reject(withWorkflow('notify', jobYaml('    steps2: x\n    container:\n      image: x\n      credentials:\n        password: ${{ secrets.REG }}\n')),
+    /references secrets\.REG/);
+  const ok = (source) => assert.deepEqual(sourceProblems({ ...current, ...withWorkflow('plain', source) }), []);
+  ok(jobYaml('    env:\n      T: ${{ secrets.GITHUB_TOKEN }}\n      N: no secrets here\n'));
+});
+
+test('id-token permissions on the runner variable are refused', () => {
+  reject(withWorkflow('oidc', jobYaml('    permissions:\n      id-token: write\n')), /oidc\.yml job build requests id-token: write permissions/);
+  reject(withWorkflow('oidc', jobYaml('', ON_VARIABLE, 'on: push\npermissions: write-all')), /requests write-all permissions/);
+  reject(withWorkflow('oidc', jobYaml('', ON_VARIABLE, 'on: push\npermissions:\n  id-token: write')), /requests id-token: write/);
+  const ok = withWorkflow('oidc', jobYaml('    permissions:\n      id-token: none\n      contents: read\n'));
+  assert.deepEqual(sourceProblems({ ...current, ...ok }), []);
+});
+
+const callerYaml = (callJob, header = 'on: push') => `name: caller\n${header}\njobs:\n  call:\n${callJob}`;
+const calleeYaml = (runsOn, extra = '') => `name: callee\non:\n  workflow_call:\n${extra}jobs:\n  work:\n    runs-on: ${runsOn}\n    steps:\n      - run: echo hi\n`;
+const withTwo = (caller, callee) => ({ workflows: [
+  { path: '.github/workflows/caller.yml', source: caller },
+  { path: '.github/workflows/callee.yml', source: callee },
+] });
+
+test('a reusable workflow called with secrets must run its jobs GitHub-hosted', () => {
+  const inherit = callerYaml('    uses: ./.github/workflows/callee.yml\n    secrets: inherit\n');
+  reject(withTwo(inherit, calleeYaml(ON_VARIABLE)), /callee\.yml job work is called by \.github\/workflows\/caller\.yml job call which references a secrets: block but its runs-on is not GitHub-hosted/);
+  const mapped = callerYaml('    uses: ./.github/workflows/callee.yml\n    secrets:\n      K: ${{ secrets.K }}\n');
+  reject(withTwo(mapped, calleeYaml(ON_VARIABLE)), /callee\.yml job work is called by/);
+  const nested = callerYaml('    uses: ./.github/workflows/mid.yml\n    secrets: inherit\n');
+  const mid = 'name: mid\non:\n  workflow_call:\njobs:\n  hop:\n    uses: ./.github/workflows/callee.yml\n';
+  reject({ workflows: [
+    { path: '.github/workflows/caller.yml', source: nested },
+    { path: '.github/workflows/mid.yml', source: mid },
+    { path: '.github/workflows/callee.yml', source: calleeYaml(ON_VARIABLE) },
+  ] }, /callee\.yml job work is called by \.github\/workflows\/mid\.yml job hop/);
+  const pull = callerYaml('    uses: ./.github/workflows/callee.yml\n', 'on: pull_request_target');
+  reject(withTwo(pull, calleeYaml(ON_VARIABLE)), /callee\.yml job work is called by .*pull_request_target/);
+  const remote = callerYaml('    uses: other/repo/.github/workflows/x.yml@main\n    secrets: inherit\n');
+  reject(withTwo(remote, calleeYaml('ubuntu-latest')), /cannot be inspected/);
+  const matrix = callerYaml('    uses: ./.github/workflows/callee.yml\n    secrets: inherit\n');
+  reject(withTwo(matrix, calleeYaml('${{ matrix.os }}')), /callee\.yml job work .* not GitHub-hosted/);
+});
+
+test('reusable workflows without secrets, and hosted callees, stay allowed', () => {
+  const ok = (caller, callee) => assert.deepEqual(sourceProblems({ ...current, ...withTwo(caller, callee) }), []);
+  ok(callerYaml('    uses: ./.github/workflows/callee.yml\n    with:\n      target_url: x\n'), calleeYaml(ON_VARIABLE));
+  ok(callerYaml('    uses: ./.github/workflows/callee.yml\n    secrets: inherit\n'), calleeYaml('ubuntu-latest'));
+  ok(callerYaml('    uses: ./.github/workflows/callee.yml\n', 'on: push'), calleeYaml(ON_VARIABLE));
+  // a deploy-* caller does not drag a no-secrets callee off the runner
+  const deploy = { workflows: [
+    { path: '.github/workflows/deploy-staging.yml', source: callerYaml('    uses: ./.github/workflows/callee.yml\n') },
+    { path: '.github/workflows/callee.yml', source: calleeYaml(ON_VARIABLE) },
+  ] };
+  assert.deepEqual(sourceProblems({ ...current, ...deploy }), []);
+});
+
+test('a matrix runs-on on a privileged job is refused', () => {
+  reject(withWorkflow('release', jobYaml('    environment: x\n', '${{ matrix.os }}')), /release\.yml job build declares environment/);
+});
+
+test('a workflow_run or issue_comment job on the runner variable is refused', () => {
+  reject(withWorkflow('chain', jobYaml('', ON_VARIABLE, 'on:\n  workflow_run:\n    workflows: [x]')),
+    /chain\.yml job build runs in a workflow_run workflow/);
+  reject(withWorkflow('chat', jobYaml('', ON_VARIABLE, 'on:\n  issue_comment:')),
+    /chat\.yml job build runs in a issue_comment workflow/);
+});
+
+const twoJobs = (consumer) => `name: x
+on: push
+jobs:
+  prep:
+    name: Prep
+    runs-on: ubuntu-latest
+    environment: staging
+    outputs:
+      o: \${{ secrets.TOKEN }}
+    steps:
+      - run: echo hi
+  use:
+    name: Use
+    needs: [prep]
+    runs-on: ${ON_VARIABLE}
+    steps:
+      - run: ${consumer}
+`;
+
+test('a runner-variable job consuming outputs of a privileged job is refused', () => {
+  reject(withWorkflow('relay', twoJobs('echo ${{ needs.prep.outputs.o }}')),
+    /relay\.yml job use consumes outputs of prep which outputs secrets\.TOKEN/);
+  reject(withWorkflow('relay', twoJobs("echo ${{ needs['prep'].outputs['o'] }}")),
+    /relay\.yml job use consumes outputs of prep/);
+  // an output that is not a secret (a deployment URL) stays allowed
+  const url = twoJobs('echo ${{ needs.prep.outputs.o }}').replace('${{ secrets.TOKEN }}', '${{ steps.s.outputs.url }}');
+  assert.deepEqual(sourceProblems({ ...current, ...withWorkflow('relay', url) }), []);
+  // needs.<id>.result carries no secret and stays allowed
+  assert.deepEqual(sourceProblems({ ...current, ...withWorkflow('relay', twoJobs('echo ${{ needs.prep.result }}')) }), []);
 });

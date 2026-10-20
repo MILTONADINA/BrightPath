@@ -181,13 +181,13 @@ const DailyReports: React.FC = () => {
           <Card sx={{ gridColumn: { lg: 'span 2' } }}>
             <CardHeader>
               <CardTitle>
-                {selectedChild 
+                {selectedChild
                   ? `Report for ${children?.find(c => c.id === selectedChild)?.first_name || 'Child'}`
                   : 'Daily Report'
                 }
               </CardTitle>
               <CardDescription>
-                {existingReport?.sent_to_parent 
+                {existingReport?.sent_to_parent
                   ? 'This report has been sent to the parent'
                   : 'Fill in the details about the child\'s day'
                 }
@@ -257,7 +257,7 @@ const DailyReports: React.FC = () => {
 
                   {/* Actions */}
                   <Box sx={{ display: 'flex', gap: 1, pt: 2 }}>
-                    <Button 
+                    <Button
                       variant="outline"
                       onClick={() => saveReportMutation.mutate(reportForm)}
                       disabled={!reportForm.mood}
@@ -265,7 +265,7 @@ const DailyReports: React.FC = () => {
                       Save Draft
                     </Button>
                     <Button
-                      onClick={handleSend}
+                      onClick={() => { void handleSend(); }}
                       disabled={
                         !reportForm.mood ||
                         existingReport?.sent_to_parent ||

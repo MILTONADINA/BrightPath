@@ -66,7 +66,7 @@ const ToiletTraining: React.FC = () => {
     }) => recordToiletTrainingLog(input),
     onSuccess: () => {
       toast.success('Toilet training log recorded');
-      queryClient.invalidateQueries({ queryKey: ['toilet-training-logs'] });
+      void queryClient.invalidateQueries({ queryKey: ['toilet-training-logs'] });
     },
     onError: () => {
       toast.error('Failed to record log');
@@ -96,7 +96,7 @@ const ToiletTraining: React.FC = () => {
     childInitiated: logs?.filter(l => l.initiated_by === 'child').length || 0
   };
 
-  const successRate = stats.totalAttempts + stats.successes > 0 
+  const successRate = stats.totalAttempts + stats.successes > 0
     ? Math.round((stats.successes / (stats.totalAttempts + stats.successes)) * 100)
     : 0;
 
@@ -140,9 +140,9 @@ const ToiletTraining: React.FC = () => {
             </Box>
             <Box sx={{ width: '200px' }}>
               <Label>Date</Label>
-              <Input 
-                type="date" 
-                value={selectedDate} 
+              <Input
+                type="date"
+                value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
               />
             </Box>

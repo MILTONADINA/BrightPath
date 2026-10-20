@@ -10,7 +10,7 @@ import { assertOrganizationInTenant } from '../common/organization-tenant-guard'
 import { resolveProgramOrganization } from './program-organization-scope.helper';
 import {
   assertScopeCoversOrganization,
-  organizationRecordScopeWhere,
+  requiredOrganizationRecordScopeWhere,
   resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
 import { PROGRAM_READ_ROLES } from './programs-policy.roles';
@@ -128,7 +128,7 @@ export class ProgramsService {
       where: {
         id,
         tenant_id: tenantId,
-        ...organizationRecordScopeWhere(scope),
+        ...requiredOrganizationRecordScopeWhere(scope),
       },
     });
     if (!program) {

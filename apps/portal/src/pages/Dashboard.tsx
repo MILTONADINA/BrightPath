@@ -27,7 +27,7 @@ export default function DashboardPage() {
     // Redirect them immediately
     if (hasRole("platform_admin")) {
       prodConsole.log("[Dashboard] Redirecting platform_admin to /platform-admin");
-      navigate("/platform-admin", { replace: true });
+      void navigate("/platform-admin", { replace: true }); // navigate result is handled by the router
       return;
     }
 
@@ -36,9 +36,9 @@ export default function DashboardPage() {
 
     const homeRoute = getHomeRoute();
     prodConsole.log("[Dashboard] getHomeRoute() returned:", homeRoute);
-    
+
     if (homeRoute && homeRoute !== "/dashboard") {
-      navigate(homeRoute, { replace: true });
+      void navigate(homeRoute, { replace: true }); // navigate result is handled by the router
     }
   }, [authLoading, entitlementsLoading, navigate, getHomeRoute, roles, hasRole]);
 

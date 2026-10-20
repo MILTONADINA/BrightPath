@@ -233,7 +233,7 @@ export function ClassReportCard() {
                 }}
               />
               <Button
-                onClick={handleExport}
+                onClick={() => { void handleExport(); }}
                 disabled={
                   isLoading ||
                   Boolean(performanceQuery.error) ||

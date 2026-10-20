@@ -1,6 +1,6 @@
 /**
  * Hero Section Component
- * 
+ *
  * Landing page hero with headline, CTAs, and trust indicators
  */
 import { useNavigate } from "react-router-dom";
@@ -38,7 +38,7 @@ export function HeroSection() {
               <Button
                 size="lg"
                 sx={{ height: { sm: 56 }, px: { sm: 5 }, fontSize: { sm: '1rem' }, fontWeight: 600, boxShadow: 2, transition: 'all 200ms', minHeight: '64px', width: { sm: 'auto' }, '&:hover': { boxShadow: 4 } }}
-                onClick={() => navigate("/school-admin/signup")}
+                onClick={() => { void navigate("/school-admin/signup"); }}
               >
                 Get Started Free
                 <ArrowRight sx={{ ml: { sm: 1 }, height: { sm: 20 }, width: { sm: 20 }, transition: 'transform 150ms' }} />
@@ -47,7 +47,7 @@ export function HeroSection() {
                 size="lg"
                 variant="outline"
                 sx={{ height: { sm: 56 }, px: { sm: 5 }, fontSize: { sm: '1rem' }, fontWeight: 600, transition: 'all 200ms', minHeight: '64px', width: { sm: 'auto' }, borderWidth: 2, '&:hover': { bgcolor: 'action.hover' } }}
-                onClick={() => navigate("/auth")}
+                onClick={() => { void navigate("/auth"); }}
               >
                 Sign in
               </Button>

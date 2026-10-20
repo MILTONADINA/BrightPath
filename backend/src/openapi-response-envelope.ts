@@ -4,6 +4,7 @@ import type {
   ReferenceObject,
   SchemaObject,
 } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
+import { applyGlobalServiceUnavailable } from './openapi-service-unavailable';
 
 type SwaggerConfig = Omit<OpenAPIObject, 'paths'>;
 type OpenApiSchema = SchemaObject | ReferenceObject;
@@ -35,7 +36,9 @@ export function createBrightPathOpenApiDocument(
   app: INestApplication,
   config: SwaggerConfig,
 ): OpenAPIObject {
-  return applyGlobalResponseEnvelope(SwaggerModule.createDocument(app, config));
+  return applyGlobalServiceUnavailable(
+    applyGlobalResponseEnvelope(SwaggerModule.createDocument(app, config)),
+  );
 }
 
 /**

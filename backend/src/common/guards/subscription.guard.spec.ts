@@ -1,4 +1,9 @@
-import { ExecutionContext, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  ExecutionContext,
+  HttpException,
+  HttpStatus,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as jwt from 'jsonwebtoken';
@@ -8,6 +13,7 @@ import { CacheService } from '../../cache/cache.service';
 import { SKIP_SUBSCRIPTION_KEY } from '../decorators/skip-subscription.decorator';
 import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
 import { AppController } from '../../app.controller';
+import { ErrorCode } from '../errors/error-codes';
 
 jest.mock('jsonwebtoken');
 
@@ -234,6 +240,22 @@ describe('SubscriptionGuard', () => {
   });
 
   describe('when tenant has expired subscription', () => {
+    it('denies with the stable SUBSCRIPTION.INACTIVE machine code', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'expired',
+        current_period_end: new Date(Date.now() - 86400000),
+      });
+
+      const denial = await guard
+        .canActivate(mockExecutionContext({ tenantId: 'tenant-1' }))
+        .catch((e: unknown) => e);
+      expect((denial as HttpException).getResponse()).toMatchObject({
+        code: ErrorCode.SUBSCRIPTION_INACTIVE,
+      });
+      expect(ErrorCode.SUBSCRIPTION_INACTIVE).toBe('SUBSCRIPTION.INACTIVE');
+    });
+
     it('should throw 402 Payment Required', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       prisma.tenant_subscription.findUnique.mockResolvedValue({
@@ -454,6 +476,11 @@ describe('SubscriptionGuard', () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      jest.mocked(jwt.decode).mockReturnValue({
+        header: { alg: 'HS256' },
+        payload: {},
+        signature: '',
+      });
       process.env.SUPABASE_URL = 'https://proj.supabase.co';
 
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
@@ -495,10 +522,15 @@ describe('SubscriptionGuard', () => {
       process.env.SUPABASE_URL = prevUrl;
     });
 
-    it('R15-03: an invalid bearer token resolves no tenant (check skipped, no spoof)', async () => {
+    it('R15-03: an unverifiable bearer is refused (401), never skipped, and the spoofed tenant header is never used', async () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      jest.mocked(jwt.decode).mockReturnValue({
+        header: { alg: 'HS256' },
+        payload: {},
+        signature: '',
+      });
       process.env.SUPABASE_URL = 'https://proj.supabase.co';
 
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
@@ -517,8 +549,9 @@ describe('SubscriptionGuard', () => {
           'x-tenant-id': 'spoofed-tenant',
         },
       });
-      // No tenant resolved -> check skipped; the spoofed header is never used.
-      await expect(guard.canActivate(context)).resolves.toBe(true);
+      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
       expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
       expect(prisma.tenant_subscription.findUnique).not.toHaveBeenCalled();
 
@@ -530,6 +563,11 @@ describe('SubscriptionGuard', () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      jest.mocked(jwt.decode).mockReturnValue({
+        header: { alg: 'HS256' },
+        payload: {},
+        signature: '',
+      });
       process.env.SUPABASE_URL = 'https://proj.supabase.co';
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       (jwt.verify as jest.Mock).mockReturnValue({
@@ -555,6 +593,11 @@ describe('SubscriptionGuard', () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      jest.mocked(jwt.decode).mockReturnValue({
+        header: { alg: 'HS256' },
+        payload: {},
+        signature: '',
+      });
       process.env.SUPABASE_URL = 'https://proj.supabase.co';
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       (jwt.verify as jest.Mock).mockReturnValue({

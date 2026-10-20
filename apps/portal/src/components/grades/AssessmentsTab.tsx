@@ -73,7 +73,11 @@ export function AssessmentsTab() {
   };
 
   const handleStatusChange = async (id: string, status: string) => {
-    await updateStatusMutation.mutateAsync({ id, status: status as "draft" | "published" | "released" | "submitted" | "verified" });
+    try {
+      await updateStatusMutation.mutateAsync({ id, status: status as "draft" | "published" | "released" | "submitted" | "verified" });
+    } catch {
+      // useUpdateAssessmentStatus onError already toasts the failure
+    }
   };
 
   const handleEdit = (assessment: Assessment) => {
@@ -212,17 +216,17 @@ export function AssessmentsTab() {
                         canRelease={canRelease}
                         onViewDetails={() => {
                           const path = gradeEntryPath(assessment);
-                          if (path) navigate(path);
+                          if (path) void navigate(path); // navigate result is handled by the router
                         }}
                         gradeEntryDisabledReason={gradeEntryUnavailableReason(assessment)}
-                        onManageWorkflow={(id) => navigate(`/grades/assessment/${id}`)}
+                        onManageWorkflow={(id) => { void navigate(`/grades/assessment/${id}`); /* navigate result is handled by the router */ }}
                         onEdit={handleEdit}
-                        onPublish={(id) => handleStatusChange(id, "published")}
+                        onPublish={(id) => { void handleStatusChange(id, "published"); /* handleStatusChange catches its own errors */ }}
                         onVerifyHOD={(id) => verifyHODMutation.mutate(id)}
                         onVerifyExam={(id) => verifyExamMutation.mutate(id)}
                         onRelease={(id) => releaseMutation.mutate(id)}
                         onReject={handleReject}
-                        onDelete={handleDelete}
+                        onDelete={(a0) => { void handleDelete(a0); /* handleDelete only opens the confirm dialog; the delete runs in confirmDelete, whose errors ConfirmationDialog catches and reports */ }}
                       />
                     </TableCell>
                   </TableRow>
@@ -260,6 +264,7 @@ export function AssessmentsTab() {
         cancelText="Cancel"
         variant="destructive"
         onConfirm={confirmDelete}
+        errorReported
       />
     </>
   );

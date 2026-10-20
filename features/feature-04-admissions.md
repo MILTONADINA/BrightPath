@@ -1185,7 +1185,7 @@ What objective evidence shows this file is the correct, current, complete-enough
 | Blueprint basis | 18 NORMATIVE spans in 16 ACCEPTED candidates of `BLUEPRINT_RECONCILIATION.json`, listed with line ranges in Blueprint Reconciliation; contradictions are resolved or OPEN with a decision id. |
 | Owner position | LB-05 (admissions stay disabled), LB-06-F01 (existing learners enter through two onboarding rows and an "existing learner record" enrolment prerequisite), LB-08-INTERIM (public lead form paused), FIRST_SCHOOL_PORTAL_V1 list B and section 9 spec gap; PRODUCT_SPEC scenarios BP-CAND-0190 to 0200, 0202, 0470, 0545, 0546, 0191, 0192, 0382 are the criterion sources. |
 | Observed code reality | `backend/src/enrollments`, `backend/src/onboarding`, `contact-submission.service.ts` (raw `support_tickets` insert) and the Prisma models (the only admission-application model is the tertiary `university_applications`) were read in the live repo; no school application, decision, offer, reservation or lead entity exists. |
-| Constraints | ADR-006, ADR-007, Blueprint 7/7.1/7.2/14.1/17.3, INV-TENANCY-001, INV-AUTHZ-001/025, INV-CONC-001/002/008/030, INV-SEC-005/014/020, INV-TRUTH-027. |
+| Constraints | ADR-006, ADR-007, Blueprint 7/7.1/7.2/14.1/17.3, INV-TENANCY-001, INV-AUTHZ-001/025, INV-CONC-001/002/008/030, INV-SEC-005/014/020, INV-TRUTH-028. |
 
 What would prove this specification wrong (falsifiers - any one returns the work to the earliest affected phase before code or tests are made green against it):
 

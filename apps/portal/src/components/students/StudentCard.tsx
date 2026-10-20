@@ -116,7 +116,7 @@ export const StudentCard = React.memo(function StudentCard({ student, isSelected
               size="sm"
               variant="outline"
               sx={{ flex: 1, minHeight: { lg: '40px' }, fontSize: { md: '0.875rem' }, touchAction: 'manipulation' }}
-              onClick={() => navigate(`/students/${student.id}/details`)}
+              onClick={() => { void navigate(`/students/${student.id}/details`); /* void: router navigation does not reject unhandled */ }}
             >
               <VisibilityIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { md: 1 } }} />
               <Box component="span" sx={{ display: { sm: 'inline' } }}>View</Box>
@@ -125,7 +125,7 @@ export const StudentCard = React.memo(function StudentCard({ student, isSelected
               size="sm"
               variant="outline"
               sx={{ flex: 1, minHeight: { lg: '40px' }, fontSize: { md: '0.875rem' }, touchAction: 'manipulation' }}
-              onClick={() => navigate(`/students/${student.id}/details`)}
+              onClick={() => { void navigate(`/students/${student.id}/details`); /* void: router navigation does not reject unhandled */ }}
             >
               <EditIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { md: 1 } }} />
               <Box component="span" sx={{ display: { sm: 'inline' } }}>Edit</Box>

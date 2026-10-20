@@ -127,8 +127,8 @@ export function ImportDetailsDialog({ importId, open, onOpenChange }: ImportDeta
               totalRecords={importDetails.total_records ?? 0}
               processedRecords={importDetails.processed_records ?? 0}
               failedRecords={importDetails.failed_records ?? 0}
-              onDownloadFailedRows={handleDownloadFailedRows}
-              onReimportFailed={handleReimportFailed}
+              onDownloadFailedRows={() => { void handleDownloadFailedRows(); }}
+              onReimportFailed={() => { void handleReimportFailed(); }}
               isDownloading={isDownloading}
             />
 

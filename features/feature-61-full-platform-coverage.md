@@ -187,7 +187,7 @@ If a later decision stores census evidence in the database, that table needs an 
 | Failure | Detection | User-visible behaviour | Reconciliation / recovery |
 |---------|-----------|------------------------|---------------------------|
 | Register row deleted by mistake | `SPEC-CASE requirement-trace` and the `required_cells` drop alert | Release reviewer sees a failed trace | Restore the row from git; the family returns as `LATER_TRANCHE`, never silently `EVIDENCED` |
-| Pilot profile mis-cited as full coverage | Marketing pages and metadata: the existing mechanical check gate `[21]` under `INV-TRUTH-027` (provider, price, country, curriculum, institution-type and dated-teaser vocabulary against the draft profile ceiling). Docs, OpenAPI descriptions and portal strings are not covered by gate `[21]`; D5 adds an acceptance case that scans `backend/openapi.json` descriptions and the generated coverage responses for the same vocabulary, and any wider CI check is added as a semgrep rule under a cited clause (no gate without a clause, gate `[41]`) | Build fails with the offending string | Replace the string with the allowed release claim of the profile |
+| Pilot profile mis-cited as full coverage | Marketing pages and metadata: the existing mechanical check gate `[21]` under `INV-TRUTH-028` (provider, price, country, curriculum, institution-type and dated-teaser vocabulary against the draft profile ceiling). Docs, OpenAPI descriptions and portal strings are not covered by gate `[21]`; D5 adds an acceptance case that scans `backend/openapi.json` descriptions and the generated coverage responses for the same vocabulary, and any wider CI check is added as a semgrep rule under a cited clause (no gate without a clause, gate `[41]`) | Build fails with the offending string | Replace the string with the allowed release claim of the profile |
 | Duplicate request for the same census page | Idempotent read | Same page returned | None needed (pure read) |
 | Concurrent register edit during evaluation | Evaluation stamps the register digest | Response carries `registerDigest`; a mismatch with the next read is shown as stale | Re-read; gate is recomputed from the new digest |
 | `ReleaseAdmissionGuard` closed (503) | HTTP 503 `RELEASE_AUTHORITY_UNAVAILABLE` | Operator sees an explicit "release authority not available" state | Wait for the signed envelope; nothing is cached or faked |
@@ -210,7 +210,7 @@ If a later decision stores census evidence in the database, that table needs an 
 
 | Risk | Mitigation |
 |------|------------|
-| Census becomes a marketing artifact that overstates reach | Only the helper's `ENABLED_IN_PROFILE`/`EVIDENCED` rows may feed any public string; marketing claims are mechanically checked by gate `[21]` (`INV-TRUTH-027`); other surfaces by the D5 vocabulary scan and review |
+| Census becomes a marketing artifact that overstates reach | Only the helper's `ENABLED_IN_PROFILE`/`EVIDENCED` rows may feed any public string; marketing claims are mechanically checked by gate `[21]` (`INV-TRUTH-028`); other surfaces by the D5 vocabulary scan and review |
 | The institution-type or country list is incomplete (no canonical list yet) | OPEN question below; the helper treats a missing list as a failure |
 | Counting every cell makes the gate permanently OPEN and discourages use | Intentional: the gate reports progress by counts, not by a boolean alone |
 | Overlap with Feature 62 on taxonomy | Taxonomy is owned by Feature 62; this feature only counts against it |

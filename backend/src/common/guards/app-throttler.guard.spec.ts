@@ -1,3 +1,4 @@
+// INV-CONTRACT-033 — throttler contract: exact-GET health probes are exempt.
 import * as jwt from 'jsonwebtoken';
 import { Reflector } from '@nestjs/core';
 import { AppThrottlerGuard } from './app-throttler.guard';
@@ -77,5 +78,70 @@ describe('AppThrottlerGuard.getTracker (finding [4])', () => {
         query: { token },
       }),
     ).resolves.toBe('203.0.113.10');
+  });
+});
+
+describe('AppThrottlerGuard health throttling', () => {
+  let guard: AppThrottlerGuard;
+  let parentCanActivate: jest.SpyInstance;
+
+  const contextFor = (method: string, path: string) => ({
+    switchToHttp: () => ({ getRequest: () => ({ method, path }) }),
+  });
+
+  beforeEach(() => {
+    guard = new AppThrottlerGuard(
+      { throttlers: [] } as never,
+      {} as never,
+      new Reflector(),
+    );
+    parentCanActivate = jest
+      .spyOn(Object.getPrototypeOf(AppThrottlerGuard.prototype), 'canActivate')
+      .mockResolvedValue(false);
+  });
+
+  afterEach(() => {
+    parentCanActivate.mockRestore();
+  });
+
+  it.each(['/health', '/api/health', '/api/v1/health'])(
+    'exempts GET %s from throttling',
+    async (path) => {
+      await expect(
+        guard.canActivate(contextFor('GET', path) as never),
+      ).resolves.toBe(true);
+      expect(parentCanActivate).not.toHaveBeenCalled();
+    },
+  );
+
+  it('exempts GET /health?x=1 when only url (with query) is present', async () => {
+    const context = {
+      switchToHttp: () => ({
+        getRequest: () => ({ method: 'GET', url: '/health?x=1' }),
+      }),
+    };
+    await expect(guard.canActivate(context as never)).resolves.toBe(true);
+    expect(parentCanActivate).not.toHaveBeenCalled();
+  });
+
+  it('keeps GET /healthz?x throttled when only url is present', async () => {
+    const context = {
+      switchToHttp: () => ({
+        getRequest: () => ({ method: 'GET', url: '/healthz?x' }),
+      }),
+    };
+    await expect(guard.canActivate(context as never)).resolves.toBe(false);
+    expect(parentCanActivate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['POST', '/health'],
+    ['GET', '/healthz'],
+    ['GET', '/health/x'],
+  ])('keeps %s %s throttled', async (method, path) => {
+    await expect(
+      guard.canActivate(contextFor(method, path) as never),
+    ).resolves.toBe(false);
+    expect(parentCanActivate).toHaveBeenCalledTimes(1);
   });
 });

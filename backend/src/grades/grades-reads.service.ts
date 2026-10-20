@@ -144,6 +144,7 @@ export class GradesReadsService {
           class_section_id: classId,
           subject_id: subjectId,
           assessment_id: assessmentId,
+          assessments: { deleted_at: null },
           ...currentStudentGradeWhere(),
         },
         select: { id: true, marks_obtained: true, max_marks: true },

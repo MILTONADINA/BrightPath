@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import { toast } from "sonner";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import WarningIcon from "@mui/icons-material/Warning";
@@ -40,6 +41,8 @@ export function ConflictResolutionDialog({
     setIsResolving(true);
     try {
       await onResolve(choice);
+    } catch {
+      toast.error("Could not resolve the conflict. Please try again.");
     } finally {
       setIsResolving(false);
     }
@@ -109,7 +112,7 @@ export function ConflictResolutionDialog({
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(1, 1fr)', gap: 1 }}>
               <Button
                 variant="outline"
-                onClick={() => handleResolve("client")}
+                onClick={() => { void handleResolve("client"); }}
                 disabled={isResolving}
                 sx={{ justifyContent: 'flex-start' }}
               >
@@ -120,7 +123,7 @@ export function ConflictResolutionDialog({
               </Button>
               <Button
                 variant="outline"
-                onClick={() => handleResolve("server")}
+                onClick={() => { void handleResolve("server"); }}
                 disabled={isResolving}
                 sx={{ justifyContent: 'flex-start' }}
               >
@@ -132,7 +135,7 @@ export function ConflictResolutionDialog({
               {operation.type === "update" && (
                 <Button
                   variant="outline"
-                  onClick={() => handleResolve("merge")}
+                  onClick={() => { void handleResolve("merge"); }}
                   disabled={isResolving}
                   sx={{ justifyContent: 'flex-start' }}
                 >

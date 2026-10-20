@@ -1,5 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import type { AuthUser } from '../auth/authenticated-request.interface';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   analyticsAccessContext,
@@ -71,15 +72,17 @@ describe('analytics authorization edge contracts', () => {
   });
 
   it('refuses a context with no authenticated user id instead of coercing it to an empty string', () => {
+    const withoutSub: AuthUser = { sub: 'user-1', tenant_id: TENANT };
+    Reflect.deleteProperty(withoutSub, 'sub');
     for (const user of [
-      { tenant_id: TENANT },
-      { tenant_id: TENANT, sub: '' },
+      withoutSub,
+      { sub: '', tenant_id: TENANT } satisfies AuthUser,
     ]) {
       expect(() =>
         analyticsAccessContext({
           user,
           authorizedRoleRows: [{ role: 'admin', organization_id: SCHOOL }],
-        } as unknown as Parameters<typeof analyticsAccessContext>[0]),
+        }),
       ).toThrow(ForbiddenException);
     }
   });

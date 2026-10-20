@@ -1,5 +1,9 @@
 import Joi from 'joi';
-import type { BffKeyVersion } from './bff-session-crypto.helper';
+import {
+  BFF_KEY_BYTES,
+  BFF_MAX_KEY_VERSIONS,
+  type BffKeyVersion,
+} from './bff-session-crypto.helper';
 
 /**
  * ADR-005 BFF activation config (INV-SEC-035).
@@ -43,21 +47,29 @@ export class BffConfigError extends Error {
 type Env = Record<string, string | undefined>;
 
 const KEY_ID = /^[A-Za-z0-9]{1,32}$/;
-const MAX_KEY_VERSIONS = 8;
 const MIN_IDLE_SECONDS = 60;
 const MAX_ABSOLUTE_SECONDS = 30 * 24 * 60 * 60;
-const KEY_BYTES = 32;
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 
 const refName = (kind: 'HANDLE' | 'ENCRYPTION', id: string): string =>
   `BFF_${kind}_KEY_${id.toUpperCase()}`;
 
-function flag(env: Env, name: string, bad: string[]): boolean {
-  const raw = env[name];
-  if (raw === undefined || raw === '') return false;
+/** Enable flag: unset/blank/'false' is off, 'true' is on, anything else refuses boot. */
+function enableFlag(env: Env, bad: string[]): boolean {
+  const raw = env.BFF_ENABLED;
+  if (raw === undefined || raw === '' || raw === 'false') return false;
   if (raw === 'true') return true;
-  if (raw !== 'false') bad.push(name);
+  bad.push('BFF_ENABLED');
   return false;
+}
+
+/**
+ * Kill switch fails toward containment: only unset, blank or exactly 'false'
+ * leave cookie auth running; any other value ('true', '1', 'TRUE') kills it.
+ */
+function killSwitch(env: Env): boolean {
+  const raw = env.BFF_COOKIE_AUTH_DISABLED;
+  return !(raw === undefined || raw === '' || raw === 'false');
 }
 
 function seconds(env: Env, name: string, bad: string[]): number | null {
@@ -87,19 +99,19 @@ function keyBytes(env: Env, name: string): Buffer | null {
   const raw = env[name];
   if (raw === undefined || !BASE64URL.test(raw)) return null;
   const bytes = Buffer.from(raw, 'base64url');
-  return bytes.length === KEY_BYTES && bytes.toString('base64url') === raw
+  return bytes.length === BFF_KEY_BYTES && bytes.toString('base64url') === raw
     ? bytes
     : null;
 }
 
 function keys(env: Env, bad: string[]): BffConfig['keys'] {
   const active = env.BFF_ACTIVE_KEY_VERSION;
-  const listed = (env.BFF_KEY_VERSIONS ?? '').split(',').filter(Boolean);
+  const listed = (env.BFF_KEY_VERSIONS ?? '').split(',');
   const upper = new Set(listed.map((id) => id.toUpperCase()));
   if (
     !active ||
-    listed.length === 0 ||
-    listed.length > MAX_KEY_VERSIONS ||
+    listed.some((id) => id === '') ||
+    listed.length > BFF_MAX_KEY_VERSIONS ||
     upper.size !== listed.length ||
     !listed.every((id) => KEY_ID.test(id)) ||
     !listed.includes(active)
@@ -111,6 +123,7 @@ function keys(env: Env, bad: string[]): BffConfig['keys'] {
     }
     return null;
   }
+  const seen: Buffer[] = [];
   const versions = listed.map((id) => {
     const handleKeyRef = refName('HANDLE', id);
     const encryptionKeyRef = refName('ENCRYPTION', id);
@@ -118,8 +131,14 @@ function keys(env: Env, bad: string[]): BffConfig['keys'] {
     const enc = keyBytes(env, encryptionKeyRef);
     if (!handle) bad.push(handleKeyRef);
     if (!enc) bad.push(encryptionKeyRef);
-    if (handle && enc && handle.equals(enc)) {
-      bad.push(handleKeyRef, encryptionKeyRef);
+    for (const [bytes, ref] of [
+      [handle, handleKeyRef],
+      [enc, encryptionKeyRef],
+    ] as const) {
+      if (!bytes) continue;
+      // Every key slot, across all versions, must hold distinct material.
+      if (seen.some((other) => other.equals(bytes))) bad.push(ref);
+      seen.push(bytes);
     }
     return { id, handleKeyRef, encryptionKeyRef };
   });
@@ -133,8 +152,8 @@ function keys(env: Env, bad: string[]): BffConfig['keys'] {
  */
 export function loadBffConfig(env: Env): BffConfig {
   const bad: string[] = [];
-  const enabled = flag(env, 'BFF_ENABLED', bad);
-  const cookieAuthKilled = flag(env, 'BFF_COOKIE_AUTH_DISABLED', bad);
+  const enabled = enableFlag(env, bad);
+  const cookieAuthKilled = killSwitch(env);
   const cookieAuthActive = enabled && !cookieAuthKilled;
   const policy = cookieAuthActive ? lifetime(env, bad) : null;
   const keyset = cookieAuthActive ? keys(env, bad) : null;
@@ -166,12 +185,16 @@ export function resolveBffKeyVersions(
 
 /** Joi fields for the existing ConfigModule validation path (app.module). */
 export const bffEnvConfig = {
-  BFF_ENABLED: Joi.string().valid('true', 'false').default('false'),
-  BFF_COOKIE_AUTH_DISABLED: Joi.string().valid('true', 'false'),
-  BFF_ACTIVE_KEY_VERSION: Joi.string(),
-  BFF_KEY_VERSIONS: Joi.string(),
-  BFF_IDLE_TIMEOUT_SECONDS: Joi.string(),
-  BFF_ABSOLUTE_TIMEOUT_SECONDS: Joi.string(),
+  // Shape only; loadBffConfig (via validateBffEnv) owns every decision. Blank
+  // values are allowed so a leftover `NAME=` cannot block a contained boot, and
+  // no default is declared because @nestjs/config copies defaults into
+  // process.env (disabled mode must not write anything).
+  BFF_ENABLED: Joi.string().allow(''),
+  BFF_COOKIE_AUTH_DISABLED: Joi.string().allow(''),
+  BFF_ACTIVE_KEY_VERSION: Joi.string().allow(''),
+  BFF_KEY_VERSIONS: Joi.string().allow(''),
+  BFF_IDLE_TIMEOUT_SECONDS: Joi.string().allow(''),
+  BFF_ABSOLUTE_TIMEOUT_SECONDS: Joi.string().allow(''),
 };
 
 /** Whole-environment check; messages name variables only, never values. */

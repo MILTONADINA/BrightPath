@@ -5631,19 +5631,37 @@ secret-bearing store behind configuration, starting with the ADR-005 BFF cookie
 session (`AUTH-WEB-AC-009`).
 
 **Normative:** Activation MUST require an explicit enable flag that defaults
-off; while off, no behaviour changes and no route or guard exists. When on,
-required secret references and every lifetime (for BFF: idle and absolute
-timeout) MUST be explicit with no default, and startup MUST refuse any missing
-or malformed one, naming variables only. An operator kill switch MUST disable
-the added path without touching existing authentication (Bearer validation) and
-MUST NOT require the secret material to boot. Secrets MUST be referenced by
-variable name, read at use, and never appear in logs, errors or serialised
-config.
+off; while off, no behaviour changes, no route or guard exists, and the
+validated environment gains no default value. Unset, blank and `false` all mean
+off; any other enable value MUST refuse boot. With the flag on and the kill
+switch off, every key-version reference, the active key version and every
+lifetime (for BFF: idle and absolute timeout) MUST be explicit with no default,
+and startup MUST refuse any missing or malformed one, naming variables only.
+The actual lifetimes are an owner decision from ADR-005 and stay owner-supplied;
+this clause fixes validation limits only: idle at least 60 seconds, absolute at
+most 30 days, idle not above absolute, plain decimal seconds without leading
+zeros, at most 8 key versions, ids of 1-32 `[A-Za-z0-9]` characters unique
+case-insensitively with no empty list entry, and keys of 32 bytes in canonical
+base64url, with every handle and encryption key across all versions distinct.
+An operator kill switch MUST disable the added path without touching existing
+authentication (Bearer validation). It fails toward containment: unset, blank
+or `false` leave the path running and every other value (`true`, `1`, `TRUE`)
+engages it. With it engaged the backend MUST boot without key or lifetime
+variables, even when they are blank or malformed. Blank values of every BFF
+variable MUST pass the startup schema while the path is off or killed. Secrets
+MUST be referenced by variable name; the loader decodes them at boot only to
+validate shape and distinctness, later slices read values by name at use, and
+they MUST never appear in logs, errors or serialised config. Key-size and
+version-count limits are shared with the credential custody helper so the two
+cannot drift.
 
-**Falsified by:** activation with the flag unset; a defaulted lifetime; startup
-succeeding with a missing key or lifetime while enabled; the kill switch
-affecting Bearer authentication or failing to boot without keys; a key value in
-an error, log or serialised config.
+**Falsified by:** activation with the flag unset; a defaulted lifetime or a
+default written into the environment; startup succeeding with a missing or
+malformed key or lifetime while enabled and not killed; startup refusing with
+the kill switch engaged for want of keys or lifetimes, or for a blank or
+mistyped kill value; a blank BFF variable aborting boot while off or killed;
+the kill switch affecting Bearer authentication; a key value in an error, log
+or serialised config; a key reused across slots or versions being accepted.
 
 **Why:** A dormant secret-bearing auth path that can switch on by omission, or
 that cannot be contained during an incident, is an unreviewed attack surface.

@@ -24,6 +24,9 @@ export interface BffProviderCredentials {
   refreshToken: string;
 }
 
+/** Shared with bff-config.helper so config and custody limits cannot drift. */
+export const BFF_KEY_BYTES = 32;
+export const BFF_MAX_KEY_VERSIONS = 8;
 const KEY_ID = /^[a-zA-Z0-9_-]{1,32}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_TOKEN_BYTES = 16 * 1024;
@@ -104,7 +107,7 @@ export class BffSessionCrypto {
     if (
       !Array.isArray(versions) ||
       versions.length === 0 ||
-      versions.length > 8
+      versions.length > BFF_MAX_KEY_VERSIONS
     )
       refuse();
     for (const version of versions) {
@@ -113,9 +116,9 @@ export class BffSessionCrypto {
         !KEY_ID.test(version.id) ||
         this.#keys.has(version.id) ||
         !Buffer.isBuffer(version.handleKey) ||
-        version.handleKey.length !== 32 ||
+        version.handleKey.length !== BFF_KEY_BYTES ||
         !Buffer.isBuffer(version.encryptionKey) ||
-        version.encryptionKey.length !== 32 ||
+        version.encryptionKey.length !== BFF_KEY_BYTES ||
         version.handleKey.equals(version.encryptionKey)
       )
         refuse();

@@ -18,7 +18,7 @@
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import request = require('supertest');
@@ -84,6 +84,14 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
 
     app = module.createNestApplication();
     app.setGlobalPrefix('api/v1');
+    // Same pipe options as app-setup.ts
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
     await app.init();
   });
 
@@ -322,17 +330,22 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
       );
     });
 
-    it('missing currentVersion query param is treated as 0.0.0 and may trigger force update', async () => {
-      // With currentVersion missing (treated as 0.0.0), minimum 2.0.0 → force update
-      const res = await request(app.getHttpServer())
+    it('missing currentVersion query param is rejected with 400, not coerced to 0.0.0', async () => {
+      await request(app.getHttpServer())
         .get('/api/v1/app/version-check')
         .query({ platform: 'android' })
-        // No currentVersion
-        .expect(200);
-
-      // 0.0.0 < 2.0.0 (android minimum) → isForceUpdate must be true
-      expect(res.body.data.isForceUpdate).toBe(true);
+        .expect(400);
     });
+
+    it.each(['1.2', '1.2.3-beta', 'v1', 'abc', '', '01.2.3', '1.2.3.4'])(
+      'malformed currentVersion %p is rejected with 400, not 500',
+      async (currentVersion) => {
+        await request(app.getHttpServer())
+          .get('/api/v1/app/version-check')
+          .query({ platform: 'android', currentVersion })
+          .expect(400);
+      },
+    );
   });
 
   // ── 6. Environment variable defaults ─────────────────────────────────

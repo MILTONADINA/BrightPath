@@ -2,7 +2,6 @@ import { Controller, Get, Query, HttpCode, HttpStatus } from '@nestjs/common';
 import {
   ApiOperation,
   ApiProperty,
-  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -13,6 +12,7 @@ import {
   getVersionConfig,
   compareSemver,
 } from './app-version.helpers';
+import { VersionCheckQueryDto } from './app-version-check-query.dto';
 
 // ---------------------------------------------------------------------------
 // Response DTO (also used as Swagger schema)
@@ -83,18 +83,6 @@ export class AppVersionController {
       'is available or required.  Does NOT require authentication — this must ' +
       'be callable before the user logs in.',
   })
-  @ApiQuery({
-    name: 'platform',
-    required: true,
-    enum: ['android', 'ios', 'windows', 'macos', 'unknown'],
-    description: 'Target platform of the calling app',
-  })
-  @ApiQuery({
-    name: 'currentVersion',
-    required: true,
-    example: '1.2.3',
-    description: 'Semantic version string of the installed app',
-  })
   @ApiResponse({
     status: 200,
     description: 'Version info for the requesting platform',
@@ -104,11 +92,8 @@ export class AppVersionController {
     status: 400,
     description: 'Invalid platform or version string supplied',
   })
-  versionCheck(
-    @Query('platform') platform: string,
-    @Query('currentVersion') currentVersion: string,
-  ): VersionCheckResponseDto {
-    const p = normalizePlatform(platform);
+  versionCheck(@Query() query: VersionCheckQueryDto): VersionCheckResponseDto {
+    const p = normalizePlatform(query.platform);
     const {
       currentVersion: serverCurrent,
       minimumVersion: serverMinimum,
@@ -116,7 +101,7 @@ export class AppVersionController {
     } = getVersionConfig(this.config, p);
 
     const isForceUpdate =
-      compareSemver(currentVersion ?? '0.0.0', serverMinimum) < 0;
+      compareSemver(query.currentVersion, serverMinimum) < 0;
 
     return {
       currentVersion: serverCurrent,

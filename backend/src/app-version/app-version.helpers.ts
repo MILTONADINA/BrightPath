@@ -2,14 +2,14 @@ import { ConfigService } from '@nestjs/config';
 
 export type AppPlatform = 'android' | 'ios' | 'windows' | 'macos' | 'unknown';
 
-const STRICT_VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+export const STRICT_VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const MOBILE_PLATFORMS: AppPlatform[] = ['android', 'ios'];
 
 /**
  * Helpers extracted from AppVersionController to keep controller under 150 lines.
  */
 
-export function normalizePlatform(raw: string): AppPlatform {
+export function normalizePlatform(raw?: string | null): AppPlatform {
   const allowed: AppPlatform[] = ['android', 'ios', 'windows', 'macos'];
   const lower = (raw ?? '').toLowerCase() as AppPlatform;
   return allowed.includes(lower) ? lower : 'unknown';

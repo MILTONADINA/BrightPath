@@ -60367,25 +60367,25 @@
         "parameters": [
           {
             "name": "platform",
-            "required": true,
+            "required": false,
             "in": "query",
             "description": "Target platform of the calling app",
             "schema": {
+              "type": "string",
               "enum": [
                 "android",
                 "ios",
                 "windows",
                 "macos",
                 "unknown"
-              ],
-              "type": "string"
+              ]
             }
           },
           {
             "name": "currentVersion",
             "required": true,
             "in": "query",
-            "description": "Semantic version string of the installed app",
+            "description": "Strict MAJOR.MINOR.PATCH version of the installed app",
             "schema": {
               "example": "1.2.3",
               "type": "string"

@@ -3508,6 +3508,32 @@ message-hint authoritative-refetch cases in
 `apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
 the complete Flutter suite is executed by gate `[40]`.
 
+### INV-CONTRACT-038 — A client-supplied scalar MUST be validated at the boundary, not inside a helper
+
+**Applies to:** backend
+
+**Normative:** Every client-supplied query/path/header scalar whose value is
+parsed, compared or branched on MUST be bound through a class-validator DTO
+whose rule rejects malformed input with HTTP 400 before the handler runs. A
+helper that parses client input MUST NOT be the first place it is validated: a
+plain `Error` from a helper surfaces as HTTP 500, contradicting a documented
+400. A missing required value MUST be rejected, not coerced to a default that
+changes the decision (e.g. a missing app version treated as `0.0.0`).
+
+**Falsified by:** `GET /app/version-check?platform=android&currentVersion=1.2`
+returning 500 (or a missing `currentVersion` returning 200 with a forced
+update).
+
+**Why:** the public Flutter launch check read `currentVersion` as a raw
+`@Query` string; `compareSemver` threw a plain `Error` for any non-strict
+value, so malformed input produced a server error instead of the documented 400
+and a missing value silently forced an update. Specs asserted only `toThrow`,
+cementing the wrong layer.
+
+**Enforced by:** `backend/src/app-version/app-version.integration.spec.ts`
+(malformed and missing `currentVersion` return 400 through the global
+`ValidationPipe`).
+
 ---
 
 ## INV-CONC — two writers, one truth

@@ -11,6 +11,7 @@ import {
   findViolations,
   isOpenPolicy,
   opaqueDdl,
+  privilegeDdl,
   replayChain,
   effectiveStatement,
   selftest,
@@ -510,4 +511,67 @@ test('round 36 (R-A): CREATE FOREIGN TABLE and IMPORT FOREIGN SCHEMA are refused
     assert.ok(evaluateChain(files, [], []).problems.some((p) => p.includes('FOREIGN')), sql);
   }
   assert.equal(opaqueDdl('CREATE SERVER s FOREIGN DATA WRAPPER postgres_fdw;').length, 0);
+});
+
+test('round 37: a DO-block EXECUTE that is not one plain literal or a safe format() is refused (variable halves, comments, calls)', () => {
+  const refused = [
+    "DO $$ DECLARE v text := 'CREATE TA'; BEGIN EXECUTE v || 'BLE public.zz (id uuid)'; END $$;",
+    "DO $$ DECLARE v text := 'CREATE FOREIGN TA'; BEGIN EXECUTE v || 'BLE public.zz (id uuid) SERVER s'; END $$;",
+    "DO $$ BEGIN EXECUTE 'CREATE FOREIGN/**/TABLE public.zz (id uuid) SERVER s'; END $$;",
+    "DO $$ BEGIN EXECUTE 'CREATE/**/TABLE public.zz (id uuid)'; END $$;",
+    "DO $$ BEGIN EXECUTE 'CREATE FOREIGN -- c\n TABLE public.zz (id uuid) SERVER s'; END $$;",
+    "DO $$ DECLARE v text := 'CREATE TABLE public.zz (id uuid)'; BEGIN EXECUTE v; END $$;",
+    "DO $$ DECLARE v text := 'ALTER ROLE x BYPASSRLS'; BEGIN EXECUTE v; END $$;",
+    "DO $$ BEGIN EXECUTE upper('create table public.zz (id uuid)'); END $$;",
+    "DO $$ BEGIN EXECUTE format('CRE%sTABLE public.zz (id uuid)', 'ATE '); END $$;",
+    "DO $$ BEGIN EXECUTE format('%s TABLE public.zz (id uuid)', 'CREATE'); END $$;",
+    "DO $$ BEGIN EXECUTE format('CREATE %s public.zz (id uuid)', 'TABLE'); END $$;",
+    "DO $$ BEGIN EXECUTE format('%s', 'CREATE FOREIGN TABLE public.zz (id uuid) SERVER s'); END $$;",
+    "DO $$ BEGIN EXECUTE format('CREATE FOREIGN TABLE %I (id uuid) SERVER s', 'zz'); END $$;",
+    "DO $$ BEGIN EXECUTE $\u00e9$CREATE TABLE public.zz (id uuid)$\u00e9$; END $$;",
+  ];
+  for (const sql of refused) {
+    assert.ok(opaqueDdl(sql).length >= 1, sql);
+    assert.ok(evaluateChain([{ name: '20260101000000_t.sql', sql }], [], []).problems.some((p) => p.includes('cannot be replayed')), sql);
+  }
+});
+
+test('round 37: single literal, dollar-quoted literal and safe format() EXECUTE stay accepted', () => {
+  for (const sql of [
+    "DO $$ BEGIN EXECUTE 'ALTER TABLE public.t ENABLE ROW LEVEL SECURITY'; END $$;",
+    "DO $$ BEGIN EXECUTE $q$ALTER TABLE public.t ENABLE ROW LEVEL SECURITY; ALTER TABLE public.u ENABLE ROW LEVEL SECURITY$q$; END $$;",
+    "DO $$ BEGIN EXECUTE format('DROP POLICY IF EXISTS %I_sel ON public.%I', t, t); END $$;",
+    "DO $$ BEGIN EXECUTE format($f$CREATE POLICY %1$s_p ON public.%1$I USING (tenant_id = public.get_user_tenant_id())$f$, t); END $$;",
+    "DO $$ BEGIN EXECUTE format('CREATE TRIGGER x '\n 'AFTER INSERT ON public.%I FOR EACH ROW EXECUTE FUNCTION public.f()', t); END $$;",
+  ]) assert.deepEqual(opaqueDdl(sql), [], sql);
+});
+
+test('round 37: privilege-widening statements are refused by default; benign neighbours are not', () => {
+  const refused = [
+    'ALTER ROLE app BYPASSRLS;',
+    'ALTER USER app WITH LOGIN BYPASSRLS;',
+    'CREATE ROLE app BYPASSRLS;',
+    "DO $$ BEGIN EXECUTE 'ALTER ROLE app BYPASSRLS'; END $$;",
+    'GRANT ALL ON public.t TO anon;',
+    'GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO authenticated;',
+    'ALTER TABLE public.t NO FORCE ROW LEVEL SECURITY;',
+    'ALTER TABLE public.t OWNER TO postgres;',
+    'ALTER FUNCTION public.f() OWNER TO postgres;',
+    'CREATE MATERIALIZED VIEW public.mv AS SELECT * FROM public.t;',
+    'CREATE OR REPLACE FUNCTION public.get_user_tenant_id() RETURNS uuid LANGUAGE sql AS $$ SELECT NULL::uuid $$;',
+    'create function get_user_tenant_id() returns uuid language sql as $$ select null::uuid $$;',
+  ];
+  for (const sql of refused) {
+    assert.ok(privilegeDdl(sql).length >= 1, sql);
+    const verdict = evaluateChain([{ name: '20260101000000_t.sql', sql }], [], []);
+    assert.ok(verdict.problems.some((p) => p.includes('unrecognised construct')), sql);
+  }
+  for (const sql of [
+    'ALTER ROLE app NOBYPASSRLS;',
+    'GRANT SELECT ON public.t TO authenticated;',
+    'GRANT ALL ON public.t TO service_role;',
+    'ALTER TABLE public.t FORCE ROW LEVEL SECURITY;',
+    'ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon;',
+    'CREATE OR REPLACE FUNCTION public.other_fn() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;',
+  ]) assert.deepEqual(privilegeDdl(sql), [], sql);
 });

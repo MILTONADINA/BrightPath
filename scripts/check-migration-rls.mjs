@@ -27,6 +27,7 @@
  *   node scripts/check-migration-rls.mjs --selftest
  *   node scripts/check-migration-rls.mjs --migrations-dir <scratch copy>
  */
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -810,7 +811,12 @@ function functionBodyText(statement) {
 }
 
 /** `'CREA'||'TE TABLE x'` is one literal; fold it so the replay sees the statement. */
-const foldConcat = (text) => text.replace(/'\s*\|\|\s*'/g, '');
+const foldConcat = (text) => text
+  .replace(/'\s*\|\|\s*'/g, '')
+  // SQL joins adjacent string literals separated by a newline.
+  .replace(/'[ \t]*\r?\n\s*'/g, '')
+  // A comment inside a string that is later executed (`CREATE FOREIGN/**/TABLE`) is still SQL.
+  .replace(/'(?:[^']|'')*'/g, (lit) => lit.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' '));
 
 let doCount = 0;
 function statementsOf(sql) {
@@ -844,7 +850,46 @@ function canAssembleCreateTable(text) {
   return /create[\s\S]*table/i.test(literals.replace(/[^A-Za-z]/g, ''));
 }
 
-const PLAIN_LITERAL_OPERAND = /^\s*(?:e)?'(?:[^']|'')*'\s*(?:using\b[\s\S]*)?$/i;
+// A literal is single-quoted or dollar-quoted with an ASCII tag (any other tag is not understood).
+const PLAIN_LITERAL_OPERAND = new RegExp(String.raw`^\s*e?(?:'(?:[^']|'')*'|(\$[A-Za-z_]*\$)[\s\S]*?\1)\s*(?:using\b[\s\S]*)?$`, 'i');
+
+/** Index of the `;` ending the statement at `from`, skipping single- and dollar-quoted text; -1 if none. */
+function statementEnd(text, from) {
+  for (let i = from; i < text.length; i += 1) {
+    if (text[i] === "'") { i = quotedEnd(text, i) - 1; continue; }
+    const tag = /^\$[A-Za-z_]*\$/.exec(text.slice(i, i + 80));
+    if (tag) {
+      const close = text.indexOf(tag[0], i + tag[0].length);
+      if (close === -1) return -1;
+      i = close + tag[0].length - 1;
+    } else if (text[i] === ';') return i;
+  }
+  return -1;
+}
+
+const FORMAT_OPERAND = new RegExp(String.raw`^\s*format\s*\(\s*(e?'(?:[^']|'')*'|(\$[A-Za-z_]*\$)[\s\S]*?\2)\s*(?:,([\s\S]*))?\)\s*(?:using\b[\s\S]*)?$`, 'i');
+const CREATE_NEXT = /^create\s+(?:or\s+replace\s+)?(?:policy|(?:unique\s+)?index|trigger|function|schema|extension|type|view|sequence|role)\b/i;
+
+/**
+ * The one dynamic shape the lint understands: `format('<literal>', args)` whose
+ * literal never starts a table (every CREATE is followed by an allowlisted
+ * non-table object, no FOREIGN/IMPORT, no placeholder glued to a word) and
+ * whose arguments never spell CREATE/FOREIGN/IMPORT. Anything else is opaque.
+ */
+function safeFormatOperand(operand) {
+  const m = FORMAT_OPERAND.exec(operand);
+  if (!m) return false;
+  const lit = m[2] ? m[1].slice(m[2].length, -m[2].length) : m[1].replace(/^e/i, '').slice(1, -1).replace(/''/g, "'");
+  // Only %s splices raw text; %I and %L quote what they insert and cannot spell a keyword.
+  if (/\b(?:foreign|import)\b/i.test(lit) || /[A-Za-z]%(?:\d+\$)?s|%(?:\d+\$)?s[A-Za-z]/.test(lit)) return false;
+  if (/%(?:\d+\$)?s\s+(?:\w+\s+)*?table\b/i.test(lit)) return false;
+  const creates = lit.match(/\bcreate\b/gi) ?? [];
+  const allowed = lit.split(/(?=\bcreate\b)/i).filter((c) => CREATE_NEXT.test(c));
+  if (creates.length !== allowed.length || /creat\s*$/i.test(lit)) return false;
+  const args = foldConcat(m[3] ?? '');
+  const argLiterals = (args.match(/'(?:[^']|'')*'/g) ?? []).join(' ').replace(/[^A-Za-z]/g, '');
+  return !/create|foreign|import|table/i.test(argLiterals) && !/\b(?:chr|decode|convert_from|translate|reverse|overlay|concat|concat_ws|replace|format)\s*\(/i.test(maskQuoted(args));
+}
 
 /**
  * True when a DO body runs an `EXECUTE` whose operand is not one plain string
@@ -860,12 +905,12 @@ function hasNonLiteralExecute(body) {
   while ((hit = keyword.exec(masked)) !== null) {
     const before = masked.slice(Math.max(0, hit.index - 40), hit.index);
     if (/\b(?:grant|revoke)\s+(?:\w+\s*,\s*)*$/i.test(before)) continue;
-    const end = masked.indexOf(';', hit.index + hit[0].length);
+    const end = statementEnd(body, hit.index + hit[0].length);
     const operand = body.slice(hit.index + hit[0].length, end === -1 ? undefined : end);
-    if (PLAIN_LITERAL_OPERAND.test(operand)) continue;
-    // A bare variable was assembled elsewhere in the body; a call is judged on its own pieces.
-    const scope = /^\s*[A-Za-z_]\w*\s*(?:using\b[\s\S]*)?$/i.test(operand) ? body : operand;
-    if (canAssembleCreateTable(scope)) return true;
+    if (PLAIN_LITERAL_OPERAND.test(operand) || safeFormatOperand(operand)) continue;
+    // Fail closed (round 37): an operand that is not one plain literal (variable,
+    // call, concatenation) cannot be positively classified, whatever it spells.
+    return true;
   }
   return false;
 }
@@ -1418,6 +1463,47 @@ export function selftest() {
  * Floors, allowlist, baseline and ceiling checks over a replayed chain. Pure
  * so the selftest can drive the same code path the real run uses.
  */
+// Statement shapes that widen who can read or bypass rows. None is allowed in a
+// migration (fail closed, round 37); the get_user_tenant_id() redefinitions
+// already in the chain are grandfathered by file + sha256 and may only shrink.
+const PRIVILEGE_SHAPES = [
+  ['ALTER/CREATE ROLE ... BYPASSRLS', /\b(?:alter|create)\s+(?:role|user)\b[^;]*?(?<![\w])bypassrls\b/i],
+  ['GRANT ALL ... TO anon/authenticated/PUBLIC', /\bgrant\s+all\b[^;]*?\bto\b[^;]*?\b(?:anon|authenticated|public)\b/i],
+  ['NO FORCE ROW LEVEL SECURITY', /\bno\s+force\s+row\s+level\s+security\b/i],
+  ['ALTER ... OWNER TO', /\balter\s+(?!default\b)[^;]*?\bowner\s+to\b/i],
+  ['CREATE MATERIALIZED VIEW (cannot carry RLS)', /\bcreate\s+materialized\s+view\b/i],
+  ['redefinition of get_user_tenant_id()', /^create\s+(?:or\s+replace\s+)?function\s+(?:"?public"?\s*\.\s*)?"?get_user_tenant_id"?\s*\(/i],
+];
+export const TENANT_RESOLVER_LEGACY = Object.freeze({
+  '20260117000008_comprehensive_rls.sql': '21f25d40586c4156ceaa0331f6b0231268118fd9fd0720147f9e4e2851dfb7d9',
+  '20260119000006_fix_get_user_tenant_id.sql': '35fb74e54581501235dc82338736a5b47710ec51f93503094be0ac17822fadf7',
+  '20260207000006_fix_get_user_tenant_id.sql': '3534f0f28bf4636e9b94740a8c48028aaf60a54439b8d0588fc71cba1d2088bf',
+});
+
+/** Labels of privilege-widening statements in `sql` (top level, DO bodies and function bodies alike). */
+export function privilegeDdl(sql) {
+  const found = [];
+  for (const statement of splitStatements(stripComments(sql))) {
+    const text = foldConcat(statement);
+    const body = doBodyOf(statement);
+    const pieces = [text, ...(body === null ? [] : splitStatements(foldConcat(body)))];
+    for (const [label, re] of PRIVILEGE_SHAPES) if (pieces.some((p) => re.test(p.trim()))) found.push(label);
+  }
+  return [...new Set(found)];
+}
+
+function privilegeProblems(files) {
+  const problems = [];
+  for (const { name, sql } of files) {
+    const legacy = TENANT_RESOLVER_LEGACY[name] === createHash('sha256').update(sql).digest('hex');
+    for (const label of privilegeDdl(sql)) {
+      if (legacy && label.startsWith('redefinition of get_user_tenant_id')) continue;
+      problems.push(`${name}: unrecognised construct (${label}); rewrite in a supported form or add an allowlisted shape with a test`);
+    }
+  }
+  return problems;
+}
+
 export function evaluateChain(files, allowlist, baseline, legacy = DYNAMIC_DDL_LEGACY) {
   const problems = [];
   if (files.length < MIN_MIGRATIONS) {
@@ -1439,6 +1525,7 @@ export function evaluateChain(files, allowlist, baseline, legacy = DYNAMIC_DDL_L
       problems.push(`stale DYNAMIC_DDL_LEGACY entry ${name} (no dynamic protection DDL left; delete it)`);
     }
   }
+  problems.push(...privilegeProblems(files));
   problems.push(...allowlistProblems(allowlist, tables));
   const violations = findViolations(tables, allowlist);
   const { added, stale } = compareBaseline(violations, baseline);

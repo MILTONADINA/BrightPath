@@ -1,3 +1,4 @@
+// Edge handler tests: authz denial, validation, provider errors, write { error } checks (supabase/AGENTS.md).
 // Behavioural tests for test-mpesa-connection (previously untested).
 //
 // The REAL entrypoint and the REAL _shared/test-connection-auth.ts run against a
@@ -58,7 +59,10 @@ Deno.test("OPTIONS answers with allowlisted CORS and touches nothing", async () 
       request({ origin: "https://evil.example" }, undefined, "OPTIONS"),
     );
     assertEquals(response.status, 200);
-    assertEquals(response.headers.get("Access-Control-Allow-Origin"), CANONICAL);
+    assertEquals(
+      response.headers.get("Access-Control-Allow-Origin"),
+      CANONICAL,
+    );
     await response.body?.cancel();
     assertEquals(scenario.requests.length, 0);
   } finally {
@@ -190,7 +194,9 @@ Deno.test("a non-admin's own body credentials are probed, not the platform's", a
     assertEquals(body.environment, "sandbox");
     assertEquals(body.token_expires_in, "3599");
     const [probe] = scenario.providerRequests();
-    assert(probe.url.startsWith("https://sandbox.safaricom.co.ke/oauth/v1/generate"));
+    assert(
+      probe.url.startsWith("https://sandbox.safaricom.co.ke/oauth/v1/generate"),
+    );
     assertEquals(
       probe.headers.get("Authorization"),
       `Basic ${btoa("tenant-key:tenant-secret")}`,
@@ -242,7 +248,8 @@ Deno.test("environment defaults to the production host unless sandbox is request
 Deno.test("Safaricom rejecting is reported without reflecting its text", async () => {
   const scenario = startScenario({
     ...USER,
-    provider: () => new Response("SECRET-DETAIL invalid credentials", { status: 400 }),
+    provider: () =>
+      new Response("SECRET-DETAIL invalid credentials", { status: 400 }),
   });
   try {
     const response = await loaded.handler(request(bearer(USER_TOKEN), {

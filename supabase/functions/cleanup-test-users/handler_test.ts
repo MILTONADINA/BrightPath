@@ -1,4 +1,4 @@
-// INV-SEC-035 behavioural tests for cleanup-test-users.
+// INV-SEC-037 behavioural tests for cleanup-test-users.
 //
 // The REAL handler out of index.ts is executed (loadEdgeHandler rewrites only
 // import specifiers), so each assertion observes the shipped closure:
@@ -135,7 +135,10 @@ for (const env of [null, "", "production", "staging"]) {
     resetCaller();
     const response = await call({ env, origin: CANONICAL });
     assertEquals(response.status, 403);
-    assertEquals((await response.json()).error, "Cleanup is disabled outside development");
+    assertEquals(
+      (await response.json()).error,
+      "Cleanup is disabled outside development",
+    );
     assertEquals(resolveCalls.length, 0, "caller must not be resolved");
     assertEquals(clientsBuilt, 0, "no database client may be built");
     assertEquals(client.calls.length, 0, "no query may be issued");

@@ -5624,7 +5624,7 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase.strategy.spec.ts`.
 
 
-### INV-SEC-035 — Destructive development utilities MUST fail closed outside an explicit non-production flag
+### INV-SEC-037 — Destructive development utilities MUST fail closed outside an explicit non-production flag
 
 **Applies to:** every Edge Function (and any other service-role entrypoint)
 whose purpose is bulk deletion or reset of tenant data for development or test

@@ -1,3 +1,4 @@
+// Edge handler tests: authz denial, validation, provider errors, write { error } checks (supabase/AGENTS.md).
 // Behavioural tests for test-email-connection (previously untested).
 //
 // The REAL entrypoint and the REAL _shared/test-connection-auth.ts run against a
@@ -37,10 +38,12 @@ const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 const ADMIN = { user: { id: "admin-1" }, roleCount: 1 };
 
 function withKeys(keys: { resend?: string; sendgrid?: string }) {
-  for (const [name, value] of [
-    ["RESEND_API_KEY", keys.resend],
-    ["SENDGRID_API_KEY", keys.sendgrid],
-  ] as const) {
+  for (
+    const [name, value] of [
+      ["RESEND_API_KEY", keys.resend],
+      ["SENDGRID_API_KEY", keys.sendgrid],
+    ] as const
+  ) {
     if (value) Deno.env.set(name, value);
     else Deno.env.delete(name);
   }
@@ -53,7 +56,10 @@ Deno.test("OPTIONS answers with allowlisted CORS and touches nothing", async () 
       request({ origin: "https://evil.example" }, undefined, "OPTIONS"),
     );
     assertEquals(response.status, 200);
-    assertEquals(response.headers.get("Access-Control-Allow-Origin"), CANONICAL);
+    assertEquals(
+      response.headers.get("Access-Control-Allow-Origin"),
+      CANONICAL,
+    );
     await response.body?.cancel();
     assertEquals(scenario.requests.length, 0);
   } finally {
@@ -112,7 +118,10 @@ Deno.test("an authenticated non-admin -> 403 and the platform key is never used"
 
 Deno.test("a role-lookup outage is a 500, not a 403 or a probe", async () => {
   withKeys({ resend: "re_platform" });
-  const scenario = startScenario({ user: { id: "admin-1" }, roleCount: "error" });
+  const scenario = startScenario({
+    user: { id: "admin-1" },
+    roleCount: "error",
+  });
   try {
     const response = await loaded.handler(request(bearer(USER_TOKEN)));
     assertEquals(response.status, 500);

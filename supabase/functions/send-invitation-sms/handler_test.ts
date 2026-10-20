@@ -1,3 +1,4 @@
+// Edge handler tests: authz denial, validation, provider errors, write { error } checks (supabase/AGENTS.md).
 // Behavioural tests for send-invitation-sms (the existing
 // _shared/send-invitation-sms-update_test.ts only reads its source text).
 //
@@ -134,10 +135,12 @@ Deno.test("no Authorization header -> 401, no effects", async () => {
   clearCreateClientStub();
 });
 
-for (const [label, token] of [
-  ["the anon key", "anon-key-for-tests"],
-  ["a tenant user JWT", "some-tenant-user-jwt"],
-] as const) {
+for (
+  const [label, token] of [
+    ["the anon key", "anon-key-for-tests"],
+    ["a tenant user JWT", "some-tenant-user-jwt"],
+  ] as const
+) {
   Deno.test(`${label} -> 403 and no read, invoke or write`, async () => {
     const w = world({});
     const response = await call({ token });

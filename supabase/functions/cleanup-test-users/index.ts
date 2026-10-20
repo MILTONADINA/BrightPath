@@ -7,10 +7,10 @@ import { hasCleanupAdminRole } from "./authorization.ts";
 import { isCleanupEnvironmentEnabled } from "./environment-guard.ts";
 
 serve(async (req: Request) => {
-  // INV-SEC-035: origins come from the shared exact-match allowlist, never "*".
+  // INV-SEC-037: origins come from the shared exact-match allowlist, never "*".
   const corsHeaders = allowlistedCorsHeaders(req.headers.get("origin"));
 
-  // INV-SEC-035: fail closed before CORS preflight, authentication, body
+  // INV-SEC-037: fail closed before CORS preflight, authentication, body
   // parsing or any database effect unless the explicit non-production flag is
   // set. The default (unset, unreadable or any other value) is refusal.
   if (!isCleanupEnvironmentEnabled()) {
@@ -28,7 +28,6 @@ serve(async (req: Request) => {
   }
 
   try {
-
     const caller = await resolveCallerTenant(req);
     if ("error" in caller) {
       return new Response(JSON.stringify({ error: caller.error }), {

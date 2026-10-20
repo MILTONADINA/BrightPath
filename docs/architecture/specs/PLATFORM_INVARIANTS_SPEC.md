@@ -5641,8 +5641,11 @@ whitespace-only value is neither empty nor `false`. With the flag on and the kil
 switch off, every key-version reference, the active key version and every
 lifetime (for BFF: idle and absolute timeout) MUST be explicit with no default,
 and startup MUST refuse any missing or malformed one, naming variables only.
-The actual lifetimes are an owner decision from ADR-005 and stay owner-supplied;
-this clause fixes validation limits only: idle at least 60 seconds, absolute at
+The actual lifetimes are an owner decision recorded in
+`docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md` (starting values
+idle 3600 s, absolute 43200 s, provisional, calibrated on staging) and stay
+owner-supplied environment values with no code default; ADR-005 itself carries
+no lifetime text. This clause fixes validation limits only: idle at least 60 seconds, absolute at
 most 30 days, idle not above absolute, plain decimal seconds without leading
 zeros, at most 8 key versions, ids of 1-32 `[A-Za-z0-9]` characters unique
 case-insensitively with no empty list entry, an active key version that equals
@@ -5660,7 +5663,20 @@ they MUST never appear in logs, errors or serialised config. Key-size and
 version-count limits are shared with the credential custody helper so the two
 cannot drift, and the custody helper's constructor itself MUST refuse any key
 material reused across slots or versions, so the guarantee does not depend on
-the loader having run. Validated lifetimes are in seconds
+the loader having run. Variable names follow that record: `BFF_WEB_SESSION_ENABLED` (enable flag),
+`BFF_SESSION_KEYS` (comma list of key-version ids) and
+`BFF_SESSION_ACTIVE_KEY_ID`; the lifetime variables
+`BFF_IDLE_TIMEOUT_SECONDS`/`BFF_ABSOLUTE_TIMEOUT_SECONDS` are unnamed in the
+record and are this slice's choice. The record does not define the per-id key
+material variables `BFF_HANDLE_KEY_<ID>`/`BFF_ENCRYPTION_KEY_<ID>` (this
+slice's choice, owner to confirm against OPS-KEYS-001-CUSTODY). The key list
+and active id implement ADR-005 Decision item 3 (key custody: versioned keys,
+rotation by overlap, new sessions use the active version only). Documented
+divergence: feature 42 treats the single `BFF_WEB_SESSION_ENABLED` as the kill
+switch and says disabling revokes BFF rows and cookies; this slice adds a
+separate `BFF_COOKIE_AUTH_DISABLED` that only sets `cookieAuthKilled`, so that
+containment never needs keys, and revokes nothing. Revocation of rows and
+cookies belongs to a later slice. Validated lifetimes are in seconds
 (`BffLifetimeSeconds`); the lifecycle helper's millisecond policy is a different
 type, and a later slice MUST convert explicitly and supply its login and
 refresh attempt windows (not configured here).
@@ -5680,7 +5696,11 @@ the kill switch engaged for want of keys or lifetimes, or for a blank or
 mistyped kill value; an empty BFF variable aborting boot while off or killed; a mistyped enable
 value being accepted, or the kill switch changing which enable values refuse
 boot; an active key version matching case-insensitively;
-the kill switch affecting Bearer authentication; a key value in an error, log
+idle below 60 s, absolute above 30 days or idle above absolute being accepted;
+more than 8 key versions, an id outside 1-32 `[A-Za-z0-9]`, a duplicate id
+(any case) or an empty list entry being accepted; a key that is not 32 bytes
+(31 or 33) or not canonical base64url being accepted, or a valid key containing
+`-` or `_` being refused; the kill switch affecting Bearer authentication; a key value in an error, log
 or serialised config; a key reused across slots or versions being accepted by the loader or by the
 custody constructor.
 

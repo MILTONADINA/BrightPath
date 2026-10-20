@@ -8,7 +8,7 @@ import {
 /**
  * ADR-005 BFF activation config (INV-SEC-035).
  *
- * Nothing here registers a guard or route. BFF_ENABLED defaults OFF; with it
+ * Nothing here registers a guard or route. BFF_WEB_SESSION_ENABLED defaults OFF; with it
  * off no other BFF variable is read. Key material is referenced by environment
  * variable NAME only: this module never copies, logs or echoes a value, and
  * every error names variables, never contents.
@@ -62,10 +62,10 @@ const refName = (kind: 'HANDLE' | 'ENCRYPTION', id: string): string =>
 
 /** Enable flag: unset/blank/'false' is off, 'true' is on, anything else refuses boot. */
 function enableFlag(env: Env, bad: string[]): boolean {
-  const raw = env.BFF_ENABLED;
+  const raw = env.BFF_WEB_SESSION_ENABLED;
   if (raw === undefined || raw === '' || raw === 'false') return false;
   if (raw === 'true') return true;
-  bad.push('BFF_ENABLED');
+  bad.push('BFF_WEB_SESSION_ENABLED');
   return false;
 }
 
@@ -111,8 +111,8 @@ function keyBytes(env: Env, name: string): Buffer | null {
 }
 
 function keys(env: Env, bad: string[]): BffConfig['keys'] {
-  const active = env.BFF_ACTIVE_KEY_VERSION;
-  const listed = (env.BFF_KEY_VERSIONS ?? '').split(',');
+  const active = env.BFF_SESSION_ACTIVE_KEY_ID;
+  const listed = (env.BFF_SESSION_KEYS ?? '').split(',');
   const upper = new Set(listed.map((id) => id.toUpperCase()));
   const listOk =
     listed.length <= BFF_MAX_KEY_VERSIONS &&
@@ -120,9 +120,9 @@ function keys(env: Env, bad: string[]): BffConfig['keys'] {
     listed.every((id) => KEY_ID.test(id));
   // Active-key matching is exact (case-sensitive); uniqueness is not.
   const activeListed = !!active && listed.includes(active);
-  if (!active) bad.push('BFF_ACTIVE_KEY_VERSION');
-  if (!listOk || (active && !activeListed)) bad.push('BFF_KEY_VERSIONS');
-  if (active && !activeListed) bad.push('BFF_ACTIVE_KEY_VERSION');
+  if (!active) bad.push('BFF_SESSION_ACTIVE_KEY_ID');
+  if (!listOk || (active && !activeListed)) bad.push('BFF_SESSION_KEYS');
+  if (active && !activeListed) bad.push('BFF_SESSION_ACTIVE_KEY_ID');
   if (!listOk || !activeListed) return null;
   const seen: Buffer[] = [];
   const versions = listed.map((id) => {
@@ -147,7 +147,7 @@ function keys(env: Env, bad: string[]): BffConfig['keys'] {
 }
 
 /**
- * Fail-closed loader. Activation requires BFF_ENABLED=true. While the kill
+ * Fail-closed loader. Activation requires BFF_WEB_SESSION_ENABLED=true. While the kill
  * switch is on, cookie auth is off and key/lifetime variables are not
  * required, so an operator can always boot into the contained state.
  */
@@ -175,7 +175,10 @@ export function resolveBffKeyVersions(
 ): BffKeyVersion[] {
   // Resolving keys while cookie auth is off or killed is a caller bug.
   if (!config.keys) {
-    throw new BffConfigError(['BFF_ENABLED', 'BFF_COOKIE_AUTH_DISABLED']);
+    throw new BffConfigError([
+      'BFF_WEB_SESSION_ENABLED',
+      'BFF_COOKIE_AUTH_DISABLED',
+    ]);
   }
   return config.keys.versions.map((ref) => {
     const handleKey = keyBytes(env, ref.handleKeyRef);
@@ -193,10 +196,10 @@ export const bffEnvConfig = {
   // values are allowed so a leftover `NAME=` cannot block a contained boot, and
   // no default is declared because @nestjs/config copies defaults into
   // process.env (disabled mode must not write anything).
-  BFF_ENABLED: Joi.string().allow(''),
+  BFF_WEB_SESSION_ENABLED: Joi.string().allow(''),
   BFF_COOKIE_AUTH_DISABLED: Joi.string().allow(''),
-  BFF_ACTIVE_KEY_VERSION: Joi.string().allow(''),
-  BFF_KEY_VERSIONS: Joi.string().allow(''),
+  BFF_SESSION_ACTIVE_KEY_ID: Joi.string().allow(''),
+  BFF_SESSION_KEYS: Joi.string().allow(''),
   BFF_IDLE_TIMEOUT_SECONDS: Joi.string().allow(''),
   BFF_ABSOLUTE_TIMEOUT_SECONDS: Joi.string().allow(''),
 };

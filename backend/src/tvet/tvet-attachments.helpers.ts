@@ -14,6 +14,8 @@ import {
   attachmentOrganizationWhere,
   programOrganizationWhere,
 } from './tvet-organization-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * R8-21 (sibling): assert the parent industry attachment belongs to the
@@ -76,9 +78,9 @@ export function ownerContext(req: {
   authorizedRoleRows?: Array<{ role: string; organization_id?: string | null }>;
 }): AttachmentOwnershipContext {
   return {
-    userId: req.user?.sub ?? '',
+    userId: requireActorId(req.user?.sub),
     userRoles: req.userRoles ?? [],
-    tenantId: req.user?.tenant_id ?? '',
+    tenantId: requireTenantId(req.user?.tenant_id),
     ...(req.authorizedRoleRows
       ? {
           organizationScope: {

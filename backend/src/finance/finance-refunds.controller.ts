@@ -9,7 +9,6 @@ import {
   Request,
   Headers,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -19,6 +18,8 @@ import {
   ApiOkResponse,
   ApiBearerAuth,
   ApiHeader,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { RefundsService } from './refunds.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -33,9 +34,11 @@ import {
   RefundPageResponseDto,
 } from './dto/finance-paged-response.dto';
 import { requireRefundIdempotencyKey } from './refund-idempotency.helper';
-
+import { requireTenantId } from '../common/require-tenant-id';
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceRefundsController {
@@ -67,8 +70,7 @@ export class FinanceRefundsController {
     @Body() dto: CreateFullRefundDto,
     @Headers('idempotency-key') operationKey?: string,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant not found');
+    const tenantId = requireTenantId(req.user.tenant_id);
     const key = requireRefundIdempotencyKey(dto.payment_id, operationKey);
     return this.refundsService.createFull(
       tenantId,
@@ -96,8 +98,7 @@ export class FinanceRefundsController {
     @Body() dto: CreateRefundDto,
     @Headers('idempotency-key') operationKey?: string,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant not found');
+    const tenantId = requireTenantId(req.user.tenant_id);
     const key = requireRefundIdempotencyKey(dto.payment_id, operationKey);
     return this.refundsService.create(
       tenantId,
@@ -116,8 +117,7 @@ export class FinanceRefundsController {
     @Request() req: RoleScopedRequest,
     @Query() query: RefundsQueryDto,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant not found');
+    const tenantId = requireTenantId(req.user.tenant_id);
     const limit = query.limit ?? 25;
     return this.refundsService.findAll(
       tenantId,
@@ -139,8 +139,7 @@ export class FinanceRefundsController {
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant not found');
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.refundsService.findOne(id, tenantId, req.organizationScope);
   }
 }

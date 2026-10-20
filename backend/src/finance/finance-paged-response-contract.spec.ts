@@ -1,5 +1,5 @@
 import { DECORATORS } from '@nestjs/swagger';
-import { BadRequestException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { FinanceFeeRemindersController } from './finance-fee-reminders.controller';
 import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
 import { FinanceReconciliationController } from './finance-reconciliation.controller';
@@ -195,7 +195,7 @@ describe('finance paged response contracts', () => {
           dto,
           `refund:${paymentId}:operation1`,
         ),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toBeInstanceOf(ForbiddenException);
     });
   });
 });

@@ -16,6 +16,8 @@ import {
   ApiBearerAuth,
   ApiOkResponse,
   ApiResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { DocumentsManagerService } from './documents-manager.service';
 import { UpdateDocumentDto } from './dto/update-document.dto';
@@ -30,6 +32,7 @@ import {
   DocumentListResponseDto,
   DocumentResponseDto,
 } from './dto/document-response.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 const READ_ROLES = [
   UserRole.ADMIN,
@@ -52,12 +55,10 @@ const WRITE_ROLES = [
   UserRole.REGISTRAR,
 ] as const;
 
-/**
- * DocumentsManagerController — tenant-scoped reads and metadata updates for the
- * Document-Manager feature. Tenant is resolved from the JWT, never the client.
- */
 @ApiTags('Documents')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('documents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DocumentsManagerController {
@@ -71,7 +72,11 @@ export class DocumentsManagerController {
     @Query() query: ListDocumentsQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.list(req.user?.sub ?? '', req.userRoles, query);
+    return this.service.list(
+      requireActorId(req.user?.sub),
+      req.userRoles,
+      query,
+    );
   }
 
   @Get(':id')
@@ -83,7 +88,11 @@ export class DocumentsManagerController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.getById(req.user?.sub ?? '', id, req.userRoles);
+    return this.service.getById(
+      requireActorId(req.user?.sub),
+      id,
+      req.userRoles,
+    );
   }
 
   @Get(':id/download')
@@ -91,7 +100,6 @@ export class DocumentsManagerController {
   @ApiOperation({ summary: 'Get a download URL for a document' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: DocumentDownloadResponseDto })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Document not found' })
   @ApiResponse({ status: 409, description: 'FILE.NOT_READY — retry shortly' })
   @ApiResponse({ status: 502, description: 'Storage could not sign the URL' })
@@ -99,7 +107,11 @@ export class DocumentsManagerController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.downloadUrl(req.user?.sub ?? '', id, req.userRoles);
+    return this.service.downloadUrl(
+      requireActorId(req.user?.sub),
+      id,
+      req.userRoles,
+    );
   }
 
   @Get(':id/access-logs')
@@ -111,7 +123,11 @@ export class DocumentsManagerController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.accessLogs(req.user?.sub ?? '', id, req.userRoles);
+    return this.service.accessLogs(
+      requireActorId(req.user?.sub),
+      id,
+      req.userRoles,
+    );
   }
 
   @Patch(':id')
@@ -124,6 +140,11 @@ export class DocumentsManagerController {
     @Body() dto: UpdateDocumentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.update(req.user?.sub ?? '', id, dto, req.userRoles);
+    return this.service.update(
+      requireActorId(req.user?.sub),
+      id,
+      dto,
+      req.userRoles,
+    );
   }
 }

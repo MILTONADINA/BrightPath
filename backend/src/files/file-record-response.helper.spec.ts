@@ -38,6 +38,11 @@ describe('toFileResponse', () => {
     });
   });
 
+  it('preserves the stored uploader, including a legacy null', () => {
+    expect(toFileResponse(record()).uploadedBy).toBe('user-1');
+    expect(toFileResponse(record({ uploaded_by: null })).uploadedBy).toBeNull();
+  });
+
   it('carries a signed URL only when the guarded read passes one', () => {
     expect(toFileResponse(record()).signedUrl).toBeUndefined();
     expect(

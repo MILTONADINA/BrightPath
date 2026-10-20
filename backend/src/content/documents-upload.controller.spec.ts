@@ -45,9 +45,7 @@ describe('DocumentsUploadController', () => {
   });
 
   it('INV-STORAGE-006: the retired upload-file route is gone', () => {
-    expect(
-      (controller as unknown as Record<string, unknown>).uploadFile,
-    ).toBeUndefined();
+    expect(Reflect.get(controller, 'uploadFile')).toBeUndefined();
   });
 
   describe('CreateDocumentDto (INV-STORAGE-006: file by opaque id only)', () => {

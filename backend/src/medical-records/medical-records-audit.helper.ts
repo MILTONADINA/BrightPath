@@ -1,5 +1,7 @@
 import { Request } from 'express';
 import { AuditService } from '../audit/audit.service';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 export type MedicalWriteAction = 'CREATE' | 'UPDATE' | 'DELETE';
 
@@ -74,8 +76,8 @@ export function clearedMedicalFields(
  */
 export function medicalAudit(audit: AuditService) {
   const actor = (req: Request) => ({
-    tenantId: req.user?.tenant_id ?? '',
-    userId: req.user?.sub ?? '',
+    tenantId: requireTenantId(req.user?.tenant_id),
+    userId: requireActorId(req.user?.sub),
     resourceType: RESOURCE,
   });
 

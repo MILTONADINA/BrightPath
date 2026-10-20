@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TeacherActivityController } from './teacher-activity.controller';
 import { TeacherActivityService } from './teacher-activity.service';
@@ -55,11 +56,13 @@ describe('TeacherActivityController', () => {
     expect(result).toBe(feed);
   });
 
-  it('falls back to empty tenant and default paging', async () => {
+  it('refuses with 403 when the JWT carries no tenant_id', async () => {
     mockService.getFeed.mockResolvedValue([]);
-
-    await controller.getActivityFeed(makeReq(undefined), {});
-
-    expect(mockService.getFeed).toHaveBeenCalledWith('user-1', '', 20, 0);
+    await expect(
+      Promise.resolve().then(() =>
+        controller.getActivityFeed(makeReq(undefined), {}),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(mockService.getFeed).not.toHaveBeenCalled();
   });
 });

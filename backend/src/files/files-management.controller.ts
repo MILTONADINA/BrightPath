@@ -15,9 +15,10 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { requireCallerIdentity } from '../auth/require-caller-identity.helper';
 import { FilesService } from './files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -25,9 +26,13 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
 import { AppRole } from '../auth/app-roles';
 import { FileResponseDto } from './dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('files')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FilesManagementController {
@@ -69,7 +74,8 @@ export class FilesManagementController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Req() req: Request,
   ): Promise<FileResponseDto> {
-    const { tenantId, userId } = requireCallerIdentity(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
     // PARENT/STUDENT callers must own the file (uploaded it, or it is attached
     // to their own / their child's student record) — tenant scoping alone is a
     // within-tenant IDOR. Only roles matched for this route may trigger the
@@ -104,7 +110,8 @@ export class FilesManagementController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Req() req: Request,
   ): Promise<void> {
-    const { tenantId, userId } = requireCallerIdentity(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
     await this.filesService.deleteFile(id, tenantId, userId);
   }
 }

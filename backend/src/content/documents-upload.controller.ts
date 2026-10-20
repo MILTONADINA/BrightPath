@@ -13,13 +13,15 @@ import {
   ApiBearerAuth,
   ApiCreatedResponse,
   ApiResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { DocumentsUploadService } from './documents-upload.service';
 import { CreateDocumentDto } from './dto/create-document.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { requireCallerUserId } from '../auth/require-caller-identity.helper';
+import { requireActorId } from '../common/require-actor-id';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { DocumentResponseDto } from './dto/document-response.dto';
 
@@ -41,6 +43,8 @@ const WRITE_ROLES = [
  */
 @ApiTags('Documents')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('documents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DocumentsUploadController {
@@ -60,6 +64,6 @@ export class DocumentsUploadController {
   })
   @ApiResponse({ status: 422, description: 'FILE.REJECTED' })
   create(@Body() dto: CreateDocumentDto, @Req() req: AuthenticatedRequest) {
-    return this.service.create(requireCallerUserId(req), dto);
+    return this.service.create(requireActorId(req.user?.sub), dto);
   }
 }

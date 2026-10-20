@@ -24,12 +24,13 @@ export async function sumInvoiceTotalForStudent(
     select: { tenant_id: true },
   });
   if (!user?.tenant_id) return '0.00';
+  const tenantId = user.tenant_id;
 
-  const currency = await resolveTenantCurrency(prisma, user.tenant_id);
+  const currency = await resolveTenantCurrency(prisma, tenantId);
   const aggregate = await readFinanceCohortSnapshot(
     prisma,
     {
-      tenantId: user.tenant_id,
+      tenantId,
       context: 'Student invoice total',
       invoiceFilter: Prisma.sql`
         AND integrity_base_invoice.student_id = ${studentId}::uuid
@@ -39,10 +40,10 @@ export async function sumInvoiceTotalForStudent(
     (tx) =>
       tx.invoices.aggregate({
         where: {
-          tenant_id: user.tenant_id!,
+          tenant_id: tenantId,
           student_id: studentId,
           deleted_at: null,
-          ...invoiceOrganizationWhere(undefined, user.tenant_id!),
+          ...invoiceOrganizationWhere(undefined, tenantId),
           ...sameCurrencyWhere(currency),
         },
         _sum: { total_amount: true },

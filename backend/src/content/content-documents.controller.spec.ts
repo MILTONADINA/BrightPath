@@ -1,8 +1,10 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ContentDocumentsController } from './content-documents.controller';
 import { ContentDocumentsService } from './content-documents.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { UnauthorizedException } from '@nestjs/common';
 
 describe('ContentDocumentsController', () => {
   let controller: ContentDocumentsController;
@@ -36,9 +38,10 @@ describe('ContentDocumentsController', () => {
     expect(result).toEqual({ id: 'd1', deleted: true });
   });
 
-  it('passes empty user id when no JWT user is present', async () => {
-    service.remove.mockResolvedValue({ id: 'd1', deleted: true });
-    await controller.remove('d1', {} as any);
-    expect(service.remove).toHaveBeenCalledWith('d1', '', undefined);
+  it('rejects with 401 and never calls the service when no JWT user is present', async () => {
+    await expect(async () =>
+      controller.remove('d1', authenticatedRequestFixture({})),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(service.remove).not.toHaveBeenCalled();
   });
 });

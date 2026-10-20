@@ -4,6 +4,7 @@ import { DocumentsManagerService } from './documents-manager.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { UnauthorizedException } from '@nestjs/common';
 
 describe('DocumentsManagerController', () => {
   let controller: DocumentsManagerController;
@@ -72,9 +73,10 @@ describe('DocumentsManagerController', () => {
     expect(service.update).toHaveBeenCalledWith('u1', 'd1', dto, ['teacher']);
   });
 
-  it('passes empty user id and undefined roles when no JWT user is present', async () => {
-    service.getById.mockResolvedValue({ id: 'd1' });
-    await controller.getById('d1', {} as AuthenticatedRequest);
-    expect(service.getById).toHaveBeenCalledWith('', 'd1', undefined);
+  it('rejects with 401 and never calls the service when no JWT user is present', async () => {
+    await expect(async () =>
+      controller.getById('d1', {} as AuthenticatedRequest),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(service.getById).not.toHaveBeenCalled();
   });
 });

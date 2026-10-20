@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ValidationPipe } from '@nestjs/common';
+import { UnauthorizedException, ValidationPipe } from '@nestjs/common';
 import { AssignmentFileUploadsController } from './assignment-file-uploads.controller';
 import { AssignmentFileUploadsService } from './assignment-file-uploads.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -70,19 +70,19 @@ describe('AssignmentFileUploadsController', () => {
     expect(result).toEqual({ id: 'sf1' });
   });
 
-  it('passes an empty subject when the JWT has none', async () => {
-    await controller.attachAssignmentFile(
-      'a1',
-      { fileId: FILE_ID },
-      {} as AuthenticatedRequest,
-    );
-    expect(service.attachAssignmentFile).toHaveBeenCalledWith(
-      '',
-      'a1',
-      FILE_ID,
-      [],
-    );
-  });
+  it.each(['attachAssignmentFile', 'attachSubmissionFile'] as const)(
+    '%s rejects a missing actor without calling its service',
+    (handler) => {
+      expect(() =>
+        controller[handler](
+          'a1',
+          { fileId: FILE_ID },
+          {} as AuthenticatedRequest,
+        ),
+      ).toThrow(UnauthorizedException);
+      expect(service[handler]).not.toHaveBeenCalled();
+    },
+  );
 
   describe('AttachUploadedFileDto (INV-STORAGE-006: id only, never a path)', () => {
     const pipe = new ValidationPipe({

@@ -1,3 +1,5 @@
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 import {
   Controller,
   Post,
@@ -12,6 +14,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { AppRole } from '../auth/app-roles';
@@ -19,7 +23,6 @@ import { FilesService } from './files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
-import { requireCallerIdentity } from '../auth/require-caller-identity.helper';
 import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
 import {
   RequestUploadUrlDto,
@@ -31,6 +34,8 @@ import { FILE_UPLOAD_ROLES } from './files-upload-roles';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('files')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FilesController {
@@ -61,7 +66,8 @@ export class FilesController {
     @Body() dto: RequestUploadUrlDto,
     @Req() req: Request,
   ): Promise<UploadUrlResponseDto> {
-    const { tenantId, userId } = requireCallerIdentity(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
     return this.filesService.requestUploadUrl(dto, tenantId, userId);
   }
 
@@ -94,7 +100,8 @@ export class FilesController {
     @Body() dto: ConfirmUploadDto,
     @Req() req: Request,
   ): Promise<FileResponseDto> {
-    const { tenantId, userId } = requireCallerIdentity(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
 
     // The client sends the real file name / MIME / size in ConfirmUploadDto;
     // fall back to deriving the name from the path. The service additionally

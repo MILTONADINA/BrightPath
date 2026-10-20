@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { FilesStorageService } from '../files/files-storage.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('LmsMaterialsWriteController', () => {
   let controller: LmsMaterialsWriteController;
@@ -117,19 +118,22 @@ describe('LmsMaterialsWriteController', () => {
       expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();
     });
 
-    it('401s without touching Prisma when the caller identity is incomplete', async () => {
+    it('refuses incomplete caller identity without touching Prisma', async () => {
       const incomplete = [
         {} as RoleScopedRequest,
         { user: { sub: 'u1' } } as RoleScopedRequest,
         { user: { tenant_id: 't1' } } as RoleScopedRequest,
       ];
       for (const bad of incomplete) {
+        const expected = bad.user?.tenant_id
+          ? UnauthorizedException
+          : ForbiddenException;
         await expect(
           controller.setPublishStatus('m1', { isPublished: true }, bad),
-        ).rejects.toBeInstanceOf(UnauthorizedException);
+        ).rejects.toBeInstanceOf(expected);
         await expect(
           controller.getDownloadUrl('m1', bad),
-        ).rejects.toBeInstanceOf(UnauthorizedException);
+        ).rejects.toBeInstanceOf(expected);
       }
       expect(prisma.course_materials.findFirst).not.toHaveBeenCalled();
       expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();

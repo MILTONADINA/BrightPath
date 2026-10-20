@@ -11,7 +11,13 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { SettingsSystemService } from './settings-system.service';
 import { UpsertSystemSettingDto } from './dto/system-setting.dto';
@@ -19,6 +25,8 @@ import { UpdateTenantLocalizationDto } from './dto/update-tenant-localization.dt
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 type AuthedReq = Request & { user?: { sub?: string; tenant_id?: string } };
 
@@ -29,6 +37,8 @@ type AuthedReq = Request & { user?: { sub?: string; tenant_id?: string } };
  */
 @ApiTags('Settings')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('settings')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SettingsSystemController {
@@ -49,7 +59,7 @@ export class SettingsSystemController {
   ) {
     // tenant_id comes from the JWT, never the request — a caller can only read
     // its own tenant's settings.
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.systemService.getSystemSetting(
       tenantId,
       key,
@@ -62,13 +72,13 @@ export class SettingsSystemController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
   @ApiOperation({ summary: 'Upsert a tenant system setting' })
   upsertSystem(@Body() dto: UpsertSystemSettingDto, @Req() req: AuthedReq) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.systemService.upsertSystemSetting(
       tenantId,
       dto.setting_key,
       dto.setting_value,
       dto.category ?? 'general',
-      req.user?.sub,
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -79,7 +89,7 @@ export class SettingsSystemController {
     @Body() dto: UpdateTenantLocalizationDto,
     @Req() req: AuthedReq,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.systemService.updateLocalization(tenantId, dto);
   }
 }

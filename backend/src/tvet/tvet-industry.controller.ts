@@ -16,6 +16,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TvetIndustryFacade } from './tvet-industry.facade';
@@ -35,10 +37,15 @@ import {
   UpdatePartnerDto,
   TvetCatalogQueryDto,
 } from './dto/tvet.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+
+const tenantOf = (req: Request) => requireTenantId(req.user?.tenant_id);
 
 /** Handles TVET trades, industry partners, placements, and workload. */
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetIndustryController {
@@ -48,7 +55,7 @@ export class TvetIndustryController {
   @Roles(...TVET_TRADE_READ_ROLES)
   @ApiOperation({ summary: 'List trades' })
   getTrades(@Req() req: Request, @Query() query?: TvetCatalogQueryDto) {
-    return this.tvetService.getTrades(req.user?.tenant_id ?? '', query);
+    return this.tvetService.getTrades(tenantOf(req), query);
   }
 
   @Get('trades/:id')
@@ -56,14 +63,14 @@ export class TvetIndustryController {
   @ApiOperation({ summary: 'Get trade by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   getTradeById(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.tvetService.getTradeById(id, req.user?.tenant_id ?? '');
+    return this.tvetService.getTradeById(id, tenantOf(req));
   }
 
   @Post('trades')
   @Roles(...TVET_LEADER_ROLES)
   @ApiOperation({ summary: 'Create a trade department' })
   createTrade(@Req() req: Request, @Body() dto: CreateTradeDto) {
-    return this.tvetService.createTrade(req.user?.tenant_id ?? '', dto);
+    return this.tvetService.createTrade(tenantOf(req), dto);
   }
 
   @Patch('trades/:id')
@@ -75,7 +82,7 @@ export class TvetIndustryController {
     @Req() req: Request,
     @Body() dto: UpdateTradeDto,
   ) {
-    return this.tvetService.updateTrade(id, req.user?.tenant_id ?? '', dto);
+    return this.tvetService.updateTrade(id, tenantOf(req), dto);
   }
 
   @Delete('trades/:id')
@@ -83,14 +90,14 @@ export class TvetIndustryController {
   @ApiOperation({ summary: 'Delete a trade' })
   @ApiParam({ name: 'id', format: 'uuid' })
   deleteTrade(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.tvetService.deleteTrade(id, req.user?.tenant_id ?? '');
+    return this.tvetService.deleteTrade(id, tenantOf(req));
   }
 
   @Get('partners')
   @Roles(...TVET_PARTNER_READ_ROLES)
   @ApiOperation({ summary: 'List industry partners' })
   getPartners(@Req() req: Request, @Query() query?: TvetCatalogQueryDto) {
-    return this.tvetService.getPartners(req.user?.tenant_id ?? '', query);
+    return this.tvetService.getPartners(tenantOf(req), query);
   }
 
   @Get('partners/:id')
@@ -98,14 +105,14 @@ export class TvetIndustryController {
   @ApiOperation({ summary: 'Get partner by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   getPartnerById(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.tvetService.getPartnerById(id, req.user?.tenant_id ?? '');
+    return this.tvetService.getPartnerById(id, tenantOf(req));
   }
 
   @Post('partners')
   @Roles(...TVET_PARTNER_WRITE_ROLES)
   @ApiOperation({ summary: 'Register an industry partner' })
   createPartner(@Req() req: Request, @Body() dto: CreatePartnerDto) {
-    return this.tvetService.createPartner(req.user?.tenant_id ?? '', dto);
+    return this.tvetService.createPartner(tenantOf(req), dto);
   }
 
   @Patch('partners/:id')
@@ -117,7 +124,7 @@ export class TvetIndustryController {
     @Req() req: Request,
     @Body() dto: UpdatePartnerDto,
   ) {
-    return this.tvetService.updatePartner(id, req.user?.tenant_id ?? '', dto);
+    return this.tvetService.updatePartner(id, tenantOf(req), dto);
   }
 
   @Delete('partners/:id')
@@ -125,6 +132,6 @@ export class TvetIndustryController {
   @ApiOperation({ summary: 'Remove a partner' })
   @ApiParam({ name: 'id', format: 'uuid' })
   deletePartner(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.tvetService.deletePartner(id, req.user?.tenant_id ?? '');
+    return this.tvetService.deletePartner(id, tenantOf(req));
   }
 }

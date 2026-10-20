@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FilesController } from './files.controller';
 import { FilesManagementController } from './files-management.controller';
@@ -155,14 +155,14 @@ describe('FilesController', () => {
       );
     });
 
-    it('refuses with 401 and never reaches the service without a tenant', async () => {
+    it('refuses with 403 and never reaches the service without a tenant', async () => {
       mockFilesService.confirmUpload = jest.fn();
       await expect(
         controller.confirmUpload(
           { path: 'x.pdf', category: 'document' } as any,
           { user: { sub: 'u1' } } as any,
         ),
-      ).rejects.toBeInstanceOf(UnauthorizedException);
+      ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockFilesService.confirmUpload).not.toHaveBeenCalled();
     });
 

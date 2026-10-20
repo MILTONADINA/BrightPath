@@ -14,15 +14,20 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { MiscHouseholdStudentsService } from './misc-household-students.service';
 import { LinkHouseholdStudentDto } from './dto/misc-misc.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/households')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class MiscHouseholdStudentsController {
@@ -39,7 +44,7 @@ export class MiscHouseholdStudentsController {
     @Request() req: RoleScopedRequest,
   ) {
     return this.service.linkStudent(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       householdId,
       dto.studentId,
       req.organizationScope,

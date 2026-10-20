@@ -10,7 +10,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -18,6 +17,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
@@ -27,9 +28,13 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateDriverDto, UpdateDriverDto } from './dto/transport.dto';
 import { ListTransportDriversQueryDto } from './dto/list-transport-drivers-query.dto';
 import { TRANSPORT_DRIVER_LIST_ROLES } from './transport-read-organization-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportDriversController {
@@ -41,11 +46,10 @@ export class TransportDriversController {
   @ApiOperation({ summary: 'Create a driver' })
   @ApiResponse({ status: 201, description: 'Driver created' })
   createDriver(@Body() data: CreateDriverDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.createDriver(
       { ...data, tenant_id: tenantId },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -60,13 +64,17 @@ export class TransportDriversController {
     @Query()
     query: ListTransportDriversQueryDto = new ListTransportDriversQueryDto(),
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.findAllDrivers(tenantId, req.user?.sub ?? '', {
-      status: query.status,
-      search: query.search,
-      page: query.page,
-      limit: query.limit,
-    });
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.transportService.findAllDrivers(
+      tenantId,
+      requireActorId(req.user?.sub),
+      {
+        status: query.status,
+        search: query.search,
+        page: query.page,
+        limit: query.limit,
+      },
+    );
   }
 
   @Get('drivers/:id')
@@ -75,11 +83,11 @@ export class TransportDriversController {
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Driver details' })
   findDriver(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.findDriverById(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -93,12 +101,12 @@ export class TransportDriversController {
     @Body() data: UpdateDriverDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.updateDriver(
       id,
       tenantId,
       data,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -108,11 +116,11 @@ export class TransportDriversController {
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Driver deleted' })
   deleteDriver(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.deleteDriver(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

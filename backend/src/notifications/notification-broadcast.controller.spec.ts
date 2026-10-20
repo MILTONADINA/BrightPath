@@ -162,26 +162,22 @@ describe('NotificationBroadcastController', () => {
       expect(result).toEqual({ notifiedCount: 0 });
     });
 
-    // A tenant-less JWT must never reach the service as `undefined`: Prisma drops
-    // a `where` key whose value is undefined, which would turn the fan-out into a
-    // cross-tenant blast. The controller substitutes '' — a value that can match
-    // no tenant row — so the query fails closed.
-    it('never passes undefined as the tenant when the JWT carries none', async () => {
-      notifications.fanOutGradeRelease.mockResolvedValue(0);
-
-      await controller.notifyGradeRelease(
-        { sub: 'caller-1' },
-        {
-          assessmentId: 'assessment-1',
-          assessmentName: 'Mid-Term Exam',
-          courseName: 'Mathematics',
-          className: 'Form 3A',
-        },
-      );
-
-      const tenantArg = notifications.fanOutGradeRelease.mock.calls[0][0];
-      expect(tenantArg).toBe('');
-      expect(tenantArg).not.toBeUndefined();
+    // A tenant-less JWT must never reach the service: Prisma drops a `where`
+    // key whose value is undefined, which would turn the fan-out into a
+    // cross-tenant blast. The controller refuses with 403 before the service.
+    it('refuses with 403 and never fans out when the JWT carries no tenant', async () => {
+      await expect(
+        controller.notifyGradeRelease(
+          { sub: 'caller-1' },
+          {
+            assessmentId: 'assessment-1',
+            assessmentName: 'Mid-Term Exam',
+            courseName: 'Mathematics',
+            className: 'Form 3A',
+          },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(notifications.fanOutGradeRelease).not.toHaveBeenCalled();
     });
 
     it('propagates a rejected fan-out instead of returning a count', async () => {

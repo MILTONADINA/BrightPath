@@ -5,6 +5,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -12,9 +14,12 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { teacherCallerFromRequest } from './teacher-caller';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherClassesController {
@@ -29,7 +34,7 @@ export class TeacherClassesController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getTeacherClasses(@Request() req: RoleScopedRequest) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getTeacherClasses(
       req.user.sub,
       tenantId,
@@ -46,7 +51,7 @@ export class TeacherClassesController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getMyClasses(@Request() req: RoleScopedRequest) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     return this.teacherService.getMyClasses(
       req.user.sub,
       tenantId,
@@ -67,7 +72,7 @@ export class TeacherClassesController {
     // SECURITY: service gates non-admin teachers to their OWN classes (IDOR).
     return this.teacherService.getClassEnrollments(
       classId,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
     );
   }
@@ -89,7 +94,7 @@ export class TeacherClassesController {
     // SECURITY: service gates non-admin teachers to their OWN classes (IDOR).
     return this.teacherService.getClassRoster(
       classId,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
     );
   }
@@ -107,7 +112,7 @@ export class TeacherClassesController {
     // SECURITY: service gates non-admin teachers to their OWN classes (IDOR).
     const count = await this.teacherService.getClassStudentCount(
       classId,
-      req.tenantId ?? '',
+      requireTenantId(req.tenantId),
       teacherCallerFromRequest(req),
     );
     return { count };
@@ -126,7 +131,7 @@ export class TeacherClassesController {
     @Request() req: RoleScopedRequest,
     @Param('classId') classId: string,
   ) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     // SECURITY: service gates non-admin teachers to their OWN classes (IDOR).
     return this.teacherService.getClassParents(
       classId,

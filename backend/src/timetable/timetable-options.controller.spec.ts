@@ -1,3 +1,5 @@
+import { requestFixture } from '../../test/request-fixture';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -12,9 +14,8 @@ const page = (id: string) => ({
 
 /**
  * Option pickers behind the timetable editor. Each handler resolves the tenant
- * from the JWT — a missing tenant claim must degrade to an empty tenant id (which
- * matches no rows) rather than reaching the service unscoped, because Prisma runs
- * as service_role and bypasses RLS.
+ * from the JWT — a missing tenant claim is refused with 403 rather than reaching
+ * the service unscoped, because Prisma runs as service_role and bypasses RLS.
  */
 describe('TimetableOptionsController', () => {
   let controller: TimetableOptionsController;
@@ -59,7 +60,7 @@ describe('TimetableOptionsController', () => {
       const pagination = query({ after: 'cursor-tagged' });
 
       const result = await controller[handler](
-        { user: { tenant_id: 'tenant-tagged' } } as any,
+        { user: { sub: 'u-tagged', tenant_id: 'tenant-tagged' } },
         pagination,
       );
 
@@ -68,7 +69,7 @@ describe('TimetableOptionsController', () => {
       expect(options[handler]).toHaveBeenCalledWith(
         'tenant-tagged',
         pagination,
-        '',
+        'u-tagged',
       );
     },
   );
@@ -78,17 +79,23 @@ describe('TimetableOptionsController', () => {
     async (handler) => {
       options[handler].mockResolvedValueOnce(page('none'));
 
-      await controller[handler]({ user: { sub: 'u-tagged' } } as any, query());
+      await expect(
+        Promise.resolve().then(() =>
+          controller[handler]({ user: { sub: 'u-tagged' } }, query()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
 
-      expect(options[handler]).toHaveBeenCalledWith('', query(), 'u-tagged');
+      expect(options[handler]).not.toHaveBeenCalled();
     },
   );
 
-  it('classes falls back to an empty tenant on a request with no user at all', async () => {
+  it('classes refuses a request with no user at all', async () => {
     options.classes.mockResolvedValueOnce(page('none'));
-
-    await controller.classes({} as any, query());
-
-    expect(options.classes).toHaveBeenCalledWith('', query(), '');
+    await expect(
+      Promise.resolve().then(() =>
+        controller.classes(requestFixture({}), query()),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(options.classes).not.toHaveBeenCalled();
   });
 });

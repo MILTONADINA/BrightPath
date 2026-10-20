@@ -15,11 +15,14 @@ import {
   ApiParam,
   ApiBearerAuth,
   ApiResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AssignmentFileUploadsService } from './assignment-file-uploads.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import {
   AttachUploadedFileDto,
@@ -45,6 +48,8 @@ const ATTACH_ERRORS = [
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssignmentFileUploadsController {
@@ -65,7 +70,7 @@ export class AssignmentFileUploadsController {
     @Req() req: AuthenticatedRequest,
   ): Promise<AttachedEvidenceResponseDto> {
     return this.service.attachAssignmentFile(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       assignmentId,
       dto.fileId,
       req.authorizedRoles ?? req.userRoles ?? [],
@@ -93,7 +98,7 @@ export class AssignmentFileUploadsController {
     @Req() req: AuthenticatedRequest,
   ): Promise<AttachedEvidenceResponseDto> {
     return this.service.attachSubmissionFile(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       submissionId,
       dto.fileId,
       req.authorizedRoles ?? req.userRoles ?? [],

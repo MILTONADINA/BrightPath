@@ -4,6 +4,8 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { Roles } from '../auth/roles.decorator';
@@ -15,9 +17,13 @@ import {
   MarkableAttendanceClassesResponseDto,
 } from './dto/markable-attendance-classes.dto';
 import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceMarkableClassesController {
@@ -34,8 +40,8 @@ export class AttendanceMarkableClassesController {
     @Query() query: MarkableAttendanceClassesQueryDto,
   ) {
     const result = await this.markable.findPage(
-      req.user.sub,
-      req.user.tenant_id ?? req.tenantId ?? '',
+      requireActorId(req.user?.sub),
+      requireTenantId(req.user.tenant_id ?? req.tenantId),
       req.authorizedRoles ?? req.userRoles ?? [],
       query.page,
       query.limit,

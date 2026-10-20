@@ -1,5 +1,9 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
-import { InternalServerErrorException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { ExportStudentsController } from './export-students.controller';
 import { DataExportService } from './export.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -213,10 +217,16 @@ describe('ExportStudentsController', () => {
     expect(selectArg).toContain('current_status');
   });
 
-  it('falls back to empty tenant_id when missing', async () => {
+  it('refuses with a 403 when the tenant is missing and does not query', async () => {
     chain.range.mockResolvedValue({ data: [], error: null });
-    await controller.exportStudents('csv', { user: { sub: 'u1' } } as any, res);
-    expect(chain.eq).toHaveBeenCalledWith('tenant_id', '');
+    await expect(
+      controller.exportStudents(
+        'csv',
+        authenticatedRequestFixture({ user: { sub: 'u1' } }),
+        res,
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(chain.eq).not.toHaveBeenCalled();
   });
 
   it('asString helper coerces numbers and booleans, falls back for non-primitives', async () => {

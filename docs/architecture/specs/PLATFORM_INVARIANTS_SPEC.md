@@ -1864,6 +1864,70 @@ bulk-import discovery, admission, and per-row revalidation are covered by
 gate `[17]` runs both, rejects skipped or shrunken PostgreSQL evidence, and
 destroys the runner-owned database container afterward.
 
+### INV-TENANCY-012 — A missing tenant or actor MUST be refused, never coerced to the empty string
+
+**Applies to:** every `backend/src/**` controller, service and helper that reads
+`tenant_id`, `tenantId`, `sub`, any `*UserId` / `*user_id` key, `actorId`,
+`actor_id` or any other `actor*` key, `sender_id`, `creator_id`, `uploaded_by`,
+`created_by`, `author_id`, any `initiated_by` / `sent_by` / `updated_by` /
+`marked_by` / `approved_by` / `recorded_by` / `assigned_by` / `issued_by` /
+`reviewed_by` / `processed_by` / `deleted_by` / `performed_by` key, `profile_id`
+or `owner_id` from a JWT payload, request context, argument or
+database row (the same key set the Semgrep rule matches)
+
+**Normative:** An authenticated route that needs a tenant MUST obtain it through
+`requireTenantId` (`backend/src/common/require-tenant-id.ts`), which throws 403
+when the tenant is absent, and MUST obtain the acting user through
+`requireActorId` (`backend/src/common/require-actor-id.ts`), which throws 401
+when the actor is absent. Controllers may use the request-level delegates
+`requestTenantId` / `requestActorId` in
+`backend/src/common/request-identity.ts`, which enforce the same refusals.
+A missing tenant or actor MUST NOT be coerced to `''`
+by `?? ''` or `|| ''` (single or double quotes) and forwarded to a service,
+query or audit record: Prisma runs as `service_role` and an empty string is a
+valid-looking but unscoped value. Public and system callers that legitimately
+have no tenant or actor MUST declare an honest optional type (`string |
+undefined`) instead of `''`. Optional non-identity inputs such as a search
+filter `q ?? ''` are outside this clause.
+
+**Falsified by:** `<expr> ?? ''`, `<expr> || ''`, `<expr> ??= ''`,
+`<expr> ||= ''`, the same with an empty template literal, or
+`<expr> ? <expr> : ''`, in single or double quotes, where `<expr>` is a bare or
+member expression, or a computed string key such as `user['tenant_id']`, ending
+in `tenant_id`, `tenantId`, `sub`, `*UserId` / `*user_id` (for example `userId`,
+`user_id`, `ownerUserId`), `actor*` (for example `actorId`, `actor_id`),
+`sender_id`, `creator_id`, `uploaded_by`, `created_by`, `author_id`, the
+`*_by` verbs `initiated`, `sent`, `updated`, `marked`, `approved`, `recorded`,
+`assigned`, `issued`, `reviewed`, `processed`, `deleted` and `performed`
+(camelCase or snake_case), `profile_id` or `owner_id`, optionally wrapped in
+parentheses such as `(user.sub) ?? ''`
+(for example `user.tenantId`, `req.user.tenant_id`, `app_metadata?.tenant_id`,
+`req.user!.sub`, `args.userId`, `row.user_id`), in non-spec `backend/src/**/*.ts`;
+a request with no tenant reaching a service with `''`; a request with no `sub`
+recorded as an actor of `''`. Database-row projections such as
+`row.user_id ?? ''` are NOT exempt: an absent owner column is a missing identity
+and must stay `null`/`undefined`. Object literals that assign an empty string
+(single/double quotes or an empty template literal) to a key matching
+`[tT]enant_?[iI]d`, `[a-zA-Z]*[uU]ser_?[iI]d`, `[aA]ctor[a-zA-Z_]*`, `sender_?[iI]d`,
+`creator_?[iI]d`, `uploaded_?[bB]y`, `created_?[bB]y`, `author_?[iI]d`,
+`(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y`,
+`profile_?[iI]d`, `owner_?[iI]d` or `sub`
+also falsify the gate, for example `{ tenantId: '' }` or `{ userId: "" }`, as do
+destructuring defaults to an empty string for those keys, for example
+`const { tenantId = '' } = user`, `{ tenantId: t = '' }` or `({ sub = '' }) =>`.
+
+**Why:** Coercing a missing identity to `''` turns an authorization failure
+into a silent unscoped read or an unattributed write, and the type system no
+longer records that the value may be absent.
+
+**Enforced by:** Semgrep rule `brightpath-no-empty-identity-coercion` in
+`.claude/semgrep/brightpath-invariants.yml`, run by ratchet gate `[8]`
+(`scripts/semgrep-invariants-ratchet.sh`) against a zero baseline, with a
+positive and negative fixture in `scripts/tests/semgrep-gates-regression.sh`;
+helper behavior is covered by
+`backend/src/common/require-request-identity.spec.ts` and the request-level
+delegation tests in `backend/src/common/request-identity.spec.ts`.
+
 ---
 
 ## INV-AUTHZ — who may do what

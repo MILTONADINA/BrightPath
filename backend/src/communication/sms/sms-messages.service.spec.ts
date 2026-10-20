@@ -96,7 +96,7 @@ describe('SmsMessagesService', () => {
       expect(res[2]).toMatchObject({
         message: '',
         template_id: undefined,
-        sent_by: '',
+        sent_by: undefined,
         sent_at: undefined,
         created_at: new Date(0).toISOString(),
         updated_at: new Date(0).toISOString(),

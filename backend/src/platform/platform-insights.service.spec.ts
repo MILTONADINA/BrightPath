@@ -215,7 +215,7 @@ describe('PlatformInsightsService', () => {
 
       const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
       expect(where).toEqual({});
-      expect(result.data[0].tenant_id).toBe('');
+      expect(result.data[0].tenant_id).toBeNull();
       expect(result.data[0].old_values).toBeNull();
       expect(result.data[0].new_values).toBeNull();
       expect(result.data[0].metadata).toBeNull();

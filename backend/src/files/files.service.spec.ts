@@ -1479,7 +1479,7 @@ describe('FilesService', () => {
       expect(result.fileSize).toBe(9999);
     });
 
-    it('records null entity + empty user when the confirmed object matches by name [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
+    it('records null entity + required actor when the confirmed object matches by name [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
@@ -1504,11 +1504,11 @@ describe('FilesService', () => {
         },
       });
 
-      // No entityType/entityId provided (?? null arms), empty userId (|| null arm).
+      // No entityType/entityId provided; uploader comes from the required actor.
       const result = await service.confirmUpload(
         { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
         'tenant-1',
-        '', // empty userId → uploaded_by null → toResponse uploadedBy '' arm
+        'user-1', // authenticated actor forwarded by the controller
         'noext-meta.pdf',
         'application/pdf',
         2048,
@@ -1516,7 +1516,7 @@ describe('FilesService', () => {
 
       expect(result.entityType).toBeUndefined();
       expect(result.entityId).toBeUndefined();
-      expect(result.uploadedBy).toBe('');
+      expect(result.uploadedBy).toBe('user-1');
     });
 
     // F0787 REGRESSION. `list()` is called with a `search` filter, which is a
@@ -1615,7 +1615,7 @@ describe('FilesService', () => {
         url: null, // ?? ''
         entity_type: null, // ?? undefined
         entity_id: null, // ?? undefined
-        uploaded_by: null, // ?? ''
+        uploaded_by: null, // surfaced as null, never ''
         created_at: new Date('2026-01-01T00:00:00.000Z'),
         deleted_at: null, // ?. ... ?? null
         ingest_state: 'quarantined',
@@ -1626,7 +1626,7 @@ describe('FilesService', () => {
       expect(dto.url).toBe('');
       expect(dto.entityType).toBeUndefined();
       expect(dto.entityId).toBeUndefined();
-      expect(dto.uploadedBy).toBe('');
+      expect(dto.uploadedBy).toBeNull();
       expect(dto.deletedAt).toBeNull();
     });
 

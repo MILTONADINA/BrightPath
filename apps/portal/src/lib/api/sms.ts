@@ -23,7 +23,7 @@ export interface SMSMessage {
   delivered_at?: string;
   failure_reason?: string;
   template_id?: string;
-  sent_by: string;
+  sent_by?: string;
   created_at: string;
   updated_at: string;
 }

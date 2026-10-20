@@ -1,3 +1,6 @@
+import { ListExamSlotsQueryDto } from './dto/exam-timetable-slots.dto';
+import { requestFixture } from '../../test/request-fixture';
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ExamTimetableSlotsController } from './exam-timetable-slots.controller';
 import { ExamTimetableSlotsService } from './exam-timetable-slots.service';
@@ -99,9 +102,13 @@ describe('ExamTimetableSlotsController', () => {
     expect(guards).toContain(ParentChildGuard);
   });
 
-  it('falls back to an empty subject when the JWT user is absent', async () => {
+  it('refuses with 401 when the JWT has no sub', async () => {
     slots.list.mockResolvedValue([]);
-    await controller.listSlots({} as any, {} as any);
-    expect(slots.list).toHaveBeenCalledWith('', {});
+    await expect(
+      Promise.resolve().then(() =>
+        controller.listSlots(new ListExamSlotsQueryDto(), requestFixture({})),
+      ),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(slots.list).not.toHaveBeenCalled();
   });
 });

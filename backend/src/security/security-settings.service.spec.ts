@@ -139,7 +139,7 @@ describe('SecuritySettingsService', () => {
       });
     });
 
-    it('defaults tenant_id and created_at when null', async () => {
+    it("maps a platform-level null tenant_id to null (never '') and defaults created_at", async () => {
       prisma.user_sessions.findFirst.mockResolvedValue({
         id: 's-2',
         user_id: 'u-1',
@@ -149,7 +149,7 @@ describe('SecuritySettingsService', () => {
         started_at: null,
       });
       const result = await service.getCurrentSession('u-1');
-      expect(result?.tenant_id).toBe('');
+      expect(result?.tenant_id).toBeNull();
       expect(typeof result?.created_at).toBe('string');
     });
   });

@@ -6,15 +6,25 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { HodService, HodCaller } from './hod.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 import { ApiAssessmentReadUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('HOD')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('hod')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class HodController {
@@ -26,8 +36,8 @@ export class HodController {
   @ApiOperation({ summary: 'Find current HOD department' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   findMyDepartment(@Req() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
     return req.authorizedRoleRows === undefined
       ? this.hodService.findHodDepartment(userId, tenantId, req.userRoles)
       : this.hodService.findHodDepartment(
@@ -42,8 +52,8 @@ export class HodController {
   @ApiOperation({ summary: 'Resolve delegated HOD capabilities' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   async capabilities(@Req() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
     return req.authorizedRoleRows === undefined
       ? this.hodService.getCapabilities(userId, tenantId)
       : this.hodService.getCapabilities(
@@ -60,7 +70,7 @@ export class HodController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.hodService.findDepartmentById(id, tenantId, this.caller(req));
   }
 
@@ -72,7 +82,7 @@ export class HodController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.hodService.getStats(id, tenantId, this.caller(req));
   }
 
@@ -85,7 +95,7 @@ export class HodController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.hodService.findDepartmentStaff(id, tenantId, this.caller(req));
   }
 
@@ -96,7 +106,7 @@ export class HodController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.hodService.countDepartmentStaff(id, tenantId, this.caller(req));
   }
 
@@ -109,7 +119,7 @@ export class HodController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.hodService.findDepartmentSubjects(
       id,
       tenantId,
@@ -123,7 +133,7 @@ export class HodController {
    */
   private caller(req: RoleScopedRequest): HodCaller {
     const caller: HodCaller = {
-      userId: req.user?.sub ?? '',
+      userId: requireActorId(req.user?.sub),
       roles: req.userRoles,
     };
     if (req.authorizedRoleRows !== undefined) {

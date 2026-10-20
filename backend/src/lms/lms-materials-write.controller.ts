@@ -1,3 +1,5 @@
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 import {
   Controller,
   Get,
@@ -15,13 +17,14 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { requireCallerIdentity } from '../auth/require-caller-identity.helper';
 import { FilesStorageService } from '../files/files-storage.service';
 import { UpdateMaterialPublishDto } from './dto/update-material-publish.dto';
 import {
@@ -45,6 +48,8 @@ import {
  */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LmsMaterialsWriteController {
@@ -71,7 +76,8 @@ export class LmsMaterialsWriteController {
     @Body() dto: UpdateMaterialPublishDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const { tenantId, userId } = requireCallerIdentity(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
     const material = await authorizeLmsMaterialTarget(this.prisma, {
       materialId: id,
       tenantId,
@@ -115,7 +121,8 @@ export class LmsMaterialsWriteController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ): Promise<{ url: string }> {
-    const { tenantId, userId } = requireCallerIdentity(req);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
     const material = await authorizeLmsMaterialRead(this.prisma, {
       materialId: id,
       tenantId,

@@ -7,16 +7,25 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { OwnerDirectoryPageQueryDto } from './dto/owner-directory-page-query.dto';
 import { OwnerDirectoryPagesService } from './owner-directory-pages.service';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Owner')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('owner/directory-pages')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OwnerDirectoryPagesController {
@@ -30,7 +39,7 @@ export class OwnerDirectoryPagesController {
     @Query() query: OwnerDirectoryPageQueryDto,
   ) {
     const page = await this.pages.organizations(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query,
     );
     return { success: true, ...page };
@@ -44,7 +53,11 @@ export class OwnerDirectoryPagesController {
     @Req() req: Request,
     @Query() query: OwnerDirectoryPageQueryDto,
   ) {
-    const page = await this.pages.schools(id, req.user?.tenant_id ?? '', query);
+    const page = await this.pages.schools(
+      id,
+      requireTenantId(req.user?.tenant_id),
+      query,
+    );
     return { success: true, ...page };
   }
 }

@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AssignmentSubmissionsService } from './assignment-submissions.service';
 import { GradeSubmissionDto } from './dto/grade-submission.dto';
@@ -25,18 +27,19 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ASSIGNMENT_GRADER_ROLES } from './assignment-route-roles';
-
+import { requestActorId, requestTenantId } from '../common/request-identity';
 /**
  * Submission endpoints for assignment_submissions — shares the @Controller('assignments')
  * prefix with AssignmentsAdminController. Object-level ownership enforced in the service.
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssignmentSubmissionsController {
   constructor(private readonly submissions: AssignmentSubmissionsService) {}
-
   @Post(':id/submit')
   @Roles(UserRole.STUDENT, UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Student submits work for an assignment' })
@@ -49,10 +52,9 @@ export class AssignmentSubmissionsController {
     @Body() dto: CreateSubmissionDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.submissions.create(id, tenantId, dto, req.user?.sub);
+    const tenantId = requestTenantId(req);
+    return this.submissions.create(id, tenantId, dto, requestActorId(req));
   }
-
   @Patch(':id/draft')
   @Roles(UserRole.STUDENT, UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Student saves an in-progress draft submission' })
@@ -65,10 +67,9 @@ export class AssignmentSubmissionsController {
     @Body() dto: SaveDraftDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.submissions.saveDraft(id, tenantId, dto, req.user?.sub);
+    const tenantId = requestTenantId(req);
+    return this.submissions.saveDraft(id, tenantId, dto, requestActorId(req));
   }
-
   @Get(':id/submissions')
   @Roles(...ASSIGNMENT_GRADER_ROLES)
   @ApiOperation({
@@ -81,11 +82,11 @@ export class AssignmentSubmissionsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requestTenantId(req);
     return this.submissions.listForAssignment(
       id,
       tenantId,
-      req.user?.sub,
+      requestActorId(req),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -101,12 +102,12 @@ export class AssignmentSubmissionsController {
     @Body() dto: GradeSubmissionDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requestTenantId(req);
     return this.submissions.grade(
       id,
       tenantId,
       dto,
-      req.user?.sub,
+      requestActorId(req),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -122,12 +123,12 @@ export class AssignmentSubmissionsController {
     @Body() dto: ReturnSubmissionDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requestTenantId(req);
     return this.submissions.returnToStudent(
       id,
       tenantId,
       dto,
-      req.user?.sub,
+      requestActorId(req),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -140,11 +141,10 @@ export class AssignmentSubmissionsController {
     @Param('assignmentId', ParseUUIDPipe) assignmentId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
     return this.submissions.getStudentSubmission(
       assignmentId,
-      tenantId,
-      req.user?.sub,
+      requestTenantId(req),
+      requestActorId(req),
     );
   }
 }

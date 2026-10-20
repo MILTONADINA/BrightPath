@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { StatsService } from './stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -22,6 +24,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateValidationRulesDto } from './dto/update-validation-rules.dto';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Analytics Metrics Controller
@@ -29,6 +32,8 @@ import { analyticsAccessContext } from './analytics-access-scope.helper';
  */
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('analytics')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AnalyticsMetricsController {
@@ -109,7 +114,7 @@ export class AnalyticsMetricsController {
     // Tenant-scoped: a school ADMIN sees only their own tenant's enrollment
     // counts, never the platform-wide aggregate (audit F-014).
     return this.statsService.getStudentEnrollmentStats(
-      user.tenant_id ?? '',
+      requireTenantId(user.tenant_id),
       analyticsAccessContext(req),
     );
   }
@@ -123,6 +128,8 @@ export class AnalyticsMetricsController {
     @CurrentUser() user: { userId: string; tenant_id?: string },
   ) {
     // Tenant-scoped (audit F-014).
-    return this.statsService.getOnboardingFunnelData(user.tenant_id ?? '');
+    return this.statsService.getOnboardingFunnelData(
+      requireTenantId(user.tenant_id),
+    );
   }
 }

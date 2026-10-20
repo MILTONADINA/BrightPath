@@ -1,5 +1,6 @@
+import { requestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { PATH_METADATA } from '@nestjs/common/constants';
 import { FinanceBankAccountsController } from './finance-bank-accounts.controller';
 import { FinanceBankAccountsService } from './finance-bank-accounts.service';
@@ -70,12 +71,16 @@ describe('FinanceBankAccountsController', () => {
     expect(svc.create).not.toHaveBeenCalled();
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
-    await controller.list({
-      user: {},
-      organizationScope: { tenantWide: true, organizationIds: [] },
-    } as unknown as RoleScopedRequest);
-    expect(svc.list).toHaveBeenCalledWith('');
+  it('refuses with 401 when the JWT has no sub', async () => {
+    await expect(async () =>
+      controller.list(
+        requestFixture({
+          user: {},
+          organizationScope: { tenantWide: true, organizationIds: [] },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.list).not.toHaveBeenCalled();
   });
 
   it('rejects every tenant-global bank operation for a school-scoped role row', async () => {

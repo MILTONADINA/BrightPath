@@ -41,7 +41,7 @@ export interface FileRecord {
   entityType?: string;
   entityId?: string;
   tenantId: string;
-  uploadedBy: string;
+  uploadedBy: string | null;
   createdAt: string;
   /** quarantined | scan_pending | usable | rejected — readable only when usable. */
   ingestState?: 'quarantined' | 'scan_pending' | 'usable' | 'rejected';

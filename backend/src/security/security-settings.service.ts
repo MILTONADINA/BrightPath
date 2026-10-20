@@ -184,7 +184,7 @@ export class SecuritySettingsService {
     return {
       id: session.id,
       user_id: session.user_id,
-      tenant_id: session.tenant_id ?? '',
+      tenant_id: session.tenant_id,
       // NOT a credential. user_sessions.session_token now holds Supabase's
       // `session_id` claim (a UUID identifying the device session), because
       // nothing ever wrote this table before and a session id is what

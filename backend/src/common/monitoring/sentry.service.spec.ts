@@ -148,6 +148,19 @@ describe('SentryService', () => {
       (service as any).initialised = false;
     });
 
+    it.each([undefined, ''])(
+      'sets the user but no tenant_id tag when tenant is %p',
+      (tenantId) => {
+        const mockSentry = { setUser: jest.fn(), setTag: jest.fn() };
+        Object.assign(service, { sentry: mockSentry, initialised: true });
+
+        service.setUser('user-1', tenantId);
+
+        expect(mockSentry.setUser).toHaveBeenCalledWith({ id: 'user-1' });
+        expect(mockSentry.setTag).not.toHaveBeenCalled();
+      },
+    );
+
     it('should swallow errors from sentry.setUser', () => {
       const mockSentry = {
         setUser: jest.fn().mockImplementation(() => {

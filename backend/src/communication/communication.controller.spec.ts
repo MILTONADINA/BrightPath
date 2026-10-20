@@ -1,3 +1,8 @@
+import { CommUpdateMessageDto } from './dto/comm-messages.dto';
+import { CommMessagesQueryDto } from './dto/comm-messages.dto';
+import { CommAnnouncementsQueryDto } from './dto/comm-announcements.dto';
+import { CommCreateBroadcastDto } from './dto/comm-broadcast.dto';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CommunicationController } from './communication.controller';
 import { CommunicationMessagesReadController } from './communication-messages-read.controller';
@@ -390,17 +395,13 @@ describe('CommunicationController', () => {
       expect(result).toEqual(buckets);
     });
 
-    it('passes empty tenant when user absent', async () => {
-      mockPrincipalService.broadcastRecipientCounts.mockResolvedValue({
-        all: 0,
-        all_parents: 0,
-        all_staff: 0,
-        all_students: 0,
-      });
-      await broadcastsController.recipientCounts({} as never);
+    it('refuses with 403 and never calls the service when user absent', async () => {
+      await expect(
+        (async () => broadcastsController.recipientCounts({} as never))(),
+      ).rejects.toThrow(ForbiddenException);
       expect(
         mockPrincipalService.broadcastRecipientCounts,
-      ).toHaveBeenCalledWith('');
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -429,28 +430,27 @@ describe('CommunicationController', () => {
       );
     });
 
-    it('should default to empty string when both sub and userId are missing', async () => {
+    it('refuses with 401 and never calls the service when both sub and userId are missing', async () => {
       const req = {
         user: { tenant_id: 'tenant-1' },
       } as unknown as AuthenticatedRequest;
-      await controller.deleteMessage(req, 'm1');
-      expect(mockCommunicationService.deleteMessage).toHaveBeenCalledWith(
-        'm1',
-        'tenant-1',
-        '',
-      );
+      await expect(
+        (async () => controller.deleteMessage(req, 'm1'))(),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockCommunicationService.deleteMessage).not.toHaveBeenCalled();
     });
 
-    it('updateMessage falls back to empty string for missing tenant_id and userId', async () => {
-      // Both `tenant_id || ''` and `sub || userId || ''` left arms falsy.
-      const req = { user: {} } as unknown as AuthenticatedRequest;
-      await controller.updateMessage(req, 'm1', { body: 'x' } as any);
-      expect(mockCommunicationService.updateMessage).toHaveBeenCalledWith(
-        'm1',
-        { body: 'x' },
-        '',
-        '',
-      );
+    it('updateMessage refuses with 403 and never calls the service for missing tenant_id', async () => {
+      const req = { user: { sub: 'u1' } };
+      await expect(
+        (async () =>
+          controller.updateMessage(
+            req,
+            'm1',
+            Object.assign(new CommUpdateMessageDto(), { body: 'x' }),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockCommunicationService.updateMessage).not.toHaveBeenCalled();
     });
 
     it('updateMessage falls back to userId when sub is missing', async () => {
@@ -466,14 +466,12 @@ describe('CommunicationController', () => {
       );
     });
 
-    it('deleteMessage falls back to empty tenant_id when missing', async () => {
+    it('deleteMessage refuses with 403 and never calls the service when tenant_id is missing', async () => {
       const req = { user: { sub: 'u1' } } as unknown as AuthenticatedRequest;
-      await controller.deleteMessage(req, 'm3');
-      expect(mockCommunicationService.deleteMessage).toHaveBeenCalledWith(
-        'm3',
-        '',
-        'u1',
-      );
+      await expect(
+        (async () => controller.deleteMessage(req, 'm3'))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockCommunicationService.deleteMessage).not.toHaveBeenCalled();
     });
   });
 
@@ -511,60 +509,56 @@ describe('CommunicationController', () => {
   });
 
   // ========== BRANCH COVERAGE ==========
-  const noTenantReq2 = () => ({ user: {} }) as unknown as AuthenticatedRequest;
+  const noTenantReq2 = () => ({ user: { sub: 'u1' } });
 
-  describe('branch: getMessages with no tenant_id/sub/userId', () => {
-    it('should fall back to empty strings', async () => {
-      mockCommunicationService.getMessages.mockResolvedValue({ data: [] });
-      await messagesReadController.getMessages(noTenantReq2(), {} as any);
-      expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
-        '',
-        '',
-        expect.anything(),
-      );
+  describe('branch: getMessages with no tenant_id', () => {
+    it('refuses with 403 and never calls the service', async () => {
+      await expect(
+        (async () =>
+          messagesReadController.getMessages(
+            noTenantReq2(),
+            new CommMessagesQueryDto(),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockCommunicationService.getMessages).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getAnnouncements with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockCommunicationService.getAnnouncements.mockResolvedValue([]);
-      await announcementsController.getAnnouncements(noTenantReq2(), {} as any);
-      expect(mockCommunicationService.getAnnouncements).toHaveBeenCalledWith(
-        '',
-        '',
-        [],
-        expect.anything(),
-        1,
-        25,
-        [],
-      );
+    it('refuses with 403 and never calls the service', async () => {
+      await expect(
+        (async () =>
+          announcementsController.getAnnouncements(
+            noTenantReq2(),
+            new CommAnnouncementsQueryDto(),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockCommunicationService.getAnnouncements).not.toHaveBeenCalled();
     });
   });
 
-  describe('branch: getNotifications with no tenant_id/sub/userId', () => {
-    it('should fall back to empty strings', async () => {
-      mockCommunicationService.getNotifications.mockResolvedValue([]);
-      await broadcastsController.getNotifications(noTenantReq2());
-      expect(mockCommunicationService.getNotifications).toHaveBeenCalledWith(
-        '',
-        '',
-      );
+  describe('branch: getNotifications with no tenant_id', () => {
+    it('refuses with 403 and never calls the service', async () => {
+      await expect(
+        (async () => broadcastsController.getNotifications(noTenantReq2()))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockCommunicationService.getNotifications).not.toHaveBeenCalled();
     });
   });
 
-  describe('branch: sendBroadcast with no tenant_id/sub/userId', () => {
-    it('should fall back to empty strings', async () => {
-      mockCommunicationService.sendBroadcast.mockResolvedValue({});
-      await broadcastsController.sendBroadcast(noTenantReq2(), {
-        message: 'hi',
-        recipient_type: 'parents',
-      } as any);
-      expect(mockCommunicationService.sendBroadcast).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tenant_id: '',
-          sender_id: '',
-        }),
-      );
+  describe('branch: sendBroadcast with no tenant_id', () => {
+    it('refuses with 403 and never calls the service', async () => {
+      await expect(
+        (async () =>
+          broadcastsController.sendBroadcast(
+            noTenantReq2(),
+            Object.assign(new CommCreateBroadcastDto(), {
+              message: 'hi',
+              recipient_type: 'parents',
+            }),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockCommunicationService.sendBroadcast).not.toHaveBeenCalled();
     });
   });
 

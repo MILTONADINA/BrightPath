@@ -10,7 +10,14 @@ import {
   ParseUUIDPipe,
   ParseEnumPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiParam, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiParam,
+  ApiQuery,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -23,6 +30,8 @@ import {
   LibraryFinePaidResponse,
   LibraryFineWaivedResponse,
 } from './library-money.swagger';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Library Fines Controller
@@ -30,6 +39,8 @@ import {
  */
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('library')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryFinesController {
@@ -52,8 +63,8 @@ export class LibraryFinesController {
     status?: 'pending' | 'paid' | 'waived',
   ) {
     return this.libraryService.findFines(
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
       { studentId, status },
     );
   }
@@ -65,8 +76,8 @@ export class LibraryFinesController {
   payFine(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.libraryService.payFine(
       id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -81,9 +92,9 @@ export class LibraryFinesController {
   ) {
     return this.libraryService.waiveFine(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       data.reason,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

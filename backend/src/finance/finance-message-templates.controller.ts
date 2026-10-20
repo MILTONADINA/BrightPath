@@ -17,6 +17,8 @@ import {
   ApiBearerAuth,
   ApiParam,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceMessageTemplatesService } from './finance-message-templates.service';
 import {
@@ -27,11 +29,14 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantWideBillingAuthority } from './billing-tenant-wide.guard';
+import { requireActorId } from '../common/require-actor-id';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/message-templates')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceMessageTemplatesController {
@@ -39,7 +44,7 @@ export class FinanceMessageTemplatesController {
 
   private sub(req: RoleScopedRequest): string {
     requireTenantWideBillingAuthority(req);
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get()

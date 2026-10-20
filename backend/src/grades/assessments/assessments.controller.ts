@@ -27,6 +27,7 @@ import {
   ApiAssessmentUpdate,
   ApiGradesAssessments,
 } from '../grades-assessment-route-caller.helper';
+import { requireTenantId } from '../../common/require-tenant-id';
 import { ApiAssessmentDelete } from '../../assessments/assessment-delete-responses.decorator';
 
 @ApiGradesAssessments()
@@ -34,7 +35,6 @@ import { ApiAssessmentDelete } from '../../assessments/assessment-delete-respons
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesAssessmentsController {
   constructor(private readonly gradesService: GradesService) {}
-
   @Post()
   @ApiOperation({ summary: 'Create an assessment' })
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
@@ -49,7 +49,6 @@ export class GradesAssessmentsController {
       authorizedAssessmentRoles(req),
     );
   }
-
   @Get()
   @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'List all assessments' })
@@ -59,7 +58,7 @@ export class GradesAssessmentsController {
     @Query('subjectId') subjectId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.findAllAssessments(
       tenantId,
       {
@@ -70,7 +69,6 @@ export class GradesAssessmentsController {
       assessmentRouteCaller(req),
     );
   }
-
   @Get(':id')
   @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get an assessment by ID' })
@@ -78,14 +76,13 @@ export class GradesAssessmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.findAssessmentById(
       id,
       tenantId,
       assessmentRouteCaller(req),
     );
   }
-
   @Patch(':id')
   @ApiAssessmentUpdate('Update an assessment')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
@@ -94,7 +91,7 @@ export class GradesAssessmentsController {
     @Body() updateDto: GradesUpdateAssessmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.updateAssessment(id, tenantId, updateDto, {
       userId: req.user.sub,
       roles: authorizedAssessmentRoles(req),
@@ -108,7 +105,7 @@ export class GradesAssessmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.deleteAssessment(
       id,
       tenantId,
@@ -123,7 +120,7 @@ export class GradesAssessmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.getAssessmentStatistics(
       id,
       tenantId,
@@ -139,7 +136,7 @@ export class GradesAssessmentsController {
     @Body() dto: GradesUpdateAssessmentStatusDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.updateAssessmentStatus(id, tenantId, dto.status, {
       userId: req.user.sub,
       roles: authorizedAssessmentRoles(req),

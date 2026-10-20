@@ -1,6 +1,12 @@
 import { Throttle } from '@nestjs/throttler';
 import { Controller, Get, UseGuards, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { DataExportService } from './export.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -11,11 +17,14 @@ import {
   loadStaffExportJson,
   loadStudentExportJson,
 } from './export-json.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
 // Exports are heavy (full-table reads) — tighter than global so one client can't monopolize the worker (audit BDB).
 @Throttle({ medium: { limit: 10, ttl: 60_000 } })
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('export')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
@@ -28,9 +37,10 @@ export class ExportController {
   @Get('students/json')
   @ApiOperation({ summary: 'Get students data as JSON' })
   getStudentsJson(@Req() req: RoleScopedRequest) {
+    const tenantId = requireTenantId(req.user.tenant_id);
     return loadStudentExportJson(
       this.supabase.getClient(),
-      req.user.tenant_id || '',
+      tenantId,
       req.authorizedRoleRows,
     );
   }
@@ -39,9 +49,10 @@ export class ExportController {
   @Get('staff/json')
   @ApiOperation({ summary: 'Get staff data as JSON' })
   getStaffJson(@Req() req: RoleScopedRequest) {
+    const tenantId = requireTenantId(req.user.tenant_id);
     return loadStaffExportJson(
       this.supabase.getClient(),
-      req.user.tenant_id || '',
+      tenantId,
       req.authorizedRoleRows,
     );
   }

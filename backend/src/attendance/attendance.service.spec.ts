@@ -946,6 +946,8 @@ describe('AttendanceService', () => {
         'rec-1',
         { notes: 'Updated' },
         'tenant-1',
+        'user-1',
+        ['admin'],
       );
 
       expect(result.notes).toBe('Updated');
@@ -971,7 +973,9 @@ describe('AttendanceService', () => {
         .fn()
         .mockResolvedValue({ count: 1 });
 
-      const result = await service.removeRecord('rec-1', 'tenant-1');
+      const result = await service.removeRecord('rec-1', 'tenant-1', 'user-1', [
+        'admin',
+      ]);
 
       expect(result).toEqual({ count: 1 });
     });

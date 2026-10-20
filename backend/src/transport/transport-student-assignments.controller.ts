@@ -16,6 +16,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
@@ -25,9 +27,13 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { AssignStudentDto } from './dto/transport.dto';
 import { TRANSPORT_STATS_ROLES } from './transport-read-organization-scope.helper';
 import { TransportStatsResponse } from './transport-money.swagger';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportStudentAssignmentsController {
@@ -38,10 +44,10 @@ export class TransportStudentAssignmentsController {
   @ApiOperation({ summary: 'Assign a student to a transport route' })
   @ApiResponse({ status: 201, description: 'Student assigned to route' })
   assignStudent(@Body() data: AssignStudentDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.assignStudentToRoute(
       { ...data, tenantId },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -54,11 +60,11 @@ export class TransportStudentAssignmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.removeStudentFromRoute(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -72,7 +78,7 @@ export class TransportStudentAssignmentsController {
     @Query('studentId') studentId?: string,
     @Query('active') active?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.findStudentAssignments(
       tenantId,
       {
@@ -81,7 +87,7 @@ export class TransportStudentAssignmentsController {
         active:
           active === 'true' ? true : active === 'false' ? false : undefined,
       },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -89,10 +95,10 @@ export class TransportStudentAssignmentsController {
   @Roles(...TRANSPORT_STATS_ROLES)
   @TransportStatsResponse()
   getStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.getTransportStats(
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

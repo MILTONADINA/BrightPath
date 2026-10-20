@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StatsService } from './stats.service';
 import { StatsDashboardService } from './stats-dashboard.service';
@@ -144,22 +145,22 @@ describe('StatsService', () => {
       expect(result).toBe('tenant-1');
     });
 
-    it('should return empty string if user has no tenant', async () => {
+    it('should refuse with a 403 if user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
-      const result = await service.getTenantId('user-1');
-
-      expect(result).toBe('');
+      await expect(service.getTenantId('user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
-    it('should return empty string if tenant_id is empty string', async () => {
+    it('should refuse with a 403 if tenant_id is empty string', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: '',
       });
 
-      const result = await service.getTenantId('user-1');
-
-      expect(result).toBe('');
+      await expect(service.getTenantId('user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 

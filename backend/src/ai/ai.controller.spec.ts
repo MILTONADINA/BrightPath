@@ -1,3 +1,5 @@
+import { SuggestMessageDto } from './dto/ai.dto';
+import { requestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AiController } from './ai.controller';
 import { AiService } from './ai.service';
@@ -136,29 +138,30 @@ describe('AiController', () => {
       );
     });
 
-    it('suggestMessage defaults tenant_id to empty string when missing', () => {
-      ctrl.suggestMessage(
-        {
-          context: 'ctx',
-          recipientType: 'parent',
-          messageType: 'reminder',
-        } as any,
-        { user: {} } as any,
-      );
-      expect(mockService.suggestMessage).toHaveBeenCalledWith(
-        '',
-        'ctx',
-        'parent',
-        'reminder',
-      );
+    it('suggestMessage refuses with a 403 when tenant_id is missing', () => {
+      expect(() =>
+        ctrl.suggestMessage(
+          Object.assign(new SuggestMessageDto(), {
+            context: 'ctx',
+            recipientType: 'parent',
+            messageType: 'reminder',
+          }),
+          requestFixture({ user: {} }),
+        ),
+      ).toThrow(ForbiddenException);
+      expect(mockService.suggestMessage).not.toHaveBeenCalled();
     });
 
-    it('getSettings should default tenant_id to empty string when missing', async () => {
-      await ctrl.getSettings({
-        user: {},
-        organizationScope: { tenantWide: true, organizationIds: [] },
-      } as any);
-      expect(mockService.getSettings).toHaveBeenCalledWith('');
+    it('getSettings refuses with a 403 when tenant_id is missing', async () => {
+      await expect(
+        ctrl.getSettings(
+          requestFixture({
+            user: {},
+            organizationScope: { tenantWide: true, organizationIds: [] },
+          }),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockService.getSettings).not.toHaveBeenCalled();
     });
   });
 

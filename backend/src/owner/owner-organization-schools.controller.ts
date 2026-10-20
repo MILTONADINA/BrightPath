@@ -16,6 +16,8 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -28,9 +30,13 @@ import {
   OwnerSchoolResponseDto,
 } from './dto/owner-school-response.dto';
 import { OwnerService } from './owner.service';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Owner')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('owner/organizations')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OwnerOrganizationSchoolsController {
@@ -46,7 +52,7 @@ export class OwnerOrganizationSchoolsController {
   ) {
     return this.ownerService.findOrganizationSchools(
       organizationId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
     );
   }
 
@@ -71,9 +77,9 @@ export class OwnerOrganizationSchoolsController {
       : (rawOperationKey ?? '');
     return this.ownerService.createSchool(
       organizationId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       dto,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       operationKey,
     );
   }
@@ -91,8 +97,8 @@ export class OwnerOrganizationSchoolsController {
   ) {
     return this.ownerService.findSchoolProvisioning(
       organizationId,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
       operationKey,
       dto,
     );
@@ -108,7 +114,7 @@ export class OwnerOrganizationSchoolsController {
   ) {
     return this.ownerService.getAvailablePrincipals(
       organizationId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
     );
   }
 }

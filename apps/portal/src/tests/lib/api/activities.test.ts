@@ -4,7 +4,8 @@
  * Note: activities.ts imports from '@/lib/api/backendApi' (not backend-api-client)
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, expectTypeOf, beforeEach, vi } from 'vitest';
+import type { ActivityFeedItem } from '@/lib/api/activities';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
@@ -242,6 +243,24 @@ describe('api/activities', () => {
   });
 
   // ---- Activity Feed ----
+
+  it('accepts absent audit actors without inventing an identity', () => {
+    expectTypeOf<ActivityFeedItem['user_id']>().toEqualTypeOf<string | null>();
+  });
+
+  it.each([false, true])('preserves null actors through feed filtering (envelope: %s)', async (enveloped) => {
+    const item: ActivityFeedItem = {
+      id: 'system-event', tenant_id: 'tenant-1', user_id: null,
+      action: 'student.created', entity_type: 'student', entity_id: 'student-1',
+      created_at: '2026-10-18T00:00:00.000Z',
+    };
+    mockGet.mockResolvedValue({ data: enveloped ? { data: [item] } : [item] });
+
+    const result = await fetchActivitiesByType('student.created');
+
+    expect(result).toEqual([item]);
+    expect(result[0].user_id).toBeNull();
+  });
 
   it('fetchActivityFeed calls GET /analytics/activity-feed', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'f1', action: 'login' }] });

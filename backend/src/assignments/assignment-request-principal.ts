@@ -2,11 +2,10 @@ import { UnauthorizedException } from '@nestjs/common';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 /**
- * Fail closed on a missing principal: tenant scope and the acting user are
- * derived from the verified JWT only (the INV-SEC-004 authority source; the
- * fail-closed rule itself awaits its own clause, id reservation pending). An absent or empty value
- * must never reach the service as '' / undefined, where an undefined user id
- * skips object-level ownership checks.
+ * INV-SEC-027: fail closed on a missing principal. Tenant scope and the acting
+ * user are derived from the verified JWT only (INV-SEC-004). An absent or empty
+ * value must never reach the service as '' / undefined, where an undefined user
+ * id would skip object-level ownership checks.
  */
 export function requireAssignmentPrincipal(req: AuthenticatedRequest): {
   tenantId: string;

@@ -1,5 +1,7 @@
 import { METHOD_METADATA } from '@nestjs/common/constants';
-import { ROLES_KEY } from '../auth/roles.decorator';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { ASSIGNMENT_MANAGER_ROLES } from './assignment-route-roles';
+import { UploadedFileDto } from './dto/uploaded-file.dto';
 import { AssignmentFilesController } from './assignment-files.controller';
 import { AssignmentFileUploadsController } from './assignment-file-uploads.controller';
 import { AssignmentRemindersController } from './assignment-reminders.controller';
@@ -53,11 +55,12 @@ describe('assignments OpenAPI error contract', () => {
   );
 
   it.each(routes.map((r) => [r.label, r.handler] as const))(
-    '%s declares 403 when role-restricted',
+    '%s is role-restricted and declares 403',
     (_label, handler) => {
-      if (Reflect.getMetadata(ROLES_KEY, handler)) {
-        expect(declared(handler)).toContain('403');
-      }
+      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual(
+        expect.any(Array),
+      );
+      expect(declared(handler)).toContain('403');
     },
   );
 
@@ -68,4 +71,101 @@ describe('assignments OpenAPI error contract', () => {
   )('%s declares 400', (_label, handler) => {
     expect(declared(handler)).toContain('400');
   });
+
+  it.each([
+    'AssignmentFileUploadsController.uploadAssignmentFile',
+    'AssignmentFileUploadsController.uploadSubmissionFile',
+  ])('%s declares a typed 201 and 404', (label) => {
+    const route = routes.find((r) => r.label === label);
+    expect(route).toBeDefined();
+    const meta = Reflect.getMetadata(
+      API_RESPONSE_KEY,
+      (route as (typeof routes)[number]).handler,
+    ) as Record<string, { type?: unknown }>;
+    expect(meta['201'].type).toBe(UploadedFileDto);
+    expect(Object.keys(meta)).toContain('404');
+  });
+
+  it.each([
+    'AssignmentSubmissionsController.submit',
+    'AssignmentSubmissionsController.saveDraft',
+  ])('%s declares the 409 its helper throws', (label) => {
+    const route = routes.find((r) => r.label === label);
+    expect(route).toBeDefined();
+    expect(declared((route as (typeof routes)[number]).handler)).toContain(
+      '409',
+    );
+  });
+});
+
+const STAFF4 = [
+  UserRole.ADMIN,
+  UserRole.TEACHER,
+  UserRole.HOD,
+  UserRole.PRINCIPAL,
+];
+const STAFF3 = [UserRole.TEACHER, UserRole.HOD, UserRole.ADMIN];
+const SUBMITTER = [UserRole.STUDENT, UserRole.TEACHER, UserRole.ADMIN];
+const READ_SUBMISSION = [
+  UserRole.TEACHER,
+  UserRole.HOD,
+  UserRole.ADMIN,
+  UserRole.SCHOOL_ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.STUDENT,
+];
+const MANAGER = [...ASSIGNMENT_MANAGER_ROLES];
+
+/**
+ * INV-VERIFY-003: the exact @Roles of every assignments route is pinned, so a
+ * widened, narrowed or dropped @Roles fails here instead of being invisible.
+ */
+const EXPECTED_ROLES: Record<string, string[]> = {
+  'AssignmentFilesController.removeAssignmentFile': STAFF4,
+  'AssignmentFilesController.removeSubmissionFile': [
+    ...STAFF4,
+    UserRole.STUDENT,
+  ],
+  'AssignmentFilesController.removeReminder': STAFF4,
+  'AssignmentFileUploadsController.uploadAssignmentFile': STAFF4,
+  'AssignmentFileUploadsController.uploadSubmissionFile': [
+    ...STAFF4,
+    UserRole.STUDENT,
+  ],
+  'AssignmentRemindersController.listReminders': STAFF3,
+  'AssignmentRemindersController.createReminders': STAFF3,
+  'AssignmentRemindersController.updateReminder': STAFF3,
+  'AssignmentSubmissionsController.submit': SUBMITTER,
+  'AssignmentSubmissionsController.saveDraft': SUBMITTER,
+  'AssignmentSubmissionsController.listForAssignment': MANAGER,
+  'AssignmentSubmissionsController.grade': MANAGER,
+  'AssignmentSubmissionsController.returnSubmission': MANAGER,
+  'AssignmentSubmissionsController.getStudentSubmission': [UserRole.STUDENT],
+  'AssignmentSubmissionsReadController.listForStudent': READ_SUBMISSION,
+  'AssignmentSubmissionsReadController.getOne': READ_SUBMISSION,
+  'AssignmentsController.findAll': [...STAFF4, UserRole.STUDENT],
+  'AssignmentsController.findForChild': [UserRole.PARENT],
+  'AssignmentsController.findOne': [...STAFF4, UserRole.STUDENT],
+  'AssignmentsAdminController.create': MANAGER,
+  'AssignmentsAdminController.update': MANAGER,
+  'AssignmentsAdminController.publish': MANAGER,
+  'AssignmentsAdminController.close': MANAGER,
+  'AssignmentsAdminController.remove': MANAGER,
+};
+
+describe('assignments @Roles metadata (INV-VERIFY-003, INV-SEC-003)', () => {
+  it('pins every discovered route and nothing else', () => {
+    expect(routes.map((r) => r.label).sort()).toEqual(
+      Object.keys(EXPECTED_ROLES).sort(),
+    );
+  });
+
+  it.each(routes.map((r) => [r.label, r.handler] as const))(
+    '%s carries exactly its pinned roles',
+    (label, handler) => {
+      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual(
+        EXPECTED_ROLES[label],
+      );
+    },
+  );
 });

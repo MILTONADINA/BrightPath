@@ -222,7 +222,7 @@ describe('AssignmentsService', () => {
       );
     });
 
-    it('INV-SEC-004: a same-natural-key assignment by ANOTHER creator is not a duplicate', async () => {
+    it('INV-TENANCY-001: a same-natural-key assignment by ANOTHER creator is not a duplicate', async () => {
       const dto = {
         course_id: 'course-1',
         class_section_id: 'class-1',

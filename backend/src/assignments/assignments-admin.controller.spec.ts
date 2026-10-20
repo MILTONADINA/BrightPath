@@ -163,7 +163,7 @@ describe('AssignmentsAdminController', () => {
     },
   );
 
-  // ========== ROLE METADATA (INV-SEC-003) ==========
+  // ========== ROLE METADATA (INV-VERIFY-003) ==========
 
   describe('@Roles metadata on mutating routes', () => {
     const reflector = new Reflector();

@@ -22,9 +22,9 @@ import {
 } from '@nestjs/swagger';
 import {
   AssignmentFileUploadsService,
-  type UploadedFileDto,
   type UploadedFileLike,
 } from './assignment-file-uploads.service';
+import { UploadedFileDto } from './dto/uploaded-file.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -56,9 +56,15 @@ export class AssignmentFileUploadsController {
       properties: { file: { type: 'string', format: 'binary' } },
     },
   })
+  @ApiResponse({
+    status: 201,
+    description: 'Attachment stored',
+    type: UploadedFileDto,
+  })
   @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiResponse({ status: 404, description: 'Assignment not found' })
   @ApiOperation({ summary: 'Upload an attachment for an assignment' })
   @ApiParam({ name: 'assignmentId', format: 'uuid' })
   uploadAssignmentFile(
@@ -92,9 +98,15 @@ export class AssignmentFileUploadsController {
       properties: { file: { type: 'string', format: 'binary' } },
     },
   })
+  @ApiResponse({
+    status: 201,
+    description: 'Attachment stored',
+    type: UploadedFileDto,
+  })
   @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiResponse({ status: 404, description: 'Submission not found' })
   @ApiOperation({ summary: 'Upload an attachment for a submission' })
   @ApiParam({ name: 'submissionId', format: 'uuid' })
   uploadSubmissionFile(

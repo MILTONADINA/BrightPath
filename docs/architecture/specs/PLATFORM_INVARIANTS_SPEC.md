@@ -5624,6 +5624,37 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase.strategy.spec.ts`.
 
 
+### INV-SEC-027 — A missing or empty authenticated principal MUST fail closed before any object-level check
+
+**Applies to:** every backend controller, service and guard helper that receives
+the acting user id or tenant id derived from the verified JWT
+
+**Normative:** The acting user id (`sub`) and the tenant id MUST come from the
+verified token only (INV-SEC-004) and MUST be non-empty strings before they
+reach a service. An absent, `undefined` or empty value MUST raise 401 at the
+controller boundary; it MUST NOT be coerced to `''`, defaulted, or passed on as
+optional. An object-level ownership or relationship check MUST NOT be skippable
+by a falsy acting user id: a condition of the form `if (userId && ...)` around an
+ownership check, or a role branch gated on `userId`, is forbidden, and an empty
+id MUST be treated as matching no owner (403), never as "no restriction".
+
+**Falsified by:** a controller passing `req.user?.sub ?? ''` or an `undefined`
+user id to a service; an ownership guard that is bypassed when the user id is
+empty (for example `if (userId && !privileged && createdBy !== userId)`); a
+submissions include that falls through to a different authorization branch when
+the user id is empty.
+
+**Why:** Round 1 of the assignments audit found ten admin-controller tests that
+were empty `try/catch`, with the controller passing an empty tenant and an
+undefined user to the service. Because an undefined user id skipped the
+object-level ownership check, the path failed open while every test stayed green.
+
+**Enforced by:** `backend/src/assignments/assignment-request-principal.spec.ts`,
+`backend/src/assignments/assignments-admin.controller.spec.ts`,
+`backend/src/assignments/assignment-tenant-guard.spec.ts`, and
+`backend/src/assignments/assignment-submissions-scope.helper.spec.ts`, each
+mutation-proven by reverting its guard and watching the spec fail.
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/assignment_file_uploads_controller_upload_assignment_file201_response.dart';
 import 'package:brightpath_api/src/model/create_assignment_dto.dart';
 import 'package:brightpath_api/src/model/create_assignment_reminders_dto.dart';
 import 'package:brightpath_api/src/model/create_submission_dto.dart';
@@ -38,9 +39,12 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssignmentFileUploadsControllerUploadAssignmentFile201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assignmentFileUploadsControllerUploadAssignmentFile({
+  Future<
+    Response<AssignmentFileUploadsControllerUploadAssignmentFile201Response>
+  >
+  assignmentFileUploadsControllerUploadAssignmentFile({
     required String assignmentId,
     required MultipartFile file,
     CancelToken? cancelToken,
@@ -95,7 +99,41 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssignmentFileUploadsControllerUploadAssignmentFile201Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AssignmentFileUploadsControllerUploadAssignmentFile201Response,
+              ),
+            ) as AssignmentFileUploadsControllerUploadAssignmentFile201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      AssignmentFileUploadsControllerUploadAssignmentFile201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Upload an attachment for a submission
@@ -111,9 +149,12 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssignmentFileUploadsControllerUploadAssignmentFile201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assignmentFileUploadsControllerUploadSubmissionFile({
+  Future<
+    Response<AssignmentFileUploadsControllerUploadAssignmentFile201Response>
+  >
+  assignmentFileUploadsControllerUploadSubmissionFile({
     required String submissionId,
     required MultipartFile file,
     CancelToken? cancelToken,
@@ -169,7 +210,41 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssignmentFileUploadsControllerUploadAssignmentFile201Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AssignmentFileUploadsControllerUploadAssignmentFile201Response,
+              ),
+            ) as AssignmentFileUploadsControllerUploadAssignmentFile201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      AssignmentFileUploadsControllerUploadAssignmentFile201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Delete an assignment attachment

@@ -51,6 +51,26 @@ describe('resolveSubmissionsInclude teacher scope', () => {
     });
   });
 
+  it('INV-SEC-027: an empty user id is still authorized against the assignment, not demoted to the student branch', async () => {
+    (prisma.lms_assignments.findFirst as jest.Mock).mockResolvedValue({
+      created_by: 'teacher-owner-tag',
+      class_id: 'class-other-tag',
+      subject_id: 'subject-other-tag',
+    });
+    (prisma.class_subjects.findFirst as jest.Mock).mockResolvedValue(null);
+
+    await expect(
+      resolveSubmissionsInclude(
+        prisma,
+        'tenant-a-tag',
+        'assignment-other-tag',
+        '',
+        ['teacher'],
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.students.findFirst).not.toHaveBeenCalled();
+  });
+
   it('preserves full submissions for the teacher who created the assignment', async () => {
     (prisma.lms_assignments.findFirst as jest.Mock).mockResolvedValue({
       created_by: 'teacher-owner-tag',

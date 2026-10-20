@@ -95,7 +95,7 @@ describe('AssignmentRemindersService', () => {
         created_by: 'u1',
       });
 
-    it('INV-TRUTH-004: rejects (409) a POST that would push an assignment past the cap', async () => {
+    it('INV-CONC-030: rejects (409) a POST that would push an assignment past the cap', async () => {
       owned();
       prisma.assignment_reminders.count.mockResolvedValue(
         MAX_REMINDERS_PER_ASSIGNMENT - 30,
@@ -109,7 +109,7 @@ describe('AssignmentRemindersService', () => {
       expect(prisma.assignment_reminders.create).not.toHaveBeenCalled();
     });
 
-    it('INV-TRUTH-004: rejects exactly cap existing + 1 new', async () => {
+    it('INV-CONC-030: rejects exactly cap existing + 1 new', async () => {
       owned();
       prisma.assignment_reminders.count.mockResolvedValue(
         MAX_REMINDERS_PER_ASSIGNMENT,
@@ -120,7 +120,7 @@ describe('AssignmentRemindersService', () => {
       expect(prisma.assignment_reminders.create).not.toHaveBeenCalled();
     });
 
-    it('INV-TRUTH-004: still admits a POST that lands exactly on the cap', async () => {
+    it('INV-CONC-030: still admits a POST that lands exactly on the cap', async () => {
       owned();
       prisma.assignment_reminders.count.mockResolvedValue(
         MAX_REMINDERS_PER_ASSIGNMENT - 30,

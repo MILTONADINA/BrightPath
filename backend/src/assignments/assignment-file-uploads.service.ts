@@ -15,6 +15,7 @@ import {
 } from '../common/storage-object';
 import { assertSubmissionFileMutationAllowed } from './assignment-submission-access.helper';
 import { assertCanGradeAssignment } from './assignment-grade-authz';
+import { UploadedFileDto } from './dto/uploaded-file.dto';
 
 const STORAGE_BUCKET = 'uploads';
 /** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
@@ -24,14 +25,6 @@ export interface UploadedFileLike {
   originalname: string;
   mimetype: string;
   buffer: Buffer;
-  size: number;
-}
-
-export interface UploadedFileDto {
-  id: string;
-  name: string;
-  url: string;
-  type: string;
   size: number;
 }
 

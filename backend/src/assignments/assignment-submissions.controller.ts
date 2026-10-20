@@ -38,7 +38,7 @@ export class AssignmentSubmissionsController {
 
   @Post(':id/submit')
   @Roles(UserRole.STUDENT, UserRole.TEACHER, UserRole.ADMIN)
-  @ApiAssignmentErrors(401)
+  @ApiAssignmentErrors(401, 409)
   @ApiOperation({ summary: 'Student submits work for an assignment' })
   @ApiResponse({ status: 201, description: 'Submission created or updated' })
   @ApiResponse({ status: 400, description: 'Assignment not open / past due' })
@@ -55,7 +55,7 @@ export class AssignmentSubmissionsController {
 
   @Patch(':id/draft')
   @Roles(UserRole.STUDENT, UserRole.TEACHER, UserRole.ADMIN)
-  @ApiAssignmentErrors(401)
+  @ApiAssignmentErrors(401, 409)
   @ApiOperation({ summary: 'Student saves an in-progress draft submission' })
   @ApiResponse({ status: 200, description: 'Draft created or updated' })
   @ApiResponse({ status: 400, description: 'Assignment not open' })

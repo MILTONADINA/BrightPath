@@ -49544,6 +49544,38 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Attachment stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UploadedFileDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
           "400": {
             "description": "Bad request - invalid input"
           },
@@ -49552,6 +49584,9 @@
           },
           "403": {
             "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Assignment not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -49602,6 +49637,38 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Attachment stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UploadedFileDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
           "400": {
             "description": "Bad request - invalid input"
           },
@@ -49610,6 +49677,9 @@
           },
           "403": {
             "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Submission not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -49665,6 +49735,9 @@
           "404": {
             "description": "Assignment not found"
           },
+          "409": {
+            "description": "Conflict - submission already graded or changed concurrently"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -49718,6 +49791,9 @@
           },
           "404": {
             "description": "Assignment not found"
+          },
+          "409": {
+            "description": "Conflict - submission already graded or changed concurrently"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -90260,6 +90336,39 @@
             "maximum": 100
           }
         }
+      },
+      "UploadedFileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Attachment record id."
+          },
+          "name": {
+            "type": "string",
+            "description": "Sanitised file name."
+          },
+          "url": {
+            "type": "string",
+            "description": "Storage URL of the uploaded object."
+          },
+          "type": {
+            "type": "string",
+            "description": "Sanitised stored content type."
+          },
+          "size": {
+            "type": "number",
+            "description": "Stored size in bytes."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "type",
+          "size"
+        ]
       },
       "CreateSubmissionDto": {
         "type": "object",

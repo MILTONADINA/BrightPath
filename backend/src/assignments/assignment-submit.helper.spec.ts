@@ -56,7 +56,7 @@ describe('assignment-submit.helper', () => {
       userId: STUDENT_USER,
     });
 
-  describe('INV-VERIFY-013: every submission read carries the tenant predicate', () => {
+  describe('INV-TENANCY-001: every submission read carries the tenant predicate', () => {
     it('pre-check, post-P2002 re-read and read-back are all tenant-scoped', async () => {
       const existing = existingRow();
       prisma.assignment_submissions.findUnique

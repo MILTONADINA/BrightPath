@@ -11,7 +11,8 @@ export const MAX_REMINDERS_PER_ASSIGNMENT = 100;
  * the per-assignment rule count is bounded at write time. The bound is
  * arbitrated by the database: the parent assignment row is locked
  * (tenant-predicated) in the same transaction that counts and inserts, so two
- * concurrent POSTs serialize and cannot both pass the count.
+ * concurrent POSTs serialize and cannot both pass the count. A retried POST
+ * is NOT deduplicated: see docs/audit/ASSIGNMENT_REMINDERS_IDEMPOTENCY_EXCEPTION.md.
  */
 export function createRemindersWithinCap(
   prisma: PrismaService,

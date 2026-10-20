@@ -228,7 +228,7 @@ export function BankAccountIntegration({
           </Alert>
         )}
 
-        <Button onClick={handleSave} disabled={isSubmitting} sx={{ width: '100%' }}>
+        <Button onClick={() => { void handleSave(); }} disabled={isSubmitting} sx={{ width: '100%' }}>
           {isSubmitting ? (
             <>
               <CircularProgress size={16} sx={{ mr: 1 }} />

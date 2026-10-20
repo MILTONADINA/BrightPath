@@ -51,20 +51,24 @@ export function CourseUnitsImport({
   const { toast } = useToast();
 
   const downloadTemplate = async (format: "csv" | "xlsx" = "csv") => {
-    const data = [
-      ["course_code", "unit_code", "unit_name", "credits", "order_number", "description"],
-      ["MATH101", "UNIT1", "Introduction to Algebra", "2", "1", "Basic algebraic concepts and operations"],
-      ["MATH101", "UNIT2", "Linear Equations", "2", "2", "Solving linear equations and systems"],
-      ["PHYS101", "UNIT1", "Mechanics Fundamentals", "3", "1", "Newton's laws and motion"],
-      ["PHYS101", "UNIT2", "Energy and Work", "2", "2", "Work, energy, and power concepts"],
-    ];
+    try {
+      const data = [
+        ["course_code", "unit_code", "unit_name", "credits", "order_number", "description"],
+        ["MATH101", "UNIT1", "Introduction to Algebra", "2", "1", "Basic algebraic concepts and operations"],
+        ["MATH101", "UNIT2", "Linear Equations", "2", "2", "Solving linear equations and systems"],
+        ["PHYS101", "UNIT1", "Mechanics Fundamentals", "3", "1", "Newton's laws and motion"],
+        ["PHYS101", "UNIT2", "Energy and Work", "2", "2", "Work, energy, and power concepts"],
+      ];
 
-    if (format === "xlsx") {
-      await exportAOAToExcel(data, "course_units_template", "Course Units");
-    } else {
-      const csv = data.map((row) => row.join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv" });
-      downloadBlob(blob, "course_units_template.csv");
+      if (format === "xlsx") {
+        await exportAOAToExcel(data, "course_units_template", "Course Units");
+      } else {
+        const csv = data.map((row) => row.join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv" });
+        downloadBlob(blob, "course_units_template.csv");
+      }
+    } catch (error: unknown) {
+      toast({ title: "Download failed", description: error instanceof Error ? error.message : "Failed to download template", variant: "destructive" });
     }
   };
 
@@ -167,11 +171,11 @@ export function CourseUnitsImport({
       </CardHeader>
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          <Button variant="outline" onClick={() => downloadTemplate("csv")}>
+          <Button variant="outline" onClick={() => { void downloadTemplate("csv"); }}>
             <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Download CSV Template
           </Button>
-          <Button variant="outline" onClick={() => downloadTemplate("xlsx")}>
+          <Button variant="outline" onClick={() => { void downloadTemplate("xlsx"); }}>
             <TableChartIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Download Excel Template
           </Button>
@@ -179,7 +183,7 @@ export function CourseUnitsImport({
             <UploadIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Upload File
           </Button>
-          <Box component="input" ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls" sx={{ display: 'none' }} onChange={handleFileUpload} aria-label="Upload course units file" />
+          <Box component="input" ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls" sx={{ display: 'none' }} onChange={(e) => { void handleFileUpload(e); }} aria-label="Upload course units file" />
         </Box>
 
         {isValidating && (
@@ -238,7 +242,7 @@ export function CourseUnitsImport({
 
         {parsedData.length > 0 && validationErrors.length === 0 && !importResult && (
           <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Button onClick={handleImport} disabled={isImporting}>
+            <Button onClick={() => { void handleImport(); }} disabled={isImporting}>
               {isImporting && (
                 <CircularProgress size={16} sx={{ mr: 1 }} />
               )}

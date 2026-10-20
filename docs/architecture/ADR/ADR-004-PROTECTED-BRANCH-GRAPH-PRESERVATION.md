@@ -17,8 +17,8 @@ to reconcile `main` back into `dev`. The second release therefore deadlocks.
 
 The shared branch ruleset does not require linear history. The repository and
 pull-request rule enable merge, squash, and rebase methods. Short-lived
-`feature/*`, `fix/*`, `chore/*`, and `release/*` work uses squash or rebase by
-convention. Cross-branch `dev` to `main` promotion and `main` to `dev`
+`feature/*` work (the only short-lived human branch namespace) uses squash or
+rebase by convention. Cross-branch `dev` to `main` promotion and `main` to `dev`
 reconciliation use provenance-preserving merge commits whose two parents are
 the exact API-authenticated PR base and head SHAs.
 
@@ -26,10 +26,10 @@ The PR metadata contract accepts those two protected-branch routes only when
 the PR author and event sender are the pinned governance actor and the source
 branch still equals the exact PR head SHA. They do not require a new attestation
 commit on a protected head; the change-level lifecycle evidence remains on the
-source work/hotfix PRs, while all required gates run again on the cross-branch
+source `feature/*` PRs, while all required gates run again on the cross-branch
 PR. The scheduled verifier rejects a squash/rebase main advance or a merged
 reconciliation that does not preserve both exact parents, and requires a
-current reconciliation after every main advance, not only a hotfix. An earlier
+current reconciliation after every main advance, not only an urgent production fix. An earlier
 main advance must have exactly one merged reconciliation before the next main
 advance; only the newest advance may instead have one current open
 reconciliation PR.

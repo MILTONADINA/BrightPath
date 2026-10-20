@@ -43,7 +43,7 @@ export function CSVExportButton({
 
   return (
     <Button
-      onClick={handleExport}
+      onClick={() => { void handleExport(); }}
       disabled={exporting || data.length === 0}
       variant="outline"
     >

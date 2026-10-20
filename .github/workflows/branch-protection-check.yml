@@ -1,7 +1,9 @@
 name: Branch Protection Verification
 
 on:
-  # Owner decision 2026-09-29: scans run only on pushes to main. This verifier
+  # Owner decision 2026-09-29: scans run only on pushes to main (two scans keep
+  # a PR trigger because ruleset 23949090 requires their contexts; see
+  # INV-VERIFY-050). This verifier
   # is governance drift detection, not a scan, so it keeps its weekly schedule
   # in addition to push to main. Both triggers resolve from the default branch
   # and cannot select an untrusted ref.
@@ -23,6 +25,7 @@ permissions:
 
 jobs:
   check-protection:
+    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
     runs-on: ubuntu-latest
     # BRANCH_GOVERNANCE_TOKEN is an environment secret. The environment's
     # custom deployment policy admits only main, so a head-authored workflow
@@ -91,9 +94,11 @@ jobs:
             // behavioral guard checks these declarations against the workflow
             // files themselves; this live verifier rejects an incomplete
             // declaration and binds every context to GitHub Actions' App ID.
-            // Security scans (security.yml, security-scan.yml, gitleaks.yml)
-            // run only on pushes to main, so they cannot be required PR
-            // contexts; the custom-invariant Semgrep ratchet runs in Local gates.
+            // Scans run only on pushes to main, except the two workflows that
+            // produce contexts ruleset 23949090 requires on every PR
+            // (security-scan.yml, gitleaks.yml): they keep a pull_request
+            // trigger until the owner edits the ruleset (INV-VERIFY-050).
+            // The custom-invariant Semgrep ratchet runs in Local gates.
             const REQUIRED_CHECK_SOURCES = [
               {
                 context: 'Local gates (mirror of scripts/ci-local-gates.sh)',
@@ -128,6 +133,20 @@ jobs:
                 workflow: '.github/workflows/code-quality-gates.yml',
                 job: 'unbounded-queries',
                 job_name: 'No unbounded Prisma queries',
+                pull_request_bases: ['main', 'dev'],
+              },
+              {
+                context: 'Secret & Credential Scanning',
+                workflow: '.github/workflows/security-scan.yml',
+                job: 'secret-scan',
+                job_name: 'Secret & Credential Scanning',
+                pull_request_bases: ['main', 'dev'],
+              },
+              {
+                context: 'Scan for secrets',
+                workflow: '.github/workflows/gitleaks.yml',
+                job: 'gitleaks',
+                job_name: 'Scan for secrets',
                 pull_request_bases: ['main', 'dev'],
               },
               {

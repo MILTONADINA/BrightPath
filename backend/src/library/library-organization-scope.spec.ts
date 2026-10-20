@@ -26,6 +26,7 @@ const INTENT = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 // A NULL school is never a wildcard and these columns are NOT NULL, so a
 // school-bound caller's predicate is the school list alone (a `null` arm would
 // be rejected by Prisma on a required field - see library-scope-predicate.spec).
+// library_books.organization_id is REQUIRED: no `organization_id: null` branch.
 const bookScope = { organization_id: { in: [SCHOOL_A] } };
 
 const roleRows = () => ({

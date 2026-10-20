@@ -301,7 +301,8 @@ cd apps/flutter && flutter test          # Flutter tests
 | `DATABASE_URL` | Yes | Supabase PostgreSQL connection string |
 | `SUPABASE_URL` | Yes | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Service role key (never expose to clients) |
-| `SUPABASE_JWT_SECRET` | Yes | JWT verification secret |
+| `SUPABASE_JWT_SECRET` | No | Legacy HS256 verification only; ES256/RS256 verify via the `SUPABASE_URL` JWKS |
+| `EVENT_FEED_CURSOR_SECRET` | If `SUPABASE_JWT_SECRET` is unset | Event-feed cursor encryption key |
 | `ENCRYPTION_KEY` | Yes | 32-char key for integration credential encryption |
 | `REDIS_ENABLED` | No | Set to "true" to enable Redis caching |
 | `FRONTEND_URL` | Yes | CORS origin (e.g., https://bright-path-ten.vercel.app) |

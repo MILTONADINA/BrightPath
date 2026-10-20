@@ -90,11 +90,15 @@ export default function ActivitiesManagementPage() {
     const handleEditActivity = (activity: Activity) => { setEditingActivity(activity); setCreateDialogOpen(true); };
     const handleDeleteActivity = (activity: Activity) => { setActivityToDelete(activity); setDeleteDialogOpen(true); };
     const confirmDeleteActivity = async () => {
+      try {
         if (activityToDelete) {
-            await deleteActivityMutation.mutateAsync(activityToDelete.id);
-            setDeleteDialogOpen(false); setActivityToDelete(null);
-            if (selectedActivityId === activityToDelete.id) setSelectedActivityId('');
-        }
+              await deleteActivityMutation.mutateAsync(activityToDelete.id);
+              setDeleteDialogOpen(false); setActivityToDelete(null);
+              if (selectedActivityId === activityToDelete.id) setSelectedActivityId('');
+          }
+      } catch {
+        // useDeleteActivity onError already toasts the failure; keep the dialog open
+      }
     };
     const handleViewParticipants = (activity: Activity) => {
         setSelectedActivityId(activity.id);
@@ -105,7 +109,13 @@ export default function ActivitiesManagementPage() {
     };
     const handleEnrollStudent = () => { if (selectedActivityId && selectedActivityName) setEnrollDialogOpen(true); };
     const handleRemoveParticipant = (participantId: string, studentName: string) => { setParticipantToRemove({ id: participantId, name: studentName }); };
-    const confirmRemoveParticipant = async () => { if (participantToRemove) { await unenrollMutation.mutateAsync(participantToRemove.id); setParticipantToRemove(null); } };
+    const confirmRemoveParticipant = async () => {
+      try {
+        if (participantToRemove) { await unenrollMutation.mutateAsync(participantToRemove.id); setParticipantToRemove(null); }
+      } catch {
+        // useUnenrollFromActivity onError already toasts the failure; keep the dialog open
+      }
+    };
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -165,14 +175,14 @@ export default function ActivitiesManagementPage() {
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader><AlertDialogTitle>Delete Activity</AlertDialogTitle><AlertDialogDescription>Are you sure you want to delete "{activityToDelete?.activity_name}"? This will also remove all participant enrollments. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader>
-                    <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={confirmDeleteActivity} sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}>{deleteActivityMutation.isPending ? 'Deleting...' : 'Delete'}</AlertDialogAction></AlertDialogFooter>
+                    <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => { void confirmDeleteActivity(); /* confirmDeleteActivity catches its own errors */ }} sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}>{deleteActivityMutation.isPending ? 'Deleting...' : 'Delete'}</AlertDialogAction></AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
 
             <AlertDialog open={!!participantToRemove} onOpenChange={() => setParticipantToRemove(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader><AlertDialogTitle>Remove Participant</AlertDialogTitle><AlertDialogDescription>Are you sure you want to remove "{participantToRemove?.name}" from this activity?</AlertDialogDescription></AlertDialogHeader>
-                    <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={confirmRemoveParticipant} sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}>{unenrollMutation.isPending ? 'Removing...' : 'Remove'}</AlertDialogAction></AlertDialogFooter>
+                    <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => { void confirmRemoveParticipant(); /* confirmRemoveParticipant catches its own errors */ }} sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}>{unenrollMutation.isPending ? 'Removing...' : 'Remove'}</AlertDialogAction></AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
         </Box>

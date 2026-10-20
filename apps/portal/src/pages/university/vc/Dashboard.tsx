@@ -193,7 +193,7 @@ export default function VCDashboard() {
                   <BusinessIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Faculty Directory
                 </Button>
-                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => navigate("/reports")}>
+                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => { void navigate("/reports"); /* void: router navigation does not reject unhandled */ }}>
                   <TrendingUpIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Academic Reports
                 </Button>
@@ -223,11 +223,11 @@ export default function VCDashboard() {
               <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
                 <DescriptionIcon sx={{ height: 48, width: 48, opacity: 0.5 }} />
                 <Box component="p">Generate academic, enrolment and performance reports across the institution.</Box>
-                <Button onClick={() => navigate("/reports")}>
+                <Button onClick={() => { void navigate("/reports"); /* void: router navigation does not reject unhandled */ }}>
                   <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Open Reports
                 </Button>
-                <Button variant="outline" onClick={() => navigate("/analytics/advanced")}>
+                <Button variant="outline" onClick={() => { void navigate("/analytics/advanced"); /* void: router navigation does not reject unhandled */ }}>
                   Advanced Analytics
                 </Button>
               </Box>

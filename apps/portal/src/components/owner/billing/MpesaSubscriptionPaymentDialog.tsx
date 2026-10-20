@@ -39,7 +39,7 @@ export function MpesaSubscriptionPaymentDialog({
     e.preventDefault();
     if (balance === null) return;
     setIsLoading(true);
-    
+
     try {
       // Format phone number
       let phone = phoneNumber.replace(/\s/g, "");
@@ -80,7 +80,7 @@ export function MpesaSubscriptionPaymentDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert>
             <InfoIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>

@@ -41,7 +41,7 @@
    "docs(product): owner decision packets and queue for the first-school release",
    "fix(marketing): reconcile public claims to the draft release profile (LB-27)",
    "docs(spec): keep the INV-VERIFY-056 D6 note descriptive",
-   "test(marketing): make the INV-TRUTH-027 check match its clause",
+   "test(marketing): make the INV-TRUTH-028 check match its clause",
    "docs(product): put the control prerequisites in the LB-06 scope question",
    "docs(spec): record the D6 narrowing of INV-VERIFY-056 in its Applies-to line",
    "docs(product): resolve the review's minor findings on the release docs"

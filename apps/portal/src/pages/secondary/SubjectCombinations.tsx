@@ -48,7 +48,7 @@ const SubjectCombinations: React.FC = () => {
 
 
   // Filter combinations - use API data, fallback to empty array
-  const filteredCombinations = (combinations || []).filter(combo => 
+  const filteredCombinations = (combinations || []).filter(combo =>
     (selectedStream === 'all' || combo.stream === selectedStream) &&
     (combo.name?.toLowerCase().includes(searchTerm.toLowerCase()) || combo.code?.toLowerCase().includes(searchTerm.toLowerCase()))
   );
@@ -176,7 +176,7 @@ const SubjectCombinations: React.FC = () => {
           </Box>
         </Box>
       ) : combinationsError ? (
-        <ErrorState error={combinationsError} retry={() => refetchCombinations()} />
+        <ErrorState error={combinationsError} retry={() => { void refetchCombinations(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }} />
       ) : filteredCombinations.length === 0 ? (
         <Card sx={{ gridColumn: '1 / -1' }}>
           <CardContent sx={{ py: 6, textAlign: 'center' }}>

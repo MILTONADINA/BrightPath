@@ -143,7 +143,7 @@ export function QuotaWarningBanner({
           <Box sx={{ display: 'flex', gap: 1, pt: 1 }}>
             <Button
               size="sm"
-              onClick={() => navigate("/settings/subscription")}
+              onClick={() => { void navigate("/settings/subscription"); /* void: router navigation does not reject unhandled */ }}
               variant={isAtLimit ? "default" : "outline"}
             >
               <TrendingUpIcon sx={{ height: 16, width: 16, mr: 1 }} />
@@ -153,7 +153,7 @@ export function QuotaWarningBanner({
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => navigate("/help")}
+                onClick={() => { void navigate("/help"); /* void: router navigation does not reject unhandled */ }}
               >
                 Contact Sales
               </Button>

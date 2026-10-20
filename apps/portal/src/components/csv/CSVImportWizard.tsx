@@ -280,7 +280,7 @@ export function CSVImportWizard() {
 
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
-            onClick={handleImport}
+            onClick={() => { void handleImport(); }}
             disabled={!file || importing}
             size="sm"
           >

@@ -37,7 +37,7 @@ export default function AttendanceSessionDetail() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Back">
+        <Button variant="ghost" size="icon" onClick={() => { void navigate(-1); }} aria-label="Back">
           <ArrowBackIcon sx={{ height: 16, width: 16 }} />
         </Button>
         <Box>
@@ -58,7 +58,7 @@ export default function AttendanceSessionDetail() {
             Could not load this session.{' '}
             {(sessionQuery.error as Error)?.message || 'Please try again.'}
             <Box sx={{ mt: 2 }}>
-              <Button variant="outline" onClick={() => sessionQuery.refetch()}>
+              <Button variant="outline" onClick={() => { void sessionQuery.refetch(); }}>
                 Retry
               </Button>
             </Box>

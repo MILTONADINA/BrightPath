@@ -104,8 +104,8 @@ export function BankTransferDialog({
       return payment;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      queryClient.invalidateQueries({ queryKey: ["payments"] });
+      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["payments"] });
       toast.success("Payment submitted for verification. You'll be notified once it's confirmed.");
       onOpenChange(false);
       setTransactionReference("");
@@ -125,6 +125,8 @@ export function BankTransferDialog({
       setCopied(true);
       toast.success("Bank account details copied to clipboard");
       setTimeout(() => setCopied(false), 2000);
+    }).catch(() => {
+      toast.error("Could not copy bank account details");
     });
   };
 

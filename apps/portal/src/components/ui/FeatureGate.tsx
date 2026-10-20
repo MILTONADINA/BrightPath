@@ -102,7 +102,7 @@ export function FeatureGate({
       }
     }
 
-    checkAccess();
+    void checkAccess(); // checkAccess catches its own errors
   }, [featureKey, action, permission, permissionAllowed, canUseFeature, canPerformAction]);
 
   if (checking) {

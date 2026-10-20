@@ -80,7 +80,7 @@ export default function PlatformAuditLogs() {
               </Badge>
             )}
           </Button>
-          <Button onClick={handleExport} disabled={!logs || logs.length === 0}>
+          <Button onClick={() => { void handleExport(); /* handleExport catches its own errors */ }} disabled={!logs || logs.length === 0}>
             <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Export
           </Button>
@@ -182,7 +182,7 @@ export default function PlatformAuditLogs() {
             // A failed read renders as an error, never as an empty audit trail:
             // "no audit logs" is a security statement, and the cursor walk in
             // pagination.ts can also reject without any toast at all.
-            <ErrorState error={logsError} retry={() => refetchLogs()} />
+            <ErrorState error={logsError} retry={() => { void refetchLogs(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }} />
           ) : (
             <Box sx={{ overflowX: 'auto' }}>
               <Table>

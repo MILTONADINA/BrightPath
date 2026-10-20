@@ -61,7 +61,7 @@ class OfflineQueueManager {
 
     // Listen for online event
     this.onlineHandler = () => {
-      this.processQueue();
+      this.drainQueue();
     };
     window.addEventListener('online', this.onlineHandler);
 
@@ -69,7 +69,7 @@ class OfflineQueueManager {
 
     // Process queue on init if online
     if (navigator.onLine) {
-      this.processQueue();
+      this.drainQueue();
     }
   }
 
@@ -109,13 +109,20 @@ class OfflineQueueManager {
     };
 
     await this.db!.put('requests', request);
-    
+
     // Try to process immediately if online
     if (navigator.onLine) {
-      setTimeout(() => this.processQueue(), 0);
+      setTimeout(() => this.drainQueue(), 0);
     }
 
     return id;
+  }
+
+  /** Fire-and-forget drain for event/timer callbacks; failures are logged, not unhandled. */
+  private drainQueue(): void {
+    this.processQueue().catch((error: unknown) => {
+      prodConsole.error('[Offline Queue] Queue processing failed:', error);
+    });
   }
 
   /**
@@ -211,7 +218,7 @@ class OfflineQueueManager {
    */
   async cacheData(key: string, data: unknown, ttlSeconds: number = 3600): Promise<void> {
     if (!this.db) await this.init();
-    
+
     const cacheEntry = {
       key,
       data,
@@ -227,7 +234,7 @@ class OfflineQueueManager {
    */
   async getCachedData<T = unknown>(key: string): Promise<T | null> {
     if (!this.db) await this.init();
-    
+
     const entry = await this.db!.get('cache', key);
     if (!entry) return null;
 
@@ -245,7 +252,11 @@ class OfflineQueueManager {
    */
   startCacheCleanup() {
     if (this.cleanupIntervalId) return; // Already running
-    this.cleanupIntervalId = setInterval(() => this.cleanupCache(), 60 * 60 * 1000);
+    this.cleanupIntervalId = setInterval(() => {
+      this.cleanupCache().catch((error: unknown) => {
+        prodConsole.error('[Offline Queue] Cache cleanup failed:', error);
+      });
+    }, 60 * 60 * 1000);
   }
 
   /**
@@ -253,10 +264,10 @@ class OfflineQueueManager {
    */
   async cleanupCache(): Promise<void> {
     if (!this.db) await this.init();
-    
+
     const entries = await this.db!.getAll('cache');
     const now = Date.now();
-    
+
     for (const entry of entries) {
       if (now > entry.expiresAt) {
         await this.db!.delete('cache', entry.key);
@@ -270,7 +281,9 @@ export const offlineQueue = new OfflineQueueManager();
 
 // Auto-initialize
 if (typeof window !== 'undefined') {
-  offlineQueue.init();
+  offlineQueue.init().catch((error: unknown) => {
+    prodConsole.error('[Offline Queue] Initialization failed:', error);
+  });
 
   // Cleanup cache every hour
   offlineQueue.startCacheCleanup();

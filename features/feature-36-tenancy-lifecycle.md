@@ -351,7 +351,7 @@ Constraints: leaf/profile pairing by database-backed constraints (SCHOOL-SCOPE-A
 
 | Risk | Mitigation |
 |------|-----------|
-| Tenant admin can self-subscribe or extend trial today | Remove client-sourced activation; mutation test on the guard |
+| Tenant admin can self-subscribe or start a trial today | Remove client-sourced activation; mutation test on the guard |
 | Null-priced plan treated as free | Replace with "unavailable"; migration removes defaults |
 | Restore resurrects deleted tenants | Tombstone ledger replayed before open (LB-06-F12) |
 | SubscriptionGuard 402 locks out data return | Exit by restriction + lift, entitlement expiry after the exit term |

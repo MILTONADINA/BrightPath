@@ -228,7 +228,7 @@ const CompletenessCheck = () => {
         </Card>
       </Box>
 
-      <CompletenessTable filteredData={filteredData} onViewMissing={handleViewMissing} />
+      <CompletenessTable filteredData={filteredData} onViewMissing={(e) => { void handleViewMissing(e); }} />
 
       {/* Missing Grades Dialog */}
       <Dialog open={missingGradesOpen} onOpenChange={setMissingGradesOpen}>

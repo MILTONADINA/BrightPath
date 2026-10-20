@@ -45,7 +45,7 @@ export function useCreateITTicket() {
   return useMutation({
     mutationFn: async (input: itApi.CreateITTicketInput) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "create", "it_ticket");
 
       const result = await itApi.createITTicket(profile.tenant_id, input);
@@ -60,8 +60,8 @@ export function useCreateITTicket() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["it-tickets"] });
-      queryClient.invalidateQueries({ queryKey: ["it-stats"] });
+      void queryClient.invalidateQueries({ queryKey: ["it-tickets"] });
+      void queryClient.invalidateQueries({ queryKey: ["it-stats"] });
       toast.success("Ticket created successfully");
     },
     onError: (error: Error) => toast.error(`Failed to create ticket: ${error.message}`),
@@ -74,7 +74,7 @@ export function useUpdateITTicketStatus() {
   return useMutation({
     mutationFn: async ({ ticketId, status }: { ticketId: string; status: itApi.ITTicket['status'] }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "update", "it_ticket", ticketId);
 
       const result = await itApi.updateITTicketStatus(ticketId, status);
@@ -89,8 +89,8 @@ export function useUpdateITTicketStatus() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["it-tickets"] });
-      queryClient.invalidateQueries({ queryKey: ["it-stats"] });
+      void queryClient.invalidateQueries({ queryKey: ["it-tickets"] });
+      void queryClient.invalidateQueries({ queryKey: ["it-stats"] });
       toast.success("Ticket status updated");
     },
     onError: (error: Error) => toast.error(`Failed to update: ${error.message}`),

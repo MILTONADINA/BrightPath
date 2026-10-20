@@ -159,7 +159,7 @@ export function AssessmentsList({
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => navigate(`/teacher/grade-entry?assessment=${assessment.id}`)}
+                      onClick={() => { void navigate(`/teacher/grade-entry?assessment=${assessment.id}`); }}
                     >
                       <BarChartIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                       Grade

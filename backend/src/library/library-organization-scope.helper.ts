@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   ActorOrganizationScope,
   assertScopeCoversOrganization,
+  requiredOrganizationRecordScopeWhere,
   resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
 import {
@@ -241,9 +242,8 @@ export async function resolveLibraryWriteOrganization(
 export function libraryRecordScopeWhere<T = Record<string, unknown>>(
   scope: ActorOrganizationScope,
 ): T {
-  return (
-    scope.tenantWide ? {} : { organization_id: { in: scope.organizationIds } }
-  ) as T;
+  // Delegates to the shared required-column predicate (no NULL branch).
+  return requiredOrganizationRecordScopeWhere(scope) as T;
 }
 
 /** Provisional planning values (SECURITY_SPEC 1.2); LB-34 calibrates them. */

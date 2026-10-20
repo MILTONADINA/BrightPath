@@ -229,7 +229,7 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
         )}
 
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline" onClick={handleTest} disabled={isTesting || isSubmitting}>
+          <Button variant="outline" onClick={() => { void handleTest(); }} disabled={isTesting || isSubmitting}>
             {isTesting ? (
               <>
                 <CircularProgress size={16} sx={{ mr: 1 }} />
@@ -239,7 +239,7 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
               'Test Connection'
             )}
           </Button>
-          <Button onClick={handleSave} disabled={isSubmitting || isTesting}>
+          <Button onClick={() => { void handleSave(); }} disabled={isSubmitting || isTesting}>
             {isSubmitting ? (
               <>
                 <CircularProgress size={16} sx={{ mr: 1 }} />

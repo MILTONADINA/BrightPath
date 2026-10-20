@@ -805,7 +805,50 @@ adjacent PostgreSQL counts beyond `Number.MAX_SAFE_INTEGER`.
 integer flow sweep and an adjacent-beyond-safe-integer mutation before this
 clause may be recorded as conforming.
 
-### INV-TRUTH-027 — A public product claim MUST be supported by the release profile
+### INV-TRUTH-027 — Every promise in portal production code MUST be accounted for
+
+**Applies to:** portal
+
+**Normative:** Every promise-valued expression in portal production source
+(`apps/portal/src`, excluding tests and generated Supabase files) MUST be
+awaited, returned, explicitly handled (`.catch`, or `.then` with a rejection
+handler), or explicitly discarded with the `void` operator. A `void` discard SHOULD carry a
+comment stating why discarding the outcome is safe when that is not evident
+from the callee (for example a TanStack invalidation or a navigation); the gate
+does not enforce the comment. A promise MUST NOT be
+passed where a void-returning callback is expected, or used as a condition,
+unless its rejection is handled. The type-aware ESLint rules
+`@typescript-eslint/no-floating-promises` (`ignoreVoid`) and
+`@typescript-eslint/no-misused-promises` enforce this in
+`apps/portal/eslint.config.js`. Existing violations are shrink-only debt held as
+a multiset of file + rule + normalized source-line fingerprints in
+`apps/portal/.floating-promises-baseline.json`; a removed site MUST NOT offset a
+new one, and a baseline MUST NOT grow. JSX handler attributes
+(`checksVoidReturn.attributes`) are checked at full strength: the portal config
+sets `no-misused-promises` to `error` with no carve-out.
+
+**Falsified by:** a bare `queryClient.invalidateQueries(...)` or `navigate(...)`
+statement in portal production code, a `void` over a mutation or API write whose
+failure is neither handled nor surfaced, a
+planted floating promise that the gate does not report, or a new site masked by
+a fixed one elsewhere.
+
+**Why:** An unhandled rejection in the portal is a silent UI failure: the user
+sees a stale list or a page that never navigated, with nothing logged against the
+action. A measurement of the portal at the time of this clause found 1,931
+floating and misused-promise sites in total (many of them `invalidateQueries`
+and `navigate`), with no rule to stop the count rising; the backend
+already enforces the same rule through `lint:ci --max-warnings=0`. The portal
+`typecheck` gate cannot substitute, because its solution tsconfig lists no files.
+
+**Enforced by:** `scripts/portal-floating-promises-ratchet.mjs` (gate `[59]`),
+whose `--selftest` plants a floating promise in a temp copy and proves the gate
+fails, then passes once it is restored.
+
+**Limits:** The gate proves promises are accounted for, not that a `void` reason
+is true or that the handling shows the user a failure (see `INV-TRUTH-009`).
+
+### INV-TRUTH-028 — A public product claim MUST be supported by the release profile
 
 **Applies to:** marketing site pages: visible and accessible copy, the page
 title and page metadata
@@ -820,8 +863,9 @@ a date, price, geography or provider (`BP-TRUTH-AC-001`, `BP-PLATFORM-AC-001`).
 While no profile is approved, the draft profile in
 `docs/product/release-profiles/` is the ceiling for every such claim. The
 privacy and terms pages are legal texts that MUST be reconciled by the
-qualified legal owner (`OWNER-LEGAL-001`); until that decision they are a named
-exclusion from the mechanical check, which is not an approval of their content.
+qualified legal owner (`OWNER-LEGAL-001`); until that decision they are neutral
+placeholders that MUST be `noindex` and absent from the sitemap. The mechanical
+check reads them, which is not an approval of their content.
 
 **Falsified by:** while no approved profile enables the claim, gate `[21]`
 detects on any checked page or in its metadata: a named payment or
@@ -834,7 +878,14 @@ credit card" or any trial; any of the 54 African states or Western Sahara (the
 portal's country list), or a listed alias or demonym; a listed curriculum or
 examination body (KCSE, WAEC, IGCSE, Cambridge, CBC and others); a response,
 turnaround or uptime promise ("within 24 hours", "24/7", "99.9% uptime", "SLA");
-or a dated teaser ("coming soon", "Q1 2027"). Only review detects a provider,
+a dated teaser ("coming soon", "Q1 2027"); a country or market count
+("across 54 countries", "pan-African"); a certification or compliance claim
+("ISO 27001", "GDPR", "certified", "compliant"); an AI or machine-learning
+feature; an outcome promise ("improves results by 40%", "guaranteed"); an
+offline-capability claim ("works fully offline", "offline-first"); or an adoption
+claim ("trusted by", "500 schools", "testimonials"). Look-alike hyphens, no-break
+spaces, full-width forms and invisible characters are folded before matching.
+Only review detects a provider,
 examination body or country outside that vocabulary, a non-African country, a
 capability or institution type presented as available, a claim inside an image,
 and wording that avoids the vocabulary; `BP-TRUTH-AC-001` governs those at the
@@ -856,11 +907,11 @@ each detected class above is caught, that today's approved copy is not, and
 that the country list mirrors the portal's. Its Playwright case "public pages
 make no claim the draft release profile does not support"
 (apps/marketing/e2e/marketing.spec.ts) applies the closed vocabulary in
-apps/marketing/src/lib/public-claims.ts to every App Router page except the two
-legal pages, and to the not-found page. It reads the title, the visible text,
+apps/marketing/src/lib/public-claims.ts to every App Router page, including the
+two legal placeholder pages and the not-found page. It reads the title, the visible text,
 every DOM text node, every meta content value, JSON-LD, and the alt,
-aria-label, title and placeholder attributes. The gate's floors (19 contract
-and 19 browser tests) and its exact-title check fail when a case is skipped,
+aria-label, title and placeholder attributes. The gate's floors (26 contract
+and 20 browser tests) and its exact-title check fail when a case is skipped,
 renamed or deleted. Wording outside the vocabulary passes this gate.
 
 ---
@@ -3523,6 +3574,77 @@ message-hint authoritative-refetch cases in
 `apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
 the complete Flutter suite is executed by gate `[40]`.
 
+### INV-CONTRACT-033 — Health probes MUST bypass throttling only on exact GET paths
+
+**Applies to:** backend HTTP health probes and request throttling
+
+**Normative:** `GET /health`, `GET /api/health`, and `GET /api/v1/health` MUST
+bypass request throttling so monitoring remains available during traffic
+bursts. Every other method or path, including health-like prefixes and child
+paths, MUST remain subject to the configured throttler.
+
+**Falsified by:** throttling any of the three exact GET probes, or exempting a
+non-GET request, a health-like path, or a child path from throttling.
+
+**Why:** Health probes are the platform's availability signal during request
+bursts, while broad prefix exemptions would let unrelated routes bypass their
+configured abuse limits.
+
+**Enforced by:** exact-path and method cases in
+`backend/src/common/guards/app-throttler.guard.spec.ts`, which executes only in
+the canonical backend run (`node scripts/canonical-backend-verification.mjs
+run`). Gate `[28]` of `scripts/ci-local-gates.sh` only proves the verifier
+itself (`scripts/canonical-backend-verification.test.mjs`) and never executes
+the backend suite.
+
+### INV-CONTRACT-031 — A soft-deleted row MUST be invisible to every backend read and write path of its model
+
+**Applies to:** backend (Prisma `assessments` model; any model that adopts
+`deleted_at` tombstones)
+
+**Normative:** A row whose `deleted_at` is set MUST NOT be returned by, counted
+by, aggregated by, updated by, or re-created through any backend read or write
+path of its own model. The live-row predicate MUST be applied centrally to the
+model's Prisma delegate, not per call site, and MUST preserve every tenant and
+school predicate the caller supplied. A delegate `delete`/`deleteMany` MUST
+become a live-row tombstone, and an operation that cannot honour the predicate
+(`upsert`, whose create path would collide with the tombstoned primary key)
+MUST be refused loudly. Reads of the model THROUGH OTHER models' relations are
+not filtered; that is safe only because the delete precondition refuses to
+tombstone an assessment that still has grades (counting tombstoned grades too),
+so no live related row can point at a tombstoned assessment. A relation FILTER
+that qualifies another model by assessment existence (`assessments: { some }`)
+bypasses the proxy and MUST carry `deleted_at: null` itself. RLS does NOT
+filter `deleted_at`: the backend is canonical and Prisma uses `service_role`,
+which bypasses RLS, so the predicate cannot be delegated to the database.
+
+**Falsified by:** a bare `prisma.assessments.findMany()` that returns a
+tombstone; a delegate call that drops the caller's `tenant_id`; `upsert` on a
+tombstoned id raising a raw primary-key violation; a delete path that
+tombstones an assessment which still has grades; a client constructed without
+the proxy.
+
+**Why:** Tombstoned assessments were readable and editable through paths that
+forgot a per-call `deleted_at` filter, and the guard script enforced the proxy
+with no written clause behind it.
+
+**Enforced by:** the central Prisma proxy `applyAssessmentSoftDelete` (applied
+in the `PrismaService` constructor), whose presence and shape are checked by the
+schema-deps guard
+`scripts/check-applied-schema-deps.mjs` at gate `[43]` (`assessmentPrismaProxyIsGuarded` and its
+selftest, which refuses an unwrapped client and a bare unproxied
+`PrismaClient`); the same gate also holds the pending-migration file-existence check: every
+`PENDING_MIGRATION` value in the backend pending-schema helper must name a file
+present in `supabase/migrations/` (selftest: a bogus name fails, the real set passes), because
+the canonical backend run mounts only `backend/`; and the specs
+`backend/src/assessments/assessment-soft-delete.proxy.spec.ts`,
+`backend/src/assessments/assessment-soft-delete-reads.spec.ts`,
+`backend/src/assessments/assessment-soft-delete-index.spec.ts` and
+`backend/src/assessments/assessment-delete-guard.spec.ts`, plus the relation-filter
+case in `backend/src/hod/hod-analytics.service.spec.ts`; and the migration-index
+test `scripts/assessment-soft-delete-migration.test.mjs`, run at gate `[6]` of
+`scripts/ci-local-gates.sh`.
+
 ---
 
 ## INV-CONC — two writers, one truth
@@ -5381,7 +5503,12 @@ known platform trust boundary for an unproved outage/interception policy.
 
 **Enforced by:** `scripts/check-flutter-transport-trust.mjs` and its positive,
 negative, missing-input and empty-walk mutation proofs in
-`scripts/check-flutter-transport-trust.test.mjs` at gate `[58]`; runtime endpoint
+`scripts/check-flutter-transport-trust.test.mjs` at gate `[58]`; `treeFloorProblems`
+requires non-empty per-root floors (380 Dart, 10 Android, 8 iOS files) so an
+empty walk fails; the walk skips
+only an untracked symlink that git ignores (a tracked symlink is always
+inspected even when it matches `.gitignore`, and an unanswerable ignore query
+refuses); runtime endpoint
 and untouched-adapter preservation coverage in
 `apps/flutter/test/core/api/api_endpoint_test.dart`,
 `apps/flutter/test/core/api/api_client_coverage2_test.dart`, and
@@ -5454,6 +5581,49 @@ serialization, crash-atomic custody and account-change/clear fencing remain
 open requirements in the native custody review; this repair is not full native
 session conformance.
 
+### INV-SEC-026 — Supabase token algorithms MUST bind to disjoint trusted key sources
+
+**Applies to:** every backend Supabase user-token verification path, including
+native Passport, BFF provider credentials and pre-controller global guards.
+
+**Normative:** All paths MUST use one shared verifier. The untrusted token
+header MUST select exactly one closed algorithm: ES256 with an exact JWKS kid
+bound to an EC P-256 public key; RS256 with an exact JWKS kid bound to an RSA
+public key of at least 2048 bits; or HS256 only with an explicitly configured
+legacy shared secret. JWK algorithm/use/key-operation metadata, when present,
+MUST permit that verification. Public keys MUST NEVER be used as HMAC secrets.
+The required project issuer, authenticated audience, expiry and existing
+path-specific session claims MUST remain enforced for every algorithm.
+JWKS discovery MUST derive only from the configured project origin, disallow
+redirects, bound fetch duration and share an expiring in-memory cache with
+single-flight, rate-limited refresh on missing kids and failures, and MUST read
+at most a fixed byte cap of JWKS body (declared length and streamed total).
+A bearer MUST be verified once per request, with the outcome shared by every
+global guard and the Passport strategy; "no bearer" MUST be distinguished from
+"bearer present but unverifiable", and policy guards MUST refuse the latter.
+Unsupported
+algorithms, absent/unknown asymmetric kids, unavailable required keys and
+expired caches without successful refresh MUST fail authentication closed.
+Startup MUST refuse configuration lacking a usable issuer/discovery origin.
+
+**Falsified by:** a token-selected URL being fetched; a public-key-byte HMAC
+forgery being accepted; a valid signature with an unknown kid passing; any
+former path keeping independent verification; expired keys being trusted after
+a discovery failure; random kids causing more than one fetch per interval; an oversized JWKS body
+being buffered; or a guard skipping its policy for a bearer that a later guard
+authenticates.
+
+**Why:** Local Auth and hosted Supabase signing-key transitions issue ES256
+access tokens that an HS256-only backend rejects. Supporting asymmetric keys
+without explicit binding risks algorithm confusion or attacker-driven fetches.
+
+**Enforced by:** `backend/src/auth/supabase-token-verification.helper.spec.ts`,
+`backend/src/auth/supabase-token-call-sites.spec.ts`,
+`backend/src/auth/request-bearer-single-decision.spec.ts`,
+`backend/src/auth/supabase-verification-config.helper.spec.ts`, and
+`backend/src/auth/supabase.strategy.spec.ts`.
+
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not
@@ -5499,7 +5669,7 @@ also pins the complete migration-file floor and independent R124 finance
 PGlite, focused production-helper, and full-schema production-call-graph
 real-PostgreSQL test floors, including the ADR-005 BFF session transition,
 privilege, epoch-fencing and event-atomicity cases, through
-`scripts/run-migration-regression-gate.sh`; gate `[59]` pins a 61-mutant floor
+`scripts/run-migration-regression-gate.sh`; gate `[61]` pins a 61-mutant floor
 on the BPA-LIBRARY mutation proof (`scripts/library-mutation-proof.mjs --list`),
 fails when the derived catalogue `scripts/library-mutation-catalogue.py` is
 stale, and runs the selftest of
@@ -5610,6 +5780,15 @@ including security scanners and artifact-budget probes, MUST propagate its
 failure; missing or malformed measurement inputs MUST fail closed; and an
 aggregate status job MUST require every job it presents as blocking. A workflow
 file that cannot parse never runs at all.
+A blocking step MUST also report its own failure. Under GitHub's `bash -e` a
+`$?` read after a failing command is dead, so a capture MUST be written
+`rc=0; out=$(cmd) || rc=$?`.
+One disclosed exception: `pr-spec-contract.yml` is the trust root, pinned by an
+owner-reviewed digest, and still holds a dead `rc=$?` read. It runs under
+`set -uo pipefail`, so the step still exits non-zero and fails closed but loses
+its failure output. `scripts/workflow-exit-capture.test.mjs` names it in
+`TRUST_ROOT_EXCEPTIONS` and must drop it with the next owner-reviewed digest
+update.
 The Flutter application analysis gate MUST enforce the `VERIFICATION.md` F1
 criterion: zero errors, warnings, and information diagnostics. Severity flags,
 shell wrappers, and conditional execution MUST NOT turn any of these findings
@@ -5617,8 +5796,9 @@ or an analyzer crash into success; a genuinely clean analysis MUST pass.
 
 **Falsified by:** an invalid workflow; a required command absent, filtered,
 conditional, failure-masked, or allowed to continue; a malformed or missing
-input reported green; or an aggregate success job that can run without a
-declared blocking dependency succeeding.
+input reported green; an aggregate success job that can run without a
+declared blocking dependency succeeding; or a failing step that exits without
+printing which proof failed and its output.
 
 **Why:** the branch-protection workflow requested
 `administration: read`, which is not a grantable permission, so the file was
@@ -5634,6 +5814,8 @@ aggregate failure paths are executed by
 Flutter analysis severity and exit propagation across Flutter CI, Android CI,
 iOS CI, and the local mirror are exercised by
 `scripts/test-flutter-workflow-guards.sh` at gate `[22]`.
+Dead `$?` captures across every workflow are rejected by
+`scripts/workflow-exit-capture.test.mjs` (workflow-guard-tests).
 
 ### INV-VERIFY-008 — The local gate script MUST actually mirror CI
 
@@ -5812,7 +5994,7 @@ clause is why SPECIFY exists.
 
 **Enforced by:** the Semgrep mutation suite at gate `[8]`, the controller/DTO
 semantic parser at gate `[46]`, the round's clause-bound mutation manifest, and
-gate `[59]` for BPA-LIBRARY (its mutation catalogue is derived from every school
+gate `[61]` for BPA-LIBRARY (its mutation catalogue is derived from every school
 predicate and audit write and fails when stale); cross-surface completeness remains a process obligation of the FIX step.
 
 ### INV-VERIFY-014 — A delegated lane whose runner was blocked is unverified
@@ -6398,7 +6580,10 @@ and 21 terminal outputs containing 66 candidate findings. The lane importer
 covered the distinct 469-candidate lane set, so treating that set as exhaustive
 would lose real detector output and could manufacture a clean recovery.
 
-**Enforced by:** the live `scripts/masterpiece/reachability.py --check`, its
+**Enforced by:** the live `scripts/masterpiece/reachability.py --check`, whose
+denominator is the git source inventory (`git ls-files --cached --others
+--exclude-standard`: every tracked file counts, git-ignored untracked files do
+not, and an inventory failure aborts instead of widening the set), its
 omission/extra/non-writing proofs in `scripts/masterpiece/test_reachability.py`,
 `scripts/masterpiece/test_control_plane.py`, and
 `scripts/masterpiece/run-round.test.mjs` (gate `[48]`).
@@ -7296,12 +7481,24 @@ defined in `.github/dependabot.yml`.
 
 Security and scanning workflows (`security.yml`, `security-scan.yml`,
 `gitleaks.yml`, `nuclei-scan.yml`, `zap-scan.yml`, and `portal-coverage.yml`) MUST
-trigger only on a push to `main` plus `workflow_dispatch`. The privileged
+trigger only on a push to `main` plus `workflow_dispatch`, with one disclosed,
+closed exception: `gitleaks.yml` (job `Scan for secrets`) and `security-scan.yml`
+(job `Secret & Credential Scanning`) produce contexts that ruleset 23949090
+requires on every PR to `dev`, so until the owner edits that ruleset they MUST
+also keep exactly `pull_request` (no filter) and `pull_request` with
+`branches: [main, dev]` respectively. The exception is closed: it names those
+two files and values only, and `scripts/test-verification-workflow-guards.py`
+(`SCAN_PR_TRIGGER_EXCEPTIONS`) fails on a stale entry or any deviation. Both run
+on the local self-hosted runner, so the 2026-09-29 Actions-minutes reason does
+not apply to them. The privileged
 `branch-protection-check.yml` is a governance drift verifier, not a scan: it MUST
 keep its weekly `schedule` in addition to push to `main` and the default-branch
-`branch_governance_verify` repository dispatch. Scan workflows MUST NOT have `pull_request`, `pull_request_target`,
-`schedule`, or non-`main` push triggers, and therefore none of their jobs MAY
-be a required status context. Every ordinary PR head MUST descend from its
+`branch_governance_verify` repository dispatch. Scan workflows MUST NOT have
+`pull_request_target`, `schedule`, or non-`main` push triggers; every scan
+workflow other than the two above MUST NOT have a `pull_request` trigger and
+therefore none of its jobs MAY be a required status context, while the two
+above MUST remain required contexts of the ruleset and of the verifier's
+declared required-check sources. Every ordinary PR head MUST descend from its
 current base SHA; `main` to `dev` reconciliation MAY be diverged but MUST contain
 a current `main` commit absent from `dev`. There MUST NOT be a permanent branch
 named `feature`.
@@ -7373,8 +7570,59 @@ impersonate a required context. Reachability MUST be parsed from a real YAML
 AST; quoted job IDs, comments, and flow mappings MUST NOT evade it. Required
 job semantics MUST be exactly allowlisted (normalizing only an existing
 external action's version) so `||`, `set +e`, pipeline, unpropagated-status, or
-unreviewed `if !` masks cannot be introduced.
-Those two jobs MUST reject job or step conditionals and `continue-on-error` masks.
+unreviewed `if !` masks cannot be introduced. The one sanctioned `||` is the
+INV-VERIFY-007 capture `rc=0; out=$(cmd) || rc=$?` whose `$rc` is then
+tested and fails the step; it is admitted only through the re-derived digest of each job
+that carries it.
+Those two jobs MUST reject job or step conditionals and `continue-on-error`
+masks. Those two jobs MUST run on the declared runner variable, exactly
+`${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}`, which defaults to
+GitHub-hosted `ubuntu-latest` when `BP_LINUX_RUNNER` is unset; a hard-coded
+label or any other expression MUST be rejected. No secret-bearing or privileged
+job may run on the shared self-hosted runner: a job that declares `environment:`,
+lives in a `pull_request_target`, `workflow_run` or `issue_comment` workflow,
+lives in a `deploy-*`, `backup-database`, `branch-protection-check` or
+`pr-spec-contract` workflow, reads `needs.<id>.outputs` of a job whose
+`outputs:` expose a secret, uses the `secrets` context other than `secrets.GITHUB_TOKEN` in any spelling
+(`secrets.X`, `secrets['X']`, `toJSON(secrets)`, a bare `secrets`, a `secrets:`
+block or `secrets: inherit`), or requests `id-token: write` or `write-all`
+permissions MUST declare `runs-on` as exactly
+`ubuntu-latest` (GitHub-hosted `macos-latest` is also admitted); a reusable
+workflow call that is privileged by any rule other than the workflow name makes
+every job of the callee, transitively, privileged, and a remote callee is
+rejected; the source check
+rejects every other value, including `BP_LINUX_RUNNER` and matrix or expression
+values. Full semantic allowlisting of every required job is still needed before final governance
+admission.
+
+The local runner supervisor `scripts/ops/local-actions-runner.sh` that serves
+`BP_LINUX_RUNNER` MUST keep these invariants, proven by the
+`Runner supervisor spec` job: the registration token MUST reach the runner
+container only through its environment and MUST NOT appear in argv, logs or on
+host disk; each job workdir MUST be removed after the job; a failing token mint
+MUST back off (doubling, capped at 300 seconds) and leave no workdir behind;
+`stop` MUST deregister stale offline `bp-local-*` runners; and the runner VM
+MUST NOT expose any host share and MUST be refused when its mount table is
+unreadable. Only PR runs MAY share a concurrency group on that runner; every
+push, schedule or dispatch run MUST get its own group so none is dropped from
+the pending slot, with one disclosed exception: `backend-deploy.yml` keeps a
+per-ref group so deploys stay serialised per ref
+(`scripts/workflow-concurrency-policy.test.mjs`, `EXCEPTIONS`).
+Every `actions/setup-node` step in `.github/workflows/` MUST pin `node-version` to an
+exact MAJOR.MINOR.PATCH, and moving the pin is a reviewed change; a floating major or
+minor lets an unreviewed upstream release change required checks on every PR at once. This
+covers `actions/setup-node` only: other setup toolchains (`actions/setup-java`,
+`actions/setup-go`, the Flutter channel) are not yet gated and remain floating. There is
+one disclosed exception: `accessibility.yml` runs a compatibility matrix on Node `20.x`
+through `${{ matrix.node-version }}`
+(`scripts/workflow-node-pin.test.mjs`, `ALLOWED`).
+No tracked script, hook or embedded snippet may read standard input through an encoded
+`readFileSync` (`readFileSync(0, 'utf8')`, `process.stdin.fd` or `/dev/stdin` with an
+encoding argument); it MUST read a Buffer and decode afterwards. The encoded form takes
+Node's native UTF-8 fast path, which corrupted the glibc heap on ~1 MiB pipe input on the
+Linux runners (`free(): invalid next size`; 19/900 crashes against 0/660 for the Buffer
+form on Node 24.21.0) and failed required checks at random
+(`scripts/stdin-read-encoding.test.mjs`).
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned
 governance/checker executables, because that would let the subject replace a
@@ -7527,8 +7775,11 @@ a self-authorizing base/head checkout or mutable privileged action under
 reported as green; an enabled but non-executable fork route; a feature-to-main
 or arbitrary-to-dev pull request; an accepted `fix/*`, `chore/*`,
 `release/*`, `hotfix/*`, or other non-`feature/*` human head; any non-`dev`
-head accepted to `main`; a scan workflow triggered by a pull request,
-schedule, or non-`main` push, or a governance verifier that lost its weekly schedule, or required as a PR status context; a Dependabot
+head accepted to `main`; a scan workflow triggered by a schedule or non-`main` push; a scan workflow
+other than the two excepted above that has a pull request trigger or is required
+as a PR status context; either excepted workflow whose `pull_request` trigger
+differs from its listed value or has been removed while its context is still
+required (a stale exception); a governance verifier that lost its weekly schedule; a Dependabot
 ecosystem that is not monthly, allows more than two open PRs, or does not
 target `dev`; an untracked main-advance reconciliation; a release
 merged locally around required checks; a human impersonating a Dependabot branch;
@@ -7553,7 +7804,7 @@ moved every scan to pushes on `main` and slowed Dependabot to a monthly,
 two-PR cadence so scheduled and per-PR scan runs stop consuming the limited
 Actions budget while production-bound code is still scanned.
 
-**Enforced by:** `.github/workflows/branch-protection-check.yml` and the
+**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
 exact-schema, effective-ruleset inventory, repository/fork/workflow policy,
 ancestry/reconciliation, real-YAML reachability, display-name uniqueness, and
@@ -7574,7 +7825,18 @@ The bootstrap additionally enforces the source contract through
 `scripts/check-governance-bootstrap-source.test.mjs`, and the two-cycle graph
 behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
 `scripts/run-governance-bootstrap-proof.mjs` in the unfiltered
-`.github/workflows/gate-integrity.yml`. Live owner-controlled App, secret,
+`.github/workflows/gate-integrity.yml` and directly by
+`scripts/ci-local-gates.sh` at gate `[30]`. The runner-placement rule in
+`scripts/privileged-runner-rule.mjs` is applied by
+`scripts/check-governance-bootstrap-source.mjs` and proven by
+`scripts/check-governance-bootstrap-source.test.mjs` and, for its zero-job
+floor, `scripts/privileged-runner-rule.test.mjs` (run by `node_test_floor` in
+`scripts/ci-local-gates.sh` at gate `[58]`); the runner supervisor
+invariants in `scripts/ops/local-actions-runner.sh`, including the
+`MIN_VM_RMDIR_ENTRIES=1` floor that makes `vm_rmdir` refuse a job directory the
+VM cannot see, are proven by
+`scripts/local-actions-runner.test.mjs` through the `Runner supervisor spec` job
+in `.github/workflows/code-quality-gates.yml`. Live owner-controlled App, secret,
 ruleset and branch transitions require separate observation; source checks
 do not grant approval or establish production readiness.
 
@@ -8786,6 +9048,52 @@ two-axis review instructions tested in `scripts/masterpiece/test_loop_learning.p
 **Limits:** These checks enforce recording and review instructions; the
 truth of the reachability evidence requires semantic review under
 `docs/architecture/MASTERPIECE_WORKFLOW.md`.
+
+### INV-DATA-001 — Committed migrations MUST rebuild the full schema from an empty database and cover the Prisma schema (forward drift)
+
+**Applies to:** `supabase/migrations/`, `supabase/seed.sql`, `backend/prisma/schema.prisma`,
+and every change that adds or alters a database object
+
+**Normative:** Applying every committed migration and then `seed.sql` to an empty
+local Supabase database MUST succeed with no error and no object created outside
+`supabase/migrations/`. After that replay, introspecting the database MUST show no
+table, column, enum, foreign key, or index declared by `backend/prisma/schema.prisma`
+that the database lacks, and no divergent column or foreign-key definition other than
+the entries enumerated in `scripts/migration-replay-known-divergence.txt`. That list
+MUST NOT gain entries to make a change pass, and an entry that no longer diverges MUST
+be removed. A migration MUST NOT reference a Prisma model name as a SQL table name
+(`public_users` is the Prisma model for `public.users`). An unreachable Docker daemon
+MUST fail the check, never pass it. A table in the replayed database with no Prisma model
+MUST fail the check unless listed in `scripts/migration-replay-known-reverse-tables.txt`;
+that list MUST NOT gain entries to make a change pass, and a listed table that gains a
+model MUST be removed (STALE-REVERSE). Extra columns, foreign keys, indexes and enums in
+the replayed database that schema.prisma lacks are NOT checked (reverse drift is tables only).
+
+**Falsified by:** A fresh local Supabase start whose migration or seed replay errors;
+or a table, column, enum, foreign key, or index in `backend/prisma/schema.prisma`
+absent from the replayed database (an index counts as absent when its columns match but
+its access method, e.g. `type: Gin`, differs) and not listed in the known-divergence file; or the
+check passing after a table is dropped from the replayed database.
+
+**Why:** A local E2E run on 2026-10-17 could not build the database from the repo: the
+R122 migration required `public.public_users`, which is only a Prisma model name, and
+no environment (new production project, disaster recovery, CI, local E2E) could be
+rebuilt. A replay-versus-Prisma diff also found three indexes present in the hosted
+schema and in no migration, plus 83 divergent definitions (67 columns — 56 in Section 1, 11 in Section 2 — 13 foreign keys and 3 indexes), of which only the 11 in Section 2 have a hosted state that cannot be
+determined from the repository (the other 72 are decided by a committed migration; Section 1).
+
+**Enforced by:** `scripts/check-migration-replay.sh` (replay from an empty database,
+Prisma introspection, and the structural diff in `scripts/lib/prisma-schema-drift.mjs`
+against `scripts/migration-replay-known-divergence.txt`, and the reverse-table ratchet
+`scripts/migration-replay-known-reverse-tables.txt`), its `--selftest` that
+plants nine drifts in the replayed database (a missing table, a missing column, a column
+type change, a missing index, a changed foreign key onDelete and onUpdate, an index sort
+order, an index access method and a lost primary key that turns the model into `@@ignore`)
+and requires the diff to report every one, the per-attribute unit specs in
+`scripts/prisma-schema-drift-attrs.test.mjs` (the full list of compared and deliberately
+not compared Prisma attributes is in ADR-008), wired as
+gate [60] of `scripts/ci-local-gates.sh`. Rationale and the hosted-deploy procedure are
+in ADR-008 (migration replay parity), which is documentation, not an enforcing control.
 
 ## Enforcement debt
 

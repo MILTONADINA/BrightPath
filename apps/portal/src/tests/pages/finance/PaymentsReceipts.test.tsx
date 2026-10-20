@@ -18,17 +18,21 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.f
 const receiptsState = vi.hoisted(() => ({
   hasMoreUnmatched: false,
   fetchMoreUnmatched: vi.fn(),
+  paymentQueries: [] as Array<{ status?: string; method?: string }>,
 }));
 
 vi.mock('@/hooks/useFinance', () => ({
-  usePayments: (options: { status?: string }) => ({
+  usePayments: (options: { status?: string; method?: string }) => {
+    receiptsState.paymentQueries.push(options);
+    return {
     data: [], isLoading: false, isError: false, refetch: vi.fn(),
     hasNextPage: options.status?.includes('pending')
       ? receiptsState.hasMoreUnmatched
       : false,
     fetchNextPage: receiptsState.fetchMoreUnmatched,
     isFetchingNextPage: false,
-  }),
+    };
+  },
   useReconcilePayment: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
 }));
 
@@ -114,5 +118,16 @@ describe('PaymentsReceipts', () => {
     fireEvent.click(view.getByText('Load older pending payments'));
     expect(receiptsState.fetchMoreUnmatched).toHaveBeenCalledTimes(1);
     receiptsState.hasMoreUnmatched = false;
+  });
+
+  it('requests only payment statuses the backend DTO accepts', () => {
+    // PAYMENT_RESPONSE_STATUSES (backend/src/finance/dto/payment-response-vocabulary.ts)
+    const accepted = ['pending', 'completed', 'failed', 'cancelled', 'refunded', 'verified', 'disputed', 'rejected', 'flagged'];
+    receiptsState.paymentQueries.length = 0;
+    wrap(<PaymentsReceipts />);
+    const statuses = receiptsState.paymentQueries.flatMap((q) => (q.status ? q.status.split(',') : []));
+    expect(statuses.length).toBeGreaterThan(0);
+    for (const status of statuses) expect(accepted).toContain(status);
+    expect(statuses).not.toContain('processing');
   });
 });

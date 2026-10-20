@@ -95,8 +95,8 @@ export default function TeacherHome() {
           title="Failed to load dashboard"
           message="We couldn't load your dashboard data. Please try again."
           retry={() => {
-            if (scheduleError) refetchSchedule();
-            if (classesError) refetchClasses();
+            if (scheduleError) void refetchSchedule(); // void: react-query refetch does not reject by default
+            if (classesError) void refetchClasses(); // void: react-query refetch does not reject by default
           }}
         />
       )}

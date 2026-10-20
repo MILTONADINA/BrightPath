@@ -22,11 +22,11 @@ const PrincipalReports = () => {
           role="button"
           tabIndex={0}
           aria-label="Open academic performance reports"
-          onClick={() => navigate("/reports")}
+          onClick={() => { void navigate("/reports"); }}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              navigate("/reports");
+              void navigate("/reports"); // void: navigate does not reject
             }
           }}
           sx={{ cursor: "pointer" }}
@@ -49,11 +49,11 @@ const PrincipalReports = () => {
           role="button"
           tabIndex={0}
           aria-label="Open attendance reports and insights"
-          onClick={() => navigate("/analytics")}
+          onClick={() => { void navigate("/analytics"); }}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              navigate("/analytics");
+              void navigate("/analytics"); // void: navigate does not reject
             }
           }}
           sx={{ cursor: "pointer" }}

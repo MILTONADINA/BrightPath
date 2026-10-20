@@ -91,6 +91,53 @@ CSRF controls are not the protection boundary for those requests. Bearer-token
 validation, secure native storage, revocation, authorization, and log
 redaction remain mandatory.
 
+Supabase user tokens MUST pass the shared backend verifier under
+`INV-SEC-026`. The untrusted header selects exactly one of `ES256`, `RS256`,
+or legacy `HS256`; it never supplies a key or key URL. ES256 requires the exact
+`kid` from the configured project's JWKS with an EC P-256 public key; RS256
+requires that same exact binding to an RSA public key of at least 2048 bits.
+A declared JWK algorithm, use or key operations MUST agree with verification.
+Supabase documents both asymmetric algorithms in its
+[signing-key contract](https://supabase.com/docs/guides/auth/signing-keys).
+HS256 is accepted only with the separately configured `SUPABASE_JWT_SECRET`;
+a JWKS public key MUST NOT serve as an HMAC secret. Missing/unknown asymmetric
+kids, unsupported algorithms, invalid signatures and unavailable required keys
+MUST fail authentication with 401. Audience `authenticated`, exact project
+issuer, expiry and the stricter BFF session-claim checks remain mandatory.
+
+`SUPABASE_URL` is a required server-configured HTTP(S) project origin. The
+only JWKS endpoint is its `/auth/v1/.well-known/jwks.json`; redirects and
+header-provided discovery locations are refused. The shared per-issuer memory
+cache has a ten-minute TTL, one in-flight fetch, a three-second abort timeout,
+and at most one refresh attempt per thirty seconds, including failed attempts
+and unknown-kid floods. A JWKS response body is read to at most 128 KiB
+(declared length and streamed total); larger bodies fail the refresh closed.
+Expired keys MUST NOT be used after refresh failure.
+Each request's bearer is verified once and the outcome is shared by the global
+guards and the Passport strategy, so a JWKS outage or concurrent refresh cannot
+give them different answers. A bearer that is present but unverifiable is
+refused with 401 by the MFA, forced-password and subscription guards; only a
+request with no bearer defers to the authentication guard.
+A newly rotated kid may therefore be refused until the refresh interval elapses;
+revocation of a cached public key may take up to the TTL. Operators must account
+for this cache window during rotation and incident response; process replacement
+clears the local cache and forces discovery on the next asymmetric request.
+
+`SUPABASE_JWT_SECRET` is optional for verification when the configured origin
+provides JWKS. Its absence disables legacy HS256 rather than changing its key
+source. Startup still requires a usable project origin. Event-feed cursor
+encryption retains separate symmetric custody: keep the existing JWT secret
+for cursor compatibility, or configure `EVENT_FEED_CURSOR_SECRET` for JWKS-only
+startup. The existing secret takes precedence, preserving issued cursor keys.
+Changing cursor key material invalidates existing cursors and requires clients
+to restart feed synchronization. The cursor key never enables HS256 user tokens.
+
+Threat model: attackers control token headers, claims and signatures, including
+alg, kid, jku and embedded jwk; they may flood unknown kids or exploit JWKS
+outages. Trust is limited to server configuration, the configured Auth origin's
+public JWKS and an explicitly configured legacy secret. Algorithm/key binding,
+fixed discovery, bounded shared refresh and closed failure preserve that boundary.
+
 The web portal target is cookie-authenticated under
 [`ADR-005`](../ADR/ADR-005-WEB-SESSION-BFF.md). Therefore **CSRF protection is
 required** for every unsafe portal request. The browser sends only an opaque

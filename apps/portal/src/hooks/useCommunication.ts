@@ -59,8 +59,8 @@ export function useCreateCommunication() {
       return createCommunicationDraft(draft, idempotencyKey);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["communications"] });
       toast({ title: "Communication created" });
+      void queryClient.invalidateQueries({ queryKey: ["communications"] });
     },
     onError: (error: Error) => {
       toast({
@@ -92,8 +92,8 @@ export function useSendCommunication() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["communications"] });
       toast({ title: "Message sent successfully" });
+      void queryClient.invalidateQueries({ queryKey: ["communications"] });
     },
     onError: (error: Error) => {
       toast({
@@ -118,15 +118,15 @@ export function useAddCommunicationRecipients() {
       }>;
     }) => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
-      
-      // Note: We skip the explicit "verify communication exists" check here 
+
+      // Note: We skip the explicit "verify communication exists" check here
       // because the backend API should handle permission/existence checks.
 
       return addCommunicationRecipients(data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["communications"] });
       toast({ title: "Recipients added" });
+      void queryClient.invalidateQueries({ queryKey: ["communications"] });
     },
     onError: (error: Error) => {
       toast({
@@ -233,12 +233,12 @@ export function useUnreadMessages(parentProfileId: string, studentId?: string) {
     queryFn: async () => {
       if (!parentProfileId || !profile?.tenant_id) return [];
       const messages = await fetchUnreadParentMessages(parentProfileId);
-      
-      // Since the API returns raw data, we might need to map it if the hook logic 
+
+      // Since the API returns raw data, we might need to map it if the hook logic
       // expected specific fields. Assuming API returns fields matching the UI expectation.
-      // The original hook mapped: 
+      // The original hook mapped:
       // id, type, subject, body, created_at, sent_at, sender_name (from profiles.full_name)
-      
+
       return messages.map((msg: UnreadMessage) => ({
         id: msg.id,
         type: msg.type,
@@ -264,7 +264,7 @@ export function useStudentAnnouncements(studentId: string) {
     queryFn: async () => {
       if (!studentId || !profile?.tenant_id) return [];
       const announcements = await fetchStudentAnnouncements();
-      
+
       return announcements.map((comm: StudentAnnouncement) => ({
         id: comm.id,
         subject: comm.subject || "Announcement",

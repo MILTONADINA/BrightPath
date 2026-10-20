@@ -8,7 +8,7 @@ export function useAnalyticsTracking() {
 
   // Track page views
   useEffect(() => {
-    Analytics.trackEvent("page.viewed", { pathname: location.pathname });
+    void Analytics.trackEvent("page.viewed", { pathname: location.pathname }); // trackEvent catches its own errors
   }, [location]);
 
   return {

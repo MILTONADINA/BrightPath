@@ -195,7 +195,7 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
               </Badge>
             )}
             <Button
-              onClick={handleSave}
+              onClick={() => { void handleSave(); /* handleSave catches its own errors */ }}
               disabled={changedCount === 0 || saveStatus === "saving" || !assessment.course_id}
 sx={{ minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
             >

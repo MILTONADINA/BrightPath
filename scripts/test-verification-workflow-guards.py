@@ -192,6 +192,13 @@ EXPECTED_BRANCH_CHECK_SOURCES = (
         "No unbounded Prisma queries",
     ),
     (
+        "Secret & Credential Scanning",
+        ".github/workflows/security-scan.yml",
+        "secret-scan",
+        "Secret & Credential Scanning",
+    ),
+    ("Scan for secrets", ".github/workflows/gitleaks.yml", "gitleaks", "Scan for secrets"),
+    (
         "Enforcement machinery",
         ".github/workflows/gate-integrity.yml",
         "gate-integrity",
@@ -211,23 +218,32 @@ EXPECTED_BRANCH_CHECKS = tuple(
 # Exact reviewed job semantics. External action versions are normalized but
 # action identities are retained, so Dependabot may update only an action ref;
 # any trigger/permission/job/step/run/mask change requires root maintenance.
+# Digests cover each job's runs-on: the dev merge (#306) moved these jobs to the
+# vars.BP_LINUX_RUNNER expression, and the local-gates-mirror semgrep install
+# to a venv (the runner image has no pipx), so they were re-derived here.
+# Enforcement machinery and OpenAPI spec freshness were re-derived again when their
+# proof steps moved to `rc=0; out=$(...) || rc=$?`: under `bash -e` the old
+# `out=$(...)` then `rc=$?` exited silently before printing the failing proof.
 EXPECTED_REQUIRED_JOB_DIGESTS = {
     # INV-VERIFY-057: exact Deno 2.9.0 in both jobs, locked least-privilege
     # wrapper for all Edge executions, and the wrapper's hostile proof suite.
     # The full-suite exit/ignored/test-floor checks remain unchanged.
-    "Local gates (mirror of scripts/ci-local-gates.sh)": "23efbae1ae29605174d3ec1705d3064c3424b0572ce1385ba4eb09315bb36959",
-    "Edge functions (Deno)": "c1c8fa16fc4601a4c4c9e0770ae2e93d1110f1f11d65e341c254a543a38434a5",
-    "OpenAPI spec freshness": "fdf67a6aedc25448951de1f2f80fa766ab4f78be727a58f9b4645e2f89a2d8ba",
-    "God-file line limits": "2d19ce5f794f9891ff84e2e5835d0b454bd10aa4c6a1d01a5c4991df97b67863",
-    "No unbounded Prisma queries": "eb29e73a547c98a902d9de7770987b6714ec682dc5a8eb9863819f908e9a8993",
-    "Enforcement machinery": "72dd9c537f7dc6503a5e197bbcd197d7d0a4dbc556978ad6db4c8edba2d634ab",
+    "Local gates (mirror of scripts/ci-local-gates.sh)": "c8700090fe6b451f537997b5c9847a1513e17b26978d1c229c4ae043b5995693",
+    "Edge functions (Deno)": "6e52df4ab197d3f200f4066e027c4647c644f6b1ea6094e0378a1be055ef1865",
+    "OpenAPI spec freshness": "ba2179639ca4b9f09bee14226a27df59ddd2bbbfe4814b5102c003041d2c7a0e",
+    "God-file line limits": "d29606c5c8ae3078cd79df6a88efb450ce031ac51fc4ec97371335f6586d9dfe",
+    "No unbounded Prisma queries": "ba1831a6591597e2777b3b6b71633cb1cbf06416421799724b401c007c1d6604",
+    "sast-semgrep": "a4b26451ff74bd64a2c73053cea4f4df2b494d4b63092137f0e8fcc38d4b0c55",
+    "Secret & Credential Scanning": "59ac17e90f2a947872aa92358caca34de29ea595984b3fedfc419853fdbfb487",
+    "Scan for secrets": "7edcb950695e2ea1645f4bbfc3c1291db31877b5a918483ba863aeec1edf6f63",
+    "Enforcement machinery": "371a0649892483aaa687443973e831b25782d16cee2a2f81948f0c59a47c9e3c",
     "PR specification contract": "a140fda55e826bfd858fe381bf1fbdd8f51d9a26ffa9290996918b2b34839b13",
 }
 TRUSTED_PR_WORKFLOW_DIGEST = (
     "e366cd48345607e4dddf3979c445ab1efc8c848ba2094155f05489d3c568c261"
 )
 TRUSTED_BRANCH_WORKFLOW_DIGEST = (
-    "225be672c8e5fa54dec24f3104d0a68b742381b0e8dccce3f15493f400e2cea3"
+    "dd0f893045b2cbc19762e6bb17530188ce201771a1cb45cd2bed5bc22ddd5496"
 )
 APPROVED_PRIVILEGED_ACTIONS = {
     "actions/checkout": "11d5960a326750d5838078e36cf38b85af677262",
@@ -1444,7 +1460,7 @@ def dependabot_cadence_errors(dependabot: str) -> list[str]:
 
 
 # INV-VERIFY-050: security scans run only on pushes to main plus manual
-# dispatch. The privileged governance verifier's exact trigger contract is
+# dispatch, except the closed SCAN_PR_TRIGGER_EXCEPTIONS below. The privileged governance verifier's exact trigger contract is
 # checked separately (push-to-main plus default-root repository_dispatch).
 SCAN_WORKFLOWS = (
     "security.yml",
@@ -1456,7 +1472,19 @@ SCAN_WORKFLOWS = (
 )
 
 
-def scan_trigger_errors(workflow: str) -> list[str]:
+# Disclosed, closed exception to the push-to-main-only rule (INV-VERIFY-050):
+# these two workflows produce contexts that ruleset 23949090 requires on every
+# PR to dev ("Scan for secrets" and "Secret & Credential Scanning"), so each
+# keeps one exact `pull_request` trigger until the owner edits the ruleset. The
+# value is the exact allowed `pull_request` trigger; adding a file here is a
+# governance decision, not a convenience. Stale entries fail the guard.
+SCAN_PR_TRIGGER_EXCEPTIONS: dict[str, object] = {
+    "gitleaks.yml": None,
+    "security-scan.yml": {"branches": ["main", "dev"]},
+}
+
+
+def scan_trigger_errors(workflow: str, name: str | None = None) -> list[str]:
     try:
         parsed = parse_workflow_yaml(workflow)
     except (ValueError, json.JSONDecodeError) as error:
@@ -1465,35 +1493,284 @@ def scan_trigger_errors(workflow: str) -> list[str]:
     if not isinstance(triggers, dict):
         return ["triggers are not a mapping"]
     errors: list[str] = []
-    if set(triggers) != {"push", "workflow_dispatch"}:
+    excepted = name is not None and name in SCAN_PR_TRIGGER_EXCEPTIONS
+    expected = {"push", "workflow_dispatch"} | ({"pull_request"} if excepted else set())
+    if set(triggers) != expected:
         errors.append(
-            "scan triggers must be exactly push-to-main and workflow_dispatch; "
-            f"found {sorted(triggers)}"
+            "scan triggers must be exactly push-to-main and workflow_dispatch"
+            + (" plus the allow-listed pull_request" if excepted else "")
+            + f"; found {sorted(triggers)}"
         )
     if triggers.get("push") != {"branches": ["main"]}:
         errors.append("scan push trigger must be exactly branches: [main]")
+    if excepted:
+        if "pull_request" not in triggers:
+            errors.append(
+                f"stale allow-list entry: {name} no longer has the pull_request "
+                "trigger that produces its ruleset-required context"
+            )
+        elif triggers["pull_request"] != SCAN_PR_TRIGGER_EXCEPTIONS[name]:
+            errors.append(
+                f"{name} pull_request trigger must be exactly "
+                f"{SCAN_PR_TRIGGER_EXCEPTIONS[name]!r}"
+            )
+    jobs = parsed.get("jobs")
+    if name == "security-scan.yml" and isinstance(jobs, dict):
+        for job_id, job in jobs.items():
+            if job_id == "secret-scan":
+                continue
+            condition = job.get("if") if isinstance(job, dict) else None
+            if (
+                not isinstance(condition, str)
+                or re.sub(r"\s+", "", condition.strip().removeprefix("${{").removesuffix("}}"))
+                != "github.event_name!='pull_request'"
+            ):
+                errors.append(
+                    f"job {job_id} must set `if: github.event_name != 'pull_request'`; "
+                    "only secret-scan may run on pull requests"
+                )
     return errors
+
+
+def gitleaks_job_integrity_errors(workflow: str) -> list[str]:
+    """Gitleaks is the compensating secrets control (G-06): its job must stay
+    unconditional, independent, blocking and actually invoke the action."""
+    try:
+        parsed = parse_workflow_yaml(workflow)
+    except (ValueError, json.JSONDecodeError) as error:
+        return [f"invalid YAML: {error}"]
+    jobs = parsed.get("jobs")
+    job = jobs.get("gitleaks") if isinstance(jobs, dict) else None
+    if not isinstance(job, dict):
+        return ["gitleaks job is missing"]
+    errors: list[str] = []
+    for key in ("if", "needs", "continue-on-error", "strategy", "environment"):
+        if key in job:
+            errors.append(f"gitleaks job must not set {key}")
+    if job.get("name") != "Scan for secrets":
+        errors.append("gitleaks job name must be Scan for secrets")
+    steps = job.get("steps")
+    run_steps = [
+        step
+        for step in (steps if isinstance(steps, list) else [])
+        if isinstance(step, dict)
+        and str(step.get("uses", "")).startswith("gitleaks/gitleaks-action@")
+    ]
+    if len(run_steps) != 1:
+        errors.append("gitleaks job must run gitleaks/gitleaks-action exactly once")
+    for step in run_steps:
+        for key in ("if", "continue-on-error"):
+            if key in step:
+                errors.append(f"gitleaks action step must not set {key}")
+    for step in steps if isinstance(steps, list) else []:
+        uses = str(step.get("uses", "")) if isinstance(step, dict) else ""
+        if not uses.startswith(("actions/checkout@", "gitleaks/gitleaks-action@")):
+            errors.append("gitleaks job must contain only checkout and the gitleaks action")
+            break
+    return errors
+
+
+MARKETING_CLAIMS_SPEC = "apps/marketing/e2e/marketing.spec.ts"
+MARKETING_CONTRACT_FLOOR = 26
+MARKETING_E2E_FLOOR = 20
+
+
+def marketing_claims_gate_errors(gates: str, spec: str) -> list[str]:
+    """INV-TRUTH-028: the gate's exact title must name a live Playwright case."""
+    errors: list[str] = []
+    titles = re.findall(r"^\s*MARKETING_PUBLIC_CLAIMS_TITLE='([^']+)'$", gates, re.MULTILINE)
+    if len(titles) != 1:
+        return ["ci-local-gates.sh must define MARKETING_PUBLIC_CLAIMS_TITLE exactly once"]
+    title = titles[0]
+    live = re.findall(r"^\s*test\('" + re.escape(title) + r"',", spec, re.MULTILINE)
+    if len(live) != 1:
+        errors.append(
+            f"{MARKETING_CLAIMS_SPEC} must declare exactly one live test titled {title!r}; "
+            f"found {len(live)}"
+        )
+    if re.search(r"test\.(?:skip|fixme|only)\('" + re.escape(title), spec):
+        errors.append(f"the {title!r} case must not be skipped, fixme'd or focused")
+    for name, floor in (
+        ("MARKETING_CONTRACT_MIN_TESTS", MARKETING_CONTRACT_FLOOR),
+        ("MARKETING_E2E_MIN_TESTS", MARKETING_E2E_FLOOR),
+    ):
+        match = re.search(rf"^\s*{name}=(\d+)$", gates, re.MULTILINE)
+        if not match or int(match.group(1)) < floor:
+            errors.append(f"{name} must be at least {floor}")
+    return errors
+
+
+def check_marketing_claims_gate() -> None:
+    gates = read("scripts/ci-local-gates.sh")
+    spec = read(MARKETING_CLAIMS_SPEC)
+    for error in marketing_claims_gate_errors(gates, spec):
+        failures.append(f"marketing public-claims gate: {error}")
+    title = re.search(r"MARKETING_PUBLIC_CLAIMS_TITLE='([^']+)'", gates)
+    if not title:
+        return
+    quoted = f"test('{title.group(1)}',"
+    for label, (mutated_gates, mutated_spec) in {
+        "renamed case": (gates, spec.replace(quoted, "test('renamed case',", 1)),
+        "skipped case": (gates, spec.replace(quoted, f"test.skip('{title.group(1)}',", 1)),
+        "renamed gate title": (
+            gates.replace(title.group(1), "another title", 1),
+            spec,
+        ),
+        "lowered contract floor": (
+            gates.replace(
+                f"MARKETING_CONTRACT_MIN_TESTS={MARKETING_CONTRACT_FLOOR}",
+                "MARKETING_CONTRACT_MIN_TESTS=1",
+                1,
+            ),
+            spec,
+        ),
+    }.items():
+        if (mutated_gates, mutated_spec) == (gates, spec) or not marketing_claims_gate_errors(
+            mutated_gates, mutated_spec
+        ):
+            failures.append(f"marketing public-claims gate: hostile {label} mutation passed")
 
 
 def check_scan_workflow_triggers() -> None:
     for name in SCAN_WORKFLOWS:
-        for error in scan_trigger_errors(read(f".github/workflows/{name}")):
+        for error in scan_trigger_errors(read(f".github/workflows/{name}"), name):
             failures.append(f"{name}: {error}")
     fixture = read(".github/workflows/gitleaks.yml")
+    for error in gitleaks_job_integrity_errors(fixture):
+        failures.append(f"gitleaks.yml: {error}")
     for label, mutation in {
-        "pull_request": fixture.replace("  push:\n", "  pull_request:\n  push:\n", 1),
-        "schedule": fixture.replace(
-            "  push:\n", "  schedule:\n    - cron: '0 4 * * 1'\n  push:\n", 1
+        "job if": fixture.replace(
+            "  gitleaks:\n", "  gitleaks:\n    if: github.actor == 'owner'\n", 1
         ),
-        "non-main push": fixture.replace(
-            "    branches: [main]\n", "    branches: [main, dev]\n", 1
+        "job needs": fixture.replace(
+            "  gitleaks:\n", "  gitleaks:\n    needs: optional-setup\n", 1
         ),
-        "pull_request_target": fixture.replace(
-            "  push:\n", "  pull_request_target:\n  push:\n", 1
+        "job continue-on-error": fixture.replace(
+            "  gitleaks:\n", "  gitleaks:\n    continue-on-error: true\n", 1
+        ),
+        "step if": fixture.replace(
+            "      - name: Run gitleaks\n",
+            "      - name: Run gitleaks\n        if: github.actor == 'owner'\n",
+            1,
+        ),
+        "step continue-on-error": fixture.replace(
+            "      - name: Run gitleaks\n",
+            "      - name: Run gitleaks\n        continue-on-error: true\n",
+            1,
+        ),
+        "job strategy": fixture.replace(
+            "  gitleaks:\n",
+            "  gitleaks:\n    strategy:\n      matrix:\n        os: [ubuntu-latest]\n",
+            1,
+        ),
+        "job environment": fixture.replace(
+            "  gitleaks:\n", "  gitleaks:\n    environment: production\n", 1
+        ),
+        "renamed job (duplicate-gitleaks)": fixture.replace(
+            "  gitleaks:\n", "  duplicate-gitleaks:\n", 1
+        ),
+        "dynamic job name": fixture.replace(
+            "    name: Scan for secrets\n", "    name: ${{ github.event_name }}\n", 1
+        ),
+        "folded job name": fixture.replace(
+            "    name: Scan for secrets\n", "    name: >\n      Scan for secrets\n", 1
+        ),
+        "flow-style job": (
+            "name: hostile\n"
+            "on: {pull_request: null}\n"
+            'jobs: {"gitleaks": {name: "Scan for secrets", runs-on: ubuntu-latest, '
+            'if: false, steps: [{uses: "gitleaks/gitleaks-action@v2", '
+            "continue-on-error: true}]}}\n"
+        ),
+        "duplicated action step": fixture.replace(
+            "      - name: Run gitleaks\n",
+            "      - uses: gitleaks/gitleaks-action@v2\n      - name: Run gitleaks\n",
+            1,
+        ),
+        "action step removed": fixture.replace(
+            "        uses: gitleaks/gitleaks-action@v2\n", "        run: echo skipped\n", 1
+        ),
+        "injected shell step": fixture.replace(
+            "      - name: Run gitleaks\n",
+            "      - name: Hostile\n        run: echo ignored\n      - name: Run gitleaks\n",
+            1,
         ),
     }.items():
-        if mutation == fixture or not scan_trigger_errors(mutation):
-            failures.append(f"gitleaks.yml: hostile scan {label} trigger mutation passed")
+        if mutation == fixture or not gitleaks_job_integrity_errors(mutation):
+            failures.append(f"gitleaks.yml: hostile job {label} mutation passed")
+    # Syntax that must still be understood as the same unconditional job.
+    for label, benign in {
+        "quoted job key": fixture.replace("  gitleaks:\n", '  \"gitleaks\":\n', 1),
+        "commented job name": fixture.replace(
+            "    name: Scan for secrets\n",
+            "    name: Scan for secrets # display-name comment\n",
+            1,
+        ),
+    }.items():
+        if benign == fixture or gitleaks_job_integrity_errors(benign):
+            failures.append(f"gitleaks.yml: benign {label} was rejected or not applied")
+    duplicate = fixture.replace("  gitleaks:\n", "  duplicate-gitleaks:\n", 1)
+    if not global_job_name_errors(
+        {".github/workflows/a.yml": fixture, ".github/workflows/b.yml": duplicate}
+    ):
+        failures.append("gitleaks.yml: duplicate global job-name mutation passed")
+    scan_fixtures = {
+        name: read(f".github/workflows/{name}") for name in SCAN_PR_TRIGGER_EXCEPTIONS
+    }
+    nuclei = read(".github/workflows/nuclei-scan.yml")
+    hostile_scan_mutations: list[tuple[str, str, str]] = []  # (file, label, workflow)
+    for name, text in scan_fixtures.items():
+        hostile_scan_mutations += [
+            (name, "schedule", text.replace(
+                "  push:\n", "  schedule:\n    - cron: '0 4 * * 1'\n  push:\n", 1
+            )),
+            (name, "non-main push", text.replace(
+                "    branches: [main]\n", "    branches: [main, dev]\n", 1
+            )),
+            (name, "pull_request_target", text.replace(
+                "  push:\n", "  pull_request_target:\n  push:\n", 1
+            )),
+            (name, "workflow_dispatch removed", text.replace(
+                "  workflow_dispatch:\n", "", 1
+            )),
+        ]
+    hostile_scan_mutations += [
+        ("gitleaks.yml", "pull_request branch filter added", scan_fixtures["gitleaks.yml"].replace(
+            "  pull_request:\n", "  pull_request:\n    branches: [main]\n", 1
+        )),
+        ("gitleaks.yml", "stale allow-list entry (pull_request removed)", scan_fixtures[
+            "gitleaks.yml"
+        ].replace("  pull_request:\n", "", 1)),
+        ("security-scan.yml", "pull_request narrowed to main", scan_fixtures[
+            "security-scan.yml"
+        ].replace("    branches: [main, dev]\n", "    branches: [main]\n", 1)),
+        ("security-scan.yml", "pull_request branch filter removed", scan_fixtures[
+            "security-scan.yml"
+        ].replace("  pull_request:\n    branches: [main, dev]\n", "  pull_request:\n", 1)),
+        ("security-scan.yml", "stale allow-list entry (pull_request removed)", scan_fixtures[
+            "security-scan.yml"
+        ].replace("  pull_request:\n    branches: [main, dev]\n", "", 1)),
+        ("security-scan.yml", "codeql PR condition removed", scan_fixtures[
+            "security-scan.yml"
+        ].replace("    if: github.event_name != 'pull_request'\n", "", 1)),
+        ("security-scan.yml", "license-check PR condition removed", scan_fixtures[
+            "security-scan.yml"
+        ].replace(
+            "    name: License Compliance\n    if: github.event_name != 'pull_request'\n",
+            "    name: License Compliance\n",
+            1,
+        )),
+        ("nuclei-scan.yml", "pull_request added to non-listed scan", nuclei.replace(
+            "  push:\n", "  pull_request:\n  push:\n", 1
+        )),
+        ("nuclei-scan.yml", "listed gitleaks PR shape on non-listed scan", nuclei.replace(
+            "  push:\n", "  pull_request:\n    branches: [main, dev]\n  push:\n", 1
+        )),
+    ]
+    originals = {**scan_fixtures, "nuclei-scan.yml": nuclei}
+    for name, label, mutation in hostile_scan_mutations:
+        if mutation == originals[name] or not scan_trigger_errors(mutation, name):
+            failures.append(f"{name}: hostile scan {label} trigger mutation passed")
 
 
 def check_branch_topology_wiring() -> None:
@@ -2557,7 +2834,7 @@ def check_branch_protection_workflow() -> None:
             "ignored contributor approvals",
             ignored_contributor_approvals,
             True,
-            "canonical solo-safe value for ignore_approvals_from_contributors is false",
+            "Contributor approvals are ignored; the canonical solo-safe value for ignore_approvals_from_contributors is false.",
         ),
         (
             "solo unattributed-change approval deadlock",
@@ -3492,6 +3769,7 @@ def main() -> int:
     check_portal_web_vitals_command()
     check_trigger_contracts()
     check_scan_workflow_triggers()
+    check_marketing_claims_gate()
     check_bundle_workflow()
     check_ci_comprehensive_fail_closed()
     check_zap_workflow()

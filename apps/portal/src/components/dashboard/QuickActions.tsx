@@ -64,15 +64,15 @@ export const QuickActions = React.memo(function QuickActions() {
       });
       return;
     }
-    navigate(`/attendance/mark/${selectedClass}`);
+    void navigate(`/attendance/mark/${selectedClass}`); // void: router navigation does not reject unhandled
   };
 
   const handleAddStudent = () => {
-    navigate("/students", { state: { openAddDialog: true } });
+    void navigate("/students", { state: { openAddDialog: true } }); // void: router navigation does not reject unhandled
   };
 
   const handleEnterGrades = () => {
-    navigate("/grades/manager");
+    void navigate("/grades/manager"); // void: router navigation does not reject unhandled
     toast({
       title: "Select an assessment",
       description: "Choose an assessment to enter grades",
@@ -80,11 +80,11 @@ export const QuickActions = React.memo(function QuickActions() {
   };
 
   const handleCreateInvoice = () => {
-    navigate("/finance/invoices", { state: { action: "create" } });
+    void navigate("/finance/invoices", { state: { action: "create" } }); // void: router navigation does not reject unhandled
   };
 
   const handleRecordPayment = () => {
-    navigate("/finance/payments", { state: { action: "payment" } });
+    void navigate("/finance/payments", { state: { action: "payment" } }); // void: router navigation does not reject unhandled
   };
 
   const actions = [
@@ -139,7 +139,7 @@ export const QuickActions = React.memo(function QuickActions() {
   ];
 
   // Filter actions based on user capabilities
-  const availableActions = actions.filter(action => 
+  const availableActions = actions.filter(action =>
     canPerformAction(action.action)
   );
 
@@ -214,7 +214,7 @@ export const QuickActions = React.memo(function QuickActions() {
               >
                 Cancel
               </Button>
-              <Button 
+              <Button
                 onClick={handleAttendanceSubmit}
                 sx={{ minHeight: { lg: '40px' }, px: { lg: 2 }, fontSize: { md: '1rem' }, width: { sm: 'auto' } }}
               >

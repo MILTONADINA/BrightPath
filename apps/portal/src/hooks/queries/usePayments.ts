@@ -52,8 +52,10 @@ export function useRecordPayment() {
       return result;
     },
     onSuccess: (_result, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['payments'] });
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['payments'] }),
+        queryClient.invalidateQueries({ queryKey: ['invoices'] }),
+      ]);
       toast.success('Payment recorded');
       // SG-8 product funnel: a payment was recorded. RecordPaymentInput
       // carries no currency field, so report the tenant-default placeholder.
@@ -79,7 +81,7 @@ export function useRefundPayment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "payment.refunded", entityType: "payment", entityId: paymentId, details: { reason } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['payments'] }); toast.success('Payment refunded'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['payments'] }); toast.success('Payment refunded'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to refund'); },
   });
 }
@@ -152,7 +154,7 @@ export function useApproveRefund() {
             // (POST /finance/refunds/:id/approve) — never trust a client-supplied
             // actor id, so we pass only the refund id here.
             await financialApi.approveRefund(refundId);
-            
+
             await logAuditEvent({
                 userId: profile.id,
                 tenantId: profile.tenant_id,
@@ -163,7 +165,7 @@ export function useApproveRefund() {
             });
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['refunds'] });
+            void queryClient.invalidateQueries({ queryKey: ['refunds'] });
             toast.success('Refund approved');
         },
         onError: (error: Error) => {
@@ -181,9 +183,9 @@ export function useRejectRefund() {
             if (!profile?.id) throw new Error("Not authenticated");
             // Check permission
             // await requirePermission(profile.id, "reject", "refunds");
-            
+
             await financialApi.rejectRefund(refundId);
-            
+
             await logAuditEvent({
                 userId: profile.id,
                 tenantId: profile.tenant_id,
@@ -194,7 +196,7 @@ export function useRejectRefund() {
             });
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['refunds'] });
+            void queryClient.invalidateQueries({ queryKey: ['refunds'] });
             toast.success('Refund rejected');
         },
         onError: (error: Error) => {
@@ -222,10 +224,12 @@ export function useProcessRefund() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['refunds'] });
-            queryClient.invalidateQueries({ queryKey: ['payments'] });
-            queryClient.invalidateQueries({ queryKey: ['invoices'] });
-            queryClient.invalidateQueries({ queryKey: ['credit-notes'] });
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['refunds'] }),
+              queryClient.invalidateQueries({ queryKey: ['payments'] }),
+              queryClient.invalidateQueries({ queryKey: ['invoices'] }),
+              queryClient.invalidateQueries({ queryKey: ['credit-notes'] }),
+            ]);
             toast.success('Refund processed');
         },
         onError: (error: Error) => {

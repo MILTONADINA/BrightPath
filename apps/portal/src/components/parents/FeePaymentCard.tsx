@@ -108,7 +108,7 @@ export function FeePaymentCard({ studentId }: FeePaymentCardProps) {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleDownload(invoice)}
+                    onClick={() => { void handleDownload(invoice); /* handleDownload catches its own errors */ }}
                     disabled={downloadingId === invoice.id}
                   >
                     <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />

@@ -345,6 +345,10 @@ if [ "$BACKEND_BUILD_STATUS" -ne 0 ]; then
 else echo "PASS"; fi
 node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
 [ $? -ne 0 ] && fail=1
+echo "     INV-CONTRACT-031: the assessments.deleted_at column and live-row partial"
+echo "     index exist as a new, ordered migration (assessment-soft-delete-migration.test.mjs)."
+node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
 echo "    and pnpm-workspace.yaml (pnpm 10+). Drift here silently downgrades"
@@ -1106,11 +1110,11 @@ if [ "$MARKETING_BUILD_STATUS" -ne 0 ]; then
   fail=1
 else
   echo "PASS: marketing production build"
-  # INV-TRUTH-027: the floors count the public-claims vocabulary controls and
+  # INV-TRUTH-028: the floors count the public-claims vocabulary controls and
   # the Playwright public-claims case, and the title check fails the gate when
   # that case is skipped, renamed or deleted.
-  MARKETING_CONTRACT_MIN_TESTS=19
-  MARKETING_E2E_MIN_TESTS=19
+  MARKETING_CONTRACT_MIN_TESTS=26
+  MARKETING_E2E_MIN_TESTS=20
   MARKETING_PUBLIC_CLAIMS_TITLE='public pages make no claim the draft release profile does not support'
   MARKETING_TEST_OUT=$(env \
     CI=true \
@@ -1278,6 +1282,8 @@ else
 fi
 
 hr; echo "[28] Canonical backend verification receipt is fail-closed and current."
+echo "     INV-CONTRACT-033: the exact-GET health-probe throttling exemption is proven by"
+echo "     app-throttler.guard.spec.ts, which runs only in the canonical backend run (not here)."
 # Uses a fake Docker binary and temporary Git repositories. It proves live
 # environment values cannot reach the canonical container and that HEAD,
 # staged/unstaged tracked changes, missing Jest summaries, low coverage, and a
@@ -1326,6 +1332,9 @@ python3 scripts/test-deploy-smoke-workflows.py
 python3 scripts/test-security-workflow-guards.py
 [ $? -ne 0 ] && fail=1
 python3 scripts/test-schema-validation-guards.py
+[ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-050: two-cycle branch graph recurrence behaviour."
+python3 scripts/test-branch-graph-recurrence.py
 [ $? -ne 0 ] && fail=1
 python3 scripts/test_brightpath_semgrep_rules.py
 [ $? -ne 0 ] && fail=1
@@ -1646,7 +1655,12 @@ echo "     INV-SEC-021: API and health endpoints require HTTPS; application"
 echo "     callbacks, custom trust/socket factories, cleartext/debug trust"
 echo "     exceptions, and pre-ADR pin activation remain mechanically absent."
 node_test_floor 'Flutter transport-trust mutation proof' \
-  scripts/check-flutter-transport-trust.test.mjs 19
+  scripts/check-flutter-transport-trust.test.mjs 24
+[ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-050: the runner-placement rule fails a workflow that"
+echo "     walks zero jobs (floor 1), so an emptied workflow proves nothing."
+node_test_floor 'privileged runner-placement rule zero-job floor' \
+  scripts/privileged-runner-rule.test.mjs 2
 [ $? -ne 0 ] && fail=1
 node scripts/check-flutter-transport-trust.mjs --selftest \
   && node scripts/check-flutter-transport-trust.mjs
@@ -1678,7 +1692,7 @@ node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-t
   node scripts/check-release-authority-readiness.mjs && \
   python_test_floor 'blueprint reconciliation mutation proofs' 23 \
     scripts/masterpiece/test_blueprint_reconciliation.py && \
-  graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 1620 \
+  graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 1631 \
     scripts/masterpiece/test_engineering_graph.py \
     scripts/masterpiece/test_engineering_graph_runtime.py \
     scripts/masterpiece/test_graph_authorities.py \
@@ -1721,7 +1735,7 @@ node scripts/check-dto-column-bounds.mjs --selftest && node scripts/check-dto-co
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[43] Shipped code may depend only on the applied database schema."
-echo "     INV-CONTRACT-008 / INV-VERIFY-011 / INV-VERIFY-023: literal/indirect RPC,"
+echo "     INV-CONTRACT-008 / INV-CONTRACT-031 / INV-VERIFY-011 / INV-VERIFY-023: literal/indirect RPC,"
 echo "     raw-SQL custom-function/table, Prisma delegate/column references resolve against"
 echo "     APPLIED DDL with qualifier-independent parsers. Pending test doubles"
 echo "     are labelled as undeployed; every known blocker is ratcheted."
@@ -1801,7 +1815,7 @@ python_test_floor 'masterpiece coverage-contract proofs' 10 \
 python_test_floor 'masterpiece loop-learning proofs' 24 \
   scripts/masterpiece/test_loop_learning.py
 [ $? -ne 0 ] && fail=1
-python_test_floor 'masterpiece reachability proofs' 6 \
+python_test_floor 'masterpiece reachability proofs' 8 \
   scripts/masterpiece/test_reachability.py
 [ $? -ne 0 ] && fail=1
 python_test_floor 'masterpiece fix-waves proofs' 4 \
@@ -1903,7 +1917,15 @@ node scripts/check-ratchet-maintenance-policy.mjs --selftest \
   && node scripts/check-ratchet-maintenance-policy.mjs
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[59] BPA-LIBRARY mutation catalogue and real-PostgreSQL proof runner are current."
+hr; echo "[59] Portal promises are awaited, handled, or voided."
+echo "     INV-TRUTH-027: an unhandled rejection in apps/portal is a silent UI"
+echo "     failure. no-floating-promises/no-misused-promises debt is a"
+echo "     shrink-only fingerprint multiset; a fixed site cannot pay for a new one."
+node scripts/portal-floating-promises-ratchet.mjs --selftest \
+  && node scripts/portal-floating-promises-ratchet.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[61] BPA-LIBRARY mutation catalogue and real-PostgreSQL proof runner are current."
 # INV-VERIFY-013: the library mutation catalogue is derived from every school
 # predicate and audit write; a stale catalogue means an unproven check.
 # INV-VERIFY-002: the catalogue and the runner selftest assert a floor.
@@ -1932,6 +1954,17 @@ hr; echo "[35] Every tree-walking gate asserts it scanned something."
 # reported instances rather than all of them. A find/grep over a missing tree
 # returns nothing, and nothing found reads as nothing wrong.
 node scripts/check-gate-floors.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[60] Migrations rebuild the schema from empty and match Prisma (INV-DATA-001)."
+# First the Docker-free specs: the drift diff (every mutation kind incl. @ignore) and
+# the replay script's fail-closed paths (dead daemon, failed stop, empty/partial log).
+node --test --test-reporter=tap scripts/prisma-schema-drift.test.mjs scripts/prisma-schema-drift-attrs.test.mjs scripts/check-migration-replay.test.mjs scripts/migration-replay-known-lists.test.mjs
+[ $? -ne 0 ] && fail=1
+# Then the real replay. Needs a running Docker daemon + backend deps. A dead daemon
+# exits 2 and FAILS the gate: an empty replay log must never read as green. Leaves
+# the local stack stopped.
+bash scripts/check-migration-replay.sh --selftest
 [ $? -ne 0 ] && fail=1
 
 hr

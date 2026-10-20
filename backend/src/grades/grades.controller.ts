@@ -13,10 +13,8 @@ import {
 import {
   ApiTags,
   ApiOperation,
-  ApiResponse,
   ApiParam,
   ApiBearerAuth,
-  ApiQuery,
 } from '@nestjs/swagger';
 import { GradesService } from './grades.service';
 import { GradesOwnershipService } from './grades-ownership.service';
@@ -27,7 +25,9 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { GRADE_UPSERT_ROLES, GRADE_WRITE_ROLES } from './grades-access';
 import { ApiBulkGradesBody } from './grades-bulk-api.decorator';
+import { ApiStudentGradesDetailed } from './grades-detailed-api.decorator';
 import { getDetailedStudentGrades } from './grades-detailed-query.helper';
+import { ApiGradeWriteResponse } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
@@ -40,12 +40,7 @@ export class GradesController {
   ) {}
   @Get('student/:studentId/detailed')
   @Roles(...GRADE_WRITE_ROLES)
-  @ApiOperation({ summary: 'Get detailed grades for a student' })
-  @ApiParam({ name: 'studentId', format: 'uuid' })
-  @ApiQuery({ name: 'termId', required: false, format: 'uuid' })
-  @ApiQuery({ name: 'learnerOnly', required: false })
-  @ApiQuery({ name: 'page', required: false })
-  @ApiQuery({ name: 'limit', required: false, maximum: 100 })
+  @ApiStudentGradesDetailed()
   getStudentDetailed(
     @Param('studentId') studentId: string,
     @Req() req: RoleScopedRequest,
@@ -53,12 +48,10 @@ export class GradesController {
     return getDetailedStudentGrades(this.gradesService, studentId, req);
   }
 
-  // ============ GRADE CRUD ============
-
   @Post()
   @Roles(...GRADE_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a single grade entry' })
-  @ApiResponse({ status: 201, description: 'Grade created' })
+  @ApiGradeWriteResponse(201, 'Grade created')
   create(@Body() createDto: CreateGradeDto, @Req() req: RoleScopedRequest) {
     return this.gradesService.create(
       createDto,
@@ -71,7 +64,7 @@ export class GradesController {
   @Roles(...GRADE_WRITE_ROLES)
   @ApiOperation({ summary: 'Create multiple grade entries at once' })
   @ApiBulkGradesBody()
-  @ApiResponse({ status: 201, description: 'Grades created' })
+  @ApiGradeWriteResponse(201, 'Grades created')
   createBulk(
     @Body(BulkGradesArrayPipe) createDtos: CreateGradeDto[],
     @Req() req: RoleScopedRequest,
@@ -86,7 +79,7 @@ export class GradesController {
   @Post('upsert')
   @Roles(...GRADE_UPSERT_ROLES)
   @ApiOperation({ summary: 'Create or update a grade entry (upsert)' })
-  @ApiResponse({ status: 201, description: 'Grade created or updated' })
+  @ApiGradeWriteResponse(201, 'Grade created or updated')
   upsert(@Body() createDto: CreateGradeDto, @Req() req: RoleScopedRequest) {
     return this.gradesService.upsert(
       createDto,
@@ -99,7 +92,7 @@ export class GradesController {
   @Roles(...GRADE_UPSERT_ROLES)
   @ApiOperation({ summary: 'Bulk create or update grade entries' })
   @ApiBulkGradesBody()
-  @ApiResponse({ status: 201, description: 'Grades created/updated' })
+  @ApiGradeWriteResponse(201, 'Grades created/updated')
   bulkUpsert(
     @Body(BulkGradesArrayPipe) createDtos: CreateGradeDto[],
     @Req() req: RoleScopedRequest,
@@ -114,6 +107,7 @@ export class GradesController {
   @Patch(':id')
   @Roles(...GRADE_WRITE_ROLES)
   @ApiOperation({ summary: 'Update a grade entry' })
+  @ApiGradeWriteResponse(200, 'Grade updated')
   @ApiParam({ name: 'id', format: 'uuid' })
   async update(
     @Param('id', ParseUUIDPipe) id: string,

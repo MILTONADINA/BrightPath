@@ -1450,6 +1450,8 @@ class GraphEngineeringBridgeTests(RetiredCanonicalProtocolFixture, unittest.Test
             return SimpleNamespace(returncode=0, stdout=b"v24.0.0\n")
         raise AssertionError("unexpected execution: " + repr(command))
 
+    # Tiny fixture tree: this test covers identity inventory execution, not the dependency floor.
+    @patch.object(bridge, "MIN_DEP_ENTRIES", 0)
     def test_identity_inventory_never_executes_unreviewed_inputs(self):
         with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
             directory = self.evidence(temporary)
@@ -1480,10 +1482,27 @@ class GraphEngineeringBridgeTests(RetiredCanonicalProtocolFixture, unittest.Test
             with self.assertRaisesRegex(graph.GraphError, "installed dependency tree is empty"):
                 bridge._dependency_tree_identity(root)
             (root / "node_modules/.package-lock.json").write_text("{}")
-            identity = bridge._dependency_tree_identity(root)
-            (root / "node_modules/.package-lock.json").write_text('{"changed": true}')
-            self.assertNotEqual(bridge._dependency_tree_identity(root), identity)
+            # Tiny fixture tree: this part covers identity change, not the dependency floor.
+            with patch.object(bridge, "MIN_DEP_ENTRIES", 0):
+                identity = bridge._dependency_tree_identity(root)
+                (root / "node_modules/.package-lock.json").write_text('{"changed": true}')
+                self.assertNotEqual(bridge._dependency_tree_identity(root), identity)
 
+    def test_installed_dependency_tree_below_floor_is_refused_and_exactly_floor_passes(self):
+        self.assertEqual(bridge.MIN_DEP_ENTRIES, 500)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in ("node_modules", "create-graph-app/dist"):
+                (root / name).mkdir(parents=True)
+            for index in range(bridge.MIN_DEP_ENTRIES - 1):
+                (root / f"node_modules/f{index}.js").write_text(str(index))
+            with self.assertRaisesRegex(graph.GraphError, "has 499 entries, floor 500"):
+                bridge._dependency_tree_identity(root)
+            (root / "node_modules/f499.js").write_text("499")
+            self.assertRegex(bridge._dependency_tree_identity(root), "^[0-9a-f]{64}$")
+
+    # Tiny fixture tree: this test covers manifest pin drift, not the dependency floor.
+    @patch.object(bridge, "MIN_DEP_ENTRIES", 0)
     def test_reviewed_manifest_pin_rejects_profile_drift(self):
         with tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
             directory = self.evidence(temporary)
@@ -1509,6 +1528,8 @@ class GraphEngineeringBridgeTests(RetiredCanonicalProtocolFixture, unittest.Test
                     with self.assertRaisesRegex(graph.GraphError, "differs from reviewed manifest"):
                         bridge._reviewed_engine(*args)
 
+    # Tiny fixture tree: this test covers replaced inputs, not the dependency floor.
+    @patch.object(bridge, "MIN_DEP_ENTRIES", 0)
     def test_reviewed_runtime_refuses_replaced_inputs_before_any_probe(self):
         for target in ("manifest", "launcher", "node"):
             for repeat in (False, True):
@@ -1529,6 +1550,8 @@ class GraphEngineeringBridgeTests(RetiredCanonicalProtocolFixture, unittest.Test
                                                     engine["data_dir"], engine["ge_root"], CONFIG,
                                                     engine["reviewed_manifest_path"])
 
+    # Tiny fixture tree: this test covers node/manifest replacement, not the dependency floor.
+    @patch.object(bridge, "MIN_DEP_ENTRIES", 0)
     def test_full_plan_hash_refuses_untrusted_or_replaced_node_without_execution(self):
         for target in ("manifest", "ledger", "node", "missing-manifest", "escaping-manifest"):
             with self.subTest(target=target), tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:
@@ -1552,6 +1575,8 @@ class GraphEngineeringBridgeTests(RetiredCanonicalProtocolFixture, unittest.Test
                       self.assertRaises(graph.GraphError)):
                     bridge._plan_content_sha256(b"{}", identity, directory=directory, manifest_name=name)
 
+    # Tiny fixture tree: this test covers node replacement detection, not the dependency floor.
+    @patch.object(bridge, "MIN_DEP_ENTRIES", 0)
     def test_node_replacement_during_probe_or_hash_is_detected_without_reexecution(self):
         for operation in ("version", "hash"):
             with self.subTest(operation=operation), tempfile.TemporaryDirectory(dir="/private/tmp") as temporary:

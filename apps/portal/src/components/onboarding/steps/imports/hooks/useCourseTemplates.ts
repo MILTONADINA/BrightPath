@@ -42,43 +42,47 @@ export function useCourseTemplates() {
   const { toast } = useToast();
 
   const downloadTemplate = async (format: "csv" | "xlsx" = "csv") => {
-    if (format === "xlsx") {
-      const ExcelJS = await import("exceljs");
-      const workbook = new ExcelJS.Workbook();
-      const ws = workbook.addWorksheet("Courses");
+    try {
+      if (format === "xlsx") {
+        const ExcelJS = await import("exceljs");
+        const workbook = new ExcelJS.Workbook();
+        const ws = workbook.addWorksheet("Courses");
 
-      ws.addRow(TEMPLATE_DATA[0]);
-      TEMPLATE_DATA.slice(1).forEach(row => ws.addRow(row));
+        ws.addRow(TEMPLATE_DATA[0]);
+        TEMPLATE_DATA.slice(1).forEach(row => ws.addRow(row));
 
-      try {
-        const { profile } = await getCourseImportContext();
+        try {
+          const { profile } = await getCourseImportContext();
 
-        const programs = await getProgramsForImport(profile.tenant_id);
-        if (programs && programs.length > 0) {
-          const programNames = programs.map(p => p.name).join(",");
-          if (programNames.length < 250) {
-            for (let i = 2; i <= 100; i++) {
-              ws.getCell(`C${i}`).dataValidation = {
-                type: "list",
-                allowBlank: true,
-                formulae: [`"${programNames}"`],
-                showErrorMessage: true,
-                errorTitle: "Invalid Program",
-                error: "Select from available programs"
-              };
+          const programs = await getProgramsForImport(profile.tenant_id);
+          if (programs && programs.length > 0) {
+            const programNames = programs.map(p => p.name).join(",");
+            if (programNames.length < 250) {
+              for (let i = 2; i <= 100; i++) {
+                ws.getCell(`C${i}`).dataValidation = {
+                  type: "list",
+                  allowBlank: true,
+                  formulae: [`"${programNames}"`],
+                  showErrorMessage: true,
+                  errorTitle: "Invalid Program",
+                  error: "Select from available programs"
+                };
+              }
             }
           }
+
+        } catch (error) {
+          prodConsole.warn("Could not add dropdown:", error);
         }
 
-      } catch (error) {
-        prodConsole.warn("Could not add dropdown:", error);
+        await downloadWorkbook(workbook, "courses_template.xlsx");
+      } else {
+        const csv = TEMPLATE_DATA.map((row) => row.join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv" });
+        downloadBlob(blob, "courses_template.csv");
       }
-
-      await downloadWorkbook(workbook, "courses_template.xlsx");
-    } else {
-      const csv = TEMPLATE_DATA.map((row) => row.join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv" });
-      downloadBlob(blob, "courses_template.csv");
+    } catch (error: unknown) {
+      toast({ title: "Download failed", description: error instanceof Error ? error.message : "Failed to download template", variant: "destructive" });
     }
   };
 

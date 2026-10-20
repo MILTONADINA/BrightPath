@@ -72,7 +72,7 @@ export function EmailVerificationGate() {
             </Button>
 
             <Button
-              onClick={handleResendEmail}
+              onClick={() => { void handleResendEmail(); }}
               sx={{ width: '100%' }}
               variant="outline"
               disabled={isResending || countdown > 0}

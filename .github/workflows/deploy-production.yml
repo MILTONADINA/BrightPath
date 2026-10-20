@@ -20,6 +20,7 @@ on:
 jobs:
   deploy:
     name: Deploy to Production
+    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
     runs-on: ubuntu-latest
     environment: production
     outputs:
@@ -42,7 +43,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: '24.21.0'
           cache: "pnpm"
 
       - name: Install dependencies

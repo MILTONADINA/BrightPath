@@ -55,7 +55,7 @@ export function useApproveAssessment() {
   return useMutation({
     mutationFn: async (assessmentId: string) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "approve", "assessment", assessmentId);
 
       const result = await approveAssessment(assessmentId, profile.tenant_id);
@@ -71,8 +71,8 @@ export function useApproveAssessment() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-assessments"] });
       toast.success("Assessment published successfully");
+      void queryClient.invalidateQueries({ queryKey: ["pending-assessments"] });
     },
     onError: (err: Error) => {
       toast.error(`Failed to publish: ${err.message}`);
@@ -90,7 +90,7 @@ export function useApproveLeaveRequest() {
   return useMutation({
     mutationFn: async (requestId: string) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "approve", "leave_request", requestId);
 
       const result = await approveLeaveRequest(requestId, profile.tenant_id, profile.id);
@@ -106,8 +106,8 @@ export function useApproveLeaveRequest() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
       toast.success("Leave request approved");
+      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
     },
     onError: (err: Error) => {
       toast.error(`Failed to approve: ${err.message}`);
@@ -125,7 +125,7 @@ export function useDenyLeaveRequest() {
   return useMutation({
     mutationFn: async (requestId: string) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "deny", "leave_request", requestId);
 
       const result = await denyLeaveRequest(requestId, profile.tenant_id, profile.id);
@@ -141,8 +141,8 @@ export function useDenyLeaveRequest() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
       toast.success("Leave request denied");
+      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
     },
     onError: (err: Error) => {
       toast.error(`Failed to deny: ${err.message}`);

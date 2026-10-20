@@ -98,7 +98,7 @@ export function FacultyList() {
       };
       return createFaculty(payload);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["faculties", tenantId] }); toast.success("Faculty created successfully"); closeDialog(); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["faculties", tenantId] }); toast.success("Faculty created successfully"); closeDialog(); },
     onError: (error: Error) => {
       prodConsole.error("Error creating faculty:", error);
       toast.error(error.message.includes("duplicate") || error.message.includes("already exists") ? "A faculty with this code already exists" : "Failed to create faculty. Please try again.");
@@ -111,7 +111,7 @@ export function FacultyList() {
       const payload: UpdateFacultyPayload = { faculty_name: data.name.trim(), faculty_code: data.code.trim().toUpperCase(), dean_id: data.dean_id || null };
       return updateFaculty(id, payload);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["faculties", tenantId] }); toast.success("Faculty updated successfully"); closeDialog(); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["faculties", tenantId] }); toast.success("Faculty updated successfully"); closeDialog(); },
     onError: (error: Error) => {
       prodConsole.error("Error updating faculty:", error);
       toast.error(error.message.includes("duplicate") || error.message.includes("already exists") ? "A faculty with this code already exists" : "Failed to update faculty. Please try again.");
@@ -123,7 +123,7 @@ export function FacultyList() {
       if (!tenantId) throw new Error("No tenant context");
       return deleteFaculty(id);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["faculties", tenantId] }); toast.success("Faculty deleted successfully"); setDeleteDialogOpen(false); setPendingDeleteId(null); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["faculties", tenantId] }); toast.success("Faculty deleted successfully"); setDeleteDialogOpen(false); setPendingDeleteId(null); },
     onError: (error: Error) => {
       prodConsole.error("Error deleting faculty:", error);
       toast.error(error.message.includes("foreign key") || error.message.includes("departments") ? "Cannot delete faculty with associated departments. Remove departments first." : "Failed to delete faculty. Please try again.");

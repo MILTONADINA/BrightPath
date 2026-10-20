@@ -232,6 +232,64 @@ class ReachabilityRootTest(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("declared production entry point", result.stderr)
 
+    def git_tree(self, directory: str) -> tuple[Path, Path]:
+        root = Path(directory) / "git-worktree"
+        copied_script = self.create_complete_tree(root)
+        (root / "apps/flutter/lib/main.dart").write_text(
+            "part 'main.g.dart';\nvoid main() {}\n", encoding="utf-8"
+        )
+        (root / "apps/flutter/lib/main.g.dart").write_text(
+            "part of 'main.dart';\n", encoding="utf-8"
+        )
+        (root / ".gitignore").write_text(
+            "/apps/flutter/lib/**/*.g.dart\n", encoding="utf-8"
+        )
+        subprocess.run(
+            ["git", "init", "-q", str(root)],
+            check=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        return root, copied_script
+
+    def test_gate_generated_ignored_files_are_not_in_the_denominator(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="brightpath-reachability-ignored-") as directory:
+            root, copied_script = self.git_tree(directory)
+            result = subprocess.run(
+                [sys.executable, str(copied_script)],
+                cwd=root,
+                check=False,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            recorded = json.loads(
+                (copied_script.parent / "reachable_files.json").read_text(encoding="utf-8")
+            )
+            self.assertNotIn("apps/flutter/lib/main.g.dart", recorded)
+            # Untracked but not ignored is still source and still counted.
+            self.assertIn("apps/portal/src/reachable.ts", recorded)
+            self.assertIn("apps/flutter/lib/main.dart", recorded)
+
+    def test_unreadable_git_state_fails_closed_instead_of_widening_the_corpus(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="brightpath-reachability-nogit-") as directory:
+            root, copied_script = self.git_tree(directory)
+            (root / ".git" / "HEAD").unlink()
+            (root / ".git" / "config").write_text("[broken\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(copied_script)],
+                cwd=root,
+                check=False,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("cannot read the git source inventory", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

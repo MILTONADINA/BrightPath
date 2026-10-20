@@ -15,9 +15,17 @@ import { GradeEntryForm } from "@/components/grades/GradeEntryForm";
 import { GradeTable } from "@/components/grades/GradeTable";
 import { GradeStats } from "@/components/grades/GradeStats";
 import { useGradeEntry } from "@/hooks/useGradeEntry";
+import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { fetchEffectiveGradeScale } from "@/lib/api/grades";
 import Box from "@mui/material/Box";
+
+/** Runs an async handler from a click, surfacing any rejection as a toast. */
+function runAction(action: () => Promise<void>, failureMessage: string) {
+  Promise.resolve(action()).catch((error: unknown) => {
+    toast.error(`${failureMessage}: ${error instanceof Error ? error.message : "Unexpected error"}`);
+  });
+}
 
 const GradeEntry = () => {
   const { assessmentId } = useParams<{ assessmentId: string }>();
@@ -111,7 +119,7 @@ const GradeEntry = () => {
               size="icon"
               onClick={() => {
                 try {
-                  navigate("/grades/manager");
+                  void navigate("/grades/manager"); // navigate never rejects
                 } catch (error) {
                   import("@/lib/production-logger")
                     .then(({ prodConsole }) => {
@@ -161,7 +169,7 @@ const GradeEntry = () => {
             )}
             <Button
               variant="outline"
-              onClick={handleExport}
+              onClick={() => { runAction(handleExport, "Failed to export grades"); }}
               disabled={!existingGrades || existingGrades.length === 0 || isExporting}
             >
               <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
@@ -177,7 +185,7 @@ const GradeEntry = () => {
             </Button>
             <Button
               variant="outline"
-              onClick={() => handleSaveGrades(false)}
+              onClick={() => { runAction(() => handleSaveGrades(false), "Failed to save grades"); }}
               disabled={bulkUpsertMutation.isPending}
             >
               <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
@@ -185,7 +193,7 @@ const GradeEntry = () => {
             </Button>
             {assessment?.status === "draft" && (
               <Button
-                onClick={() => handleSaveGrades(true)}
+                onClick={() => { runAction(() => handleSaveGrades(true), "Failed to submit grades"); }}
                 disabled={
                   bulkUpsertMutation.isPending || updateStatusMutation.isPending
                 }

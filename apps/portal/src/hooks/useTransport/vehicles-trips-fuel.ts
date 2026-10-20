@@ -121,9 +121,9 @@ export function useScheduleTrip() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["transport-trips"] });
-      queryClient.invalidateQueries({ queryKey: ["today-trips"] });
-      queryClient.invalidateQueries({ queryKey: ["transport-officer-stats"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-trips"] });
+      void queryClient.invalidateQueries({ queryKey: ["today-trips"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-officer-stats"] });
       toast.success("Trip scheduled successfully");
     },
     onError: (error: Error) => {
@@ -154,8 +154,8 @@ export function useUpdateTripStatus() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["transport-trips"] });
-      queryClient.invalidateQueries({ queryKey: ["today-trips"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-trips"] });
+      void queryClient.invalidateQueries({ queryKey: ["today-trips"] });
       toast.success("Trip status updated");
     },
     onError: (error: Error) => {
@@ -203,7 +203,7 @@ export function useCreateFuelLog() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["fuel-logs"] });
+      void queryClient.invalidateQueries({ queryKey: ["fuel-logs"] });
       toast.success("Fuel log recorded successfully");
     },
     onError: (error: Error) => {

@@ -6,6 +6,8 @@
 
 Recorded 2026-10-09 on branch `feature/owner-decisions-2026-10-07`. Machine-readable twin: [`OWNER_DECISIONS_2026-10-07.json`](OWNER_DECISIONS_2026-10-07.json) (it also carries each entry's sources, options, packet recommendation and dependencies, the judge output in full, and the domain-level assumptions).
 
+> **Editor's note, 2026-10-18 (does not change any decision).** Decisions G-06, G-08, G-09, G-28, DEPS-PACKET-3 and DEPS-PACKET-4 cite INV-SEC-029, the rule that test and tooling targets must not default to, or be redirectable to, a live system. That clause and its gates land on `dev` with PR #318 (feature/launch-landing-20261018). Until #318 merges, `dev` lists INV-SEC-029 as reserved for it, so these citations point forward to #318 and not to an active clause.
+
 ## Start here
 
 **Time-critical, expires before anything else:** Sat 2026-10-10, before 21:17 CDT. Put a second copy of the encrypted 2026-09-11 dump (.gpg) on a drive kept in another building and check its SHA-256; hand-write the passphrase on sealed paper kept apart from the drive (read it in Keychain Access or a plain Terminal outside any agent session); prove the paper by decrypting a copy. After this time the Mac folder is the only copy. Digests and exact steps: [LB-01-COPY](#lb-01-copy).
@@ -1926,7 +1928,7 @@ Status: **DECIDED**. Kind: needs-owner-act. Departs from the packet recommendati
 - [LB-34-SCANS](#lb-34-scans): LB-34: security assessment on staging and scanning the exact candidate (scans only on main pushes). **DECIDED, AMENDED** (J-C17, J-C18, J-C19)
 - [G-25](#g-25): G-25: account lockout: Supabase auth hook vs BFF-native vs none in V1. **DECIDED, AMENDED** (J-C10, J-C22)
 - [G-26](#g-26): G-26: enable leaked-password (HIBP) protection in the Supabase Auth dashboard. **DECIDED**
-- [G-28](#g-28): G-28: CI secrets for e2e API probes must be a throwaway project or local stack (INV-SEC-029). **DECIDED, AMENDED** (J-C04)
+- [G-28](#g-28): G-28: CI secrets for e2e API probes must be a throwaway project or local stack (reserved id INV-SEC-029, not an active clause). **DECIDED, AMENDED** (J-C04)
 
 ### LB-08
 
@@ -2011,13 +2013,13 @@ Status: **DECIDED, AMENDED by [J-C13](#j-c13), [J-C21](#j-c21)**. Kind: decidabl
 
 Status: **DECIDED, CORRECTED by [J-U01](#j-u01)**. Kind: needs-owner-act. Departs from the packet recommendation: no.
 
-**Decision.** Option A: counsel rewrites both pages to the first school's actual facts; the INV-TRUTH-027 exclusion ends only when the rewritten text passes the public-claims check against the approved providers and country. No agent drafts or edits legal text meanwhile (that would be generic text, Option B of LB-08). Flagged for counsel and owner: the live privacy page asserts compliance with POPIA, NDPR/NDPA, the Kenya Data Protection Act and the Malabo Convention and names 'BrightPath Education Technologies Ltd' as the operator, an entity no repository fact shows exists; it also describes cookies, analytics, a consent banner and a Sentry flow for which apps/marketing/src contains no matching code, and lists data classes (national ID, photographs) the first release does not collect. Counsel's first deliverable, due 2026-10-30, is a short interim notice for both pages that replaces the claim-bearing bodies; it rides the next promotion to main. ~~Until then the pages stay exactly as they are, excluded and marked with the TODO.~~
+**Decision.** Option A: counsel rewrites both pages to the first school's actual facts; the INV-TRUTH-028 exclusion ends only when the rewritten text passes the public-claims check against the approved providers and country. No agent drafts or edits legal text meanwhile (that would be generic text, Option B of LB-08). Flagged for counsel and owner: the live privacy page asserts compliance with POPIA, NDPR/NDPA, the Kenya Data Protection Act and the Malabo Convention and names 'BrightPath Education Technologies Ltd' as the operator, an entity no repository fact shows exists; it also describes cookies, analytics, a consent banner and a Sentry flow for which apps/marketing/src contains no matching code, and lists data classes (national ID, photographs) the first release does not collect. Counsel's first deliverable, due 2026-10-30, is a short interim notice for both pages that replaces the claim-bearing bodies; it rides the next promotion to main. ~~Until then the pages stay exactly as they are, excluded and marked with the TODO.~~
 
 **Correction, operative ([J-U01](#j-u01)).** Replaces the struck-through text in this entry. Keep option A (counsel rewrites), but strip both page bodies to a non-legal 'This page is being updated; contact &lt;listed address&gt;' placeholder in the same marketing PR that pauses the contact form (LB-08-INTERIM), landing no later than Stage A (2026-11-09). This removes claims; it does not draft legal text. If the owner wants it sooner, ship it as a hotfix/\* PR once Actions work (10-15). Counsel's interim notice replaces the placeholder, and the rewritten pages follow the matrix.
 
 **Judge's finding ([J-U01](#j-u01)).** Leaves the live privacy and terms pages exactly as they are until counsel's interim notice (due 10-30, shipping with the next promotion, about 11-09). Verified in apps/marketing: the pages assert compliance with POPIA, NDPR/NDPA, the Kenya Data Protection Act and the Malabo Convention, name 'BrightPath Education Technologies Ltd' as operator and contracting party (no repository fact shows it exists), cite Kenyan governing law, and list payment processors and retention periods the product does not provide. That is the 'publish as is' option the item itself calls forbidden by BP-TRUTH-AC-001, for about a month.
 
-**Rationale.** Follows the packet: each INV-TRUTH-027 hit needs counsel's decision, publishing as is is forbidden (BP-TRUTH-AC-001), pricing is already reconciled. ~~Keeping the pages unchanged is the status quo (live since April, no school data processed through the product), so three more weeks add little risk, whereas an agent-written replacement would be unreviewed legal text.~~ Asking counsel for a short interim notice first shortens the exposure without inventing legal conclusions.
+**Rationale.** Follows the packet: each INV-TRUTH-028 hit needs counsel's decision, publishing as is is forbidden (BP-TRUTH-AC-001), pricing is already reconciled. ~~Keeping the pages unchanged is the status quo (live since April, no school data processed through the product), so three more weeks add little risk, whereas an agent-written replacement would be unreviewed legal text.~~ Asking counsel for a short interim notice first shortens the exposure without inventing legal conclusions.
 
 **Reverses if.** ~~The owner or counsel judges the live compliance claims urgent enough to unpublish before 2026-10-30 (then replace both bodies with a bare 'being updated' placeholder in an ordinary marketing PR), or~~ the school's counsel objects to the text during due diligence.
 
@@ -2222,7 +2224,7 @@ Status: **DECIDED**. Kind: needs-owner-act. Departs from the packet recommendati
 
 ### G-28
 
-**G-28: CI secrets for e2e API probes must be a throwaway project or local stack (INV-SEC-029)**
+**G-28: CI secrets for e2e API probes must be a throwaway project or local stack (reserved id INV-SEC-029, not an active clause)**
 
 Status: **DECIDED, AMENDED by [J-C04](#j-c04)**. Kind: needs-owner-act. Departs from the packet recommendation: yes.
 

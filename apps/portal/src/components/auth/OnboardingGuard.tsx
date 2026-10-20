@@ -39,7 +39,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     // route under ProtectedPageLayout (incl. /onboarding/welcome)
     // effectively public. Caught by e2e onboarding spec on 2026-04-27.
     if (!user) {
-      navigate("/auth", { replace: true, state: { from: location.pathname } });
+      void navigate("/auth", { replace: true, state: { from: location.pathname } }); // void: router navigation does not reject unhandled
       return;
     }
 
@@ -69,7 +69,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
 
     // Users with no tenant_id need to complete setup
     if (!isAllowedPath) {
-      navigate("/setup-required", { replace: true });
+      void navigate("/setup-required", { replace: true }); // void: router navigation does not reject unhandled
       return;
     }
 

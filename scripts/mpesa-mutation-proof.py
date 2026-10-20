@@ -13,6 +13,7 @@ Nothing in the working tree is modified; all mutation happens in a temporary
 directory under $TMPDIR.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -53,7 +54,7 @@ MUTANTS = [
      "if (false) {", 1),
     ("binding-both-tables-allowed", B, "if (fee && subscription) {", "if (false) {", 1),
     ("startup-report-removed", H, "if (startupProblem) console.error(startupProblem);", "", 1),
-    ("unrecorded-403-not-retryable", H, "if (!recorded) return recordUnavailableResponse();", "", 2),
+    ("unrecorded-403-not-retryable", H, "if (!recorded) return recordUnavailableResponse();", "", 3),
     ("pre-confirmation-error-acked", H, "if (!confirmedFacts) {", "if (false) {", 1),
     ("receipt-written-before-settlement", S, "const priorMetadata =",
      'await client.from("payments").update({ receipt_number: receiptNumber }).eq("id", pendingPayment.id);\n    const priorMetadata =', 1),
@@ -67,6 +68,15 @@ MUTANTS = [
     ("unowned-short-circuit-removed", H, "if (binding.tenantId === null) {", "if (false) {", 1),
     ("repair-amount-gate-ignored", R, "!options.acceptLocalReservation(exactLocal)", "false", 1),
     ("alias-empty-field-accepted", R, 'typeof field === "string" && field.length > 0', 'typeof field === "string"', 1),
+    ("fee-failed-claim-pending-guard-removed", S,
+     '.eq("tenant_id", pendingPayment.tenant_id)\n    .eq("payment_reference", providerReference)\n    .eq("payment_method", "mpesa")\n    .eq("status", "pending")',
+     '.eq("tenant_id", pendingPayment.tenant_id)\n    .eq("payment_reference", providerReference)\n    .eq("payment_method", "mpesa")', 1),
+    ("subscription-claim-pending-guard-removed", S,
+     '.eq("tenant_id", pending.tenant_id)\n    .eq("payment_reference", providerReference)\n    .eq("payment_method", "mpesa")\n    .eq("status", "pending")',
+     '.eq("tenant_id", pending.tenant_id)\n    .eq("payment_reference", providerReference)\n    .eq("payment_method", "mpesa")', 1),
+    ("revert-tenant-scope-removed", S, '    .eq("tenant_id", tenantId)\n    .eq("status", "completed");',
+     '    .eq("status", "completed");', 1),
+    ("startup-report-blames-allowlist-always", A, "    ? TRUSTED_HOPS_ENV\n    : ", '    ? "MPESA_CALLBACK_ALLOWED_CIDRS"\n    : ', 1),
     ("unverified-log-no-dedup-key", L, "event_id: `unverified:${outcome}:${facts.checkoutRequestId}`", "event_id: null", 1),
 ]
 
@@ -92,6 +102,11 @@ def run_suites(repo):
     if proc.returncode != 0 and os.environ.get("MPESA_MUTATION_VERBOSE"):
         print("\n".join(lines[-40:]))
     return proc.returncode, summary
+
+
+def failed_count(summary):
+    match = re.search(r"(\d+) failed", summary)
+    return int(match.group(1)) if match else 0
 
 
 def main():
@@ -126,6 +141,11 @@ def main():
             if code == 0:
                 survivors.append(mid)
                 print(f"MUTANT {mid}: SURVIVED (suites still pass: {summary})")
+            elif failed_count(summary) == 0:
+                # A crash, syntax error or runner failure is not a kill: the
+                # mutant must be rejected by an assertion, not break the build.
+                survivors.append(mid)
+                print(f"MUTANT {mid}: CRASHED, NOT KILLED (exit {code}, no failed test) | {summary}")
             else:
                 print(f"MUTANT {mid}: KILLED (exit {code}) | {summary}")
             shutil.rmtree(repo)

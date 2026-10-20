@@ -45,6 +45,19 @@ type HandlerModule = typeof import("../mpesa-webhook/index.ts");
 
 async function load<T>(mutant: Mutant | null, file: string): Promise<T> {
   const dir = await Deno.makeTempDir({ prefix: "mpesa-mutant-" });
+  try {
+    return await loadFrom<T>(dir, mutant, file);
+  } finally {
+    // The module graph is fully loaded once the import resolves.
+    await Deno.remove(dir, { recursive: true });
+  }
+}
+
+async function loadFrom<T>(
+  dir: string,
+  mutant: Mutant | null,
+  file: string,
+): Promise<T> {
   await copyDir(new URL("_shared/", FUNCTIONS), `${dir}/_shared`);
   await copyDir(new URL("mpesa-webhook/", FUNCTIONS), `${dir}/mpesa-webhook`);
   if (mutant) {

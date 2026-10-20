@@ -923,7 +923,11 @@ export async function processCallback(
         creditErr,
       );
       try {
-        await revertClaimedFeePayment(supabase, pendingPayment.id);
+        await revertClaimedFeePayment(
+          supabase,
+          pendingPayment.id,
+          pendingPayment.tenant_id,
+        );
       } catch (revertError) {
         console.error(
           "[M-Pesa Webhook] CRITICAL: failed to revert completed->pending for",

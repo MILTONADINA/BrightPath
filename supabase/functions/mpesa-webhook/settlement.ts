@@ -53,10 +53,12 @@ export interface FeeClaimRevertClient {
   from(table: string): {
     update(values: Record<string, unknown>): {
       eq(column: string, value: unknown): {
-        eq(
-          column: string,
-          value: unknown,
-        ): PromiseLike<{ error: unknown }>;
+        eq(column: string, value: unknown): {
+          eq(
+            column: string,
+            value: unknown,
+          ): PromiseLike<{ error: unknown }>;
+        };
       };
     };
   };
@@ -317,11 +319,13 @@ export async function settleFeePayment(
 export async function revertClaimedFeePayment(
   client: FeeClaimRevertClient,
   paymentId: string,
+  tenantId: string,
 ): Promise<void> {
   const { error } = await client
     .from("payments")
     .update({ status: "pending", updated_at: new Date().toISOString() })
     .eq("id", paymentId)
+    .eq("tenant_id", tenantId)
     .eq("status", "completed");
 
   if (error) {

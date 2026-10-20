@@ -235,7 +235,11 @@ export function startupReport(
   rawHops?: string | undefined | null,
 ): string | null {
   const startup = validateStartupConfig(rawConfig, rawHops);
-  return startup.ok
-    ? null
-    : `[M-Pesa Webhook] MPESA_CALLBACK_ALLOWED_CIDRS invalid at startup: ${startup.reason} — all requests will be rejected with 503`;
+  if (startup.ok) return null;
+  // Name the setting that is actually wrong: the allowlist parser reports
+  // first, so only a valid allowlist can reach the hop-count failure.
+  const setting = parseAllowlistConfig(rawConfig).ok
+    ? TRUSTED_HOPS_ENV
+    : "MPESA_CALLBACK_ALLOWED_CIDRS";
+  return `[M-Pesa Webhook] ${setting} invalid at startup: ${startup.reason} — all requests will be rejected with 503`;
 }

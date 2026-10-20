@@ -371,6 +371,25 @@ Deno.test("startup report: silent when valid, names the reason when not (report-
   }
 });
 
+Deno.test("startup report names the setting that is actually invalid", () => {
+  const hops = startupReport(CONFIG, "0");
+  assert(
+    typeof hops === "string" && hops.includes("MPESA_CALLBACK_TRUSTED_HOPS") &&
+      !hops.includes("MPESA_CALLBACK_ALLOWED_CIDRS"),
+    `bad hop count must blame the hop setting: ${String(hops)}`,
+  );
+  for (const raw of [undefined, "", "bogus", "0.0.0.0/0", "0.0.0.0/1,128.0.0.0/1"]) {
+    const report = startupReport(raw, "0");
+    assert(
+      typeof report === "string" && report.includes("MPESA_CALLBACK_ALLOWED_CIDRS") &&
+        !report.includes("MPESA_CALLBACK_TRUSTED_HOPS invalid"),
+      `bad allowlist ${String(raw)} must blame the allowlist: ${String(report)}`,
+    );
+  }
+  const bad = startupReport("196.201.214.200, 1.2.3.4/24");
+  assert(bad !== null && bad.includes("1.2.3.4/24"), "bad entry is named");
+});
+
 Deno.test("safeLogValue also hides the soft hyphen, Arabic letter mark and invisible operators", () => {
   for (const ch of ["\u00ad", "\u061c", "\u2060", "\u2061", "\u2064"]) {
     assert(

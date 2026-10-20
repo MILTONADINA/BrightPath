@@ -50,7 +50,7 @@ retryable failure when durable truth is unavailable.
 
 **Security** (INV-SEC-036):
 - Mandatory path/query shared secret (`MPESA_WEBHOOK_SECRET`), compared in constant time, checked first.
-- Authentication: before any state change the function re-queries Daraja's STK Push Query with server-held credentials and acts only if the answer matches the callback (CheckoutRequestID, MerchantRequestID when returned, ResultCode). The documented query response carries no amount, receipt or phone (the code compares an `Amount` only if Daraja ever returns one), so the callback is then bound to the stored payment (tenant, currency KES, and for a success callback the exact stored amount). A reference found in both `payments` and `subscription_payments` is refused (retryable). The callback's `MpesaReceiptNumber` is never written to the payment row; the confirmed body is kept in `webhook_logs`.
+- Authentication: before any state change the function re-queries Daraja's STK Push Query with server-held credentials and acts only if the answer matches the callback (CheckoutRequestID, MerchantRequestID when returned, ResultCode). The documented query response carries no amount, receipt or phone (the code compares an `Amount` only if Daraja ever returns one), so the callback is then bound to the stored payment (tenant, currency KES, and for a success callback the exact stored amount). A reference found in both `payments` and `subscription_payments` is refused (retryable). The callback's `MpesaReceiptNumber` is written to the payment row (`receipt_number`) only AFTER the claim, which follows the re-query and local binding. It is reference data for reconciliation and display, never an authority: no credit or idempotency decision depends on it. The confirmed body is also kept in `webhook_logs`.
 - Defence in depth only, not authentication: config-driven source IP allowlist (`MPESA_CALLBACK_ALLOWED_CIDRS`, read from `x-forwarded-for`, optional `MPESA_CALLBACK_TRUSTED_HOPS`). Daraja callbacks carry no signature, so none is verified.
 
 **Responses**, in the order the gates run:
@@ -69,7 +69,10 @@ retryable failure when durable truth is unavailable.
 | 403 | `{"error":"Callback does not match the stored payment"}` | amount, currency or tenant differs from the stored payment; no state change. Same durable-record-first rule. The `webhook_logs` row (`local_binding_mismatch`) is the only trace: there is no automatic quarantine, so reconcile these by hand (owner decision pending) |
 | 503 | `{"ResultCode":1,"ResultDesc":"Rejection could not be recorded; retry"}` | a 403 above could not be recorded durably; retry so the callback is not lost |
 | 500 | `{"ResultCode":1,"ResultDesc":"Retry settlement"}` or `"Server error"` | settlement or recovery write failed, reference-handoff repair failed, the local binding lookup failed or matched more than one payment, or an idempotency lookup failed; retryable, nothing is ACKed |
-| 200 | `{"ResultCode":0,...}` | processed, already processed, or accepted with a durable recovery record |
+| 200 | `{"ResultCode":0,"ResultDesc":"Success"}` | processed, OR a confirmed callback that matches no stored payment (recorded as unowned in `webhook_logs`, nothing credited) |
+| 200 | `{"ResultCode":0,"ResultDesc":"Already processed"}` | idempotent duplicate or settled replay; nothing changed |
+| 200 | `{"ResultCode":0,"ResultDesc":"Review required","needs_review":true}` | replay of a payment whose settlement is quarantined for manual review |
+| 200 | `{"ResultCode":0,"ResultDesc":"Accepted"}` | an error after the provider confirmed the callback, answered 200 because a durable `webhook_logs` recovery record was written; reconcile from that row |
 
 The 503 re-query body and the 500 settlement-retry body both carry `ResultCode` 1 ("retry me"); they differ by HTTP status and `ResultDesc`.
 

@@ -256,7 +256,7 @@ Deno.test("R8-14: two callbacks for the same payment credit the invoice exactly 
 });
 
 Deno.test("R8-14: a failed/cancelled status claims the row but never credits", async () => {
-  const { client, rpcCalls } = fakeClient(true);
+  const { client, rpcCalls, updates } = fakeClient(true);
 
   const result = await settleFeePayment(
     client,
@@ -269,6 +269,16 @@ Deno.test("R8-14: a failed/cancelled status claims the row but never credits", a
 
   assertEquals(result, "claimed");
   assertEquals(rpcCalls.length, 0);
+  // The only claim left in the handler: it must be tenant-scoped and guarded
+  // by status='pending', or a failure callback could overwrite a settled row.
+  assertEquals(updates.length, 1);
+  assertEquals(updates[0].filters, [
+    ["id", "pay-1"],
+    ["tenant_id", TENANT],
+    ["payment_reference", "ws_CO_fee_1"],
+    ["payment_method", "mpesa"],
+    ["status", "pending"],
+  ]);
 });
 
 Deno.test("R8-14: an unlinked payment settles without direct invoice credit", async () => {
@@ -463,7 +473,12 @@ function fakeRevertClient(error: unknown) {
               return {
                 eq(secondColumn: string, secondValue: unknown) {
                   call.filters.push([secondColumn, secondValue]);
-                  return Promise.resolve({ error });
+                  return {
+                    eq(thirdColumn: string, thirdValue: unknown) {
+                      call.filters.push([thirdColumn, thirdValue]);
+                      return Promise.resolve({ error });
+                    },
+                  };
                 },
               };
             },
@@ -478,7 +493,7 @@ function fakeRevertClient(error: unknown) {
 Deno.test("failed-credit recovery reverts only its completed payment claim", async () => {
   const { client, calls } = fakeRevertClient(null);
 
-  await revertClaimedFeePayment(client, "pay-1");
+  await revertClaimedFeePayment(client, "pay-1", "tenant-1");
 
   assertEquals(calls.length, 1);
   assertEquals(calls[0].table, "payments");
@@ -486,6 +501,7 @@ Deno.test("failed-credit recovery reverts only its completed payment claim", asy
   assertEquals(typeof calls[0].values.updated_at, "string");
   assertEquals(calls[0].filters, [
     ["id", "pay-1"],
+    ["tenant_id", "tenant-1"],
     ["status", "completed"],
   ]);
 });
@@ -494,7 +510,7 @@ Deno.test("failed-credit recovery rejects a supabase-js resolved revert error", 
   const { client } = fakeRevertClient({ message: "database unavailable" });
 
   await assertRejects(
-    () => revertClaimedFeePayment(client, "pay-1"),
+    () => revertClaimedFeePayment(client, "pay-1", "tenant-1"),
     Error,
     "Payment claim revert failed for pay-1",
   );

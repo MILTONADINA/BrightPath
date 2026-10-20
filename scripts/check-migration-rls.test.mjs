@@ -299,7 +299,9 @@ test('a policy on a tenant table must name a tenant or the caller, not just be n
     assert.deepEqual(on('pc', wrapped), ['pc:open-policy'], `wrapped ${wrapped}`);
   }
   for (const selfMember of ['tenant_id IN (public.get_user_tenant_id(), tenant_id)',
-    'tenant_id = ANY (ARRAY[public.get_user_tenant_id(), tenant_id])']) {
+    'tenant_id = ANY (ARRAY[public.get_user_tenant_id(), tenant_id])',
+    'tenant_id IN ((SELECT public.get_user_tenant_id()), tenant_id)',
+    'tenant_id = ANY (ARRAY[(SELECT public.get_user_tenant_id()), tenant_id])']) {
     assert.deepEqual(on('psm', selfMember), ['psm:open-policy'], `self-inclusive ${selfMember}`);
   }
   const insertCheck = (check) => problems(`CREATE TABLE public.ic (tenant_id uuid); ${enable('ic')} CREATE POLICY p ON public.ic FOR INSERT TO authenticated WITH CHECK (${check});`);

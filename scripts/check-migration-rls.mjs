@@ -470,7 +470,7 @@ function subqueriesBindCaller(e) {
 /** One member of an `IN (...)` / `= ANY (...)` list: a caller value, never a row column. */
 function listItemIsCaller(item) {
   const bare = stripCasts(item).replace(/'(?:[^']|'')*'/g, "'_'");
-  if (/^\(?\s*select\b/i.test(bare)) return true; // subqueries are checked by subqueriesBindCaller
+  if (/^select\b/i.test(bare)) return true; // (stripCasts removed whole-item parens) subqueries are checked by subqueriesBindCaller
   if (/^(?:'_'|-?\d+(?:\.\d+)?|true|false|null)$/i.test(bare)) return true; // constants cannot match a row
   const call = /^(?:[A-Za-z_]\w*\s*\.\s*)?([A-Za-z_]\w*)\s*\(([^()]*)\)((?:\s*->>?\s*'_')*)$/.exec(bare);
   if (!call || !BARE_CALLS.has(call[1].toLowerCase())) return false;
@@ -486,7 +486,8 @@ function listsBindCaller(text) {
   const masked = maskQuoted(text);
   for (const open of masked.matchAll(/\b(?:in|any)\s*\(/gi)) {
     const body = balancedBody(text, open.index + open[0].length - 1).trim();
-    if (/^\(?\s*select\b/i.test(body)) continue;
+    // Skip only a body that is entirely one select, never a list whose first member is `(SELECT ...)`.
+    if (/^select\b/i.test(stripOuter(body))) continue;
     const array = /^array\s*\[([\s\S]*)\]$/i.exec(stripCasts(body));
     for (const item of topLevelItems(array ? array[1] : body)) if (!listItemIsCaller(item)) return false;
   }

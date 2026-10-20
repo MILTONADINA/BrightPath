@@ -23,6 +23,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ASSIGNMENT_MANAGER_ROLES } from './assignment-route-roles';
+import { requireAssignmentPrincipal } from './assignment-request-principal';
 
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
@@ -42,8 +43,7 @@ export class AssignmentsAdminController {
     @Body() createAssignmentDto: CreateAssignmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? ''; // Or resolve user_id via service if needed
+    const { tenantId, userId } = requireAssignmentPrincipal(req);
     return this.assignmentsService.create(
       createAssignmentDto,
       tenantId,
@@ -65,12 +65,12 @@ export class AssignmentsAdminController {
     @Body() updateAssignmentDto: UpdateAssignmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const { tenantId, userId } = requireAssignmentPrincipal(req);
     return this.assignmentsService.update(
       id,
       tenantId,
       updateAssignmentDto,
-      req.user?.sub,
+      userId,
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -89,11 +89,11 @@ export class AssignmentsAdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const { tenantId, userId } = requireAssignmentPrincipal(req);
     return this.assignmentsService.publish(
       id,
       tenantId,
-      req.user?.sub,
+      userId,
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -109,11 +109,11 @@ export class AssignmentsAdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const { tenantId, userId } = requireAssignmentPrincipal(req);
     return this.assignmentsService.close(
       id,
       tenantId,
-      req.user?.sub,
+      userId,
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -129,11 +129,11 @@ export class AssignmentsAdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const { tenantId, userId } = requireAssignmentPrincipal(req);
     return this.assignmentsService.remove(
       id,
       tenantId,
-      req.user?.sub,
+      userId,
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }

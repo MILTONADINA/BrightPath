@@ -1,4 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { UnauthorizedException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { ASSIGNMENT_MANAGER_ROLES } from './assignment-route-roles';
 import { AssignmentsAdminController } from './assignments-admin.controller';
 import { AssignmentsService } from './assignments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -116,100 +120,64 @@ describe('AssignmentsAdminController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== FAIL-CLOSED PRINCIPAL (INV-VERIFY-003) ==========
 
-  it('create — user absent', async () => {
-    try {
-      await Promise.resolve(controller.create({} as any, {} as any));
-    } catch (_) {}
-  });
+  const ID = '00000000-0000-0000-0000-000000000001';
+  const noTenant: any = { user: { sub: 'u1', tenant_id: '' } };
+  const noSub: any = { user: { sub: '', tenant_id: 't1' } };
+  const calls: Array<[string, (r: any) => unknown, jest.Mock]> = [
+    [
+      'create',
+      (r) => controller.create({} as any, r),
+      mockAssignmentsService.create,
+    ],
+    [
+      'update',
+      (r) => controller.update(ID, {} as any, r),
+      mockAssignmentsService.update,
+    ],
+    [
+      'publish',
+      (r) => controller.publish(ID, r),
+      mockAssignmentsService.publish,
+    ],
+    ['close', (r) => controller.close(ID, r), mockAssignmentsService.close],
+    ['remove', (r) => controller.remove(ID, r), mockAssignmentsService.remove],
+  ];
 
-  it('create — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.create(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
+  describe.each(calls)(
+    '%s rejects an unauthenticated principal',
+    (_n, call, svc) => {
+      it('user absent', () => {
+        expect(() => call({})).toThrow(UnauthorizedException);
+        expect(svc).not.toHaveBeenCalled();
+      });
+      it('empty tenant', () => {
+        expect(() => call(noTenant)).toThrow(UnauthorizedException);
+        expect(svc).not.toHaveBeenCalled();
+      });
+      it('empty subject', () => {
+        expect(() => call(noSub)).toThrow(UnauthorizedException);
+        expect(svc).not.toHaveBeenCalled();
+      });
+    },
+  );
 
-  it('update — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.update(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
+  // ========== ROLE METADATA (INV-SEC-003) ==========
 
-  it('update — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.update(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('publish — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.publish('00000000-0000-0000-0000-000000000001', {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('publish — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.publish('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('close — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.close('00000000-0000-0000-0000-000000000001', {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('close — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.close('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('remove — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.remove('00000000-0000-0000-0000-000000000001', {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('remove — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.remove('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  describe('@Roles metadata on mutating routes', () => {
+    const reflector = new Reflector();
+    it.each(['create', 'update', 'publish', 'close', 'remove'] as const)(
+      '%s is restricted to ASSIGNMENT_MANAGER_ROLES',
+      (name) => {
+        const roles = reflector.get<string[]>(
+          ROLES_KEY,
+          AssignmentsAdminController.prototype[name],
+        );
+        expect(roles).toEqual([...ASSIGNMENT_MANAGER_ROLES]);
+        expect(roles).not.toContain(UserRole.STUDENT);
+        expect(roles).not.toContain(UserRole.PARENT);
+      },
+    );
   });
 });

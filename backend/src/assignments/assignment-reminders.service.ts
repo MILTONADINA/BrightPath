@@ -10,6 +10,9 @@ import {
 } from './dto/create-assignment-reminder.dto';
 import { assertCanGradeAssignment } from './assignment-grade-authz';
 
+/** Hard per-assignment cap; equals the list page size so a list is complete. */
+export const MAX_REMINDERS_PER_ASSIGNMENT = 100;
+
 /**
  * AssignmentRemindersService — list / create / update the reminder rules bound
  * to an assignment. Tenant is ALWAYS resolved from the caller's JWT
@@ -80,7 +83,7 @@ export class AssignmentRemindersService {
         deleted_at: null,
       },
       orderBy: { created_at: 'asc' },
-      take: 100,
+      take: MAX_REMINDERS_PER_ASSIGNMENT,
     });
   }
 
@@ -104,6 +107,20 @@ export class AssignmentRemindersService {
       userId,
       roles,
     });
+    // INV-TRUTH-004: listReminders returns one capped page, so the per-assignment
+    // rule count is bounded at write time and the list is always complete.
+    const existing = await this.prisma.assignment_reminders.count({
+      where: {
+        assignment_id: assignmentId,
+        tenant_id: tenantId,
+        deleted_at: null,
+      },
+    });
+    if (existing + reminders.length > MAX_REMINDERS_PER_ASSIGNMENT) {
+      throw new BadRequestException(
+        `An assignment may have at most ${MAX_REMINDERS_PER_ASSIGNMENT} reminder rules`,
+      );
+    }
     const created = await this.prisma.$transaction(
       reminders.map((r) =>
         this.prisma.assignment_reminders.create({

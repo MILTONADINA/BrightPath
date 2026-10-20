@@ -22,6 +22,7 @@ describe('AssignmentRemindersService', () => {
       assignment_reminders: {
         findMany: jest.fn(),
         findFirst: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
         create: jest.fn(),
         update: jest.fn(),
       },
@@ -74,6 +75,40 @@ describe('AssignmentRemindersService', () => {
   });
 
   describe('createReminders', () => {
+    it('INV-TRUTH-004: rejects a POST that would push an assignment past the 100-rule list cap', async () => {
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
+      prisma.assignment_reminders.count.mockResolvedValue(70);
+      const rules = Array.from({ length: 31 }, () => ({
+        reminder_type: 'before_due' as const,
+        days_offset: 1,
+      }));
+      await expect(
+        service.createReminders('a1', rules, 'u1'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.assignment_reminders.count).toHaveBeenCalledWith({
+        where: { assignment_id: 'a1', tenant_id: 't1', deleted_at: null },
+      });
+      expect(prisma.assignment_reminders.create).not.toHaveBeenCalled();
+    });
+
+    it('INV-SEC-003: still admits a POST that lands exactly on the 100-rule cap', async () => {
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
+      prisma.assignment_reminders.count.mockResolvedValue(70);
+      prisma.assignment_reminders.create.mockResolvedValue({ id: 'r1' });
+      const rules = Array.from({ length: 30 }, () => ({
+        reminder_type: 'before_due' as const,
+        days_offset: 1,
+      }));
+      await service.createReminders('a1', rules, 'u1');
+      expect(prisma.assignment_reminders.create).toHaveBeenCalledTimes(30);
+    });
+
     it("R15: a plain teacher cannot manage reminders on ANOTHER teacher's assignment", async () => {
       const { ForbiddenException } = require('@nestjs/common');
       prisma.lms_assignments.findFirst.mockResolvedValue({

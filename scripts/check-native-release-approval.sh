@@ -2,8 +2,9 @@
 # Fail-closed native release-profile approval check (INV-VERIFY-063).
 # Usage: check-native-release-approval.sh [repo-root]
 # Passes only when docs/architecture/native-release-profile-approval.json
-# exists, parses, and records an approved profile with an accepted
-# session-custody ADR and a named approver. Anything else exits non-zero.
+# exists, parses, and records: status "approved", the approving ADR id, that
+# ADR's status exactly "accepted", the approver, an ISO approval date and the
+# release profile id. Anything else (missing, empty, partial) exits non-zero.
 set -euo pipefail
 
 ROOT=${1:-"$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"}
@@ -15,7 +16,7 @@ if [ ! -f "$APPROVAL" ]; then
 fi
 
 python3 - "$APPROVAL" <<'PY'
-import json, sys
+import datetime, json, sys
 
 try:
     data = json.load(open(sys.argv[1]))
@@ -29,10 +30,19 @@ if not isinstance(data, dict):
 problems = []
 if data.get("status") != "approved":
     problems.append('status must be exactly "approved"')
+if data.get("session_custody_adr_status") != "accepted":
+    problems.append('session_custody_adr_status must be exactly "accepted"')
 for key in ("session_custody_adr", "approved_by", "release_profile"):
     value = data.get(key)
     if not isinstance(value, str) or not value.strip():
         problems.append(f"{key} must be a non-empty string")
+approval_date = data.get("approval_date")
+try:
+    if not isinstance(approval_date, str) or len(approval_date) != 10:
+        raise ValueError
+    datetime.date.fromisoformat(approval_date)
+except ValueError:
+    problems.append("approval_date must be a valid YYYY-MM-DD date")
 if problems:
     for problem in problems:
         print(f"::error::Native release approval invalid: {problem}")

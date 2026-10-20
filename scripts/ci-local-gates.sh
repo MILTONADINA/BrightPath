@@ -1150,7 +1150,7 @@ else
   fi
 fi
 
-hr; echo "[22] Flutter workflow trigger and failure-propagation guards."
+hr; echo "[22] Flutter workflow trigger and failure-propagation guards (INV-VERIFY-063 native release approval)."
 # This also runs in workflow-guard-tests.yml. Keep an independent invocation in
 # the all-PR code-quality gate so deleting that workflow step cannot disconnect
 # the guard from every required check at once.

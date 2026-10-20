@@ -9109,24 +9109,30 @@ contain an unconditional guard job running `scripts/check-native-release-approva
 and every job that decodes a keystore, signs, builds a release or uploads an artifact
 MUST `needs:` it. The guard passes only when
 `docs/architecture/native-release-profile-approval.json` exists, parses, and has
-`status` exactly `approved` plus non-empty `session_custody_adr`, `approved_by` and
-`release_profile`; a missing or malformed file fails. The release preflight MUST fail
+`status` exactly `approved`, `session_custody_adr_status` exactly `accepted`, a valid
+ISO `approval_date` (YYYY-MM-DD), and non-empty string `session_custody_adr` (the
+approving ADR id), `approved_by` and `release_profile`; a missing, empty, partial or
+malformed file fails. The release preflight MUST fail
 (not warn) when `SENTRY_DSN` is unset. Release builds MUST pass `--obfuscate` with
 `--split-debug-info`, and the split debug symbols MUST be uploaded as an artifact
 whose absence fails the upload.
 
 **Falsified by:** removing or conditioning the guard job; a signing/build job without
 `needs: release-guard`; the approval script exiting 0 for a missing, malformed or
-non-`approved` file; a missing `SENTRY_DSN` that does not fail the preflight; a
+non-`approved` file or one lacking an accepted ADR status, a valid date or a release
+profile id; a missing `SENTRY_DSN` that does not fail the preflight; a
 release build without `--obfuscate`/`--split-debug-info`; or a symbols upload that
 tolerates a missing directory.
 
 **Why:** The workflow built and published a signed production AAB/APK with Sentry
 `production` while nothing checked that the native release profile had been approved.
 
-**Enforced by:** `scripts/test-flutter-workflow-guards.sh` (gate `[22]` in
+**Enforced by:** `scripts/check-native-release-approval.sh` (the guard job's check) and
+`scripts/test-flutter-workflow-guards.sh` (gate `[22]` in
 `scripts/ci-local-gates.sh` and `workflow-guard-tests.yml`), which executes the
-approval script against missing/malformed/pending/approved fixtures and the real
+approval script against a missing/empty/partial/malformed/pending/approved matrix
+(one case per required field, including ADR status, date and release profile), checks
+that every job other than `release-guard` lists it in `needs:`, and runs the real
 preflight step with and without `SENTRY_DSN`.
 
 **Limits:** The approval file records a human decision; the guard checks its shape,

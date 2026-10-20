@@ -894,17 +894,28 @@ else:
         failures.append(
             "flutter-release.yml: release-guard must run scripts/check-native-release-approval.sh exactly"
         )
-build_job = indented_block(release, "  build-android:", 2)
-if not re.search(r"^    needs:\s*(\[\s*)?release-guard\b", build_job, re.MULTILINE):
-    failures.append(
-        "flutter-release.yml: build-android must need release-guard so nothing is signed or uploaded unapproved"
-    )
+jobs_section = release.split("\njobs:\n", 1)[-1]
+job_names = re.findall(r"^  ([A-Za-z0-9_-]+):\s*$", jobs_section, re.MULTILINE)
+if "release-guard" not in job_names:
+    failures.append("flutter-release.yml: release-guard job is missing")
+for job_name in job_names:
+    if job_name == "release-guard":
+        continue
+    job_text = indented_block(release, f"  {job_name}:", 2)
+    needs_line = re.search(r"^    needs:\s*(.*)$", job_text, re.MULTILINE)
+    needed = re.findall(r"[A-Za-z0-9_-]+", needs_line.group(1)) if needs_line else []
+    if "release-guard" not in needed:
+        failures.append(
+            f"flutter-release.yml: job {job_name} must need release-guard so nothing is signed or uploaded unapproved"
+        )
 
 approval_script = root / "scripts/check-native-release-approval.sh"
 approved = {
     "status": "approved",
     "session_custody_adr": "ADR-X",
+    "session_custody_adr_status": "accepted",
     "approved_by": "owner",
+    "approval_date": "2026-10-19",
     "release_profile": "profile-1",
 }
 cases = [
@@ -914,6 +925,21 @@ cases = [
     ("pending status", json.dumps(approved | {"status": "pending"}), False),
     ("blank adr", json.dumps(approved | {"session_custody_adr": " "}), False),
     ("no approver", json.dumps({k: v for k, v in approved.items() if k != "approved_by"}), False),
+    ("empty file", "", False),
+    ("empty object", "{}", False),
+    ("legacy four-field approval", json.dumps({k: v for k, v in approved.items() if k not in ("session_custody_adr_status", "approval_date")}), False),
+    ("no adr", json.dumps({k: v for k, v in approved.items() if k != "session_custody_adr"}), False),
+    ("adr proposed", json.dumps(approved | {"session_custody_adr_status": "proposed"}), False),
+    ("adr status missing", json.dumps({k: v for k, v in approved.items() if k != "session_custody_adr_status"}), False),
+    ("no date", json.dumps({k: v for k, v in approved.items() if k != "approval_date"}), False),
+    ("blank date", json.dumps(approved | {"approval_date": ""}), False),
+    ("non-date text", json.dumps(approved | {"approval_date": "yesterday"}), False),
+    ("impossible date", json.dumps(approved | {"approval_date": "2026-02-30"}), False),
+    ("compact date", json.dumps(approved | {"approval_date": "20261019"}), False),
+    ("numeric date", json.dumps(approved | {"approval_date": 20261019}), False),
+    ("no release profile", json.dumps({k: v for k, v in approved.items() if k != "release_profile"}), False),
+    ("blank release profile", json.dumps(approved | {"release_profile": "  "}), False),
+    ("non-string release profile", json.dumps(approved | {"release_profile": 7}), False),
     ("approved", json.dumps(approved), True),
 ]
 for label, content, should_pass in cases:

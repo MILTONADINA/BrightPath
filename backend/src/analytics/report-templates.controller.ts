@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -34,6 +35,7 @@ import {
   FeatureEntitlementGuard,
   RequireEntitlement,
 } from '../entitlements/feature-entitlement.guard';
+import { AnalyticsPageQueryDto } from './dto/analytics-page-query.dto';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 class ReportTemplateBodyDto {
@@ -102,8 +104,14 @@ export class ReportTemplatesController {
   @Roles(...TPL_ROLES)
   @ApiOperation({ summary: 'List saved report templates for the tenant' })
   @ApiResponse({ status: 200, description: 'List of report templates' })
-  getReportTemplates(@Req() req: RoleScopedRequest) {
-    return this.service.list(this.tenantWide(req));
+  getReportTemplates(
+    @Query() query: AnalyticsPageQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.list(this.tenantWide(req), {
+      page: query.page,
+      limit: query.limit,
+    });
   }
 
   @Post('templates')

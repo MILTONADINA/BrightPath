@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { pageWindow } from './dto/analytics-page-query.dto';
 
 export interface ReportTemplateInput {
   name?: string;
@@ -78,12 +79,15 @@ export class ReportTemplatesService {
     };
   }
 
-  async list(authenticatedTenantId?: string) {
+  async list(
+    authenticatedTenantId?: string,
+    paging?: { page?: number; limit?: number },
+  ) {
     const tenantId = this.requireTenant(authenticatedTenantId);
     const rows = await this.prisma.report_templates.findMany({
       where: { tenant_id: tenantId, is_active: true },
-      orderBy: { created_at: 'desc' },
-      take: 100,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      ...pageWindow(paging),
     });
     return rows.map((r) => this.present(r));
   }

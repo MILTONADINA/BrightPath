@@ -3,14 +3,16 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   computeRiskScore,
   deriveStatus,
-  statusWhere,
   type RiskFactor,
 } from './analytics-risk.util';
 import {
   type AnalyticsAccessContext,
   assertAnalyticsStudentAccess,
 } from './analytics-access-scope.helper';
-import { scopedRiskStudentNames } from './analytics-risk-scope.helper';
+import {
+  listScopedRiskAlertRows,
+  scopedRiskStudentNames,
+} from './analytics-risk-scope.helper';
 
 export interface StudentRiskScore {
   student_id: string;
@@ -58,18 +60,17 @@ export class AnalyticsRiskService {
     status?: string,
     severity?: string,
     context?: AnalyticsAccessContext,
+    paging?: { page?: number; limit?: number },
   ): Promise<RiskAlertItem[]> {
     const tenantId = context?.tenantId ?? (await this.tenant(userId));
     if (!tenantId) return [];
-    const rows = await this.prisma.risk_alerts.findMany({
-      where: {
-        tenant_id: tenantId,
-        ...statusWhere(status),
-        ...(severity ? { severity } : {}),
-      },
-      orderBy: { created_at: 'desc' },
-      take: 1000,
-    });
+    const rows = await listScopedRiskAlertRows(
+      this.prisma,
+      tenantId,
+      { status, severity },
+      context,
+      paging,
+    );
     const names = await scopedRiskStudentNames(
       this.prisma,
       tenantId,

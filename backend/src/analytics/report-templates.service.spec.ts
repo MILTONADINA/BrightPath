@@ -29,6 +29,14 @@ describe('ReportTemplatesService', () => {
     await expect(service.list()).rejects.toThrow(ForbiddenException);
   });
 
+  it('list pages past the first 100 templates via page/limit', async () => {
+    prisma.report_templates.findMany.mockResolvedValue([]);
+    await service.list('t1', { page: 3, limit: 25 });
+    expect(prisma.report_templates.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 50, take: 25 }),
+    );
+  });
+
   it('create packs portal fields into settings and presents them back', async () => {
     prisma.report_templates.create.mockResolvedValue({
       id: 'r1',
@@ -87,7 +95,8 @@ describe('ReportTemplatesService', () => {
 
     expect(prisma.report_templates.findMany).toHaveBeenCalledWith({
       where: { tenant_id: 't1', is_active: true },
-      orderBy: { created_at: 'desc' },
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      skip: 0,
       take: 100,
     });
     expect(res).toHaveLength(2);

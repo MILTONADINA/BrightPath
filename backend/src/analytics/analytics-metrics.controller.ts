@@ -5,8 +5,6 @@ import {
   Body,
   UseGuards,
   Query,
-  DefaultValuePipe,
-  ParseIntPipe,
   Req,
 } from '@nestjs/common';
 import {
@@ -20,6 +18,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
+import { SignupsQueryDto } from './dto/signups-query.dto';
 import { UpdateValidationRulesDto } from './dto/update-validation-rules.dto';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
 
@@ -57,11 +56,11 @@ export class AnalyticsMetricsController {
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   async getRecentSignups(
     @CurrentUser() user: { userId: string },
-    // DefaultValuePipe(30) covers an absent param; ParseIntPipe 400s a
-    // non-numeric value instead of letting NaN reach the date math → Prisma 500.
-    @Query('days', new DefaultValuePipe(30), ParseIntPipe) days: number,
+    // SignupsQueryDto bounds days to 1-366 so a huge or non-integer value is a
+    // 400 instead of an Invalid Date reaching the date math → Prisma 500.
+    @Query() query: SignupsQueryDto,
   ) {
-    return this.statsService.getRecentSignups(user.userId, days);
+    return this.statsService.getRecentSignups(user.userId, query.days ?? 30);
   }
 
   @Get('validation-rules')

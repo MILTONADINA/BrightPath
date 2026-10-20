@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AnalyticsController } from './analytics.controller';
 import { AnalyticsOnboardingController } from './analytics-onboarding.controller';
+import { AnalyticsOnboardingStateService } from './analytics-onboarding-state.service';
 import { AnalyticsMetricsController } from './analytics-metrics.controller';
 import { AnalyticsPlatformMetricsController } from './analytics-platform-metrics.controller';
 import { AnalyticsEngagementController } from './analytics-engagement.controller';
@@ -91,6 +92,7 @@ import { ReportDatasetsService } from './report-datasets.service';
     AnalyticsPredictiveService,
     AnalyticsListsService,
     ReportDatasetsService,
+    AnalyticsOnboardingStateService,
   ],
 })
 export class AnalyticsModule {}

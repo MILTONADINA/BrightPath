@@ -60,9 +60,15 @@ describe('ReportTemplatesController', () => {
 
   it('delegates list with the authenticated tenant', async () => {
     mockService.list.mockResolvedValueOnce([{ id: 'r1' }]);
-    const res = await controller.getReportTemplates(tenantWideReq);
+    const res = await controller.getReportTemplates(
+      { page: 2, limit: 20 },
+      tenantWideReq,
+    );
     expect(res).toEqual([{ id: 'r1' }]);
-    expect(mockService.list).toHaveBeenCalledWith('tenant-1');
+    expect(mockService.list).toHaveBeenCalledWith('tenant-1', {
+      page: 2,
+      limit: 20,
+    });
   });
 
   it('delegates create to the service', async () => {

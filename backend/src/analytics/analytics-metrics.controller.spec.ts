@@ -127,7 +127,7 @@ describe('AnalyticsMetricsController', () => {
     // boundary; a direct unit call receives the already-resolved number, so the
     // handler just forwards it. Passing 30 here mirrors the absent-param default.
     mockStatsService.getRecentSignups.mockResolvedValue([]);
-    await controller.getRecentSignups(mockUser, 30);
+    await controller.getRecentSignups(mockUser, { days: 30 });
     expect(mockStatsService.getRecentSignups).toHaveBeenCalledWith(
       'user-1',
       30,
@@ -136,7 +136,7 @@ describe('AnalyticsMetricsController', () => {
 
   it('getRecentSignups should pass custom days', async () => {
     mockStatsService.getRecentSignups.mockResolvedValue([]);
-    await controller.getRecentSignups(mockUser, 7);
+    await controller.getRecentSignups(mockUser, { days: 7 });
     expect(mockStatsService.getRecentSignups).toHaveBeenCalledWith('user-1', 7);
   });
 

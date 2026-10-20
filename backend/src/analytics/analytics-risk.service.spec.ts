@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AnalyticsRiskService } from './analytics-risk.service';
 import { PrismaService } from '../prisma/prisma.service';
+import type { AnalyticsAccessContext } from './analytics-access-scope.helper';
 
 describe('AnalyticsRiskService', () => {
   let service: AnalyticsRiskService;
@@ -58,7 +59,8 @@ describe('AnalyticsRiskService', () => {
             is_resolved: { not: true },
             severity: 'high',
           }),
-          take: 1000,
+          skip: 0,
+          take: 100,
         }),
       );
       expect(out[0]).toMatchObject({
@@ -69,6 +71,39 @@ describe('AnalyticsRiskService', () => {
         acknowledged_at: '2026-01-02T00:00:00.000Z',
       });
       expect(out[0].resolved_at).toBeUndefined();
+    });
+
+    it('pages the alert query with a stable order instead of a silent 1000 cap', async () => {
+      prisma.risk_alerts.findMany.mockResolvedValue([]);
+      await service.listAlerts('u1', undefined, undefined, undefined, {
+        page: 3,
+        limit: 10,
+      });
+      expect(prisma.risk_alerts.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          skip: 20,
+          take: 10,
+        }),
+      );
+    });
+
+    it('pushes the school scope into the query so a page is not post-filtered', async () => {
+      prisma.students.findMany.mockResolvedValueOnce([{ id: 's1' }]);
+      prisma.risk_alerts.findMany.mockResolvedValue([]);
+      const context = {
+        tenantId: 't1',
+        organizationScope: { tenantWide: false, organizationIds: ['o1'] },
+      } as unknown as AnalyticsAccessContext;
+      await service.listAlerts('u1', undefined, undefined, context);
+      expect(prisma.risk_alerts.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 't1',
+            student_id: { in: ['s1'] },
+          }),
+        }),
+      );
     });
 
     it('omits severity filter when not supplied', async () => {

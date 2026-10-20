@@ -1,8 +1,11 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AnalyticsOnboardingController } from './analytics-onboarding.controller';
+import { AnalyticsOnboardingStateService } from './analytics-onboarding-state.service';
 import { StatsService } from './stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { CreateOnboardingStateDto } from './dto/create-onboarding-state.dto';
 
 describe('AnalyticsOnboardingController', () => {
   let controller: AnalyticsOnboardingController;
@@ -10,13 +13,24 @@ describe('AnalyticsOnboardingController', () => {
   const mockStatsService = {
     getOnboardingStats: jest.fn(),
   };
+  const mockStateService = {
+    upsert: jest.fn(),
+    findIncomplete: jest.fn(),
+  };
 
   const mockUser = { userId: 'user-1', tenant_id: 'tenant-1' };
+  const caller = { userId: 'user-1', tenantId: 'tenant-1' };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AnalyticsOnboardingController],
-      providers: [{ provide: StatsService, useValue: mockStatsService }],
+      providers: [
+        { provide: StatsService, useValue: mockStatsService },
+        {
+          provide: AnalyticsOnboardingStateService,
+          useValue: mockStateService,
+        },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -46,31 +60,50 @@ describe('AnalyticsOnboardingController', () => {
       );
     });
 
-    it('getOnboardingStats — falsy userId', async () => {
-      try {
-        await controller.getOnboardingStats({ userId: '' });
-      } catch (_) {}
+    it('getOnboardingStats — falsy userId is rejected before any tenant lookup', async () => {
+      await expect(
+        controller.getOnboardingStats({ userId: '' }),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockStatsService.getOnboardingStats).not.toHaveBeenCalled();
     });
   });
 
   describe('getIncompleteOnboarding', () => {
-    it('should return null', () => {
-      const result = controller.getIncompleteOnboarding(mockUser);
-      expect(result).toBeNull();
+    it('returns the persisted incomplete state for the caller and tenant', async () => {
+      const row = { id: 'os-1', persona: 'school_admin', completed_at: null };
+      mockStateService.findIncomplete.mockResolvedValue(row);
+      await expect(controller.getIncompleteOnboarding(mockUser)).resolves.toBe(
+        row,
+      );
+      expect(mockStateService.findIncomplete).toHaveBeenCalledWith(caller);
+    });
+
+    it('returns null only when the service finds no incomplete state', async () => {
+      mockStateService.findIncomplete.mockResolvedValue(null);
+      await expect(
+        controller.getIncompleteOnboarding(mockUser),
+      ).resolves.toBeNull();
     });
   });
 
   describe('createOnboardingState', () => {
-    it('should return generated onboarding state', () => {
+    it('persists through the service and returns the stored row, not a fabricated one', async () => {
       const data = {
-        current_step: 'school_info',
-        completed_steps: ['welcome'],
-      };
-      const result = controller.createOnboardingState(mockUser, data as any);
-      expect(result).toHaveProperty('id');
-      expect(result).toHaveProperty('user_id', 'user-1');
-      expect(result.started_at).toBeDefined();
-      expect(result.completed_at).toBeNull();
+        persona: 'school_admin',
+        current_step: 2,
+        total_steps: 11,
+        completed_steps: [1],
+        skipped_steps: [],
+        correlation_id: 'c-1',
+        metadata: {},
+      } satisfies CreateOnboardingStateDto;
+      const stored = { id: 'db-row-uuid', user_id: 'user-1', ...data };
+      mockStateService.upsert.mockResolvedValue(stored);
+
+      const result = await controller.createOnboardingState(mockUser, data);
+
+      expect(mockStateService.upsert).toHaveBeenCalledWith(caller, data);
+      expect(result).toBe(stored);
     });
   });
 });

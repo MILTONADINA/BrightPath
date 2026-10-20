@@ -21870,9 +21870,13 @@
         "parameters": [
           {
             "name": "days",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Look-back window in days (1-366)",
             "schema": {
+              "minimum": 1,
+              "maximum": 366,
+              "default": 30,
               "type": "number"
             }
           }
@@ -22379,7 +22383,30 @@
     "/api/v1/reports/templates": {
       "get": {
         "operationId": "ReportTemplatesController_getReportTemplates",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of report templates"
@@ -22983,7 +23010,30 @@
     "/api/v1/analytics/risk/alerts": {
       "get": {
         "operationId": "AnalyticsRiskController_listAlerts",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""

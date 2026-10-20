@@ -850,6 +850,30 @@ is true or that the handling shows the user a failure (see `INV-TRUTH-009`).
 
 ---
 
+### INV-TRUTH-029 — A write endpoint's success MUST be a persisted row
+
+**Applies to:** backend controllers and services
+
+**Normative:** A handler that answers a create or save request with success
+MUST have durably written the record it returns, scoped to the principal's
+server-derived user and tenant, and MUST return the stored row. A handler MUST
+NOT mint an identifier, timestamps or a tenant of its own, and a companion read
+of the same resource MUST read what the write stored rather than answer a
+constant.
+
+**Falsified by:** a POST that returns an object whose id is built from `Date.now()` and
+whose `tenant_id` is `null`, without a database write, or a "get incomplete" read whose body is
+`return null` while the write path claims to have saved progress.
+
+**Why:** `POST /analytics/onboarding/state` returned 201 with a synthetic id and
+nothing stored, and its paired read always answered `null`, so a user's
+onboarding progress was lost while every response looked successful.
+
+**Enforced by:** `backend/src/analytics/analytics-onboarding.controller.spec.ts`
+and `backend/src/analytics/analytics-onboarding-state.service.spec.ts`.
+
+---
+
 ## INV-MONEY — amounts, currencies, provider units
 
 ### INV-MONEY-001 — Money MUST be rendered with the currency it is in
@@ -3507,6 +3531,29 @@ acknowledgement, bootstrap, failure, pause/wake, and single-loop cases in
 message-hint authoritative-refetch cases in
 `apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
 the complete Flutter suite is executed by gate `[40]`.
+
+---
+
+### INV-CONTRACT-036 — A numeric query input MUST be range-bounded before arithmetic
+
+**Applies to:** backend controllers
+
+**Normative:** A client-supplied number that feeds date, offset, or size
+arithmetic MUST be declared on a validated DTO with an integer type and both a
+minimum and a maximum, so an out-of-range value is a `400` at the boundary. A
+parse-only pipe (`ParseIntPipe`) accepts every integer and does not satisfy this
+clause.
+
+**Falsified by:** `@Query('days', new DefaultValuePipe(30), ParseIntPipe) days`
+feeding `setDate(getDate() - days)`, where `days=99999999999` produces an
+Invalid Date that Prisma rejects as a `500`.
+
+**Why:** `GET /analytics/signups/recent` turned a malformed client value into a
+server error instead of a validation error, while sibling analytics endpoints
+clamped the same input.
+
+**Enforced by:** `backend/src/analytics/dto/signups-query.dto.spec.ts` and
+`backend/src/analytics/analytics-signups-query.http.spec.ts`.
 
 ---
 

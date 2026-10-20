@@ -43,12 +43,16 @@ describe('AnalyticsRiskController', () => {
 
   it('listAlerts delegates with caller sub + filters', async () => {
     service.listAlerts.mockResolvedValue([]);
-    await controller.listAlerts({ status: 'new', severity: 'high' }, req);
+    await controller.listAlerts(
+      { status: 'new', severity: 'high', page: 2, limit: 50 },
+      req,
+    );
     expect(service.listAlerts).toHaveBeenCalledWith(
       'u1',
       'new',
       'high',
       context,
+      { page: 2, limit: 50 },
     );
   });
 

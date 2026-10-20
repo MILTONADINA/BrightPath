@@ -472,7 +472,7 @@ const HANDLERS: HandlerCase[] = [
     fn: "test-whatsapp-connection",
     handle: handleTestWhatsappConnection,
     body: { access_token: "token", phone_number_id: "123" },
-    roles: [],
+    roles: [grant("platform_admin")],
   },
 ];
 
@@ -480,9 +480,15 @@ async function callHandler(
   testCase: HandlerCase,
   limiter: ConnectionTestRateLimiter,
   providerCalls: string[],
+  overrides: Partial<World> = {},
 ): Promise<Response> {
   return await withWorld(
-    { profile: ACTIVE, tenant: ACTIVE_TENANT, roles: testCase.roles },
+    {
+      profile: ACTIVE,
+      tenant: ACTIVE_TENANT,
+      roles: testCase.roles,
+      ...overrides,
+    },
     async () => {
       const inner = globalThis.fetch;
       globalThis.fetch =
@@ -558,14 +564,84 @@ for (const testCase of HANDLERS) {
   });
 }
 
-Deno.test("INV-SEC-041: an allowed mpesa call reaches the provider (the no-probe assertion can fail)", async () => {
-  const providerCalls: string[] = [];
-  await callHandler(HANDLERS[1], () => Promise.resolve(null), providerCalls);
-  assertEquals(providerCalls.length, 1);
-});
+// Controls: with the limiter allowing, every handler does reach its provider,
+// so the "makes no provider call" assertions above can fail.
+for (const testCase of HANDLERS) {
+  Deno.test(`INV-SEC-041: an allowed ${testCase.fn} call reaches the provider (the no-probe assertion can fail)`, async () => {
+    const providerCalls: string[] = [];
+    await callHandler(testCase, () => Promise.resolve(null), providerCalls);
+    assert(providerCalls.length >= 1);
+  });
+}
 
-Deno.test("INV-SEC-041: an allowed sms call reaches the provider (the no-probe assertion can fail)", async () => {
-  const providerCalls: string[] = [];
-  await callHandler(HANDLERS[2], () => Promise.resolve(null), providerCalls);
-  assert(providerCalls.length >= 1);
-});
+// ---- INV-SEC-041: ordering against authentication and platform authz -------
+
+const CALLER_CHARGED = "caller was charged";
+
+for (const testCase of HANDLERS) {
+  const lockedOrOutage: Array<[string, Partial<World>]> = [
+    ["a locked profile", { profile: { ...ACTIVE, status: "locked" } }],
+    ["a profile read outage", { profileError: true }],
+    ["a tenant read outage", { tenantError: true }],
+    ["an inactive tenant", {
+      tenant: { status: "suspended", is_active: true },
+    }],
+  ];
+  for (const [label, overrides] of lockedOrOutage) {
+    Deno.test(`INV-SEC-041: ${testCase.fn} does not charge the limiter for ${label}`, async () => {
+      let charged = 0;
+      const limiter: ConnectionTestRateLimiter = () => {
+        charged++;
+        return Promise.resolve(null);
+      };
+      const providerCalls: string[] = [];
+      const response = await callHandler(
+        testCase,
+        limiter,
+        providerCalls,
+        overrides,
+      );
+      assert(response.status >= 400, "request must be refused");
+      assertEquals(charged, 0, CALLER_CHARGED);
+      assertEquals(providerCalls, []);
+    });
+  }
+}
+
+// stripe and email decide platform authority unconditionally, so the limiter
+// must run before that role lookup: an exhausted caller is stopped (429)
+// without the user_roles read, and a non-admin is still charged, then 403.
+for (const testCase of [HANDLERS[0], HANDLERS[3]]) {
+  const rolesReads = (seen: string[]) =>
+    seen.filter((url) => url.includes("/rest/v1/user_roles"));
+
+  Deno.test(`INV-SEC-041: ${testCase.fn} limits before the platform-admin lookup`, async () => {
+    const seen: string[] = [];
+    const limiter: ConnectionTestRateLimiter = (...args) => {
+      // The role lookup must not have happened yet when the limiter runs.
+      assertEquals(rolesReads(seen), []);
+      return Promise.resolve(new Response("{}", { status: 429 }));
+    };
+    const response = await callHandler(testCase, limiter, [], {
+      roles: [],
+      seen,
+    });
+    assertEquals(response.status, 429);
+    assertEquals(rolesReads(seen), []);
+  });
+
+  Deno.test(`INV-SEC-041: ${testCase.fn} charges a non-admin caller, then refuses with 403`, async () => {
+    let charged = 0;
+    const limiter: ConnectionTestRateLimiter = () => {
+      charged++;
+      return Promise.resolve(null);
+    };
+    const providerCalls: string[] = [];
+    const response = await callHandler(testCase, limiter, providerCalls, {
+      roles: [],
+    });
+    assertEquals(response.status, 403);
+    assertEquals(charged, 1);
+    assertEquals(providerCalls, []);
+  });
+}

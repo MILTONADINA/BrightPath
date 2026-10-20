@@ -163,8 +163,11 @@ export class PlatformRoleLookupUnavailableError extends Error {
  * @returns true when the caller holds a tenant-less, school-less
  *          `platform_admin`/`super_admin` grant. The role
  *          lives in the canonical `user_roles` table (the profiles table has
- *          NO `role` column). Any missing row, a null count, or a query error
- *          -> false (fail-closed).
+ *          NO `role` column). No matching row -> false (callers refuse 403).
+ * @throws PlatformRoleLookupUnavailableError when the query errors or returns
+ *          a null count: an outage is never a verdict, so callers fail closed
+ *          with a service failure instead of a fabricated 403 or a skipped
+ *          credential path.
  */
 export async function isPlatformAdmin(
   supabase: SupabaseClient,

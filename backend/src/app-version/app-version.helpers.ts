@@ -18,11 +18,6 @@ const MOBILE_PLATFORMS: AppPlatform[] = ['android', 'ios'];
  * Helpers extracted from AppVersionController to keep controller under 150 lines.
  */
 
-export function normalizePlatform(raw?: string | null): AppPlatform {
-  const lower = (raw ?? '').toLowerCase();
-  return APP_VERSION_PLATFORMS.find((p) => p === lower) ?? 'unknown';
-}
-
 export function getVersionConfig(
   config: ConfigService,
   platform: AppPlatform,

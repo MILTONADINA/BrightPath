@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { APP_VERSION_PLATFORMS } from './app-version.helpers';
 
 // ---------------------------------------------------------------------------
 // Response DTO (also used as Swagger schema)
@@ -40,7 +41,12 @@ export class VersionCheckErrorDetailDto {
       'Per-field validation failures, e.g. { fields: [{ field, constraints }] }',
     example: {
       fields: [
-        { field: 'platform', constraints: { isIn: 'platform must be…' } },
+        {
+          field: 'platform',
+          constraints: {
+            isIn: `platform must be one of the following values: ${APP_VERSION_PLATFORMS.join(', ')}`,
+          },
+        },
       ],
     },
   })

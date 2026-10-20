@@ -3,6 +3,7 @@ import { AppVersionController } from './app-version.controller';
 import { ConfigService } from '@nestjs/config';
 import * as helpers from './app-version.helpers';
 import { VersionCheckQueryDto } from './app-version-check-query.dto';
+import { VersionCheckErrorDetailDto } from './app-version-response.dto';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
@@ -104,6 +105,26 @@ describe('AppVersionController', () => {
       expect(result.updateUrl).toContain('vercel.app');
     });
 
+    it('documented 400 example uses the real class-validator isIn message', async () => {
+      const [e] = await validate(
+        plainToInstance(VersionCheckQueryDto, {
+          platform: 'fridge',
+          currentVersion: '1.2.3',
+        }),
+      );
+      const meta = Reflect.getMetadata(
+        'swagger/apiModelPropertiesArray',
+        VersionCheckErrorDetailDto.prototype,
+      ) as string[];
+      expect(meta).toContain(':errors');
+      const prop = Reflect.getMetadata(
+        'swagger/apiModelProperties',
+        VersionCheckErrorDetailDto.prototype,
+        'errors',
+      ) as { example: { fields: { constraints: { isIn: string } }[] } };
+      expect(prop.example.fields[0].constraints.isIn).toBe(e.constraints?.isIn);
+    });
+
     it('DTO reports the rule that fired for each bad input and accepts strict ones', async () => {
       const run = async (input: Record<string, unknown>) =>
         validate(plainToInstance(VersionCheckQueryDto, input));
@@ -154,14 +175,6 @@ describe('AppVersionController', () => {
     // Helpers live in app-version.helpers.ts as plain functions (extracted
     // from the controller in the Gap 5 split). Import-and-call them here
     // instead of reaching into the controller instance.
-
-    it('normalizePlatform handles null raw (L122 arm=1)', () => {
-      expect(helpers.normalizePlatform(null)).toBe('unknown');
-    });
-
-    it('normalizePlatform handles undefined raw (L122 arm=1)', () => {
-      expect(helpers.normalizePlatform(undefined)).toBe('unknown');
-    });
 
     it('compareSemver rejects null version strings', () => {
       expect(() => helpers.compareSemver(null as any, null as any)).toThrow();

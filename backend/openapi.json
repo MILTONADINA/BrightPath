@@ -92039,7 +92039,7 @@
                 {
                   "field": "platform",
                   "constraints": {
-                    "isIn": "platform must be…"
+                    "isIn": "platform must be one of the following values: android, ios, windows, macos, unknown"
                   }
                 }
               ]

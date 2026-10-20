@@ -1,6 +1,5 @@
 import { ConfigService } from '@nestjs/config';
 import {
-  normalizePlatform,
   getVersionConfig,
   defaultStoreUrl,
   compareSemver,
@@ -8,41 +7,6 @@ import {
 } from './app-version.helpers';
 
 describe('app-version.helpers', () => {
-  describe('normalizePlatform', () => {
-    it.each([
-      ['android', 'android'],
-      ['ios', 'ios'],
-      ['windows', 'windows'],
-      ['macos', 'macos'],
-    ])('returns %s when input is %s', (input, expected) => {
-      expect(normalizePlatform(input)).toBe(expected);
-    });
-
-    it.each([
-      ['ANDROID', 'android'],
-      ['IOS', 'ios'],
-      ['Windows', 'windows'],
-      ['MacOS', 'macos'],
-    ])('lower-cases mixed-case %s → %s', (input, expected) => {
-      expect(normalizePlatform(input)).toBe(expected);
-    });
-
-    it.each([['unknown'], ['linux'], ['BlackBerry'], [''], ['  ']])(
-      'returns "unknown" for unsupported platform "%s"',
-      (input) => {
-        expect(normalizePlatform(input)).toBe('unknown');
-      },
-    );
-
-    it('returns "unknown" for null', () => {
-      expect(normalizePlatform(null as unknown as string)).toBe('unknown');
-    });
-
-    it('returns "unknown" for undefined', () => {
-      expect(normalizePlatform(undefined as unknown as string)).toBe('unknown');
-    });
-  });
-
   describe('defaultStoreUrl', () => {
     it('returns Google Play URL for android', () => {
       expect(defaultStoreUrl('android')).toBe(

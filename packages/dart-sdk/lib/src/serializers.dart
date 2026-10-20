@@ -535,6 +535,7 @@ import 'package:brightpath_api/src/model/library_title_availability_dto.dart';
 import 'package:brightpath_api/src/model/library_title_list_item_dto.dart';
 import 'package:brightpath_api/src/model/library_title_page_response_dto.dart';
 import 'package:brightpath_api/src/model/library_title_response_dto.dart';
+import 'package:brightpath_api/src/model/library_validation_error_dto.dart';
 import 'package:brightpath_api/src/model/link_guardian_to_student_dto.dart';
 import 'package:brightpath_api/src/model/link_household_student_dto.dart';
 import 'package:brightpath_api/src/model/log_debug_dto.dart';
@@ -1553,6 +1554,7 @@ part 'serializers.g.dart';
   LibraryTitleListItemDto,
   LibraryTitlePageResponseDto,
   LibraryTitleResponseDto,
+  LibraryValidationErrorDto,
   LinkGuardianToStudentDto,
   LinkHouseholdStudentDto,
   LogDebugDto,

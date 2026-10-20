@@ -3,6 +3,8 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/library_validation_error_dto.dart';
 import 'package:brightpath_api/src/model/library_error_response_dto_message.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -16,6 +18,7 @@ part 'library_error_response_dto.g.dart';
 /// * [message]
 /// * [error]
 /// * [code] - Stable refusal code, e.g. LIBRARY.RESERVATION.STALE
+/// * [errors] - Per-field failures; present on 400 \"Validation failed\" (app-setup.ts ValidationPipe).
 @BuiltValue()
 abstract class LibraryErrorResponseDto
     implements Built<LibraryErrorResponseDto, LibraryErrorResponseDtoBuilder> {
@@ -31,6 +34,10 @@ abstract class LibraryErrorResponseDto
   /// Stable refusal code, e.g. LIBRARY.RESERVATION.STALE
   @BuiltValueField(wireName: r'code')
   String? get code;
+
+  /// Per-field failures; present on 400 \"Validation failed\" (app-setup.ts ValidationPipe).
+  @BuiltValueField(wireName: r'errors')
+  BuiltList<LibraryValidationErrorDto>? get errors;
 
   LibraryErrorResponseDto._();
 
@@ -84,6 +91,15 @@ class _$LibraryErrorResponseDtoSerializer
       yield serializers.serialize(
         object.code,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.errors != null) {
+      yield r'errors';
+      yield serializers.serialize(
+        object.errors,
+        specifiedType: const FullType(BuiltList, [
+          FullType(LibraryValidationErrorDto),
+        ]),
       );
     }
   }
@@ -140,6 +156,15 @@ class _$LibraryErrorResponseDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.code = valueDes;
+          break;
+        case r'errors':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LibraryValidationErrorDto),
+            ]),
+          ) as BuiltList<LibraryValidationErrorDto>;
+          result.errors.replace(valueDes);
           break;
         default:
           unhandled.add(key);

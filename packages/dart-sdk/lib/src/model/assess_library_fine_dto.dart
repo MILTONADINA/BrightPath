@@ -16,7 +16,7 @@ part 'assess_library_fine_dto.g.dart';
 /// * [sourceKind]
 /// * [sourceId]
 /// * [amountMinor] - Exact integer minor units of `currency`
-/// * [currency]
+/// * [currency] - ISO 4217 code; case-insensitive, normalised to upper case
 /// * [policyVersion] - An approved fine policy version
 /// * [reason]
 @BuiltValue()
@@ -37,6 +37,7 @@ abstract class AssessLibraryFineDto
   @BuiltValueField(wireName: r'amount_minor')
   num get amountMinor;
 
+  /// ISO 4217 code; case-insensitive, normalised to upper case
   @BuiltValueField(wireName: r'currency')
   String get currency;
 

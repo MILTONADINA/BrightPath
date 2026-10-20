@@ -13,6 +13,19 @@ on:
       - 'scripts/workflow-exit-capture.test.mjs'
       - 'scripts/workflow-node-pin.test.mjs'
       - 'scripts/stdin-read-encoding.test.mjs'
+      - 'scripts/branch-governance-maintenance.mjs'
+      - 'scripts/branch-governance-maintenance.test.mjs'
+      - 'scripts/check-governance-bootstrap-source.mjs'
+      - 'scripts/check-governance-bootstrap-source.test.mjs'
+      - 'scripts/check-portal-coverage-surface.mjs'
+      - 'scripts/check-portal-coverage-surface.test.mjs'
+      - 'scripts/verify-vercel-deployment.mjs'
+      - 'scripts/verify-vercel-deployment.test.mjs'
+      - 'scripts/owner-pending-migrations-runbook.test.mjs'
+      - 'docs/OWNER_PENDING_MIGRATIONS.md'
+      - 'scripts/script-tests-registered.test.mjs'
+      - 'scripts/**/*.test.mjs'
+      - 'scripts/ci-local-gates.sh'
       - 'scripts/portal-typecheck-source-membership.mjs'
       - 'scripts/portal-typecheck-diagnostics.mjs'
       - 'scripts/check-portal-csp.mjs'
@@ -23,6 +36,8 @@ on:
       - 'scripts/test-security-workflow-guards.py'
       - 'scripts/test-schema-validation-guards.py'
       - 'scripts/test-verification-workflow-guards.py'
+      - 'features/check_specs.py'
+      - 'features/test_check_specs.py'
       - 'scripts/validate-zap-target.py'
       - 'scripts/validate-schema.ts'
       - 'scripts/check-semgrep-errors.py'
@@ -46,6 +61,19 @@ on:
       - 'scripts/workflow-exit-capture.test.mjs'
       - 'scripts/workflow-node-pin.test.mjs'
       - 'scripts/stdin-read-encoding.test.mjs'
+      - 'scripts/branch-governance-maintenance.mjs'
+      - 'scripts/branch-governance-maintenance.test.mjs'
+      - 'scripts/check-governance-bootstrap-source.mjs'
+      - 'scripts/check-governance-bootstrap-source.test.mjs'
+      - 'scripts/check-portal-coverage-surface.mjs'
+      - 'scripts/check-portal-coverage-surface.test.mjs'
+      - 'scripts/verify-vercel-deployment.mjs'
+      - 'scripts/verify-vercel-deployment.test.mjs'
+      - 'scripts/owner-pending-migrations-runbook.test.mjs'
+      - 'docs/OWNER_PENDING_MIGRATIONS.md'
+      - 'scripts/script-tests-registered.test.mjs'
+      - 'scripts/**/*.test.mjs'
+      - 'scripts/ci-local-gates.sh'
       - 'scripts/portal-typecheck-source-membership.mjs'
       - 'scripts/portal-typecheck-diagnostics.mjs'
       - 'scripts/check-portal-csp.mjs'
@@ -56,6 +84,8 @@ on:
       - 'scripts/test-security-workflow-guards.py'
       - 'scripts/test-schema-validation-guards.py'
       - 'scripts/test-verification-workflow-guards.py'
+      - 'features/check_specs.py'
+      - 'features/test_check_specs.py'
       - 'scripts/validate-zap-target.py'
       - 'scripts/validate-schema.ts'
       - 'scripts/check-semgrep-errors.py'
@@ -105,6 +135,9 @@ jobs:
       - name: Verification command and trigger contracts
         run: python3 scripts/test-verification-workflow-guards.py
 
+      - name: Feature spec checker contracts (features/README.md DC-1 write-path rule)
+        run: python3 features/test_check_specs.py
+
       - name: Production-license and RSC guard proofs stay non-vacuous
         shell: bash
         run: |
@@ -131,6 +164,17 @@ jobs:
           run_proof scripts/workflow-exit-capture.test.mjs 33
           run_proof scripts/workflow-node-pin.test.mjs 15
           run_proof scripts/stdin-read-encoding.test.mjs 5
+          # INV-VERIFY-062: every scripts/**/*.test.mjs must be executed by a registered gate with
+          # a floor equal to its real count; scripts/script-tests-registered.test.mjs enforces it.
+          run_proof scripts/branch-governance-maintenance.test.mjs 25
+          run_proof scripts/check-governance-bootstrap-source.test.mjs 27
+          run_proof scripts/check-portal-coverage-surface.test.mjs 3
+          run_proof scripts/verify-vercel-deployment.test.mjs 8
+          run_proof scripts/owner-pending-migrations-runbook.test.mjs 2
+          run_proof scripts/script-tests-registered.test.mjs 10
+          run_proof scripts/masterpiece/dashboard/server.test.mjs 27
+          run_proof scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs 5
+          run_proof scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs 3
           exit "$status"
 
       - name: Semgrep ratchet regression tests

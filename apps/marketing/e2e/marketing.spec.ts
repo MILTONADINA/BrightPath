@@ -7,8 +7,6 @@ import {
 } from '../src/lib/constants';
 import { findUnsupportedClaims } from '../src/lib/public-claims';
 
-/** INV-TRUTH-028 named exclusion: legal texts that counsel reconciles (LB-08). */
-const LEGAL_EXCLUSIONS = new Set(['/privacy', '/terms']);
 
 /** Every App Router page route under `dir`; route groups add no segment. */
 function appRoutes(dir: string, base = ''): string[] {
@@ -102,60 +100,41 @@ test.describe('Marketing Site — E2E', () => {
     expect(body).not.toMatch(/\$\s?\d/);
   });
 
-  test('contact page loads with form', async ({ page }) => {
+  // LB-08 interim Option A: the contact form is paused and removed from the
+  // release build, so the page is static and email is the only contact path.
+  test('contact page has no form and offers only an email link', async ({ page }) => {
     await page.goto('/contact');
     await page.waitForLoadState('networkidle');
-    const form = page.locator('form, input[type="email"], textarea');
-    await expect(form.first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: 'Contact Us' })).toBeVisible();
+    await expect(page.locator('form, input, textarea, select, button[type="submit"]')).toHaveCount(0);
+    const mailto = page.locator('main a[href^="mailto:"], a[href^="mailto:"]');
+    await expect(mailto.first()).toBeVisible();
   });
 
-  test('contact form keeps PII out of the URL when JavaScript is unavailable', async ({ browser }) => {
-    const apiBaseUrl = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    const page = await context.newPage();
-    let forwardedRequest: { method: string; body: string | null } | undefined;
-
-    await page.route(`${apiBaseUrl}/contact`, async (route) => {
-      forwardedRequest = {
-        method: route.request().method(),
-        body: route.request().postData(),
-      };
-      await route.fulfill({
-        status: 201,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true }),
-      });
+  test('contact page makes no request to the API', async ({ page }) => {
+    const apiOrigin = new URL(normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL)).origin;
+    const apiRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().startsWith(apiOrigin)) apiRequests.push(`${request.method()} ${request.url()}`);
     });
-
     await page.goto('/contact');
-    await page.locator('input[name="name"]').fill('Native Fallback');
-    await page.locator('input[name="email"]').fill('fallback@example.test');
-    await page.locator('input[name="schoolName"]').fill('Fallback School');
-    await page
-      .locator('textarea[name="message"]')
-      .fill('Please preserve this private message.');
+    await page.waitForLoadState('networkidle');
+    expect(apiRequests).toEqual([]);
+  });
 
-    const nativeNavigation = page.waitForRequest(
-      (request) =>
-        request.isNavigationRequest() && request.url() !== page.url(),
-    );
-    await page.getByRole('button', { name: 'Send Message' }).click();
-    const firstRequest = await nativeNavigation;
+  test('contact page server HTML carries no form markup', async ({ page }) => {
+    const response = await page.request.get('/contact');
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).not.toMatch(/<form[\s>]/i);
+    expect(html).not.toMatch(/<(?:input|textarea)[\s>]/i);
+  });
 
-    expect(firstRequest.method()).toBe('POST');
-    expect(new URL(firstRequest.url()).search).toBe('');
-    await expect.poll(() => forwardedRequest).toBeDefined();
-    expect(forwardedRequest?.method).toBe('POST');
-    expect(new URLSearchParams(forwardedRequest?.body ?? '')).toEqual(
-      new URLSearchParams({
-        name: 'Native Fallback',
-        email: 'fallback@example.test',
-        schoolName: 'Fallback School',
-        message: 'Please preserve this private message.',
-      }),
-    );
-
-    await context.close();
+  test('footer links to the contact page without a form label', async ({ page }) => {
+    await page.goto('/');
+    const footer = page.locator('footer');
+    await expect(footer.getByRole('link', { name: 'Contact page' })).toHaveAttribute('href', '/contact');
+    await expect(footer.getByText('Contact Form')).toHaveCount(0);
   });
 
   test('does not link visitors to unreleased mobile-store listings', async ({ page }) => {
@@ -202,27 +181,8 @@ test.describe('Marketing Site — E2E', () => {
     await expect(page.getByText(/99\.9% uptime/i)).toHaveCount(0);
   });
 
-  test('contact form uses the configured API base exactly once and CSP permits it', async ({ page }) => {
-    const apiBaseUrl = normalizeApiBaseUrl(
-      process.env.NEXT_PUBLIC_API_URL,
-    );
-    const apiOrigin = new URL(apiBaseUrl).origin;
-    let submittedUrl = '';
-    let submittedBody: unknown;
-    let idempotencyKey = '';
-
-    await page.route(`${apiBaseUrl}/contact`, async (route) => {
-      submittedUrl = route.request().url();
-      submittedBody = route.request().postDataJSON();
-      idempotencyKey =
-        route.request().headers()['x-idempotency-key'] ?? '';
-      await route.fulfill({
-        status: 202,
-        contentType: 'application/json',
-        body: JSON.stringify({ accepted: true }),
-      });
-    });
-
+  test('contact page CSP is nonce-based and permits the configured API origin', async ({ page }) => {
+    const apiOrigin = new URL(normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL)).origin;
     const response = await page.goto('/contact');
     const csp = response?.headers()['content-security-policy'] ?? '';
     expect(csp).toContain(`connect-src 'self' ${apiOrigin}`);
@@ -238,126 +198,17 @@ test.describe('Marketing Site — E2E', () => {
     );
     expect(emittedScriptNonces.length).toBeGreaterThan(0);
     expect(new Set(emittedScriptNonces)).toEqual(new Set([nonce]));
-
-    const secondResponse = await page.reload();
-    const secondCsp = secondResponse?.headers()['content-security-policy'] ?? '';
-    const secondNonce = secondCsp.match(
-      /script-src[^;]*'nonce-([a-f0-9]{32})'/,
-    )?.[1];
-    expect(secondNonce).toBeTruthy();
-    expect(secondNonce).not.toBe(nonce);
-
-    await page.locator('input[name="name"]').fill('Contract Test');
-    await page.locator('input[name="email"]').fill('contract@example.test');
-    await page
-      .locator('input[name="schoolName"]')
-      .fill('BrightPath Test School');
-    await page
-      .locator('textarea[name="message"]')
-      .fill('Please send the product details.');
-    await page.getByRole('button', { name: 'Send Message' }).click();
-
-    await expect(page.getByText(/Thank you!/)).toBeVisible();
-    expect(submittedUrl).toBe(`${apiBaseUrl}/contact`);
-    expect(submittedBody).toEqual({
-      name: 'Contract Test',
-      email: 'contract@example.test',
-      schoolName: 'BrightPath Test School',
-      message: 'Please send the product details.',
-    });
-    expect(idempotencyKey).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-    );
   });
 
-  test('contact form rejects values beyond the canonical API limits', async ({ page }) => {
-    const apiBaseUrl = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
-    let requestCount = 0;
-
-    await page.route(`${apiBaseUrl}/contact`, async (route) => {
-      requestCount += 1;
-      await route.fulfill({
-        status: 400,
-        contentType: 'application/json',
-        body: JSON.stringify({ message: 'Validation failed' }),
-      });
-    });
-
-    await page.goto('/contact');
-    const name = page.locator('input[name="name"]');
-    const schoolName = page.locator('input[name="schoolName"]');
-    const message = page.locator('textarea[name="message"]');
-
-    await expect(name).toHaveAttribute('maxlength', '200');
-    await expect(schoolName).toHaveAttribute('maxlength', '200');
-    await expect(message).toHaveAttribute('maxlength', '1000');
-
-    await name.evaluate((element) => {
-      (element as HTMLInputElement).value = 'N'.repeat(201);
-    });
-    await page.locator('input[name="email"]').fill('limits@example.test');
-    await schoolName.evaluate((element) => {
-      (element as HTMLInputElement).value = 'S'.repeat(201);
-    });
-    await message.evaluate((element) => {
-      (element as HTMLTextAreaElement).value = 'M'.repeat(1001);
-    });
-    await page.locator('form').evaluate((form) => {
-      form.dispatchEvent(
-        new SubmitEvent('submit', { bubbles: true, cancelable: true }),
-      );
-    });
-
-    await expect(
-      page.getByText('Name must be 200 characters or fewer.', { exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByText('School name must be 200 characters or fewer.', {
-        exact: true,
-      }),
-    ).toBeVisible();
-    await expect(
-      page.getByText('Message must be 1000 characters or fewer.', {
-        exact: true,
-      }),
-    ).toBeVisible();
-    expect(requestCount).toBe(0);
-  });
-
-  test('reuses one idempotency key when a transport failure is retried', async ({ page }) => {
-    const apiBaseUrl = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
-    const keys: string[] = [];
-    let attempts = 0;
-
-    await page.route(`${apiBaseUrl}/contact`, async (route) => {
-      attempts += 1;
-      keys.push(route.request().headers()['x-idempotency-key'] ?? '');
-      if (attempts === 1) {
-        await route.abort('connectionreset');
-        return;
-      }
-      await route.fulfill({
-        status: 201,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true }),
-      });
-    });
-
-    await page.goto('/contact');
-    await page.locator('input[name="name"]').fill('Retry Test');
-    await page.locator('input[name="email"]').fill('retry@example.test');
-    await page
-      .locator('textarea[name="message"]')
-      .fill('Please preserve this logical submission.');
-
-    await page.getByRole('button', { name: 'Send Message' }).click();
-    await expect(page.getByText(/Something went wrong/)).toBeVisible();
-    await page.getByRole('button', { name: 'Send Message' }).click();
-    await expect(page.getByText(/Thank you!/)).toBeVisible();
-
-    expect(keys).toHaveLength(2);
-    expect(keys[0]).toBeTruthy();
-    expect(keys[1]).toBe(keys[0]);
+  test('contact page CSP nonce differs on every request', async ({ page }) => {
+    const nonceOf = (csp: string) => csp.match(/script-src[^;]*'nonce-([a-f0-9]{32})'/)?.[1];
+    const first = await page.goto('/contact');
+    const second = await page.reload();
+    const a = nonceOf(first?.headers()['content-security-policy'] ?? '');
+    const b = nonceOf(second?.headers()['content-security-policy'] ?? '');
+    expect(a).toBeTruthy();
+    expect(b).toBeTruthy();
+    expect(b).not.toBe(a);
   });
 
   test('privacy page loads', async ({ page }) => {
@@ -366,9 +217,7 @@ test.describe('Marketing Site — E2E', () => {
     const body = await page.textContent('body');
     expect(body).toContain('Privacy');
     expect(body).toContain('BrightPath');
-    await expect(
-      page.getByText(/Native mobile applications are planned but not currently available/),
-    ).toBeVisible();
+    await expect(page.getByText(/This page is being updated; contact us at the address listed on the contact page\./)).toBeVisible();
   });
 
   test('terms page loads', async ({ page }) => {
@@ -377,12 +226,7 @@ test.describe('Marketing Site — E2E', () => {
     const body = await page.textContent('body');
     expect(body).toContain('Terms');
     expect(body).toContain('BrightPath');
-    await expect(
-      page.getByText(/No formal service-level agreement or uptime guarantee is provided/),
-    ).toBeVisible();
-    await expect(
-      page.getByText(/offline daily workflows are planned but not currently available/),
-    ).toBeVisible();
+    await expect(page.getByText(/This page is being updated; contact us at the address listed on the contact page\./)).toBeVisible();
   });
 
   test('no brightpath.school references on any page', async ({ page }) => {
@@ -399,8 +243,8 @@ test.describe('Marketing Site — E2E', () => {
   // profile (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md) does not
   // enable. The closed vocabulary and its per-class controls live in
   // src/lib/public-claims.ts and public-claims.test.ts. Every app route is read
-  // except /privacy and /terms, the named exclusion whose legal text waits on
-  // counsel (docs/product/owner-decisions/LB-08-LEGAL-PRIVACY.md). Gate [21]
+  // including /privacy and /terms, which are placeholders until counsel writes
+  // them (docs/product/owner-decisions/LB-08-LEGAL-PRIVACY.md). Gate [21]
   // requires this exact title to pass; rename it there too.
   test('public pages make no claim the draft release profile does not support', async ({ page }) => {
     const routes = appRoutes(join(__dirname, '..', 'src', 'app'));
@@ -409,7 +253,7 @@ test.describe('Marketing Site — E2E', () => {
       expect.arrayContaining(['/', '/features', '/pricing', '/contact', '/privacy', '/terms']),
     );
     const checked = [
-      ...routes.filter((route) => !LEGAL_EXCLUSIONS.has(route)).map((route) => ({ route, status: 200 })),
+      ...routes.map((route) => ({ route, status: 200 })),
       { route: '/public-claims-not-found', status: 404 },
     ];
     for (const { route, status } of checked) {

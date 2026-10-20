@@ -345,6 +345,10 @@ if [ "$BACKEND_BUILD_STATUS" -ne 0 ]; then
 else echo "PASS"; fi
 node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
 [ $? -ne 0 ] && fail=1
+echo "     INV-CONTRACT-031: the assessments.deleted_at column and live-row partial"
+echo "     index exist as a new, ordered migration (assessment-soft-delete-migration.test.mjs)."
+node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
 echo "    and pnpm-workspace.yaml (pnpm 10+). Drift here silently downgrades"
@@ -1111,8 +1115,8 @@ else
   # INV-TRUTH-028: the floors count the public-claims vocabulary controls and
   # the Playwright public-claims case, and the title check fails the gate when
   # that case is skipped, renamed or deleted.
-  MARKETING_CONTRACT_MIN_TESTS=19
-  MARKETING_E2E_MIN_TESTS=19
+  MARKETING_CONTRACT_MIN_TESTS=26
+  MARKETING_E2E_MIN_TESTS=20
   MARKETING_PUBLIC_CLAIMS_TITLE='public pages make no claim the draft release profile does not support'
   MARKETING_TEST_OUT=$(env \
     CI=true \
@@ -1283,6 +1287,8 @@ hr; echo "[28] Canonical backend verification receipt is fail-closed and current
 # INV-SEC-030 and INV-SEC-031: the identity-ceremony and provider-neutral mail
 # specs named by those clauses run inside the canonical backend battery this
 # receipt binds to; the receipt is the gate for them.
+echo "     INV-CONTRACT-033: the exact-GET health-probe throttling exemption is proven by"
+echo "     app-throttler.guard.spec.ts, which runs only in the canonical backend run (not here)."
 # Uses a fake Docker binary and temporary Git repositories. It proves live
 # environment values cannot reach the canonical container and that HEAD,
 # staged/unstaged tracked changes, missing Jest summaries, low coverage, and a
@@ -1331,6 +1337,14 @@ python3 scripts/test-deploy-smoke-workflows.py
 python3 scripts/test-security-workflow-guards.py
 [ $? -ne 0 ] && fail=1
 python3 scripts/test-schema-validation-guards.py
+[ $? -ne 0 ] && fail=1
+# INV-VERIFY-062: the hermetic operations proofs are executed here, not left unregistered.
+node_test_floor 'restore rehearsal hermetic proof' scripts/ops/restore-rehearsal.test.mjs 57
+[ $? -ne 0 ] && fail=1
+node_test_floor 'staging smoke guard hermetic proof' scripts/ops/staging-smoke-guard.test.mjs 11
+[ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-050: two-cycle branch graph recurrence behaviour."
+python3 scripts/test-branch-graph-recurrence.py
 [ $? -ne 0 ] && fail=1
 python3 scripts/test_brightpath_semgrep_rules.py
 [ $? -ne 0 ] && fail=1
@@ -1707,8 +1721,8 @@ echo "     remain explicitly incomplete, but incomplete work cannot freeze an an
 # number after the label is the minimum total test count and must equal the
 # registered planned count (49 projection + 1571 runtime): that test fails until
 # it is raised with new tests, and lowering it is a deliberate edit.
-node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
-  node --test scripts/check-masterpiece-lifecycle.test.mjs && \
+node --test scripts/check-masterpiece-lifecycle.test.mjs && \
+  node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
   node scripts/check-masterpiece-lifecycle.mjs && \
   node scripts/check-release-authority-readiness.mjs --selftest && \
   node scripts/check-release-authority-readiness.mjs && \
@@ -1757,7 +1771,7 @@ node scripts/check-dto-column-bounds.mjs --selftest && node scripts/check-dto-co
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[43] Shipped code may depend only on the applied database schema."
-echo "     INV-CONTRACT-008 / INV-VERIFY-011 / INV-VERIFY-023: literal/indirect RPC,"
+echo "     INV-CONTRACT-008 / INV-CONTRACT-031 / INV-VERIFY-011 / INV-VERIFY-023: literal/indirect RPC,"
 echo "     raw-SQL custom-function/table, Prisma delegate/column references resolve against"
 echo "     APPLIED DDL with qualifier-independent parsers. Pending test doubles"
 echo "     are labelled as undeployed; every known blocker is ratcheted."

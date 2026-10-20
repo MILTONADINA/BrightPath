@@ -1,0 +1,74 @@
+{
+ "feature": "BPB-FULL-PLATFORM-COVERAGE",
+ "tasks": {
+  "PRODUCT-D1-BPB-FULL-PLATFORM-COVERAGE": [
+   {
+    "requirement": "BP-BLUEPRINT-0766-001",
+    "acceptance": "BP-BLUEPRINT-0766-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0767-001",
+    "acceptance": "BP-BLUEPRINT-0767-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-FULL-PLATFORM-COVERAGE": [
+   {
+    "requirement": "BP-BLUEPRINT-0766-001",
+    "acceptance": "BP-BLUEPRINT-0766-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-full-platform-coverage-policy-helper.spec.ts::graph full-platform-coverage policy BP-BLUEPRINT-0766-AC-001: Unfinished family moved to a later tranche stays accounted for"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0767-001",
+    "acceptance": "BP-BLUEPRINT-0767-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-full-platform-coverage-policy-helper.spec.ts::graph full-platform-coverage policy BP-BLUEPRINT-0767-AC-001: Census omitting TVET, postgraduate or a country keeps the gate open"
+   }
+  ],
+  "PRODUCT-D3-BPB-FULL-PLATFORM-COVERAGE": [
+   {
+    "requirement": "BP-BLUEPRINT-0766-001",
+    "acceptance": "BP-BLUEPRINT-0766-AC-001",
+    "anchor": "JEST-CASE backend/src/institution/services/institution-stats.service.spec.ts::BP-BLUEPRINT-0766-001 BP-BLUEPRINT-0766-AC-001: Unfinished family moved to a later tranche stays accounted for"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0767-001",
+    "acceptance": "BP-BLUEPRINT-0767-AC-001",
+    "anchor": "JEST-CASE backend/src/institution/services/institution-stats.service.spec.ts::BP-BLUEPRINT-0767-001 BP-BLUEPRINT-0767-AC-001: Census omitting TVET, postgraduate or a country keeps the gate open"
+   }
+  ],
+  "PRODUCT-D4-BPB-FULL-PLATFORM-COVERAGE": [
+   {
+    "requirement": "BP-BLUEPRINT-0766-001",
+    "acceptance": "BP-BLUEPRINT-0766-AC-001",
+    "anchor": "JEST-CASE backend/src/institution/institution-stats.controller.spec.ts::BP-BLUEPRINT-0766-001 BP-BLUEPRINT-0766-AC-001: Unfinished family moved to a later tranche stays accounted for"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0767-001",
+    "acceptance": "BP-BLUEPRINT-0767-AC-001",
+    "anchor": "JEST-CASE backend/src/institution/institution-stats.controller.spec.ts::BP-BLUEPRINT-0767-001 BP-BLUEPRINT-0767-AC-001: Census omitting TVET, postgraduate or a country keeps the gate open"
+   }
+  ],
+  "PRODUCT-D5-BPB-FULL-PLATFORM-COVERAGE": [
+   {
+    "requirement": "BP-BLUEPRINT-0766-001",
+    "acceptance": "BP-BLUEPRINT-0766-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-full-platform-coverage-acceptance.spec.ts::graph full-platform-coverage acceptance BP-BLUEPRINT-0766-AC-001: Unfinished family moved to a later tranche stays accounted for"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0767-001",
+    "acceptance": "BP-BLUEPRINT-0767-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-full-platform-coverage-acceptance.spec.ts::graph full-platform-coverage acceptance BP-BLUEPRINT-0767-AC-001: Census omitting TVET, postgraduate or a country keeps the gate open"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-FULL-PLATFORM-COVERAGE": [
+   "backend/src/common/graph-full-platform-coverage-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-FULL-PLATFORM-COVERAGE": [
+   "backend/src/common/graph-full-platform-coverage-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {}
+}

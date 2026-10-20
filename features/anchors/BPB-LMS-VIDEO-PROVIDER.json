@@ -1,0 +1,155 @@
+{
+ "feature": "BPB-LMS-VIDEO-PROVIDER",
+ "tasks": {
+  "PRODUCT-D1-BPB-LMS-VIDEO-PROVIDER": [
+   {
+    "requirement": "BP-BLUEPRINT-0663-001",
+    "acceptance": "BP-BLUEPRINT-0663-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0664-001",
+    "acceptance": "BP-BLUEPRINT-0664-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0665-001",
+    "acceptance": "BP-BLUEPRINT-0665-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0666-001",
+    "acceptance": "BP-BLUEPRINT-0666-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0667-001",
+    "acceptance": "BP-BLUEPRINT-0667-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-LMS-VIDEO-PROVIDER": [
+   {
+    "requirement": "BP-BLUEPRINT-0663-001",
+    "acceptance": "BP-BLUEPRINT-0663-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-video-provider-policy-helper.spec.ts::graph-lms-video-provider policy helper BP-BLUEPRINT-0663-AC-001: Install a video SDK without current provider account, privacy or accessibility evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0664-001",
+    "acceptance": "BP-BLUEPRINT-0664-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-video-provider-policy-helper.spec.ts::graph-lms-video-provider policy helper BP-BLUEPRINT-0664-AC-001: Lose the provider room-creation response and repeat scheduling"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0665-001",
+    "acceptance": "BP-BLUEPRINT-0665-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-video-provider-policy-helper.spec.ts::graph-lms-video-provider policy helper BP-BLUEPRINT-0665-AC-001: Receive signed join and leave callbacks for a participant whose academic roster changed"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0666-001",
+    "acceptance": "BP-BLUEPRINT-0666-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-video-provider-policy-helper.spec.ts::graph-lms-video-provider policy helper BP-BLUEPRINT-0666-AC-001: Start a recording without a lawful-purpose grant or after withdrawal"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0667-001",
+    "acceptance": "BP-BLUEPRINT-0667-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-video-provider-policy-helper.spec.ts::graph-lms-video-provider policy helper BP-BLUEPRINT-0667-AC-001: Serialize course or timetable records containing join secrets or raw recording URLs"
+   }
+  ],
+  "PRODUCT-D3-BPB-LMS-VIDEO-PROVIDER": [
+   {
+    "requirement": "BP-BLUEPRINT-0663-001",
+    "acceptance": "BP-BLUEPRINT-0663-AC-001",
+    "anchor": "JEST-CASE backend/src/integrations/integrations-country-config.service.spec.ts::BPB-LMS-VIDEO-PROVIDER D3 server primitives BP-BLUEPRINT-0663-AC-001: Install a video SDK without current provider account, privacy or accessibility evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0664-001",
+    "acceptance": "BP-BLUEPRINT-0664-AC-001",
+    "anchor": "JEST-CASE backend/src/integrations/integrations.service.spec.ts::BPB-LMS-VIDEO-PROVIDER D3 server primitives BP-BLUEPRINT-0664-AC-001: Lose the provider room-creation response and repeat scheduling"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0665-001",
+    "acceptance": "BP-BLUEPRINT-0665-AC-001",
+    "anchor": "JEST-CASE backend/src/integrations/integrations.service.spec.ts::BPB-LMS-VIDEO-PROVIDER D3 server primitives BP-BLUEPRINT-0665-AC-001: Receive signed join and leave callbacks for a participant whose academic roster changed"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0666-001",
+    "acceptance": "BP-BLUEPRINT-0666-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-materials-create.service.spec.ts::BPB-LMS-VIDEO-PROVIDER D3 server primitives BP-BLUEPRINT-0666-AC-001: Start a recording without a lawful-purpose grant or after withdrawal"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0667-001",
+    "acceptance": "BP-BLUEPRINT-0667-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms.controller.spec.ts::BPB-LMS-VIDEO-PROVIDER D3 server primitives BP-BLUEPRINT-0667-AC-001: Serialize course or timetable records containing join secrets or raw recording URLs"
+   }
+  ],
+  "PRODUCT-D4-BPB-LMS-VIDEO-PROVIDER": [
+   {
+    "requirement": "BP-BLUEPRINT-0663-001",
+    "acceptance": "BP-BLUEPRINT-0663-AC-001",
+    "anchor": "JEST-CASE backend/src/integrations/integrations-management.controller.spec.ts::BPB-LMS-VIDEO-PROVIDER D4 joined journey BP-BLUEPRINT-0663-AC-001: Install a video SDK without current provider account, privacy or accessibility evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0664-001",
+    "acceptance": "BP-BLUEPRINT-0664-AC-001",
+    "anchor": "JEST-CASE backend/src/integrations/integrations.controller.spec.ts::BPB-LMS-VIDEO-PROVIDER D4 joined journey BP-BLUEPRINT-0664-AC-001: Lose the provider room-creation response and repeat scheduling"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0665-001",
+    "acceptance": "BP-BLUEPRINT-0665-AC-001",
+    "anchor": "JEST-CASE backend/src/integrations/integrations.controller.spec.ts::BPB-LMS-VIDEO-PROVIDER D4 joined journey BP-BLUEPRINT-0665-AC-001: Receive signed join and leave callbacks for a participant whose academic roster changed"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0666-001",
+    "acceptance": "BP-BLUEPRINT-0666-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-materials-write.controller.spec.ts::BPB-LMS-VIDEO-PROVIDER D4 joined journey BP-BLUEPRINT-0666-AC-001: Start a recording without a lawful-purpose grant or after withdrawal"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0667-001",
+    "acceptance": "BP-BLUEPRINT-0667-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-reads.controller.spec.ts::BPB-LMS-VIDEO-PROVIDER D4 joined journey BP-BLUEPRINT-0667-AC-001: Serialize course or timetable records containing join secrets or raw recording URLs"
+   }
+  ],
+  "PRODUCT-D5-BPB-LMS-VIDEO-PROVIDER": [
+   {
+    "requirement": "BP-BLUEPRINT-0663-001",
+    "acceptance": "BP-BLUEPRINT-0663-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-video-provider-acceptance.spec.ts::graph-lms-video-provider acceptance BP-BLUEPRINT-0663-AC-001: Install a video SDK without current provider account, privacy or accessibility evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0664-001",
+    "acceptance": "BP-BLUEPRINT-0664-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-video-provider-acceptance.spec.ts::graph-lms-video-provider acceptance BP-BLUEPRINT-0664-AC-001: Lose the provider room-creation response and repeat scheduling"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0665-001",
+    "acceptance": "BP-BLUEPRINT-0665-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-video-provider-acceptance.spec.ts::graph-lms-video-provider acceptance BP-BLUEPRINT-0665-AC-001: Receive signed join and leave callbacks for a participant whose academic roster changed"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0666-001",
+    "acceptance": "BP-BLUEPRINT-0666-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-video-provider-acceptance.spec.ts::graph-lms-video-provider acceptance BP-BLUEPRINT-0666-AC-001: Start a recording without a lawful-purpose grant or after withdrawal"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0667-001",
+    "acceptance": "BP-BLUEPRINT-0667-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-video-provider-acceptance.spec.ts::graph-lms-video-provider acceptance BP-BLUEPRINT-0667-AC-001: Serialize course or timetable records containing join secrets or raw recording URLs"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-LMS-VIDEO-PROVIDER": [
+   "backend/src/common/graph-lms-video-provider-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-LMS-VIDEO-PROVIDER": [
+   "backend/src/common/graph-lms-video-provider-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-VIDEO-PROVIDER": [
+   "backend/src/integrations/lms-video-provider.controller.ts",
+   "backend/src/integrations/lms-video-provider.helper.ts",
+   "backend/src/integrations/dto/lms-video-provider.dto.ts"
+  ]
+ }
+}

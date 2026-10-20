@@ -14,7 +14,7 @@ const features = [
   { title: 'Fees', desc: 'Invoices, plus manual records of cash and bank payments.', icon: PaymentsIcon },
   { title: 'School Setup', desc: 'Years, terms, classes, subjects and staff assignments.', icon: SettingsIcon },
   { title: 'Staff Access', desc: 'Staff accounts with role-based access.', icon: ManageAccountsIcon },
-  { title: 'Planned', desc: 'Mobile apps, offline work, online payments and messaging are planned and not yet available.', icon: ScheduleIcon },
+  { title: 'Planned', desc: 'Mobile apps, offline work and online payments are planned and not yet available.', icon: ScheduleIcon },
 ];
 
 export default function FeaturesHighlight() {

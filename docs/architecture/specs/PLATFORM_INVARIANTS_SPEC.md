@@ -863,8 +863,9 @@ a date, price, geography or provider (`BP-TRUTH-AC-001`, `BP-PLATFORM-AC-001`).
 While no profile is approved, the draft profile in
 `docs/product/release-profiles/` is the ceiling for every such claim. The
 privacy and terms pages are legal texts that MUST be reconciled by the
-qualified legal owner (`OWNER-LEGAL-001`); until that decision they are a named
-exclusion from the mechanical check, which is not an approval of their content.
+qualified legal owner (`OWNER-LEGAL-001`); until that decision they are neutral
+placeholders that MUST be `noindex` and absent from the sitemap. The mechanical
+check reads them, which is not an approval of their content.
 
 **Falsified by:** while no approved profile enables the claim, gate `[21]`
 detects on any checked page or in its metadata: a named payment or
@@ -877,7 +878,14 @@ credit card" or any trial; any of the 54 African states or Western Sahara (the
 portal's country list), or a listed alias or demonym; a listed curriculum or
 examination body (KCSE, WAEC, IGCSE, Cambridge, CBC and others); a response,
 turnaround or uptime promise ("within 24 hours", "24/7", "99.9% uptime", "SLA");
-or a dated teaser ("coming soon", "Q1 2027"). Only review detects a provider,
+a dated teaser ("coming soon", "Q1 2027"); a country or market count
+("across 54 countries", "pan-African"); a certification or compliance claim
+("ISO 27001", "GDPR", "certified", "compliant"); an AI or machine-learning
+feature; an outcome promise ("improves results by 40%", "guaranteed"); an
+offline-capability claim ("works fully offline", "offline-first"); or an adoption
+claim ("trusted by", "500 schools", "testimonials"). Look-alike hyphens, no-break
+spaces, full-width forms and invisible characters are folded before matching.
+Only review detects a provider,
 examination body or country outside that vocabulary, a non-African country, a
 capability or institution type presented as available, a claim inside an image,
 and wording that avoids the vocabulary; `BP-TRUTH-AC-001` governs those at the
@@ -899,11 +907,11 @@ each detected class above is caught, that today's approved copy is not, and
 that the country list mirrors the portal's. Its Playwright case "public pages
 make no claim the draft release profile does not support"
 (apps/marketing/e2e/marketing.spec.ts) applies the closed vocabulary in
-apps/marketing/src/lib/public-claims.ts to every App Router page except the two
-legal pages, and to the not-found page. It reads the title, the visible text,
+apps/marketing/src/lib/public-claims.ts to every App Router page, including the
+two legal placeholder pages and the not-found page. It reads the title, the visible text,
 every DOM text node, every meta content value, JSON-LD, and the alt,
-aria-label, title and placeholder attributes. The gate's floors (19 contract
-and 19 browser tests) and its exact-title check fail when a case is skipped,
+aria-label, title and placeholder attributes. The gate's floors (26 contract
+and 20 browser tests) and its exact-title check fail when a case is skipped,
 renamed or deleted. Wording outside the vocabulary passes this gate.
 
 ---
@@ -4034,6 +4042,77 @@ catalogue-keyed declaration validation, with hostile fixtures, in
 `backend/src/release-authority/registry/operation-contracts.spec.ts`; and
 admission refusal of an undeclared or unreviewed enabled operation in
 `backend/src/release-authority/profile-manifest.spec.ts`.
+
+### INV-CONTRACT-033 — Health probes MUST bypass throttling only on exact GET paths
+
+**Applies to:** backend HTTP health probes and request throttling
+
+**Normative:** `GET /health`, `GET /api/health`, and `GET /api/v1/health` MUST
+bypass request throttling so monitoring remains available during traffic
+bursts. Every other method or path, including health-like prefixes and child
+paths, MUST remain subject to the configured throttler.
+
+**Falsified by:** throttling any of the three exact GET probes, or exempting a
+non-GET request, a health-like path, or a child path from throttling.
+
+**Why:** Health probes are the platform's availability signal during request
+bursts, while broad prefix exemptions would let unrelated routes bypass their
+configured abuse limits.
+
+**Enforced by:** exact-path and method cases in
+`backend/src/common/guards/app-throttler.guard.spec.ts`, which executes only in
+the canonical backend run (`node scripts/canonical-backend-verification.mjs
+run`). Gate `[28]` of `scripts/ci-local-gates.sh` only proves the verifier
+itself (`scripts/canonical-backend-verification.test.mjs`) and never executes
+the backend suite.
+
+### INV-CONTRACT-031 — A soft-deleted row MUST be invisible to every backend read and write path of its model
+
+**Applies to:** backend (Prisma `assessments` model; any model that adopts
+`deleted_at` tombstones)
+
+**Normative:** A row whose `deleted_at` is set MUST NOT be returned by, counted
+by, aggregated by, updated by, or re-created through any backend read or write
+path of its own model. The live-row predicate MUST be applied centrally to the
+model's Prisma delegate, not per call site, and MUST preserve every tenant and
+school predicate the caller supplied. A delegate `delete`/`deleteMany` MUST
+become a live-row tombstone, and an operation that cannot honour the predicate
+(`upsert`, whose create path would collide with the tombstoned primary key)
+MUST be refused loudly. Reads of the model THROUGH OTHER models' relations are
+not filtered; that is safe only because the delete precondition refuses to
+tombstone an assessment that still has grades (counting tombstoned grades too),
+so no live related row can point at a tombstoned assessment. A relation FILTER
+that qualifies another model by assessment existence (`assessments: { some }`)
+bypasses the proxy and MUST carry `deleted_at: null` itself. RLS does NOT
+filter `deleted_at`: the backend is canonical and Prisma uses `service_role`,
+which bypasses RLS, so the predicate cannot be delegated to the database.
+
+**Falsified by:** a bare `prisma.assessments.findMany()` that returns a
+tombstone; a delegate call that drops the caller's `tenant_id`; `upsert` on a
+tombstoned id raising a raw primary-key violation; a delete path that
+tombstones an assessment which still has grades; a client constructed without
+the proxy.
+
+**Why:** Tombstoned assessments were readable and editable through paths that
+forgot a per-call `deleted_at` filter, and the guard script enforced the proxy
+with no written clause behind it.
+
+**Enforced by:** the central Prisma proxy `applyAssessmentSoftDelete` (applied
+in the `PrismaService` constructor), whose presence and shape are checked by the
+schema-deps guard
+`scripts/check-applied-schema-deps.mjs` at gate `[43]` (`assessmentPrismaProxyIsGuarded` and its
+selftest, which refuses an unwrapped client and a bare unproxied
+`PrismaClient`); the same gate also holds the pending-migration file-existence check: every
+`PENDING_MIGRATION` value in the backend pending-schema helper must name a file
+present in `supabase/migrations/` (selftest: a bogus name fails, the real set passes), because
+the canonical backend run mounts only `backend/`; and the specs
+`backend/src/assessments/assessment-soft-delete.proxy.spec.ts`,
+`backend/src/assessments/assessment-soft-delete-reads.spec.ts`,
+`backend/src/assessments/assessment-soft-delete-index.spec.ts` and
+`backend/src/assessments/assessment-delete-guard.spec.ts`, plus the relation-filter
+case in `backend/src/hod/hod-analytics.service.spec.ts`; and the migration-index
+test `scripts/assessment-soft-delete-migration.test.mjs`, run at gate `[6]` of
+`scripts/ci-local-gates.sh`.
 
 ---
 
@@ -8733,7 +8812,32 @@ pull request to `dev`; production promotion MUST use a `dev` to `main` pull
 request. An urgent `hotfix/*` MAY branch from and return to `main`, but the exact
 result MUST then be reconciled through a canonical `main` to `dev` pull request.
 Automated dependency updates MAY use `dependabot/*` targeting `dev` only through
-the authenticated route below. Every ordinary PR head MUST descend from its
+the authenticated route below. Every Dependabot ecosystem entry MUST target
+`dev` and use a `monthly` interval. The four version-update entries MUST
+retain the reviewed npm / GitHub Actions / Flutter pub / Dart SDK pub limits
+of `1 / 0 / 1 / 0` respectively, with an aggregate open-PR cap of two, as
+defined in `.github/dependabot.yml`.
+
+Security and scanning workflows (`security.yml`, `security-scan.yml`,
+`gitleaks.yml`, `nuclei-scan.yml`, `zap-scan.yml`, and `portal-coverage.yml`) MUST
+trigger only on a push to `main` plus `workflow_dispatch`, with one disclosed,
+closed exception: `gitleaks.yml` (job `Scan for secrets`) and `security-scan.yml`
+(job `Secret & Credential Scanning`) produce contexts that ruleset 23949090
+requires on every PR to `dev`, so until the owner edits that ruleset they MUST
+also keep exactly `pull_request` (no filter) and `pull_request` with
+`branches: [main, dev]` respectively. The exception is closed: it names those
+two files and values only, and `scripts/test-verification-workflow-guards.py`
+(`SCAN_PR_TRIGGER_EXCEPTIONS`) fails on a stale entry or any deviation. Both run
+on the local self-hosted runner, so the 2026-09-29 Actions-minutes reason does
+not apply to them. The privileged
+`branch-protection-check.yml` is a governance drift verifier, not a scan: it MUST
+keep its weekly `schedule` in addition to push to `main` and the default-branch
+`branch_governance_verify` repository dispatch. Scan workflows MUST NOT have
+`pull_request_target`, `schedule`, or non-`main` push triggers; every scan
+workflow other than the two above MUST NOT have a `pull_request` trigger and
+therefore none of its jobs MAY be a required status context, while the two
+above MUST remain required contexts of the ruleset and of the verifier's
+declared required-check sources. Every ordinary PR head MUST descend from its
 current base SHA; `main` to `dev` reconciliation MAY be diverged but MUST contain
 a current `main` commit absent from `dev`. There MUST NOT be a permanent branch
 named `feature`.
@@ -8762,7 +8866,7 @@ every required workflow, and branch-graph reconciliation. That credential MUST
 exist only as `BRANCH_GOVERNANCE_TOKEN` in a `branch-governance` environment
 whose one custom deployment branch policy is exactly `main`; the same secret
 MUST NOT exist at repository scope. The privileged verifier MUST have only
-schedule and default-branch `branch_governance_verify` repository-dispatch
+its weekly schedule, push-to-`main` and default-branch `branch_governance_verify` repository-dispatch
 triggers, MUST NOT expose selectable-ref or pull-request execution, and MUST
 match the reviewed normalized workflow digest. Every merged
 canonical `dev` or `hotfix/*` main advance MUST have exactly one subsequent
@@ -9008,7 +9112,15 @@ on a feature/pull-request ref;
 a self-authorizing base/head checkout or mutable privileged action under
 `pull_request_target`; an API read error
 reported as green; an enabled but non-executable fork route; a feature-to-main
-or arbitrary-to-dev pull request; an untracked hotfix reconciliation; a release
+or arbitrary-to-dev pull request; an accepted `fix/*`, `chore/*`,
+`release/*`, `hotfix/*`, or other non-`feature/*` human head; any non-`dev`
+head accepted to `main`; a scan workflow triggered by a schedule or non-`main` push; a scan workflow
+other than the two excepted above that has a pull request trigger or is required
+as a PR status context; either excepted workflow whose `pull_request` trigger
+differs from its listed value or has been removed while its context is still
+required (a stale exception); a governance verifier that lost its weekly schedule; a Dependabot
+ecosystem that is not monthly, allows more than two open PRs, or does not
+target `dev`; an untracked main-advance reconciliation; a release
 merged locally around required checks; a human impersonating a Dependabot branch;
 or an implementation merged with a heading-only clause, body-only receipt,
 unrelated/contradictory RED/GREEN claims, wrong PR/check-suite association,
@@ -9036,14 +9148,17 @@ issue-upsert scenarios in
 `scripts/spec-clause-grammar.mjs`; the sanitized REST contract fixture in
 `scripts/fixtures/github-ruleset-response.json`; and the signed CAS maintenance
 transaction hostile scenarios executed by
-`scripts/test-verification-workflow-guards.py`.
+`scripts/test-verification-workflow-guards.py`, which also enforces the exact
+scan-workflow trigger set and reviewed Dependabot cadence and limits with
+hostile mutations.
 The signed CAS transaction is implemented by `scripts/branch-governance-maintenance.mjs`.
 The bootstrap additionally enforces the source contract through
 `scripts/check-governance-bootstrap-source.mjs`, with hostile cases in
 `scripts/check-governance-bootstrap-source.test.mjs`, and the two-cycle graph
 behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
 `scripts/run-governance-bootstrap-proof.mjs` in the unfiltered
-`.github/workflows/gate-integrity.yml`. The runner-placement rule in
+`.github/workflows/gate-integrity.yml` and directly by
+`scripts/ci-local-gates.sh` at gate `[30]`. The runner-placement rule in
 `scripts/privileged-runner-rule.mjs` is applied by
 `scripts/check-governance-bootstrap-source.mjs` and proven by
 `scripts/check-governance-bootstrap-source.test.mjs` and, for its zero-job
@@ -10265,6 +10380,60 @@ two-axis review instructions tested in `scripts/masterpiece/test_loop_learning.p
 **Limits:** These checks enforce recording and review instructions; the
 truth of the reachability evidence requires semantic review under
 `docs/architecture/MASTERPIECE_WORKFLOW.md`.
+
+### INV-VERIFY-062 — Every repository script test MUST be executed by a registered gate
+
+**Applies to:** every `scripts/**/*.test.mjs` file (excluding `node_modules`) and the
+gates that execute them
+
+**Normative:** A script test that no gate executes proves nothing and rots unseen.
+Every `scripts/**/*.test.mjs` file MUST be executed by a registered gate: a
+`run_proof scripts/<file> <floor>` line in a workflow, a
+`node_test_floor '<label>' scripts/<file> <floor>` line in
+`scripts/ci-local-gates.sh`, or an explicit `node --test` command there or in a
+workflow. A mention in a comment, an `echo`, a `paths:` trigger or a text assertion
+in another test is not execution. A registration MUST name a file that exists. The
+guard's own floor MUST equal its real passing test count, and every other `run_proof`
+or `node_test_floor` floor MUST be at least 1; the guard does not check that those
+floors equal each file's real count, and `node --test` registrations carry no floor.
+Each file's exact count is held by its own registration. The only files exempt are those listed in the guard's
+`UNREGISTERED_DEBT`, which may shrink and never grow; a listed file that gains a
+registration or disappears MUST be removed from it.
+
+**Falsified by:** a `scripts/**/*.test.mjs` file named by no gate; a registration
+naming a file that does not exist; a registered floor below 1 or a guard floor that differs from
+its real test count; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
+
+**Why:** Eight script tests had no gate that ran them: three true orphans
+(`check-portal-coverage-surface`, `verify-vercel-deployment` and
+`owner-pending-migrations-runbook`) and five run only by the engineering graph
+(three now registered, two in `UNREGISTERED_DEBT`). Separately, two more,
+`check-governance-bootstrap-source` and `branch-governance-maintenance`, already ran
+under `scripts/run-governance-bootstrap-proof.mjs` (invoked by `gate-integrity.yml`)
+with floors 6 and 10, lower than their real counts of 27 and 25; they are now also
+registered in `workflow-guard-tests.yml` with the real counts. One orphan had been
+failing against `docs/OWNER_PENDING_MIGRATIONS.md` without anyone seeing it.
+
+**Enforced by:** `scripts/script-tests-registered.test.mjs` (orphan and stale-entry
+fixtures, workflow-guard-tests), and the former orphans it now registers with
+exact floors in `.github/workflows/workflow-guard-tests.yml`:
+`scripts/branch-governance-maintenance.test.mjs`,
+`scripts/check-governance-bootstrap-source.test.mjs`,
+`scripts/check-portal-coverage-surface.test.mjs`,
+`scripts/verify-vercel-deployment.test.mjs`,
+`scripts/owner-pending-migrations-runbook.test.mjs`, plus the graph-executed
+`scripts/masterpiece/dashboard/server.test.mjs`,
+`scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs` and
+`scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs`, which run without an
+installed workspace.
+
+**Limits:** The guard enforces floor equality for itself and positivity for the other
+registered floors; each other file's exact count is held by its own registration and
+is not mechanically checked by the guard.
+`UNREGISTERED_DEBT` names two graph-executed tests that need the installed workspace
+or Chromium: `scripts/masterpiece/dashboard/browser.test.mjs` (Playwright Chromium) and
+`scripts/masterpiece/vitest-proof-reporter.test.mjs` (11 of its 49 tests need the
+installed Vitest workspace).
 
 ### INV-DATA-001 — Committed migrations MUST rebuild the full schema from an empty database and cover the Prisma schema (forward drift)
 

@@ -1,0 +1,359 @@
+{
+ "feature": "BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION",
+ "tasks": {
+  "PRODUCT-D1-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION": [
+   {
+    "requirement": "BP-BLUEPRINT-0708-001",
+    "acceptance": "BP-BLUEPRINT-0708-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0709-001",
+    "acceptance": "BP-BLUEPRINT-0709-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0710-FUND-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0710-FUND-ALLOCATE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0710-FUND-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0710-FRESH023-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0711-001",
+    "acceptance": "BP-BLUEPRINT-0711-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0712-001",
+    "acceptance": "BP-BLUEPRINT-0712-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-001",
+    "acceptance": "BP-BLUEPRINT-0713-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-ATTENDANCE-001",
+    "acceptance": "BP-BLUEPRINT-0713-ATTENDANCE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-ATTENDANCE-001",
+    "acceptance": "BP-BLUEPRINT-0713-FRESH024-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-CHECKIN-001",
+    "acceptance": "BP-BLUEPRINT-0713-CHECKIN-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-MEDIA-001",
+    "acceptance": "BP-BLUEPRINT-0713-MEDIA-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-SURVEY-001",
+    "acceptance": "BP-BLUEPRINT-0713-SURVEY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-THANKS-001",
+    "acceptance": "BP-BLUEPRINT-0713-THANKS-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION": [
+   {
+    "requirement": "BP-BLUEPRINT-0708-001",
+    "acceptance": "BP-BLUEPRINT-0708-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.spec.ts::graph-alumni-onboarding-events-contribution policy BP-BLUEPRINT-0708-AC-001 Graduation with an ignored invitation creates no searchable profile"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0709-001",
+    "acceptance": "BP-BLUEPRINT-0709-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.spec.ts::graph-alumni-onboarding-events-contribution policy BP-BLUEPRINT-0709-AC-001 Swapped or expired invitation cannot bind a wrong or second alumnus"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0710-FUND-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0710-FUND-ALLOCATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.spec.ts::graph-alumni-onboarding-events-contribution policy BP-BLUEPRINT-0710-FUND-ALLOCATE-AC-001 Fund allocation conserves headroom under race with refund"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0710-FUND-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0710-FRESH023-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.spec.ts::graph-alumni-onboarding-events-contribution policy BP-BLUEPRINT-0710-FRESH023-AC-001 Contribution reconciles to one exact settlement and one ledger state"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0711-001",
+    "acceptance": "BP-BLUEPRINT-0711-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.spec.ts::graph-alumni-onboarding-events-contribution policy BP-BLUEPRINT-0711-AC-001 A missed mentorship session is not a completed contribution"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0712-001",
+    "acceptance": "BP-BLUEPRINT-0712-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.spec.ts::graph-alumni-onboarding-events-contribution policy BP-BLUEPRINT-0712-AC-001 Publish an event and deny invitations after consent withdrawal"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-001",
+    "acceptance": "BP-BLUEPRINT-0713-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.spec.ts::graph-alumni-onboarding-events-contribution policy BP-BLUEPRINT-0713-AC-001 Attendance does not authorize media, feedback or messages"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-ATTENDANCE-001",
+    "acceptance": "BP-BLUEPRINT-0713-ATTENDANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.spec.ts::graph-alumni-onboarding-events-contribution policy BP-BLUEPRINT-0713-ATTENDANCE-AC-001 Attendance is decided from check-in evidence with retained history"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-ATTENDANCE-001",
+    "acceptance": "BP-BLUEPRINT-0713-FRESH024-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.spec.ts::graph-alumni-onboarding-events-contribution policy BP-BLUEPRINT-0713-FRESH024-AC-001 Check-in and corrected attendance opt nobody into feedback, media or messages"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-CHECKIN-001",
+    "acceptance": "BP-BLUEPRINT-0713-CHECKIN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.spec.ts::graph-alumni-onboarding-events-contribution policy BP-BLUEPRINT-0713-CHECKIN-AC-001 Check-in evidence is idempotent, scoped and correctable"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-MEDIA-001",
+    "acceptance": "BP-BLUEPRINT-0713-MEDIA-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.spec.ts::graph-alumni-onboarding-events-contribution policy BP-BLUEPRINT-0713-MEDIA-AC-001 Media publishes only with publisher authority and current subject consent"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-SURVEY-001",
+    "acceptance": "BP-BLUEPRINT-0713-SURVEY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.spec.ts::graph-alumni-onboarding-events-contribution policy BP-BLUEPRINT-0713-SURVEY-AC-001 Feedback requires the exact grant and excludes withdrawn participants"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-THANKS-001",
+    "acceptance": "BP-BLUEPRINT-0713-THANKS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.spec.ts::graph-alumni-onboarding-events-contribution policy BP-BLUEPRINT-0713-THANKS-AC-001 Thank-you needs separate author and dispatcher authority and fresh consent"
+   }
+  ],
+  "PRODUCT-D3-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION": [
+   {
+    "requirement": "BP-BLUEPRINT-0708-001",
+    "acceptance": "BP-BLUEPRINT-0708-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni.controller.spec.ts::graph-alumni-onboarding-events-contribution D3 contract BP-BLUEPRINT-0708-AC-001 Graduation with an ignored invitation creates no searchable profile"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0709-001",
+    "acceptance": "BP-BLUEPRINT-0709-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni.controller.spec.ts::graph-alumni-onboarding-events-contribution D3 contract BP-BLUEPRINT-0709-AC-001 Swapped or expired invitation cannot bind a wrong or second alumnus"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0710-FUND-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0710-FUND-ALLOCATE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refund-allocation-reversal.helper.spec.ts::graph-alumni-onboarding-events-contribution D3 contract BP-BLUEPRINT-0710-FUND-ALLOCATE-AC-001 Fund allocation conserves headroom under race with refund"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0710-FUND-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0710-FRESH023-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/refund-exact-money.spec.ts::graph-alumni-onboarding-events-contribution D3 contract BP-BLUEPRINT-0710-FRESH023-AC-001 Contribution reconciles to one exact settlement and one ledger state"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0711-001",
+    "acceptance": "BP-BLUEPRINT-0711-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-contributions.controller.spec.ts::graph-alumni-onboarding-events-contribution D3 contract BP-BLUEPRINT-0711-AC-001 A missed mentorship session is not a completed contribution"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0712-001",
+    "acceptance": "BP-BLUEPRINT-0712-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-events.controller.spec.ts::graph-alumni-onboarding-events-contribution D3 contract BP-BLUEPRINT-0712-AC-001 Publish an event and deny invitations after consent withdrawal"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-001",
+    "acceptance": "BP-BLUEPRINT-0713-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-events.controller.spec.ts::graph-alumni-onboarding-events-contribution D3 contract BP-BLUEPRINT-0713-AC-001 Attendance does not authorize media, feedback or messages"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-ATTENDANCE-001",
+    "acceptance": "BP-BLUEPRINT-0713-ATTENDANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-events.controller.spec.ts::graph-alumni-onboarding-events-contribution D3 contract BP-BLUEPRINT-0713-ATTENDANCE-AC-001 Attendance is decided from check-in evidence with retained history"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-ATTENDANCE-001",
+    "acceptance": "BP-BLUEPRINT-0713-FRESH024-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-events-tenant-guard.coverage-r124.spec.ts::graph-alumni-onboarding-events-contribution D3 contract BP-BLUEPRINT-0713-FRESH024-AC-001 Check-in and corrected attendance opt nobody into feedback, media or messages"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-CHECKIN-001",
+    "acceptance": "BP-BLUEPRINT-0713-CHECKIN-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-events.controller.spec.ts::graph-alumni-onboarding-events-contribution D3 contract BP-BLUEPRINT-0713-CHECKIN-AC-001 Check-in evidence is idempotent, scoped and correctable"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-MEDIA-001",
+    "acceptance": "BP-BLUEPRINT-0713-MEDIA-AC-001",
+    "anchor": "JEST-CASE backend/src/events/events.controller.spec.ts::graph-alumni-onboarding-events-contribution D3 contract BP-BLUEPRINT-0713-MEDIA-AC-001 Media publishes only with publisher authority and current subject consent"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-SURVEY-001",
+    "acceptance": "BP-BLUEPRINT-0713-SURVEY-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-events.controller.spec.ts::graph-alumni-onboarding-events-contribution D3 contract BP-BLUEPRINT-0713-SURVEY-AC-001 Feedback requires the exact grant and excludes withdrawn participants"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-THANKS-001",
+    "acceptance": "BP-BLUEPRINT-0713-THANKS-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-contributions.controller.spec.ts::graph-alumni-onboarding-events-contribution D3 contract BP-BLUEPRINT-0713-THANKS-AC-001 Thank-you needs separate author and dispatcher authority and fresh consent"
+   }
+  ],
+  "PRODUCT-D4-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION": [
+   {
+    "requirement": "BP-BLUEPRINT-0708-001",
+    "acceptance": "BP-BLUEPRINT-0708-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni.service.spec.ts::graph-alumni-onboarding-events-contribution D4 behaviour BP-BLUEPRINT-0708-AC-001 Graduation with an ignored invitation creates no searchable profile"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0709-001",
+    "acceptance": "BP-BLUEPRINT-0709-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/alumni/AlumniDialogs.test.tsx::graph-alumni-onboarding-events-contribution D4 behaviour BP-BLUEPRINT-0709-AC-001 Swapped or expired invitation cannot bind a wrong or second alumnus"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0710-FUND-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0710-FUND-ALLOCATE-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/delayed-provider-settlement-headroom.spec.ts::graph-alumni-onboarding-events-contribution D4 behaviour BP-BLUEPRINT-0710-FUND-ALLOCATE-AC-001 Fund allocation conserves headroom under race with refund"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0710-FUND-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0710-FRESH023-AC-001",
+    "anchor": "JEST-CASE backend/src/finance/payment-provenance-guard.spec.ts::graph-alumni-onboarding-events-contribution D4 behaviour BP-BLUEPRINT-0710-FRESH023-AC-001 Contribution reconciles to one exact settlement and one ledger state"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0711-001",
+    "acceptance": "BP-BLUEPRINT-0711-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni.service.spec.ts::graph-alumni-onboarding-events-contribution D4 behaviour BP-BLUEPRINT-0711-AC-001 A missed mentorship session is not a completed contribution"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0712-001",
+    "acceptance": "BP-BLUEPRINT-0712-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-events.service.spec.ts::graph-alumni-onboarding-events-contribution D4 behaviour BP-BLUEPRINT-0712-AC-001 Publish an event and deny invitations after consent withdrawal"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-001",
+    "acceptance": "BP-BLUEPRINT-0713-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/events/EventAttendeesPage.test.tsx::graph-alumni-onboarding-events-contribution D4 behaviour BP-BLUEPRINT-0713-AC-001 Attendance does not authorize media, feedback or messages"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-ATTENDANCE-001",
+    "acceptance": "BP-BLUEPRINT-0713-ATTENDANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-events.service.spec.ts::graph-alumni-onboarding-events-contribution D4 behaviour BP-BLUEPRINT-0713-ATTENDANCE-AC-001 Attendance is decided from check-in evidence with retained history"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-ATTENDANCE-001",
+    "acceptance": "BP-BLUEPRINT-0713-FRESH024-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/events/EventAttendeesPage.test.tsx::graph-alumni-onboarding-events-contribution D4 behaviour BP-BLUEPRINT-0713-FRESH024-AC-001 Check-in and corrected attendance opt nobody into feedback, media or messages"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-CHECKIN-001",
+    "acceptance": "BP-BLUEPRINT-0713-CHECKIN-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-events.service.spec.ts::graph-alumni-onboarding-events-contribution D4 behaviour BP-BLUEPRINT-0713-CHECKIN-AC-001 Check-in evidence is idempotent, scoped and correctable"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-MEDIA-001",
+    "acceptance": "BP-BLUEPRINT-0713-MEDIA-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-events.service.spec.ts::graph-alumni-onboarding-events-contribution D4 behaviour BP-BLUEPRINT-0713-MEDIA-AC-001 Media publishes only with publisher authority and current subject consent"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-SURVEY-001",
+    "acceptance": "BP-BLUEPRINT-0713-SURVEY-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-events.service.spec.ts::graph-alumni-onboarding-events-contribution D4 behaviour BP-BLUEPRINT-0713-SURVEY-AC-001 Feedback requires the exact grant and excludes withdrawn participants"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-THANKS-001",
+    "acceptance": "BP-BLUEPRINT-0713-THANKS-AC-001",
+    "anchor": "JEST-CASE backend/src/events/events.service.spec.ts::graph-alumni-onboarding-events-contribution D4 behaviour BP-BLUEPRINT-0713-THANKS-AC-001 Thank-you needs separate author and dispatcher authority and fresh consent"
+   }
+  ],
+  "PRODUCT-D5-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION": [
+   {
+    "requirement": "BP-BLUEPRINT-0708-001",
+    "acceptance": "BP-BLUEPRINT-0708-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts::graph-alumni-onboarding-events-contribution acceptance BP-BLUEPRINT-0708-AC-001 Graduation with an ignored invitation creates no searchable profile"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0709-001",
+    "acceptance": "BP-BLUEPRINT-0709-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts::graph-alumni-onboarding-events-contribution acceptance BP-BLUEPRINT-0709-AC-001 Swapped or expired invitation cannot bind a wrong or second alumnus"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0710-FUND-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0710-FUND-ALLOCATE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts::graph-alumni-onboarding-events-contribution acceptance BP-BLUEPRINT-0710-FUND-ALLOCATE-AC-001 Fund allocation conserves headroom under race with refund"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0710-FUND-ALLOCATE-001",
+    "acceptance": "BP-BLUEPRINT-0710-FRESH023-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts::graph-alumni-onboarding-events-contribution acceptance BP-BLUEPRINT-0710-FRESH023-AC-001 Contribution reconciles to one exact settlement and one ledger state"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0711-001",
+    "acceptance": "BP-BLUEPRINT-0711-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts::graph-alumni-onboarding-events-contribution acceptance BP-BLUEPRINT-0711-AC-001 A missed mentorship session is not a completed contribution"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0712-001",
+    "acceptance": "BP-BLUEPRINT-0712-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts::graph-alumni-onboarding-events-contribution acceptance BP-BLUEPRINT-0712-AC-001 Publish an event and deny invitations after consent withdrawal"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-001",
+    "acceptance": "BP-BLUEPRINT-0713-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts::graph-alumni-onboarding-events-contribution acceptance BP-BLUEPRINT-0713-AC-001 Attendance does not authorize media, feedback or messages"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-ATTENDANCE-001",
+    "acceptance": "BP-BLUEPRINT-0713-ATTENDANCE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts::graph-alumni-onboarding-events-contribution acceptance BP-BLUEPRINT-0713-ATTENDANCE-AC-001 Attendance is decided from check-in evidence with retained history"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-ATTENDANCE-001",
+    "acceptance": "BP-BLUEPRINT-0713-FRESH024-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts::graph-alumni-onboarding-events-contribution acceptance BP-BLUEPRINT-0713-FRESH024-AC-001 Check-in and corrected attendance opt nobody into feedback, media or messages"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-CHECKIN-001",
+    "acceptance": "BP-BLUEPRINT-0713-CHECKIN-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts::graph-alumni-onboarding-events-contribution acceptance BP-BLUEPRINT-0713-CHECKIN-AC-001 Check-in evidence is idempotent, scoped and correctable"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-MEDIA-001",
+    "acceptance": "BP-BLUEPRINT-0713-MEDIA-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts::graph-alumni-onboarding-events-contribution acceptance BP-BLUEPRINT-0713-MEDIA-AC-001 Media publishes only with publisher authority and current subject consent"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-SURVEY-001",
+    "acceptance": "BP-BLUEPRINT-0713-SURVEY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts::graph-alumni-onboarding-events-contribution acceptance BP-BLUEPRINT-0713-SURVEY-AC-001 Feedback requires the exact grant and excludes withdrawn participants"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0713-THANKS-001",
+    "acceptance": "BP-BLUEPRINT-0713-THANKS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts::graph-alumni-onboarding-events-contribution acceptance BP-BLUEPRINT-0713-THANKS-AC-001 Thank-you needs separate author and dispatcher authority and fresh consent"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D4-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION": [
+   "apps/portal/src/tests/pages/alumni/AlumniDialogs.test.tsx",
+   "apps/portal/src/tests/pages/events/EventAttendeesPage.test.tsx"
+  ],
+  "PRODUCT-D2-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION": [
+   "backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION": [
+   "backend/src/common/graph-alumni-onboarding-events-contribution-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION": [
+   "backend/src/alumni/alumni-onboarding-events-contribution.controller.ts",
+   "backend/src/alumni/alumni-onboarding-events-contribution.helper.ts",
+   "backend/src/alumni/dto/alumni-onboarding-events-contribution.dto.ts"
+  ]
+ }
+}

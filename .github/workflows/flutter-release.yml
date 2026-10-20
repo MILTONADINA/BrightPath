@@ -12,7 +12,12 @@
 #   API_BASE_URL            — https://brightpath-backend-delta.vercel.app/api/v1
 #   SUPABASE_URL            — https://goyccjlekcczyyjipcqx.supabase.co
 #   SUPABASE_ANON_KEY       — Supabase anon/public JWT key
-#   SENTRY_DSN              — Sentry DSN for Flutter (optional)
+#   SENTRY_DSN              — Sentry DSN for Flutter (REQUIRED; build fails without it)
+#
+# Fail-closed: the release-guard job requires
+# docs/architecture/native-release-profile-approval.json (INV-VERIFY-063).
+# The native release profile stays disabled until the session-custody ADR is
+# accepted and proved; without that file nothing is signed or uploaded.
 # ─────────────────────────────────────────────────────────────
 name: Flutter Release Build
 
@@ -23,8 +28,18 @@ on:
   workflow_dispatch:
 
 jobs:
+  release-guard:
+    name: Native release profile approval (fail-closed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require approved native release profile
+        run: bash scripts/check-native-release-approval.sh
+
   build-android:
     name: Build Android AAB + APK
+    needs: release-guard
     # Stays GitHub-hosted: Android SDK build-tools (aapt2) have no linux-arm64 build.
     runs-on: ubuntu-latest
     defaults:
@@ -90,13 +105,15 @@ jobs:
             fi
           done
           if [ -z "${SENTRY_DSN:-}" ]; then
-            echo "::warning::SENTRY_DSN not configured — release ships WITHOUT crash reporting (SG-5)."
+            echo "::error::Required release secret SENTRY_DSN is NOT configured — release would ship WITHOUT crash reporting (SG-5)."
+            missing=1
           fi
           exit $missing
 
       - name: Build AAB (Play Store)
         run: |
           flutter build appbundle --release \
+            --obfuscate --split-debug-info=build/debug-info \
             --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} \
             --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
             --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} \
@@ -106,11 +123,19 @@ jobs:
       - name: Build APK (sideloading)
         run: |
           flutter build apk --release --split-per-abi \
+            --obfuscate --split-debug-info=build/debug-info \
             --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} \
             --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
             --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} \
             --dart-define=SENTRY_DSN=${{ secrets.SENTRY_DSN }} \
             --dart-define=SENTRY_ENVIRONMENT=production
+
+      - name: Upload debug symbols artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: brightpath-release-debug-info
+          path: apps/flutter/build/debug-info
+          if-no-files-found: error
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4

@@ -9098,6 +9098,42 @@ or Chromium: `scripts/masterpiece/dashboard/browser.test.mjs` (Playwright Chromi
 `scripts/masterpiece/vitest-proof-reporter.test.mjs` (11 of its 49 tests need the
 installed Vitest workspace).
 
+### INV-VERIFY-063 — A signed native release MUST be gated fail-closed on an approved release profile
+
+**Applies to:** `.github/workflows/flutter-release.yml` and any workflow that signs,
+uploads or publishes a native (Android/iOS) production artifact
+
+**Normative:** The native release profile stays disabled until the session-custody
+ADR is accepted and proved (`apps/flutter/AGENTS.md`). A publishing workflow MUST
+contain an unconditional guard job running `scripts/check-native-release-approval.sh`,
+and every job that decodes a keystore, signs, builds a release or uploads an artifact
+MUST `needs:` it. The guard passes only when
+`docs/architecture/native-release-profile-approval.json` exists, parses, and has
+`status` exactly `approved` plus non-empty `session_custody_adr`, `approved_by` and
+`release_profile`; a missing or malformed file fails. The release preflight MUST fail
+(not warn) when `SENTRY_DSN` is unset. Release builds MUST pass `--obfuscate` with
+`--split-debug-info`, and the split debug symbols MUST be uploaded as an artifact
+whose absence fails the upload.
+
+**Falsified by:** removing or conditioning the guard job; a signing/build job without
+`needs: release-guard`; the approval script exiting 0 for a missing, malformed or
+non-`approved` file; a missing `SENTRY_DSN` that does not fail the preflight; a
+release build without `--obfuscate`/`--split-debug-info`; or a symbols upload that
+tolerates a missing directory.
+
+**Why:** The workflow built and published a signed production AAB/APK with Sentry
+`production` while nothing checked that the native release profile had been approved.
+
+**Enforced by:** `scripts/test-flutter-workflow-guards.sh` (gate `[22]` in
+`scripts/ci-local-gates.sh` and `workflow-guard-tests.yml`), which executes the
+approval script against missing/malformed/pending/approved fixtures and the real
+preflight step with and without `SENTRY_DSN`.
+
+**Limits:** The approval file records a human decision; the guard checks its shape,
+not the truth of the ADR it names. Semantic review of the ADR stays under
+`docs/architecture/MASTERPIECE_WORKFLOW.md`. The file is deliberately absent, so the
+release workflow fails at the guard until the owner adds it.
+
 ### INV-DATA-001 — Committed migrations MUST rebuild the full schema from an empty database and cover the Prisma schema (forward drift)
 
 **Applies to:** `supabase/migrations/`, `supabase/seed.sql`, `backend/prisma/schema.prisma`,

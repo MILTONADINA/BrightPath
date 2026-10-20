@@ -876,6 +876,100 @@ elif subprocess.run(
 ).returncode != 0:
     failures.append("Flutter app: pubspec.lock is not tracked")
 
+# INV-VERIFY-063: publishing is fail-closed on an approved native release
+# profile, a missing SENTRY_DSN fails, and builds are obfuscated with symbols
+# uploaded. The approval script is executed against fixtures, not grepped.
+guard_job = indented_block(release, "  release-guard:", 2)
+if not guard_job:
+    failures.append("flutter-release.yml: release-guard job is missing")
+else:
+    if "continue-on-error:" in guard_job or re.search(r"^\s+if:", guard_job, re.MULTILINE):
+        failures.append(
+            "flutter-release.yml: release-guard must be unconditional and fail closed"
+        )
+    guard_script = run_script(
+        indented_block(guard_job, "      - name: Require approved native release profile", 6)
+    )
+    if guard_script.strip() != "bash scripts/check-native-release-approval.sh":
+        failures.append(
+            "flutter-release.yml: release-guard must run scripts/check-native-release-approval.sh exactly"
+        )
+build_job = indented_block(release, "  build-android:", 2)
+if not re.search(r"^    needs:\s*(\[\s*)?release-guard\b", build_job, re.MULTILINE):
+    failures.append(
+        "flutter-release.yml: build-android must need release-guard so nothing is signed or uploaded unapproved"
+    )
+
+approval_script = root / "scripts/check-native-release-approval.sh"
+approved = {
+    "status": "approved",
+    "session_custody_adr": "ADR-X",
+    "approved_by": "owner",
+    "release_profile": "profile-1",
+}
+cases = [
+    ("missing file", None, False),
+    ("invalid json", "{", False),
+    ("not an object", "[]", False),
+    ("pending status", json.dumps(approved | {"status": "pending"}), False),
+    ("blank adr", json.dumps(approved | {"session_custody_adr": " "}), False),
+    ("no approver", json.dumps({k: v for k, v in approved.items() if k != "approved_by"}), False),
+    ("approved", json.dumps(approved), True),
+]
+for label, content, should_pass in cases:
+    with tempfile.TemporaryDirectory(prefix="brightpath-release-approval-") as temp:
+        docs = Path(temp) / "docs/architecture"
+        docs.mkdir(parents=True)
+        if content is not None:
+            (docs / "native-release-profile-approval.json").write_text(content)
+        result = subprocess.run(
+            ["/bin/bash", str(approval_script), temp],
+            capture_output=True,
+            text=True,
+        )
+        if (result.returncode == 0) != should_pass:
+            failures.append(
+                f"check-native-release-approval.sh: case '{label}' returned {result.returncode}"
+            )
+if (root / "docs/architecture/native-release-profile-approval.json").exists():
+    approved_now = subprocess.run(
+        ["/bin/bash", str(approval_script), str(root)], capture_output=True
+    ).returncode == 0
+    if not approved_now:
+        failures.append("native-release-profile-approval.json exists but is not a valid approval")
+
+preflight = indented_block(release, "      - name: Preflight — required release secrets must exist", 6)
+preflight_script = run_script(preflight)
+with tempfile.TemporaryDirectory(prefix="brightpath-release-preflight-") as temp:
+    for missing_dsn, should_pass in (("", False), ("https://dsn.invalid/1", True)):
+        result = subprocess.run(
+            ["/bin/bash", "-c", preflight_script],
+            env=os.environ | {
+                "API_BASE_URL": "https://x.invalid",
+                "SUPABASE_URL": "https://x.invalid",
+                "SUPABASE_ANON_KEY": "k",
+                "SENTRY_DSN": missing_dsn,
+            },
+            cwd=temp,
+            capture_output=True,
+            text=True,
+        )
+        if not preflight_script or (result.returncode == 0) != should_pass:
+            failures.append(
+                f"flutter-release.yml: preflight with SENTRY_DSN={missing_dsn!r} returned {result.returncode}"
+            )
+
+for build_name in ("Build AAB (Play Store)", "Build APK (sideloading)"):
+    build_script = run_script(indented_block(release, f"      - name: {build_name}", 6))
+    for flag in ("--obfuscate", "--split-debug-info="):
+        if flag not in build_script:
+            failures.append(f"flutter-release.yml: {build_name} must pass {flag}")
+symbols = indented_block(release, "      - name: Upload debug symbols artifact", 6)
+if "path: apps/flutter/build/debug-info" not in symbols or "if-no-files-found: error" not in symbols:
+    failures.append(
+        "flutter-release.yml: split debug symbols must be uploaded and a missing directory must fail"
+    )
+
 if failures:
     for failure in failures:
         print(f"FAIL: {failure}")

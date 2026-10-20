@@ -207,7 +207,7 @@ describe('FinancialService', () => {
 
       expect(result).toEqual(created);
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
-      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
       expect(mockPrismaService.fee_structures.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: 't1',

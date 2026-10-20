@@ -200,7 +200,7 @@ describe('ConversationsCrudService', () => {
       expect(prisma.conversations.findFirst).toHaveBeenCalled();
       expect(prisma.conversations.create).not.toHaveBeenCalled();
       expect(prisma.$transaction).toHaveBeenCalled();
-      expect(prisma.$queryRaw).toHaveBeenCalled();
+      expect(prisma.$executeRaw).toHaveBeenCalled();
       expect(res).toEqual({ id: 'c-existing', type: 'direct', title: null });
     });
 

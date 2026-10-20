@@ -27,6 +27,7 @@ describe('FeeStructuresService', () => {
 
   const mockPrismaService = {
     $queryRaw: jest.fn().mockResolvedValue([]),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn(),
     fee_structures: {
       findMany: jest.fn(),
@@ -114,7 +115,7 @@ describe('FeeStructuresService', () => {
 
       expect(result.id).toBe('fs-1');
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
-      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
       expect(mockPrismaService.fee_structures.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ tenant_id: 'tenant-1' }),
@@ -795,7 +796,7 @@ describe('FeeStructuresService', () => {
         service.update('user-1', 'fs-1', { name: 'Existing fee' }),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(mockPrismaService.fee_structures.update).not.toHaveBeenCalled();
-      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
     });
   });
 

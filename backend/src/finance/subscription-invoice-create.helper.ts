@@ -35,7 +35,7 @@ export async function createTenantSubscriptionInvoice(
   );
   return prisma.$transaction(async (tx) => {
     const lockKey = `subscription-invoice-create:${tenantId}:${dto.clientRequestId}`;
-    await tx.$queryRaw(
+    await tx.$executeRaw(
       Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`,
     );
     const marker = JSON.stringify([{ client_request_id: dto.clientRequestId }]);

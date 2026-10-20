@@ -44,6 +44,10 @@ function harness(
   const sagaUpdate = jest.fn().mockResolvedValue({ count: 1 });
   const tx: any = {
     security_audit_events: { updateMany: sagaUpdate },
+    $executeRaw: jest.fn(async (sql) => {
+      querySql.push(sqlText(sql));
+      return 1;
+    }),
     $queryRaw: jest.fn(async (sql) => {
       const text = sqlText(sql);
       querySql.push(text);

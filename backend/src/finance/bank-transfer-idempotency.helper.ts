@@ -80,7 +80,7 @@ export async function createOrReplayBankTransfer(
 ): Promise<{ id: string; status: string }> {
   return prisma.$transaction(async (tx) => {
     const operationKey = `bank-transfer:${args.tenantId}:${args.reference}`;
-    await tx.$queryRaw(
+    await tx.$executeRaw(
       Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${operationKey}, 0))`,
     );
     await lockAndAssertInvoiceRelations(tx, {

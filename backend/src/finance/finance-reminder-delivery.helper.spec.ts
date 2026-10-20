@@ -697,6 +697,7 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
   function claimPrisma() {
     const prisma = {
       $queryRaw: jest.fn(),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       invoices: {
         findFirst: jest.fn().mockResolvedValue({
           id: INVOICE,

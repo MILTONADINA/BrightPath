@@ -58,6 +58,7 @@ describe('FinanceProcurementService', () => {
             ? [{ id: 'r-1', unit_code: 'KES' }]
             : [{ days: null }],
         ),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn(),
       suppliers: {
         count: jest.fn().mockResolvedValue(0),
@@ -171,11 +172,12 @@ describe('FinanceProcurementService', () => {
       TENANT_WIDE,
     );
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
-    expect(prisma.$queryRaw.mock.calls[0][0].strings.join('')).toContain(
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$executeRaw.mock.calls[0][0].strings.join('')).toContain(
       'pg_advisory_xact_lock',
     );
-    expect(prisma.$queryRaw.mock.calls[1][0].strings.join('')).toContain(
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw.mock.calls[0][0].strings.join('')).toContain(
       'to_jsonb(req)->>',
     );
     expect(
@@ -253,9 +255,7 @@ describe('FinanceProcurementService', () => {
       new Error('The column `purchase_requisitions.currency` does not exist'),
       { code: 'P2022' },
     );
-    prisma.$queryRaw
-      .mockResolvedValueOnce([])
-      .mockRejectedValueOnce(missingColumn);
+    prisma.$queryRaw.mockRejectedValueOnce(missingColumn);
 
     const failure = await service
       .createRequisition(

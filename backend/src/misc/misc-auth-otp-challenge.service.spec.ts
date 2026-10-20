@@ -25,6 +25,7 @@ describe('MiscAuthOtpChallengeService', () => {
     };
     const tx = {
       $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       verification_codes: verificationCodes,
       public_users: { updateMany: jest.fn() },
       user_phone_verifications: { create: jest.fn() },
@@ -104,7 +105,7 @@ describe('MiscAuthOtpChallengeService', () => {
           verified: false,
         },
       });
-      expect(prisma.__tx.$queryRaw).toHaveBeenCalled();
+      expect(prisma.__tx.$executeRaw).toHaveBeenCalled();
     });
 
     it('database-serializes concurrent sends so only one live challenge is dispatched', async () => {

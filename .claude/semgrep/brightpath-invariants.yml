@@ -665,3 +665,15 @@ rules:
       include: ["apps/portal/src"]
       exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
     pattern: addDays(new Date(), ...)
+
+  - id: brightpath-no-queryraw-void-function
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-CONC-037: pg_advisory_xact_lock, pg_advisory_lock, pg_notify and
+      pg_sleep return void, and Prisma $queryRaw cannot deserialize a void
+      column (it throws at runtime). Use $executeRaw / $executeRawUnsafe.
+    paths:
+      include: ["backend/src"]
+      exclude: ["**/*.spec.ts", "**/*.test.ts"]
+    pattern-regex: '(?i)\$queryRaw(?:Unsafe)?\s*(?:<[^(`]*>)?\s*\(?\s*(?:Prisma\.sql\s*)?[`''"]\s*SELECT\s+(?:public\.)?pg_(?:advisory_xact_lock|advisory_lock|notify|sleep)\b'

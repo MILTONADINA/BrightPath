@@ -23,6 +23,7 @@ describe('MiscHouseholdStudentsService', () => {
     students: { findFirst: jest.fn() },
     household_students: { findFirst: jest.fn(), create: jest.fn() },
     $queryRaw: jest.fn(),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn(),
   };
 
@@ -103,6 +104,7 @@ describe('MiscTvetEquipmentService', () => {
     },
     tvet_equipment_maintenance: { create: jest.fn() },
     $queryRaw: jest.fn(),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
       callback(prisma),
     ),

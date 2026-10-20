@@ -31,6 +31,7 @@ describe('ExamTimetableSlotsService', () => {
       findMany: jest.fn(),
     },
     $queryRaw: jest.fn(),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
       callback(prisma),
     ),

@@ -132,9 +132,8 @@ describe('StaffService', () => {
       }
       return Promise.all(operation as Promise<unknown>[]);
     });
-    (mockPrismaService as any).$queryRaw = jest
-      .fn()
-      .mockResolvedValue([{ locked: true }]);
+    (mockPrismaService as any).$queryRaw = jest.fn().mockResolvedValue([]);
+    (mockPrismaService as any).$executeRaw = jest.fn().mockResolvedValue(1);
   });
 
   afterEach(() => {
@@ -785,7 +784,7 @@ describe('StaffService', () => {
       expect(mockPrismaService.$transaction.mock.calls[0][0]).toEqual(
         expect.any(Function),
       );
-      expect((mockPrismaService as any).$queryRaw).toHaveBeenCalled();
+      expect((mockPrismaService as any).$executeRaw).toHaveBeenCalled();
       expect(mockPrismaService.classes.updateMany).toHaveBeenCalled();
       expect(mockPrismaService.subject_assignments.create).toHaveBeenCalled();
       expect(result).toEqual({ id: 'assign-1' });

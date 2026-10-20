@@ -325,8 +325,8 @@ describe('JssService', () => {
       expect(mockPrisma.jss_practical_scores.findFirst).toHaveBeenCalledTimes(
         2,
       );
-      expect(mockPrisma.$queryRaw).toHaveBeenCalled();
-      const lockQuery = mockPrisma.$queryRaw.mock.calls.at(-1)?.[0];
+      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+      const lockQuery = mockPrisma.$executeRaw.mock.calls.at(-1)?.[0];
       expect(Array.from(lockQuery ?? []).join(' ')).toContain(
         'pg_advisory_xact_lock',
       );
@@ -1624,7 +1624,9 @@ describe('JssService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      mockPrisma.$executeRaw.mockRejectedValue(
+      // Once only: a persistent rejection would leak into later tests, whose
+      // advisory locks now also go through $executeRaw (INV-CONC-037).
+      mockPrisma.$executeRaw.mockRejectedValueOnce(
         new Error('relation does not exist'),
       );
       const result = await service.recordCareerInterest(

@@ -55,14 +55,14 @@ function makeFakePrisma(
       let held = false;
       const tx = {
         ...prisma,
-        $queryRaw: async () => {
+        $executeRaw: async () => {
           calls.lock++;
           while (locked) {
             await new Promise<void>((resolve) => waiters.push(resolve));
           }
           locked = true;
           held = true;
-          return [];
+          return 1;
         },
       };
       try {
@@ -116,9 +116,9 @@ describe('createAssessmentSerialized', () => {
         return originalTransaction(async (tx: any) => {
           const wrapped = {
             ...tx,
-            $queryRaw: async (...args: any[]) => {
+            $executeRaw: async (...args: any[]) => {
               order.push('lock');
-              return tx.$queryRaw(...args);
+              return tx.$executeRaw(...args);
             },
           };
           return cb(wrapped);

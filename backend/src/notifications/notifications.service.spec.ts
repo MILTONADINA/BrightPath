@@ -741,8 +741,8 @@ describe('NotificationService', () => {
       await service.registerDeviceToken('user-1', 'token-abc', 'android');
 
       // Ownership discovery found no prior row; only the own-user append runs.
-      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(2);
-      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(2);
       expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
       const allValues = mockPrismaService.$executeRaw.mock.calls.flatMap(
         (c) => (c[0] as { values: unknown[] }).values,
@@ -763,8 +763,9 @@ describe('NotificationService', () => {
 
       await service.registerDeviceToken('user-2', 'shared-token', 'android');
 
-      // The second query (after the lock) discovers OTHER device_tokens_* rows.
-      const evict = mockPrismaService.$queryRaw.mock.calls[1][0] as {
+      // The lock is effect-only ($executeRaw); the only $queryRaw discovers
+      // OTHER device_tokens_* rows.
+      const evict = mockPrismaService.$queryRaw.mock.calls[0][0] as {
         strings: string[];
         values: unknown[];
       };
@@ -815,8 +816,8 @@ describe('NotificationService', () => {
 
       // Each registration performs discovery + one atomic append when no prior
       // owner is returned; still no whole-column update().
-      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(4);
-      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(2);
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(2);
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(4);
       expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
       const boundValues = mockPrismaService.$executeRaw.mock.calls.flatMap(
         (call) => (call[0] as { values: unknown[] }).values,

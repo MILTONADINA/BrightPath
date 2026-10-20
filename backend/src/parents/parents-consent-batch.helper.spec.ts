@@ -9,7 +9,7 @@ describe('applyParentConsentBatch', () => {
   const consentFindFirst = jest.fn();
   const tx = {
     guardians: { findFirst: guardianFindFirst },
-    $queryRaw: lock,
+    $executeRaw: lock,
     parental_consents: { updateMany, create, findFirst: consentFindFirst },
   };
   const transaction = jest.fn((callback: (client: typeof tx) => unknown) =>
@@ -19,7 +19,7 @@ describe('applyParentConsentBatch', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    lock.mockResolvedValue([{ pg_advisory_xact_lock: null }]);
+    lock.mockResolvedValue(1);
   });
 
   it('validates every linked student before performing any consent write', async () => {

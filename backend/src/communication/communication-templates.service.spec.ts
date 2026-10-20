@@ -18,6 +18,7 @@ describe('CommunicationTemplatesService', () => {
   let service: CommunicationTemplatesService;
   let prisma: {
     $queryRaw: jest.Mock;
+    $executeRaw: jest.Mock;
     $transaction: jest.Mock;
     communication_templates: {
       findMany: jest.Mock;
@@ -29,6 +30,7 @@ describe('CommunicationTemplatesService', () => {
   beforeEach(async () => {
     prisma = {
       $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn(),
       communication_templates: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -54,7 +56,7 @@ describe('CommunicationTemplatesService', () => {
     });
     expect(res).toEqual({ created: 2, skipped: 0 });
     expect(prisma.communication_templates.create).toHaveBeenCalledTimes(2);
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
     const data = prisma.communication_templates.create.mock.calls[0][0].data;
     expect(data).toMatchObject({
       tenant_id: TENANT,

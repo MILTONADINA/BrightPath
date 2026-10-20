@@ -33,6 +33,7 @@ describe('CalendarService', () => {
       delete: jest.fn(),
     },
     $queryRaw: jest.fn().mockResolvedValue([]),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn((operation: (tx: any) => unknown) =>
       operation(mockPrismaService),
     ),

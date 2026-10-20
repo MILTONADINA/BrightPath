@@ -268,6 +268,7 @@ describe('finance defensive helper branches C (r124 coverage)', () => {
         }
         return Promise.resolve([]);
       }),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       payments: {
         findMany: jest.fn().mockResolvedValue([
           {

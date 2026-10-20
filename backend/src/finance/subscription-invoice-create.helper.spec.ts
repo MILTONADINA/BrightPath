@@ -12,8 +12,10 @@ const baseDto = {
 function makePrisma(prior: unknown[] = []) {
   const create = jest.fn().mockResolvedValue({ id: 'invoice-1' });
   const queryRaw = jest.fn().mockResolvedValue(prior);
+  const executeRaw = jest.fn().mockResolvedValue(1);
   const tx = {
     $queryRaw: queryRaw,
+    $executeRaw: executeRaw,
     subscription_invoices: { create },
   };
   const prisma = {
@@ -24,7 +26,7 @@ function makePrisma(prior: unknown[] = []) {
       work(tx),
     ),
   } as unknown as PrismaService;
-  return { prisma, create, queryRaw };
+  return { prisma, create, queryRaw, executeRaw };
 }
 
 describe('createTenantSubscriptionInvoice calendar-day contract', () => {

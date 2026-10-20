@@ -57,7 +57,7 @@ export class NotificationDeviceTokensService {
     // one transaction. Without the token lock, evict-A/evict-B/bind-A/bind-B
     // can leave the same FCM token owned by two accounts.
     await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw(Prisma.sql`
+      await tx.$executeRaw(Prisma.sql`
         SELECT pg_advisory_xact_lock(hashtextextended(${token}, 0))
       `);
       await evictDeviceTokenFromOtherUsers(tx, token, settingCategory);

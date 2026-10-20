@@ -26,13 +26,18 @@ describe('NotificationDeviceTokensService tenant isolation (INV-TENANCY-001)', (
   it('binds tenant_id to every registration UPDATE predicate', async () => {
     await service.registerDeviceToken('user-a', 'token-a', 'android');
 
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
-    for (const [statement] of prisma.$executeRaw.mock.calls) {
+    // INV-CONC-037: the void advisory lock is effect-only, so it is the first
+    // $executeRaw call; the registration UPDATE follows it.
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
+    expect(prisma.$executeRaw.mock.calls[0][0].strings.join('')).toContain(
+      'pg_advisory_xact_lock',
+    );
+    for (const [statement] of prisma.$executeRaw.mock.calls.slice(1)) {
       expect(statement.strings.join('')).toContain('WHERE tenant_id =');
       expect(statement.values).toContain(tenantId);
     }
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
-    expect(prisma.$queryRaw.mock.calls[1][0].strings.join('')).toContain(
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw.mock.calls[0][0].strings.join('')).toContain(
       "settings->'tokens' @>",
     );
   });
@@ -40,9 +45,7 @@ describe('NotificationDeviceTokensService tenant isolation (INV-TENANCY-001)', (
   it('evicts a shared physical token from an owner in another tenant', async () => {
     const foreignTenant = '22222222-2222-4222-8222-222222222222';
     let foreignTokens = ['shared-token'];
-    prisma.$queryRaw.mockImplementation(async (statement: any) => {
-      const sql = statement.strings.join('');
-      if (sql.includes('pg_advisory_xact_lock')) return [{ locked: true }];
+    prisma.$queryRaw.mockImplementation(async () => {
       return foreignTokens.includes('shared-token')
         ? [
             {

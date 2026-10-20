@@ -17,6 +17,7 @@ describe('ReportCardEmailService', () => {
   let prisma: {
     $transaction: jest.Mock;
     $queryRaw: jest.Mock;
+    $executeRaw: jest.Mock;
     profiles: { findUnique: jest.Mock };
     students: { findFirst: jest.Mock };
     student_guardians: { findFirst: jest.Mock };
@@ -39,6 +40,7 @@ describe('ReportCardEmailService', () => {
     prisma = {
       $transaction: jest.fn(),
       $queryRaw: jest.fn().mockResolvedValue([]),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
       },
@@ -100,11 +102,11 @@ describe('ReportCardEmailService', () => {
       prisma.report_card_email_log.create.mock.calls[0][0].data.tenant_id,
     ).toBe(TENANT);
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     expect(
-      (prisma.$queryRaw.mock.calls[0][0] as { strings: string[] }).strings.join(
-        '',
-      ),
+      (
+        prisma.$executeRaw.mock.calls[0][0] as { strings: string[] }
+      ).strings.join(''),
     ).toContain('pg_advisory_xact_lock');
     expect(reportCards.generateReportCard).toHaveBeenCalledWith(
       STUDENT,

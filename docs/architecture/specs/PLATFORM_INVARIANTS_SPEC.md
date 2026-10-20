@@ -4580,6 +4580,34 @@ through `scripts/run-migration-regression-gate.sh`,
 `apps/portal/src/tests/lib/api/imports.test.ts`, and
 `apps/portal/src/tests/components/import/bulk-import/useImportWizard.test.tsx`.
 
+### INV-CONC-037 — An effect-only or void SQL statement MUST use `$executeRaw`
+
+**Applies to:** backend
+
+**Normative:** A raw SQL statement whose top-level result set is `void`, or that
+is executed only for its effect, MUST be issued with `$executeRaw` /
+`$executeRawUnsafe`, never `$queryRaw` / `$queryRawUnsafe`. This covers
+`pg_advisory_xact_lock`, `pg_advisory_lock`, `pg_notify`, `pg_sleep` and any
+other void-returning function. Prisma's `$queryRaw` cannot deserialize a `void`
+column ("Failed to deserialize column of type 'void'"), so every such call
+throws at runtime and the surrounding request returns HTTP 500. A lock taken
+inside a CTE whose outer `SELECT` returns real rows is not a void result set and
+MAY use `$queryRaw`. The lock key expression MUST NOT change when a call is
+moved between the two APIs.
+
+**Falsified by:** a `$queryRaw`/`$queryRawUnsafe` whose statement is a top-level
+`SELECT pg_advisory_xact_lock(...)`, `pg_advisory_lock`, `pg_notify` or
+`pg_sleep`.
+
+**Why:** Unit tests mock Prisma, so nine call sites (including the shared
+`withNaturalKeyLock`, used by about 26 files) shipped broken: a real-Postgres run
+returned 500 on `POST /academic/enrollment` and `POST /staff/assignments`.
+
+**Enforced by:** `ENFORCED` — Semgrep rule `brightpath-no-queryraw-void-function`
+in `.claude/semgrep/brightpath-invariants.yml`, run by
+`scripts/semgrep-invariants-ratchet.sh`; real-database proof in
+`backend/src/common/natural-key-lock.postgres.integration.spec.ts`.
+
 ---
 
 ## INV-STORAGE — externally stored bytes and mutation outcomes

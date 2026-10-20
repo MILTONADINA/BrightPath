@@ -58,9 +58,9 @@ function concurrentPrisma() {
     $transaction: jest.fn(async (callback: (tx: unknown) => unknown) => {
       let release: (() => void) | undefined;
       const tx = {
-        $queryRaw: jest.fn(async (query: { values: unknown[] }) => {
+        $executeRaw: jest.fn(async (query: { values: unknown[] }) => {
           release = await acquire(String(query.values[0]));
-          return [{ pg_advisory_xact_lock: null }];
+          return 1;
         }),
         payments: {
           findMany: jest.fn(

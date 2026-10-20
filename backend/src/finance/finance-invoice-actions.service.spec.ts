@@ -70,6 +70,7 @@ describe('FinanceInvoiceActionsService', () => {
     refunds: { findFirst: jest.Mock };
     audit_logs: { create: jest.Mock };
     $queryRaw: jest.Mock;
+    $executeRaw: jest.Mock;
     $transaction: jest.Mock;
   };
 
@@ -131,6 +132,7 @@ describe('FinanceInvoiceActionsService', () => {
       audit_logs: {
         create: jest.fn().mockResolvedValue({ id: 'audit-1' }),
       },
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $queryRaw: jest.fn().mockImplementation((query) => {
         const sql = query?.strings?.join(' ') ?? '';
         if (sql.includes('locked_tenant AS MATERIALIZED')) {
@@ -336,7 +338,7 @@ describe('FinanceInvoiceActionsService', () => {
     );
     expect(relayInvoke).toHaveBeenCalledTimes(1);
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    const advisoryLock = prisma.$queryRaw.mock.calls.find(([query]) =>
+    const advisoryLock = prisma.$executeRaw.mock.calls.find(([query]) =>
       query?.strings?.join('?').includes('pg_advisory_xact_lock'),
     );
     expect(advisoryLock).toBeDefined();

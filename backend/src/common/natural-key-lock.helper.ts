@@ -16,7 +16,7 @@ export function withNaturalKeyLock<T>(
 ): Promise<T> {
   const key = `${namespace}:${JSON.stringify(identity)}`;
   return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    await tx.$queryRaw(
+    await tx.$executeRaw(
       Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
     );
     return work(tx);

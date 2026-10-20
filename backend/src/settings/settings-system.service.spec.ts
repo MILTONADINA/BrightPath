@@ -93,8 +93,9 @@ describe('SettingsSystemService', () => {
 
       // The settings patch is merged via an atomic jsonb concat (no whole-column
       // read-modify-write that could clobber a concurrent sub-key save).
-      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
-      const sql = mockPrisma.$executeRaw.mock.calls[0][0] as {
+      // Call 0 is the fee-catalog advisory lock (effect-only, INV-CONC-037).
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(2);
+      const sql = mockPrisma.$executeRaw.mock.calls[1][0] as {
         values: unknown[];
       };
       expect(sql.values).toContain(
@@ -129,7 +130,7 @@ describe('SettingsSystemService', () => {
       mockPrisma.tenants.update.mockResolvedValue({ id: 't-1' });
       await service.updateLocalization('t-1', { currency: 'NGN' });
       expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
-      const lock = mockPrisma.$queryRaw.mock.calls[0][0] as {
+      const lock = mockPrisma.$executeRaw.mock.calls[0][0] as {
         strings: string[];
         values: unknown[];
       };
@@ -160,7 +161,7 @@ describe('SettingsSystemService', () => {
       await service.updateLocalization('t-1', {
         settings: { theme: 'dark' },
       });
-      const sql = mockPrisma.$executeRaw.mock.calls[0][0] as {
+      const sql = mockPrisma.$executeRaw.mock.calls[1][0] as {
         values: unknown[];
       };
       expect(sql.values).toContain(JSON.stringify({ theme: 'dark' }));
@@ -186,7 +187,12 @@ describe('SettingsSystemService', () => {
       expect(mockPrisma.fee_structures.count).toHaveBeenCalledWith({
         where: { tenant_id: 't-1', deleted_at: null },
       });
-      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+      // Only the advisory lock ran; the settings patch was never written.
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(
+        (mockPrisma.$executeRaw.mock.calls[0][0] as { values: unknown[] })
+          .values,
+      ).not.toContain(JSON.stringify({ date_format: 'MM/DD/YYYY' }));
       expect(mockPrisma.tenants.update).not.toHaveBeenCalled();
     });
 

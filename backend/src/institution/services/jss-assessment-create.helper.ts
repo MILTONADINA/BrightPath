@@ -43,7 +43,7 @@ export async function createAssessmentSerialized(
 
   return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const lockKey = `jss_assessment:${tenantId}:${data.subject}:${data.name}:${assessmentDay}`;
-    await tx.$queryRaw`
+    await tx.$executeRaw`
       SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))
     `;
 

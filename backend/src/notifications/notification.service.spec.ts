@@ -492,9 +492,11 @@ describe('NotificationService', () => {
 
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
       // Token lock + global ownership discovery share the transaction.
-      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(2);
-      // No other owner rows were returned, so only the own-user bind updates.
-      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
+      // The void advisory lock is effect-only ($executeRaw, INV-CONC-037), so
+      // $queryRaw carries only the ownership discovery.
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      // No other owner rows were returned: lock + the own-user bind.
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(2);
       expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
       const allValues = mockPrismaService.$executeRaw.mock.calls.flatMap(
         (c) => (c[0] as { values: unknown[] }).values,
@@ -527,15 +529,19 @@ describe('NotificationService', () => {
         'ios',
       );
 
-      expect(tx.$queryRaw).toHaveBeenCalledTimes(2);
-      expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(tx.$executeRaw).toHaveBeenCalledTimes(2);
       expect(mockPrismaService.$executeRaw).not.toHaveBeenCalled();
       const lockValues = (
-        tx.$queryRaw.mock.calls[0][0] as { values: unknown[] }
+        tx.$executeRaw.mock.calls[0][0] as { values: unknown[] }
       ).values;
       expect(lockValues).toContain('physical-token');
+      // lock (executeRaw #1) < eviction discovery (queryRaw) < bind (executeRaw #2)
+      expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        tx.$queryRaw.mock.invocationCallOrder[0],
+      );
       expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
-        tx.$executeRaw.mock.invocationCallOrder[0],
+        tx.$executeRaw.mock.invocationCallOrder[1],
       );
     });
 
@@ -639,9 +645,9 @@ describe('NotificationService', () => {
       ]);
 
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(2);
-      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(4);
-      // Discovery returned no prior owners; each registration binds once.
-      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(2);
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(2);
+      // Each registration takes the void lock and binds once ($executeRaw).
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(4);
       // No lost-update-prone read-modify-write: no whole-column findFirst read
       // feeding an update(), and no update() at all on this path.
       expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();

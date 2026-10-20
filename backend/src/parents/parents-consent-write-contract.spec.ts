@@ -4,6 +4,7 @@ import { ParentsConsentsService } from './parents-consents.service';
 describe('parent consent tenant and concurrency contract', () => {
   const tx = {
     $queryRaw: jest.fn(),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     parental_consents: {
       updateMany: jest.fn(),
       create: jest.fn(),
@@ -87,13 +88,13 @@ describe('parent consent tenant and concurrency contract', () => {
       },
       select: { id: true },
     });
-    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
-    const lockSql = tx.$queryRaw.mock.calls[0][0];
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
+    const lockSql = tx.$executeRaw.mock.calls[0][0];
     expect(lockSql.strings.join(' ')).toContain('pg_advisory_xact_lock');
     expect(lockSql.values[0]).toContain(
       'parental-consent:["tenant-1","parent-1","student-1","media_release"]',
     );
-    expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
       tx.parental_consents.updateMany.mock.invocationCallOrder[0],
     );
     expect(tx.parental_consents.create).toHaveBeenCalledTimes(1);

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -114,4 +114,33 @@ test('an unresolvable base fails closed', () => {
   const dir = fixture(BASE);
   const r = spawnSync('node', [GATE, '--base', 'no-such-rev'], { cwd: dir, encoding: 'utf8' });
   assert.equal(r.status, 2);
+});
+
+test('the gate still runs, and fails closed, when its own path contains a space', () => {
+  const dir = fixture(BASE);
+  const spaced = join(mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'mig-order-')), 'sp ace');
+  mkdirSync(spaced, { recursive: true });
+  const copy = join(spaced, 'check-migration-order.mjs');
+  copyFileSync(GATE, copy);
+  const r = spawnSync('node', [copy, '--base', 'no-such-rev'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
+  assert.match(r.stderr, /cannot resolve base/);
+});
+
+test('no merge base between base and HEAD fails closed', () => {
+  const dir = fixture(BASE);
+  git(dir, 'switch', '-q', '--orphan', 'unrelated');
+  writeFileSync(join(dir, 'x.txt'), 'x\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'unrelated root');
+  const r = run(dir);
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /no merge base/);
+});
+
+test('an empty migrations directory fails closed', () => {
+  const dir = fixture([]);
+  const r = run(dir);
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /scanned 0 migrations/);
 });

@@ -1,10 +1,16 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
 export interface AuditLogParams {
+  /** audit_logs.tenant_id is NOT NULL + FK (20260324000001); never null. */
   tenantId: string;
-  userId: string;
+  /** null only when the acting user is genuinely absent (system/platform writes). */
+  userId: string | null;
   // READ supports access auditing for sensitive PII (e.g. medical records),
   // where merely viewing a record is itself an auditable event.
   action: 'CREATE' | 'UPDATE' | 'DELETE' | 'READ';
@@ -27,7 +33,9 @@ export class AuditService {
    * is the primary evidence, so a dropped audit row is tolerable). NEVER blocks.
    */
   log(params: AuditLogParams): void {
-    void this.logAwait(params);
+    this.logAwait(params).catch((err: Error) =>
+      this.logger.error(`Audit log not persisted: ${err.message}`),
+    );
   }
 
   /**
@@ -35,9 +43,24 @@ export class AuditService {
    * (a READ of sensitive PII has NO mutation row as secondary evidence, and on
    * Vercel serverless a post-response fire-and-forget write is dropped when the
    * instance freezes). Awaits the create; swallows DB failures so auditing never
-   * breaks the request.
+   * breaks the request. The one exception is a READ with no tenant: that
+   * audit cannot be written at all, so it THROWS and the caller must not
+   * release the PII it was about to return.
    */
   async logAwait(params: AuditLogParams): Promise<void> {
+    // Runtime guard: the column is NOT NULL, so a tenant-less row can only be
+    // rejected by the DB. Refuse it loudly instead of coercing or dropping.
+    if (!params.tenantId) {
+      this.logger.error(
+        `Audit log refused: no tenant (${params.action} ${params.resourceType})`,
+      );
+      if (params.action === 'READ') {
+        throw new InternalServerErrorException(
+          'Access audit could not be recorded',
+        );
+      }
+      return;
+    }
     // Structured log for Loki/Grafana visibility (synchronous).
     this.logger.log(
       JSON.stringify({

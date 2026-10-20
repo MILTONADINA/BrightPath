@@ -48,11 +48,13 @@ export function routeOwnerContext(
   });
 }
 
-/** Preserve legacy string callers while production routes carry full scope. */
+/**
+ * Preserve legacy string callers while production routes carry full scope.
+ * The logbook read/approve paths only need the tenant and organization scope,
+ * so a bare tenant string yields exactly that — no fabricated actor identity.
+ */
 export function normalizeLogbookOwner(
   owner: AttachmentOwnershipContext | string,
-): AttachmentOwnershipContext {
-  return typeof owner === 'string'
-    ? { userId: '', userRoles: [], tenantId: owner }
-    : owner;
+): Pick<AttachmentOwnershipContext, 'tenantId' | 'organizationScope'> {
+  return typeof owner === 'string' ? { tenantId: owner } : owner;
 }

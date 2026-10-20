@@ -1,3 +1,4 @@
+import { requireActorId } from '../common/require-actor-id';
 import { LibraryBorrowingPageResponse } from './library-page.swagger';
 import { ListLegacyLibraryBorrowingsQueryDto } from './dto/library-list-query.dto';
 import {
@@ -51,7 +52,7 @@ export class LibraryCirculationController {
     return this.libraryService.borrowBook({
       ...data,
       tenantId: requireTenantId(req.user?.tenant_id),
-      issuedBy: req.user?.sub ?? '',
+      issuedBy: requireActorId(req.user?.sub),
     });
   }
   @Post('return/:borrowingId')
@@ -65,7 +66,7 @@ export class LibraryCirculationController {
     return this.libraryService.returnBook(
       borrowingId,
       requireTenantId(req.user?.tenant_id),
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
   @Get('borrowings')
@@ -78,7 +79,7 @@ export class LibraryCirculationController {
   ) {
     return this.libraryService.findBorrowings(
       requireTenantId(req.user?.tenant_id),
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       query,
     );
   }

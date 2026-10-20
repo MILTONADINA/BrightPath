@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Request } from 'express';
 import { ClinicVisitsController } from './clinic-visits.controller';
 import { ClinicVisitsService } from './clinic-visits.service';
@@ -133,16 +133,17 @@ describe('ClinicVisitsController', () => {
       );
     });
 
-    it('audits with empty userId when sub is absent and no filters', async () => {
+    it('rejects with 401 and audits nothing when sub is absent', async () => {
       const query = new ListClinicVisitsQueryDto();
-      await controller.findAll(req({ user: { tenant_id: 'tenant-1' } }), query);
-      expect(service.findAll).toHaveBeenCalledWith(
-        'tenant-1',
-        query,
-        SCHOOL_SCOPE,
-      );
-      expect(audit.logAwait).toHaveBeenCalledWith(
-        expect.objectContaining({ userId: '' }),
+      await expect(
+        (async () =>
+          controller.findAll(
+            req({ user: { tenant_id: 'tenant-1' } }),
+            query,
+          ))(),
+      ).rejects.toThrow(UnauthorizedException);
+      [service, audit].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
       );
     });
   });

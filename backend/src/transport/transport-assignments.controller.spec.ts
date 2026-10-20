@@ -1,3 +1,6 @@
+import { AssignDriverToVehicleDto } from './dto/transport.dto';
+import { requestFixture } from '../../test/request-fixture';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TransportAssignmentsController } from './transport-assignments.controller';
 import { TransportService } from './transport.service';
@@ -55,25 +58,27 @@ describe('TransportAssignmentsController', () => {
       );
     });
 
-    it('should use empty tenantId when user missing', () => {
-      controller.assignDriverToVehicle(
-        'd1',
-        { vehicleId: 'v1' } as any,
-        {} as any,
-      );
-      expect(mockTransportService.assignDriverToVehicle).toHaveBeenCalledWith(
-        expect.objectContaining({ tenantId: '' }),
-        '',
-      );
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(async () =>
+        controller.assignDriverToVehicle(
+          'd1',
+          Object.assign(new AssignDriverToVehicleDto(), { vehicleId: 'v1' }),
+          requestFixture({}),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTransportService.assignDriverToVehicle).not.toHaveBeenCalled();
     });
 
-    it('should use empty tenantId when user present but tenant_id nullish', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       const req = { user: { sub: 'u1' } } as unknown as Request;
-      controller.assignDriverToVehicle('d1', { vehicleId: 'v1' } as any, req);
-      expect(mockTransportService.assignDriverToVehicle).toHaveBeenCalledWith(
-        expect.objectContaining({ tenantId: '' }),
-        'u1',
-      );
+      await expect(async () =>
+        controller.assignDriverToVehicle(
+          'd1',
+          Object.assign(new AssignDriverToVehicleDto(), { vehicleId: 'v1' }),
+          req,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTransportService.assignDriverToVehicle).not.toHaveBeenCalled();
     });
   });
 
@@ -87,23 +92,19 @@ describe('TransportAssignmentsController', () => {
       );
     });
 
-    it('should use empty tenantId when user missing', () => {
-      controller.endDriverAssignment('a1', {} as any);
-      expect(mockTransportService.endDriverAssignment).toHaveBeenCalledWith(
-        'a1',
-        '',
-        '',
-      );
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(async () =>
+        controller.endDriverAssignment('a1', requestFixture({})),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTransportService.endDriverAssignment).not.toHaveBeenCalled();
     });
 
-    it('should use empty tenantId when user present but tenant_id nullish', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       const req = { user: { sub: 'u1' } } as unknown as Request;
-      controller.endDriverAssignment('a1', req);
-      expect(mockTransportService.endDriverAssignment).toHaveBeenCalledWith(
-        'a1',
-        '',
-        'u1',
-      );
+      await expect(async () =>
+        controller.endDriverAssignment('a1', req),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTransportService.endDriverAssignment).not.toHaveBeenCalled();
     });
   });
 });

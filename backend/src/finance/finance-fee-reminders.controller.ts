@@ -18,6 +18,8 @@ import {
   ApiParam,
   ApiQuery,
   ApiOkResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceFeeRemindersService } from './finance-fee-reminders.service';
 import {
@@ -31,11 +33,14 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantWideBillingAuthority } from './billing-tenant-wide.guard';
 import { FeeReminderRulesPageResponseDto } from './dto/finance-paged-response.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/fee-reminders')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceFeeRemindersController {
@@ -43,7 +48,7 @@ export class FinanceFeeRemindersController {
 
   private sub(req: RoleScopedRequest): string {
     requireTenantWideBillingAuthority(req);
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get('rules')

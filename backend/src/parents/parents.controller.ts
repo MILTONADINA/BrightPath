@@ -6,7 +6,13 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { ParentsService } from './parents.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -14,9 +20,13 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveParentReadOrganizationIds } from './parents-access-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Parents')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('parents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ParentsController {
@@ -32,10 +42,10 @@ export class ParentsController {
     @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationIds = await resolveParentReadOrganizationIds(
       this.prisma,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       parentId,
       tenantId,
     );
@@ -55,10 +65,10 @@ export class ParentsController {
     @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationIds = await resolveParentReadOrganizationIds(
       this.prisma,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       parentId,
       tenantId,
     );
@@ -78,10 +88,10 @@ export class ParentsController {
     @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationIds = await resolveParentReadOrganizationIds(
       this.prisma,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       parentId,
       tenantId,
     );

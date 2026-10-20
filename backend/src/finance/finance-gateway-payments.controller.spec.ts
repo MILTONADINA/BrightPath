@@ -1,3 +1,5 @@
+import { requestFixture } from '../../test/request-fixture';
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
@@ -214,24 +216,21 @@ describe('FinanceGatewayPaymentsController', () => {
     expect(pay.mpesaStatus).toHaveBeenCalledWith('u-1', 'chk-1', ['parent']);
   });
 
-  it('mpesaStatus falls back to empty sub when req.user is undefined (?. branch)', async () => {
-    await controller.mpesaStatus({} as unknown as Request, 'chk-2');
-    expect(pay.mpesaStatus).toHaveBeenCalledWith('', 'chk-2', []);
+  it('mpesaStatus refuses with 401 when the JWT has no sub (?. branch)', async () => {
+    await expect(async () =>
+      controller.mpesaStatus(requestFixture({}), 'chk-2'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(pay.mpesaStatus).not.toHaveBeenCalled();
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
-    await controller.stripe({ user: {} } as unknown as Request, {
-      invoiceId: 'i',
-      amount: 1,
-    });
-    expect(stripeSvc.createStripeIntent).toHaveBeenCalledWith(
-      '',
-      {
+  it('refuses with 401 when the JWT has no sub', async () => {
+    await expect(async () =>
+      controller.stripe(requestFixture({ user: {} }), {
         invoiceId: 'i',
         amount: 1,
-      },
-      [],
-    );
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(stripeSvc.createStripeIntent).not.toHaveBeenCalled();
   });
 
   // R63: a logged-in STUDENT must be able to initiate/poll a fee payment for

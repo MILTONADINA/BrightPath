@@ -1,13 +1,21 @@
 import { Controller, Get, Put, Body, Req, UseGuards } from '@nestjs/common';
 import { Request } from 'express';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SecurityPreferencesService } from './security-preferences.service';
 import { UpdateUserSecurityPreferencesDto } from './dto/security-preferences.dto';
+import { requireActorId } from '../common/require-actor-id';
 
-const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+const sub = (req: Request) =>
+  requireActorId((req.user as { sub?: string })?.sub);
 
 /**
  * SecurityPreferencesController — self-service, per-user security & privacy
@@ -17,6 +25,8 @@ const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
  */
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SecurityPreferencesController {

@@ -16,6 +16,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -32,9 +34,13 @@ import {
 } from './dto/security.dto';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 import { SecuritySettingsService } from './security-settings.service';
-
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
+const sub = (r: Request) => requireActorId((r.user as { sub?: string })?.sub);
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('security')
 // SameTenantUserGuard verifies profiles; services also clamp session tenants.
 @UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
@@ -43,22 +49,19 @@ export class SecurityController {
     private readonly securityService: SecurityService,
     private readonly settings: SecuritySettingsService,
   ) {}
-
   // Keep this literal before :userId so "me" never reaches ParseUUIDPipe.
   @Get('sessions/me')
   @SkipRoles()
   @ApiOperation({ summary: 'Get your own detailed active sessions' })
   @ApiResponse({ status: 200, type: SessionWithDetailsDto, isArray: true })
   getMySessionDetails(@Req() req: Request) {
-    const userId = (req.user as { sub?: string })?.sub ?? '';
     return this.settings.getSessionDetails(
-      userId,
-      req.user?.tenant_id ?? '',
+      sub(req),
+      requireTenantId(req.user?.tenant_id),
       (req.user as { sessionId?: string | null })?.sessionId ?? null,
       { tenantWide: true, organizationIds: [] },
     );
   }
-
   @Get('sessions/:userId')
   @ApiOperation({ summary: 'Get active sessions for a user' })
   @ApiResponse({ status: 200, type: SessionPageResponseDto })
@@ -70,7 +73,7 @@ export class SecurityController {
   ) {
     return this.securityService.executeFetchUserSessions(
       userId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query,
     );
   }
@@ -86,8 +89,7 @@ export class SecurityController {
     @Param('sessionId', ParseUUIDPipe) sessionId: string,
     @Req() req: Request,
   ) {
-    const userId = (req.user as { sub?: string })?.sub ?? '';
-    return this.securityService.executeTerminateSession(sessionId, userId);
+    return this.securityService.executeTerminateSession(sessionId, sub(req));
   }
 
   // POST literals are distinct from the GET parameter route above; keep each
@@ -108,9 +110,8 @@ export class SecurityController {
     @Req() req: Request,
     @Body() dto: TerminateOtherSessionsDto,
   ) {
-    const userId = (req.user as { sub?: string })?.sub ?? '';
     return this.securityService.executeTerminateAllOtherSessions(
-      userId,
+      sub(req),
       dto.currentSessionId,
     );
   }
@@ -129,8 +130,7 @@ export class SecurityController {
   @ApiResponse({ status: 201, description: 'All sessions terminated' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async terminateAllMySessions(@Req() req: Request) {
-    const userId = (req.user as { sub?: string })?.sub ?? '';
-    return this.securityService.terminateAllSessions(userId);
+    return this.securityService.terminateAllSessions(sub(req));
   }
 
   @Post('sessions/:userId/terminate-others')
@@ -144,7 +144,7 @@ export class SecurityController {
     return this.securityService.executeTerminateAllOtherSessionsForTenant(
       userId,
       dto.currentSessionId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
     );
   }
 }

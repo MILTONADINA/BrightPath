@@ -1,3 +1,5 @@
+import { requestFixture } from '../../test/request-fixture';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsProfileController } from './students-profile.controller';
 import { StudentsService } from './students.service';
@@ -98,12 +100,12 @@ describe('StudentsProfileController', () => {
       );
     });
 
-    it('should default tenant_id to empty string when missing', () => {
-      controller.getCertificates('s1', noTenantReq);
-      expect(mockStudentsService.getCertificates).toHaveBeenCalledWith(
-        's1',
-        '',
+    it('should refuse with 403 and not call the service when tenant_id is missing', () => {
+      mockStudentsService.getCertificates.mockClear();
+      expect(() => controller.getCertificates('s1', noTenantReq)).toThrow(
+        ForbiddenException,
       );
+      expect(mockStudentsService.getCertificates).not.toHaveBeenCalled();
     });
   });
 
@@ -118,13 +120,12 @@ describe('StudentsProfileController', () => {
       );
     });
 
-    it('should fall back to empty string when no tenant_id', async () => {
-      mockStudentsService.getAchievements.mockResolvedValue([]);
-      await controller.getAchievements('s1', noTenantReq);
-      expect(mockStudentsService.getAchievements).toHaveBeenCalledWith(
-        's1',
-        '',
+    it('should refuse with 403 and not call the service when tenant_id is missing', () => {
+      mockStudentsService.getAchievements.mockClear();
+      expect(() => controller.getAchievements('s1', noTenantReq)).toThrow(
+        ForbiddenException,
       );
+      expect(mockStudentsService.getAchievements).not.toHaveBeenCalled();
     });
   });
 
@@ -222,20 +223,18 @@ describe('StudentsProfileController', () => {
       );
     });
 
-    it('should fall back to empty string when no tenant_id', async () => {
-      mockStudentsService.getCounselingSessions.mockResolvedValue([]);
-      await controller.getCounselingSessions(noTenantReq);
-      expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith(
-        '',
-        undefined,
-        undefined,
+    it('should refuse with 403 and not call the service when tenant_id is missing', () => {
+      mockStudentsService.getCounselingSessions.mockClear();
+      expect(() => controller.getCounselingSessions(noTenantReq)).toThrow(
+        ForbiddenException,
       );
+      expect(mockStudentsService.getCounselingSessions).not.toHaveBeenCalled();
     });
 
     it('should pass studentId and counselorId', async () => {
       mockStudentsService.getCounselingSessions.mockResolvedValue([]);
       await controller.getCounselingSessions(
-        { user: { tenant_id: 't1' } } as any,
+        requestFixture({ user: { sub: 'u1', tenant_id: 't1' } }),
         's1',
         'c1',
       );
@@ -258,13 +257,12 @@ describe('StudentsProfileController', () => {
       );
     });
 
-    it('should fall back to empty string when no tenant_id', async () => {
-      mockStudentsService.getCoursesCount.mockResolvedValue(0);
-      await controller.getCoursesCount('s1', noTenantReq);
-      expect(mockStudentsService.getCoursesCount).toHaveBeenCalledWith(
-        's1',
-        '',
+    it('should refuse with 403 and not call the service when tenant_id is missing', () => {
+      mockStudentsService.getCoursesCount.mockClear();
+      expect(() => controller.getCoursesCount('s1', noTenantReq)).toThrow(
+        ForbiddenException,
       );
+      expect(mockStudentsService.getCoursesCount).not.toHaveBeenCalled();
     });
   });
 
@@ -272,7 +270,7 @@ describe('StudentsProfileController', () => {
   describe('createCounselingSession', () => {
     it('should call service with data and user sub', () => {
       const data = { student_id: 's1', notes: 'Initial session' } as any;
-      const req = { user: { sub: 'user-1' } } as any;
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } };
       controller.createCounselingSession(data, req);
       expect(mockStudentsService.createCounselingSession).toHaveBeenCalledWith(
         data,
@@ -287,7 +285,7 @@ describe('StudentsProfileController', () => {
       await expect(
         controller.createCounselingSession(
           {} as any,
-          { user: { sub: 'u1' } } as any,
+          requestFixture({ user: { sub: 'u1', tenant_id: 'tenant-1' } }),
         ),
       ).rejects.toThrow('Failed');
     });
@@ -321,15 +319,14 @@ describe('StudentsProfileController', () => {
       );
     });
 
-    it('should default tenant_id to empty string when missing', () => {
+    it('should refuse with 403 and not call the service when tenant_id is missing', () => {
+      mockStudentsService.bulkImport.mockClear();
       const dto = { students: [] } as any;
       const req = { user: { sub: 'user-1' } } as any;
-      controller.bulkImportStudents(dto, req);
-      expect(mockStudentsService.bulkImport).toHaveBeenCalledWith(
-        [],
-        '',
-        'user-1',
+      expect(() => controller.bulkImportStudents(dto, req)).toThrow(
+        ForbiddenException,
       );
+      expect(mockStudentsService.bulkImport).not.toHaveBeenCalled();
     });
 
     it('should propagate errors from bulkImport', async () => {

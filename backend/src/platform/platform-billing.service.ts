@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { UpsertSubscriptionPlanDto } from './dto/update-tenant.dto';
 import { upsertPlatformPlanAggregate } from './platform-plan-catalog-write.helper';
 import { listSupportTicketPage } from './platform-support-ticket-page.helper';
+import { findSupportTicketTenantId } from './platform-audit-tenant.helper';
 import { fixedMoney } from './revenue-math.util';
 
 @Injectable()
@@ -85,6 +86,10 @@ export class PlatformBillingService {
     after?: string;
   }) {
     return listSupportTicketPage(this.prisma, query);
+  }
+
+  getSupportTicketTenantId(id: string) {
+    return findSupportTicketTenantId(this.prisma, id);
   }
 
   async updateSupportTicket(id: string, data: Record<string, unknown>) {

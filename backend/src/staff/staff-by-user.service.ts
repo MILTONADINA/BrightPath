@@ -88,11 +88,9 @@ export class StaffByUserService {
       },
       orderBy: { profiles: { full_name: 'asc' } },
     });
-    return rows
-      .map((r) => ({
-        id: r.user_id ?? r.profile_id ?? '',
-        full_name: r.profiles?.full_name ?? 'Unnamed',
-      }))
-      .filter((t) => t.id !== '');
+    return rows.flatMap((r) => {
+      const id = r.user_id ?? r.profile_id;
+      return id ? [{ id, full_name: r.profiles?.full_name ?? 'Unnamed' }] : [];
+    });
   }
 }

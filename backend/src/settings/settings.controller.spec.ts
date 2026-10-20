@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SettingsController } from './settings.controller';
 import { SettingsAdminController } from './settings-admin.controller';
@@ -34,6 +35,7 @@ describe('SettingsController', () => {
   };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
         SettingsController,
@@ -87,14 +89,13 @@ describe('SettingsController', () => {
       );
     });
 
-    it('should default to empty string when tenant_id is missing', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       const mockReq = { user: {} } as any;
       mockSettingsService.findAISettings.mockResolvedValue([]);
-      controller.findAISettings(mockReq);
-      expect(mockSettingsService.findAISettings).toHaveBeenCalledWith(
-        '',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() => controller.findAISettings(mockReq)),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.findAISettings).not.toHaveBeenCalled();
     });
   });
 
@@ -129,13 +130,15 @@ describe('SettingsController', () => {
       );
     });
 
-    it('defaults to empty tenant when user absent', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       const mockReq = { user: {} } as any;
       mockSettingsService.findAISettingsDetailed.mockResolvedValue(null);
-      controller.findAISettingsDetailed(mockReq);
-      expect(mockSettingsService.findAISettingsDetailed).toHaveBeenCalledWith(
-        '',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findAISettingsDetailed(mockReq),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.findAISettingsDetailed).not.toHaveBeenCalled();
     });
   });
 
@@ -151,38 +154,43 @@ describe('SettingsController', () => {
       );
     });
 
-    it('defaults to empty tenant when user absent (?? branch)', () => {
+    it('refuses with 403 when the JWT has no tenant_id (?? branch)', async () => {
       const mockReq = { user: {} } as any;
       mockSettingsService.updateAISettingsDetailed.mockResolvedValue({});
-      controller.updateAISettingsDetailed(
-        { ocr_enabled: false } as any,
-        mockReq,
-      );
-      expect(mockSettingsService.updateAISettingsDetailed).toHaveBeenCalledWith(
-        '',
-        expect.objectContaining({ ocr_enabled: false }),
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.updateAISettingsDetailed({ ocr_enabled: false }, mockReq),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(
+        mockSettingsService.updateAISettingsDetailed,
+      ).not.toHaveBeenCalled();
     });
 
-    it('defaults to empty tenant when req.user is undefined (?. branch)', () => {
+    it('refuses with 403 when the JWT has no tenant_id (?. branch)', async () => {
       const mockReq = {} as any;
       mockSettingsService.updateAISettingsDetailed.mockResolvedValue({});
-      controller.updateAISettingsDetailed({} as any, mockReq);
-      expect(mockSettingsService.updateAISettingsDetailed).toHaveBeenCalledWith(
-        '',
-        expect.any(Object),
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.updateAISettingsDetailed({}, mockReq),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(
+        mockSettingsService.updateAISettingsDetailed,
+      ).not.toHaveBeenCalled();
     });
   });
 
   describe('findAISettingsDetailed — req.user undefined (?. branch)', () => {
-    it('defaults to empty tenant when req.user is undefined', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       const mockReq = {} as any;
       mockSettingsService.findAISettingsDetailed.mockResolvedValue(null);
-      controller.findAISettingsDetailed(mockReq);
-      expect(mockSettingsService.findAISettingsDetailed).toHaveBeenCalledWith(
-        '',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findAISettingsDetailed(mockReq),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.findAISettingsDetailed).not.toHaveBeenCalled();
     });
   });
 
@@ -352,74 +360,84 @@ describe('SettingsController', () => {
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // BRANCH COVERAGE — null/undefined tenant_id (refusal paths)
   // =========================================================================
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
 
   describe('branch: findAISettings with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findAISettings.mockResolvedValue({});
-      controller.findAISettings(noTenantReq());
-      expect(mockSettingsService.findAISettings).toHaveBeenCalledWith(
-        '',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() => controller.findAISettings(noTenantReq())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.findAISettings).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: upsertAISettings with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.upsertAISettings.mockResolvedValue({});
-      controller.upsertAISettings(
-        { feature_key: 'chat', is_enabled: true } as any,
-        noTenantReq(),
-      );
-      expect(mockSettingsService.upsertAISettings).toHaveBeenCalledWith(
-        '',
-        'chat',
-        expect.objectContaining({ is_enabled: true }),
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.upsertAISettings(
+            { feature_key: 'chat', is_enabled: true },
+            noTenantReq(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.upsertAISettings).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findAdmissionNumberSettings with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findAdmissionNumberSettings.mockResolvedValue({});
-      controller.findAdmissionNumberSettings(noTenantReq());
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findAdmissionNumberSettings(noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
       expect(
         mockSettingsService.findAdmissionNumberSettings,
-      ).toHaveBeenCalledWith('');
+      ).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: upsertAdmissionNumberSettings with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.upsertAdmissionNumberSettings.mockResolvedValue({});
-      controller.upsertAdmissionNumberSettings({} as any, noTenantReq());
+      await expect(
+        Promise.resolve().then(() =>
+          controller.upsertAdmissionNumberSettings({}, noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
       expect(
         mockSettingsService.upsertAdmissionNumberSettings,
-      ).toHaveBeenCalledWith('', {});
+      ).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getNextAdmissionNumber with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.getNextAdmissionNumber.mockResolvedValue('001');
-      controller.getNextAdmissionNumber(noTenantReq());
-      expect(mockSettingsService.getNextAdmissionNumber).toHaveBeenCalledWith(
-        '',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getNextAdmissionNumber(noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.getNextAdmissionNumber).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findSecurityLogs with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findSecurityAuditLogs.mockResolvedValue([]);
-      controller.findSecurityLogs(noTenantReq());
-      expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
-        '',
-        100,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findSecurityLogs(noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.findSecurityAuditLogs).not.toHaveBeenCalled();
     });
   });
 
@@ -435,10 +453,12 @@ describe('SettingsController', () => {
   });
 
   describe('branch: findAuditLogs with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findAuditLogs.mockResolvedValue([]);
-      controller.findAuditLogs(noTenantReq());
-      expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith('', {});
+      await expect(
+        Promise.resolve().then(() => controller.findAuditLogs(noTenantReq())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.findAuditLogs).not.toHaveBeenCalled();
     });
   });
 
@@ -455,67 +475,84 @@ describe('SettingsController', () => {
   });
 
   describe('branch: findAcademicYears with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findAcademicYears.mockResolvedValue([]);
-      controller.findAcademicYears(noTenantReq());
-      expect(mockSettingsService.findAcademicYears).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findAcademicYears(noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.findAcademicYears).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findSmsSettings with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findSmsSettings.mockResolvedValue({});
-      controller.findSmsSettings(noTenantReq());
-      expect(mockSettingsService.findSmsSettings).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() => controller.findSmsSettings(noTenantReq())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.findSmsSettings).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: upsertSmsSettings with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.upsertSmsSettings.mockResolvedValue({});
-      controller.upsertSmsSettings({} as any, noTenantReq());
-      expect(mockSettingsService.upsertSmsSettings).toHaveBeenCalledWith(
-        '',
-        {},
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.upsertSmsSettings({}, noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.upsertSmsSettings).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findMpesaSettings with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findMpesaSettings.mockResolvedValue({});
-      controller.findMpesaSettings(noTenantReq());
-      expect(mockSettingsService.findMpesaSettings).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findMpesaSettings(noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.findMpesaSettings).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: upsertMpesaSettings with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.upsertMpesaSettings.mockResolvedValue({});
-      controller.upsertMpesaSettings({} as any, noTenantReq());
-      expect(mockSettingsService.upsertMpesaSettings).toHaveBeenCalledWith(
-        '',
-        {},
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.upsertMpesaSettings({}, noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.upsertMpesaSettings).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findWhatsappSettings with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findWhatsappSettings.mockResolvedValue({});
-      controller.findWhatsappSettings(noTenantReq());
-      expect(mockSettingsService.findWhatsappSettings).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findWhatsappSettings(noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.findWhatsappSettings).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: upsertWhatsappSettings with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.upsertWhatsappSettings.mockResolvedValue({});
-      controller.upsertWhatsappSettings({} as any, noTenantReq());
-      expect(mockSettingsService.upsertWhatsappSettings).toHaveBeenCalledWith(
-        '',
-        {},
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.upsertWhatsappSettings({}, noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.upsertWhatsappSettings).not.toHaveBeenCalled();
     });
   });
 
@@ -525,98 +562,120 @@ describe('SettingsController', () => {
   describe('branch coverage — req.user undefined', () => {
     const reqNoUser = () => ({}) as any;
 
-    it('findAISettings with undefined req.user', () => {
+    it('findAISettings with undefined req.user', async () => {
       mockSettingsService.findAISettings.mockResolvedValue([]);
-      controller.findAISettings(reqNoUser());
-      expect(mockSettingsService.findAISettings).toHaveBeenCalledWith(
-        '',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() => controller.findAISettings(reqNoUser())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.findAISettings).not.toHaveBeenCalled();
     });
 
-    it('upsertAISettings with undefined req.user', () => {
+    it('upsertAISettings with undefined req.user', async () => {
       mockSettingsService.upsertAISettings.mockResolvedValue({});
-      controller.upsertAISettings({ feature_key: 'chat' } as any, reqNoUser());
-      expect(mockSettingsService.upsertAISettings).toHaveBeenCalledWith(
-        '',
-        'chat',
-        expect.any(Object),
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.upsertAISettings({ feature_key: 'chat' }, reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.upsertAISettings).not.toHaveBeenCalled();
     });
 
-    it('findAdmissionNumberSettings with undefined req.user', () => {
+    it('findAdmissionNumberSettings with undefined req.user', async () => {
       mockSettingsService.findAdmissionNumberSettings.mockResolvedValue({});
-      controller.findAdmissionNumberSettings(reqNoUser());
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findAdmissionNumberSettings(reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
       expect(
         mockSettingsService.findAdmissionNumberSettings,
-      ).toHaveBeenCalledWith('');
+      ).not.toHaveBeenCalled();
     });
 
-    it('upsertAdmissionNumberSettings with undefined req.user', () => {
+    it('upsertAdmissionNumberSettings with undefined req.user', async () => {
       mockSettingsService.upsertAdmissionNumberSettings.mockResolvedValue({});
-      controller.upsertAdmissionNumberSettings({} as any, reqNoUser());
+      await expect(
+        Promise.resolve().then(() =>
+          controller.upsertAdmissionNumberSettings({}, reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
       expect(
         mockSettingsService.upsertAdmissionNumberSettings,
-      ).toHaveBeenCalledWith('', {});
+      ).not.toHaveBeenCalled();
     });
 
-    it('getNextAdmissionNumber with undefined req.user', () => {
+    it('getNextAdmissionNumber with undefined req.user', async () => {
       mockSettingsService.getNextAdmissionNumber.mockResolvedValue('ADM-001');
-      controller.getNextAdmissionNumber(reqNoUser());
-      expect(mockSettingsService.getNextAdmissionNumber).toHaveBeenCalledWith(
-        '',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getNextAdmissionNumber(reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.getNextAdmissionNumber).not.toHaveBeenCalled();
     });
 
-    it('findAcademicYears with undefined req.user', () => {
+    it('findAcademicYears with undefined req.user', async () => {
       mockSettingsService.findAcademicYears.mockResolvedValue([]);
-      controller.findAcademicYears(reqNoUser());
-      expect(mockSettingsService.findAcademicYears).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() => controller.findAcademicYears(reqNoUser())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.findAcademicYears).not.toHaveBeenCalled();
     });
 
-    it('findSmsSettings with undefined req.user', () => {
+    it('findSmsSettings with undefined req.user', async () => {
       mockSettingsService.findSmsSettings.mockResolvedValue({});
-      controller.findSmsSettings(reqNoUser());
-      expect(mockSettingsService.findSmsSettings).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() => controller.findSmsSettings(reqNoUser())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.findSmsSettings).not.toHaveBeenCalled();
     });
 
-    it('upsertSmsSettings with undefined req.user', () => {
+    it('upsertSmsSettings with undefined req.user', async () => {
       mockSettingsService.upsertSmsSettings.mockResolvedValue({});
-      controller.upsertSmsSettings({} as any, reqNoUser());
-      expect(mockSettingsService.upsertSmsSettings).toHaveBeenCalledWith(
-        '',
-        {},
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.upsertSmsSettings({}, reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.upsertSmsSettings).not.toHaveBeenCalled();
     });
 
-    it('findMpesaSettings with undefined req.user', () => {
+    it('findMpesaSettings with undefined req.user', async () => {
       mockSettingsService.findMpesaSettings.mockResolvedValue({});
-      controller.findMpesaSettings(reqNoUser());
-      expect(mockSettingsService.findMpesaSettings).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() => controller.findMpesaSettings(reqNoUser())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.findMpesaSettings).not.toHaveBeenCalled();
     });
 
-    it('upsertMpesaSettings with undefined req.user', () => {
+    it('upsertMpesaSettings with undefined req.user', async () => {
       mockSettingsService.upsertMpesaSettings.mockResolvedValue({});
-      controller.upsertMpesaSettings({} as any, reqNoUser());
-      expect(mockSettingsService.upsertMpesaSettings).toHaveBeenCalledWith(
-        '',
-        {},
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.upsertMpesaSettings({}, reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.upsertMpesaSettings).not.toHaveBeenCalled();
     });
 
-    it('findWhatsappSettings with undefined req.user', () => {
+    it('findWhatsappSettings with undefined req.user', async () => {
       mockSettingsService.findWhatsappSettings.mockResolvedValue({});
-      controller.findWhatsappSettings(reqNoUser());
-      expect(mockSettingsService.findWhatsappSettings).toHaveBeenCalledWith('');
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findWhatsappSettings(reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.findWhatsappSettings).not.toHaveBeenCalled();
     });
 
-    it('upsertWhatsappSettings with undefined req.user', () => {
+    it('upsertWhatsappSettings with undefined req.user', async () => {
       mockSettingsService.upsertWhatsappSettings.mockResolvedValue({});
-      controller.upsertWhatsappSettings({} as any, reqNoUser());
-      expect(mockSettingsService.upsertWhatsappSettings).toHaveBeenCalledWith(
-        '',
-        {},
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.upsertWhatsappSettings({}, reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSettingsService.upsertWhatsappSettings).not.toHaveBeenCalled();
     });
   });
 

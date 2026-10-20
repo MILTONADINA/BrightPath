@@ -32,6 +32,14 @@ describe('LibraryStudentController', () => {
   const noTenantReq = () => double<TestRequest>({ user: { sub: 'u1' } });
   const reqNoUser = () => double<TestRequest>({});
 
+  it('rejects a missing actor before reading records', () => {
+    const missingActor = double<TestRequest>({ user: { tenant_id: 't1' } });
+    expect(() => controller.findStudentBorrowings('s1', missingActor)).toThrow(
+      'Authenticated actor required',
+    );
+    expect(mockService.findStudentBorrowings).not.toHaveBeenCalled();
+  });
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [LibraryStudentController],

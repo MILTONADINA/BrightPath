@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniEventsController } from './alumni-events.controller';
 import { AlumniService } from './alumni.service';
@@ -53,7 +54,10 @@ describe('AlumniEventsController', () => {
     it('should throw BadRequestException when tenant is missing', () => {
       expect(() =>
         controller.createEvent({} as any, mockReq({ tenant_id: '' })),
-      ).toThrow('Tenant ID is required');
+      ).toThrow(ForbiddenException);
+      Object.values(mockAlumniService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
   });
 
@@ -163,56 +167,79 @@ describe('AlumniEventsController', () => {
 
   it('createEvent with no tenant_id should throw', () => {
     expect(() => controller.createEvent({} as any, noTenantReq())).toThrow(
-      'Tenant ID is required',
+      ForbiddenException,
+    );
+    Object.values(mockAlumniService).forEach((fn) =>
+      expect(fn).not.toHaveBeenCalled(),
     );
   });
-  it('findAllEvents with no tenant_id falls back to empty string', async () => {
+  it('findAllEvents refuses with 403 when the JWT has no tenant_id', async () => {
     mockAlumniService.findAllEvents.mockResolvedValue([]);
-    await controller.findAllEvents(noTenantReq());
-    expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('', {
-      upcoming: false,
-    });
+    await expect(
+      (async () => controller.findAllEvents(noTenantReq()))(),
+    ).rejects.toThrow(ForbiddenException);
+    Object.values(mockAlumniService).forEach((fn) =>
+      expect(fn).not.toHaveBeenCalled(),
+    );
   });
   it('findEvent with no tenant_id', async () => {
     mockAlumniService.findEventById.mockResolvedValue(null);
-    await controller.findEvent('ev1', noTenantReq());
-    expect(mockAlumniService.findEventById).toHaveBeenCalledWith('ev1', '');
+    await expect(
+      (async () => controller.findEvent('ev1', noTenantReq()))(),
+    ).rejects.toThrow(ForbiddenException);
+    Object.values(mockAlumniService).forEach((fn) =>
+      expect(fn).not.toHaveBeenCalled(),
+    );
   });
   it('updateEvent with no tenant_id', async () => {
     mockAlumniService.updateEvent.mockResolvedValue({});
-    await controller.updateEvent('ev1', {} as any, noTenantReq());
-    expect(mockAlumniService.updateEvent).toHaveBeenCalledWith('ev1', '', {});
+    await expect(
+      (async () => controller.updateEvent('ev1', {} as never, noTenantReq()))(),
+    ).rejects.toThrow(ForbiddenException);
+    Object.values(mockAlumniService).forEach((fn) =>
+      expect(fn).not.toHaveBeenCalled(),
+    );
   });
   it('deleteEvent with no tenant_id', async () => {
     mockAlumniService.deleteEvent.mockResolvedValue({});
-    await controller.deleteEvent('ev1', noTenantReq());
-    expect(mockAlumniService.deleteEvent).toHaveBeenCalledWith('ev1', '');
+    await expect(
+      (async () => controller.deleteEvent('ev1', noTenantReq()))(),
+    ).rejects.toThrow(ForbiddenException);
+    Object.values(mockAlumniService).forEach((fn) =>
+      expect(fn).not.toHaveBeenCalled(),
+    );
   });
   it('registerForEvent with no tenant_id', async () => {
     mockAlumniService.registerForEvent.mockResolvedValue({});
-    await controller.registerForEvent(
-      'ev1',
-      { alumniId: 'a1' } as any,
-      noTenantReq(),
-    );
-    expect(mockAlumniService.registerForEvent).toHaveBeenCalledWith(
-      'a1',
-      'ev1',
-      '',
+    await expect(
+      (async () =>
+        controller.registerForEvent(
+          'ev1',
+          { alumniId: 'a1' } as never,
+          noTenantReq(),
+        ))(),
+    ).rejects.toThrow(ForbiddenException);
+    Object.values(mockAlumniService).forEach((fn) =>
+      expect(fn).not.toHaveBeenCalled(),
     );
   });
   it('cancelRegistration with no tenant_id', async () => {
     mockAlumniService.cancelEventRegistration.mockResolvedValue({});
-    await controller.cancelRegistration('r1', noTenantReq());
-    expect(mockAlumniService.cancelEventRegistration).toHaveBeenCalledWith(
-      'r1',
-      '',
+    await expect(
+      (async () => controller.cancelRegistration('r1', noTenantReq()))(),
+    ).rejects.toThrow(ForbiddenException);
+    Object.values(mockAlumniService).forEach((fn) =>
+      expect(fn).not.toHaveBeenCalled(),
     );
   });
   it('markAttendance with no tenant_id', async () => {
     mockAlumniService.markAttendance.mockResolvedValue({});
-    await controller.markAttendance('r1', noTenantReq());
-    expect(mockAlumniService.markAttendance).toHaveBeenCalledWith('r1', '');
+    await expect(
+      (async () => controller.markAttendance('r1', noTenantReq()))(),
+    ).rejects.toThrow(ForbiddenException);
+    Object.values(mockAlumniService).forEach((fn) =>
+      expect(fn).not.toHaveBeenCalled(),
+    );
   });
 
   it('createEvent null user', async () => {

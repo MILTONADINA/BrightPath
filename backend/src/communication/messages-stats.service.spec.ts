@@ -100,7 +100,7 @@ describe('MessagesStatsService', () => {
   });
 
   describe('fails closed without a full principal', () => {
-    // The controller passes `req.user.tenant_id ?? ''`. An empty string reaching
+    // The controller refuses a missing tenant_id. An empty string reaching
     // a @db.Uuid column is a Postgres cast error -> 500, and a missing tenant
     // claim means there is no mailbox to summarise in the first place.
     it.each([

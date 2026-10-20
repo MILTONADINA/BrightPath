@@ -45,6 +45,14 @@ describe('LibraryCirculationController', () => {
   const noTenantReq = () => double<Request>({ user: { sub: 'u1' } });
   const reqNoUser = () => double<Request>({});
 
+  it('rejects a missing actor before reading records', () => {
+    const missingActor = double<Request>({ user: { tenant_id: 't1' } });
+    expect(() => controller.findBorrowings(missingActor)).toThrow(
+      'Authenticated actor required',
+    );
+    expect(mockService.findBorrowings).not.toHaveBeenCalled();
+  });
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [LibraryCirculationController],

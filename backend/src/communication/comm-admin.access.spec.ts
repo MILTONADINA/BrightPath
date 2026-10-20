@@ -1,4 +1,5 @@
-import { ForbiddenException } from '@nestjs/common';
+import { prototypeFixture } from '../../test/prototype-fixture';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Request } from 'express';
 import { AuditService } from '../audit/audit.service';
 import {
@@ -51,17 +52,26 @@ describe('comm-admin.access', () => {
     });
   });
 
-  it('auditComm falls back to empty identity when JWT context is absent', () => {
+  it('auditComm refuses a missing tenant (403) or actor (401) and never logs', () => {
     const audit = { log: jest.fn() };
-    auditComm(
-      audit as unknown as AuditService,
-      req({ user: {} }),
-      'READ',
-      'X',
-      'y',
-    );
-    expect(audit.log).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: '', userId: '' }),
-    );
+    expect(() =>
+      auditComm(
+        prototypeFixture(AuditService, audit),
+        req({ user: { sub: 'u-1' } }),
+        'READ',
+        'X',
+        'y',
+      ),
+    ).toThrow(ForbiddenException);
+    expect(() =>
+      auditComm(
+        prototypeFixture(AuditService, audit),
+        req({ user: { tenant_id: 't-1' } }),
+        'READ',
+        'X',
+        'y',
+      ),
+    ).toThrow(UnauthorizedException);
+    expect(audit.log).not.toHaveBeenCalled();
   });
 });

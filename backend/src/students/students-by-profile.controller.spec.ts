@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsByProfileController } from './students-by-profile.controller';
 import { StudentsService } from './students.service';
@@ -123,13 +124,12 @@ describe('StudentsByProfileController', () => {
       );
     });
 
-    it('should fall back to empty string when no tenant_id', async () => {
-      mockStudentsService.getByProfile.mockResolvedValue(null);
-      await controller.getByProfile('p1', noTenantReq);
-      expect(mockStudentsService.getByProfile).toHaveBeenCalledWith('p1', '', {
-        userId: 'u1',
-        roles: [],
-      });
+    it('should refuse with 403 and not call the service when no tenant_id', () => {
+      mockStudentsService.getByProfile.mockClear();
+      expect(() => controller.getByProfile('p1', noTenantReq)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockStudentsService.getByProfile).not.toHaveBeenCalled();
     });
   });
 
@@ -151,12 +151,14 @@ describe('StudentsByProfileController', () => {
       });
     });
 
-    it('should fall back to empty string when no tenant_id', async () => {
-      mockStudentsService.getByProfileWithEnrollments.mockResolvedValue(null);
-      await controller.getByProfileWithEnrollments('p1', noTenantReq);
+    it('should refuse with 403 and not call the service when no tenant_id', () => {
+      mockStudentsService.getByProfileWithEnrollments.mockClear();
+      expect(() =>
+        controller.getByProfileWithEnrollments('p1', noTenantReq),
+      ).toThrow(ForbiddenException);
       expect(
         mockStudentsService.getByProfileWithEnrollments,
-      ).toHaveBeenCalledWith('p1', '', { userId: 'u1', roles: [] });
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -173,14 +175,12 @@ describe('StudentsByProfileController', () => {
       );
     });
 
-    it('should fall back to empty string when no tenant_id', async () => {
-      mockStudentsService.getStudentIdByProfile.mockResolvedValue(null);
-      await controller.getStudentIdByProfile('p1', noTenantReq);
-      expect(mockStudentsService.getStudentIdByProfile).toHaveBeenCalledWith(
-        'p1',
-        '',
-        { userId: 'u1', roles: [] },
+    it('should refuse with 403 and not call the service when no tenant_id', () => {
+      mockStudentsService.getStudentIdByProfile.mockClear();
+      expect(() => controller.getStudentIdByProfile('p1', noTenantReq)).toThrow(
+        ForbiddenException,
       );
+      expect(mockStudentsService.getStudentIdByProfile).not.toHaveBeenCalled();
     });
   });
 });

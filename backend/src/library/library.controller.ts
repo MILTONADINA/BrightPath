@@ -1,3 +1,4 @@
+import { requireActorId } from '../common/require-actor-id';
 import { LibraryPageResponse } from './library-page.swagger';
 import { ListLegacyLibraryBooksQueryDto } from './dto/library-list-query.dto';
 import {
@@ -40,7 +41,7 @@ import {
 } from './library-money.swagger';
 
 const who = (req: Request) =>
-  [requireTenantId(req.user?.tenant_id), req.user?.sub ?? ''] as const;
+  [requireTenantId(req.user?.tenant_id), requireActorId(req.user?.sub)] as const;
 
 @LibraryApi()
 @Controller('library')
@@ -66,7 +67,7 @@ export class LibraryController {
     const { available, ...rest } = query;
     return this.libraryService.findAllBooks(
       requireTenantId(req.user?.tenant_id),
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       {
         ...rest,
         available:

@@ -1,3 +1,4 @@
+import { requireActorId } from '../common/require-actor-id';
 import { Prisma } from '@prisma/client';
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -53,7 +54,7 @@ export async function listAssignments(
     ...(await assignmentListScopeWhere(
       prisma,
       tenantId,
-      userId ?? '',
+      requireActorId(userId),
       roles ?? [],
     )),
   };
@@ -108,7 +109,7 @@ export async function findAssignmentById(
       prisma,
       tenantId,
       id,
-      userId ?? '',
+      requireActorId(userId),
       roles ?? [],
       ASSIGNMENT_READ_CAPABILITY_ROLES,
     );

@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuditController } from './audit.controller';
 import { AuditService } from './audit.service';
@@ -59,6 +60,13 @@ describe('AuditController', () => {
         changes: { reason: 'duplicate' },
       }),
     );
+  });
+
+  it('refuses (401) a caller with a tenant but no actor, before recording', async () => {
+    await expect(
+      controller.create({ action: 'x' }, mockReq({ tenant_id: 'tenant-1' })),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(mockAuditService.record).not.toHaveBeenCalled();
   });
 
   it('derives tenant_id from the JWT and never trusts a body-supplied tenant', async () => {

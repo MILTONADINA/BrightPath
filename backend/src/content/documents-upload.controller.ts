@@ -20,6 +20,8 @@ import {
   ApiExtraModels,
   ApiOkResponse,
   getSchemaPath,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import {
   DocumentsUploadService,
@@ -35,6 +37,7 @@ import {
   DocumentDownloadResponseDto,
   DocumentResponseDto,
 } from './dto/document-response.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 const WRITE_ROLES = [
   UserRole.ADMIN,
@@ -51,6 +54,8 @@ const WRITE_ROLES = [
  */
 @ApiTags('Documents')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('documents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DocumentsUploadController {
@@ -75,7 +80,7 @@ export class DocumentsUploadController {
     @UploadedFile() file: UploadedFileLike | undefined,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.uploadFile(req.user?.sub ?? '', file);
+    return this.service.uploadFile(requireActorId(req.user?.sub), file);
   }
 
   @Post()
@@ -102,6 +107,6 @@ export class DocumentsUploadController {
     @Body() dto: CreateDocumentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.create(req.user?.sub ?? '', dto, file);
+    return this.service.create(requireActorId(req.user?.sub), dto, file);
   }
 }

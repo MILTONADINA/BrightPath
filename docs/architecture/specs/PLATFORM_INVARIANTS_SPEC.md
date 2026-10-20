@@ -1864,6 +1864,70 @@ bulk-import discovery, admission, and per-row revalidation are covered by
 gate `[17]` runs both, rejects skipped or shrunken PostgreSQL evidence, and
 destroys the runner-owned database container afterward.
 
+### INV-TENANCY-012 — A missing tenant or actor MUST be refused, never coerced to the empty string
+
+**Applies to:** every `backend/src/**` controller, service and helper that reads
+`tenant_id`, `tenantId`, `sub`, any `*UserId` / `*user_id` key, `actorId`,
+`actor_id` or any other `actor*` key, `sender_id`, `creator_id`, `uploaded_by`,
+`created_by`, `author_id`, any `initiated_by` / `sent_by` / `updated_by` /
+`marked_by` / `approved_by` / `recorded_by` / `assigned_by` / `issued_by` /
+`reviewed_by` / `processed_by` / `deleted_by` / `performed_by` key, `profile_id`
+or `owner_id` from a JWT payload, request context, argument or
+database row (the same key set the Semgrep rule matches)
+
+**Normative:** An authenticated route that needs a tenant MUST obtain it through
+`requireTenantId` (`backend/src/common/require-tenant-id.ts`), which throws 403
+when the tenant is absent, and MUST obtain the acting user through
+`requireActorId` (`backend/src/common/require-actor-id.ts`), which throws 401
+when the actor is absent. Controllers may use the request-level delegates
+`requestTenantId` / `requestActorId` in
+`backend/src/common/request-identity.ts`, which enforce the same refusals.
+A missing tenant or actor MUST NOT be coerced to `''`
+by `?? ''` or `|| ''` (single or double quotes) and forwarded to a service,
+query or audit record: Prisma runs as `service_role` and an empty string is a
+valid-looking but unscoped value. Public and system callers that legitimately
+have no tenant or actor MUST declare an honest optional type (`string |
+undefined`) instead of `''`. Optional non-identity inputs such as a search
+filter `q ?? ''` are outside this clause.
+
+**Falsified by:** `<expr> ?? ''`, `<expr> || ''`, `<expr> ??= ''`,
+`<expr> ||= ''`, the same with an empty template literal, or
+`<expr> ? <expr> : ''`, in single or double quotes, where `<expr>` is a bare or
+member expression, or a computed string key such as `user['tenant_id']`, ending
+in `tenant_id`, `tenantId`, `sub`, `*UserId` / `*user_id` (for example `userId`,
+`user_id`, `ownerUserId`), `actor*` (for example `actorId`, `actor_id`),
+`sender_id`, `creator_id`, `uploaded_by`, `created_by`, `author_id`, the
+`*_by` verbs `initiated`, `sent`, `updated`, `marked`, `approved`, `recorded`,
+`assigned`, `issued`, `reviewed`, `processed`, `deleted` and `performed`
+(camelCase or snake_case), `profile_id` or `owner_id`, optionally wrapped in
+parentheses such as `(user.sub) ?? ''`
+(for example `user.tenantId`, `req.user.tenant_id`, `app_metadata?.tenant_id`,
+`req.user!.sub`, `args.userId`, `row.user_id`), in non-spec `backend/src/**/*.ts`;
+a request with no tenant reaching a service with `''`; a request with no `sub`
+recorded as an actor of `''`. Database-row projections such as
+`row.user_id ?? ''` are NOT exempt: an absent owner column is a missing identity
+and must stay `null`/`undefined`. Object literals that assign an empty string
+(single/double quotes or an empty template literal) to a key matching
+`[tT]enant_?[iI]d`, `[a-zA-Z]*[uU]ser_?[iI]d`, `[aA]ctor[a-zA-Z_]*`, `sender_?[iI]d`,
+`creator_?[iI]d`, `uploaded_?[bB]y`, `created_?[bB]y`, `author_?[iI]d`,
+`(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y`,
+`profile_?[iI]d`, `owner_?[iI]d` or `sub`
+also falsify the gate, for example `{ tenantId: '' }` or `{ userId: "" }`, as do
+destructuring defaults to an empty string for those keys, for example
+`const { tenantId = '' } = user`, `{ tenantId: t = '' }` or `({ sub = '' }) =>`.
+
+**Why:** Coercing a missing identity to `''` turns an authorization failure
+into a silent unscoped read or an unattributed write, and the type system no
+longer records that the value may be absent.
+
+**Enforced by:** Semgrep rule `brightpath-no-empty-identity-coercion` in
+`.claude/semgrep/brightpath-invariants.yml`, run by ratchet gate `[8]`
+(`scripts/semgrep-invariants-ratchet.sh`) against a zero baseline, with a
+positive and negative fixture in `scripts/tests/semgrep-gates-regression.sh`;
+helper behavior is covered by
+`backend/src/common/require-request-identity.spec.ts` and the request-level
+delegation tests in `backend/src/common/request-identity.spec.ts`.
+
 ---
 
 ## INV-AUTHZ — who may do what
@@ -9048,6 +9112,60 @@ two-axis review instructions tested in `scripts/masterpiece/test_loop_learning.p
 **Limits:** These checks enforce recording and review instructions; the
 truth of the reachability evidence requires semantic review under
 `docs/architecture/MASTERPIECE_WORKFLOW.md`.
+
+### INV-VERIFY-062 — Every repository script test MUST be executed by a registered gate
+
+**Applies to:** every `scripts/**/*.test.mjs` file (excluding `node_modules`) and the
+gates that execute them
+
+**Normative:** A script test that no gate executes proves nothing and rots unseen.
+Every `scripts/**/*.test.mjs` file MUST be executed by a registered gate: a
+`run_proof scripts/<file> <floor>` line in a workflow, a
+`node_test_floor '<label>' scripts/<file> <floor>` line in
+`scripts/ci-local-gates.sh`, or an explicit `node --test` command there or in a
+workflow. A mention in a comment, an `echo`, a `paths:` trigger or a text assertion
+in another test is not execution. A registration MUST name a file that exists. The
+guard's own floor MUST equal its real passing test count, and every other `run_proof`
+or `node_test_floor` floor MUST be at least 1; the guard does not check that those
+floors equal each file's real count, and `node --test` registrations carry no floor.
+Each file's exact count is held by its own registration. The only files exempt are those listed in the guard's
+`UNREGISTERED_DEBT`, which may shrink and never grow; a listed file that gains a
+registration or disappears MUST be removed from it.
+
+**Falsified by:** a `scripts/**/*.test.mjs` file named by no gate; a registration
+naming a file that does not exist; a registered floor below 1 or a guard floor that differs from
+its real test count; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
+
+**Why:** Eight script tests had no gate that ran them: three true orphans
+(`check-portal-coverage-surface`, `verify-vercel-deployment` and
+`owner-pending-migrations-runbook`) and five run only by the engineering graph
+(three now registered, two in `UNREGISTERED_DEBT`). Separately, two more,
+`check-governance-bootstrap-source` and `branch-governance-maintenance`, already ran
+under `scripts/run-governance-bootstrap-proof.mjs` (invoked by `gate-integrity.yml`)
+with floors 6 and 10, lower than their real counts of 27 and 25; they are now also
+registered in `workflow-guard-tests.yml` with the real counts. One orphan had been
+failing against `docs/OWNER_PENDING_MIGRATIONS.md` without anyone seeing it.
+
+**Enforced by:** `scripts/script-tests-registered.test.mjs` (orphan and stale-entry
+fixtures, workflow-guard-tests), and the former orphans it now registers with
+exact floors in `.github/workflows/workflow-guard-tests.yml`:
+`scripts/branch-governance-maintenance.test.mjs`,
+`scripts/check-governance-bootstrap-source.test.mjs`,
+`scripts/check-portal-coverage-surface.test.mjs`,
+`scripts/verify-vercel-deployment.test.mjs`,
+`scripts/owner-pending-migrations-runbook.test.mjs`, plus the graph-executed
+`scripts/masterpiece/dashboard/server.test.mjs`,
+`scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs` and
+`scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs`, which run without an
+installed workspace.
+
+**Limits:** The guard enforces floor equality for itself and positivity for the other
+registered floors; each other file's exact count is held by its own registration and
+is not mechanically checked by the guard.
+`UNREGISTERED_DEBT` names two graph-executed tests that need the installed workspace
+or Chromium: `scripts/masterpiece/dashboard/browser.test.mjs` (Playwright Chromium) and
+`scripts/masterpiece/vitest-proof-reporter.test.mjs` (11 of its 49 tests need the
+installed Vitest workspace).
 
 ### INV-DATA-001 — Committed migrations MUST rebuild the full schema from an empty database and cover the Prisma schema (forward drift)
 

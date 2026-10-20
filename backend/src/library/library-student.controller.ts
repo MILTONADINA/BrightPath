@@ -1,3 +1,4 @@
+import { requireActorId } from '../common/require-actor-id';
 import { LibraryPageResponse } from './library-page.swagger';
 import { LibraryPageQueryDto } from './dto/library-list-query.dto';
 import {
@@ -77,7 +78,7 @@ export class LibraryStudentController {
   ) {
     return this.libraryService.findStudentBorrowings(
       requireTenantId(req.user?.tenant_id),
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       studentId,
       req.authorizedRoleRows ?? [],
       query,
@@ -134,7 +135,7 @@ export class LibraryStudentController {
   ) {
     return this.libraryService.findReservations(
       requireTenantId(req.user?.tenant_id),
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       query,
     );
   }

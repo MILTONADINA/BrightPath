@@ -76,7 +76,7 @@ abstract class FileResponseDto
 
   /// User who uploaded the file
   @BuiltValueField(wireName: r'uploadedBy')
-  String get uploadedBy;
+  String? get uploadedBy;
 
   /// ISO 8601 timestamp of when the file was created
   @BuiltValueField(wireName: r'createdAt')
@@ -174,10 +174,12 @@ class _$FileResponseDtoSerializer
       );
     }
     yield r'uploadedBy';
-    yield serializers.serialize(
-      object.uploadedBy,
-      specifiedType: const FullType(String),
-    );
+    yield object.uploadedBy == null
+        ? null
+        : serializers.serialize(
+            object.uploadedBy,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'createdAt';
     yield serializers.serialize(
       object.createdAt,
@@ -297,8 +299,9 @@ class _$FileResponseDtoSerializer
         case r'uploadedBy':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.uploadedBy = valueDes;
           break;
         case r'createdAt':

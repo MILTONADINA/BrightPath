@@ -9,7 +9,13 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { HodService } from './hod.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
@@ -17,9 +23,13 @@ import type { HodCaller } from './hod-headship';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateDelegationDto } from './dto/create-delegation.dto';
 import { VerifyGradesDto } from './dto/verify-grades.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('HOD')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('hod')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class HodDelegationsController {
@@ -32,7 +42,7 @@ export class HodDelegationsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.hodService.findDelegations(id, tenantId, this.caller(req));
   }
 
@@ -43,7 +53,7 @@ export class HodDelegationsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.hodService.findActiveDelegations(
       id,
       tenantId,
@@ -59,8 +69,8 @@ export class HodDelegationsController {
     @Body() dto: CreateDelegationDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const delegatorId = req.user?.sub ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const delegatorId = requireActorId(req.user?.sub);
     return this.hodService.createDelegation(
       {
         tenant_id: tenantId,
@@ -85,7 +95,7 @@ export class HodDelegationsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.hodService.revokeDelegation(id, tenantId, this.caller(req));
   }
 
@@ -96,7 +106,7 @@ export class HodDelegationsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.hodService.findPendingGrades(id, tenantId, this.caller(req));
   }
 
@@ -104,8 +114,8 @@ export class HodDelegationsController {
   @ApiOperation({ summary: 'Verify grades' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   verifyGrades(@Body() dto: VerifyGradesDto, @Req() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const verifierId = req.user?.sub ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const verifierId = requireActorId(req.user?.sub);
     return req.authorizedRoleRows === undefined
       ? this.hodService.verifyGrades(
           dto.gradeIds,
@@ -124,7 +134,7 @@ export class HodDelegationsController {
 
   private caller(req: RoleScopedRequest): HodCaller {
     const caller: HodCaller = {
-      userId: req.user?.sub ?? '',
+      userId: requireActorId(req.user?.sub),
       roles: req.userRoles,
     };
     if (req.authorizedRoleRows !== undefined) {

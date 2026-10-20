@@ -1,3 +1,4 @@
+import { requireActorId } from '../common/require-actor-id';
 import {
   ConflictException,
   ForbiddenException,
@@ -78,7 +79,7 @@ export function libraryActor(req: {
 }): LibraryActor {
   return {
     tenantId: requireTenantId(req.user?.tenant_id),
-    userId: req.user?.sub ?? '',
+    userId: requireActorId(req.user?.sub),
   };
 }
 

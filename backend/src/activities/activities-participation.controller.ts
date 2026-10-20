@@ -17,6 +17,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ActivitiesService } from './activities.service';
@@ -29,12 +31,16 @@ import {
   UpdateParticipationDto,
   ParticipationQueryDto,
 } from './dto/activities.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Activities Participation Controller (split from ActivitiesController)
  */
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('activities')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ActivitiesParticipationController {
@@ -52,12 +58,12 @@ export class ActivitiesParticipationController {
     @Body() dto: EnrollStudentDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.enrollStudent({
       ...dto,
       activityId,
       tenantId,
-      actorUserId: req.user?.sub ?? '',
+      actorUserId: requireActorId(req.user?.sub),
     });
   }
 
@@ -69,11 +75,11 @@ export class ActivitiesParticipationController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Participation record not found' })
   unenrollStudent(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.unenrollStudent(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -90,12 +96,12 @@ export class ActivitiesParticipationController {
     @Body() dto: UpdateParticipationDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.updateParticipation(
       id,
       tenantId,
       dto,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -108,11 +114,11 @@ export class ActivitiesParticipationController {
     @Req() req: Request,
     @Query() query: ParticipationQueryDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.findParticipation(
       tenantId,
       query,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

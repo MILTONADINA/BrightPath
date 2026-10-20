@@ -1,3 +1,4 @@
+import { requireActorId } from '../common/require-actor-id';
 import { ListLegacyLibraryFinesQueryDto } from './dto/library-list-query.dto';
 import {
   Controller,
@@ -56,7 +57,7 @@ export class LibraryFinesController {
   ) {
     return this.libraryService.findFines(
       requireTenantId(req.user?.tenant_id),
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       query,
     );
   }

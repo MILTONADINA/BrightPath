@@ -96,6 +96,30 @@ describe('LibraryController', () => {
     expect(controller).toBeDefined();
   });
 
+  it('rejects missing actors before any catalogue service call', async () => {
+    const missingActor = double<Request>({ user: { tenant_id: 't1' } });
+    await expect(
+      controller.createBook(new CreateBookDto(), missingActor),
+    ).rejects.toThrow('Authenticated actor required');
+    expect(() => controller.findAllBooks(missingActor)).toThrow(
+      'Authenticated actor required',
+    );
+    expect(() => controller.findBook('b1', missingActor)).toThrow(
+      'Authenticated actor required',
+    );
+    expect(() => controller.updateBook('b1', {}, missingActor)).toThrow(
+      'Authenticated actor required',
+    );
+    expect(() => controller.deleteBook('b1', missingActor)).toThrow(
+      'Authenticated actor required',
+    );
+    expect(() => controller.getStats(missingActor)).toThrow(
+      'Authenticated actor required',
+    );
+    for (const method of Object.values(mockService))
+      expect(method).not.toHaveBeenCalled();
+  });
+
   describe('books CRUD', () => {
     it('should list books', () => {
       service.findAllBooks.mockResolvedValue([]);
@@ -222,14 +246,14 @@ describe('LibraryController', () => {
     it('should pass true when available=true', async () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       await controller.findAllBooks(
-        double<Request>({ user: { tenant_id: 't1' } }),
+        double<Request>({ user: { tenant_id: 't1', sub: 'u1' } }),
         {
           available: 'true',
         },
       );
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
-        '',
+        'u1',
         expect.objectContaining({ available: true }),
       );
     });
@@ -237,14 +261,14 @@ describe('LibraryController', () => {
     it('should pass false when available=false', async () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       await controller.findAllBooks(
-        double<Request>({ user: { tenant_id: 't1' } }),
+        double<Request>({ user: { tenant_id: 't1', sub: 'u1' } }),
         {
           available: 'false',
         },
       );
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
-        '',
+        'u1',
         expect.objectContaining({ available: false }),
       );
     });
@@ -252,12 +276,12 @@ describe('LibraryController', () => {
     it('should pass undefined when available is other string', async () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       await controller.findAllBooks(
-        double<Request>({ user: { tenant_id: 't1' } }),
+        double<Request>({ user: { tenant_id: 't1', sub: 'u1' } }),
         { available: 'maybe' },
       );
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
-        '',
+        'u1',
         expect.objectContaining({ available: undefined }),
       );
     });

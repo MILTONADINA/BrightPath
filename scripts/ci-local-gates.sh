@@ -401,6 +401,8 @@ echo "     nothing reports 0 findings, which reads as compliance."
 echo "    These rules are named in CLAUDE.md and as check S4 in VERIFICATION.md"
 echo "    but nothing ran them: the CI semgrep job passes only registry rulesets"
 echo "    and ends in '|| true'. Skips cleanly if semgrep is not installed."
+echo "     INV-TENANCY-012: brightpath-no-empty-identity-coercion flags a missing"
+echo "     tenant/actor coerced to '' instead of requireTenantId/requireActorId."
 sh scripts/semgrep-invariants-ratchet.sh --selftest && bash scripts/semgrep-invariants-ratchet.sh
 [ $? -ne 0 ] && fail=1
 node scripts/check-direct-db-calls.mjs --selftest \
@@ -1685,8 +1687,8 @@ echo "     remain explicitly incomplete, but incomplete work cannot freeze an an
 # number after the label is the minimum total test count and must equal the
 # registered planned count (49 projection + 1571 runtime): that test fails until
 # it is raised with new tests, and lowering it is a deliberate edit.
-node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
-  node --test scripts/check-masterpiece-lifecycle.test.mjs && \
+node --test scripts/check-masterpiece-lifecycle.test.mjs && \
+  node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
   node scripts/check-masterpiece-lifecycle.mjs && \
   node scripts/check-release-authority-readiness.mjs --selftest && \
   node scripts/check-release-authority-readiness.mjs && \

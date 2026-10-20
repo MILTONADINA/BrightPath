@@ -102,13 +102,19 @@ export async function fetchTermsForAcademicYear(academicYearId: string) {
 export async function fetchCommunicationSettings(tenantId: string): Promise<CommunicationSettings | null> {
     // A 402 (subscription gate) means the communications add-on is not on this
     // tenant's plan — degrade to null so the tab shows defaults, not an error.
+    // A 403 is the backend's deliberate answer for a SCHOOL-scoped admin: these
+    // are tenant-global settings and GET /communication/settings requires a
+    // tenant-wide grant (ADR-006; assertTenantWideOrganizationScope). It is a
+    // permanent verdict, not a fault - rethrowing it made react-query retry the
+    // same refused request and left the page in an error state.
     try {
         const { data } = await backendApi.get('/communication/settings', {
             params: { tenantId }
         });
         return data ?? null;
     } catch (error) {
-        if (axios.isAxiosError(error) && (error.response?.status === 402 || error.response?.status === 404)) {
+        const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+        if (status === 402 || status === 403 || status === 404) {
             return null;
         }
         throw error;

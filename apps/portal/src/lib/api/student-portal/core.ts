@@ -8,6 +8,7 @@ import { backendApi } from '../backendApi';
 import { fetchAllStudentGradeRows, fetchStudentGradePage } from '../grades/student-grade-pages';
 import { prodConsole } from "@/lib/production-logger";
 import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
+import { fetchAllStudentAttendanceRows } from './attendance-pages';
 import type { StudentInvoice, StudentPayment } from './student-rows';
 import { toExactMoneyString } from '@/lib/exact-money';
 export type { StudentInvoice, StudentPayment } from './student-rows';
@@ -276,11 +277,7 @@ export const studentPortalService = {
     startDate: string,
     endDate: string
   ): Promise<AttendanceRecord[]> {
-    const { data } = await backendApi.get<AttendanceRecord[]>(
-      `/attendance/student/${studentId}/records`,
-      { params: { fromDate: startDate, toDate: endDate } }
-    );
-    return data;
+    return fetchAllStudentAttendanceRows(studentId, startDate, endDate);
   },
 
   /**

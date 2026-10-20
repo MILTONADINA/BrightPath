@@ -450,10 +450,18 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     const resolved = resolveBffKeyVersions(config, env);
     expect(resolved[0].handleKey.equals(Buffer.alloc(32, 0xfb))).toBe(true);
     expect(resolved[0].encryptionKey.equals(Buffer.alloc(32, 0xff))).toBe(true);
-    const short = Buffer.alloc(31, 7).toString('base64url');
-    expect(failure({ ...full(), BFF_HANDLE_KEY_V2: short }).variables).toEqual([
-      'BFF_HANDLE_KEY_V2',
-    ]);
+  });
+
+  it.each([
+    'BFF_HANDLE_KEY_V2',
+    'BFF_ENCRYPTION_KEY_V2',
+    'BFF_HANDLE_KEY_V1',
+    'BFF_ENCRYPTION_KEY_V1',
+  ])('rejects 31-byte and 33-byte keys in slot %s', (slot) => {
+    for (const size of [31, 33]) {
+      const key = Buffer.alloc(size, 7).toString('base64url');
+      expect(failure({ ...full(), [slot]: key }).variables).toEqual([slot]);
+    }
   });
 
   it('has no lifetime default: missing lifetimes are not synthesised', () => {
@@ -626,6 +634,15 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
 
     const run = (extra: Env) =>
       schema.validate({ ...APP_ENV, ...extra }, options);
+
+    it('registers the six BFF variables in the app schema', () => {
+      expect(
+        Object.keys(schema.describe().keys)
+          .filter((n) => n.startsWith('BFF_'))
+          .sort(),
+      ).toEqual(Object.keys(bffEnvConfig).sort());
+      expect(Object.keys(bffEnvConfig)).toHaveLength(6);
+    });
 
     it('boots with no BFF variables and writes no BFF default', () => {
       const result = run({});

@@ -5644,9 +5644,12 @@ and startup MUST refuse any missing or malformed one, naming variables only.
 The actual lifetimes are an owner decision recorded in
 `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md` (starting values
 idle 3600 s, absolute 43200 s, provisional, calibrated on staging) and stay
-owner-supplied environment values with no code default; ADR-005 itself carries
-no lifetime text. This clause fixes validation limits only: idle at least 60 seconds, absolute at
-most 30 days, idle not above absolute, plain decimal seconds without leading
+owner-supplied environment values with no code default; ADR-005 Decision item 4 requires idle/absolute
+expiry but carries no lifetime values. This clause fixes validation limits only: idle at least 60 seconds, absolute at
+most 30 days (the record's rail is idle <= absolute <= 90 days with no idle
+floor; this clause is deliberately stricter on both counts: 30 days instead of
+90 and a 60 s idle floor, and the record's login, refresh and provider-timeout
+rails are not configured here), idle not above absolute, plain decimal seconds without leading
 zeros, at most 8 key versions, ids of 1-32 `[A-Za-z0-9]` characters unique
 case-insensitively with no empty list entry, an active key version that equals
 a listed id exactly (case-sensitive, although uniqueness is not), and keys of 32 bytes in canonical
@@ -5664,19 +5667,25 @@ version-count limits are shared with the credential custody helper so the two
 cannot drift, and the custody helper's constructor itself MUST refuse any key
 material reused across slots or versions, so the guarantee does not depend on
 the loader having run. Variable names follow that record: `BFF_WEB_SESSION_ENABLED` (enable flag),
-`BFF_SESSION_KEYS` (comma list of key-version ids) and
-`BFF_SESSION_ACTIVE_KEY_ID`; the lifetime variables
+`BFF_SESSION_KEYS` (comma list of key-version ids, never key material) and
+`BFF_SESSION_ACTIVE_KEY_ID`. The record's custody entry names `BFF_SESSION_KEYS`
+without saying whether it holds ids or material; this slice reads it as ids and
+keeps material in the per-id variables, so the owner must confirm that reading; the lifetime variables
 `BFF_IDLE_TIMEOUT_SECONDS`/`BFF_ABSOLUTE_TIMEOUT_SECONDS` are unnamed in the
 record and are this slice's choice. The record does not define the per-id key
 material variables `BFF_HANDLE_KEY_<ID>`/`BFF_ENCRYPTION_KEY_<ID>` (this
 slice's choice, owner to confirm against OPS-KEYS-001-CUSTODY). The key list
 and active id implement ADR-005 Decision item 3 (key custody: versioned keys,
 rotation by overlap, new sessions use the active version only). Documented
-divergence: feature 42 treats the single `BFF_WEB_SESSION_ENABLED` as the kill
+divergence: `features/feature-42-web-native-credentials.md` (lines 293, 325) and
+`features/feature-05-auth-ceremonies.md` (line 376) treat the single `BFF_WEB_SESSION_ENABLED` as the kill
 switch and says disabling revokes BFF rows and cookies; this slice adds a
 separate `BFF_COOKIE_AUTH_DISABLED` that only sets `cookieAuthKilled`, so that
 containment never needs keys, and revokes nothing. Revocation of rows and
-cookies belongs to a later slice. Validated lifetimes are in seconds
+cookies belongs to a later slice. Those feature files lie outside this slice's
+write scope, so runbook authors MUST read this clause: the incident switch is
+`BFF_COOKIE_AUTH_DISABLED`, not `BFF_WEB_SESSION_ENABLED` (owner to reconcile
+the feature specs). Validated lifetimes are in seconds
 (`BffLifetimeSeconds`); the lifecycle helper's millisecond policy is a different
 type, and a later slice MUST convert explicitly and supply its login and
 refresh attempt windows (not configured here).
@@ -5697,6 +5706,7 @@ mistyped kill value; an empty BFF variable aborting boot while off or killed; a 
 value being accepted, or the kill switch changing which enable values refuse
 boot; an active key version matching case-insensitively;
 idle below 60 s, absolute above 30 days or idle above absolute being accepted;
+a lifetime with a leading zero, a non-digit or more than 10 digits being accepted;
 more than 8 key versions, an id outside 1-32 `[A-Za-z0-9]`, a duplicate id
 (any case) or an empty list entry being accepted; a key that is not 32 bytes
 (31 or 33) or not canonical base64url being accepted, or a valid key containing

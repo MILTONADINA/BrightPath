@@ -149,7 +149,8 @@ function keys(env: Env, bad: string[]): BffConfig['keys'] {
 /**
  * Fail-closed loader. Activation requires BFF_WEB_SESSION_ENABLED=true. While the kill
  * switch is on, cookie auth is off and key/lifetime variables are not
- * required, so an operator can always boot into the contained state.
+ * required, so missing keys never block containment. A mistyped enable flag
+ * still refuses boot, even with the kill switch on (INV-SEC-035).
  */
 export function loadBffConfig(env: Env): BffConfig {
   const bad: string[] = [];

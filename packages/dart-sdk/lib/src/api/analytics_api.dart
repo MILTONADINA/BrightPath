@@ -1386,7 +1386,7 @@ class AnalyticsApi {
   ///
   ///
   /// Parameters:
-  /// * [days]
+  /// * [days] - Look-back window in days (1-366)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1397,7 +1397,7 @@ class AnalyticsApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> analyticsMetricsControllerGetRecentSignups({
-    required num days,
+    num? days = 30,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1419,7 +1419,8 @@ class AnalyticsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'days': encodeQueryParameter(_serializers, days, const FullType(num)),
+      if (days != null)
+        r'days': encodeQueryParameter(_serializers, days, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(

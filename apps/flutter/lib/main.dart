@@ -6,6 +6,7 @@ import 'app_root.dart';
 import 'startup_recovery.dart';
 import 'core/database/app_database.dart';
 import 'core/database/database_provider.dart';
+import 'core/monitoring/sentry_scrub_fields.dart';
 import 'core/monitoring/sentry_service.dart';
 import 'core/offline/sync_queue.dart';
 import 'core/offline/sync_queue_lock.dart';
@@ -35,7 +36,7 @@ Future<void> _startApplication() async {
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.presentError(details);
     if (kReleaseMode) {
-      debugPrint('Flutter error: ${details.exception}');
+      debugPrint('Flutter error: ${sentryLogLabel(details.exception)}');
     }
     // Forward to Sentry (no-op when Sentry is not initialised)
     SentryService.captureException(
@@ -44,7 +45,7 @@ Future<void> _startApplication() async {
     );
   };
   PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
-    debugPrint('Unhandled error: $error\n$stack');
+    debugPrint('Unhandled error: ${sentryLogLabel(error)}\n$stack');
     // Forward to Sentry (no-op when Sentry is not initialised)
     SentryService.captureException(error, stackTrace: stack);
     return true;

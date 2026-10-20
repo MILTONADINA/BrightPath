@@ -62,8 +62,15 @@ void configureSentryOptions(
   options.enableUserInteractionTracing = true;
   // Verbose SDK logging only outside production.
   options.debug = environment != 'production';
+  // The envelope header is written after beforeSend*; reduce it in the
+  // transport (INV-SEC-038).
+  options.addIntegration(EnvelopeScrubIntegration());
   options.beforeSend =
       (SentryEvent e, Hint h) => filterSentryEvent(e, dropAll: dropAll);
+  // Breadcrumbs are attached to events by the SDK itself; reduce them at
+  // the source as well (INV-SEC-038).
+  options.beforeBreadcrumb =
+      (Breadcrumb? b, Hint h) => filterSentryBreadcrumb(b, dropAll: dropAll);
   // Without this a transaction falls through to beforeSend, whose plain-event
   // result the SDK then casts to SentryTransaction (INV-SEC-038).
   options.beforeSendTransaction =

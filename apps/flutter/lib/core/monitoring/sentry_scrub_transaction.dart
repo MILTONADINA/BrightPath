@@ -1,6 +1,7 @@
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'sentry_scrub.dart';
+import 'sentry_scrub_trace.dart';
 import 'sentry_user.dart';
 
 /// Transaction-level pre-send scrub (INV-SEC-038).
@@ -51,18 +52,18 @@ SentryTransaction scrubSentryTransaction(SentryTransaction t) {
     _cast(loose.tracer),
     eventId: t.eventId,
     timestamp: t.timestamp,
-    platform: t.platform,
-    release: t.release,
-    dist: t.dist,
-    environment: t.environment,
+    platform: scrubSentryPlatform(t.platform),
+    release: scrubSentryRelease(t.release),
+    dist: scrubSentryDist(t.dist),
+    environment: scrubSentryEnvironment(t.environment),
     transaction: scrubSentryName(t.transaction),
     tags: scrubSentryTags(t.tags),
     user: scrubSentryUser(t.user),
     contexts: scrubSentryContexts(t.contexts),
     breadcrumbs: t.breadcrumbs?.map(scrubSentryBreadcrumb).toList(),
-    sdk: t.sdk,
-    measurements: t.measurements,
-    transactionInfo: t.transactionInfo,
+    sdk: scrubSentrySdk(t.sdk),
+    measurements: scrubSentryMeasurements(t.measurements),
+    transactionInfo: scrubSentryTransactionInfo(t.transactionInfo),
   );
   // The constructor re-attaches the tracer's data to the trace context.
   final trace = t.contexts.trace;

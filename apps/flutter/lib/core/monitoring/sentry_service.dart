@@ -66,11 +66,13 @@ class SentryService {
   @visibleForTesting
   static set initialisedForTest(bool value) => _initialised = value;
 
-  /// Logs a capture without ever throwing: a user-defined `toString()` on
-  /// [exception] must not lose the report.
+  /// Logs a capture without ever throwing. Only the exception's type is
+  /// logged, never its text (the device log is not private).
   static void _logCapture(Object? exception) {
     try {
-      debugPrint('[SentryService] captureException: $exception');
+      debugPrint(
+        '[SentryService] captureException: ${sentryLogLabel(exception)}',
+      );
     } catch (_) {
       debugPrint('[SentryService] captureException: <unprintable>');
     }
@@ -109,7 +111,8 @@ class SentryService {
     Map<String, dynamic>? extras,
   }) async {
     if (!_initialised) {
-      debugPrint('[SentryService] captureMessage ($level): $message');
+      // The message text is not logged: it can hold personal data.
+      debugPrint('[SentryService] captureMessage ($level)');
       return;
     }
 

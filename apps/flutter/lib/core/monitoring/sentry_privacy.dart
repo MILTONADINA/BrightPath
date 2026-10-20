@@ -13,12 +13,20 @@ export 'sentry_user.dart';
 /// and `sentry_user.dart` (user).
 
 /// Applies the privacy-critical options: no screenshots, no view hierarchy,
-/// no default PII. `attachViewHierarchy` is marked experimental in the SDK, so
+/// no default PII, and nothing that reaches Sentry through the native SDK:
+/// native crash handling, native scope sync (user, tags, contexts, extras and
+/// breadcrumbs mirrored to the native layer) and native breadcrumbs all send
+/// events that never pass the Dart scrubbers, so they stay off until a
+/// native-side scrub is designed. `attachViewHierarchy` is marked experimental in the SDK, so
 /// a typed assignment would need a lint suppression this repo does not allow;
 /// it is set through a dynamic reference instead (the tests read it back).
 void applySentryPrivacyOptions(SentryFlutterOptions options) {
   options.attachScreenshot = false;
   options.sendDefaultPii = false;
+  options.enableScopeSync = false;
+  options.enableNdkScopeSync = false;
+  options.enableNativeCrashHandling = false;
+  options.enableAutoNativeBreadcrumbs = false;
   final dynamic loose = options;
   loose.attachViewHierarchy = false;
 }
@@ -45,6 +53,20 @@ SentryEvent? filterSentryEvent(
     return event is SentryTransaction
         ? scrubSentryTransaction(event)
         : scrub(event);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Breadcrumb pre-send hook: drops everything when [dropAll], otherwise keeps
+/// only category, type, level and time. Fails closed.
+Breadcrumb? filterSentryBreadcrumb(
+  Breadcrumb? b, {
+  required bool dropAll,
+}) {
+  if (dropAll || b == null) return null;
+  try {
+    return scrubSentryBreadcrumb(b);
   } catch (_) {
     return null;
   }

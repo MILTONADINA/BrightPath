@@ -14,6 +14,7 @@ String _lib(String name) =>
     File('lib/core/monitoring/$name').readAsStringSync();
 
 const _tenant = '0b9f6a3e-5c1d-4e7a-9f20-3d8a1c6b7e42';
+const _uid = '7c1e2d4f-8a3b-4c5d-9e6f-1a2b3c4d5e6f';
 
 final _leakEnabled = RegExp(
   r'(attachScreenshot|attachViewHierarchy|sendDefaultPii)\s*=\s*true',
@@ -71,7 +72,7 @@ SentryEvent _leakyEvent({Object? throwable}) => SentryEvent(
         ..['culture'] = {'timezone': 'Africa/Nairobi'}
         ..['os'] = {'name': 'Android', 'raw_description': 'Jane-MBP kernel'},
       user: SentryUser(
-        id: 'opaque-1',
+        id: _uid,
         email: 'parent@school.ke',
         username: 'jane',
         name: 'Jane Student',
@@ -220,7 +221,7 @@ void main() {
 
     test('keeps only the opaque id and allow-listed triage data', () {
       final user = out.user!;
-      expect(user.id, 'opaque-1');
+      expect(user.id, _uid);
       expect(user.email, isNull);
       expect(user.username, isNull);
       expect(user.name, isNull);
@@ -369,7 +370,7 @@ void main() {
     test('event without a user or with empty data passes safely', () {
       expect(scrubSentryEvent(SentryEvent()).user, isNull);
       final u = scrubSentryEvent(
-        SentryEvent(user: SentryUser(id: 'u', email: 'a@b.c')),
+        SentryEvent(user: SentryUser(id: _uid, email: 'a@b.c')),
       ).user!;
       expect(u.data, isNull);
       expect(u.email, isNull);
@@ -382,7 +383,7 @@ void main() {
 
     test('empty allow-listed values are treated as absent', () {
       final u = scrubSentryUser(
-        SentryUser(id: 'u', data: {'tenant_id': '', 'roles': ''}),
+        SentryUser(id: _uid, data: {'tenant_id': '', 'roles': ''}),
       )!;
       expect(u.data, isNull);
     });
@@ -390,7 +391,7 @@ void main() {
     test('key-only allow-listing is not enough: values are validated', () {
       final u = scrubSentryUser(
         SentryUser(
-          id: 'u',
+          id: _uid,
           data: {
             'tenant_id': 'Jane Student',
             'roles': 'jane.doe,Jane Student,nurse',
@@ -399,7 +400,7 @@ void main() {
       )!;
       expect(u.data, {'roles': 'nurse'});
       final names = scrubSentryUser(
-        SentryUser(id: 'u', data: {'tenant_id': 'jane', 'roles': 'jane.doe'}),
+        SentryUser(id: _uid, data: {'tenant_id': 'jane', 'roles': 'jane.doe'}),
       )!;
       expect(names.data, isNull);
     });
@@ -500,11 +501,11 @@ void main() {
   group('buildSentryUser', () {
     test('never carries an email and keeps id + triage data', () {
       final u = buildSentryUser(
-        id: 'u1',
+        id: _uid,
         tenantId: _tenant,
         roles: ['teacher', 'nurse'],
       )!;
-      expect(u.id, 'u1');
+      expect(u.id, _uid);
       expect(u.email, isNull);
       expect(u.username, isNull);
       expect(u.data, {'tenant_id': _tenant, 'roles': 'teacher,nurse'});
@@ -512,13 +513,13 @@ void main() {
 
     test('a name in the tenant or role slot is not sent', () {
       final u = buildSentryUser(
-        id: 'u1',
+        id: _uid,
         tenantId: 'Jane Student',
         roles: ['jane.doe', 'Jane Student', 'teacher'],
       )!;
       expect(u.data, {'roles': 'teacher'});
       expect(
-        buildSentryUser(id: 'u', tenantId: 'jane', roles: ['jane'])!.data,
+        buildSentryUser(id: _uid, tenantId: 'jane', roles: ['jane'])!.data,
         isNull,
       );
     });
@@ -529,7 +530,7 @@ void main() {
     });
 
     test('empty tenant and empty roles are omitted', () {
-      final u = buildSentryUser(id: 'u', tenantId: '', roles: ['', '']);
+      final u = buildSentryUser(id: _uid, tenantId: '', roles: ['', '']);
       expect(u!.data, isNull);
     });
 
@@ -542,9 +543,9 @@ void main() {
         SentryService.initialisedForTest = false;
         SentryService.configureScope = Sentry.configureScope;
       });
-      SentryService.setUser(id: 'u1', tenantId: _tenant, roles: ['teacher']);
+      SentryService.setUser(id: _uid, tenantId: _tenant, roles: ['teacher']);
       final json = scope.user!.toJson();
-      expect(json['id'], 'u1');
+      expect(json['id'], _uid);
       expect(json['data'], {'tenant_id': _tenant, 'roles': 'teacher'});
       expect(json.keys.toSet(), {'id', 'data'});
       SentryService.setUser();
@@ -593,7 +594,7 @@ void main() {
     test('fails closed: a throwable whose toString throws is dropped', () {
       final event = SentryEvent(
         throwable: _ThrowingToString(),
-        user: SentryUser(id: 'u', email: 'a@b.c'),
+        user: SentryUser(id: _uid, email: 'a@b.c'),
       );
       expect(filterSentryEvent(event, dropAll: false), isNull);
     });
@@ -602,12 +603,12 @@ void main() {
       final out = filterSentryEvent(
         SentryEvent(
           throwable: Exception('boom'),
-          user: SentryUser(id: 'u', email: 'a@b.c'),
+          user: SentryUser(id: _uid, email: 'a@b.c'),
         ),
         dropAll: false,
       );
       expect(out!.user!.email, isNull);
-      expect(out.user!.id, 'u');
+      expect(out.user!.id, _uid);
     });
   });
 

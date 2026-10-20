@@ -1,10 +1,13 @@
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'sentry_scrub_contexts.dart';
+import 'sentry_scrub_fields.dart';
 import 'sentry_scrub_trace.dart';
 import 'sentry_user.dart';
 
 export 'sentry_scrub_contexts.dart';
+export 'sentry_scrub_envelope.dart';
+export 'sentry_scrub_fields.dart';
 
 /// Event-level pre-send scrub (INV-SEC-038). The output is built from
 /// allow-lists: anything not named here is absent from the sent event.
@@ -111,21 +114,16 @@ Map<String, String>? scrubSentryTags(Map<String, String>? tags) => {
           t.key: t.value,
     };
 
-Breadcrumb scrubSentryBreadcrumb(Breadcrumb b) => Breadcrumb(
-      category: b.category,
-      level: b.level,
-      type: b.type,
-      timestamp: b.timestamp,
-    );
-
 /// Removes personal data from [event] (INV-SEC-038). Builds a new event so
 /// fields without a `copyWith` null-out path (request, serverName, message,
 /// extra, culprit) are genuinely absent. Kept: ids, timestamps, level,
 /// release/environment, sanitised transaction name, allow-listed tags and
 /// contexts, exception types and frames without variables, breadcrumb
 /// category/level/type/time, SDK name/version and debug images without file
-/// paths. `fingerprint` and `modules` are app-settable free text and are
-/// dropped with everything else not named here.
+/// paths. `fingerprint`, `modules` and `logger` are app-settable free text and
+/// are dropped with everything else not named here. `release`, `dist`,
+/// `environment`, `platform` and `type` survive only in the exact shape the
+/// SDK writes them (see `sentry_scrub_fields.dart`).
 SentryEvent scrubSentryEvent(SentryEvent event) => SentryEvent(
       eventId: event.eventId,
       timestamp: event.timestamp,
@@ -134,16 +132,15 @@ SentryEvent scrubSentryEvent(SentryEvent event) => SentryEvent(
       exceptions: event.exceptions?.map(scrubException).toList(),
       threads: event.threads?.map(scrubThread).toList(),
       sdk: scrubSentrySdk(event.sdk),
-      platform: event.platform,
-      logger: event.logger,
-      release: event.release,
-      dist: event.dist,
-      environment: event.environment,
+      platform: scrubSentryPlatform(event.platform),
+      release: scrubSentryRelease(event.release),
+      dist: scrubSentryDist(event.dist),
+      environment: scrubSentryEnvironment(event.environment),
       transaction: scrubSentryName(event.transaction),
       throwable: event.throwable,
       level: event.level,
       user: scrubSentryUser(event.user),
       contexts: scrubSentryContexts(event.contexts),
       debugMeta: scrubSentryDebugMeta(event.debugMeta),
-      type: event.type,
+      type: scrubSentryEventType(event.type),
     );

@@ -1,5 +1,7 @@
 import 'package:sentry_flutter/sentry_flutter.dart';
 
+import 'sentry_scrub_fields.dart';
+
 /// User-data keys that are non-personal triage dimensions (FLT-9).
 const Set<String> sentryAllowedUserDataKeys = {'tenant_id', 'roles'};
 
@@ -71,11 +73,6 @@ const Set<String> sentryAllowedRoles = {
   'student',
 };
 
-final RegExp _uuid = RegExp(
-  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-'
-  r'[0-9a-fA-F]{12}$',
-);
-
 /// Allow-listed user triage data: tenant id + comma-joined roles (FLT-9).
 /// A tenant id must be a UUID and every role must be on
 /// [sentryAllowedRoles]; anything else is treated as absent.
@@ -87,20 +84,21 @@ Map<String, dynamic>? buildSentryUserData({
       .where((r) => sentryAllowedRoles.contains(r))
       .toSet();
   final data = <String, dynamic>{
-    if (tenantId != null && _uuid.hasMatch(tenantId)) 'tenant_id': tenantId,
+    if (isSentryUuid(tenantId)) 'tenant_id': tenantId,
     if (cleanRoles.isNotEmpty) 'roles': cleanRoles.join(','),
   };
   return data.isEmpty ? null : data;
 }
 
 /// Builds the only user Sentry may see: opaque [id] plus allow-listed triage
-/// data. Null or empty [id] means signed out / unknown (returns null).
+/// data. The id must be a UUID (the auth provider's user id); a null, empty or
+/// any other value (an e-mail, a name) means no user (returns null).
 SentryUser? buildSentryUser({
   String? id,
   String? tenantId,
   List<String>? roles,
 }) {
-  if (id == null || id.isEmpty) return null;
+  if (!isSentryUuid(id)) return null;
   return SentryUser(
     id: id,
     data: buildSentryUserData(tenantId: tenantId, roles: roles),

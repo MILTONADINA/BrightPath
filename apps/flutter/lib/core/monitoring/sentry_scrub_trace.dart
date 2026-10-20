@@ -1,5 +1,7 @@
 import 'package:sentry_flutter/sentry_flutter.dart';
 
+import 'sentry_scrub_fields.dart';
+
 /// Stack-trace, exception and thread scrubbing (INV-SEC-038): frame
 /// variables, exception values, mechanism data and thread names are dropped;
 /// frame paths, SDK extras and debug-image paths are reduced.
@@ -14,35 +16,45 @@ SentryStackFrame _scrubFrame(SentryStackFrame f) => SentryStackFrame(
       fileName: f.fileName != null && _safeFileName.hasMatch(f.fileName!)
           ? f.fileName
           : null,
-      function: f.function,
-      module: f.module,
+      function: scrubSentryFunction(f.function),
+      module: scrubSentryModule(f.module),
       lineNo: f.lineNo,
       colNo: f.colNo,
       inApp: f.inApp,
-      package: f.package,
+      package: scrubSentryModule(f.package),
       native: f.native,
-      platform: f.platform,
-      imageAddr: f.imageAddr,
-      symbolAddr: f.symbolAddr,
-      instructionAddr: f.instructionAddr,
-      rawFunction: f.rawFunction,
+      platform: scrubSentryPlatform(f.platform),
+      imageAddr: scrubSentryAddress(f.imageAddr),
+      symbolAddr: scrubSentryAddress(f.symbolAddr),
+      instructionAddr: scrubSentryAddress(f.instructionAddr),
+      rawFunction: scrubSentryFunction(f.rawFunction),
       stackStart: f.stackStart,
     );
 
 SentryStackTrace? _scrubTrace(SentryStackTrace? t) {
   if (t == null) return null;
-  return t.copyWith(frames: t.frames.map(_scrubFrame).toList());
+  // Rebuilt, not `copyWith`: registers, lang, baseAddr, buildId and the
+  // `unknown` pass-through map are absent from the result.
+  return SentryStackTrace(
+    frames: t.frames.map(_scrubFrame).toList(),
+    lang: scrubSentryLang(t.lang),
+    snapshot: t.snapshot,
+  );
 }
 
 SentryException scrubException(SentryException x) {
   final m = x.mechanism;
   return SentryException(
-    type: x.type,
-    module: x.module,
+    type: scrubSentryTypeName(x.type),
+    module: scrubSentryModule(x.module),
     stackTrace: _scrubTrace(x.stackTrace),
     mechanism: m == null
         ? null
-        : Mechanism(type: m.type, handled: m.handled, synthetic: m.synthetic),
+        : Mechanism(
+            type: scrubSentryMechanismType(m.type) ?? 'generic',
+            handled: m.handled,
+            synthetic: m.synthetic,
+          ),
     threadId: x.threadId,
     value: '',
   );

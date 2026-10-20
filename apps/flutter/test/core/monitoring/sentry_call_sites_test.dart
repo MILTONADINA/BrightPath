@@ -45,6 +45,7 @@ Future<_Wire> _startSentry() async {
       ..environment = flutterOptions.environment
       ..beforeSend = flutterOptions.beforeSend
       ..beforeSendTransaction = flutterOptions.beforeSendTransaction
+      ..beforeBreadcrumb = flutterOptions.beforeBreadcrumb
       ..sendDefaultPii = flutterOptions.sendDefaultPii
       ..transport = wire;
   });
@@ -73,6 +74,42 @@ void main() {
     expect(wire.all, contains('StateError'));
     expect(wire.all, contains('"status":502'));
     for (final leak in ['Jane', 'api.x', 'jane_doe', 'Grade for']) {
+      expect(wire.all, isNot(contains(leak)), reason: leak);
+    }
+  });
+
+  test('captureMessage: message text and free text extras stay off the wire',
+      () async {
+    final wire = await _startSentry();
+    await SentryService.captureMessage(
+      'Grade for Jane Student failed',
+      level: SentryLevel.warning,
+      extras: {
+        'url': 'https://api.x/students/123',
+        'reason': 'jane_doe',
+        'status': 502,
+      },
+    );
+    expect(wire.bodies, isNotEmpty);
+    expect(wire.all, contains('"status":502'));
+    for (final leak in ['Jane', 'api.x', 'jane_doe', 'Grade for']) {
+      expect(wire.all, isNot(contains(leak)), reason: leak);
+    }
+  });
+
+  test('addBreadcrumb: message, data and free-text labels stay off the wire',
+      () async {
+    final wire = await _startSentry();
+    SentryService.addBreadcrumb(
+      message: 'Opened Jane Student',
+      category: 'jane@x.com',
+      data: {'student': 'Jane', 'url': 'https://api.x/students/123'},
+    );
+    SentryService.addBreadcrumb(message: 'Tapped Jane', category: 'ui.click');
+    await SentryService.captureException(StateError('boom'));
+    expect(wire.bodies, isNotEmpty);
+    expect(wire.all, contains('"category":"ui.click"'));
+    for (final leak in ['Jane', 'jane@x.com', 'api.x', 'Opened', 'Tapped']) {
       expect(wire.all, isNot(contains(leak)), reason: leak);
     }
   });

@@ -681,18 +681,22 @@ rules:
       # or end of input), so `false || x`, `(x)`, `!false` and `1 == 1` all
       # match. `==` comparisons and anything after a `//` on the same line
       # (comments) are ignored; a `//` inside a quoted string is not a comment.
+      # The line prefix understands quoted strings with backslash escapes, raw
+      # strings (`r'..'`) and `/* */` comments; block and line comments may
+      # also sit between the flag, the operator and the value.
       - pattern-regex: >-
-          (?m)^(?:[^/'"\n]|'[^'\n]*'|"[^"\n]*"|/(?!/))*?\b(attachScreenshot|attachViewHierarchy|sendDefaultPii)\s*(?:\?\?)?(?:=(?!=)|:)\s*(?!false\s*(?:[;,)\]}]|\.\.|\z))\S
+          (?m)^(?:r'[^'\n]*'|r"[^"\n]*"|[^/'"\n]|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|/\*(?:(?!\*/)[^\n])*\*/|/(?!/))*?\b(attachScreenshot|attachViewHierarchy|sendDefaultPii)(?>(?:\s|/\*(?:(?!\*/)[\s\S])*\*/|//[^\n]*)*)(?:\?\?)?(?>(?:\s|/\*(?:(?!\*/)[\s\S])*\*/|//[^\n]*)*)(?:=(?!=)|:)(?>(?:\s|/\*(?:(?!\*/)[\s\S])*\*/|//[^\n]*)*)(?!false(?>(?:\s|/\*(?:(?!\*/)[\s\S])*\*/|//[^\n]*)*)(?:[;,)\]}]|\.\.|\z))\S
 
   - id: brightpath-no-raw-sentry-navigator-observer
     languages: [dart]
     severity: ERROR
     message: >
-      INV-SEC-038: construct SentryNavigatorObserver only in
+      INV-SEC-038: reference SentryNavigatorObserver only in
       sentry_bootstrap.dart (sentryNavigatorObserver); the default observer
-      starts auto-transactions that carry raw route arguments.
+      starts auto-transactions that carry raw route arguments. Any other
+      mention (constructor, `.new` tear-off, typedef alias) is flagged.
     paths:
       include: ["apps/flutter/lib"]
-      exclude: ["**/sentry_bootstrap.dart"]
+      exclude: ["apps/flutter/lib/core/monitoring/sentry_bootstrap.dart"]
     pattern-regex: >-
-      (?m)^(?:[^/'"\n]|'[^'\n]*'|"[^"\n]*"|/(?!/))*?\bSentryNavigatorObserver\s*\(
+      (?m)^(?:r'[^'\n]*'|r"[^"\n]*"|[^/'"\n]|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|/\*(?:(?!\*/)[^\n])*\*/|/(?!/))*?\bSentryNavigatorObserver\b

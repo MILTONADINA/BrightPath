@@ -192,6 +192,16 @@ void configure(dynamic options) {
   var v = "//"; options.sendDefaultPii = true;
   var w = 'http://x'; options.attachScreenshot = false;
   var x = '//'; // options.sendDefaultPii = true;
+  var y = 'a\\'b'; options.sendDefaultPii = true;
+  options.attachScreenshot = false; var z = 'a\\'b'; options.sendDefaultPii = false;
+  options.sendDefaultPii /* c */ = true;
+  options.sendDefaultPii = /* c */ true;
+  options.sendDefaultPii = /* c */ false;
+  options.attachScreenshot /* c */ = false;
+  /* it's */ options.attachViewHierarchy = true;
+  var s = r'a\\'; options.sendDefaultPii = true;
+  options.sendDefaultPii = false /* c */;
+  var t = "q\\"x"; options.attachScreenshot = true;
 }
 """
 
@@ -204,12 +214,20 @@ void build() {
   final e = NavigatorObserver();
   final f = sentryNavigatorObserver();
   final g = 'SentryNavigatorObserver(';
+  final h = SentryNavigatorObserver.new;
+  typedef Alias = SentryNavigatorObserver;
+  final j = 'it\\'s'; final k = SentryNavigatorObserver();
+  final l = "a \\" b"; final m = 'SentryNavigatorObserver(';
+  var q = /* it's */ SentryNavigatorObserver();
 }
 """
 
 # Prefix of the Flutter telemetry rule: skips `//` comments but not a `//`
 # inside a quoted string.
-NEW_PREFIX = r'''(?m)^(?:[^/'"\n]|'[^'\n]*'|"[^"\n]*"|/(?!/))*?\b'''
+NEW_PREFIX = '(?m)^(?:r\'[^\'\\n]*\'|r"[^"\\n]*"|[^/\'"\\n]|\'(?:[^\'\\\\\\n]|\\\\.)*\'|"(?:[^"\\\\\\n]|\\\\.)*"|/\\*(?:(?!\\*/)[^\\n])*\\*/|/(?!/))*?\\b'
+# The pre-round-5 prefix: no escape, raw-string or block-comment handling.
+OLD_PREFIX = '(?m)^(?:[^/\'"\\n]|\'[^\'\\n]*\'|"[^"\\n]*"|/(?!/))*?\\b'
+SKIP = '(?>(?:\\s|/\\*(?:(?!\\*/)[\\s\\S])*\\*/|//[^\\n]*)*)'
 
 
 def run_fixture(config: str) -> list[dict]:
@@ -238,6 +256,7 @@ def run_fixture(config: str) -> list[dict]:
             "apps/flutter/lib/core/monitoring/probe.dart": FLUTTER_TELEMETRY_FIXTURE,
             "apps/flutter/lib/core/probe_nav.dart": FLUTTER_OBSERVER_FIXTURE,
             "apps/flutter/lib/core/monitoring/sentry_bootstrap.dart": FLUTTER_OBSERVER_FIXTURE,
+            "apps/flutter/lib/other/sentry_bootstrap.dart": FLUTTER_OBSERVER_FIXTURE,
         }
         for relative, source in fixtures.items():
             path = root / relative
@@ -346,10 +365,15 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-flutter-telemetry-leak-options": {
             ("apps/flutter/lib/core/monitoring/probe.dart", line)
-            for line in (2, 3, 4, 8, 9, 10, 13, 14, 15, 16, 21, 24, 26, 27, 28)
+            for line in (2, 3, 4, 8, 9, 10, 13, 14, 15, 16, 21, 24, 26, 27, 28, 31, 33, 34, 37, 38, 40)
         },
         "brightpath-no-raw-sentry-navigator-observer": {
-            ("apps/flutter/lib/core/probe_nav.dart", line) for line in (2, 3, 4)
+            (path, line)
+            for path in (
+                "apps/flutter/lib/core/probe_nav.dart",
+                "apps/flutter/lib/other/sentry_bootstrap.dart",
+            )
+            for line in (2, 3, 4, 9, 10, 11, 13)
         },
     }
     for rule, required in expected.items():
@@ -392,14 +416,19 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-flutter-telemetry-leak-options": {
             ("apps/flutter/lib/core/monitoring/probe.dart", line)
-            for line in (5, 6, 7, 11, 12, 17, 18, 19, 20, 23, 25, 29, 30)
+            for line in (5, 6, 7, 11, 12, 17, 18, 19, 20, 23, 25, 29, 30, 32, 35, 36, 39)
         },
         "brightpath-no-raw-sentry-navigator-observer": {
-            ("apps/flutter/lib/core/probe_nav.dart", line) for line in (5, 6, 7, 8)
+            (path, line)
+            for path in (
+                "apps/flutter/lib/core/probe_nav.dart",
+                "apps/flutter/lib/other/sentry_bootstrap.dart",
+            )
+            for line in (5, 6, 7, 8, 12)
         }
         | {
             ("apps/flutter/lib/core/monitoring/sentry_bootstrap.dart", line)
-            for line in (2, 3, 4)
+            for line in (2, 3, 4, 9, 10, 11, 13)
         },
     }
     for rule, rejected in forbidden.items():
@@ -505,7 +534,9 @@ def main() -> int:
             1,
         ),
         "flutter detector reverted to the letter-only value guard": config.replace(
-            r"(?!false\s*(?:[;,)\]}]|\.\.|\z))\S", r"(?!false\b)[A-Za-z_]", 1
+            r"(?!false" + SKIP + r"(?:[;,)\]}]|\.\.|\z))\S",
+            r"(?!false\b)[A-Za-z_]",
+            1,
         ),
         "flutter detector no longer ignores comments": config.replace(
             NEW_PREFIX + r"(attach", r"(?m)^.*?\b(attach", 1
@@ -519,8 +550,22 @@ def main() -> int:
             1,
         ),
         "raw navigator observer exclusion dropped": config.replace(
-            '      exclude: ["**/sentry_bootstrap.dart"]\n', "", 1
+            '      exclude: ["apps/flutter/lib/core/monitoring/sentry_bootstrap.dart"]\n',
+            "",
+            1,
         ),
+        "raw navigator observer exclusion matches any directory": config.replace(
+            '["apps/flutter/lib/core/monitoring/sentry_bootstrap.dart"]',
+            '["**/sentry_bootstrap.dart"]',
+            1,
+        ),
+        "raw navigator observer back to constructor-call only": config.replace(
+            r"SentryNavigatorObserver\b", r"SentryNavigatorObserver\s*\(", 1
+        ),
+        "flutter detector without string escape handling": config.replace(
+            NEW_PREFIX + r"(attach", OLD_PREFIX + r"(attach", 1
+        ),
+        "flutter detector without comment skipping": config.replace(SKIP, r"\s*"),
         "flutter surface dropped": config.replace(
             'include: ["apps/flutter/lib"]', 'include: ["apps/flutter/disabled"]', 1
         ),

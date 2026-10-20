@@ -5638,7 +5638,8 @@ an allow-list pre-send scrub (`scrubSentryEvent`, applied by `beforeSend`) and
 every performance transaction MUST pass `scrubSentryTransaction` (applied by
 `beforeSendTransaction`, which keeps the `SentryTransaction` type; a
 transaction reaching `beforeSend` is routed to the same scrub). The scrub
-builds a new event containing only: an opaque user id plus a tenant id that is
+builds a new event containing only: an opaque user id that is a UUID (any other
+value, such as an email, means no user) plus a tenant id that is
 a UUID and roles drawn from the closed `APP_ROLES` vocabulary (no email,
 username, name, IP address, segment, geo or other user data, and no tenant or
 role value outside those forms);
@@ -5650,24 +5651,41 @@ router, SDK origin/environment values, `handled`); the `trace`, `os`, `app`,
 bounded numbers (reason codes, HTTP method, status, counts, an exception type
 name); transaction names whose segments are replaced by `:id` unless they are
 router segments on a closed list, and any other non-route-safe name redacted;
-exception types, module and mechanism type with stack frames stripped of
-variables and absolute paths (a file name survives only as a `package:`/`dart:`
-URI or a bare name) and exception values emptied; the SDK name and version
-only; debug images without name, code-file or debug-file paths; thread ids and stack traces without names; breadcrumb category,
-level, type and time. Request, server name, message, culprit, `fingerprint`, `modules`, free-form
+exception types, module and mechanism type (each validated to an identifier
+shape) with stack traces rebuilt from an allow-list (frames without variables,
+source context, absolute paths, registers, `lang` outside a closed set or the
+SDK `unknown` pass-through map; a file name survives only as a `package:`/`dart:`
+URI or a bare name; function, module, package and address fields survive only
+in code-identifier or hex shape) and exception values emptied; the SDK name and
+version only; debug images without name, code-file or debug-file paths; thread ids and stack traces without names; breadcrumb category,
+level, type and time, where category and type are on closed lists (an
+arbitrary string is dropped); `release`, `dist`, `environment`, `platform` and
+event `type`, which survive only in the exact shape the SDK writes them
+(`logger` is dropped). Request, server name, message, culprit, `fingerprint`, `modules`, free-form
 event extra and every other context (including `culture` and
 `flutter_error_details`) are absent. A transaction additionally loses its
 child spans, its tracer data (`extra`), request and server name, and the
-free-form data of its trace context, without mutating the live tracer. If
+free-form data of its trace context, without mutating the live tracer; its
+`sdk` is reduced to name and version, its measurements to SDK-written names
+with numeric values, and its transaction-info source to the SDK's closed set.
+The envelope header (`trace.transaction`, `release`, `environment`) is written
+by the SDK after `beforeSend*` ran, so a `ScrubbingTransport`, installed by
+`EnvelopeScrubIntegration`, rebuilds it from the same allow-list before send and
+drops an envelope it cannot scrub. Breadcrumbs are reduced at the source by
+`beforeBreadcrumb` as well. Native scope sync, native crash handling and native
+breadcrumbs MUST stay disabled, because those events never pass a Dart hook; the
+log output of the capture helpers and the global error handlers carries the
+exception type only, never its text or a message. If
 anything in the pre-send filter throws, including a throwable's `toString()`,
 the event MUST be dropped, never sent unscrubbed. Navigation auto-transactions
 MUST stay disabled, because the SDK attaches raw route arguments to them; the
 app constructs a `SentryNavigatorObserver` only inside `sentry_bootstrap.dart`
 (`sentryNavigatorObserver`, reached through `navigatorObserverFor`), which the
 Semgrep rule `brightpath-no-raw-sentry-navigator-observer` enforces; a test
-proves the service getter yields an observer without auto-transactions. Native
-(platform-SDK) crash events do not pass the Dart hook and are outside this
-clause until a native-layer scrub exists. A missing telemetry DSN MUST
+proves the service getter yields an observer without auto-transactions; any
+other mention of the class name, including `.new` and a typedef alias, is
+flagged. Native crash reporting is therefore off until a native-layer scrub
+exists. A missing telemetry DSN MUST
 resolve to an explicit state: disabled in debug builds, and in release builds
 a distinct state (`disabledMissingDsnRelease`) whose message is passed to the
 start-up log sink. The default sink is `debugPrint`, which does not reach the
@@ -5686,19 +5704,26 @@ tag/extra value outside its closed set; a pre-send failure that sends the
 event; a release build without a DSN reaching the same state as debug, or the
 state or its message not reaching the sink; navigation auto-transactions
 being enabled; or `beforeSend` / `beforeSendTransaction` not being installed
-by the init path.
+by the init path; a native channel (`enableScopeSync`, `enableNdkScopeSync`,
+`enableNativeCrashHandling`, `enableAutoNativeBreadcrumbs`) being enabled; a
+raw transaction name, release or environment in an envelope header; or an
+exception or message text in the device log.
 
 **Why:** Screens show child records; a screenshot or view tree sent to a third
 party discloses them, and missing configuration must not hide a blind fleet.
 
 **Enforced by:** `apps/flutter/test/core/monitoring/sentry_privacy_test.dart`
 (scrub, options, init wiring, DSN states, navigation observer),
+`apps/flutter/test/core/monitoring/sentry_scrub_labels_test.dart` (native
+channels, breadcrumb hook, stack-trace allow-list, label fields, transactions,
+envelope header, log output),
 `apps/flutter/test/core/monitoring/sentry_call_sites_test.dart` (what the app
 call sites put on the wire) and the Semgrep rule
 `brightpath-no-flutter-telemetry-leak-options` and
 `brightpath-no-raw-sentry-navigator-observer` (fixtures and mutation proofs in
 `scripts/test_brightpath_semgrep_rules.py`, including a `//` inside a string
-literal that must not hide a violation).
+literal, an escaped quote, a raw string and a block comment, none of which may
+hide a violation).
 
 ## INV-VERIFY — the integrity of the checks themselves
 

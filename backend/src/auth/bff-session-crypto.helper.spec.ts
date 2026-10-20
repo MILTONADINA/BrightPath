@@ -221,9 +221,8 @@ describe('ADR-005 BFF credential custody', () => {
     }
   });
 
-  it('authenticates the key ID even when two test versions share encryption bytes', () => {
-    const alias = { ...second, encryptionKey: first.encryptionKey };
-    const overlap = new BffSessionCrypto('k1', [first, alias]);
+  it('authenticates the key ID across two versions', () => {
+    const overlap = new BffSessionCrypto('k1', [first, second]);
     const parts = overlap.encrypt(tokens, binding).split('.');
     parts[1] = 'k2';
     expect(() => overlap.decrypt(parts.join('.'), binding)).toThrow(refused);
@@ -244,6 +243,10 @@ describe('ADR-005 BFF credential custody', () => {
       [{ ...first, handleKey: Buffer.alloc(31) }],
       [{ ...first, encryptionKey: Buffer.alloc(31) }],
       [{ ...first, encryptionKey: first.handleKey }],
+      [first, { ...second, encryptionKey: first.encryptionKey }],
+      [first, { ...second, handleKey: first.handleKey }],
+      [first, { ...second, handleKey: first.encryptionKey }],
+      [first, { ...second, encryptionKey: first.handleKey }],
     ])
       expect(() => new BffSessionCrypto('k1', versions)).toThrow(refused);
     expect(() => new BffSessionCrypto('missing', [first])).toThrow(refused);

@@ -1,4 +1,4 @@
-import Joi from 'joi';
+import * as Joi from 'joi';
 import { ConfigModule } from '@nestjs/config';
 import {
   BffConfigError,
@@ -156,22 +156,46 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     ).toEqual(error.variables);
   });
 
-  it('exposes no Bearer-related switch: the kill switch is cookie-only', () => {
-    expect(Object.keys(loadBffConfig(full())).join(',')).not.toMatch(/bearer/i);
-    expect(Object.keys(bffEnvConfig).join(',')).not.toMatch(/bearer/i);
+  it('kill switch alone engages containment while BFF is not enabled', () => {
+    for (const enabled of [undefined, '', 'false']) {
+      const env: Record<string, string | undefined> = {
+        BFF_COOKIE_AUTH_DISABLED: 'true',
+        BFF_ENABLED: enabled,
+      };
+      expect(loadBffConfig(env)).toEqual({ ...OFF, cookieAuthKilled: true });
+    }
   });
 
-  it.each([
-    [IDLE],
-    [ABS],
-    ['BFF_ACTIVE_KEY_VERSION'],
-    ['BFF_KEY_VERSIONS'],
-    ['BFF_HANDLE_KEY_V2'],
-    ['BFF_ENCRYPTION_KEY_V2'],
-    ['BFF_HANDLE_KEY_V1'],
-    ['BFF_ENCRYPTION_KEY_V1'],
-  ])('fails closed when %s is missing while enabled', (name) => {
-    expect(failure(without(name)).variables).toContain(name);
+  it('the kill switch is cookie-only: the config surface is a closed set with no Bearer control', () => {
+    expect(Object.keys(loadBffConfig(full())).sort()).toEqual([
+      'cookieAuthActive',
+      'cookieAuthKilled',
+      'enabled',
+      'keys',
+      'lifetime',
+    ]);
+    expect(Object.keys(bffEnvConfig).sort()).toEqual([
+      'BFF_ABSOLUTE_TIMEOUT_SECONDS',
+      'BFF_ACTIVE_KEY_VERSION',
+      'BFF_COOKIE_AUTH_DISABLED',
+      'BFF_ENABLED',
+      'BFF_IDLE_TIMEOUT_SECONDS',
+      'BFF_KEY_VERSIONS',
+    ]);
+  });
+
+  it.each<[string, string[]]>([
+    [IDLE, [IDLE]],
+    [ABS, [ABS]],
+    ['BFF_ACTIVE_KEY_VERSION', ['BFF_ACTIVE_KEY_VERSION']],
+    ['BFF_KEY_VERSIONS', ['BFF_KEY_VERSIONS', 'BFF_ACTIVE_KEY_VERSION']],
+    ['BFF_HANDLE_KEY_V2', ['BFF_HANDLE_KEY_V2']],
+    ['BFF_ENCRYPTION_KEY_V2', ['BFF_ENCRYPTION_KEY_V2']],
+    ['BFF_HANDLE_KEY_V1', ['BFF_HANDLE_KEY_V1']],
+    ['BFF_ENCRYPTION_KEY_V1', ['BFF_ENCRYPTION_KEY_V1']],
+  ])('fails closed when %s is missing while enabled', (name, variables) => {
+    // Exactly the missing variable (and its dependants): no collateral names.
+    expect(failure(without(name)).variables).toEqual(variables);
   });
 
   it.each<[string, Env, string[]]>([
@@ -200,9 +224,29 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     ['trailing comma', { BFF_KEY_VERSIONS: 'v2,v1,' }, ['BFF_KEY_VERSIONS']],
     ['short key', { BFF_HANDLE_KEY_V2: 'AAAA' }, ['BFF_HANDLE_KEY_V2']],
     [
-      'non-canonical key',
+      'padded key (rejected by the alphabet)',
       { BFF_HANDLE_KEY_V2: `${k(1)}=` },
       ['BFF_HANDLE_KEY_V2'],
+    ],
+    [
+      'non-canonical key: right alphabet, right byte length, wrong trailing bits',
+      { BFF_HANDLE_KEY_V2: `${k(1).slice(0, -1)}F` },
+      ['BFF_HANDLE_KEY_V2'],
+    ],
+    [
+      'over-long key (33 bytes)',
+      { BFF_HANDLE_KEY_V2: Buffer.alloc(33, 1).toString('base64url') },
+      ['BFF_HANDLE_KEY_V2'],
+    ],
+    [
+      'repeated problem is reported once (idle below floor and above absolute)',
+      { [IDLE]: '59', [ABS]: '30' },
+      [IDLE, ABS],
+    ],
+    [
+      'active key differing only by case (exact match required)',
+      { BFF_ACTIVE_KEY_VERSION: 'V2' },
+      ['BFF_KEY_VERSIONS', 'BFF_ACTIVE_KEY_VERSION'],
     ],
     [
       'handle equals encryption key',
@@ -226,15 +270,23 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     ],
     ['unrecognised enable flag', { BFF_ENABLED: 'yes' }, ['BFF_ENABLED']],
     ['uppercase enable flag', { BFF_ENABLED: 'TRUE' }, ['BFF_ENABLED']],
+    ['whitespace enable flag', { BFF_ENABLED: ' ' }, ['BFF_ENABLED']],
   ])('fails closed on %s', (_label, patch, variables) => {
     expect(failure({ ...full(), ...patch }).variables).toEqual(variables);
   });
 
-  it('an unrecognised enable flag refuses boot even with the kill switch on', () => {
-    expect(
-      failure({ BFF_ENABLED: '1', BFF_COOKIE_AUTH_DISABLED: 'true' }).variables,
-    ).toEqual(['BFF_ENABLED']);
-  });
+  it.each([['1'], ['yes'], ['TRUE'], [' ']])(
+    'an unrecognised enable flag %p refuses boot even with the kill switch on',
+    (value) => {
+      // Pinned (INV-SEC-035): the enable value is validated before, and
+      // independently of, the kill switch. Containment is the kill value,
+      // not a mistyped enable value.
+      expect(
+        failure({ BFF_ENABLED: value, BFF_COOKIE_AUTH_DISABLED: 'true' })
+          .variables,
+      ).toEqual(['BFF_ENABLED']);
+    },
+  );
 
   it('accepts exact lifetime boundaries and idle equal to absolute', () => {
     expect(
@@ -344,7 +396,14 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     expect(versions[1].encryptionKey.toString('base64url')).toBe(
       OLD_ENC_SECRET,
     );
-    expect(resolveBffKeyVersions(loadBffConfig({}), {})).toEqual([]);
+    for (const inactive of [
+      {},
+      { ...full(), BFF_COOKIE_AUTH_DISABLED: 'true' },
+    ]) {
+      expect(() =>
+        resolveBffKeyVersions(loadBffConfig(inactive), inactive),
+      ).toThrow(BffConfigError);
+    }
     delete env.BFF_ENCRYPTION_KEY_V1;
     const thrown = (() => {
       try {
@@ -394,11 +453,15 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
       const spy = jest
         .spyOn(ConfigModule, 'forRoot')
         .mockImplementation(() => ({ module: ConfigModule }));
-      await import('../app.module');
-      const captured = spy.mock.calls
-        .map((call) => call[0])
-        .find((o) => o?.validationSchema);
-      spy.mockRestore();
+      let captured: Parameters<typeof ConfigModule.forRoot>[0];
+      try {
+        await import('../app.module');
+        captured = spy.mock.calls
+          .map((call) => call[0])
+          .find((o) => o?.validationSchema);
+      } finally {
+        spy.mockRestore();
+      }
       schema = captured?.validationSchema as Joi.ObjectSchema;
       options = captured?.validationOptions as Joi.ValidationOptions;
     });

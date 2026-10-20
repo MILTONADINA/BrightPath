@@ -1,4 +1,4 @@
-import Joi from 'joi';
+import * as Joi from 'joi';
 import {
   BFF_KEY_BYTES,
   BFF_MAX_KEY_VERSIONS,
@@ -20,7 +20,13 @@ export interface BffKeyRef {
   encryptionKeyRef: string;
 }
 
-export interface BffLifetimePolicy {
+/**
+ * Validated lifetimes in SECONDS. Deliberately not named BffLifetimePolicy:
+ * BffSessionLifecycle takes a different shape in MILLISECONDS (plus login and
+ * refresh attempt windows that are owner-supplied and not configured here).
+ * A later slice must convert explicitly.
+ */
+export interface BffLifetimeSeconds {
   idleSeconds: number;
   absoluteSeconds: number;
 }
@@ -32,7 +38,7 @@ export interface BffConfig {
   /** enabled && !cookieAuthKilled. The only flag later slices may consult. */
   cookieAuthActive: boolean;
   /** Present only when cookieAuthActive. */
-  lifetime: BffLifetimePolicy | null;
+  lifetime: BffLifetimeSeconds | null;
   /** Present only when cookieAuthActive. */
   keys: { activeKeyId: string; versions: readonly BffKeyRef[] } | null;
 }
@@ -81,7 +87,7 @@ function seconds(env: Env, name: string, bad: string[]): number | null {
   return Number(raw);
 }
 
-function lifetime(env: Env, bad: string[]): BffLifetimePolicy | null {
+function lifetime(env: Env, bad: string[]): BffLifetimeSeconds | null {
   const idle = seconds(env, 'BFF_IDLE_TIMEOUT_SECONDS', bad);
   const absolute = seconds(env, 'BFF_ABSOLUTE_TIMEOUT_SECONDS', bad);
   if (idle === null || absolute === null) return null;
@@ -108,21 +114,16 @@ function keys(env: Env, bad: string[]): BffConfig['keys'] {
   const active = env.BFF_ACTIVE_KEY_VERSION;
   const listed = (env.BFF_KEY_VERSIONS ?? '').split(',');
   const upper = new Set(listed.map((id) => id.toUpperCase()));
-  if (
-    !active ||
-    listed.some((id) => id === '') ||
-    listed.length > BFF_MAX_KEY_VERSIONS ||
-    upper.size !== listed.length ||
-    !listed.every((id) => KEY_ID.test(id)) ||
-    !listed.includes(active)
-  ) {
-    if (!active) bad.push('BFF_ACTIVE_KEY_VERSION');
-    bad.push('BFF_KEY_VERSIONS');
-    if (active && !listed.includes(active)) {
-      bad.push('BFF_ACTIVE_KEY_VERSION');
-    }
-    return null;
-  }
+  const listOk =
+    listed.length <= BFF_MAX_KEY_VERSIONS &&
+    upper.size === listed.length &&
+    listed.every((id) => KEY_ID.test(id));
+  // Active-key matching is exact (case-sensitive); uniqueness is not.
+  const activeListed = !!active && listed.includes(active);
+  if (!active) bad.push('BFF_ACTIVE_KEY_VERSION');
+  if (!listOk || (active && !activeListed)) bad.push('BFF_KEY_VERSIONS');
+  if (active && !activeListed) bad.push('BFF_ACTIVE_KEY_VERSION');
+  if (!listOk || !activeListed) return null;
   const seen: Buffer[] = [];
   const versions = listed.map((id) => {
     const handleKeyRef = refName('HANDLE', id);
@@ -172,7 +173,10 @@ export function resolveBffKeyVersions(
   config: BffConfig,
   env: Env,
 ): BffKeyVersion[] {
-  if (!config.keys) return [];
+  // Resolving keys while cookie auth is off or killed is a caller bug.
+  if (!config.keys) {
+    throw new BffConfigError(['BFF_ENABLED', 'BFF_COOKIE_AUTH_DISABLED']);
+  }
   return config.keys.versions.map((ref) => {
     const handleKey = keyBytes(env, ref.handleKeyRef);
     const encryptionKey = keyBytes(env, ref.encryptionKeyRef);

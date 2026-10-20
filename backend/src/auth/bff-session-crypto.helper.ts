@@ -110,6 +110,7 @@ export class BffSessionCrypto {
       versions.length > BFF_MAX_KEY_VERSIONS
     )
       refuse();
+    const material: Buffer[] = [];
     for (const version of versions) {
       if (
         !version ||
@@ -119,9 +120,16 @@ export class BffSessionCrypto {
         version.handleKey.length !== BFF_KEY_BYTES ||
         !Buffer.isBuffer(version.encryptionKey) ||
         version.encryptionKey.length !== BFF_KEY_BYTES ||
-        version.handleKey.equals(version.encryptionKey)
+        version.handleKey.equals(version.encryptionKey) ||
+        // Every key slot across all versions must hold distinct material.
+        material.some(
+          (other) =>
+            other.equals(version.handleKey) ||
+            other.equals(version.encryptionKey),
+        )
       )
         refuse();
+      material.push(version.handleKey, version.encryptionKey);
       this.#keys.set(version.id, {
         id: version.id,
         handleKey: Buffer.from(version.handleKey),

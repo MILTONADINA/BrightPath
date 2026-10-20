@@ -60,14 +60,14 @@ SentryEvent _leakyEvent({Object? throwable}) => SentryEvent(
       ],
       contexts: Contexts()
         ..['extras'] = {
-          'reason': 'x',
+          'reason': 'not_a_list',
           'url': 'https://api.x/students/123',
           'error': 'FormatException: Jane Student',
         }
         ..['device'] = const SentryDevice(name: 'Jane phone', model: 'Pixel')
         ..['flutter_error_details'] = {'information': 'Jane Student row'}
         ..['culture'] = {'timezone': 'Africa/Nairobi'}
-        ..['os'] = {'name': 'Android'},
+        ..['os'] = {'name': 'Android', 'raw_description': 'Jane-MBP kernel'},
       user: SentryUser(
         id: 'opaque-1',
         email: 'parent@school.ke',
@@ -88,6 +88,7 @@ Future<SentryTransaction> _transaction({
   SentryTransaction? raw;
   final options = SentryFlutterOptions(dsn: 'https://k@o.ingest/1')
     ..tracesSampleRate = 1.0
+    ..serverName = 'host-of-jane-laptop'
     ..transport = _RecordingTransport();
   configure?.call(options);
   final inner = options.beforeSendTransaction;
@@ -97,6 +98,8 @@ Future<SentryTransaction> _transaction({
   };
   final hub = Hub(options)..bindClient(SentryClient(options));
   final tx = hub.startTransaction('/students/12345/grades', 'ui.load');
+  tx.setData('student', 'Jane');
+  tx.setTag('who', 'Jane');
   final child = tx.startChild(
     'http.client',
     description: 'GET https://api.x/students/123',
@@ -106,6 +109,11 @@ Future<SentryTransaction> _transaction({
   await child.finish();
   await tx.finish();
   return raw!;
+}
+
+class _ThrowingToString {
+  @override
+  String toString() => throw StateError('toString bug');
 }
 
 class _RecordingTransport implements Transport {
@@ -131,10 +139,12 @@ void main() {
 
     // attachViewHierarchy is experimental; reading it through a dynamic
     // reference avoids needing a lint suppression.
-    test('view hierarchy stays off after applying the options', () {
+    test('view hierarchy is forced off from a true start', () {
       final options = SentryFlutterOptions();
-      applySentryPrivacyOptions(options);
       final dynamic loose = options;
+      loose.attachViewHierarchy = true;
+      expect(loose.attachViewHierarchy, isTrue);
+      applySentryPrivacyOptions(options);
       expect(loose.attachViewHierarchy, isFalse);
     });
 
@@ -181,6 +191,7 @@ void main() {
       expect(configured(dropAll: false).debug, isTrue);
       final dynamic o = prod;
       expect(o.attachViewHierarchy, isFalse);
+      expect(o.attachScreenshot, isFalse);
     });
 
     test('beforeSend scrubs PII when not dropping', () async {
@@ -228,7 +239,7 @@ void main() {
     });
 
     test('keeps only allow-listed extras with safe values', () {
-      expect(out.contexts['extras'], {'reason': 'x'});
+      expect(out.contexts['extras'], {'reason': 'not_a_list'});
       final free = scrubSentryEvent(
         SentryEvent(
           contexts: Contexts()
@@ -236,15 +247,34 @@ void main() {
               'reason': 'FormatException: Jane Student',
               'error_type': 'FormatException',
               'status': 404,
-              'corrupt': true,
+              'corrupt': 3,
+              'method': 'GET',
               1: 'non-string key',
             },
         ),
       );
-      expect(
-        free.contexts['extras'],
-        {'error_type': 'FormatException', 'status': 404, 'corrupt': true},
-      );
+      expect(free.contexts['extras'], {
+        'error_type': 'FormatException',
+        'status': 404,
+        'corrupt': 3,
+        'method': 'GET',
+      });
+      // A name that is a perfectly good snake_case token is still refused:
+      // values come from closed sets, not from a token shape.
+      for (final bad in <Map<String, dynamic>>[
+        {'reason': 'jane_doe'},
+        {'method': 'jane'},
+        {'status': 'jane'},
+        {'status': 99999},
+        {'corrupt': true},
+        {'error_type': 'JaneDoe'},
+        {'error_type': 'jane_doe_error'},
+      ]) {
+        final e = scrubSentryEvent(
+          SentryEvent(contexts: Contexts()..['extras'] = bad),
+        );
+        expect(e.contexts.containsKey('extras'), isFalse, reason: '$bad');
+      }
     });
 
     test('contexts: device name, error details and culture are removed', () {
@@ -254,6 +284,33 @@ void main() {
       expect(out.contexts['flutter_error_details'], isNull);
       expect(out.contexts['culture'], isNull);
       expect(out.contexts['os'], {'name': 'Android'});
+      final os = scrubSentryEvent(
+        SentryEvent(
+          contexts: Contexts(
+            operatingSystem: const SentryOperatingSystem(
+              name: 'Android',
+              version: '14',
+              rawDescription: 'Jane-MBP',
+            ),
+            app: const SentryApp(
+              name: 'BrightPath',
+              version: '1.0',
+              viewNames: ['JaneStudentScreen'],
+              deviceAppHash: 'abc',
+            ),
+            runtimes: [
+              const SentryRuntime(name: 'Dart', rawDescription: 'Jane-MBP'),
+            ],
+          ),
+        ),
+      ).contexts;
+      expect(os.operatingSystem!.name, 'Android');
+      expect(os.operatingSystem!.rawDescription, isNull);
+      expect(os.app!.name, 'BrightPath');
+      expect(os.app!.viewNames, isNull);
+      expect(os.app!.deviceAppHash, isNull);
+      expect(os.runtimes.single.name, 'Dart');
+      expect(os.runtimes.single.rawDescription, isNull);
     });
 
     test('tags are allow-listed; transaction ids and culprit are removed', () {
@@ -262,9 +319,20 @@ void main() {
       expect(out.culprit, isNull);
       expect(scrubSentryName('Jane Student'), '<redacted>');
       final bad = scrubSentryEvent(
-        SentryEvent(tags: {'screen': 'Jane Student 12'}),
+        SentryEvent(
+          tags: {
+            'screen': 'Jane Student 12',
+            'event.origin': 'jane.doe',
+            'handled': 'maybe',
+          },
+        ),
       );
       expect(bad.tags, isEmpty);
+      // Token-shaped names are refused too: only the closed value set passes.
+      for (final name in ['jane', 'jane.doe', 'jane_doe', 'Grades']) {
+        final t = scrubSentryEvent(SentryEvent(tags: {'screen': name}));
+        expect(t.tags, isEmpty, reason: name);
+      }
     });
 
     test('threads lose names; frames lose vars; mechanism loses data', () {
@@ -322,6 +390,29 @@ void main() {
       expect(json.toString(), isNot(contains('api.x')));
     });
 
+    test('serverName, request and tracer data are absent, tracer untouched',
+        () async {
+      final raw = await _transaction();
+      final spansBefore = raw.spans.length;
+      expect(raw.serverName, 'host-of-jane-laptop');
+      expect(raw.contexts.trace!.data, containsPair('student', 'Jane'));
+      final withRequest = raw.copyWith(
+        request: SentryRequest(url: 'https://api.x/students/123?name=Jane'),
+      );
+      final out = scrubSentryTransaction(withRequest);
+      final json = out.toJson();
+      for (final key in ['server_name', 'request', 'extra', 'spans']) {
+        expect(json.containsKey(key), isFalse, reason: key);
+      }
+      expect(json.toString(), isNot(contains('Jane')));
+      expect(json.toString(), isNot(contains('host-of')));
+      expect(out.contexts.trace!.data, isNull);
+      expect(out.contexts.trace!.toJson().containsKey('data'), isFalse);
+      // The live tracer's children list was not cleared.
+      expect(raw.spans, hasLength(spansBefore));
+      expect(raw.spans, isNotEmpty);
+    });
+
     test('filterSentryEvent routes a transaction to the transaction scrub',
         () async {
       final raw = await _transaction();
@@ -329,7 +420,7 @@ void main() {
       expect(out, isA<SentryTransaction>());
     });
 
-    test('beforeSendTransaction is wired: drops in debug, scrubs in release',
+    test('beforeSendTransaction is wired: dropAll drops, otherwise scrubs',
         () async {
       SentryFlutterOptions wired({required bool dropAll}) {
         final o = SentryFlutterOptions();
@@ -456,6 +547,14 @@ void main() {
       );
     });
 
+    test('fails closed: a throwable whose toString throws is dropped', () {
+      final event = SentryEvent(
+        throwable: _ThrowingToString(),
+        user: SentryUser(id: 'u', email: 'a@b.c'),
+      );
+      expect(filterSentryEvent(event, dropAll: false), isNull);
+    });
+
     test('scrubs and keeps other events', () {
       final out = filterSentryEvent(
         SentryEvent(
@@ -551,7 +650,8 @@ void main() {
       expect(await captured!.beforeSend!(SentryEvent(), Hint()), isNull);
     });
 
-    test('startSentry defaults follow kReleaseMode', () async {
+    test('startSentry defaults resolve to debug under flutter test', () async {
+      expect(kReleaseMode, isFalse);
       final state = await startSentry(
         dsn: '',
         environment: 'x',
@@ -559,12 +659,7 @@ void main() {
         initializer: (cfg, {appRunner}) async {},
         log: (_) {},
       );
-      expect(
-        state,
-        kReleaseMode
-            ? SentryInitState.disabledMissingDsnRelease
-            : SentryInitState.disabledDebug,
-      );
+      expect(state, SentryInitState.disabledDebug);
     });
 
     test('SentryService.init with a DSN initialises and marks enabled',
@@ -591,6 +686,17 @@ void main() {
       expect(ran, isTrue);
       expect(SentryService.lastInitState, SentryInitState.disabledDebug);
       expect(SentryService.isInitialised, isFalse);
+    });
+  });
+
+  group('navigation observer', () {
+    test('records no auto-transactions; a default observer would', () {
+      final off = SentryOptions(dsn: 'https://k@o.ingest/1');
+      sentryNavigatorObserver(hub: Hub(off));
+      expect(off.sdk.integrations, isNot(contains('UINavigationTracing')));
+      final on = SentryOptions(dsn: 'https://k@o.ingest/1');
+      SentryNavigatorObserver(hub: Hub(on));
+      expect(on.sdk.integrations, contains('UINavigationTracing'));
     });
   });
 

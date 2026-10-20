@@ -69,6 +69,12 @@ void configureSentryOptions(
       (SentryTransaction t) => filterSentryTransaction(t, dropAll: dropAll);
 }
 
+/// Navigation observer that records breadcrumbs only. Auto-transactions attach
+/// raw route arguments (ids, query data) to the transaction, so they stay off
+/// (INV-SEC-038). [hub] is injectable for tests.
+SentryNavigatorObserver sentryNavigatorObserver({Hub? hub}) =>
+    SentryNavigatorObserver(hub: hub, enableAutoTransactions: false);
+
 /// Signature of [SentryFlutter.init], injectable for tests.
 typedef SentryInitializer = Future<void> Function(
   FlutterOptionsConfiguration optionsConfiguration, {

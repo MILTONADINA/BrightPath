@@ -675,8 +675,11 @@ rules:
     paths:
       include: ["apps/flutter/lib"]
     pattern-either:
-      # Covers `o.flag = true`, cascade (`..flag = true`), constructor
-      # (`flag: true`) and variable (`flag = enabled`) forms; only a literal
-      # `false` is allowed.
+      # Covers `o.flag = x`, cascade (`..flag = x`), constructor (`flag: x`),
+      # variable and `??=` forms. The only accepted value is a bare literal
+      # `false` ending the expression (`;`, `,`, `)`, `]`, `}`, a cascade `..`
+      # or end of input), so `false || x`, `(x)`, `!false` and `1 == 1` all
+      # match. `==` comparisons and anything after a `//` on the same line
+      # (comments) are ignored.
       - pattern-regex: >-
-          (attachScreenshot|attachViewHierarchy|sendDefaultPii)\s*(=|:)\s*(?!false\b)[A-Za-z_]
+          (?m)^(?:(?!//).)*?\b(attachScreenshot|attachViewHierarchy|sendDefaultPii)\s*(?:\?\?)?(?:=(?!=)|:)\s*(?!false\s*(?:[;,)\]}]|\.\.|\z))\S

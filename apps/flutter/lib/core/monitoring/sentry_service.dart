@@ -154,8 +154,6 @@ class SentryService {
   /// spans. Safe before [init] — uninitialised returns a no-op observer.
   static NavigatorObserver get navigatorObserver =>
       _initialised || _dsn.isNotEmpty
-          // Auto-transactions attach raw route arguments (ids, query data) to
-          // the transaction, so only breadcrumbs are recorded (INV-SEC-038).
-          ? SentryNavigatorObserver(enableAutoTransactions: false)
+          ? sentryNavigatorObserver()
           : NavigatorObserver();
 }

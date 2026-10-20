@@ -174,6 +174,20 @@ void configure(dynamic options) {
   SentryFlutterOptions(attachViewHierarchy: true);
   options..attachScreenshot = false;
   options.sendDefaultPii == enabled;
+  options.sendDefaultPii = false || enabled;
+  options.attachScreenshot = (enabled);
+  options.attachViewHierarchy = !false;
+  options.sendDefaultPii = 1 == 1;
+  // sendDefaultPii: true
+  /// attachScreenshot = true
+  options..attachScreenshot = false..sendDefaultPii = false;
+  options.attachScreenshot = false; // sendDefaultPii: true
+  options.sendDefaultPii =
+      true;
+  SentryFlutterOptions(attachScreenshot: false, sendDefaultPii: false);
+  options.attachScreenshot ??= true;
+  options.sendDefaultPii = false
+      ..attachScreenshot = true;
 }
 """
 
@@ -310,7 +324,7 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-flutter-telemetry-leak-options": {
             ("apps/flutter/lib/core/monitoring/probe.dart", line)
-            for line in (2, 3, 4, 8, 9, 10)
+            for line in (2, 3, 4, 8, 9, 10, 13, 14, 15, 16, 21, 24, 26)
         },
     }
     for rule, required in expected.items():
@@ -353,7 +367,7 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-flutter-telemetry-leak-options": {
             ("apps/flutter/lib/core/monitoring/probe.dart", line)
-            for line in (5, 6, 7, 11, 12)
+            for line in (5, 6, 7, 11, 12, 17, 18, 19, 20, 23, 25)
         },
     }
     for rule, rejected in forbidden.items():
@@ -457,6 +471,12 @@ def main() -> int:
             "(attachScreenshot|attachViewHierarchy|sendDefaultPii)",
             "(attachScreenshot|sendDefaultPii)",
             1,
+        ),
+        "flutter detector reverted to the letter-only value guard": config.replace(
+            r"(?!false\s*(?:[;,)\]}]|\.\.|\z))\S", r"(?!false\b)[A-Za-z_]", 1
+        ),
+        "flutter detector no longer ignores comments": config.replace(
+            r"(?m)^(?:(?!//).)*?\b(attach", r"(?m)^.*?\b(attach", 1
         ),
         "flutter surface dropped": config.replace(
             'include: ["apps/flutter/lib"]', 'include: ["apps/flutter/disabled"]', 1

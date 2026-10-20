@@ -28,7 +28,7 @@ describe('library callers consume numbered pages', () => {
     })));
     const result = await fetch();
     expect(result).toHaveLength(137);
-    expect(result.at(-1)?.id).toBe('136');
+    expect(result[result.length - 1]?.id).toBe('136');
     expect(get).toHaveBeenCalledTimes(2);
     expect(get.mock.calls[1][1].params).toEqual({ ...get.mock.calls[0][1].params, page: 2, limit: 100 });
   });

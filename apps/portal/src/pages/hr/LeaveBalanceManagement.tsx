@@ -56,13 +56,13 @@ export default function LeaveBalanceManagement() {
 
   const handleApprove = () => {
     if (approveId) {
-      approveLeave.mutate(approveId, { onSuccess: () => setApproveId(null) });
+      approveLeave.mutate({ id: approveId, version: requests?.find((r) => r.id === approveId)?.version }, { onSuccess: () => setApproveId(null) });
     }
   };
 
   const handleReject = () => {
     if (rejectId) {
-      rejectLeave.mutate({ id: rejectId, reason: rejectReason }, {
+      rejectLeave.mutate({ id: rejectId, version: requests?.find((r) => r.id === rejectId)?.version, reason: rejectReason }, {
         onSuccess: () => { setRejectId(null); setRejectReason(""); },
       });
     }
@@ -118,7 +118,7 @@ export default function LeaveBalanceManagement() {
             <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
               {typedRequests.filter((r) => isLeaveApproved(r.status)).length}
             </Box>
           </CardContent>
@@ -129,7 +129,7 @@ export default function LeaveBalanceManagement() {
             <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
               {typedRequests.filter((r) => r.status === "rejected").length}
             </Box>
           </CardContent>

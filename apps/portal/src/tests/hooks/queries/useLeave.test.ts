@@ -136,21 +136,21 @@ describe('useLeave hooks', () => {
     it('approves a leave request', async () => {
       const { result } = renderHook(() => useApproveLeave(), { wrapper });
       await act(async () => {
-        result.current.mutate('lr1');
+        result.current.mutate({ id: 'lr1', version: 4 });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(leaveApi.approveLeaveRequest).toHaveBeenCalledWith('lr1', 'u1', expect.any(String));
+      expect(leaveApi.approveLeaveRequest).toHaveBeenCalledWith('lr1', 'u1', expect.any(String), 4);
     });
 
     it('reuses the intent across a failed re-submit and mints a new one after success', async () => {
       vi.mocked(leaveApi.approveLeaveRequest).mockClear();
       vi.mocked(leaveApi.approveLeaveRequest).mockRejectedValueOnce(new Error('timeout'));
       const { result } = renderHook(() => useApproveLeave(), { wrapper });
-      await act(async () => { result.current.mutate('lr1'); });
+      await act(async () => { result.current.mutate({ id: 'lr1', version: 4 }); });
       await waitFor(() => expect(result.current.isError).toBe(true));
-      await act(async () => { result.current.mutate('lr1'); });
+      await act(async () => { result.current.mutate({ id: 'lr1', version: 4 }); });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      await act(async () => { result.current.mutate('lr1'); });
+      await act(async () => { result.current.mutate({ id: 'lr1', version: 4 }); });
       await waitFor(() => expect(leaveApi.approveLeaveRequest).toHaveBeenCalledTimes(3));
       const intents = vi.mocked(leaveApi.approveLeaveRequest).mock.calls.map((c) => c[2]);
       expect(intents[1]).toBe(intents[0]);
@@ -162,10 +162,10 @@ describe('useLeave hooks', () => {
     it('rejects a leave request', async () => {
       const { result } = renderHook(() => useRejectLeave(), { wrapper });
       await act(async () => {
-        result.current.mutate({ id: 'lr1', reason: 'Insufficient leave balance' });
+        result.current.mutate({ id: 'lr1', version: 4, reason: 'Insufficient leave balance' });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(leaveApi.rejectLeaveRequest).toHaveBeenCalledWith('lr1', 'Insufficient leave balance', expect.any(String));
+      expect(leaveApi.rejectLeaveRequest).toHaveBeenCalledWith('lr1', 'Insufficient leave balance', expect.any(String), 4);
     });
   });
 

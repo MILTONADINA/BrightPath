@@ -386,11 +386,11 @@ describe('useStaff Hooks', () => {
       const { result } = renderHook(() => useApproveLeaveRequest(), { wrapper });
 
       await act(async () => {
-        await result.current.mutateAsync('lr1');
+        await result.current.mutateAsync({ requestId: 'lr1', version: 4 });
       });
 
       expect(requirePermission).toHaveBeenCalledWith('user1', 'update', 'leave_requests', 'lr1');
-      expect(approveLeaveRequest).toHaveBeenCalledWith('lr1', 'user1', expect.any(String));
+      expect(approveLeaveRequest).toHaveBeenCalledWith('lr1', 'user1', expect.any(String), 4);
       expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
         action: 'leave_request.approved',
       }));
@@ -403,11 +403,11 @@ describe('useStaff Hooks', () => {
       const { result } = renderHook(() => useRejectLeaveRequest(), { wrapper });
 
       await act(async () => {
-        await result.current.mutateAsync({ requestId: 'lr1', reason: 'Insufficient staff' });
+        await result.current.mutateAsync({ requestId: 'lr1', version: 4, reason: 'Insufficient staff' });
       });
 
       expect(requirePermission).toHaveBeenCalledWith('user1', 'update', 'leave_requests', 'lr1');
-      expect(rejectLeaveRequest).toHaveBeenCalledWith('lr1', 'user1', 'Insufficient staff', expect.any(String));
+      expect(rejectLeaveRequest).toHaveBeenCalledWith('lr1', 'user1', 'Insufficient staff', expect.any(String), 4);
       expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
         action: 'leave_request.rejected',
         details: { reason: 'Insufficient staff' },

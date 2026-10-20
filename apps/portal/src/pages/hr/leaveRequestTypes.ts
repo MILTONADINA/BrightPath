@@ -18,6 +18,7 @@ export interface LeaveRequest {
   reason?: string;
   reason_category?: string | null;
   status: string;
+  version?: number;
   created_at: string;
   staff?: { first_name: string; last_name: string };
 }

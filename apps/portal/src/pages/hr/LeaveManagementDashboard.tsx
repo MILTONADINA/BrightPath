@@ -21,7 +21,7 @@ import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { isLeaveApproved, leaveReasonText, leaveStatusLabel } from "./leaveRequestDisplay";
 
-interface LeaveRequest { id: string; staff_id: string; leave_type: string; start_date: string; end_date: string; days_requested: number | null; reason?: string; reason_category?: string | null; status: string; created_at: string; staff?: { profiles?: { full_name: string } } }
+interface LeaveRequest { id: string; staff_id: string; leave_type: string; start_date: string; end_date: string; days_requested: number | null; reason?: string; reason_category?: string | null; status: string; version?: number; created_at: string; staff?: { profiles?: { full_name: string } } }
 
 export default function LeaveManagementDashboard() {
 
@@ -108,7 +108,7 @@ export default function LeaveManagementDashboard() {
                           <IconButton
                             size="small"
                             sx={{ color: 'success.main', '&:hover': { color: 'success.dark' } }}
-                            onClick={() => approveLeave.mutate(r.id)}
+                            onClick={() => approveLeave.mutate({ id: r.id, version: r.version })}
                             aria-label="Approve leave"
                           >
                             <CheckCircleIcon sx={{ height: 20, width: 20 }} />
@@ -116,7 +116,7 @@ export default function LeaveManagementDashboard() {
                           <IconButton
                             size="small"
                             sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}
-                            onClick={() => rejectLeave.mutate({ id: r.id, reason: "Denied" })}
+                            onClick={() => rejectLeave.mutate({ id: r.id, version: r.version, reason: "Denied" })}
                             aria-label="Reject leave"
                           >
                             <CancelIcon sx={{ height: 20, width: 20 }} />

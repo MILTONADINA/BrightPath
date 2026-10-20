@@ -294,19 +294,24 @@ describe('Staff API Service', () => {
   });
 
   describe('approveLeaveRequest', () => {
-    it('calls POST /staff/leave/requests/:id/approve', async () => {
+    it('posts an APPROVED decision with the reviewed version', async () => {
       mockPost.mockResolvedValueOnce({ data: { id: 'lr1', status: 'approved' } });
-      const result = await approveLeaveRequest('lr1', 'admin1');
-      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve', {});
+      const result = await approveLeaveRequest('lr1', 'admin1', undefined, 4);
+      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/decisions', {
+        decision: 'APPROVED',
+        expected_version: 4,
+      });
       expect(result.status).toBe('approved');
     });
   });
 
   describe('rejectLeaveRequest', () => {
-    it('calls POST /staff/leave/requests/:id/reject with reason', async () => {
+    it('posts a REJECTED decision with reason and reviewed version', async () => {
       mockPost.mockResolvedValueOnce({ data: { id: 'lr1', status: 'rejected' } });
-      const result = await rejectLeaveRequest('lr1', 'admin1', 'Not enough coverage');
-      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/reject', {
+      const result = await rejectLeaveRequest('lr1', 'admin1', 'Not enough coverage', undefined, 4);
+      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/decisions', {
+        decision: 'REJECTED',
+        expected_version: 4,
         reason: 'Not enough coverage',
       });
       expect(result.status).toBe('rejected');

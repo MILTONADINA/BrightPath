@@ -60,21 +60,21 @@ export default function StaffLeaveRequests() {
   // 'all' is a UI sentinel meaning "no status filter" — map it to undefined so
   // the backend omits the where.status clause instead of matching the literal 'all'.
   const { data: requests, isLoading, error, } = useLeaveRequests({ status: status && status !== "all" ? status : undefined });
+  const typedRequests = (requests || []) as LeaveRequest[];
   const approveRequest = useApproveLeaveRequest();
   const rejectRequest = useRejectLeaveRequest();
 
   const handleApprove = () => {
     if (approveId) {
-      approveRequest.mutate(approveId, {
-        onSuccess: () => setApproveId(null),
-      });
+      const version = typedRequests.find((r) => r.id === approveId)?.version;
+      approveRequest.mutate({ requestId: approveId, version }, { onSuccess: () => setApproveId(null) });
     }
   };
 
   const handleReject = () => {
     if (rejectId) {
       rejectRequest.mutate(
-        { requestId: rejectId, reason: rejectReason },
+        { requestId: rejectId, version: typedRequests.find((r) => r.id === rejectId)?.version, reason: rejectReason },
         {
           onSuccess: () => {
             setRejectId(null);
@@ -104,7 +104,6 @@ export default function StaffLeaveRequests() {
       />
     );
   }
-  const typedRequests = (requests || []) as LeaveRequest[];
   const pendingCount = typedRequests.filter((r) => r.status === "pending").length;
 
   return (
@@ -168,6 +167,7 @@ export default function StaffLeaveRequests() {
             <SelectItem value="all">All Statuses</SelectItem>
             <SelectItem value="pending">Pending</SelectItem>
             <SelectItem value="approved">Approved</SelectItem>
+            <SelectItem value="partially_approved">Partially approved</SelectItem>
             <SelectItem value="rejected">Rejected</SelectItem>
           </SelectContent>
         </Select>

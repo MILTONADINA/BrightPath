@@ -28,6 +28,8 @@ export interface LeaveRequest {
   approved_by?: string;
   approved_at?: string;
   rejection_reason?: string;
+  /** Row version the decider reviewed; sent back as expected_version. */
+  version?: number;
   created_at: string;
   staff?: Pick<Staff, 'id' | 'staff_number' | 'profiles'>;
 }
@@ -51,14 +53,28 @@ export async function createLeaveRequest(input: {
   return data;
 }
 
+function requireVersion(version: number | undefined): number {
+  // A decision without the reviewed version would approve blind (no 409 on a
+  // changed request), so refuse to send one.
+  if (!Number.isInteger(version) || (version as number) < 1) {
+    throw new Error('This leave request has no version; reload and try again');
+  }
+  return version as number;
+}
+
 export async function approveLeaveRequest(
   requestId: string,
-  _approvedBy?: string,
-  intentId?: string,
+  _approvedBy: string | undefined,
+  intentId: string | undefined,
+  expectedVersion: number | undefined,
 ): Promise<LeaveRequest> {
   const { data } = await backendApi.post<LeaveRequest>(
-    `/staff/leave/requests/${requestId}/approve`,
-    intentBody(intentId),
+    `/staff/leave/requests/${requestId}/decisions`,
+    {
+      decision: 'APPROVED',
+      expected_version: requireVersion(expectedVersion),
+      ...intentBody(intentId),
+    },
   );
   return data;
 }
@@ -67,11 +83,17 @@ export async function rejectLeaveRequest(
   requestId: string,
   _approvedBy: string,
   reason: string,
-  intentId?: string,
+  intentId: string | undefined,
+  expectedVersion: number | undefined,
 ): Promise<LeaveRequest> {
   const { data } = await backendApi.post<LeaveRequest>(
-    `/staff/leave/requests/${requestId}/reject`,
-    { reason, ...intentBody(intentId) },
+    `/staff/leave/requests/${requestId}/decisions`,
+    {
+      decision: 'REJECTED',
+      expected_version: requireVersion(expectedVersion),
+      reason,
+      ...intentBody(intentId),
+    },
   );
   return data;
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor, act } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { backendApi } from '@/lib/api/backend-api-client';
@@ -183,6 +183,40 @@ describe('useRejectLeave', () => {
     const { result } = renderHook(() => useRejectLeave(), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+});
+
+describe('live HR decisions carry the reviewed version', () => {
+  it('approves through /decisions with expected_version, never /approve', async () => {
+    vi.mocked(backendApi.post).mockClear();
+    const { result } = renderHook(() => useApproveLeave(), { wrapper });
+    await act(async () => { result.current.mutate({ id: 'lr1', version: 4 }); });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(backendApi.post).toHaveBeenCalledWith('/staff/leave/requests/lr1/decisions', expect.objectContaining({
+      decision: 'APPROVED',
+      expected_version: 4,
+    }));
+    expect(vi.mocked(backendApi.post).mock.calls.map((c) => c[0])).not.toContain('/staff/leave/requests/lr1/approve');
+  });
+
+  it('rejects through /decisions with expected_version and the reason', async () => {
+    vi.mocked(backendApi.post).mockClear();
+    const { result } = renderHook(() => useRejectLeave(), { wrapper });
+    await act(async () => { result.current.mutate({ id: 'lr1', version: 7, reason: 'No cover' }); });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(backendApi.post).toHaveBeenCalledWith('/staff/leave/requests/lr1/decisions', expect.objectContaining({
+      decision: 'REJECTED',
+      expected_version: 7,
+      reason: 'No cover',
+    }));
+  });
+
+  it('refuses to send a decision for a row without a version', async () => {
+    vi.mocked(backendApi.post).mockClear();
+    const { result } = renderHook(() => useApproveLeave(), { wrapper });
+    await act(async () => { result.current.mutate({ id: 'lr1', version: undefined }); });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(backendApi.post).not.toHaveBeenCalled();
   });
 });
 

@@ -52,11 +52,11 @@ export function useApproveLeave() {
   const intents = useLeaveIntent();
 
   return useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, version }: { id: string; version: number | undefined }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "leave_requests", id);
-      const key = `approve:${id}`;
-      const result = await leaveApi.approveLeaveRequest(id, profile.id, intents.take(key));
+      const key = `approve:${id}:${version}`;
+      const result = await leaveApi.approveLeaveRequest(id, profile.id, intents.take(key), version);
       intents.clear(key);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "leave_request.approved", entityType: "leave_request", entityId: id, details: { approved: true } });
       return result;
@@ -72,11 +72,11 @@ export function useRejectLeave() {
   const intents = useLeaveIntent();
 
   return useMutation({
-    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+    mutationFn: async ({ id, version, reason }: { id: string; version: number | undefined; reason: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "leave_requests", id);
-      const key = `reject:${id}:${reason}`;
-      const result = await leaveApi.rejectLeaveRequest(id, reason, intents.take(key));
+      const key = `reject:${id}:${version}:${reason}`;
+      const result = await leaveApi.rejectLeaveRequest(id, reason, intents.take(key), version);
       intents.clear(key);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "leave_request.rejected", entityType: "leave_request", entityId: id, details: { rejected: true, reason } });
       return result;

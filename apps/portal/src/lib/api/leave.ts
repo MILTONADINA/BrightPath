@@ -131,14 +131,28 @@ export async function createLeaveRequest(input: CreateLeaveRequestInput): Promis
   return data;
 }
 
-export async function approveLeaveRequest(id: string, _approvedBy?: string, intentId?: string): Promise<LeaveRequest> {
-  // Backend derives the approver from the JWT; the body carries only the intent.
-  const { data } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/approve`, intentBody(intentId));
+function requireVersion(version: number | undefined): number {
+  // A decision without the reviewed version would approve blind.
+  if (!Number.isInteger(version) || (version as number) < 1) {
+    throw new Error('This leave request has no version; reload and try again');
+  }
+  return version as number;
+}
+
+export async function approveLeaveRequest(id: string, _approvedBy: string | undefined, intentId: string | undefined, expectedVersion: number | undefined): Promise<LeaveRequest> {
+  // Backend derives the approver from the JWT; the body carries the reviewed version.
+  const { data } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/decisions`, {
+    decision: 'APPROVED',
+    expected_version: requireVersion(expectedVersion),
+    ...intentBody(intentId),
+  });
   return data;
 }
 
-export async function rejectLeaveRequest(id: string, reason: string, intentId?: string): Promise<LeaveRequest> {
-  const { data } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/reject`, {
+export async function rejectLeaveRequest(id: string, reason: string, intentId: string | undefined, expectedVersion: number | undefined): Promise<LeaveRequest> {
+  const { data } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/decisions`, {
+    decision: 'REJECTED',
+    expected_version: requireVersion(expectedVersion),
     reason,
     ...intentBody(intentId),
   });

@@ -131,9 +131,11 @@ export class CreateLeaveRequestDto {
   @ApiProperty({
     description: 'Reason for leave request',
     example: 'Family vacation',
+    minLength: 1,
     maxLength: 2000,
   })
   @IsString()
+  @MinLength(1)
   @MaxLength(2000)
   reason!: string;
 

@@ -31,30 +31,28 @@ const CLOSED_STRING = new Set([
   'isUUID',
 ]);
 
+function isCtor(v: unknown): v is new () => object {
+  return typeof v === 'function' && !!v.prototype;
+}
+
 const targets: Array<[string, new () => object]> = [
-  ...Object.entries(D)
-    .filter(
-      ([name, v]) =>
-        typeof v === 'function' &&
-        name.endsWith('Dto') &&
-        !!v.prototype &&
-        getMetadataStorage().getTargetValidationMetadatas(v, '', true, false)
-          .length > 0,
-    )
-    .map(
-      ([name, v]) =>
-        [name, v as unknown as new () => object] as [string, new () => object],
-    ),
+  ...Object.entries(D).filter(
+    (e): e is [string, new () => object] =>
+      e[0].endsWith('Dto') &&
+      isCtor(e[1]) &&
+      getMetadataStorage().getTargetValidationMetadatas(e[1], '', true, false)
+        .length > 0,
+  ),
   ['PaginationQueryDto', PaginationQueryDto],
 ];
 
 function describeProps(ctor: new () => object) {
-  const metas = getMetadataStorage().getTargetValidationMetadatas(
+  const metas: Meta[] = getMetadataStorage().getTargetValidationMetadatas(
     ctor,
     '',
     true,
     false,
-  ) as unknown as Array<Meta & { type?: string }>;
+  );
   const byProp = new Map<string, Meta[]>();
   for (const m of metas)
     byProp.set(m.propertyName, [...(byProp.get(m.propertyName) ?? []), m]);
@@ -95,6 +93,23 @@ describe('request DTO contract parity (validator is the authority)', () => {
         }).toEqual({
           prop,
           enforced: true,
+        });
+      }
+    });
+
+    it('publishes exactly the values the enum validator accepts', () => {
+      for (const { prop, ms, swagger } of describeProps(ctor)) {
+        if (!Array.isArray(swagger?.enum)) continue;
+        const v = ms.find((m) => m.name === 'isEnum' || m.name === 'isIn');
+        const c = v?.constraints?.[0];
+        const accepted = Array.isArray(c)
+          ? c
+          : c && typeof c === 'object'
+            ? Object.values(c)
+            : [];
+        expect({ prop, values: [...swagger.enum].map(String).sort() }).toEqual({
+          prop,
+          values: accepted.map(String).sort(),
         });
       }
     });

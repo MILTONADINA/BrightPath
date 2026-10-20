@@ -96,6 +96,13 @@ describe('CreateLeaveRequestDto', () => {
   });
 
   // ===================== R35-03 unbounded free-text =====================
+  it('rejects an empty reason', async () => {
+    const dto = plainToInstance(CreateLeaveRequestDto, base({ reason: '' }));
+    const errors = await validate(dto);
+    const reasonError = errors.find((e) => e.property === 'reason');
+    expect(reasonError?.constraints).toHaveProperty('minLength');
+  });
+
   it('R35-03: rejects a reason longer than 2000 chars', async () => {
     const dto = plainToInstance(
       CreateLeaveRequestDto,

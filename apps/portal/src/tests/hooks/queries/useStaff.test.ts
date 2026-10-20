@@ -215,10 +215,10 @@ describe('useStaff hooks', () => {
     it('approves a leave request', async () => {
       const { result } = renderHook(() => useApproveLeaveRequest(), { wrapper });
       await act(async () => {
-        result.current.mutate('lr1');
+        result.current.mutate({ requestId: 'lr1', version: 4 });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(staffApi.approveLeaveRequest).toHaveBeenCalledWith('lr1', 'u1', expect.any(String));
+      expect(staffApi.approveLeaveRequest).toHaveBeenCalledWith('lr1', 'u1', expect.any(String), 4);
     });
   });
 
@@ -226,10 +226,10 @@ describe('useStaff hooks', () => {
     it('rejects a leave request', async () => {
       const { result } = renderHook(() => useRejectLeaveRequest(), { wrapper });
       await act(async () => {
-        result.current.mutate({ requestId: 'lr1', reason: 'Staff shortage' });
+        result.current.mutate({ requestId: 'lr1', version: 4, reason: 'Staff shortage' });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(staffApi.rejectLeaveRequest).toHaveBeenCalledWith('lr1', 'u1', 'Staff shortage', expect.any(String));
+      expect(staffApi.rejectLeaveRequest).toHaveBeenCalledWith('lr1', 'u1', 'Staff shortage', expect.any(String), 4);
     });
   });
 

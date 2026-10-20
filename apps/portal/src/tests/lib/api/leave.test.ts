@@ -142,19 +142,29 @@ describe('api/leave', () => {
   });
 
   describe('approveLeaveRequest', () => {
-    it('calls POST /staff/leave/requests/:id/approve with no body', async () => {
+    it('posts an APPROVED decision with the reviewed version', async () => {
       mockPost.mockResolvedValue({ data: { id: 'lr1', status: 'approved' } });
-      await approveLeaveRequest('lr1', 'manager1');
-      // Approver is derived from the JWT server-side; the client sends no body.
-      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve', {});
+      await approveLeaveRequest('lr1', 'manager1', undefined, 4);
+      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/decisions', {
+        decision: 'APPROVED',
+        expected_version: 4,
+      });
+    });
+
+    it('refuses to approve a row that carries no version', async () => {
+      mockPost.mockClear();
+      await expect(approveLeaveRequest('lr1', 'manager1', undefined, undefined)).rejects.toThrow('no version');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
   describe('rejectLeaveRequest', () => {
-    it('calls POST /staff/leave/requests/:id/reject', async () => {
+    it('posts a REJECTED decision with the reviewed version', async () => {
       mockPost.mockResolvedValue({ data: { id: 'lr1', status: 'rejected' } });
-      await rejectLeaveRequest('lr1', 'Insufficient notice');
-      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/reject', {
+      await rejectLeaveRequest('lr1', 'Insufficient notice', undefined, 4);
+      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/decisions', {
+        decision: 'REJECTED',
+        expected_version: 4,
         reason: 'Insufficient notice',
       });
     });

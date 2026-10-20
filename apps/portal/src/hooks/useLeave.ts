@@ -114,19 +114,31 @@ export function useCreateLeaveRequest() {
     });
 }
 
+function requireVersion(version: number | undefined): number {
+    // A decision without the reviewed version would approve blind.
+    if (!Number.isInteger(version) || (version as number) < 1) {
+        throw new Error('This leave request has no version; reload and try again');
+    }
+    return version as number;
+}
+
 export function useApproveLeave() {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
     const intents = useLeaveIntent();
 
     return useMutation({
-        mutationFn: async (id: string) => {
+        mutationFn: async ({ id, version }: { id: string; version: number | undefined }) => {
             if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
             await requirePermission(profile.id, "update", "leave_requests", id);
 
-            const key = `approve:${id}`;
-            const { data: res } = await backendApi.post<ApiLeaveRequest>(`/staff/leave/requests/${id}/approve`, intentBody(intents.take(key)));
+            const key = `approve:${id}:${version}`;
+            const { data: res } = await backendApi.post<ApiLeaveRequest>(`/staff/leave/requests/${id}/decisions`, {
+                decision: 'APPROVED',
+                expected_version: requireVersion(version),
+                ...intentBody(intents.take(key)),
+            });
             intents.clear(key);
 
             await logAuditEvent({
@@ -160,13 +172,18 @@ export function useRejectLeave() {
     const intents = useLeaveIntent();
 
     return useMutation({
-        mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+        mutationFn: async ({ id, version, reason }: { id: string; version: number | undefined; reason: string }) => {
             if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
             await requirePermission(profile.id, "update", "leave_requests", id);
 
-            const key = `reject:${id}:${reason}`;
-            const { data: res } = await backendApi.post<ApiLeaveRequest>(`/staff/leave/requests/${id}/reject`, { reason, ...intentBody(intents.take(key)) });
+            const key = `reject:${id}:${version}:${reason}`;
+            const { data: res } = await backendApi.post<ApiLeaveRequest>(`/staff/leave/requests/${id}/decisions`, {
+                decision: 'REJECTED',
+                expected_version: requireVersion(version),
+                reason,
+                ...intentBody(intents.take(key)),
+            });
             intents.clear(key);
 
             await logAuditEvent({

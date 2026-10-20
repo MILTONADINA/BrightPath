@@ -88216,6 +88216,7 @@
             "type": "string",
             "description": "Reason for leave request",
             "example": "Family vacation",
+            "minLength": 1,
             "maxLength": 2000
           },
           "requested_days": {

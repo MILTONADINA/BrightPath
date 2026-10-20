@@ -174,9 +174,10 @@ export function trustedClientIp(
 }
 
 // C0/C1 controls, line/paragraph separators, zero-width and bidi controls,
-// and the BOM: none may reach a log line from an untrusted header.
+// the soft hyphen, the Arabic letter mark, the word joiner and invisible
+// operators, and the BOM: none may reach a log line from an untrusted header.
 const UNSAFE_LOG_CHAR =
-  /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/u;
+  /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/u;
 
 /** Bounded, control-free rendering of an untrusted value for logs. */
 export function safeLogValue(value: string, max = 64): string {

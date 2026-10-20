@@ -65,6 +65,7 @@ Deno.test("logError returns true ONLY when the durable webhook_logs row is confi
     null,
     "196.201.214.200",
     new Error("boom"),
+    null,
   );
   assertEquals(persisted, true);
   assertEquals(inserted.length, 1);
@@ -81,6 +82,7 @@ Deno.test("logError returns false when supabase-js RESOLVES with { error } (it n
     null,
     "196.201.214.200",
     new Error("boom"),
+    null,
   );
   assertEquals(persisted, false);
 });
@@ -92,8 +94,46 @@ Deno.test("logError returns false when the insert genuinely throws", async () =>
     null,
     "196.201.214.200",
     new Error("boom"),
+    null,
   );
   assertEquals(persisted, false);
+});
+
+Deno.test("logError stores the tenant it is GIVEN and never looks one up from the body's CheckoutRequestID", async () => {
+  const inserted: Record<string, unknown>[] = [];
+  const client = {
+    from(table: string) {
+      if (table !== "webhook_logs") {
+        throw new Error(`unexpected lookup on ${table}`);
+      }
+      return {
+        insert(row: Record<string, unknown>) {
+          inserted.push(row);
+          return Promise.resolve({ data: null, error: null });
+        },
+      };
+    },
+  };
+  const body = {
+    Body: {
+      stkCallback: {
+        MerchantRequestID: "m-1",
+        CheckoutRequestID: "attacker-chosen-reference",
+        ResultCode: 1032,
+        ResultDesc: "x",
+      },
+    },
+  };
+  assertEquals(
+    await logError(client, body, "196.201.214.200", new Error("x"), "tenant-z"),
+    true,
+  );
+  assertEquals(
+    await logError(client, body, "196.201.214.200", new Error("x"), null),
+    true,
+  );
+  assertEquals(inserted[0].tenant_id, "tenant-z");
+  assertEquals(inserted[1].tenant_id, null);
 });
 
 Deno.test("handler catch gates the ResultCode-0 ACK on the durable row actually landing", async () => {

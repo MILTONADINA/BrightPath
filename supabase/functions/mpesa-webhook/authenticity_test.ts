@@ -117,9 +117,32 @@ async function drive(
   daraja: ScriptedDaraja,
   seed: Seed = {},
   url = `https://x.test/mpesa-webhook?s=${SECRET}`,
+  options: {
+    /** webhook_logs inserts resolve with { error }: the record cannot land. */
+    failLogs?: boolean;
+    /** The canonical settlement transport fails after binding. */
+    failSettlement?: boolean;
+    verify?: Parameters<typeof handleMpesaWebhook>[2] extends infer D
+      ? D extends { verify?: infer V } ? V : never
+      : never;
+  } = {},
 ) {
   const timeline: Timeline = [];
   const db = createFakeDb(seed, timeline);
+  const client = options.failLogs
+    ? {
+      from(table: string) {
+        const query = db.client.from(table);
+        return table === "webhook_logs"
+          ? {
+            ...query,
+            insert: () =>
+              Promise.resolve({ data: null, error: { message: "logs down" } }),
+          }
+          : query;
+      },
+    }
+    : db.client;
   const settlement = createFakeSettlement(timeline);
   const res = await handleMpesaWebhook(
     new Request(url, {
@@ -129,14 +152,19 @@ async function drive(
     }),
     readEnv,
     {
-      supabase: db.client,
-      settlementClient: settlement.client,
-      verify: (facts) => {
+      supabase: client,
+      settlementClient: options.failSettlement
+        ? {
+          settleMobileMoney: () =>
+            Promise.resolve({ data: null, error: { message: "rpc down" } }),
+        }
+        : settlement.client,
+      verify: options.verify ?? ((facts) => {
         timeline.push("verify");
         return verifyMpesaCallback(facts, VARS, daraja.fetcher, {
           tokenCache: createTokenCache(),
         });
-      },
+      }),
     },
   );
   return { res, db, settlement, timeline };
@@ -250,10 +278,15 @@ Deno.test("confirmed callback matching the stored amount is credited only after 
   // Every write sits behind the provider re-query.
   const verifyAt = run.timeline.indexOf("verify");
   assertEquals(verifyAt, 0);
-  const firstWrite = run.timeline.findIndex((e) => e.startsWith("update:"));
   const settleAt = run.timeline.indexOf("settle:fee");
-  assert(firstWrite > verifyAt, "receipt write after verification");
-  assert(settleAt > firstWrite, "credit after receipt write");
+  assert(settleAt > verifyAt, "credit after verification");
+  // The unauthenticated callback receipt is never written to the pending row.
+  assertEquals(
+    run.timeline.filter((e) => e.startsWith("update:")),
+    [],
+    "no payments write before or around settlement",
+  );
+  assertEquals(run.db.tables.payments[0].receipt_number, null);
 });
 
 Deno.test("replay of a settled payment: a wrong callback amount is rejected, the stored amount re-settles", async () => {
@@ -310,7 +343,7 @@ Deno.test("re-query outage, config error or unusable answer => retryable 503, ro
   }
 });
 
-Deno.test("a definitive Daraja 4xx on the query is a rejection (403), not an outage", async () => {
+Deno.test("a Daraja 4xx on the query is a retryable operator-visible non-credit, never a permanent 403", async () => {
   const run = await drive(
     body(0),
     scriptedDaraja(() =>
@@ -318,9 +351,11 @@ Deno.test("a definitive Daraja 4xx on the query is a rejection (403), not an out
     ),
     { payments: [feeRow()] },
   );
-  assertEquals(run.res.status, 403);
+  // Our own bad shortcode/passkey/base URL must not drop real payments.
+  assertEquals(run.res.status, 503);
+  assertEquals((await run.res.json()).ResultCode, 1, "non-ACK: retry");
   assertNoStateChange(run, "4xx");
-  assertOneScopedRecord(run, null, "verification_rejected");
+  assertOneScopedRecord(run, null, "verification_unavailable");
 });
 
 Deno.test("confirmed callbacks with no local row keep the existing settlement semantics", async () => {
@@ -497,4 +532,198 @@ Deno.test("startup validation is report-only and wired into the entrypoint befor
     "reads the real settings",
   );
   assert(!/throw|Deno\.exit/.test(main), "report-only: never aborts startup");
+});
+
+// --- Round 4: durable records, stored amount, unauthenticated receipt ------
+
+Deno.test("a 403 whose durable record cannot be written answers a retryable 503, never a 403 that stops Safaricom", async () => {
+  const rejected = await drive(
+    body(0),
+    confirms("1032"),
+    { payments: [feeRow()] },
+    undefined,
+    { failLogs: true },
+  );
+  assertEquals(rejected.res.status, 503);
+  assertEquals((await rejected.res.json()).ResultCode, 1, "non-ACK: retry");
+  assertNoStateChange(rejected, "unrecorded provider rejection");
+
+  const mismatch = await drive(
+    body(0, 999),
+    confirms(),
+    { payments: [feeRow()] },
+    undefined,
+    { failLogs: true },
+  );
+  assertEquals(mismatch.res.status, 503);
+  assertEquals((await mismatch.res.json()).ResultCode, 1, "non-ACK: retry");
+  assertNoStateChange(mismatch, "unrecorded binding mismatch");
+});
+
+Deno.test("a binding mismatch whose record DID land is still a 403 with the stored tenant", async () => {
+  const run = await drive(body(0, 999), confirms(), { payments: [feeRow()] });
+  assertEquals(run.res.status, 403);
+  assertNoStateChange(run, "binding mismatch");
+  assertOneScopedRecord(run, TENANT, "local_binding_mismatch");
+});
+
+Deno.test("a reference present in both payment tables is a retryable 500; nothing is settled on either row", async () => {
+  const run = await drive(body(0), confirms(), {
+    payments: [feeRow({ status: "completed" })],
+    subscription_payments: [subRow({ amount: "999.00" })],
+  });
+  assertEquals(run.res.status, 500);
+  assertEquals((await run.res.json()).ResultCode, 1, "non-ACK: retry");
+  assertNoStateChange(run, "ambiguous reference");
+});
+
+Deno.test("an error before the provider confirmed the callback stores no body, resolves no tenant and gives no ACK", async () => {
+  const run = await drive(
+    body(0),
+    confirms(),
+    { payments: [feeRow()] },
+    undefined,
+    { verify: () => Promise.reject(new Error("unexpected verifier bug")) },
+  );
+  assertEquals(run.res.status, 503);
+  assertEquals((await run.res.json()).ResultCode, 1, "non-ACK: retry");
+  assertNoStateChange(run, "pre-confirmation error");
+  assertEquals(
+    run.db.events.filter((e) => e.kind === "select").length,
+    0,
+    "no lookup keyed on the unverified CheckoutRequestID",
+  );
+  assertOneScopedRecord(run, null, "unverified_error");
+});
+
+Deno.test("a tenant-less stored row is a mismatch with no tenant attributed", async () => {
+  const run = await drive(body(0), confirms(), {
+    payments: [feeRow({ tenant_id: "" })],
+  });
+  assertEquals(run.res.status, 403);
+  assertNoStateChange(run, "tenant-less row");
+  assertOneScopedRecord(run, null, "local_binding_mismatch");
+});
+
+Deno.test("an error after confirmation keeps the body and the tenant of the STORED row, resolved by no extra lookup", async () => {
+  const run = await drive(
+    body(0),
+    confirms(),
+    { payments: [feeRow()] },
+    undefined,
+    { failSettlement: true },
+  );
+  assertEquals(run.res.status, 500);
+  assertEquals((await run.res.json()).ResultCode, 1, "retryable, not an ACK");
+  const logs = run.db.writesTo("webhook_logs");
+  assertEquals(logs.length, 1);
+  assertEquals(logs[0].values?.tenant_id, TENANT);
+  assertEquals(logs[0].values?.status, "error");
+  assert(
+    JSON.stringify(logs[0].values).includes(RECEIPT),
+    "the confirmed body is kept for reconciliation",
+  );
+  // Selects: binding (2 tables), idempotency (2), processCallback (1 fee).
+  // None is a tenant lookup keyed on the callback for the error record.
+  const selects = run.db.events.filter((e) => e.kind === "select").length;
+  assert(selects <= 7, `unexpected extra lookups: ${selects}`);
+});
+
+Deno.test("a CheckoutRequestID longer than 128 characters is a 400 before any verification", async () => {
+  const long = body(0);
+  long.Body.stkCallback.CheckoutRequestID = "w".repeat(129);
+  const run = await drive(long, confirms());
+  assertEquals(run.res.status, 400);
+  assertEquals(run.timeline.includes("verify"), false);
+});
+
+// --- Round 4: behavioural (not source-text) gates ---------------------------
+
+/** Status of a request that carries a body the handler rejects as 400 once the gates pass. */
+async function gateStatus(
+  vars: Record<string, string | undefined>,
+  forwardedFor: string,
+  path = `/mpesa-webhook?s=${SECRET}`,
+): Promise<number> {
+  const res = await handleMpesaWebhook(
+    new Request(`https://x.test${path}`, {
+      method: "POST",
+      headers: { "x-forwarded-for": forwardedFor },
+      body: "{",
+    }),
+    (name) => ({ ...VARS, ...vars })[name],
+    {
+      supabase: createFakeDb({}).client,
+      settlementClient: createFakeSettlement().client,
+    },
+  );
+  return res.status;
+}
+
+Deno.test("MPESA_CALLBACK_TRUSTED_HOPS=2 through the handler selects the second-from-right entry", async () => {
+  const hops = { MPESA_CALLBACK_TRUSTED_HOPS: "2" };
+  // 400 = both gates passed and the (invalid JSON) body was reached.
+  assertEquals(
+    await gateStatus(hops, `203.0.113.9, ${ALLOWED_IP}, 10.0.0.1`),
+    400,
+  );
+  // The same chain with the default single hop reads 10.0.0.1: denied.
+  assertEquals(await gateStatus({}, `203.0.113.9, ${ALLOWED_IP}, 10.0.0.1`), 403);
+  // Spoofed left-hand entry never decides: hop 2 here is the attacker's own.
+  assertEquals(
+    await gateStatus(hops, `${ALLOWED_IP}, 203.0.113.9, 10.0.0.1`),
+    403,
+  );
+});
+
+Deno.test("a hop count outside 1..8 or not an integer answers 503 through the handler", async () => {
+  for (const hops of ["0", "9", "-1", "1.5", "two", "08", "1e1"]) {
+    assertEquals(
+      await gateStatus({ MPESA_CALLBACK_TRUSTED_HOPS: hops }, ALLOWED_IP),
+      503,
+      `hops=${hops}`,
+    );
+  }
+  for (const hops of ["1", "8"]) {
+    // Valid: reaches the body (a single entry is too short for hops=8: 403).
+    const status = await gateStatus(
+      { MPESA_CALLBACK_TRUSTED_HOPS: hops },
+      ALLOWED_IP,
+    );
+    assertEquals(status, hops === "1" ? 400 : 403, `hops=${hops}`);
+  }
+});
+
+Deno.test("the allowlist is not authentication: an allowed IP with a wrong secret is 403, a forged allowed-IP callback still needs the re-query", async () => {
+  assertEquals(await gateStatus({}, ALLOWED_IP, "/mpesa-webhook?s=wrong"), 403);
+  // Allowed IP + right secret + forged callback the provider never confirmed:
+  // the re-query contradicts it, so nothing is credited.
+  const run = await drive(body(0), confirms("1032"), { payments: [feeRow()] });
+  assertEquals(run.res.status, 403);
+  assertNoStateChange(run, "allowed IP, forged callback");
+});
+
+Deno.test("the secret decision is exactly the injected comparator's answer (no side-channel equality)", async () => {
+  const calls: [string, string][] = [];
+  const handle = (presented: string, verdict: boolean) =>
+    handleMpesaWebhook(
+      new Request(`https://x.test/mpesa-webhook?s=${presented}`, {
+        method: "POST",
+        headers: { "x-forwarded-for": ALLOWED_IP },
+        body: "{",
+      }),
+      readEnv,
+      {
+        supabase: createFakeDb({}).client,
+        settlementClient: createFakeSettlement().client,
+        secretEquals: (a, b) => {
+          calls.push([a, b]);
+          return verdict;
+        },
+      },
+    );
+  // Right secret but comparator says no => 403; wrong secret but yes => gate passes.
+  assertEquals((await handle(SECRET, false)).status, 403);
+  assertEquals((await handle("not-the-secret", true)).status, 400);
+  assertEquals(calls, [[SECRET, SECRET], ["not-the-secret", SECRET]]);
 });

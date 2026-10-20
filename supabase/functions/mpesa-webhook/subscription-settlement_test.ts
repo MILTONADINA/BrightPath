@@ -235,3 +235,22 @@ Deno.test("non-completed callbacks never mutate a subscription invoice", async (
   assertEquals(fake.invoice.status, "open");
   assertEquals(fake.calls.length, 1);
 });
+
+Deno.test("a subscription payment with no provider reference is retryable and settles nothing, never coerced to an empty reference", async () => {
+  const fake = fakeClient();
+  for (const payment_reference of [undefined, null, ""]) {
+    await assertRejects(
+      () =>
+        settleSubscriptionPayment(
+          fake.client,
+          { ...PENDING, payment_reference },
+          "completed",
+          "10.00",
+        ),
+      RetryableMpesaSettlementError,
+      "no provider reference",
+    );
+  }
+  assertEquals(fake.rpcCalls.length, 0);
+  assertEquals(fake.calls.length, 0);
+});

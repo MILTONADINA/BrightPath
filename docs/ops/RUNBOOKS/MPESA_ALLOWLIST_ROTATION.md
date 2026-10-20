@@ -37,6 +37,38 @@ payment, it answers 403 (nothing changed). A 401/403 from Daraja means the
 `MPESA_CONSUMER_*` credentials are wrong: fix them, do not touch the
 allowlist. The full response table is in `docs/api/WEBHOOKS.md`.
 
+Operator-visible 503s that are OUR configuration, not Daraja or an attacker
+(log line `Authoritative status query NOT CONFIGURED/REFUSED (operator
+action)`, `webhook_logs` outcome `verification_unavailable`):
+
+- any 4xx from the Daraja query other than 408/429 (for example HTTP 400).
+  It may be an unknown CheckoutRequestID, but it may equally be a wrong
+  `MPESA_SHORTCODE`, `MPESA_PASSKEY` or `MPESA_ENVIRONMENT`. Which status
+  Daraja uses for which cause is not verified in this repository, so the
+  function never treats a 4xx as a verdict: it answers a retryable 503 and
+  credits nothing. A forged callback therefore also gets a 503, not a 403.
+- `MPESA_ENVIRONMENT` unset or anything other than exactly `sandbox` /
+  `production` (case-sensitive). It is refused instead of silently querying
+  the sandbox.
+
+`webhook_logs` rows to reconcile by hand (the 4xx the sender sees is final, so
+the row is written BEFORE the answer; if it cannot be written the answer is a
+retryable 503 `Rejection could not be recorded; retry`):
+
+- `verification_rejected`: Daraja answered and contradicted the callback.
+- `local_binding_mismatch`: Daraja confirmed the transaction but the callback's
+  amount, currency or tenant differs from the stored payment. A genuine payment
+  of a different amount lands here. There is deliberately no automatic
+  quarantine: the Daraja query returns no amount, so the callback's amount is
+  unauthenticated and moving a pending payment on its strength would let a
+  forged amount push it out of `pending`. Check the transaction in the Daraja
+  portal and settle or refund by hand. Whether to add an automatic unmatched
+  or refund queue is an owner decision.
+
+The callback's `MpesaReceiptNumber` is never written to the payment row (the
+query returns no receipt, so it is unauthenticated). The confirmed callback
+body, receipt included, is kept in `webhook_logs` for reconciliation.
+
 ## Which IP is checked
 
 The `x-forwarded-for` header, the only pattern Supabase documents for hosted

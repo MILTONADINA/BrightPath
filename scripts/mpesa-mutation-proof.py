@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Mutation proof for the M-Pesa webhook controls (INV-SEC-036).
+
+Unlike supabase/functions/_shared/mpesa-mutation-proof_test.ts (which runs
+hand-written oracles against mutated copies), this script runs the REAL
+repository suites through the canonical runner (scripts/test-edge-functions.sh)
+against a scratch copy of the repository that carries exactly ONE textual
+defect, and requires that run to FAIL. The unmutated copy must pass first.
+
+Usage: python3 scripts/mpesa-mutation-proof.py [mutant-id ...]
+Exit 0 only when the baseline passes and every selected mutant is killed.
+Nothing in the working tree is modified; all mutation happens in a temporary
+directory under $TMPDIR.
+"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), ".."))
+SUITES = [
+    "supabase/functions/mpesa-webhook",
+    "supabase/functions/_shared/mpesa-local-binding_test.ts",
+    "supabase/functions/_shared/mpesa-stk-query_test.ts",
+    "supabase/functions/_shared/source-ip-allowlist_test.ts",
+]
+H = "supabase/functions/mpesa-webhook/index.ts"
+Q = "supabase/functions/_shared/mpesa-stk-query.ts"
+B = "supabase/functions/_shared/mpesa-local-binding.ts"
+A = "supabase/functions/_shared/source-ip-allowlist.ts"
+
+# id, file, text that must occur `count` times, replacement
+MUTANTS = [
+    ("requery-skipped", H, 'if (verification.kind !== "confirmed") {', "if (false) {", 1),
+    ("secret-plain-equality", H, "dependencies.secretEquals ?? timingSafeEqual", "((a: string, b: string) => a === b)", 1),
+    ("xff-leftmost-token", A, "chain[chain.length - hops]", "chain[0]", 1),
+    ("hop-cap-removed", A, "return hops <= MAX_TRUSTED_HOPS ? hops : null;", "return hops;", 1),
+    ("amount-comparison-removed", Q, "if (!queried || !facts.amount || queried !== facts.amount) {", "if (false) {", 1),
+    ("utc-plus-3-removed", Q, "now.getTime() + 3 * 3_600_000", "now.getTime() + 0 * 3_600_000", 1),
+    ("production-base-url-wrong", Q, 'const BASE_URL_PRODUCTION = "https://api.safaricom.co.ke";', 'const BASE_URL_PRODUCTION = "https://sandbox.safaricom.co.ke";', 1),
+    ("environment-allow-list-removed", Q, 'if (environment !== "production" && environment !== "sandbox") {', "if (false) {", 1),
+    ("query-call-network-catch-removed", Q,
+     'if (error instanceof MpesaStatusUnavailableError) throw error;\n    throw new MpesaStatusUnavailableError("M-Pesa status query unavailable");',
+     "throw error;", 1),
+    ("4xx-treated-as-permanent-403", Q,
+     "if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {",
+     "if (false) {", 1),
+    ("binding-both-tables-allowed", B, "if (fee && subscription) {", "if (false) {", 1),
+    ("startup-report-removed", H, "if (startupProblem) console.error(startupProblem);", "", 1),
+    ("unrecorded-403-not-retryable", H, "if (!recorded) return recordUnavailableResponse();", "", 2),
+    ("pre-confirmation-error-acked", H, "if (!confirmedFacts) {", "if (false) {", 1),
+    ("receipt-written-before-settlement", H, "const priorMetadata =",
+     'await client.from("payments").update({ receipt_number: receiptNumber }).eq("id", pendingPayment.id);\n    const priorMetadata =', 1),
+    ("error-log-looks-up-tenant", H, "    const checkoutRequestId = isValidMpesaCallback(rawBody)",
+     '    await supabase.from("payments").select("tenant_id").eq("payment_reference", "x");\n    const checkoutRequestId = isValidMpesaCallback(rawBody)', 1),
+    ("reference-length-cap-removed", H, "stk.CheckoutRequestID.length <= MAX_REFERENCE_LENGTH &&", "true &&", 1),
+    ("empty-reference-coerced", H, "const providerReference = explicitReference ?? pending.payment_reference;",
+     'const providerReference = explicitReference ?? pending.payment_reference ?? "x";', 1),
+    ("log-char-class-narrowed", A, "\\u00ad\\u061c", "", 1),
+]
+
+
+def copy_repo(dest):
+    os.makedirs(os.path.join(dest, "scripts"))
+    shutil.copy(os.path.join(ROOT, "scripts/test-edge-functions.sh"), os.path.join(dest, "scripts"))
+    for name in (".deno-version", "deno.lock", "package.json"):
+        shutil.copy(os.path.join(ROOT, name), dest)
+    os.makedirs(os.path.join(dest, "supabase"))
+    shutil.copytree(os.path.join(ROOT, "supabase/functions"), os.path.join(dest, "supabase/functions"))
+    shutil.copytree(os.path.join(ROOT, "supabase/migrations"), os.path.join(dest, "supabase/migrations"))
+
+
+def run_suites(repo):
+    env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "TMPDIR")}
+    proc = subprocess.run(
+        ["bash", "scripts/test-edge-functions.sh", *SUITES],
+        cwd=repo, env=env, capture_output=True, text=True,
+    )
+    lines = (proc.stdout + proc.stderr).splitlines()
+    summary = next((l for l in reversed(lines) if "passed" in l and "failed" in l), lines[-1] if lines else "")
+    if proc.returncode != 0 and os.environ.get("MPESA_MUTATION_VERBOSE"):
+        print("\n".join(lines[-40:]))
+    return proc.returncode, summary
+
+
+def main():
+    wanted = set(sys.argv[1:])
+    selected = [m for m in MUTANTS if not wanted or m[0] in wanted]
+    unknown = wanted - {m[0] for m in MUTANTS}
+    if unknown:
+        print(f"unknown mutant(s): {sorted(unknown)}")
+        return 2
+    survivors = []
+    with tempfile.TemporaryDirectory(prefix="mpesa-mutation-", dir=os.environ.get("TMPDIR")) as scratch:
+        base = os.path.join(scratch, "base")
+        copy_repo(base)
+        code, summary = run_suites(base)
+        print(f"BASELINE (unmutated copy): exit {code} | {summary}")
+        if code != 0:
+            print("baseline must pass before mutants mean anything")
+            return 1
+        for mid, rel, old, new, count in selected:
+            repo = os.path.join(scratch, mid)
+            copy_repo(repo)
+            path = os.path.join(repo, rel)
+            with open(path, encoding="utf-8") as fh:
+                source = fh.read()
+            if source.count(old) != count:
+                print(f"MUTANT {mid}: INVALID (expected {count} occurrence(s), found {source.count(old)})")
+                survivors.append(mid)
+                continue
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(source.replace(old, new))
+            code, summary = run_suites(repo)
+            if code == 0:
+                survivors.append(mid)
+                print(f"MUTANT {mid}: SURVIVED (suites still pass: {summary})")
+            else:
+                print(f"MUTANT {mid}: KILLED (exit {code}) | {summary}")
+            shutil.rmtree(repo)
+    if survivors:
+        print(f"RESULT: {len(survivors)} mutant(s) not killed: {survivors}")
+        return 1
+    print(f"RESULT: all {len(selected)} mutants killed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

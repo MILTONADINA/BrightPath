@@ -1,8 +1,11 @@
-// Mutation proof for INV-SEC-036. Each mutant copies the shared Edge modules
-// and the handler into a temp dir, applies ONE textual defect, imports the
-// mutated code, and runs an oracle (the security checks the real suites make).
+// In-process mutation oracles for INV-SEC-036. Each mutant copies the shared
+// Edge modules and the handler into a temp dir, applies ONE textual defect,
+// imports the mutated code, and runs a HAND-WRITTEN oracle that mirrors the
+// security checks (the oracles are copies of the checks, not the real suites).
 // The unmutated copy must pass every oracle and every mutant must FAIL at
-// least one, so a test suite that stopped guarding a control is detected here.
+// least one. That shows these oracles can fail; it does NOT show the real
+// suites fail under mutation: scripts/mpesa-mutation-proof.py runs the real
+// suites against each mutant for that.
 import {
   assert,
   assertEquals,
@@ -152,6 +155,7 @@ async function stkHttpOracle(mod: QueryModule): Promise<string[]> {
     MPESA_CONSUMER_SECRET: "s",
     MPESA_PASSKEY: "p",
     MPESA_SHORTCODE: "174379",
+    MPESA_ENVIRONMENT: "sandbox",
   };
   const facts = {
     checkoutRequestId: "ws_CO_1",
@@ -159,14 +163,24 @@ async function stkHttpOracle(mod: QueryModule): Promise<string[]> {
     resultCode: 0,
     amount: "150.50",
   };
-  const daraja = scriptedDaraja(() => new Response("{}", { status: 400 }));
+  // An HTTP 400 whose body WOULD confirm the callback must still never be read
+  // as a verdict: it is a retryable non-credit (may be our own config).
+  const daraja = scriptedDaraja(() =>
+    Response.json({
+      ResultCode: 0,
+      CheckoutRequestID: "ws_CO_1",
+      MerchantRequestID: "m-1",
+    }, { status: 400 })
+  );
   try {
-    const result = await mod.verifyMpesaCallback(facts, env, daraja.fetcher, {
+    await mod.verifyMpesaCallback(facts, env, daraja.fetcher, {
       tokenCache: mod.createTokenCache(),
     });
-    if (result.kind !== "mismatch") failed.push("query 4xx is a rejection");
-  } catch {
-    failed.push("query 4xx is a rejection");
+    failed.push("query 4xx is a retryable non-credit");
+  } catch (error) {
+    if (!(error instanceof mod.MpesaStatusUnavailableError)) {
+      failed.push("query 4xx is a retryable non-credit");
+    }
   }
   return failed;
 }
@@ -235,6 +249,7 @@ async function handlerOracle(mod: HandlerModule): Promise<string[]> {
     MPESA_CONSUMER_SECRET: "s",
     MPESA_PASSKEY: "p",
     MPESA_SHORTCODE: "174379",
+    MPESA_ENVIRONMENT: "sandbox",
   };
   const callback = (amount: number) => ({
     Body: {
@@ -389,10 +404,10 @@ const MUTANTS: readonly (Mutant & {
     oracle: "stk",
   },
   {
-    id: "REQUERY-4XX (definitive rejection treated as outage)",
+    id: "REQUERY-NON2XX (a non-2xx answer is read as a verdict)",
     file: "_shared/mpesa-stk-query.ts",
-    from: "if (definitive) throw",
-    to: "if (false) throw",
+    from: "if (!res.ok) {",
+    to: "if (false) {",
     oracle: "stk-http",
   },
   {

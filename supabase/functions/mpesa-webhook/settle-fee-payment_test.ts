@@ -154,18 +154,9 @@ Deno.test("R8-14: winning claim settles through the tenant-scoped transaction", 
   );
 
   assertEquals(result, "claimed-and-credited");
-  // The receipt pre-write must be tenant-scoped and leave status pending for
-  // the transaction to claim.
-  assertEquals(updates.length, 1);
-  assertEquals(updates[0].filters, [
-    ["id", "pay-1"],
-    ["tenant_id", TENANT],
-    ["payment_reference", "ws_CO_fee_1"],
-    ["payment_method", "mpesa"],
-    ["status", "pending"],
-  ]);
-  assertEquals(updates[0].values.status, undefined);
-  assertEquals(updates[0].values.receipt_number, "QGR7ABCXYZ");
+  // INV-SEC-036: the unauthenticated callback receipt is NOT written to the
+  // pending row; the only write is the canonical settlement transaction.
+  assertEquals(updates.length, 0);
   // The database reads the canonical stored amount; no callback/client amount
   // crosses the canonical settlement boundary.
   assertEquals(rpcCalls.length, 1);
@@ -215,18 +206,23 @@ Deno.test("R8-14: concurrent replay requires canonical exact-settlement proof", 
   assertEquals(rpcCalls.length, 1);
 });
 
-Deno.test("resolved fee claim errors request a provider retry instead of posing as a replay", async () => {
-  const { client, rpcCalls } = fakeClient(false, {
+Deno.test("a completed callback never writes its receipt to the payments row, even when that table is failing", async () => {
+  const { client, rpcCalls, updates } = fakeClient(false, {
     message: "database unavailable",
   });
 
-  await assertRejects(
-    () =>
-      settleFeePayment(client, pending(), "completed", "R1", true, "150.50"),
-    RetryableMpesaSettlementError,
-    "payments receipt write failed",
+  const result = await settleFeePayment(
+    client,
+    pending(),
+    "completed",
+    "FORGED-RECEIPT",
+    true,
+    "150.50",
   );
-  assertEquals(rpcCalls.length, 0);
+  assertEquals(result, "claimed-and-credited");
+  assertEquals(updates.length, 0, "no pre-settlement payments write");
+  assertEquals(rpcCalls.length, 1);
+  assertEquals(JSON.stringify(rpcCalls[0]).includes("FORGED-RECEIPT"), false);
 });
 
 Deno.test("R8-14: two callbacks for the same payment credit the invoice exactly once", async () => {
@@ -357,7 +353,7 @@ Deno.test("a resolved atomic-settlement error leaves the fee pending for retry",
     "atomic fee settlement failed",
   );
   assertEquals(rpcCalls.length, 1);
-  assertEquals(updates[0].values.status, undefined);
+  assertEquals(updates.length, 0);
 });
 
 Deno.test("an unchanged atomic result never infers a completed concurrent winner", async () => {
@@ -400,6 +396,7 @@ Deno.test("a superficial completed M-Pesa row cannot bypass canonical replay pro
       confirmMpesaCapturedFeeReplay(client, {
         id: "pay-superficial",
         tenant_id: TENANT,
+        payment_reference: "ws_CO_fee_1",
         metadata: { status_read: "completed" },
       }, "150.50"),
     RetryableMpesaSettlementError,
@@ -416,8 +413,38 @@ Deno.test("a quarantined M-Pesa replay is terminal without invoice credit", asyn
     await confirmMpesaCapturedFeeReplay(client, {
       id: "pay-quarantined",
       tenant_id: TENANT,
+      payment_reference: "ws_CO_fee_1",
     }, "150.50"),
     "quarantined",
+  );
+});
+
+Deno.test("a replay or settlement with no provider reference is retryable, never coerced to an empty reference", async () => {
+  const client = {
+    settleMobileMoney: () => Promise.resolve({ data: "settled", error: null }),
+  };
+  await assertRejects(
+    () =>
+      confirmMpesaCapturedFeeReplay(client, {
+        id: "pay-no-ref",
+        tenant_id: TENANT,
+      }, "150.50"),
+    RetryableMpesaSettlementError,
+    "no provider reference",
+  );
+  const { client: fee } = fakeClient(true);
+  await assertRejects(
+    () =>
+      settleFeePayment(
+        fee,
+        pending({ payment_reference: null }),
+        "completed",
+        "R1",
+        true,
+        "150.50",
+      ),
+    RetryableMpesaSettlementError,
+    "no provider reference",
   );
 });
 

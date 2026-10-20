@@ -9,6 +9,7 @@ import {
   TRUSTED_HOPS_ENV,
 } from "../_shared/source-ip-allowlist.ts";
 import {
+  type CallbackFacts,
   MpesaQueryConfigError,
   MpesaStatusUnavailableError,
   type MpesaVerification,
@@ -189,8 +190,15 @@ export async function settleSubscriptionPayment(
   providerAmount: string | null,
   settlementClient: MobileMoneySettlementClient =
     client as unknown as MobileMoneySettlementClient,
-  providerReference: string = pending.payment_reference ?? "",
+  explicitReference?: string,
 ): Promise<MpesaSubscriptionSettlement> {
+  // No empty-string coercion: a payment with no reference cannot be matched.
+  const providerReference = explicitReference ?? pending.payment_reference;
+  if (!providerReference) {
+    throw new RetryableMpesaSettlementError(
+      `subscription payment ${pending.id} has no provider reference`,
+    );
+  }
   if (status === "completed") {
     if (!providerAmount) {
       throw new RetryableMpesaSettlementError(
@@ -251,10 +259,10 @@ export async function settleSubscriptionPayment(
 }
 
 /**
- * Settle a still-pending fee payment exactly once. Successful callbacks first
- * persist the provider receipt while the row is pending, then use one database
- * transaction for the payment claim, terminal-invoice decision, invoice
- * credit, and allocation. Returns:
+ * Settle a still-pending fee payment exactly once. Successful callbacks use
+ * one database transaction for the payment claim, terminal-invoice decision,
+ * invoice credit, and allocation (the unauthenticated callback receipt is never
+ * written to the row; see below). Returns:
  *  - 'already-processed' only for a non-success state whose compare-and-set
  *    transitioned no row; captured-success replays require canonical proof;
  *  - 'deferred-non-creditable' when Daraja reports success without the
@@ -274,7 +282,7 @@ export async function settleFeePayment(
   providerAmount: string | null,
   settlementClient: MobileMoneySettlementClient =
     client as MobileMoneySettlementClient,
-  providerReference: string = pendingPayment.payment_reference ?? "",
+  explicitReference?: string,
 ): Promise<SettlementResult> {
   // ResultCode 0 without CallbackMetadata is not safe to settle: there is no
   // provider amount/receipt to validate and therefore no invoice credit can
@@ -295,36 +303,22 @@ export async function settleFeePayment(
     );
   }
 
+  const providerReference = explicitReference ?? pendingPayment.payment_reference;
+  if (!providerReference) {
+    throw new RetryableMpesaSettlementError(
+      `payment ${pendingPayment.id} has no provider reference`,
+    );
+  }
+
   const processedAt = new Date().toISOString();
 
   if (status === "completed") {
-    let receiptWrite: { data: { id: string } | null; error: unknown };
-    try {
-      receiptWrite = await client
-        .from("payments")
-        .update({ receipt_number: receiptNumber, updated_at: processedAt })
-        .eq("id", pendingPayment.id)
-        .eq("tenant_id", pendingPayment.tenant_id)
-        .eq("payment_reference", providerReference)
-        .eq("payment_method", "mpesa")
-        .eq("status", "pending")
-        .select("id")
-        .maybeSingle();
-    } catch (error) {
-      throw new RetryableMpesaSettlementError(
-        `payments receipt write failed for ${pendingPayment.id}: ${
-          errorText(error)
-        }`,
-      );
-    }
-
-    if (receiptWrite.error) {
-      throw new RetryableMpesaSettlementError(
-        `payments receipt write failed for ${pendingPayment.id}: ${
-          errorText(receiptWrite.error)
-        }`,
-      );
-    }
+    // The callback's MpesaReceiptNumber is NOT written to the row here: the
+    // Daraja query returns no receipt, so nothing authenticates it, and a
+    // pre-settlement write would leave a forged value on a pending row (and
+    // could collide with the (tenant_id, receipt_number) unique index) if the
+    // settlement then failed. The payment keeps its own generated
+    // receipt_number; the provider receipt is retained in webhook_logs.
     const priorMetadata =
       pendingPayment.metadata && !Array.isArray(pendingPayment.metadata)
         ? pendingPayment.metadata
@@ -370,7 +364,6 @@ export async function settleFeePayment(
     .from("payments")
     .update({
       status,
-      ...(receiptNumber ? { receipt_number: receiptNumber } : {}),
       updated_at: processedAt,
     })
     .eq("id", pendingPayment.id)
@@ -432,10 +425,17 @@ export async function confirmMpesaCapturedFeeReplay(
     metadata?: unknown;
   },
   providerAmount: string,
-  providerReference: string = typeof payment.payment_reference === "string"
-    ? payment.payment_reference
-    : "",
+  explicitReference?: string,
 ): Promise<"settled" | "quarantined"> {
+  const providerReference = explicitReference ??
+    (typeof payment.payment_reference === "string"
+      ? payment.payment_reference
+      : undefined);
+  if (!providerReference) {
+    throw new RetryableMpesaSettlementError(
+      `existing payment ${payment.id} has no provider reference`,
+    );
+  }
   if (typeof payment.tenant_id !== "string" || !payment.tenant_id) {
     throw new RetryableMpesaSettlementError(
       `existing payment ${payment.id} has no tenant`,
@@ -475,6 +475,9 @@ function exactKeys(
   return required.every((key) => keys.includes(key)) &&
     keys.every((key) => required.includes(key) || optional.includes(key));
 }
+
+/** Daraja ids are ~30 characters; anything longer is not a Daraja id. */
+export const MAX_REFERENCE_LENGTH = 128;
 
 export function isValidMpesaCallback(value: unknown): value is MpesaCallback {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -532,8 +535,10 @@ export function isValidMpesaCallback(value: unknown): value is MpesaCallback {
   return (
     typeof stk.MerchantRequestID === "string" &&
     stk.MerchantRequestID.length > 0 &&
+    stk.MerchantRequestID.length <= MAX_REFERENCE_LENGTH &&
     typeof stk.CheckoutRequestID === "string" &&
     stk.CheckoutRequestID.length > 0 &&
+    stk.CheckoutRequestID.length <= MAX_REFERENCE_LENGTH &&
     typeof stk.ResultCode === "number" &&
     Number.isSafeInteger(stk.ResultCode) &&
     typeof stk.ResultDesc === "string"
@@ -563,6 +568,7 @@ export interface WebhookDbRow {
 }
 interface WebhookDbError {
   message?: string;
+  code?: string;
 }
 type WebhookDbResult<T> = PromiseLike<{
   data: T | null;
@@ -595,6 +601,17 @@ export interface MpesaWebhookDependencies {
   ) => Promise<MpesaVerification>;
 }
 
+/** Safaricom stops on a 4xx; when its durable record could not land, retry. */
+function recordUnavailableResponse(): Response {
+  return new Response(
+    JSON.stringify({
+      ResultCode: 1,
+      ResultDesc: "Rejection could not be recorded; retry",
+    }),
+    { status: 503, headers: JSON_HEADERS },
+  );
+}
+
 const QUERY_ENV_NAMES = [
   "MPESA_CONSUMER_KEY",
   "MPESA_CONSUMER_SECRET",
@@ -602,6 +619,35 @@ const QUERY_ENV_NAMES = [
   "MPESA_SHORTCODE",
   "MPESA_ENVIRONMENT",
 ] as const;
+
+/**
+ * Fail closed on missing platform configuration: no `!` assertions, no `as`
+ * casts and no empty-string fallbacks that would build a client against
+ * nothing. Injected test clients bypass the platform environment entirely.
+ */
+function resolveClients(
+  readEnv: EnvReader,
+  dependencies: MpesaWebhookDependencies,
+): { supabase: WebhookDb; settlementClient: MobileMoneySettlementClient } | null {
+  if (dependencies.supabase && dependencies.settlementClient) {
+    return {
+      supabase: dependencies.supabase,
+      settlementClient: dependencies.settlementClient,
+    };
+  }
+  const supabaseUrl = readEnv("SUPABASE_URL");
+  const supabaseKey = readEnv("SUPABASE_SERVICE_ROLE_KEY");
+  const backendUrl = readEnv("BACKEND_URL");
+  if (!supabaseUrl || !supabaseKey || !backendUrl) return null;
+  return {
+    supabase: dependencies.supabase ?? createClient(supabaseUrl, supabaseKey),
+    settlementClient: dependencies.settlementClient ??
+      createCanonicalMobileMoneySettlementClient({
+        backendUrl,
+        serviceRoleKey: supabaseKey,
+      }),
+  };
+}
 
 // `readEnv` is injectable so the gates are testable without env permissions;
 // serve() below never passes it, so production always reads Deno.env.
@@ -713,12 +759,8 @@ export const handleMpesaWebhook = async (
   // webhook_logs record even when processing fails mid-way.
   // Fail closed on missing platform configuration: no `!` assertions and no
   // empty-string fallbacks that would build a client against nothing.
-  const supabaseUrl = readEnv("SUPABASE_URL");
-  const supabaseKey = readEnv("SUPABASE_SERVICE_ROLE_KEY");
-  const backendUrl = readEnv("BACKEND_URL");
-  const needsPlatformConfig = !dependencies.supabase ||
-    !dependencies.settlementClient;
-  if (needsPlatformConfig && (!supabaseUrl || !supabaseKey || !backendUrl)) {
+  const clients = resolveClients(readEnv, dependencies);
+  if (!clients) {
     console.error(
       "[M-Pesa Webhook] SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY / BACKEND_URL not configured — rejecting request",
     );
@@ -727,24 +769,22 @@ export const handleMpesaWebhook = async (
       { status: 503, headers: JSON_HEADERS },
     );
   }
-  const supabase = dependencies.supabase ??
-    createClient(supabaseUrl as string, supabaseKey as string);
-  const settlementClient = dependencies.settlementClient ??
-    createCanonicalMobileMoneySettlementClient({
-      backendUrl: backendUrl as string,
-      serviceRoleKey: supabaseKey as string,
-    });
+  const { supabase, settlementClient } = clients;
 
-  // Capture the raw body up-front so it is available for error logging even
-  // if a later step throws.
+  // The raw body is captured for the durable error record ONLY after the
+  // provider has confirmed the callback, and the tenant only from the stored
+  // payment row it was bound to: nothing attacker-supplied is stored or used
+  // as a lookup key before that.
   let rawForErrorLog: unknown = null;
+  let boundTenantId: string | null = null;
+  let confirmedFacts: CallbackFacts | null = null;
+  let unconfirmedFacts: CallbackFacts | null = null;
 
   try {
     // --- Parse and structurally validate the payload --------------------
     let rawBody: unknown;
     try {
       rawBody = await req.json();
-      rawForErrorLog = rawBody;
     } catch {
       console.warn(`[M-Pesa Webhook] Invalid JSON body from IP: ${clientIP}`);
       return new Response(
@@ -781,12 +821,13 @@ export const handleMpesaWebhook = async (
     // may run until the provider itself confirms this transaction. A
     // contradicting answer is a forged callback (403, no state change); an
     // outage / unverifiable answer is retryable (503, no state change).
-    const facts = {
+    const facts: CallbackFacts = {
       checkoutRequestId: CheckoutRequestID,
       merchantRequestId: MerchantRequestID,
       resultCode: ResultCode,
       amount: successDetails?.amount ?? null,
     };
+    unconfirmedFacts = facts;
     let verification: MpesaVerification;
     try {
       verification = await (dependencies.verify
@@ -826,8 +867,9 @@ export const handleMpesaWebhook = async (
       console.warn(
         `[M-Pesa Webhook] REJECTED — provider did not confirm callback (${verification.reason})`,
       );
-      // 4xx tells Safaricom to stop, so keep a durable (tenant-less) record.
-      await logUnverifiedCallback(
+      // 4xx tells Safaricom to stop, so the durable (tenant-less) record must
+      // land first; if it cannot, answer a retryable 503 instead.
+      const recorded = await logUnverifiedCallback(
         supabase,
         facts,
         clientIP,
@@ -835,11 +877,17 @@ export const handleMpesaWebhook = async (
         verification.reason,
         null,
       );
+      if (!recorded) return recordUnavailableResponse();
       return new Response(
         JSON.stringify({ error: "Callback not confirmed by provider" }),
         { status: 403, headers: JSON_HEADERS },
       );
     }
+
+    // From here the provider has confirmed the CheckoutRequestID and result
+    // code, so the body may be kept for the durable error record.
+    rawForErrorLog = rawBody;
+    confirmedFacts = facts;
 
     // The initiator first stores an opaque local reservation, then learns
     // Daraja's CheckoutRequestID. Repair an interrupted handoff before
@@ -918,7 +966,9 @@ export const handleMpesaWebhook = async (
       console.warn(
         `[M-Pesa Webhook] REJECTED — callback does not match the stored payment (${binding.reason})`,
       );
-      await logUnverifiedCallback(
+      // Same rule as the provider 403: Safaricom stops on a 4xx, so the record
+      // must be durable before it is returned.
+      const recorded = await logUnverifiedCallback(
         supabase,
         facts,
         clientIP,
@@ -926,11 +976,14 @@ export const handleMpesaWebhook = async (
         binding.reason,
         binding.tenantId,
       );
+      if (!recorded) return recordUnavailableResponse();
       return new Response(
         JSON.stringify({ error: "Callback does not match the stored payment" }),
         { status: 403, headers: JSON_HEADERS },
       );
     }
+
+    boundTenantId = binding.tenantId;
 
     // --- Idempotency check ----------------------------------------------
     // If a payment for this CheckoutRequestID already exists in a
@@ -980,10 +1033,17 @@ export const handleMpesaWebhook = async (
           `captured payment ${existingPayment.id} replay had malformed CallbackMetadata`,
         );
       }
+      // Settle with the STORED row's amount (binding refuses a reference
+      // present in both tables), never the callback's own figure.
+      if (binding.flow !== "fee" || !binding.storedAmount) {
+        throw new RetryableMpesaSettlementError(
+          `captured payment ${existingPayment.id} replay has no stored amount`,
+        );
+      }
       await confirmMpesaCapturedFeeReplay(
         settlementClient,
         existingPayment,
-        successDetails.amount,
+        binding.storedAmount,
         CheckoutRequestID,
       );
     }
@@ -994,11 +1054,16 @@ export const handleMpesaWebhook = async (
           `captured subscription ${existingSub.id} replay had malformed CallbackMetadata`,
         );
       }
+      if (binding.flow !== "subscription" || !binding.storedAmount) {
+        throw new RetryableMpesaSettlementError(
+          `captured subscription ${existingSub.id} replay has no stored amount`,
+        );
+      }
       const replay = await settleSubscriptionPayment(
         supabase,
         existingSub,
         "completed",
-        successDetails.amount,
+        binding.storedAmount,
         settlementClient,
         CheckoutRequestID,
       );
@@ -1034,7 +1099,13 @@ export const handleMpesaWebhook = async (
     }
 
     // --- Process the callback ------------------------------------------
-    await processCallback(supabase, callback, clientIP, settlementClient);
+    await processCallback(
+      supabase,
+      callback,
+      clientIP,
+      settlementClient,
+      binding.tenantId,
+    );
 
     return new Response(
       JSON.stringify({ ResultCode: 0, ResultDesc: "Success" }),
@@ -1043,13 +1114,41 @@ export const handleMpesaWebhook = async (
   } catch (error) {
     console.error("[M-Pesa Webhook] Unhandled error:", error);
 
+    // Before the provider confirmed the callback nothing about it is trusted:
+    // no body is stored and no ACK is given (an ACK stops Safaricom's retries).
+    if (!confirmedFacts) {
+      if (unconfirmedFacts) {
+        await logUnverifiedCallback(
+          supabase,
+          unconfirmedFacts,
+          clientIP,
+          "unverified_error",
+          errorText(error),
+          null,
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          ResultCode: 1,
+          ResultDesc: "Payment status could not be verified; retry",
+        }),
+        { status: 503, headers: JSON_HEADERS },
+      );
+    }
+
     // Safaricom STOPS retrying once we return ResultCode 0, so a callback
     // that fails here would otherwise be lost forever (money received, the
     // invoice never credited, unrecoverable). Persist the raw callback to
     // webhook_logs with status 'error' BEFORE returning so it is always
     // recoverable for manual reconciliation — matching the MTN/Airtel
     // webhooks' durable-record guarantee.
-    const persisted = await logError(supabase, rawForErrorLog, clientIP, error);
+    const persisted = await logError(
+      supabase,
+      rawForErrorLog,
+      clientIP,
+      error,
+      boundTenantId,
+    );
 
     // This class is emitted only while the payment is still pending: its
     // completed flip never landed, or a checked compensation restored it.
@@ -1117,6 +1216,8 @@ export async function processCallback(
   sourceIP: string,
   settlementClient: MobileMoneySettlementClient =
     supabase as MobileMoneySettlementClient,
+  /** Tenant of the stored payment the callback was bound to, if any. */
+  boundTenantId: string | null = null,
 ) {
   const { stkCallback } = callback.Body;
   const { CheckoutRequestID, ResultCode } = stkCallback;
@@ -1159,7 +1260,13 @@ export async function processCallback(
         "[M-Pesa Webhook] SUCCESS CALLBACK NOT CREDITABLE:",
         anomaly.message,
       );
-      const persisted = await logError(supabase, callback, sourceIP, anomaly);
+      const persisted = await logError(
+        supabase,
+        callback,
+        sourceIP,
+        anomaly,
+        pendingPayment.tenant_id ?? boundTenantId,
+      );
       if (!persisted) {
         console.error(
           "[M-Pesa Webhook] Anomaly log persistence failed; payment remains pending:",
@@ -1248,7 +1355,12 @@ export async function processCallback(
       );
     }
 
-    await logCallback(supabase, callback, sourceIP);
+    await logCallback(
+      supabase,
+      callback,
+      sourceIP,
+      pendingPayment.tenant_id ?? boundTenantId,
+    );
     return;
   }
 
@@ -1281,7 +1393,13 @@ export async function processCallback(
         "[M-Pesa Webhook] SUBSCRIPTION SUCCESS CALLBACK NOT CREDITABLE:",
         anomaly.message,
       );
-      const persisted = await logError(supabase, callback, sourceIP, anomaly);
+      const persisted = await logError(
+        supabase,
+        callback,
+        sourceIP,
+        anomaly,
+        pendingSub.tenant_id ?? boundTenantId,
+      );
       if (!persisted) {
         console.error(
           "[M-Pesa Webhook] Subscription anomaly log persistence failed; payment remains pending:",
@@ -1317,7 +1435,12 @@ export async function processCallback(
       );
     }
 
-    await logCallback(supabase, callback, sourceIP);
+    await logCallback(
+      supabase,
+      callback,
+      sourceIP,
+      pendingSub.tenant_id ?? boundTenantId,
+    );
     return;
   }
 
@@ -1330,7 +1453,7 @@ export async function processCallback(
       `Captured M-Pesa payment ${CheckoutRequestID} has no owned local settlement target`,
     );
   }
-  await logCallback(supabase, callback, sourceIP);
+  await logCallback(supabase, callback, sourceIP, boundTenantId);
 }
 
 // ---------------------------------------------------------------------------
@@ -1398,54 +1521,22 @@ export function extractMetadata(callback: MpesaCallback) {
 }
 
 export async function logCallback(
-  supabase: any,
+  supabase: Pick<WebhookDb, "from">,
   callback: MpesaCallback,
   sourceIP: string,
+  /**
+   * Tenant of the stored payment the confirmed callback was bound to. It is
+   * passed in, never looked up here by the callback's own CheckoutRequestID.
+   */
+  tenantId: string | null,
 ) {
-  // Resolve the tenant from the pending payment's tenant_id rather than
-  // doing a blind first-row query.  Fall back to the first tenant only as a
-  // last resort so the log row is never silently dropped.
   const checkoutRequestId = callback.Body.stkCallback.CheckoutRequestID;
-
-  // Resolve tenant from the student-fee payment first, then the
-  // owner-subscription payment, since this endpoint reconciles both flows.
-  const { data: payment, error: paymentError } = await supabase
-    .from("payments")
-    .select("tenant_id")
-    .eq("payment_reference", checkoutRequestId)
-    .eq("payment_method", "mpesa")
-    .maybeSingle();
-  if (paymentError) {
-    throw new RetryableMpesaSettlementError(
-      `payments callback-log lookup failed for ${checkoutRequestId}: ${
-        paymentError.message ?? String(paymentError)
-      }`,
-    );
-  }
-
-  let tenantId = payment?.tenant_id ?? null;
-  if (!tenantId) {
-    const { data: subPayment, error: subPaymentError } = await supabase
-      .from("subscription_payments")
-      .select("tenant_id")
-      .eq("payment_reference", checkoutRequestId)
-      .eq("payment_method", "mpesa")
-      .maybeSingle();
-    if (subPaymentError) {
-      throw new RetryableMpesaSettlementError(
-        `subscription_payments callback-log lookup failed for ${checkoutRequestId}: ${
-          subPaymentError.message ?? String(subPaymentError)
-        }`,
-      );
-    }
-    tenantId = subPayment?.tenant_id ?? null;
-  }
 
   if (!tenantId) {
     // webhook_logs.tenant_id is nullable. Persist the unmatched event for
     // investigation without attributing it to an arbitrary tenant.
     console.warn(
-      "[M-Pesa Webhook] Cannot log callback — no tenant found for CheckoutRequestID:",
+      "[M-Pesa Webhook] Cannot attribute callback — no stored payment tenant for CheckoutRequestID:",
       checkoutRequestId,
     );
   }
@@ -1487,38 +1578,20 @@ export async function logCallback(
 // the row remains findable for reconciliation. Wrapped in its own try/catch so
 // a logging failure can never escape the caller's catch.
 export async function logError(
-  supabase: any,
+  supabase: Pick<WebhookDb, "from">,
   rawBody: unknown,
   sourceIP: string,
   error: unknown,
+  /**
+   * Tenant of the stored payment a confirmed callback was bound to, or null.
+   * Never resolved here from the body's attacker-supplied CheckoutRequestID.
+   */
+  tenantId: string | null,
 ): Promise<boolean> {
   try {
-    let checkoutRequestId: string | null = null;
-    if (isValidMpesaCallback(rawBody)) {
-      checkoutRequestId = rawBody.Body.stkCallback.CheckoutRequestID;
-    }
-
-    // Best-effort tenant resolution; tenant_id is nullable on webhook_logs
-    // so an unresolved tenant must NOT block the durable record.
-    let tenantId: string | null = null;
-    if (checkoutRequestId) {
-      const { data: payment } = await supabase
-        .from("payments")
-        .select("tenant_id")
-        .eq("payment_reference", checkoutRequestId)
-        .eq("payment_method", "mpesa")
-        .maybeSingle();
-      tenantId = payment?.tenant_id ?? null;
-      if (!tenantId) {
-        const { data: subPayment } = await supabase
-          .from("subscription_payments")
-          .select("tenant_id")
-          .eq("payment_reference", checkoutRequestId)
-          .eq("payment_method", "mpesa")
-          .maybeSingle();
-        tenantId = subPayment?.tenant_id ?? null;
-      }
-    }
+    const checkoutRequestId = isValidMpesaCallback(rawBody)
+      ? rawBody.Body.stkCallback.CheckoutRequestID
+      : null;
 
     const errorMessage = error instanceof Error ? error.message : String(error);
 

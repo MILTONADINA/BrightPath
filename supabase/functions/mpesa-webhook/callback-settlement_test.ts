@@ -370,16 +370,11 @@ Deno.test("ResultCode 0 with CallbackMetadata claims and credits exactly once", 
   );
 
   assertEquals(fake.payment.status, "completed");
-  assertEquals(fake.updates.length, 1);
-  assertEquals(fake.updates[0].filters, [
-    ["id", "payment-1"],
-    ["tenant_id", TENANT],
-    ["payment_reference", CHECKOUT],
-    ["payment_method", "mpesa"],
-    ["status", "pending"],
-  ]);
-  assertEquals(fake.updates[0].values.receipt_number, "TGP7ABC123");
-  assertEquals(fake.payment.receipt_number, "TGP7ABC123");
+  // INV-SEC-036: the callback's own MpesaReceiptNumber is never written to
+  // the payments row (nothing authenticates it); only the canonical
+  // settlement transaction touches the payment.
+  assertEquals(fake.updates.length, 0);
+  assertEquals(fake.payment.receipt_number, undefined);
   assertEquals(fake.settlementCalls.length, 1);
   assertEquals(fake.settlementCalls[0].kind, "fee");
   assertEquals(fake.settlementCalls[0].payment_id, "payment-1");
@@ -616,15 +611,7 @@ Deno.test("concurrent ResultCode 0 replays still produce exactly one invoice cre
   ]);
 
   assertEquals(fake.payment.status, "completed");
-  assertEquals(fake.updates.length, 2);
-  assert(
-    fake.updates.every((attempt) =>
-      attempt.filters.some(([column, value]) =>
-        column === "status" && value === "pending"
-      )
-    ),
-    "both competing claims must be guarded by status='pending'",
-  );
+  assertEquals(fake.updates.length, 0, "no pre-settlement payments write");
   assertEquals(
     fake.settlementCalls.filter((call) => call.kind === "fee").length,
     2,

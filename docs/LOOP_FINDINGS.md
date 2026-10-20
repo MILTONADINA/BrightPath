@@ -225,7 +225,7 @@ All 72 controllers use SupabaseGuard + RolesGuard. Public endpoints explicitly d
 - Username lookup: constant response (no enumeration)
 - Sensitive endpoints: explicit rate limits (3/min)
 
-#### A08 — Software & Data Integrity: PASS
+#### A08 — Software & Data Integrity: OPEN for M-Pesa (branch work undeployed); Stripe/Airtel/MTN as listed
 - Stripe: HMAC signature validation via SDK
 - M-Pesa: historical audit text — the hard-coded IP allowlist was NOT authentication (see F-012 and INV-SEC-036); replaced on a branch (undeployed) by a Daraja status re-query + stored-payment binding
 - Airtel/MTN: pre-shared token validation

@@ -31,18 +31,21 @@ Deno.test("matching amount binds a fee payment, a subscription payment, or nothi
     kind: "bound",
     flow: "fee",
     tenantId: "tenant-a",
+    storedAmount: "150.50",
   });
   const sub = createFakeDb({ subscription_payments: [row()] });
   assertEquals(await bindCallbackToLocalPayment(sub.client, facts("150.50")), {
     kind: "bound",
     flow: "subscription",
     tenantId: "tenant-a",
+    storedAmount: "150.50",
   });
   const none = createFakeDb({});
   assertEquals(await bindCallbackToLocalPayment(none.client, facts("150.50")), {
     kind: "bound",
     flow: "none",
     tenantId: null,
+    storedAmount: null,
   });
 });
 
@@ -102,4 +105,24 @@ Deno.test("an ambiguous or failing lookup is a retryable error, never a verdict"
     MpesaLocalLookupError,
     "down",
   );
+});
+
+Deno.test("a reference present in BOTH payment tables is refused, never checked against one row and settled on the other", async () => {
+  const both = createFakeDb({
+    payments: [row({ amount: "150.50" })],
+    subscription_payments: [row({ id: "s-1", amount: "999.00" })],
+  });
+  await assertRejects(
+    () => bindCallbackToLocalPayment(both.client, facts("150.50")),
+    MpesaLocalLookupError,
+    "both payments and subscription_payments",
+  );
+  assertEquals(both.writes().length, 0);
+});
+
+Deno.test("the binding reports the STORED amount in canonical form, not the callback's spelling", async () => {
+  const db = createFakeDb({ payments: [row({ amount: "150.5" })] });
+  const result = await bindCallbackToLocalPayment(db.client, facts("150.50"));
+  assertEquals(result.kind, "bound");
+  if (result.kind === "bound") assertEquals(result.storedAmount, "150.50");
 });

@@ -65,11 +65,11 @@ Environment variables are managed via `.env` files. Never commit real secrets to
 | `MPESA_CONSUMER_SECRET` | M-Pesa secret | (disabled) |
 | `MPESA_PASSKEY` | Daraja STK password passkey | (disabled) |
 | `MPESA_SHORTCODE` | Explicit Daraja merchant shortcode | (disabled) |
-| `MPESA_WEBHOOK_SECRET` | Secret carried by and verified at the callback URL | (disabled) |
+| `MPESA_WEBHOOK_SECRET` | Secret carried by and verified at the callback URL (constant-time). Mandatory: unset answers 503 `Webhook secret not configured`; a missing or wrong value answers 403 | none (unset => every callback 503) |
 | `MPESA_CALLBACK_ALLOWED_CIDRS` | Edge `mpesa-webhook` source allowlist (defence in depth, not authentication; read from `x-forwarded-for`): IPv4 CIDRs separated by commas and/or whitespace; no default. Unset, empty, malformed, `/0` or a list covering all IPv4 addresses answers 503 `MPESA_ALLOWLIST_NOT_CONFIGURED` to a request that has passed the `MPESA_WEBHOOK_SECRET` gate (a wrong secret is 403 first; unset secret is 503). Startup only logs (INV-SEC-036; see `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`) | (disabled) |
 | `MPESA_CALLBACK_TRUSTED_HOPS` | Trusted proxy hops in `x-forwarded-for` for the allowlist: integer 1..8; an invalid value answers 503 `MPESA_ALLOWLIST_NOT_CONFIGURED` after the secret gate | `1` |
 | `MPESA_CALLBACK_URL` | HTTPS Supabase `mpesa-webhook` URL containing the same secret | (disabled) |
-| `MPESA_ENVIRONMENT` | Explicit `sandbox` or `production` account mode | (disabled) |
+| `MPESA_ENVIRONMENT` | Explicit `sandbox` or `production` account mode. The `mpesa-webhook` Daraja re-query accepts only these two exact values; unset or anything else (e.g. `Production`) is a retryable 503 and no payment is credited | none |
 
 No payment secret may use a `VITE_` prefix. In a future approved profile,
 subscription initiation reads its admitted values from the backend secret

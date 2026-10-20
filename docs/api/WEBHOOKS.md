@@ -50,7 +50,7 @@ retryable failure when durable truth is unavailable.
 
 **Security** (INV-SEC-036):
 - Mandatory path/query shared secret (`MPESA_WEBHOOK_SECRET`), compared in constant time, checked first.
-- Authentication: before any state change the function re-queries Daraja's STK Push Query with server-held credentials and acts only if the answer matches the callback (CheckoutRequestID, MerchantRequestID when returned, ResultCode). The query response carries no amount, so the callback is then bound to the stored payment (tenant, currency KES, and for a success callback the exact stored amount).
+- Authentication: before any state change the function re-queries Daraja's STK Push Query with server-held credentials and acts only if the answer matches the callback (CheckoutRequestID, MerchantRequestID when returned, ResultCode). The documented query response carries no amount, receipt or phone (the code compares an `Amount` only if Daraja ever returns one), so the callback is then bound to the stored payment (tenant, currency KES, and for a success callback the exact stored amount). A reference found in both `payments` and `subscription_payments` is refused (retryable). The callback's `MpesaReceiptNumber` is never written to the payment row; the confirmed body is kept in `webhook_logs`.
 - Defence in depth only, not authentication: config-driven source IP allowlist (`MPESA_CALLBACK_ALLOWED_CIDRS`, read from `x-forwarded-for`, optional `MPESA_CALLBACK_TRUSTED_HOPS`). Daraja callbacks carry no signature, so none is verified.
 
 **Responses**, in the order the gates run:
@@ -64,13 +64,16 @@ retryable failure when durable truth is unavailable.
 | 405 | `{"error":"Method Not Allowed"}` | not POST |
 | 503 | `{"ResultCode":1,"ResultDesc":"Server not configured"}` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` or `BACKEND_URL` missing |
 | 400 | `{"error":"Bad Request"}` | invalid JSON or payload shape |
-| 503 | `{"ResultCode":1,"ResultDesc":"Payment status could not be verified; retry"}` | Daraja re-query outage, credential refusal (401/403), unusable answer or "still processing" (4999); nothing credited |
-| 403 | `{"error":"Callback not confirmed by provider"}` | Daraja contradicted the callback or definitively refused the query (4xx); no state change |
-| 403 | `{"error":"Callback does not match the stored payment"}` | amount, currency or tenant differs from the stored payment; no state change |
+| 503 | `{"ResultCode":1,"ResultDesc":"Payment status could not be verified; retry"}` | Daraja re-query outage, credential refusal (401/403), ANY other 4xx (may be our own shortcode/passkey/base URL), an unset or unrecognised `MPESA_ENVIRONMENT`, unusable answer, "still processing" (4999), or an unexpected error before the provider confirmed the callback; nothing credited, nothing ACKed |
+| 403 | `{"error":"Callback not confirmed by provider"}` | Daraja answered and contradicted the callback; no state change. A durable record is written first; if it cannot be written the answer is the 503 below instead |
+| 403 | `{"error":"Callback does not match the stored payment"}` | amount, currency or tenant differs from the stored payment; no state change. Same durable-record-first rule. The `webhook_logs` row (`local_binding_mismatch`) is the only trace: there is no automatic quarantine, so reconcile these by hand (owner decision pending) |
+| 503 | `{"ResultCode":1,"ResultDesc":"Rejection could not be recorded; retry"}` | a 403 above could not be recorded durably; retry so the callback is not lost |
 | 500 | `{"ResultCode":1,"ResultDesc":"Retry settlement"}` or `"Server error"` | settlement or recovery write failed; retryable, nothing is ACKed |
 | 200 | `{"ResultCode":0,...}` | processed, already processed, or accepted with a durable recovery record |
 
 The 503 re-query body and the 500 settlement-retry body both carry `ResultCode` 1 ("retry me"); they differ by HTTP status and `ResultDesc`.
+
+The table describes the handler. For a hosted project the entrypoint wrapper `supabase/functions/_shared/release-contained-serve.ts` answers `EDGE_RELEASE_AUTHORITY_UNAVAILABLE` (503) before the handler runs, so none of these outcomes is reachable there until the release authority admits the function; see the containment runbook.
 
 ---
 

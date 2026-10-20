@@ -370,3 +370,12 @@ Deno.test("startup report: silent when valid, names the reason when not (report-
     );
   }
 });
+
+Deno.test("safeLogValue also hides the soft hyphen, Arabic letter mark and invisible operators", () => {
+  for (const ch of ["\u00ad", "\u061c", "\u2060", "\u2061", "\u2064"]) {
+    assert(
+      safeLogValue(`a${ch}b`) === "a?b",
+      `U+${ch.codePointAt(0)?.toString(16).padStart(4, "0")} is replaced`,
+    );
+  }
+});

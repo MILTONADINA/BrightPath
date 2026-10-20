@@ -101,7 +101,7 @@ Deno.test("non-JSON token body, non-JSON query body and a missing access_token a
   }
 });
 
-Deno.test("query HTTP: 4xx is a definitive rejection, 408/429/5xx are retryable, 401/403 are config errors", async () => {
+Deno.test("query HTTP: no non-2xx answer is a verdict; other 4xx and 401/403 are operator config errors, 408/429/5xx plain outages", async () => {
   const run = (status: number) =>
     verifyMpesaCallback(
       FACTS,
@@ -109,14 +109,22 @@ Deno.test("query HTTP: 4xx is a definitive rejection, 408/429/5xx are retryable,
       scriptedDaraja(() => new Response("{}", { status })).fetcher,
       { tokenCache: createTokenCache() },
     );
-  for (const status of [400, 404, 422]) {
-    assertEquals((await run(status)).kind, "mismatch", `HTTP ${status}`);
+  // A 4xx may be OUR bad shortcode, passkey or base URL: never a permanent
+  // "not confirmed", always a retryable non-credit that names the operator.
+  for (const status of [400, 404, 422, 401, 403]) {
+    await assertRejects(
+      () => run(status),
+      MpesaQueryConfigError,
+      undefined,
+      `HTTP ${status}`,
+    );
   }
   for (const status of [408, 429, 500, 503]) {
-    await assertRejects(() => run(status), MpesaStatusUnavailableError);
-  }
-  for (const status of [401, 403]) {
-    await assertRejects(() => run(status), MpesaQueryConfigError);
+    const error = await assertRejects(
+      () => run(status),
+      MpesaStatusUnavailableError,
+    );
+    assertEquals(error instanceof MpesaQueryConfigError, false, `${status}`);
   }
 });
 
@@ -160,7 +168,6 @@ Deno.test("base URL: production selects api.safaricom.co.ke, anything else the s
     const [environment, host] of [
       ["production", "https://api.safaricom.co.ke"],
       ["sandbox", "https://sandbox.safaricom.co.ke"],
-      [undefined, "https://sandbox.safaricom.co.ke"],
     ] as const
   ) {
     const daraja = scriptedDaraja(ok);
@@ -241,6 +248,44 @@ Deno.test("total budget: a slow token call leaves no time for the query, which i
   assertEquals(daraja.calls.length, 1, "only the token call ran");
   const signal = daraja.calls[0].init?.signal;
   assert(signal instanceof AbortSignal, "every call carries a timeout signal");
+});
+
+Deno.test("an unset or misspelt MPESA_ENVIRONMENT is a config error, never a silent sandbox query", async () => {
+  for (const environment of [undefined, "", "Production", "prod", "live"]) {
+    const daraja = scriptedDaraja(ok);
+    await assertRejects(
+      () =>
+        verifyMpesaCallback(
+          FACTS,
+          { ...ENV, MPESA_ENVIRONMENT: environment },
+          daraja.fetcher,
+          { tokenCache: createTokenCache() },
+        ),
+      MpesaQueryConfigError,
+      "MPESA_ENVIRONMENT",
+      String(environment),
+    );
+    assertEquals(daraja.calls.length, 0, "no outbound call was made");
+  }
+});
+
+Deno.test("a network error on the QUERY call alone (token call succeeds) is unavailable, never a verdict", async () => {
+  const queryDown: typeof fetch = (input) => {
+    const url = String(input instanceof Request ? input.url : input);
+    return url.includes("/oauth/")
+      ? Promise.resolve(
+        Response.json({ access_token: "tok", expires_in: "3599" }),
+      )
+      : Promise.reject(new Error("net"));
+  };
+  await assertRejects(
+    () =>
+      verifyMpesaCallback(FACTS, ENV, queryDown, {
+        tokenCache: createTokenCache(),
+      }),
+    MpesaStatusUnavailableError,
+    "status query unavailable",
+  );
 });
 
 Deno.test("a thrown network error on either call is unavailable, never a verdict", async () => {

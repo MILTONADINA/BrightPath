@@ -9,7 +9,9 @@
  * system stored when the payment was initiated:
  *
  *  - the row is found by the confirmed CheckoutRequestID (the reference) and
- *    must belong to exactly one tenant;
+ *    must belong to exactly one tenant AND exactly one of the two payment
+ *    tables: a reference present in both is ambiguous, so the amount could be
+ *    checked against one row and settled on the other (retryable, no verdict);
  *  - its currency must be KES when one is stored;
  *  - for a success callback, the callback amount must equal the stored amount
  *    exactly. A mismatch is rejected, never "quarantined" from here, so a
@@ -18,7 +20,10 @@
  * No row is a valid outcome ("none"): the existing settlement path keeps its
  * own handling (retryable for success, logged for failures).
  */
-import { authenticatedAmountVerdict } from "./mobile-money-payment-state.ts";
+import {
+  authenticatedAmountVerdict,
+  canonicalAuthenticatedProviderAmount,
+} from "./mobile-money-payment-state.ts";
 
 export interface BindingFacts {
   readonly checkoutRequestId: string;
@@ -51,6 +56,11 @@ export type LocalBinding =
     readonly kind: "bound";
     readonly flow: "fee" | "subscription" | "none";
     readonly tenantId: string | null;
+    /**
+     * Canonical amount of the STORED row (null when there is no row). Settle
+     * replays with this, never with the callback's own amount.
+     */
+    readonly storedAmount: string | null;
   }
   | {
     readonly kind: "mismatch";
@@ -114,28 +124,37 @@ export async function bindCallbackToLocalPayment(
   db: BindingClient,
   facts: BindingFacts,
 ): Promise<LocalBinding> {
-  for (
-    const [table, flow] of [
-      ["payments", "fee"],
-      ["subscription_payments", "subscription"],
-    ] as const
-  ) {
-    const row = await findRow(db, table, facts.checkoutRequestId);
-    if (!row) continue;
-    const tenantId = typeof row.tenant_id === "string" && row.tenant_id
-      ? row.tenant_id
-      : null;
-    if (!tenantId) {
-      return {
-        kind: "mismatch",
-        reason: "local payment has no tenant",
-        tenantId: null,
-      };
-    }
-    const problem = compare(row, facts);
-    return problem
-      ? { kind: "mismatch", reason: problem.reason, tenantId }
-      : { kind: "bound", flow, tenantId };
+  const fee = await findRow(db, "payments", facts.checkoutRequestId);
+  const subscription = await findRow(
+    db,
+    "subscription_payments",
+    facts.checkoutRequestId,
+  );
+  if (fee && subscription) {
+    throw new MpesaLocalLookupError(
+      "binding lookup matched both payments and subscription_payments",
+    );
   }
-  return { kind: "bound", flow: "none", tenantId: null };
+  const row = fee ?? subscription;
+  if (!row) {
+    return { kind: "bound", flow: "none", tenantId: null, storedAmount: null };
+  }
+  const tenantId = typeof row.tenant_id === "string" && row.tenant_id
+    ? row.tenant_id
+    : null;
+  if (!tenantId) {
+    return {
+      kind: "mismatch",
+      reason: "local payment has no tenant",
+      tenantId: null,
+    };
+  }
+  const problem = compare(row, facts);
+  if (problem) return { kind: "mismatch", reason: problem.reason, tenantId };
+  return {
+    kind: "bound",
+    flow: fee ? "fee" : "subscription",
+    tenantId,
+    storedAmount: canonicalAuthenticatedProviderAmount(row.amount),
+  };
 }

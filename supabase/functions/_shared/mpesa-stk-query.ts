@@ -15,12 +15,12 @@
  * payment by mpesa-local-binding.ts before anything is credited; an `Amount`
  * field is compared here only if a provider ever returns one.
  *
- * Outcomes: "confirmed" (proceed to local binding), "mismatch" (forged,
- * contradictory or definitively rejected: no state change, 403), or a thrown
+ * Outcomes: "confirmed" (proceed to local binding), "mismatch" (the provider
+ * answered and contradicts the callback: no state change, 403), or a thrown
  * MpesaStatusUnavailableError (outage, malformed answer, or Daraja's
  * documented "still under processing" code 4999: no state change, retryable
- * 503). MpesaQueryConfigError (a subclass) marks 401/403 and incomplete
- * credentials: still a retryable non-credit, but an operator problem rather
+ * 503). MpesaQueryConfigError (a subclass) marks 401/403, any other 4xx,
+ * incomplete credentials and an unusable MPESA_ENVIRONMENT: still a retryable non-credit, but an operator problem rather
  * than a provider outage, so it is reported separately.
  */
 import { canonicalAuthenticatedProviderAmount } from "./mobile-money-payment-state.ts";
@@ -52,16 +52,16 @@ export class MpesaStatusUnavailableError extends Error {
   }
 }
 
-/** Credentials missing or refused (401/403): fix configuration, not Daraja. */
+/**
+ * Credentials missing or refused (401/403), an unusable MPESA_ENVIRONMENT, or
+ * a non-auth 4xx to our query: fix configuration, not Daraja.
+ */
 export class MpesaQueryConfigError extends MpesaStatusUnavailableError {
   constructor(message: string) {
     super(message);
     this.name = "MpesaQueryConfigError";
   }
 }
-
-/** Daraja definitively refused the query (4xx other than auth/throttle). */
-class MpesaQueryRejectedError extends Error {}
 
 export type Fetcher = typeof fetch;
 
@@ -160,7 +160,15 @@ export async function queryDarajaStkStatus(
     return AbortSignal.timeout(Math.min(PER_CALL_TIMEOUT_MS, remaining));
   };
 
-  const baseUrl = env.MPESA_ENVIRONMENT === "production"
+  // Explicit allow-list: an unset or misspelt value must not silently query
+  // the sandbox (which would never confirm a real payment).
+  const environment = env.MPESA_ENVIRONMENT?.trim();
+  if (environment !== "production" && environment !== "sandbox") {
+    throw new MpesaQueryConfigError(
+      'MPESA_ENVIRONMENT must be exactly "production" or "sandbox"',
+    );
+  }
+  const baseUrl = environment === "production"
     ? BASE_URL_PRODUCTION
     : BASE_URL_SANDBOX;
   const cacheKey = `${baseUrl}|${key}`;
@@ -229,14 +237,21 @@ export async function queryDarajaStkStatus(
     cache.delete(cacheKey); // a stale cached token must not be reused
     throw new MpesaQueryConfigError("M-Pesa status query refused");
   }
-  // Daraja answers 5xx (e.g. 500.001.1001 "being processed"), 408 and 429
-  // while a transaction is in flight or it is throttling: not proof, so a
-  // retryable non-credit. Any other 4xx (unknown CheckoutRequestID, bad
-  // request) is a definitive non-confirmation, not an outage.
+  // NO non-2xx answer is a verdict. Daraja answers 5xx (e.g. 500.001.1001
+  // "being processed"), 408 and 429 while a transaction is in flight or it is
+  // throttling. A 4xx other than 401/403 may be a genuinely unknown
+  // CheckoutRequestID, but it may equally be OUR bad shortcode, passkey,
+  // timestamp or base URL (which of these Daraja answers with which status is
+  // not verified here). Treating it as definitive would permanently drop real
+  // payments over our own misconfiguration, so it is a retryable non-credit
+  // that is reported as an operator problem; a forged callback simply never
+  // gets credited (docs/ops/MPESA_WEBHOOK_ALLOWLIST_RUNBOOK.md).
   if (!res.ok) {
-    const definitive = res.status >= 400 && res.status < 500 &&
-      res.status !== 408 && res.status !== 429;
-    if (definitive) throw new MpesaQueryRejectedError(`HTTP ${res.status}`);
+    if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
+      throw new MpesaQueryConfigError(
+        `M-Pesa status query rejected (HTTP ${res.status}); check shortcode, passkey and MPESA_ENVIRONMENT`,
+      );
+    }
     throw new MpesaStatusUnavailableError("M-Pesa status query unavailable");
   }
   return await readJson(res, "M-Pesa status");
@@ -293,22 +308,11 @@ export async function verifyMpesaCallback(
   fetcher: Fetcher = fetch,
   options: QueryOptions = {},
 ): Promise<MpesaVerification> {
-  let answer: unknown;
-  try {
-    answer = await queryDarajaStkStatus(
-      facts.checkoutRequestId,
-      env,
-      fetcher,
-      options,
-    );
-  } catch (error) {
-    if (error instanceof MpesaQueryRejectedError) {
-      return {
-        kind: "mismatch",
-        reason: `provider refused the status query (${error.message})`,
-      };
-    }
-    throw error;
-  }
+  const answer = await queryDarajaStkStatus(
+    facts.checkoutRequestId,
+    env,
+    fetcher,
+    options,
+  );
   return matchQueryToCallback(answer, facts);
 }

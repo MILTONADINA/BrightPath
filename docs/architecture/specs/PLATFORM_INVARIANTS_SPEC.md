@@ -5646,22 +5646,36 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    b. Bind the callback to the STORED local payment found by the confirmed
       CheckoutRequestID (`_shared/mpesa-local-binding.ts`): exactly one row,
       a tenant, currency KES when stored, and, for a success callback, an
-      amount exactly equal to the stored amount. A mismatch is rejected (403)
-      with no state change and is never quarantined from the webhook; the
+      amount exactly equal to the stored amount. A reference present in BOTH
+      `payments` and `subscription_payments` is ambiguous and is refused
+      (retryable), so the amount is never checked against one row and settled
+      on another; a replay re-settles with the STORED row's amount, never the
+      callback's. A mismatch is rejected (403) with no state change and is
+      never quarantined from the webhook (the callback amount is
+      unauthenticated); the
       reservation hint in the callback URL is accepted only when it agrees
       with the durable alias or the exact mapped row written at initiation.
-   The callback `receipt_number` is not part of either step and remains
-   unauthenticated provider-supplied data (it is written only after both
-   steps succeed).
-3. Outcomes: a contradicting or definitively refused (non-408/429 4xx) answer,
-   or a stored-payment mismatch: 403, no state change. An outage, a missing or
-   refused credential (401/403, reported separately as a configuration
-   error), a malformed answer, or Daraja's "still under processing"
-   ResultCode 4999: 503 with `ResultCode` 1, never a credit and never a silent
-   drop. The two Daraja calls share one total time budget and the OAuth token
-   is cached until shortly before it expires. Rejections and outages are
-   logged with a null tenant and without the callback body; only a
-   stored-payment mismatch is logged with the stored row's tenant.
+   The callback `MpesaReceiptNumber` is not part of either step and remains
+   unauthenticated provider-supplied data: it MUST NOT be written to the
+   payment row at all (before or after settlement). The confirmed body is kept
+   in `webhook_logs`.
+3. Outcomes: a Daraja answer that contradicts the callback, or a
+   stored-payment mismatch: 403, no state change. No non-2xx Daraja status is
+   a verdict. An outage, 408/429/5xx, a missing or refused credential
+   (401/403), ANY other 4xx (it may be our own shortcode, passkey or base URL;
+   reported separately as a configuration error), an `MPESA_ENVIRONMENT` that
+   is not exactly `sandbox` or `production`, a malformed answer, Daraja's
+   "still under processing" ResultCode 4999, or an unexpected error before the
+   provider confirmed the callback: 503 with `ResultCode` 1, never a credit,
+   never an ACK and never a silent drop. A 403 is final for the sender, so its
+   durable `webhook_logs` record MUST be written first and, when it cannot be,
+   the answer is a retryable 503. The two Daraja calls share one total time
+   budget and the OAuth token is cached until shortly before it expires.
+   Rejections and outages are logged with a null tenant and without the
+   callback body; only a stored-payment mismatch is logged, with the stored
+   row's tenant. No log row's tenant is ever resolved from the callback's own
+   CheckoutRequestID, and the raw body is retained for the error record only
+   after the provider has confirmed the callback.
 4. `MPESA_WEBHOOK_SECRET` is MANDATORY: unset answers 503 and a missing or
    wrong value answers 403, before the allowlist and before any other work.
    It is compared with the shared constant-time helper, never with an
@@ -5688,7 +5702,8 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    logged.
 7. Missing platform configuration (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
    `BACKEND_URL`) answers a retryable 503 rather than building a client on an
-   empty value.
+   empty value. A `CheckoutRequestID` or `MerchantRequestID` longer than 128
+   characters is not a Daraja id and answers 400 before any verification.
 
 **Falsified by:** a hard-coded address set; a bad entry being skipped while
 others stay active; an empty list allowing or being treated as "no check"; the
@@ -5698,13 +5713,23 @@ other non-IPv4 selected entry granting access; a `0.0.0.0/0`, `::/0`, other
 non-canonical prefix being accepted; an invalid hop count being defaulted or
 accepted; an unusable allowlist or hop count at startup not being reported or
 not failing closed per request; unbounded or control-bearing header text in a
-log line; a state change (write or settlement call) before the provider
-re-query confirms; a forged, amount-mismatched, currency-mismatched or
+log line (including U+00AD, U+061C and U+2060-U+2064); a state change (write
+or settlement call) before the provider re-query confirms; an allowlist
+decision, or any other source-address decision, permitting a state change
+without the re-query; an empty `?s=` shadowing a later secret source; a client
+built on an empty or missing platform config value; a hop count outside 1..8
+(or non-integer) not answering 503; a reference present in both payment tables
+being settled; a replay settled with the callback's amount instead of the
+stored row's; an `MPESA_ENVIRONMENT` other than exactly `sandbox` or
+`production` being accepted, or defaulted to the sandbox; a 403 returned when
+its durable record did not land; a log tenant looked up from the callback's
+CheckoutRequestID; a forged, amount-mismatched, currency-mismatched or
 reference-mismatched callback being credited, or its callback receipt being
-written, before it matches the stored payment; a URL hint with no durable alias
+written to the payment row at any point; a URL hint with no durable alias
 authorizing a reference repair; a re-query outage, credential refusal or
 "still processing" answer being ACKed as success or turned into a permanent
-403; a definitive Daraja 4xx being retried as an outage; a rejection or outage
+403; a Daraja 4xx other than 401/403 being treated as a permanent
+non-confirmation; a rejection or outage
 record carrying the callback body or a tenant derived from unauthenticated
 input; a non-constant-time secret comparison, or the secret treated as
 optional.
@@ -5725,10 +5750,14 @@ the stored payment is done locally, not by the provider.
 `supabase/functions/_shared/source-ip-allowlist_test.ts` and the mutation proof
 `supabase/functions/_shared/mpesa-mutation-proof_test.ts` (each mutant of a
 control must fail an oracle), all run by `scripts/test-edge-functions.sh` (the
-Edge Function gate in `scripts/ci-local-gates.sh`). Constant-time comparison is
-proven structurally by `authenticity_test.ts` (the handler must use the shared
-`timingSafeEqual` and no equality operator on the secret), because timing
-cannot be observed from a pure test.
+Edge Function gate in `scripts/ci-local-gates.sh`). An on-demand mutation script that runs the REAL
+suites against one defect per scratch copy exists beside the other scripts but
+is not a registered gate, so nothing here relies on it.
+Constant-time comparison cannot be observed from a pure test: `authenticity_test.ts`
+proves behaviourally that the secret decision is exactly the injected
+comparator's answer, and structurally (source text) that the default
+comparator is the shared `timingSafeEqual` with no equality operator on the
+secret.
 
 
 ## INV-VERIFY — the integrity of the checks themselves

@@ -182,7 +182,8 @@ Rules that hold today:
   found" everywhere until given an explicit leaf grant. Out-of-scope records
   answer exactly like missing ones (404).
 - **A transfer does not carry history across the school boundary**
-  (ADR-006 SCHOOL-SCOPE-AC-008). Terms, schedules, timesheets, requests and the
+  (consistent with ADR-006 SCHOOL-SCOPE-AC-008, which keeps school-confidential
+  data behind a school relationship; ADR-006 has no staff-transfer clause). Terms, schedules, timesheets, requests and the
   leave ledger are recorded under the school they were made in and are keyed
   and read per `(tenant_id, organization_id, ...)`: the new school starts a
   fresh version sequence and a fresh leave balance, and the old school's rows

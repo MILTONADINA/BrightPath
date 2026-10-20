@@ -520,7 +520,7 @@ export async function postLeaveEntry(
   // committed, a changed retry is a conflict, never a faithful-looking echo.
   const replayOf = async () => {
     const committed = await deps.prisma.leave_balance_ledger.findFirst({
-      // Tenant AND school (ADR-006 AC-008): an entry another school posted
+      // Tenant AND school (consistent with ADR-006 AC-008): an entry another school posted
       // before a transfer is not this school's replay; the read never sees it.
       where: {
         tenant_id: tenantId,
@@ -653,7 +653,7 @@ export async function reconcileEmergencyLeave(
     where: { id: recordId, tenant_id: tenantId },
   });
   if (!record) throw new NotFoundException('Emergency record not found');
-  // The record belongs to the school that took it (ADR-006 AC-008): that
+  // The record belongs to the school that took it (consistent with ADR-006 AC-008): that
   // stored school is authorised, never the employee's current one, so a school
   // the employee later transferred to cannot reach it. Out of scope and
   // missing answer identically.

@@ -5,12 +5,11 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import type { RoleScopedRequest } from '../auth/roles.guard';
 import { PrincipalService } from './principal.service';
 import { PrincipalApprovalsService } from './principal-approvals.service';
 import { PrincipalHodService } from './principal-hod.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   PrincipalTenantQueryDto,
@@ -106,6 +105,7 @@ export class PrincipalController {
     description: 'Leave-request approval count returned',
     type: PrincipalLeaveRequestsCountDto,
   })
+  @ApiResponse({ status: 400, description: 'Invalid query parameters' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({ status: 404, description: 'Leave management is not enabled' })

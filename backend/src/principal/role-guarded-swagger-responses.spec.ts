@@ -15,7 +15,7 @@ describe('role-guarded endpoints publish 403', () => {
   it('GET principal/approvals/leave-requests/count: 403 and typed 200', () => {
     const meta = responses(PrincipalController.prototype.leaveRequestsCount);
     expect(Object.keys(meta)).toEqual(
-      expect.arrayContaining(['200', '401', '403', '404', '503']),
+      expect.arrayContaining(['200', '400', '401', '403', '404', '503']),
     );
     expect(meta['200']?.type).toBe(PrincipalLeaveRequestsCountDto);
   });

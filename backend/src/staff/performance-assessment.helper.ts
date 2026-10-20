@@ -120,6 +120,7 @@ export class PerformanceAssessmentHelper {
               where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
             },
           );
+          assertSameLeaf(row, scope.organization_id);
           if (row) classifyReplay(row.request_digest, digest);
           return row
             ? { id: row.id, version: row.version, replayed: true }

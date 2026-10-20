@@ -20,9 +20,11 @@ import {
 } from '../../test/support/work-and-leave-memory-db';
 
 /**
- * ADR-006 SCHOOL-SCOPE-AC-008: a school's employment terms, schedules and leave
- * ledger are school-confidential. Every row keeps the leaf it was written under;
- * version numbers, balances and the database ledger guard all key on
+ * Consistent with ADR-006 SCHOOL-SCOPE-AC-008 (ADR-006 has no staff-transfer
+ * clause; the transfer rule is this feature's, pending an owner ADR): a
+ * school's employment terms, schedules and leave ledger are
+ * school-confidential. Every row keeps the leaf it was written under; version
+ * numbers, balances and the database ledger guard all key on
  * (tenant, leaf, staff[, type]). After a transfer the new school starts its own
  * sequence at version 1 and never reads the old school's rows. Cross-leaf
  * history visibility is NOT granted here and needs an ADR.

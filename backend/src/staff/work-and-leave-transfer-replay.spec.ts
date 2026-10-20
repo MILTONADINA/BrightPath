@@ -1,3 +1,4 @@
+import * as D from './dto/work-and-leave.dto';
 import {
   ADMIN,
   ADMIN_X,
@@ -10,11 +11,13 @@ import {
   createWorld,
   intent,
   refused,
+  uniqueError,
   type World,
 } from '../../test/support/work-and-leave-memory-db';
 
 /**
- * ADR-006 SCHOOL-SCOPE-AC-008 across a staff transfer: an intent that school A
+ * Consistent with ADR-006 SCHOOL-SCOPE-AC-008 (which has no transfer clause),
+ * across a staff transfer: an intent that school A
  * committed is answered at school B exactly like a missing record (404), for
  * an identical and for a changed body alike, so the other school's row and the
  * existence of its intent never leak. Paginated reads, schedule publish/close
@@ -209,5 +212,38 @@ describe('reads and writes at school B keep the leaf predicate', () => {
       status: 'PUBLISHED',
       version: 1,
     });
+  });
+});
+
+describe('a lost criteria-publish race resolving to another school’s row', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('is a 404, not a 409', async () => {
+    const w = createWorld();
+    const dto = {
+      organization_id: O1,
+      expected_version: 0,
+      effective_from: '2026-01-01',
+      criteria: [{ code: 'PUNCTUALITY', label: 'Punctuality', weight: 100 }],
+      permitted_sources: ['OBSERVATION_NOTES'],
+      intent_id: intent(),
+    } as D.CriteriaDto;
+    await w.helper.publishCriteria(actor(ADMIN), dto);
+    // School B reuses the intent and loses the race after the in-transaction
+    // lookup, so only the post-conflict replay lookup sees school A's row.
+    jest
+      .spyOn(w.prisma as never, '$transaction')
+      .mockImplementationOnce((async () => {
+        throw uniqueError(['tenant_id', 'organization_id', 'version']);
+      }) as never);
+
+    await refused(
+      () =>
+        w.helper.publishCriteria(actor(ADMIN_X), {
+          ...dto,
+          organization_id: O2,
+        } as D.CriteriaDto),
+      404,
+    );
   });
 });

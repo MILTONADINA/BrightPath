@@ -2,6 +2,7 @@
 import { serve } from "../_shared/release-contained-serve.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { platformRoleOutageResponse } from "../_shared/platform-role-outage.ts";
 import {
   type ConnectionTestRateLimiter,
   connectionTestRateLimitResponse,
@@ -139,6 +140,8 @@ export async function handleTestMpesaConnection(
       );
     }
   } catch (error) {
+    const outage = platformRoleOutageResponse(error, req);
+    if (outage) return outage;
     console.error("M-Pesa test error:", error);
     return new Response(
       JSON.stringify({

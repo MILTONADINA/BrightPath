@@ -63,7 +63,12 @@ function matchingRoles(url: string, rows: RoleRow[]): RoleRow[] {
   }
   return rows.filter((row) => {
     for (
-      const column of ["user_id", "tenant_id", "organization_id", "role"] as const
+      const column of [
+        "user_id",
+        "tenant_id",
+        "organization_id",
+        "role",
+      ] as const
     ) {
       const predicate = params.get(column);
       if (predicate === null) continue;
@@ -91,6 +96,10 @@ interface World {
   /** user_roles rows; the stub evaluates the request's PostgREST predicates. */
   roles?: RoleRow[];
   roleError?: boolean;
+  /** Fail only the non-count `select("role")` read (the tenant probe). */
+  tenantRoleReadError?: boolean;
+  /** Fail every profiles read from this 1-based call number onward. */
+  profileErrorFromRead?: number;
   /**
    * When set, the stub serves the usage_counters table and the
    * increment_usage_counter RPC from this map (counter_key -> period_start ->
@@ -102,6 +111,7 @@ interface World {
 }
 
 function install(world: World) {
+  let profileReads = 0;
   globalThis.fetch = ((input: Request | URL | string, init?: RequestInit) => {
     const url = typeof input === "string"
       ? input
@@ -120,7 +130,14 @@ function install(world: World) {
       return json({ id: "user-1", aud: "authenticated" });
     }
     if (url.includes("/rest/v1/profiles")) {
+      profileReads++;
       if (world.profileError) return json({ message: "down" }, 500);
+      if (
+        world.profileErrorFromRead !== undefined &&
+        profileReads >= world.profileErrorFromRead
+      ) {
+        return json({ message: "down" }, 500);
+      }
       return json(world.profile ? [world.profile] : []);
     }
     if (url.includes("/rest/v1/tenants")) {
@@ -129,14 +146,19 @@ function install(world: World) {
     }
     if (url.includes("/rest/v1/user_roles")) {
       if (world.roleError) return json({ message: "down" }, 500);
-      let matched: number;
+      let matchedRows: RoleRow[];
       try {
-        matched = matchingRoles(url, world.roles ?? []).length;
+        matchedRows = matchingRoles(url, world.roles ?? []);
       } catch (error) {
         if (error instanceof UnknownColumnError) {
           return json({ code: "42703", message: error.message }, 400);
         }
         throw error;
+      }
+      const matched = matchedRows.length;
+      if (init?.method !== "HEAD") {
+        if (world.tenantRoleReadError) return json({ message: "down" }, 500);
+        return json(matchedRows.map((row) => ({ role: row.role })));
       }
       return Promise.resolve(
         new Response(null, {
@@ -789,3 +811,73 @@ for (const testCase of HANDLERS) {
     assertEquals(providerCalls.length, reached);
   });
 }
+
+// ---- Platform-role lookup outage is 503 in every handler -------------------
+
+for (const testCase of HANDLERS) {
+  Deno.test(`INV-SEC-039: ${testCase.fn} answers 503, not 500, when the platform-role lookup is unavailable`, async () => {
+    const providerCalls: string[] = [];
+    const response = await callHandler(
+      testCase,
+      () => Promise.resolve(null),
+      providerCalls,
+      { roleError: true },
+      testCase.lookupBody,
+    );
+    assertEquals(response.status, 503);
+    assertEquals(providerCalls, []);
+  });
+}
+
+// ---- INV-SEC-039 / INV-SEC-040: WhatsApp tenant probe, behavioural ---------
+
+const TENANT_PROBE_BODY = { access_token: "token", phone_number_id: "123" };
+const whatsapp = HANDLERS[4];
+
+const tenantProbe = (overrides: Partial<World>, providerCalls: string[]) =>
+  callHandler(
+    whatsapp,
+    () => Promise.resolve(null),
+    providerCalls,
+    { roles: [], ...overrides },
+    TENANT_PROBE_BODY,
+  );
+
+Deno.test("INV-SEC-039: a school-scoped admin row does not authorise the tenant WhatsApp probe", async () => {
+  const providerCalls: string[] = [];
+  const response = await tenantProbe({
+    roles: [
+      grant("admin", { tenant_id: "tenant-1", organization_id: "school-1" }),
+    ],
+  }, providerCalls);
+  assertEquals(response.status, 403);
+  assertEquals(providerCalls, []);
+});
+
+Deno.test("INV-SEC-039: a tenant-wide admin row authorises the tenant WhatsApp probe", async () => {
+  const providerCalls: string[] = [];
+  const response = await tenantProbe({
+    roles: [grant("admin", { tenant_id: "tenant-1" })],
+  }, providerCalls);
+  assertEquals(response.status, 200);
+  assertEquals(providerCalls.length, 1);
+});
+
+Deno.test("INV-SEC-040: a tenant WhatsApp probe read error answers 503, a verdict answers 403", async () => {
+  for (
+    const overrides of [
+      { profileErrorFromRead: 2 },
+      { tenantRoleReadError: true },
+    ] as Partial<World>[]
+  ) {
+    const providerCalls: string[] = [];
+    const response = await tenantProbe({
+      roles: [grant("admin", { tenant_id: "tenant-1" })],
+      ...overrides,
+    }, providerCalls);
+    assertEquals(response.status, 503, JSON.stringify(overrides));
+    assertEquals(providerCalls, []);
+  }
+  const response = await tenantProbe({ roles: [] }, []);
+  assertEquals(response.status, 403);
+});

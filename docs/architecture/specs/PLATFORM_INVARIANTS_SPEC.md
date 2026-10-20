@@ -5698,11 +5698,19 @@ paths) MUST count only `user_roles` rows whose `tenant_id` AND `organization_id`
 (the former `school_id`, renamed by migration 20260504000001) are both NULL. A
 tenant- or school-scoped row carrying a platform-looking label is ordinary
 tenant authority and MUST NOT confer platform authority. A failed or null
-lookup is an outage, never an admission.
+lookup is an outage, never an admission, and every connection-test handler
+(stripe, mpesa, sms, email, whatsapp) MUST answer it 503. The tenant-level
+WhatsApp probe (`test-whatsapp-connection`, submitted credentials) MUST count
+only `user_roles` rows with the caller's `tenant_id` AND a NULL
+`organization_id`: a school-scoped `admin`/`school_admin`/`principal` row never
+authorises it. A resolved read error on its profile or role lookup MUST answer
+503; only a verdict answers 403.
 
 **Falsified by:** `isPlatformAdmin` returning true for a user whose only
 `platform_admin`/`super_admin` row has a non-null `tenant_id` or
-`organization_id`, or a query filtering `user_roles` on the nonexistent `school_id` column.
+`organization_id`, a query filtering `user_roles` on the nonexistent `school_id` column,
+the tenant WhatsApp probe admitting a caller whose only admin row is
+school-scoped, or a platform-role outage answered with anything but 503.
 
 **Why:** A tenant administrator can create roles inside their own tenant; if the
 label alone admitted platform authority, any tenant admin could mint it and use
@@ -5743,8 +5751,10 @@ probing providers after the account or tenant had been disabled.
 **Normative:** Each provider connection-test function (stripe, mpesa, sms,
 email, whatsapp) MUST spend a durable per-caller, per-function rate-limit ticket
 (`_shared/connection-test-rate-limit.ts`) after authentication and before any
-provider probe. An exhausted caller MUST receive 429 with `Retry-After`; a
-counter outage MUST receive 503, never an admission.
+provider probe. The limit is 10 requests per caller per function per 15
+minutes (900 000 ms window). An exhausted caller MUST receive 429 with
+`Retry-After: 900`; a counter outage MUST receive 503, never an admission.
+Raising the limit or the window requires editing this clause.
 
 **Falsified by:** a connection-test function that reaches its provider `fetch`
 without a rate-limit decision, or one that proceeds when the counter fails.
@@ -5753,7 +5763,8 @@ without a rate-limit decision, or one that proceeds when the counter fails.
 provider credentials; without a limit any authenticated user can use them to
 brute-force credentials or exhaust provider quotas.
 
-**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`.
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`
+(pins `CONNECTION_TEST_LIMIT` = 10 and `CONNECTION_TEST_WINDOW_MS` = 900 000).
 
 ## INV-VERIFY — the integrity of the checks themselves
 

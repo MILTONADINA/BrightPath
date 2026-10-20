@@ -32,6 +32,8 @@ describe('OrganizationReferenceController', () => {
       expect(result).toHaveLength(3);
       expect(result[0].locale_code).toBe('en');
       expect(result[0].is_default).toBe(true);
+      // Global catalogue: no owning tenant, never an '' placeholder.
+      expect(result.map((l) => l.tenant_id)).toEqual([null, null, null]);
       expect(result.map((l) => l.locale_code)).toEqual(['en', 'sw', 'fr']);
     });
   });

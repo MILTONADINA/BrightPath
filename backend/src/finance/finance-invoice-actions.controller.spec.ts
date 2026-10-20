@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceInvoiceActionsController } from './finance-invoice-actions.controller';
 import { FinanceInvoiceActionsService } from './finance-invoice-actions.service';
@@ -102,25 +103,22 @@ describe('FinanceInvoiceActionsController', () => {
     );
   });
 
-  it('falls back to an empty sub on every handler when the JWT has none', async () => {
-    await controller.cancel(reqNoSub, 'inv-1');
-    expect(svc.cancelInvoice).toHaveBeenCalledWith('', 'inv-1', undefined);
-    await controller.void(reqNoSub, 'inv-1', {});
-    expect(svc.voidInvoice).toHaveBeenCalledWith('', 'inv-1', {}, undefined);
-    await controller.sendReminder(reqNoSub, 'inv-1', {});
-    expect(svc.sendReminder).toHaveBeenCalledWith(
-      '',
-      'inv-1',
-      {},
-      undefined,
-      undefined,
-    );
-    await controller.verifyReceipt(reqNoSub, 'pay-1', { status: 'verified' });
-    expect(svc.verifyReceipt).toHaveBeenCalledWith(
-      '',
-      'pay-1',
-      { status: 'verified' },
-      undefined,
-    );
+  it('refuses with 401 when the JWT has no sub on every handler', async () => {
+    await expect(async () =>
+      controller.cancel(reqNoSub, 'inv-1'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.cancelInvoice).not.toHaveBeenCalled();
+    await expect(async () =>
+      controller.void(reqNoSub, 'inv-1', {}),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.voidInvoice).not.toHaveBeenCalled();
+    await expect(async () =>
+      controller.sendReminder(reqNoSub, 'inv-1', {}),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.sendReminder).not.toHaveBeenCalled();
+    await expect(async () =>
+      controller.verifyReceipt(reqNoSub, 'pay-1', { status: 'verified' }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.verifyReceipt).not.toHaveBeenCalled();
   });
 });

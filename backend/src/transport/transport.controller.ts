@@ -16,6 +16,8 @@ import {
   ApiParam,
   ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
@@ -30,11 +32,13 @@ import {
   requiresDriverAssignment,
 } from './transport-driver-scope.helper';
 import { TRANSPORT_VEHICLE_LIST_ROLES } from './transport-read-organization-scope.helper';
-
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 type RoleAwareRequest = Request & { authorizedRoles?: string[] };
-
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportController {
@@ -58,11 +62,11 @@ export class TransportController {
     @Query('search') search?: string,
     @Query('serviceDue') serviceDue?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     if (requiresDriverAssignment(req.authorizedRoles)) {
       const { vehicleIds } = await assignedTransportIds(
         this.prisma,
-        req.user?.sub ?? '',
+        requireActorId(req.user?.sub),
         tenantId,
       );
       return Promise.all(
@@ -70,14 +74,14 @@ export class TransportController {
           this.transportService.findVehicleById(
             id,
             tenantId,
-            req.user?.sub ?? '',
+            requireActorId(req.user?.sub),
           ),
         ),
       );
     }
     return this.transportService.findAllVehicles(
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       { status, search, serviceDue: serviceDue === 'true' },
     );
   }
@@ -96,11 +100,11 @@ export class TransportController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleAwareRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     if (requiresDriverAssignment(req.authorizedRoles)) {
       await assertAssignedTransportId(
         this.prisma,
-        req.user?.sub ?? '',
+        requireActorId(req.user?.sub),
         tenantId,
         'vehicle',
         id,
@@ -109,7 +113,7 @@ export class TransportController {
     return this.transportService.findVehicleById(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -122,12 +126,12 @@ export class TransportController {
     @Body() data: UpdateVehicleDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.updateVehicle(
       id,
       tenantId,
       data,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -136,11 +140,11 @@ export class TransportController {
   @ApiOperation({ summary: 'Delete a vehicle' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   deleteVehicle(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.deleteVehicle(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

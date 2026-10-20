@@ -51,7 +51,7 @@ export class StudentsMutationsService {
           select: { tenant_id: true, organization_id: true },
         })
       : null;
-    const tenant_id = user?.tenant_id ?? '';
+    const tenant_id = user?.tenant_id;
     const organization_id =
       options.organizationId ?? user?.organization_id ?? '';
     if (!tenant_id)

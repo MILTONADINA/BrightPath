@@ -1,23 +1,32 @@
 import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { FinancePaymentGatewaysService } from './finance-payment-gateways.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PaymentTransactionQueryDto } from './dto/payment-transaction-query.dto';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { requireActorId } from '../common/require-actor-id';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinancePaymentGatewaysController {
   constructor(private readonly service: FinancePaymentGatewaysService) {}
 
   private sub(req: RoleScopedRequest): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get('payment-gateways')

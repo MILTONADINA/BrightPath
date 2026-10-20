@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniController } from './alumni.controller';
 import { AlumniContributionsController } from './alumni-contributions.controller';
@@ -109,7 +110,10 @@ describe('AlumniController', () => {
     it('should throw BadRequestException when tenant is missing', () => {
       expect(() =>
         controller.createAlumni({} as any, mockReq({ tenant_id: '' })),
-      ).toThrow('Tenant ID is required');
+      ).toThrow(ForbiddenException);
+      Object.values(mockAlumniService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
   });
 
@@ -221,7 +225,10 @@ describe('AlumniController', () => {
           {} as any,
           mockReq({ tenant_id: '' }),
         ),
-      ).toThrow('Tenant ID is required');
+      ).toThrow(ForbiddenException);
+      Object.values(mockAlumniService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
   });
 
@@ -282,28 +289,46 @@ describe('AlumniController', () => {
 
   it('createAlumni with no tenant_id should throw', () => {
     expect(() => controller.createAlumni({} as any, noTenantReq())).toThrow(
-      'Tenant ID is required',
+      ForbiddenException,
+    );
+    Object.values(mockAlumniService).forEach((fn) =>
+      expect(fn).not.toHaveBeenCalled(),
     );
   });
-  it('findAllAlumni with no tenant_id falls back to empty string', async () => {
+  it('findAllAlumni refuses with 403 when the JWT has no tenant_id', async () => {
     mockAlumniService.findAllAlumni.mockResolvedValue([]);
-    await controller.findAllAlumni(noTenantReq());
-    expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith('', {});
+    await expect(
+      (async () => controller.findAllAlumni(noTenantReq()))(),
+    ).rejects.toThrow(ForbiddenException);
+    Object.values(mockAlumniService).forEach((fn) =>
+      expect(fn).not.toHaveBeenCalled(),
+    );
   });
   it('addContribution with no tenant_id should throw', () => {
     expect(() =>
       controller.addContribution('a1', {} as any, noTenantReq()),
-    ).toThrow('Tenant ID is required');
+    ).toThrow(ForbiddenException);
+    Object.values(mockAlumniService).forEach((fn) =>
+      expect(fn).not.toHaveBeenCalled(),
+    );
   });
   it('getStats with no tenant_id', async () => {
     mockAlumniService.getAlumniStats.mockResolvedValue({});
-    await controller.getStats(noTenantReq());
-    expect(mockAlumniService.getAlumniStats).toHaveBeenCalledWith('');
+    await expect(
+      (async () => controller.getStats(noTenantReq()))(),
+    ).rejects.toThrow(ForbiddenException);
+    Object.values(mockAlumniService).forEach((fn) =>
+      expect(fn).not.toHaveBeenCalled(),
+    );
   });
   it('findAllAlumni with undefined req.user', async () => {
     mockAlumniService.findAllAlumni.mockResolvedValue([]);
-    await controller.findAllAlumni(reqNoUser());
-    expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith('', {});
+    await expect(
+      (async () => controller.findAllAlumni(reqNoUser()))(),
+    ).rejects.toThrow(ForbiddenException);
+    Object.values(mockAlumniService).forEach((fn) =>
+      expect(fn).not.toHaveBeenCalled(),
+    );
   });
   it('findContributions with date filters', async () => {
     mockAlumniService.findContributions.mockResolvedValue([]);

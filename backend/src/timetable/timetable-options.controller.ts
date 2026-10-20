@@ -1,5 +1,11 @@
 import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -8,9 +14,13 @@ import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { TimetableTeacherOptionsQueryDto } from './dto/timetable-options-query.dto';
 import { TIMETABLE_WRITE_ROLES } from './timetable-policy.roles';
 import { TimetableOptionsService } from './timetable-options.service';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Timetables')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('timetables/options')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TimetableOptionsController {
@@ -21,9 +31,9 @@ export class TimetableOptionsController {
   @ApiOperation({ summary: 'Paginated class options for timetable editing' })
   classes(@Req() req: Request, @Query() query: PaginationQueryDto) {
     return this.options.classes(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -32,9 +42,9 @@ export class TimetableOptionsController {
   @ApiOperation({ summary: 'Paginated subject options for timetable editing' })
   subjects(@Req() req: Request, @Query() query: PaginationQueryDto) {
     return this.options.subjects(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -46,9 +56,9 @@ export class TimetableOptionsController {
     @Query() query: TimetableTeacherOptionsQueryDto,
   ) {
     return this.options.teachers(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

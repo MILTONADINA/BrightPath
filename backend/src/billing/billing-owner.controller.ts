@@ -11,7 +11,13 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { BillingUsageHistoryService } from './billing-usage-history.service';
 import { BillingCustomerOrgsService } from './billing-customer-orgs.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -21,6 +27,8 @@ import {
   CreateCustomerOrganizationDto,
   UpdateCustomerOrganizationDto,
 } from './dto/customer-organization.dto';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Owner-scoped billing reads/writes: historical usage time-series and
@@ -28,6 +36,8 @@ import {
  */
 @ApiTags('Billing')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller()
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BillingOwnerController {
@@ -37,11 +47,11 @@ export class BillingOwnerController {
   ) {}
 
   private sub(req: RoleScopedRequest): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   private tenant(req: RoleScopedRequest): string {
-    return req.user?.tenant_id ?? '';
+    return requireTenantId(req.user?.tenant_id);
   }
 
   @Get('owner/usage/history')

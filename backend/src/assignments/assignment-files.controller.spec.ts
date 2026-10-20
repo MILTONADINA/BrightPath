@@ -1,8 +1,10 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssignmentFilesController } from './assignment-files.controller';
 import { AssignmentFilesService } from './assignment-files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { UnauthorizedException } from '@nestjs/common';
 
 describe('AssignmentFilesController', () => {
   let controller: AssignmentFilesController;
@@ -57,14 +59,11 @@ describe('AssignmentFilesController', () => {
     ]);
   });
 
-  it('passes empty user id and undefined roles when JWT user is absent', async () => {
-    service.removeAssignmentFile.mockResolvedValue({ id: 'f1', deleted: true });
-    await controller.removeAssignmentFile('f1', {} as any);
-    expect(service.removeAssignmentFile).toHaveBeenCalledWith(
-      'f1',
-      '',
-      undefined,
-    );
+  it('rejects with 401 and never calls the service when the JWT user is absent', async () => {
+    await expect(async () =>
+      controller.removeAssignmentFile('f1', authenticatedRequestFixture({})),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(service.removeAssignmentFile).not.toHaveBeenCalled();
   });
 
   it('threads undefined roles for reminder delete when absent', async () => {

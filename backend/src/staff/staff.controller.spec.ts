@@ -60,7 +60,9 @@ describe('StaffController', () => {
       };
       mockStaffService.findAll.mockResolvedValue(mockResult);
 
-      const req = { user: { sub: 'user-1' } } as { user: { sub: string } };
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as {
+        user: { sub: string; tenant_id: string };
+      };
       const result = await controller.findAll(
         req as unknown as Parameters<typeof controller.findAll>[0],
         {},
@@ -260,7 +262,7 @@ describe('StaffController', () => {
     });
   });
 
-  // ===== BRANCH: req.user with null tenant_id/sub (?? '' fallback) =====
+  // ===== BRANCH: req.user with null tenant_id/sub (refused) =====
   describe('staff controller — null tenant_id ?? fallback', () => {
     const reqNullTenant = { user: { sub: null, tenant_id: null } } as any;
 

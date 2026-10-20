@@ -32,6 +32,9 @@ export class PlatformSystemService {
   getScheduledJobs() {
     return this.auditJobs.getScheduledJobs();
   }
+  getScheduledJobTenantId(id: string) {
+    return this.auditJobs.getScheduledJobTenantId(id);
+  }
   updateScheduledJob(id: string, data: Record<string, unknown>) {
     return this.auditJobs.updateScheduledJob(id, data);
   }

@@ -13,6 +13,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -26,14 +28,19 @@ import {
   ListIncidentsDto,
 } from './dto/security-onprem.dto';
 import { securityOrganizationScope } from './security-tenantwide-authority.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
-const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+const sub = (req: Request) =>
+  requireActorId((req.user as { sub?: string })?.sub);
 /** Supabase `session_id` claim — identifies the CALLER'S device session. */
 const sid = (req: Request) =>
   (req.user as { sessionId?: string | null })?.sessionId ?? null;
 
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SecurityOnpremController {
@@ -119,7 +126,7 @@ export class SecurityOnpremController {
   ) {
     return this.settings.getSessionDetails(
       userId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       undefined,
       securityOrganizationScope(req),
     );

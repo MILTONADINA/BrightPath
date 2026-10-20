@@ -10,7 +10,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -19,6 +18,8 @@ import {
   ApiParam,
   ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
@@ -29,9 +30,12 @@ import { CreateBookDto, UpdateBookDto } from './dto/library.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { LibraryStatsResponse } from './library-money.swagger';
-
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('library')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryController {
@@ -39,15 +43,13 @@ export class LibraryController {
     private readonly libraryService: LibraryService,
     private readonly prisma: PrismaService,
   ) {}
-
   // ========== BOOKS ==========
   @Post('books')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @ApiOperation({ summary: 'Add a new book to the library' })
   @ApiResponse({ status: 201, description: 'Book created' })
   async createBook(@Body() data: CreateBookDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     // Derive an unambiguous actor school when omitted; the service validates an
     // explicit school against both the tenant and the actor's role scope.
     const organizationId =
@@ -55,12 +57,12 @@ export class LibraryController {
       (await resolveActorCapabilityOrganizationId(
         this.prisma,
         tenantId,
-        req.user?.sub ?? '',
+        requireActorId(req.user?.sub),
         ['admin', 'librarian'],
       ));
     return this.libraryService.createBook(
       { ...data, organization_id: organizationId, tenant_id: tenantId },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -77,13 +79,21 @@ export class LibraryController {
     @Query('available') available?: string,
     @Query('search') search?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.libraryService.findAllBooks(tenantId, req.user?.sub ?? '', {
-      category,
-      available:
-        available === 'true' ? true : available === 'false' ? false : undefined,
-      search,
-    });
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.libraryService.findAllBooks(
+      tenantId,
+      requireActorId(req.user?.sub),
+      {
+        category,
+        available:
+          available === 'true'
+            ? true
+            : available === 'false'
+              ? false
+              : undefined,
+        search,
+      },
+    );
   }
 
   @Get('books/:id')
@@ -93,8 +103,8 @@ export class LibraryController {
   findBook(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.libraryService.findBookById(
       id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -109,8 +119,8 @@ export class LibraryController {
   ) {
     return this.libraryService.updateBook(
       id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
       data,
     );
   }
@@ -122,8 +132,8 @@ export class LibraryController {
   deleteBook(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.libraryService.deleteBook(
       id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -133,8 +143,8 @@ export class LibraryController {
   @LibraryStatsResponse()
   getStats(@Req() req: Request) {
     return this.libraryService.getLibraryStats(
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 }

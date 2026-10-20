@@ -10,7 +10,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -18,6 +17,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { DisciplinaryService } from './disciplinary.service';
@@ -34,9 +35,13 @@ import {
   UpdateIncidentDto,
 } from './dto/disciplinary.dto';
 import { toValidDate } from '../common/date-query.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Disciplinary')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('disciplinary')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DisciplinaryController {
@@ -51,9 +56,8 @@ export class DisciplinaryController {
     @Body() data: DisciplinaryCreateIncidentDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const reportedBy = req.user?.sub ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const reportedBy = requireActorId(req.user?.sub);
     return this.disciplinaryService.createIncident({
       ...data,
       tenant_id: tenantId,
@@ -69,7 +73,7 @@ export class DisciplinaryController {
     @Req() req: Request,
     @Query() query: DisciplinaryIncidentsQueryDto = {},
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.disciplinaryService.findAllIncidents(tenantId, {
       studentId: query.studentId,
       severity: query.severity,
@@ -88,7 +92,7 @@ export class DisciplinaryController {
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Incident details' })
   findIncident(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.disciplinaryService.findIncidentById(id, tenantId);
   }
 
@@ -102,7 +106,7 @@ export class DisciplinaryController {
     @Body() data: UpdateIncidentDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.disciplinaryService.updateIncident(id, tenantId, data);
   }
 
@@ -112,7 +116,7 @@ export class DisciplinaryController {
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Incident deleted' })
   deleteIncident(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.disciplinaryService.deleteIncident(id, tenantId);
   }
 }

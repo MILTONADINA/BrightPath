@@ -1,3 +1,7 @@
+import { CreateTimetableDto } from './dto/timetable.dto';
+import { TimetableQueryDto } from './dto/timetable.dto';
+import { UpdateTimetableDto } from './dto/timetable.dto';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TimetableController } from './timetable.controller';
 import { TimetableLifecycleController } from './timetable-lifecycle.controller';
@@ -182,148 +186,190 @@ describe('TimetableController', () => {
   // Branch coverage — null/undefined tenant_id
   // =========================================================================
   describe('branch: create with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().create = jest.fn().mockResolvedValue({ id: 'tt1' });
-      await controller.create({ name: 'T' } as any, noTenantReq());
-      expect(getSvc().create).toHaveBeenCalledWith({ name: 'T' }, '', 'u1');
+      await expect(
+        Promise.resolve().then(() =>
+          controller.create(
+            Object.assign(new CreateTimetableDto(), { name: 'T' }),
+            noTenantReq(),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().create).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findAll with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().findAll = jest.fn().mockResolvedValue([]);
-      await controller.findAll(noTenantReq(), {} as any);
-      expect(getSvc().findAll).toHaveBeenCalledWith(
-        '',
-        expect.any(Object),
-        'u1',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findAll(noTenantReq(), new TimetableQueryDto()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findAll).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findActive with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().findActive = jest.fn().mockResolvedValue(null);
-      await lifecycle.findActive(noTenantReq());
-      expect(getSvc().findActive).toHaveBeenCalledWith(
-        '',
-        'u1',
-        TIMETABLE_ACTIVE_READ_ROLES,
-      );
+      await expect(
+        Promise.resolve().then(() => lifecycle.findActive(noTenantReq())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findActive).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getStats with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().getStats = jest.fn().mockResolvedValue({});
-      await lifecycle.getStats(noTenantReq());
-      expect(getSvc().getStats).toHaveBeenCalledWith('', 'u1');
+      await expect(
+        Promise.resolve().then(() => lifecycle.getStats(noTenantReq())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().getStats).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findOne with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().findById = jest.fn().mockResolvedValue(null);
-      await controller.findOne('id1', noTenantReq());
-      expect(getSvc().findById).toHaveBeenCalledWith('id1', '', 'u1');
+      await expect(
+        Promise.resolve().then(() => controller.findOne('id1', noTenantReq())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findById).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: update with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().update = jest.fn().mockResolvedValue({});
-      await controller.update('id1', {} as any, noTenantReq());
-      expect(getSvc().update).toHaveBeenCalledWith('id1', '', {}, 'u1');
+      await expect(
+        Promise.resolve().then(() =>
+          controller.update('id1', new UpdateTimetableDto(), noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().update).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: remove with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().delete = jest.fn().mockResolvedValue({});
-      await controller.remove('id1', noTenantReq());
-      expect(getSvc().delete).toHaveBeenCalledWith('id1', '', 'u1');
+      await expect(
+        Promise.resolve().then(() => controller.remove('id1', noTenantReq())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().delete).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: setActive with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().setActive = jest.fn().mockResolvedValue({});
-      await lifecycle.setActive('id1', noTenantReq());
-      expect(getSvc().setActive).toHaveBeenCalledWith('id1', '', 'u1');
+      await expect(
+        Promise.resolve().then(() => lifecycle.setActive('id1', noTenantReq())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().setActive).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: clearTimetable with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().clearTimetable = jest.fn().mockResolvedValue({});
-      await controller.clearTimetable('id1', noTenantReq());
-      expect(getSvc().clearTimetable).toHaveBeenCalledWith('id1', '', 'u1');
+      await expect(
+        Promise.resolve().then(() =>
+          controller.clearTimetable('id1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().clearTimetable).not.toHaveBeenCalled();
     });
   });
 
   // =========================================================================
   // Branch coverage — req.user undefined
   // =========================================================================
-  it('create with undefined req.user', () => {
+  it('create with undefined req.user', async () => {
     getSvc().create = jest.fn().mockResolvedValue({});
-    controller.create({} as any, reqNoUser());
-    expect(getSvc().create).toHaveBeenCalledWith({}, '', '');
+    await expect(
+      Promise.resolve().then(() =>
+        controller.create(new CreateTimetableDto(), reqNoUser()),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().create).not.toHaveBeenCalled();
   });
 
-  it('findAll with undefined req.user', () => {
+  it('findAll with undefined req.user', async () => {
     getSvc().findAll = jest.fn().mockResolvedValue([]);
-    controller.findAll(reqNoUser(), { isActive: 'maybe' } as any);
-    expect(getSvc().findAll).toHaveBeenCalledWith(
-      '',
-      expect.objectContaining({ isActive: undefined }),
-      '',
-    );
+    await expect(
+      Promise.resolve().then(() =>
+        controller.findAll(
+          reqNoUser(),
+          Object.assign(new TimetableQueryDto(), { isActive: 'maybe' }),
+        ),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().findAll).not.toHaveBeenCalled();
   });
 
-  it('findActive with undefined req.user', () => {
+  it('findActive with undefined req.user', async () => {
     getSvc().findActive = jest.fn().mockResolvedValue(null);
-    lifecycle.findActive(reqNoUser());
-    expect(getSvc().findActive).toHaveBeenCalledWith(
-      '',
-      '',
-      TIMETABLE_ACTIVE_READ_ROLES,
-    );
+    await expect(
+      Promise.resolve().then(() => lifecycle.findActive(reqNoUser())),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().findActive).not.toHaveBeenCalled();
   });
 
-  it('getStats with undefined req.user', () => {
+  it('getStats with undefined req.user', async () => {
     getSvc().getStats = jest.fn().mockResolvedValue({});
-    lifecycle.getStats(reqNoUser());
-    expect(getSvc().getStats).toHaveBeenCalledWith('', '');
+    await expect(
+      Promise.resolve().then(() => lifecycle.getStats(reqNoUser())),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().getStats).not.toHaveBeenCalled();
   });
 
-  it('findOne with undefined req.user', () => {
+  it('findOne with undefined req.user', async () => {
     getSvc().findById = jest.fn().mockResolvedValue({});
-    controller.findOne('tt1', reqNoUser());
-    expect(getSvc().findById).toHaveBeenCalledWith('tt1', '', '');
+    await expect(
+      Promise.resolve().then(() => controller.findOne('tt1', reqNoUser())),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().findById).not.toHaveBeenCalled();
   });
 
-  it('update with undefined req.user', () => {
+  it('update with undefined req.user', async () => {
     getSvc().update = jest.fn().mockResolvedValue({});
-    controller.update('tt1', {} as any, reqNoUser());
-    expect(getSvc().update).toHaveBeenCalledWith('tt1', '', {}, '');
+    await expect(
+      Promise.resolve().then(() =>
+        controller.update('tt1', new UpdateTimetableDto(), reqNoUser()),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().update).not.toHaveBeenCalled();
   });
 
-  it('remove with undefined req.user', () => {
+  it('remove with undefined req.user', async () => {
     getSvc().delete = jest.fn().mockResolvedValue({});
-    controller.remove('tt1', reqNoUser());
-    expect(getSvc().delete).toHaveBeenCalledWith('tt1', '', '');
+    await expect(
+      Promise.resolve().then(() => controller.remove('tt1', reqNoUser())),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().delete).not.toHaveBeenCalled();
   });
 
-  it('setActive with undefined req.user', () => {
+  it('setActive with undefined req.user', async () => {
     getSvc().setActive = jest.fn().mockResolvedValue({});
-    lifecycle.setActive('tt1', reqNoUser());
-    expect(getSvc().setActive).toHaveBeenCalledWith('tt1', '', '');
+    await expect(
+      Promise.resolve().then(() => lifecycle.setActive('tt1', reqNoUser())),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().setActive).not.toHaveBeenCalled();
   });
 
-  it('clearTimetable with undefined req.user', () => {
+  it('clearTimetable with undefined req.user', async () => {
     getSvc().clearTimetable = jest.fn().mockResolvedValue({});
-    controller.clearTimetable('tt1', reqNoUser());
-    expect(getSvc().clearTimetable).toHaveBeenCalledWith('tt1', '', '');
+    await expect(
+      Promise.resolve().then(() =>
+        controller.clearTimetable('tt1', reqNoUser()),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().clearTimetable).not.toHaveBeenCalled();
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========

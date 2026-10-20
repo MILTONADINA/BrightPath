@@ -11,7 +11,13 @@ import {
   Request,
   NotFoundException,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { FinancialService } from './financial.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -21,6 +27,7 @@ import {
   CreateFeeStructureDto,
   UpdateFeeStructureDto,
 } from './financial-fee-structures.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 export {
   CreateFeeStructureDto,
@@ -29,6 +36,8 @@ export {
 
 @ApiTags('Financial')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('financial')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinancialFeeStructuresController {
@@ -50,7 +59,7 @@ export class FinancialFeeStructuresController {
     // tenants(id)) — it must be the caller's tenant, NOT the user id (sub).
     // Missing tenant fails closed ('' matches nothing / rejected by the FK).
     return this.financialService.createFeeStructure(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       body as unknown as Record<string, unknown>,
       req.organizationScope,
     );
@@ -62,7 +71,7 @@ export class FinancialFeeStructuresController {
   findAllFeeStructures(@Request() req: RoleScopedRequest) {
     if (!req.user?.sub) throw new NotFoundException('User not found');
     return this.financialService.findAllFeeStructures(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       req.organizationScope,
     );
   }
@@ -76,7 +85,7 @@ export class FinancialFeeStructuresController {
     @Body() body: UpdateFeeStructureDto,
   ) {
     return this.financialService.updateFeeStructure(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       id,
       body as unknown as Record<string, unknown>,
       req.organizationScope,
@@ -91,7 +100,7 @@ export class FinancialFeeStructuresController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.financialService.deleteFeeStructure(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       id,
       req.organizationScope,
     );

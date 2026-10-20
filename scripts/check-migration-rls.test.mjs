@@ -327,6 +327,7 @@ const ACCEPTED = [
   "tenant_id = current_setting('request.jwt.claim.sub', true)::uuid",
   'tenant_id = ANY (ARRAY[public.get_user_tenant_id()])',
   'tenant_id IN (public.get_user_tenant_id())',
+  "tenant_id IN ((auth.jwt() ->> 'tenant_id')::uuid)", "(auth.jwt() ->> 'tenant_id')::uuid = tenant_id",
   'id = auth.uid()',
   'false',
   'public.is_platform_admin()',
@@ -361,6 +362,10 @@ const REJECTED = [
   'public.get_user_tenant_id() = id', 'flag = public.get_user_tenant_id()',
   "public.get_user_tenant_id() = '00000000-0000-0000-0000-000000000001'::uuid", 'flag = (select auth.uid())::int',
   'tenant_id = tenant_id OR tenant_id = public.get_user_tenant_id()',
+  // Round 33: tenant_id must be compared directly with the caller's tenant value, not merely co-occur with it.
+  '(tenant_id = tenant_id) = (auth.uid() = auth.uid())', 'tenant_id = tenant_id = (auth.jwt() = auth.jwt())',
+  'tenant_id = auth.uid()', "tenant_id = tenant_id AND (auth.jwt() ->> 'tenant_id') = (auth.jwt() ->> 'tenant_id') OR flag = 1",
+  "(tenant_id = tenant_id) = (auth.jwt() ->> 'tenant_id' = auth.jwt() ->> 'tenant_id')",
 ];
 const CALL = /(?:public\.get_user_tenant_id|auth\.uid|auth\.jwt|public\.is_platform_admin)\(\)/g;
 const spellings = (form) => {

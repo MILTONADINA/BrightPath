@@ -424,22 +424,23 @@ const BARE_CALLS = new Set(['get_user_tenant_id', 'uid', 'jwt', 'role', 'current
   'can_manage_role_scope', 'can_manage_policy_template', 'is_active_conversation_participant']);
 /** The only JWT claims that name the caller's tenant or identity. */
 const CLAIM_KEYS = new Set(['tenant_id', 'sub']);
-const CALLER_VALUE = /\bauth\s*\.\s*(?:uid|jwt)\s*\(/i;
 /** Only the GUCs PostgREST sets from the verified JWT name the caller; any other GUC is arbitrary. */
 const CALLER_GUC = /\bcurrent_setting\s*\(\s*'request\.jwt\.claims?(?:\.[a-z_]+)?'\s*(?:,\s*(?:true|false)\s*)?\)/gi;
-/** Only equality-shaped binds scope a row: `=`, `IN (...)`, `= ANY (...)`. */
-const COMPARES = /=|\bin\s*\(|\bany\s*\(/i;
 /** Negations, inversions and range comparisons turn a bind into its complement. */
 const INVERTED = /\bnot\b|<>|!=|[<>]|\bis\s+(?:not\s+)?(?:false|true|unknown|distinct)\b|=\s*(?:false|null)\b/i;
-const TENANT_COL = /(?<![\w$.])"?tenant_id"?(?![\w$])/i;
 const RESOLVER_CALL = '(?:public\\s*\\.\\s*)?get_user_tenant_id\\s*\\(\\s*\\)(?:\\s*::\\s*uuid)?';
 const TENANT_REF = '(?<![\\w$.])(?:"?[A-Za-z_]\\w*"?\\s*\\.\\s*)?"?tenant_id"?(?:\\s*::\\s*uuid)?(?![\\w$(])';
 /** `tenant_id = resolver`, `resolver = tenant_id`, `tenant_id IN (resolver)`, `tenant_id = ANY (ARRAY[resolver])`; nothing else. */
 const TENANT_EQ_RESOLVER = new RegExp(`^\\s*(?:${TENANT_REF}\\s*(?:=\\s*(?:any\\s*\\(\\s*array\\s*\\[\\s*)?|in\\s*\\(\\s*)${RESOLVER_CALL}\\s*[\\])]*|${RESOLVER_CALL}\\s*=\\s*${TENANT_REF})\\s*$`, 'i');
+const GUC_ARGS = '\\(\\s*\'request\\.jwt\\.claim(?:s|\\.(?:tenant_id|sub))\'\\s*(?:,\\s*(?:true|false)\\s*)?\\)';
+const CLAIM_CORE = `(?:auth\\s*\\.\\s*jwt\\s*\\(\\s*\\)\\s*->>\\s*'(?:tenant_id|sub)'|current_setting\\s*${GUC_ARGS}(?:\\s*::\\s*jsonb?\\s*->>\\s*'(?:tenant_id|sub)')?)`;
+const CLAIM_VALUE = `(?:\\(\\s*${CLAIM_CORE}\\s*\\)|${CLAIM_CORE})(?:\\s*::\\s*(?:uuid|text))?`;
+/** `tenant_id = claim`, `claim = tenant_id`, `tenant_id IN (claim)`, `tenant_id = ANY (ARRAY[claim])`; the claim must be tenant_id/sub. */
+const TENANT_EQ_CLAIM = new RegExp(`^\\s*(?:${TENANT_REF}\\s*(?:=\\s*${CLAIM_VALUE}|=\\s*any\\s*\\(\\s*array\\s*\\[\\s*${CLAIM_VALUE}\\s*\\]\\s*\\)|in\\s*\\(\\s*${CLAIM_VALUE}\\s*\\))|${CLAIM_VALUE}\\s*=\\s*${TENANT_REF})\\s*$`, 'i');
 const COL_REF = '(?!(?:null|true|false|auth|current_setting)\\b)(?<![\\w$.])(?:"?[A-Za-z_]\\w*"?\\s*\\.\\s*)?"?[A-Za-z_]\\w*"?(?![\\w$(.])';
 const MEMBERSHIP_SUBQUERY = new RegExp(`^\\s*(?:exists\\s*\\(\\s*select\\b|${COL_REF}\\s*(?:=\\s*any\\s*|in\\s*)\\(\\s*select\\b)[\\s\\S]*\\)\\s*$`, 'i');
 const UID_CALL = 'auth\\s*\\.\\s*uid\\s*\\(\\s*\\)(?:\\s*::\\s*(?:uuid|text))?';
-const OWNER_REF = '(?!(?:null|true|false|auth|current_setting)\\b)(?:"?[A-Za-z_]\\w*"?\\s*\\.\\s*)?"?[A-Za-z_]\\w*"?(?!\\s*[\\w$(.])(?:\\s*::\\s*(?:uuid|text))?';
+const OWNER_REF = '(?!(?:null|true|false|auth|current_setting)\\b)(?:"?[A-Za-z_]\\w*"?\\s*\\.\\s*)?(?!"?tenant_id"?(?![\\w$]))"?[A-Za-z_]\\w*"?(?!\\s*[\\w$(.])(?:\\s*::\\s*(?:uuid|text))?';
 /** `col = uid`, `uid = col`, `col IN (uid)`, `col = ANY (ARRAY[uid])`; the uid may be cast only to uuid/text. */
 const OWNER_EQ_UID = new RegExp(`^\\s*(?:${OWNER_REF}\\s*(?:=\\s*(?:any\\s*\\(\\s*array\\s*\\[\\s*)?|in\\s*\\(\\s*)${UID_CALL}\\s*[\\])]*|${UID_CALL}\\s*=\\s*${OWNER_REF})\\s*$`, 'i');
 
@@ -593,9 +594,9 @@ export function bindsCaller(text) {
  */
 export function bindsCallerCanonical(e) {
   const ors = splitTopLevel(e, 'or');
-  if (ors.length > 1) return ors.every(bindsCaller);
+  if (ors.length > 1) return ors.every((b) => bindsCallerCanonical(stripOuter(b.trim())));
   const ands = splitTopLevel(e, 'and');
-  if (ands.length > 1) return ands.some(bindsCaller);
+  if (ands.length > 1) return ands.some((b) => bindsCallerCanonical(stripOuter(b.trim())));
   if (constTruth(e) !== null) return constTruth(e) === false;
   if (!subqueriesBindCaller(e)) return false;
   if (!listsBindCaller(e)) return false;
@@ -617,10 +618,10 @@ export function bindsCallerCanonical(e) {
     for (const key of e.matchAll(/->>?\s*'([^']*)'/g)) if (!CLAIM_KEYS.has(key[1])) return false;
     if (/#>>?|@>|<@/.test(code)) return false;
   }
-  const cmp = COMPARES.test(flat);
   // The row's tenant_id column compared directly with the caller's resolved tenant binds it.
   if (TENANT_EQ_RESOLVER.test(code)) return true;
-  if (TENANT_COL.test(code) && cmp && (CALLER_VALUE.test(code) || gucs > 0)) return true;
+  // ... or with the caller's tenant claim, spelled exactly (never an atom that merely mentions both).
+  if (TENANT_EQ_CLAIM.test(e)) return true;
   // Owner scope: the caller's uid compared directly with one row column.
   if (OWNER_EQ_UID.test(code)) return true;
   // Membership: the whole atom is EXISTS (subquery) or `<column> IN (subquery)`; every FROM-subquery's

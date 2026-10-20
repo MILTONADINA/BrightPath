@@ -1,4 +1,5 @@
 import { supabaseVerificationConfig } from './auth/supabase-verification-config.helper';
+import { bffEnvConfig, validateBffEnv } from './auth/bff-config.helper';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import * as Joi from 'joi';
@@ -118,6 +119,7 @@ import { ImportModule } from './import/import.module';
       validationSchema: Joi.object({
         DATABASE_URL: Joi.string().required(),
         ...supabaseVerificationConfig,
+        ...bffEnvConfig,
         SUPABASE_SERVICE_ROLE_KEY: Joi.string().required(),
         ENCRYPTION_KEY: Joi.string().required(),
         FRONTEND_URL: Joi.string().required(),
@@ -125,7 +127,7 @@ import { ImportModule } from './import/import.module';
           .valid('development', 'production', 'test')
           .default('development'),
         PORT: Joi.number().default(3000),
-      }),
+      }).custom(validateBffEnv),
       validationOptions: {
         abortEarly: false,
         allowUnknown: true,

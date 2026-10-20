@@ -1,0 +1,191 @@
+import Joi from 'joi';
+import type { BffKeyVersion } from './bff-session-crypto.helper';
+
+/**
+ * ADR-005 BFF activation config (INV-SEC-035).
+ *
+ * Nothing here registers a guard or route. BFF_ENABLED defaults OFF; with it
+ * off no other BFF variable is read. Key material is referenced by environment
+ * variable NAME only: this module never copies, logs or echoes a value, and
+ * every error names variables, never contents.
+ */
+
+export interface BffKeyRef {
+  id: string;
+  handleKeyRef: string;
+  encryptionKeyRef: string;
+}
+
+export interface BffLifetimePolicy {
+  idleSeconds: number;
+  absoluteSeconds: number;
+}
+
+export interface BffConfig {
+  enabled: boolean;
+  /** Operator kill switch: disables cookie auth only, never Bearer. */
+  cookieAuthKilled: boolean;
+  /** enabled && !cookieAuthKilled. The only flag later slices may consult. */
+  cookieAuthActive: boolean;
+  /** Present only when cookieAuthActive. */
+  lifetime: BffLifetimePolicy | null;
+  /** Present only when cookieAuthActive. */
+  keys: { activeKeyId: string; versions: readonly BffKeyRef[] } | null;
+}
+
+export class BffConfigError extends Error {
+  constructor(readonly variables: readonly string[]) {
+    super(`Invalid BFF configuration: ${variables.join(', ')}`);
+    this.name = 'BffConfigError';
+  }
+}
+
+type Env = Record<string, string | undefined>;
+
+const KEY_ID = /^[A-Za-z0-9]{1,32}$/;
+const MAX_KEY_VERSIONS = 8;
+const MIN_IDLE_SECONDS = 60;
+const MAX_ABSOLUTE_SECONDS = 30 * 24 * 60 * 60;
+const KEY_BYTES = 32;
+const BASE64URL = /^[A-Za-z0-9_-]+$/;
+
+const refName = (kind: 'HANDLE' | 'ENCRYPTION', id: string): string =>
+  `BFF_${kind}_KEY_${id.toUpperCase()}`;
+
+function flag(env: Env, name: string, bad: string[]): boolean {
+  const raw = env[name];
+  if (raw === undefined || raw === '') return false;
+  if (raw === 'true') return true;
+  if (raw !== 'false') bad.push(name);
+  return false;
+}
+
+function seconds(env: Env, name: string, bad: string[]): number | null {
+  const raw = env[name];
+  if (raw === undefined || !/^[1-9][0-9]{0,9}$/.test(raw)) {
+    bad.push(name);
+    return null;
+  }
+  return Number(raw);
+}
+
+function lifetime(env: Env, bad: string[]): BffLifetimePolicy | null {
+  const idle = seconds(env, 'BFF_IDLE_TIMEOUT_SECONDS', bad);
+  const absolute = seconds(env, 'BFF_ABSOLUTE_TIMEOUT_SECONDS', bad);
+  if (idle === null || absolute === null) return null;
+  if (idle < MIN_IDLE_SECONDS) bad.push('BFF_IDLE_TIMEOUT_SECONDS');
+  if (absolute > MAX_ABSOLUTE_SECONDS) {
+    bad.push('BFF_ABSOLUTE_TIMEOUT_SECONDS');
+  }
+  if (idle > absolute) {
+    bad.push('BFF_IDLE_TIMEOUT_SECONDS', 'BFF_ABSOLUTE_TIMEOUT_SECONDS');
+  }
+  return { idleSeconds: idle, absoluteSeconds: absolute };
+}
+
+function keyBytes(env: Env, name: string): Buffer | null {
+  const raw = env[name];
+  if (raw === undefined || !BASE64URL.test(raw)) return null;
+  const bytes = Buffer.from(raw, 'base64url');
+  return bytes.length === KEY_BYTES && bytes.toString('base64url') === raw
+    ? bytes
+    : null;
+}
+
+function keys(env: Env, bad: string[]): BffConfig['keys'] {
+  const active = env.BFF_ACTIVE_KEY_VERSION;
+  const listed = (env.BFF_KEY_VERSIONS ?? '').split(',').filter(Boolean);
+  const upper = new Set(listed.map((id) => id.toUpperCase()));
+  if (
+    !active ||
+    listed.length === 0 ||
+    listed.length > MAX_KEY_VERSIONS ||
+    upper.size !== listed.length ||
+    !listed.every((id) => KEY_ID.test(id)) ||
+    !listed.includes(active)
+  ) {
+    if (!active) bad.push('BFF_ACTIVE_KEY_VERSION');
+    bad.push('BFF_KEY_VERSIONS');
+    if (active && !listed.includes(active)) {
+      bad.push('BFF_ACTIVE_KEY_VERSION');
+    }
+    return null;
+  }
+  const versions = listed.map((id) => {
+    const handleKeyRef = refName('HANDLE', id);
+    const encryptionKeyRef = refName('ENCRYPTION', id);
+    const handle = keyBytes(env, handleKeyRef);
+    const enc = keyBytes(env, encryptionKeyRef);
+    if (!handle) bad.push(handleKeyRef);
+    if (!enc) bad.push(encryptionKeyRef);
+    if (handle && enc && handle.equals(enc)) {
+      bad.push(handleKeyRef, encryptionKeyRef);
+    }
+    return { id, handleKeyRef, encryptionKeyRef };
+  });
+  return { activeKeyId: active, versions };
+}
+
+/**
+ * Fail-closed loader. Activation requires BFF_ENABLED=true. While the kill
+ * switch is on, cookie auth is off and key/lifetime variables are not
+ * required, so an operator can always boot into the contained state.
+ */
+export function loadBffConfig(env: Env): BffConfig {
+  const bad: string[] = [];
+  const enabled = flag(env, 'BFF_ENABLED', bad);
+  const cookieAuthKilled = flag(env, 'BFF_COOKIE_AUTH_DISABLED', bad);
+  const cookieAuthActive = enabled && !cookieAuthKilled;
+  const policy = cookieAuthActive ? lifetime(env, bad) : null;
+  const keyset = cookieAuthActive ? keys(env, bad) : null;
+  if (bad.length > 0) throw new BffConfigError([...new Set(bad)]);
+  return {
+    enabled,
+    cookieAuthKilled,
+    cookieAuthActive,
+    lifetime: policy,
+    keys: keyset,
+  };
+}
+
+/** Reads key values by reference name at call time; for later slices. */
+export function resolveBffKeyVersions(
+  config: BffConfig,
+  env: Env,
+): BffKeyVersion[] {
+  if (!config.keys) return [];
+  return config.keys.versions.map((ref) => {
+    const handleKey = keyBytes(env, ref.handleKeyRef);
+    const encryptionKey = keyBytes(env, ref.encryptionKeyRef);
+    if (!handleKey || !encryptionKey) {
+      throw new BffConfigError([ref.handleKeyRef, ref.encryptionKeyRef]);
+    }
+    return { id: ref.id, handleKey, encryptionKey };
+  });
+}
+
+/** Joi fields for the existing ConfigModule validation path (app.module). */
+export const bffEnvConfig = {
+  BFF_ENABLED: Joi.string().valid('true', 'false').default('false'),
+  BFF_COOKIE_AUTH_DISABLED: Joi.string().valid('true', 'false'),
+  BFF_ACTIVE_KEY_VERSION: Joi.string(),
+  BFF_KEY_VERSIONS: Joi.string(),
+  BFF_IDLE_TIMEOUT_SECONDS: Joi.string(),
+  BFF_ABSOLUTE_TIMEOUT_SECONDS: Joi.string(),
+};
+
+/** Whole-environment check; messages name variables only, never values. */
+export function validateBffEnv(
+  env: Env,
+  helpers: Joi.CustomHelpers,
+): Env | Joi.ErrorReport {
+  try {
+    loadBffConfig(env);
+    return env;
+  } catch (error) {
+    if (error instanceof BffConfigError) {
+      return helpers.message({ custom: error.message });
+    }
+    throw error;
+  }
+}

@@ -5624,6 +5624,32 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase.strategy.spec.ts`.
 
 
+### INV-SEC-035 — Optional server capability activation MUST default off, fail closed and be operator-containable
+
+**Applies to:** every backend capability that adds an authentication path or
+secret-bearing store behind configuration, starting with the ADR-005 BFF cookie
+session (`AUTH-WEB-AC-009`).
+
+**Normative:** Activation MUST require an explicit enable flag that defaults
+off; while off, no behaviour changes and no route or guard exists. When on,
+required secret references and every lifetime (for BFF: idle and absolute
+timeout) MUST be explicit with no default, and startup MUST refuse any missing
+or malformed one, naming variables only. An operator kill switch MUST disable
+the added path without touching existing authentication (Bearer validation) and
+MUST NOT require the secret material to boot. Secrets MUST be referenced by
+variable name, read at use, and never appear in logs, errors or serialised
+config.
+
+**Falsified by:** activation with the flag unset; a defaulted lifetime; startup
+succeeding with a missing key or lifetime while enabled; the kill switch
+affecting Bearer authentication or failing to boot without keys; a key value in
+an error, log or serialised config.
+
+**Why:** A dormant secret-bearing auth path that can switch on by omission, or
+that cannot be contained during an incident, is an unreviewed attack surface.
+
+**Enforced by:** `backend/src/auth/bff-config.helper.spec.ts`.
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

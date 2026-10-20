@@ -4,6 +4,7 @@ import { AssignmentSubmissionsService } from './assignment-submissions.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('AssignmentSubmissionsController', () => {
   let controller: AssignmentSubmissionsController;
@@ -57,10 +58,11 @@ describe('AssignmentSubmissionsController', () => {
     expect(result).toEqual({ id: 'sub-1', status: 'submitted' });
   });
 
-  it('submit falls back to empty tenant/undefined user when req.user absent', async () => {
-    service.create.mockResolvedValue({ id: 'sub-1' });
-    await controller.submit('asg-1', {}, {} as AuthenticatedRequest);
-    expect(service.create).toHaveBeenCalledWith('asg-1', '', {}, undefined);
+  it('submit rejects with 403 and never calls the service when req.user is absent', async () => {
+    await expect(async () =>
+      controller.submit('asg-1', {}, {} as AuthenticatedRequest),
+    ).rejects.toThrow(ForbiddenException);
+    expect(service.create).not.toHaveBeenCalled();
   });
 
   it('saveDraft delegates with the JWT tenant + student, never the body', async () => {
@@ -79,10 +81,11 @@ describe('AssignmentSubmissionsController', () => {
     expect(result).toEqual({ id: 'sub-1', status: 'draft' });
   });
 
-  it('saveDraft falls back to empty tenant/undefined user when req.user absent', async () => {
-    service.saveDraft.mockResolvedValue({ id: 'sub-1', status: 'draft' });
-    await controller.saveDraft('asg-1', {}, {} as AuthenticatedRequest);
-    expect(service.saveDraft).toHaveBeenCalledWith('asg-1', '', {}, undefined);
+  it('saveDraft rejects with 403 and never calls the service when req.user is absent', async () => {
+    await expect(async () =>
+      controller.saveDraft('asg-1', {}, {} as AuthenticatedRequest),
+    ).rejects.toThrow(ForbiddenException);
+    expect(service.saveDraft).not.toHaveBeenCalled();
   });
 
   it('listForAssignment delegates with the JWT tenant, user and roles', async () => {
@@ -97,15 +100,11 @@ describe('AssignmentSubmissionsController', () => {
     expect(result).toEqual([{ id: 'sub-1' }]);
   });
 
-  it('listForAssignment falls back to empty tenant/roles when req.user absent', async () => {
-    service.listForAssignment.mockResolvedValue([]);
-    await controller.listForAssignment('asg-1', {} as AuthenticatedRequest);
-    expect(service.listForAssignment).toHaveBeenCalledWith(
-      'asg-1',
-      '',
-      undefined,
-      [],
-    );
+  it('listForAssignment rejects with 403 and never calls the service when req.user is absent', async () => {
+    await expect(async () =>
+      controller.listForAssignment('asg-1', {} as AuthenticatedRequest),
+    ).rejects.toThrow(ForbiddenException);
+    expect(service.listForAssignment).not.toHaveBeenCalled();
   });
 
   it('grade delegates with tenant, dto, user and roles', async () => {
@@ -141,16 +140,11 @@ describe('AssignmentSubmissionsController', () => {
     expect(result.status).toBe('returned');
   });
 
-  it('falls back to empty tenant/roles when req.user is absent', async () => {
-    service.grade.mockResolvedValue({ id: 'sub-1' });
-    await controller.grade('sub-1', { score: 1 }, {} as AuthenticatedRequest);
-    expect(service.grade).toHaveBeenCalledWith(
-      'sub-1',
-      '',
-      { score: 1 },
-      undefined,
-      [],
-    );
+  it('grade rejects with 403 and never calls the service when req.user is absent', async () => {
+    await expect(async () =>
+      controller.grade('sub-1', { score: 1 }, {} as AuthenticatedRequest),
+    ).rejects.toThrow(ForbiddenException);
+    expect(service.grade).not.toHaveBeenCalled();
   });
 
   it('getStudentSubmission delegates with the JWT tenant + student only', async () => {
@@ -168,13 +162,10 @@ describe('AssignmentSubmissionsController', () => {
     expect(result).toEqual({ id: 'sub-1', status: 'draft' });
   });
 
-  it('getStudentSubmission falls back to empty tenant/undefined user when req.user absent', async () => {
-    service.getStudentSubmission.mockResolvedValue(null);
-    await controller.getStudentSubmission('asg-1', {} as AuthenticatedRequest);
-    expect(service.getStudentSubmission).toHaveBeenCalledWith(
-      'asg-1',
-      '',
-      undefined,
-    );
+  it('getStudentSubmission rejects with 403 and never calls the service when req.user is absent', async () => {
+    await expect(async () =>
+      controller.getStudentSubmission('asg-1', {} as AuthenticatedRequest),
+    ).rejects.toThrow(ForbiddenException);
+    expect(service.getStudentSubmission).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  NotFoundException,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { OwnerService } from './owner.service';
 import { OwnerSchoolsService } from './owner-schools.service';
 import { OwnerNetworkService } from './owner-network.service';
@@ -868,15 +872,10 @@ describe('OwnerService', () => {
       });
     });
 
-    it('returns all-null defaults when userId is empty', async () => {
-      const result = await service.getOwnerContext('');
-
-      expect(result).toEqual({
-        organization_id: null,
-        organization_name: null,
-        tenant_id: null,
-        school_id: null,
-      });
+    it('refuses with 401 when userId is empty', async () => {
+      await expect(service.getOwnerContext('')).rejects.toThrow(
+        UnauthorizedException,
+      );
       expect(mockPrisma.org_users.findFirst).not.toHaveBeenCalled();
     });
   });

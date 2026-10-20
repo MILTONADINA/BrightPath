@@ -21,6 +21,7 @@ import {
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
 import { AnalyticsAccessContext } from './analytics-access-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /** School-scoped dashboard aggregate derived only from authenticated context. */
 export async function getScopedDashboardStats(
@@ -32,7 +33,7 @@ export async function getScopedDashboardStats(
   const legacyScope = context
     ? null
     : await resolveAnalyticsDashboardScope(prisma, userId);
-  const tenantId = context?.tenantId ?? legacyScope?.tenantId ?? '';
+  const tenantId = requireTenantId(context?.tenantId ?? legacyScope?.tenantId);
   const organizationId = legacyScope?.organizationId ?? null;
   const organizationWhere = context
     ? dashboardRoleScopeOrganizationWhere(context.organizationScope)

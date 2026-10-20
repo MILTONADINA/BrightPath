@@ -6,11 +6,12 @@ import {
   AUDIT_ACTION_CATEGORY_OPTIONS,
   AuditActionCategory,
 } from './audit-action-taxonomy';
+import { requireTenantId } from '../common/require-tenant-id';
 
 export interface ActivityFeedItem {
   id: string;
   tenant_id: string;
-  user_id: string;
+  user_id: string | null;
   action: string;
   entity_type: string;
   entity_id: string;
@@ -54,7 +55,7 @@ export class ActivityFeedService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-    return profile?.tenant_id || '';
+    return requireTenantId(profile?.tenant_id);
   }
 
   /** Tenant-wide feed (every audit entry for the authenticated tenant). */
@@ -88,7 +89,6 @@ export class ActivityFeedService {
     offset = 0,
   ): Promise<ActivityFeedItem[]> {
     const resolved = tenantId || (await this.resolveTenantId(userId));
-    if (!resolved) return [];
     return (
       await this.query({ tenant_id: resolved, user_id: userId }, limit, offset)
     ).data;
@@ -164,7 +164,7 @@ export class ActivityFeedService {
     ]);
     const rows = foundRows as AuditLogRow[];
     return {
-      data: rows.map((row) => this.toFeedItem(row)),
+      data: rows.map((row) => this.toFeedItem(row, baseWhere.tenant_id)),
       meta: {
         total,
         limit: take,
@@ -175,15 +175,15 @@ export class ActivityFeedService {
     };
   }
 
-  private toFeedItem(row: AuditLogRow): ActivityFeedItem {
+  private toFeedItem(row: AuditLogRow, tenantId: string): ActivityFeedItem {
     const details =
       row.changes && typeof row.changes === 'object'
         ? (row.changes as Record<string, unknown>)
         : undefined;
     return {
       id: row.id,
-      tenant_id: row.tenant_id ?? '',
-      user_id: row.user_id ?? '',
+      tenant_id: tenantId,
+      user_id: row.user_id,
       action: row.action,
       entity_type: row.resource_type,
       entity_id: row.resource_id ?? '',

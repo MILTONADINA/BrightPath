@@ -21,7 +21,7 @@ export function logGradeMutation(
 ): void {
   audit.log({
     tenantId,
-    userId: userId ?? '',
+    userId: userId ?? null,
     action,
     resourceType: 'Grade',
     resourceId,

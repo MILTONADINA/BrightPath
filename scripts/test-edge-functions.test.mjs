@@ -54,6 +54,18 @@ test('runner freezes dependencies and exposes only declared runtime capabilities
     assert(args.includes('--no-prompt'));
     assert(args.some((arg) => arg.startsWith('--allow-read=')));
     assert(args.some((arg) => arg.startsWith('--allow-env=')));
+    // INV-VERIFY-057: the granted variable names are pinned exactly. Adding a
+    // name requires editing this list and the clause together.
+    assert.deepEqual(
+      args.find((arg) => arg.startsWith('--allow-env=')).slice('--allow-env='.length).split(','),
+      [
+        'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY',
+        'RESEND_API_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_SECRET_KEY', 'CRON_SECRET',
+        'BACKEND_URL', 'ENCRYPTION_KEY', 'TMPDIR', 'ENVIRONMENT',
+        'MPESA_CONSUMER_KEY', 'MPESA_CONSUMER_SECRET', 'SENDGRID_API_KEY',
+        'MPESA_ENVIRONMENT',
+      ],
+    );
     assert(args.includes(fixture));
     assert(!args.some((arg) => /--allow-(all|net|run|ffi|sys)/.test(arg)));
     const writePermission = args.find((arg) => arg.startsWith('--allow-write='));

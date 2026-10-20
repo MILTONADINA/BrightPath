@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceHouseholdsService } from './finance-households.service';
 import { CreateHouseholdDto, UpdateHouseholdDto } from './dto/household.dto';
@@ -22,18 +24,21 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/households')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceHouseholdsController {
   constructor(private readonly households: FinanceHouseholdsService) {}
 
   private sub(req: RoleScopedRequest): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get()

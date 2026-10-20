@@ -131,11 +131,11 @@ export class SentryService implements OnModuleInit {
    * Attach user/tenant context to the current Sentry scope.
    * Call this after authentication succeeds.
    */
-  setUser(userId: string, tenantId: string): void {
+  setUser(userId: string, tenantId?: string): void {
     if (!this.sentry || !this.initialised) return;
     try {
       this.sentry.setUser({ id: userId });
-      this.sentry.setTag('tenant_id', tenantId);
+      if (tenantId) this.sentry.setTag('tenant_id', tenantId);
     } catch {
       // Ignore
     }

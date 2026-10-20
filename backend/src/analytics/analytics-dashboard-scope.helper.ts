@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /** Trusted dashboard scope derived from the authenticated caller's profile. */
 export interface AnalyticsDashboardScope {
@@ -17,7 +18,7 @@ export async function resolveAnalyticsDashboardScope(
     select: { tenant_id: true, organization_id: true, school_id: true },
   });
   return {
-    tenantId: profile?.tenant_id ?? '',
+    tenantId: requireTenantId(profile?.tenant_id),
     organizationId: profile?.organization_id ?? profile?.school_id ?? null,
   };
 }

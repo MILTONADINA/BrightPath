@@ -1,3 +1,10 @@
+import { CreateTermDto } from './academic/dto/academic.dto';
+import { UpdateAcademicYearDto } from './academic/dto/academic.dto';
+import { UpdateTermDto } from './academic/dto/academic.dto';
+import { AcademicUpdateGradeLevelDto } from './academic/dto/academic.dto';
+import { UpdateProgramDto } from './academic/dto/academic.dto';
+import { UpdateCourseDto } from './academic/dto/academic.dto';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AcademicController } from './academic.controller';
 import { AcademicTermsController } from './academic-terms.controller';
@@ -304,16 +311,19 @@ describe('AcademicController', () => {
       expect(arg.tenant_id).toBe('tenant-1');
     });
 
-    it('createTerm with missing tenant_id falls back to empty string', () => {
+    it('createTerm with missing tenant_id is refused (403)', () => {
       mockTermsService.create.mockResolvedValue({ id: 't-1' });
       const reqNoTenant = {
         user: { sub: 'u1' },
         organizationScope: { tenantWide: true, organizationIds: [] },
       } as any;
-      controller.createTerm({ name: 'Term 1' } as any, reqNoTenant);
-      expect(mockTermsService.create).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: '' }),
-      );
+      expect(() =>
+        controller.createTerm(
+          Object.assign(new CreateTermDto(), { name: 'Term 1' }),
+          reqNoTenant,
+        ),
+      ).toThrow(ForbiddenException);
+      expect(mockTermsService.create).not.toHaveBeenCalled();
     });
   });
 
@@ -536,147 +546,150 @@ describe('AcademicController', () => {
     });
   });
 
-  // ========== Branch coverage: || '' falsy paths (missing tenant_id) ==========
+  // ========== Branch coverage: refusal paths (missing tenant_id) ==========
   describe('branch coverage — missing tenant_id triggers || falsy path', () => {
     const reqNoTenant = {
       user: { sub: 'u1' },
       organizationScope: { tenantWide: true, organizationIds: [] },
     } as any;
 
-    // findOneYear — tenant_id || ''
+    // findOneYear — missing tenant_id is refused
     it('findOneYear with missing tenant_id', () => {
       mockYearsService.findOne.mockResolvedValue({});
-      controller.findOneYear('ay1', reqNoTenant);
-      expect(mockYearsService.findOne).toHaveBeenCalledWith('ay1', '');
+      expect(() => controller.findOneYear('ay1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockYearsService.findOne).not.toHaveBeenCalled();
     });
 
-    // updateYear — tenant_id || ''
+    // updateYear — missing tenant_id is refused
     it('updateYear with missing tenant_id', () => {
       mockYearsService.update.mockResolvedValue({});
-      controller.updateYear('ay1', {} as any, reqNoTenant);
-      expect(mockYearsService.update).toHaveBeenCalledWith(
-        'ay1',
-        '',
-        expect.anything(),
-      );
+      expect(() =>
+        controller.updateYear('ay1', new UpdateAcademicYearDto(), reqNoTenant),
+      ).toThrow(ForbiddenException);
+      expect(mockYearsService.update).not.toHaveBeenCalled();
     });
 
-    // removeYear — tenant_id || ''
+    // removeYear — missing tenant_id is refused
     it('removeYear with missing tenant_id', () => {
       mockYearsService.remove.mockResolvedValue({});
-      controller.removeYear('ay1', reqNoTenant);
-      expect(mockYearsService.remove).toHaveBeenCalledWith('ay1', '');
+      expect(() => controller.removeYear('ay1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockYearsService.remove).not.toHaveBeenCalled();
     });
 
-    // findOneTerm — tenant_id || ''
+    // findOneTerm — missing tenant_id is refused
     it('findOneTerm with missing tenant_id', () => {
       mockTermsService.findOne.mockResolvedValue({});
-      controller.findOneTerm('t1', reqNoTenant);
-      expect(mockTermsService.findOne).toHaveBeenCalledWith('t1', '');
+      expect(() => controller.findOneTerm('t1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockTermsService.findOne).not.toHaveBeenCalled();
     });
 
-    // updateTerm — tenant_id || ''
+    // updateTerm — missing tenant_id is refused
     it('updateTerm with missing tenant_id', () => {
       mockTermsService.update.mockResolvedValue({});
-      controller.updateTerm('t1', {} as any, reqNoTenant);
-      expect(mockTermsService.update).toHaveBeenCalledWith(
-        't1',
-        '',
-        expect.anything(),
-      );
+      expect(() =>
+        controller.updateTerm('t1', new UpdateTermDto(), reqNoTenant),
+      ).toThrow(ForbiddenException);
+      expect(mockTermsService.update).not.toHaveBeenCalled();
     });
 
-    // removeTerm — tenant_id || ''
+    // removeTerm — missing tenant_id is refused
     it('removeTerm with missing tenant_id', () => {
       mockTermsService.remove.mockResolvedValue({});
-      controller.removeTerm('t1', reqNoTenant);
-      expect(mockTermsService.remove).toHaveBeenCalledWith('t1', '');
+      expect(() => controller.removeTerm('t1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockTermsService.remove).not.toHaveBeenCalled();
     });
 
-    // findOneGradeLevel — tenant_id || ''
+    // findOneGradeLevel — missing tenant_id is refused
     it('findOneGradeLevel with missing tenant_id', () => {
       mockGradeLevelsService.findOne.mockResolvedValue({});
-      controller.findOneGradeLevel('gl1', reqNoTenant);
-      expect(mockGradeLevelsService.findOne).toHaveBeenCalledWith(
-        'gl1',
-        '',
-        'u1',
+      expect(() => controller.findOneGradeLevel('gl1', reqNoTenant)).toThrow(
+        ForbiddenException,
       );
+      expect(mockGradeLevelsService.findOne).not.toHaveBeenCalled();
     });
 
-    // updateGradeLevel — tenant_id || ''
+    // updateGradeLevel — missing tenant_id is refused
     it('updateGradeLevel with missing tenant_id', () => {
       mockGradeLevelsService.update.mockResolvedValue({});
-      controller.updateGradeLevel('gl1', {} as any, reqNoTenant);
-      expect(mockGradeLevelsService.update).toHaveBeenCalledWith(
-        'gl1',
-        '',
-        expect.anything(),
-        'u1',
-      );
+      expect(() =>
+        controller.updateGradeLevel(
+          'gl1',
+          new AcademicUpdateGradeLevelDto(),
+          reqNoTenant,
+        ),
+      ).toThrow(ForbiddenException);
+      expect(mockGradeLevelsService.update).not.toHaveBeenCalled();
     });
 
-    // removeGradeLevel — tenant_id || ''
+    // removeGradeLevel — missing tenant_id is refused
     it('removeGradeLevel with missing tenant_id', () => {
       mockGradeLevelsService.remove.mockResolvedValue({});
-      controller.removeGradeLevel('gl1', reqNoTenant);
-      expect(mockGradeLevelsService.remove).toHaveBeenCalledWith(
-        'gl1',
-        '',
-        'u1',
+      expect(() => controller.removeGradeLevel('gl1', reqNoTenant)).toThrow(
+        ForbiddenException,
       );
+      expect(mockGradeLevelsService.remove).not.toHaveBeenCalled();
     });
 
-    // findOneProgram — tenant_id || ''
+    // findOneProgram — missing tenant_id is refused
     it('findOneProgram with missing tenant_id', () => {
       mockProgramsService.findOne.mockResolvedValue({});
-      controller.findOneProgram('p1', reqNoTenant);
-      expect(mockProgramsService.findOne).toHaveBeenCalledWith('p1', '', 'u1');
+      expect(() => controller.findOneProgram('p1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockProgramsService.findOne).not.toHaveBeenCalled();
     });
 
-    // updateProgram — tenant_id || ''
+    // updateProgram — missing tenant_id is refused
     it('updateProgram with missing tenant_id', () => {
       mockProgramsService.update.mockResolvedValue({});
-      controller.updateProgram('p1', {} as any, reqNoTenant);
-      expect(mockProgramsService.update).toHaveBeenCalledWith(
-        'p1',
-        '',
-        expect.anything(),
-        'u1',
-      );
+      expect(() =>
+        controller.updateProgram('p1', new UpdateProgramDto(), reqNoTenant),
+      ).toThrow(ForbiddenException);
+      expect(mockProgramsService.update).not.toHaveBeenCalled();
     });
 
-    // removeProgram — tenant_id || ''
+    // removeProgram — missing tenant_id is refused
     it('removeProgram with missing tenant_id', () => {
       mockProgramsService.remove.mockResolvedValue({});
-      controller.removeProgram('p1', reqNoTenant);
-      expect(mockProgramsService.remove).toHaveBeenCalledWith('p1', '', 'u1');
+      expect(() => controller.removeProgram('p1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockProgramsService.remove).not.toHaveBeenCalled();
     });
 
-    // findOneCourse — tenant_id || ''
+    // findOneCourse — missing tenant_id is refused
     it('findOneCourse with missing tenant_id', () => {
       mockCoursesService.findOne.mockResolvedValue({});
-      controller.findOneCourse('c1', reqNoTenant);
-      expect(mockCoursesService.findOne).toHaveBeenCalledWith('c1', '', 'u1');
+      expect(() => controller.findOneCourse('c1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockCoursesService.findOne).not.toHaveBeenCalled();
     });
 
-    // updateCourse — tenant_id || ''
+    // updateCourse — missing tenant_id is refused
     it('updateCourse with missing tenant_id', () => {
       mockCoursesService.update.mockResolvedValue({});
-      controller.updateCourse('c1', {} as any, reqNoTenant);
-      expect(mockCoursesService.update).toHaveBeenCalledWith(
-        'c1',
-        '',
-        expect.anything(),
-        'u1',
-      );
+      expect(() =>
+        controller.updateCourse('c1', new UpdateCourseDto(), reqNoTenant),
+      ).toThrow(ForbiddenException);
+      expect(mockCoursesService.update).not.toHaveBeenCalled();
     });
 
-    // removeCourse — tenant_id || ''
+    // removeCourse — missing tenant_id is refused
     it('removeCourse with missing tenant_id', () => {
       mockCoursesService.remove.mockResolvedValue({});
-      controller.removeCourse('c1', reqNoTenant);
-      expect(mockCoursesService.remove).toHaveBeenCalledWith('c1', '');
+      expect(() => controller.removeCourse('c1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockCoursesService.remove).not.toHaveBeenCalled();
     });
 
     // findAllTerms with academic_year_id param (optional)
@@ -913,37 +926,28 @@ describe('AcademicController', () => {
   } as any;
   const YEAR_ID = '00000000-0000-0000-0000-000000000001';
 
-  it('findOneYear — forwards the EMPTY tenant, never a fabricated one', async () => {
+  it('findOneYear — refuses the EMPTY tenant, never forwards it', async () => {
     mockYearsService.findOne.mockResolvedValue(undefined as never);
-    await Promise.resolve(
-      controller.findOneYear(YEAR_ID, EMPTY_PRINCIPAL),
-    ).catch(() => undefined);
-    expect(mockYearsService.findOne).toHaveBeenCalled();
-    // The empty tenant must reach the service verbatim — a handler that
-    // substituted a default here would silently cross tenant scope.
-    expect(mockYearsService.findOne.mock.calls[0]).toContain('');
+    expect(() => controller.findOneYear(YEAR_ID, EMPTY_PRINCIPAL)).toThrow(
+      ForbiddenException,
+    );
+    expect(mockYearsService.findOne).not.toHaveBeenCalled();
   });
 
-  it('updateYear — forwards the EMPTY tenant, never a fabricated one', async () => {
+  it('updateYear — refuses the EMPTY tenant, never forwards it', async () => {
     mockYearsService.update.mockResolvedValue(undefined as never);
-    await Promise.resolve(
+    expect(() =>
       controller.updateYear(YEAR_ID, {} as any, EMPTY_PRINCIPAL),
-    ).catch(() => undefined);
-    expect(mockYearsService.update).toHaveBeenCalled();
-    // The empty tenant must reach the service verbatim — a handler that
-    // substituted a default here would silently cross tenant scope.
-    expect(mockYearsService.update.mock.calls[0]).toContain('');
+    ).toThrow(ForbiddenException);
+    expect(mockYearsService.update).not.toHaveBeenCalled();
   });
 
-  it('removeYear — forwards the EMPTY tenant, never a fabricated one', async () => {
+  it('removeYear — refuses the EMPTY tenant, never forwards it', async () => {
     mockYearsService.remove.mockResolvedValue(undefined as never);
-    await Promise.resolve(
-      controller.removeYear(YEAR_ID, EMPTY_PRINCIPAL),
-    ).catch(() => undefined);
-    expect(mockYearsService.remove).toHaveBeenCalled();
-    // The empty tenant must reach the service verbatim — a handler that
-    // substituted a default here would silently cross tenant scope.
-    expect(mockYearsService.remove.mock.calls[0]).toContain('');
+    expect(() => controller.removeYear(YEAR_ID, EMPTY_PRINCIPAL)).toThrow(
+      ForbiddenException,
+    );
+    expect(mockYearsService.remove).not.toHaveBeenCalled();
   });
 
   it('findOneTerm — falsy tenant/sub', async () => {

@@ -1,3 +1,5 @@
+import { requestFixture } from '../../test/request-fixture';
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Request } from 'express';
 import { FinanceSubscriptionsController } from './finance-subscriptions.controller';
@@ -99,9 +101,11 @@ describe('FinanceSubscriptionsController', () => {
     expect(catalog.createAddon).toHaveBeenCalledWith(dto);
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
-    await controller.invoices({ user: {} } as unknown as Request);
-    expect(subs.listInvoices).toHaveBeenCalledWith('');
+  it('refuses with 401 when the JWT has no sub', async () => {
+    await expect(async () =>
+      controller.invoices(requestFixture({ user: {} })),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(subs.listInvoices).not.toHaveBeenCalled();
   });
 
   it.each(['invoices', 'invoicePdf'] as const)(

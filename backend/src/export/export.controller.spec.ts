@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ExportController } from './export.controller';
 import { ExportStudentsController } from './export-students.controller';
@@ -643,37 +644,27 @@ describe('ExportController', () => {
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — null/undefined tenant_id (|| '' falsy paths)
+  // BRANCH COVERAGE — null/undefined tenant_id (refusal paths)
   // =========================================================================
   describe('branch: getStudentsJson with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockFromFn.mockReturnValue(
-        createChainableQuery({ data: [], error: null }),
-      );
+    it('should refuse with a 403 and not query', async () => {
       const req = {
         user: { sub: 'u1' },
         authorizedRoleRows: tenantWideExportRows,
       } as any;
-      await controller.getStudentsJson(req);
-      expect(mockFromFn).toHaveBeenCalledWith('students');
+      expect(() => controller.getStudentsJson(req)).toThrow(ForbiddenException);
+      expect(mockFromFn).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getStaffJson with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      const chain: any = {
-        select: jest.fn().mockReturnThis(),
-        eq: jest.fn().mockReturnThis(),
-        is: jest.fn().mockResolvedValue({ data: [], error: null }),
-      };
-      chain.select.mockReturnValue(chain);
-      mockFromFn.mockReturnValue(chain);
+    it('should refuse with a 403 and not query', async () => {
       const req = {
         user: { sub: 'u1' },
         authorizedRoleRows: tenantWideExportRows,
       } as any;
-      await controller.getStaffJson(req);
-      expect(mockFromFn).toHaveBeenCalledWith('staff');
+      expect(() => controller.getStaffJson(req)).toThrow(ForbiddenException);
+      expect(mockFromFn).not.toHaveBeenCalled();
     });
   });
 
@@ -748,10 +739,7 @@ describe('ExportController', () => {
   });
 
   describe('branch: exportStudents with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockFromFn.mockReturnValue(
-        createChainableQuery({ data: [], error: null }),
-      );
+    it('should refuse with a 403 and not export', async () => {
       const res2 = {
         setHeader: jest.fn(),
         send: jest.fn(),
@@ -759,13 +747,11 @@ describe('ExportController', () => {
         json: jest.fn(),
       } as any;
       const req = { user: { sub: 'u1' } } as any;
-      mockExportService.exportStudents.mockResolvedValue({
-        data: Buffer.from(''),
-        mimeType: 'text/csv',
-        extension: 'csv',
-      });
-      await studentsController.exportStudents('csv', req, res2);
-      expect(res2.send).toHaveBeenCalled();
+      await expect(
+        studentsController.exportStudents('csv', req, res2),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockExportService.exportStudents).not.toHaveBeenCalled();
+      expect(res2.send).not.toHaveBeenCalled();
     });
   });
 

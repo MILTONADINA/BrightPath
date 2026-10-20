@@ -9,13 +9,14 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TvetService } from './tvet.service';
@@ -36,6 +37,7 @@ import {
   tvetOrganizationCaller,
   TvetOrganizationRequest,
 } from './tvet-organization-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 const attachmentCaller = (req: Request) =>
   tvetOrganizationCaller(req as Request & TvetOrganizationRequest);
@@ -46,6 +48,8 @@ const attachmentCaller = (req: Request) =>
  */
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetAttachmentsController {
@@ -55,8 +59,7 @@ export class TvetAttachmentsController {
   @Roles(...ATTACHMENT_DESK_ROLES)
   @ApiOperation({ summary: 'Create an industry attachment placement' })
   createAttachment(@Body() dto: CreateAttachmentDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.tvetService.createAttachment(
       { ...dto, tenant_id: tenantId },
       attachmentCaller(req),
@@ -68,7 +71,7 @@ export class TvetAttachmentsController {
   @ApiOperation({ summary: 'List industry attachments' })
   findAttachments(@Req() req: Request, @Query() query: AttachmentsQueryDto) {
     return this.tvetService.findAttachments(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       {
         ...query,
         upcoming: query.upcoming === 'true',
@@ -85,7 +88,7 @@ export class TvetAttachmentsController {
   findAttachment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.tvetService.findAttachmentById(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       attachmentCaller(req),
     );
   }
@@ -101,7 +104,7 @@ export class TvetAttachmentsController {
   ) {
     return this.tvetService.updateAttachment(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       dto,
       attachmentCaller(req),
     );

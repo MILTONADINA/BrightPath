@@ -1,3 +1,6 @@
+import { UpsertAttendanceEntryDto } from './dto/upsert-attendance-entry.dto';
+import { requestFixture } from '../../test/request-fixture';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AttendanceWriteController } from './attendance-write.controller';
 import { AttendanceService } from './attendance.service';
@@ -99,26 +102,30 @@ describe('AttendanceWriteController', () => {
       );
     });
 
-    it('should fall back to empty tenant when missing', async () => {
+    it('should refuse the request and not call the service when missing', async () => {
       mockAttendanceService.upsertEntry.mockResolvedValue({});
-      await controller.upsertEntry({} as any, { user: { sub: 'u1' } } as any);
-      expect(mockAttendanceService.upsertEntry).toHaveBeenCalledWith(
-        {},
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.upsertEntry(
+            new UpsertAttendanceEntryDto(),
+            requestFixture({ user: { sub: 'u1' } }),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockAttendanceService.upsertEntry).not.toHaveBeenCalled();
     });
 
-    it('should fall back to empty tenant when user undefined', async () => {
+    it('should refuse the request and not call the service when user undefined', async () => {
       mockAttendanceService.upsertEntry.mockResolvedValue({});
-      await controller.upsertEntry({} as any, {} as any);
-      expect(mockAttendanceService.upsertEntry).toHaveBeenCalledWith(
-        {},
-        '',
-        undefined,
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.upsertEntry(
+            new UpsertAttendanceEntryDto(),
+            requestFixture({}),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockAttendanceService.upsertEntry).not.toHaveBeenCalled();
     });
   });
 
@@ -136,29 +143,27 @@ describe('AttendanceWriteController', () => {
       expect(result).toEqual([]);
     });
 
-    it('should fall back to empty tenant when missing', async () => {
+    it('should refuse the request and not call the service when missing', async () => {
       mockAttendanceService.bulkUpsertEntries.mockResolvedValue([]);
-      await controller.bulkUpsertEntries(
-        [] as any,
-        { user: { sub: 'u1' } } as any,
-      );
-      expect(mockAttendanceService.bulkUpsertEntries).toHaveBeenCalledWith(
-        [],
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.bulkUpsertEntries(
+            [],
+            requestFixture({ user: { sub: 'u1' } }),
+          ),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockAttendanceService.bulkUpsertEntries).not.toHaveBeenCalled();
     });
 
-    it('should fall back to empty tenant when user undefined', async () => {
+    it('should refuse the request and not call the service when user undefined', async () => {
       mockAttendanceService.bulkUpsertEntries.mockResolvedValue([]);
-      await controller.bulkUpsertEntries([] as any, {} as any);
-      expect(mockAttendanceService.bulkUpsertEntries).toHaveBeenCalledWith(
-        [],
-        '',
-        undefined,
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.bulkUpsertEntries([], requestFixture({})),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockAttendanceService.bulkUpsertEntries).not.toHaveBeenCalled();
     });
   });
 

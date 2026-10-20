@@ -1,5 +1,6 @@
+import { requestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { FinanceGatewayConfigController } from './finance-gateway-config.controller';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -93,15 +94,17 @@ describe('FinanceGatewayConfigController', () => {
     });
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
-    await controller.getGateway(
-      {
-        user: {},
-        organizationScope: tenantWideScope,
-      } as unknown as RoleScopedRequest,
-      'mpesa',
-    );
-    expect(svc.get).toHaveBeenCalledWith('', 'mpesa');
+  it('refuses with 401 when the JWT has no sub', async () => {
+    await expect(async () =>
+      controller.getGateway(
+        requestFixture({
+          user: {},
+          organizationScope: tenantWideScope,
+        }),
+        'mpesa',
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.get).not.toHaveBeenCalled();
   });
 
   it('rejects school-scoped changes to tenant-global gateway settings', () => {

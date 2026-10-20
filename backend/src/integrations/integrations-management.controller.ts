@@ -17,6 +17,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { IntegrationsManagementService } from './integrations-management.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -25,6 +27,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { UpdateIntegrationDto } from './dto/update-integration.dto';
 import { SyncClassroomDto } from './dto/sync-classroom.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Read/manage a tenant's connected integrations (integration_settings rows).
@@ -33,6 +36,8 @@ import { SyncClassroomDto } from './dto/sync-classroom.dto';
  */
 @ApiTags('Integrations')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('integrations')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class IntegrationsManagementController {
@@ -43,7 +48,7 @@ export class IntegrationsManagementController {
   @ApiResponse({ status: 200, description: 'Integrations returned' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
   async list(@Req() req: AuthenticatedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.management.list(tenantId);
   }
 
@@ -59,7 +64,7 @@ export class IntegrationsManagementController {
     @Param('provider') provider: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.management.getByProvider(tenantId, provider);
   }
 
@@ -74,7 +79,7 @@ export class IntegrationsManagementController {
     @Body() dto: UpdateIntegrationDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.management.updateById(tenantId, id, {
       is_active: dto.is_active,
     });
@@ -89,7 +94,7 @@ export class IntegrationsManagementController {
     @Body() dto: SyncClassroomDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.management.syncGoogleClassroom(
       tenantId,
       dto.courses?.length ?? 0,

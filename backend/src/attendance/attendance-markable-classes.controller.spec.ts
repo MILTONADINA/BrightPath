@@ -46,3 +46,19 @@ describe('AttendanceMarkableClassesController', () => {
     expect(roles).not.toContain('student');
   });
 });
+
+describe('AttendanceMarkableClassesController missing actor', () => {
+  it('refuses with 401 when the request has no actor sub', async () => {
+    const markable = { findPage: jest.fn() };
+    const controller = new AttendanceMarkableClassesController(
+      markable as never,
+    );
+    await expect(
+      controller.findMarkableClasses(
+        { user: { tenant_id: 'tenant-a' } } as never,
+        { page: 1, limit: 10 },
+      ),
+    ).rejects.toThrow();
+    expect(markable.findPage).not.toHaveBeenCalled();
+  });
+});

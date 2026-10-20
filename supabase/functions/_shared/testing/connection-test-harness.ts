@@ -56,7 +56,10 @@ export function startScenario(scenario: Scenario) {
         : countResponse(scenario.roleCount ?? 0);
     }
     if (isSupabase(request)) {
-      return json({ message: `unexpected ${request.method} ${request.url}` }, 500);
+      return json(
+        { message: `unexpected ${request.method} ${request.url}` },
+        500,
+      );
     }
     if (!scenario.provider) {
       throw new Error(`unexpected provider request ${request.url}`);

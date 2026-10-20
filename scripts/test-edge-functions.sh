@@ -107,9 +107,10 @@ allowed_reads=(
   "$test_tmp"
 )
 read_permission=$(IFS=,; printf '%s' "${allowed_reads[*]}")
-# INV-SEC-037 / edge handler tests: ENVIRONMENT drives the cleanup-test-users
-# guard; MPESA_* and SENDGRID_API_KEY are read by test-mpesa-connection and
-# test-email-connection. Tests set them per case; the runner clears the rest.
+# ENVIRONMENT drives the cleanup-test-users guard (INV-SEC-037). MPESA_* and
+# SENDGRID_API_KEY are not covered by that clause: they are read by
+# test-mpesa-connection and test-email-connection, whose handler tests set them
+# per case to prove missing-credential handling. The runner clears the rest.
 env_permission=$(
   printf '%s' \
     'SUPABASE_URL,SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY,'\

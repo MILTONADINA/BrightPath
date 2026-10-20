@@ -5654,7 +5654,9 @@ primitive.
 
 **Enforced by:** `supabase/functions/cleanup-test-users/handler_test.ts`
 (behavioural: runs the shipped handler under each flag value, origin, role and
-delete-error case) and `supabase/functions/cleanup-test-users/authorization-scope_test.ts`.
+delete-error case), `supabase/functions/cleanup-test-users/authorization-scope_test.ts`,
+and the runner `scripts/test-edge-functions.sh`, which grants the tests the
+`ENVIRONMENT` variable and no other path to the flag.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

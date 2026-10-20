@@ -19,7 +19,9 @@ export function setCallerTenantAnswer(next: CallerTenantAnswer | null): void {
 export function resolveCallerTenant(req: Request): Promise<CallerTenantAnswer> {
   resolveCalls.push(req);
   if (!answer) {
-    throw new Error("resolveCallerTenant called before the test bound an answer");
+    throw new Error(
+      "resolveCallerTenant called before the test bound an answer",
+    );
   }
   return Promise.resolve(answer);
 }

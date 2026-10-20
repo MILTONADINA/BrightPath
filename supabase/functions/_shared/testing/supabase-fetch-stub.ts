@@ -21,7 +21,9 @@ export interface InstalledFetchStub {
   restore(): void;
 }
 
-export function installFetchStub(responder: FetchResponder): InstalledFetchStub {
+export function installFetchStub(
+  responder: FetchResponder,
+): InstalledFetchStub {
   const original = globalThis.fetch;
   const requests: RecordedRequest[] = [];
   globalThis.fetch = (

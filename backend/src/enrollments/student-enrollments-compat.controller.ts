@@ -6,10 +6,10 @@ import {
   ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { StudentEnrollmentsCompatService } from './student-enrollments-compat.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { requestSchoolScope } from '../common/guards/school-scoped-resource.guards';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
 /**
@@ -31,11 +31,14 @@ export class StudentEnrollmentsCompatController {
   @ApiQuery({ name: 'status', required: false })
   @ApiResponse({ status: 200, description: 'Enrollment rows' })
   list(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Query('class_section_id') classSectionId?: string,
     @Query('status') status?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.service.list(tenantId, { classSectionId, status });
+    return this.service.list(tenantId, requestSchoolScope(req), {
+      classSectionId,
+      status,
+    });
   }
 }

@@ -196,8 +196,9 @@ describe('StudentsController', () => {
   describe('getStats', () => {
     it('should call service with user sub', () => {
       mockStudentsService.getStats.mockResolvedValue({ total: 100 });
-      controller.getStats(mockReqSub());
-      expect(mockStudentsService.getStats).toHaveBeenCalledWith('user-1');
+      const req = mockReqSub();
+      controller.getStats(req);
+      expect(mockStudentsService.getStats).toHaveBeenCalledWith('user-1', req);
     });
   });
 

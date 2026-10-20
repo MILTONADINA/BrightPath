@@ -13,6 +13,9 @@ import {
   REQUIRED_ENTITLEMENT_KEY,
 } from '../entitlements/feature-entitlement.guard';
 
+/** No scope on the request: fails closed to an empty school set. */
+const NO_SCOPE = { tenantWide: false, organizationIds: [] };
+
 describe('StudentsProfileController', () => {
   let controller: StudentsProfileController;
 
@@ -208,6 +211,7 @@ describe('StudentsProfileController', () => {
       controller.getCounselingSessions(mockReq(), 's1', 'c1');
       expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith(
         'tenant-1',
+        NO_SCOPE,
         's1',
         'c1',
       );
@@ -217,6 +221,7 @@ describe('StudentsProfileController', () => {
       controller.getCounselingSessions(mockReq());
       expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith(
         'tenant-1',
+        NO_SCOPE,
         undefined,
         undefined,
       );
@@ -227,6 +232,7 @@ describe('StudentsProfileController', () => {
       await controller.getCounselingSessions(noTenantReq);
       expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith(
         '',
+        NO_SCOPE,
         undefined,
         undefined,
       );
@@ -241,6 +247,7 @@ describe('StudentsProfileController', () => {
       );
       expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith(
         't1',
+        NO_SCOPE,
         's1',
         'c1',
       );

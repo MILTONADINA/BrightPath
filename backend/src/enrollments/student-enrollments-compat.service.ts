@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { studentRelationScope } from '../common/student-relation-scope.helper';
 
 /**
  * StudentEnrollmentsCompatService — backs the portal's legacy flat-array
@@ -13,11 +15,13 @@ export class StudentEnrollmentsCompatService {
 
   async list(
     tenantId: string,
+    scope: ActorOrganizationScope,
     filters?: { classSectionId?: string; status?: string },
   ) {
     const where: Prisma.student_enrollmentsWhereInput = {
       tenant_id: tenantId,
       deleted_at: null,
+      ...studentRelationScope(tenantId, scope),
     };
     if (filters?.classSectionId)
       where.class_section_id = filters.classSectionId;

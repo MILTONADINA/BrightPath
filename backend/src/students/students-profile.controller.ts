@@ -20,7 +20,8 @@ import { StudentCreateCounselingSessionDto } from './dto/create-counseling-sessi
 import { BulkImportStudentsDto } from './dto/bulk-import-students.dto';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { NO_STUDENT_ORGANIZATION_SCOPE } from './student-atomic-update.helper';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
@@ -86,13 +87,14 @@ export class StudentsProfileController {
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'List counseling sessions with optional filters' })
   getCounselingSessions(
-    @Request() req: ExpressRequest,
+    @Request() req: RoleScopedRequest,
     @Query('studentId') studentId?: string,
     @Query('counselorId') counselorId?: string,
   ) {
     auditCounseling(this.auditService, req, 'READ', 'students-list', studentId);
     return this.studentsService.getCounselingSessions(
       req.user?.tenant_id ?? '',
+      req.organizationScope ?? NO_STUDENT_ORGANIZATION_SCOPE,
       studentId,
       counselorId,
     );

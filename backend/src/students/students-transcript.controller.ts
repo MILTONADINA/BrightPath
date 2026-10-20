@@ -17,6 +17,7 @@ import { StudentsTranscriptService } from './students-transcript.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 
 const NO_ORGANIZATION_AUTHORITY = {
   tenantWide: false,
@@ -30,7 +31,7 @@ const NO_ORGANIZATION_AUTHORITY = {
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
 @Controller('students')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, StudentSchoolScopeGuard)
 export class StudentsTranscriptController {
   constructor(private readonly service: StudentsTranscriptService) {}
 

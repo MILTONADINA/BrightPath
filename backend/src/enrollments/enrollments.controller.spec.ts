@@ -8,6 +8,9 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
+/** No scope on the request: fails closed to an empty school set. */
+const NO_SCOPE = { tenantWide: false, organizationIds: [] };
+
 describe('EnrollmentsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
   let controller: EnrollmentsController &
@@ -145,7 +148,7 @@ describe('EnrollmentsController', () => {
         status: 'enrolled',
       } as any);
 
-      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', {
+      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', NO_SCOPE, {
         classSectionId: 'cs-1',
         academicYearId: 'ay-1',
         status: 'enrolled',
@@ -161,6 +164,7 @@ describe('EnrollmentsController', () => {
 
       expect(getSvc().findAll).toHaveBeenCalledWith(
         'tenant-1',
+        NO_SCOPE,
         expect.objectContaining({ page: 1, limit: 25 }),
       );
     });
@@ -175,7 +179,11 @@ describe('EnrollmentsController', () => {
 
       const result = await controller.getStats(mockReq(), 'ay-1');
 
-      expect(getSvc().getStats).toHaveBeenCalledWith('tenant-1', 'ay-1');
+      expect(getSvc().getStats).toHaveBeenCalledWith(
+        'tenant-1',
+        NO_SCOPE,
+        'ay-1',
+      );
       expect(result.total).toBe(100);
     });
   });
@@ -507,6 +515,7 @@ describe('EnrollmentsController', () => {
       await controller.findAll(reqNoTenant(), {} as any);
       expect(getSvc().findAll).toHaveBeenCalledWith(
         '',
+        NO_SCOPE,
         expect.objectContaining({ page: 1, limit: 25 }),
       );
     });
@@ -520,7 +529,7 @@ describe('EnrollmentsController', () => {
         academicYearId: 'ay1',
         status: 'active',
       } as any);
-      expect(getSvc().findAll).toHaveBeenCalledWith('', {
+      expect(getSvc().findAll).toHaveBeenCalledWith('', NO_SCOPE, {
         classSectionId: 'cs1',
         academicYearId: 'ay1',
         status: 'active',
@@ -532,13 +541,13 @@ describe('EnrollmentsController', () => {
     it('getStats with missing tenant_id and no academicYearId', async () => {
       getSvc().getStats = jest.fn().mockResolvedValue({});
       await controller.getStats(reqNoTenant());
-      expect(getSvc().getStats).toHaveBeenCalledWith('', undefined);
+      expect(getSvc().getStats).toHaveBeenCalledWith('', NO_SCOPE, undefined);
     });
 
     it('getStats with academicYearId', async () => {
       getSvc().getStats = jest.fn().mockResolvedValue({});
       await controller.getStats(reqNoTenant(), 'ay1');
-      expect(getSvc().getStats).toHaveBeenCalledWith('', 'ay1');
+      expect(getSvc().getStats).toHaveBeenCalledWith('', NO_SCOPE, 'ay1');
     });
 
     it('checkExisting with missing tenant_id', async () => {
@@ -763,6 +772,7 @@ describe('EnrollmentsController', () => {
       await controller.findAll(reqNoUser(), {} as any);
       expect(getSvc().findAll).toHaveBeenCalledWith(
         '',
+        NO_SCOPE,
         expect.objectContaining({ page: 1, limit: 25 }),
       );
     });
@@ -770,7 +780,7 @@ describe('EnrollmentsController', () => {
     it('getStats with undefined req.user', async () => {
       getSvc().getStats = jest.fn().mockResolvedValue({});
       await controller.getStats(reqNoUser());
-      expect(getSvc().getStats).toHaveBeenCalledWith('', undefined);
+      expect(getSvc().getStats).toHaveBeenCalledWith('', NO_SCOPE, undefined);
     });
 
     it('checkExisting with undefined req.user', async () => {
@@ -1003,6 +1013,7 @@ describe('EnrollmentsController', () => {
       await controller.findAll(mockReq(), { page: 0, limit: 0 } as any);
       expect(getSvc().findAll).toHaveBeenCalledWith(
         'tenant-1',
+        NO_SCOPE,
         expect.objectContaining({ page: 0, limit: 0 }),
       );
     });
@@ -1012,6 +1023,7 @@ describe('EnrollmentsController', () => {
       await controller.findAll(mockReq(), { page: null, limit: null } as any);
       expect(getSvc().findAll).toHaveBeenCalledWith(
         'tenant-1',
+        NO_SCOPE,
         expect.objectContaining({ page: 1, limit: 25 }),
       );
     });

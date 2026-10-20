@@ -75,13 +75,17 @@ describe('GET /enrollments query validation', () => {
     );
     expect(response.status).toBe(200);
 
-    expect(enrollmentsService.findAll).toHaveBeenCalledWith('tenant-1', {
-      classSectionId: CLASS_SECTION_ID,
-      academicYearId: ACADEMIC_YEAR_ID,
-      status: 'enrolled',
-      page: 2,
-      limit: 100,
-    });
+    expect(enrollmentsService.findAll).toHaveBeenCalledWith(
+      'tenant-1',
+      { tenantWide: false, organizationIds: [] },
+      {
+        classSectionId: CLASS_SECTION_ID,
+        academicYearId: ACADEMIC_YEAR_ID,
+        status: 'enrolled',
+        page: 2,
+        limit: 100,
+      },
+    );
   });
 
   it('still rejects a genuinely unknown query key', async () => {

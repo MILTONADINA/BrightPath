@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { studentRelationScope } from '../common/student-relation-scope.helper';
 
 interface EnrollmentFilters {
   classSectionId?: string;
@@ -31,18 +34,20 @@ export class EnrollmentsListsService {
       : status;
   }
 
-  async findAll(tenantId: string, filters?: EnrollmentFilters) {
+  async findAll(
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    filters?: EnrollmentFilters,
+  ) {
     const page = Math.max(filters?.page ?? 1, 1);
     // Clamp at the service boundary so list responses can never return
     // unbounded rows, even if a caller bypasses the controller DTO.
     const limit = Math.min(Math.max(filters?.limit ?? 25, 1), 100);
-    const where: {
-      tenant_id: string;
-      deleted_at: null;
-      class_section_id?: string;
-      academic_year_id?: string;
-      status?: string | { in: string[] };
-    } = { tenant_id: tenantId, deleted_at: null };
+    const where: Prisma.student_enrollmentsWhereInput = {
+      tenant_id: tenantId,
+      deleted_at: null,
+      ...studentRelationScope(tenantId, scope),
+    };
     if (filters?.classSectionId)
       where.class_section_id = filters.classSectionId;
     if (filters?.academicYearId)

@@ -12,7 +12,11 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
 
   const tenant = 'tenant-1';
   const parentCaller = { userId: 'parent-1', roles: ['parent'] };
-  const adminCaller = { userId: 'admin-1', roles: ['admin'] };
+  const adminCaller = {
+    userId: 'admin-1',
+    roles: ['admin'],
+    authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+  };
 
   /**
    * The service's own lookup queries `where.profile_id` (no `id`), while the
@@ -345,6 +349,7 @@ describe('StudentsProfileService — school scope on by-profile reads', () => {
     userId: 't-1',
     roles: ['teacher'],
     organizationScope: { tenantWide: false, organizationIds: ['s1'] },
+    authorizedRoleRows: [{ role: 'teacher', organization_id: 's1' }],
   };
   let service: StudentsProfileService;
   let findFirst: jest.Mock;
@@ -363,6 +368,14 @@ describe('StudentsProfileService — school scope on by-profile reads', () => {
     service = new StudentsProfileService({
       students: { findFirst },
       guardians: { findFirst: jest.fn() },
+      // The teacher is the class teacher of the student's section.
+      staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+      student_enrollments: {
+        findFirst: jest.fn().mockResolvedValue({
+          class_section_id: 'cs-1',
+          class_sections: { class_teacher_id: 'staff-1' },
+        }),
+      },
     } as unknown as PrismaService);
   });
 
@@ -377,11 +390,50 @@ describe('StudentsProfileService — school scope on by-profile reads', () => {
     await expect(service[m]('p-2', tenant, school1Teacher)).resolves.toBeNull();
   });
 
+  it.each([
+    ['getByProfile'],
+    ['getByProfileWithEnrollments'],
+    ['getStudentIdByProfile'],
+  ] as const)(
+    '%s: a school-1 teacher who does not teach the student gets 404',
+    async (m) => {
+      const module = await Test.createTestingModule({
+        providers: [
+          StudentsProfileService,
+          {
+            provide: PrismaService,
+            useValue: {
+              students: { findFirst },
+              guardians: { findFirst: jest.fn() },
+              staff: {
+                findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+              },
+              student_enrollments: {
+                findFirst: jest.fn().mockResolvedValue({
+                  class_section_id: 'cs-1',
+                  class_sections: { class_teacher_id: 'someone-else' },
+                }),
+              },
+              timetable_entries: {
+                findFirst: jest.fn().mockResolvedValue(null),
+              },
+            },
+          },
+        ],
+      }).compile();
+      const untaught = module.get(StudentsProfileService);
+      await expect(untaught[m]('p-1', tenant, school1Teacher)).rejects.toThrow(
+        NotFoundException,
+      );
+    },
+  );
+
   it('a tenant-wide admin reads either school of its tenant', async () => {
     const admin = {
       userId: 'a-1',
       roles: ['admin'],
       organizationScope: { tenantWide: true, organizationIds: [] },
+      authorizedRoleRows: [{ role: 'admin', organization_id: null }],
     };
     await expect(
       service.getByProfile('p-2', tenant, admin),

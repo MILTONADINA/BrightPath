@@ -42,6 +42,25 @@ const prisma = {
     { id: 'stu-s1', tenant_id: A, organization_id: S1 },
     { id: 'stu-s2', tenant_id: A, organization_id: S2 },
     { id: 'stu-b', tenant_id: B, organization_id: 'school-b' },
+    { id: 'stu-taught', tenant_id: A, organization_id: S1 },
+    { id: 'stu-timetable', tenant_id: A, organization_id: S1 },
+    { id: 'stu-untaught', tenant_id: A, organization_id: S1 },
+    { id: 'stu-lastyear', tenant_id: A, organization_id: S1 },
+    { id: 'stu-noenrol', tenant_id: A, organization_id: S1 },
+  ]),
+  staff: table(
+    [
+      { id: 'staff-1', user_id: 't1', tenant_id: A, organization_id: S1 },
+      { id: 'staff-s2', user_id: 't-s2', tenant_id: A, organization_id: S2 },
+    ].map((row) => ({ ...row, deleted_at: null })),
+  ),
+  timetable_entries: table([
+    {
+      tenant_id: A,
+      class_section_id: 'sec-timetabled',
+      teacher_id: 'staff-1',
+      timetables: { tenant_id: A, organization_id: S1, is_active: true },
+    },
   ]),
   class_sections: table([
     {
@@ -82,6 +101,22 @@ const prisma = {
       tenant_id: B,
       students: { tenant_id: B, organization_id: 'school-b' },
     },
+    ...[
+      ['stu-taught', 'sec-own', 'staff-1', true],
+      ['stu-timetable', 'sec-timetabled', 'staff-other', true],
+      ['stu-untaught', 'sec-other', 'staff-other', true],
+      ['stu-lastyear', 'sec-own', 'staff-1', false],
+    ].map(([student, section, classTeacher, current]) => ({
+      id: `enr-${String(student)}`,
+      tenant_id: A,
+      student_id: student,
+      class_section_id: section,
+      status: 'enrolled',
+      deleted_at: null,
+      class_sections: { class_teacher_id: classTeacher },
+      academic_years: { tenant_id: A, is_current: current },
+      students: { tenant_id: A, organization_id: S1 },
+    })),
   ]),
 } as unknown as PrismaService;
 
@@ -95,12 +130,18 @@ function request(
   tenant: string,
   scope: { tenantWide: boolean; organizationIds: string[] } | undefined,
   params: Record<string, string>,
-  roles: string[] = ['teacher'],
+  roles: string[] = ['admin'],
+  userId = 'u1',
 ): Row {
+  // RolesGuard publishes one row per (role, school) that authorized the route.
+  const schools = scope?.tenantWide ? [null] : (scope?.organizationIds ?? []);
   return {
-    user: { sub: 'u1', tenant_id: tenant },
+    user: { sub: userId, tenant_id: tenant },
     organizationScope: scope,
     authorizedRoles: roles,
+    authorizedRoleRows: roles.flatMap((role) =>
+      schools.map((organization_id) => ({ role, organization_id })),
+    ),
     params,
   };
 }
@@ -195,6 +236,68 @@ describe('school scoped resource guards (INV-TENANCY-013)', () => {
     await expect(
       guard.canActivate(ctx(request(A, school1, { id: 'enr-mismatch' }))),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  describe('teacher relationship (ADR-006 relationship grant)', () => {
+    const guard = new StudentSchoolScopeGuard(prisma);
+    const asTeacher = (id: string, scope = school1, userId = 't1') =>
+      ctx(request(A, scope, { id }, ['teacher'], userId));
+
+    it('admits the class teacher of the section the student is enrolled in', async () => {
+      await expect(guard.canActivate(asTeacher('stu-taught'))).resolves.toBe(
+        true,
+      );
+    });
+
+    it('admits a teacher with a timetable assignment in the section', async () => {
+      await expect(guard.canActivate(asTeacher('stu-timetable'))).resolves.toBe(
+        true,
+      );
+    });
+
+    it('404s a same-school student the teacher does not teach', async () => {
+      await expect(
+        guard.canActivate(asTeacher('stu-untaught')),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('404s a student whose only enrolment is in a past academic year', async () => {
+      await expect(
+        guard.canActivate(asTeacher('stu-lastyear')),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('404s a student with no enrolment at all', async () => {
+      await expect(guard.canActivate(asTeacher('stu-noenrol'))).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('404s a teacher with no staff record in the school', async () => {
+      await expect(
+        guard.canActivate(asTeacher('stu-taught', school1, 'nobody')),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it.each(['admin', 'principal', 'deputy_principal'])(
+      'a school-wide %s keeps school scope without a teaching link',
+      async (role) => {
+        const req = request(A, school1, { id: 'stu-untaught' }, [role]);
+        await expect(guard.canActivate(ctx(req))).resolves.toBe(true);
+      },
+    );
+
+    it('ADMIN@school-1 + TEACHER@school-2 gets no authority over school 2 from the admin row', async () => {
+      const req = request(A, school1, { id: 'stu-s2' }, ['teacher']);
+      req.organizationScope = { tenantWide: false, organizationIds: [S1, S2] };
+      req.authorizedRoleRows = [
+        { role: 'admin', organization_id: S1 },
+        { role: 'teacher', organization_id: S2 },
+      ];
+      await expect(guard.canActivate(ctx(req))).rejects.toThrow(
+        NotFoundException,
+      );
+    });
   });
 
   describe('learner-only callers', () => {

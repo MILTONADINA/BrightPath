@@ -26,13 +26,15 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
+import {
+  requestSchoolScope,
+  StudentSchoolScopeGuard,
+} from '../common/guards/school-scoped-resource.guards';
 import {
   requiresWardenStudentIdentity,
   STUDENT_LIST_ROLES,
   STUDENT_STATS_ROLES,
 } from './students-read.roles';
-import { NO_STUDENT_ORGANIZATION_SCOPE } from './student-atomic-update.helper';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -46,10 +48,7 @@ export class StudentsController {
   @ApiOperation({ summary: 'Create a new student' })
   @ApiResponse({ status: 201, description: 'Student created successfully' })
   @ApiResponse({ status: 400, description: 'Invalid input data' })
-  create(
-    @Body() data: CreateStudentDto,
-    @Request() req: { user: { sub: string } },
-  ) {
+  create(@Body() data: CreateStudentDto, @Request() req: RoleScopedRequest) {
     return this.studentsService.create(data, req.user.sub);
   }
 
@@ -61,15 +60,14 @@ export class StudentsController {
     @Request() req: RoleScopedRequest,
     @Query() query: ListStudentsQueryDto,
   ) {
-    const { search, status, class_id } = query;
     const result = await this.studentsService.findAll({
       userId: req.user.sub,
-      search,
-      status,
-      classId: class_id,
+      search: query.search,
+      status: query.status,
+      classId: query.class_id,
       page: query.page ?? 1,
       limit: query.limit ?? 25,
-      organizationScope: req.organizationScope ?? NO_STUDENT_ORGANIZATION_SCOPE,
+      organizationScope: requestSchoolScope(req),
       identityOnly: requiresWardenStudentIdentity(req.authorizedRoles),
     });
     return { success: true, data: result.data, meta: result.meta };
@@ -78,23 +76,23 @@ export class StudentsController {
   @Get('stats')
   @Roles(...STUDENT_STATS_ROLES)
   @ApiOperation({ summary: 'Get student statistics' })
-  getStats(@Request() req: { user: { sub: string } }) {
-    return this.studentsService.getStats(req.user.sub);
+  getStats(@Request() req: RoleScopedRequest) {
+    return this.studentsService.getStats(req.user.sub, req);
   }
 
   @Get('count')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Count students (optionally by enrollment status)' })
   countStudents(
-    @Request() req: { user: { sub: string } },
-    @Query('enrollment_status') enrollmentStatus?: string,
+    @Request() req: RoleScopedRequest,
+    @Query('enrollment_status') status?: string,
   ) {
-    return this.studentsService.countStudents(req.user.sub, enrollmentStatus);
+    return this.studentsService.countStudents(req.user.sub, req, status);
   }
 
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
-  @UseGuards(ParentChildGuard)
+  @UseGuards(StudentSchoolScopeGuard, ParentChildGuard)
   @ApiOperation({ summary: 'Get a student by ID' })
   @ApiResponse({ status: 200, description: 'Student details returned' })
   @ApiResponse({
@@ -121,7 +119,7 @@ export class StudentsController {
       id,
       data,
       req.user.sub,
-      req.organizationScope ?? NO_STUDENT_ORGANIZATION_SCOPE,
+      requestSchoolScope(req),
     );
   }
 

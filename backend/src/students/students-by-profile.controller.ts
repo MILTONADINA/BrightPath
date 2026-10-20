@@ -38,6 +38,7 @@ export class StudentsByProfileController {
         userId: req.user?.sub ?? '',
         roles: req.authorizedRoles ?? [],
         organizationScope: req.organizationScope,
+        authorizedRoleRows: req.authorizedRoleRows,
       },
     );
   }
@@ -58,6 +59,7 @@ export class StudentsByProfileController {
         userId: req.user?.sub ?? '',
         roles: req.authorizedRoles ?? [],
         organizationScope: req.organizationScope,
+        authorizedRoleRows: req.authorizedRoleRows,
       },
     );
   }
@@ -80,6 +82,7 @@ export class StudentsByProfileController {
         userId: req.user?.sub ?? '',
         roles: req.authorizedRoles ?? [],
         organizationScope: req.organizationScope,
+        authorizedRoleRows: req.authorizedRoleRows,
       },
     );
   }

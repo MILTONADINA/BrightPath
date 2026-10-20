@@ -10,7 +10,10 @@ import {
   listStudentsPage,
   StudentsListFilters,
 } from './students-list-page.helper';
-import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  requiredOrganizationRecordScopeWhere,
+  type ActorOrganizationScope,
+} from '../common/organization-scope.helper';
 import type { Prisma } from '@prisma/client';
 import type { UpdateStudentDto } from './dto/update-student.dto';
 import {
@@ -115,7 +118,8 @@ export class StudentsCoreService {
     return softDeleteStudentCascade(this.prisma, id, student.tenant_id);
   }
 
-  async getStats(userId: string) {
+  /** INV-TENANCY-013: counts cover only the caller's schools. */
+  async getStats(userId: string, scope: ActorOrganizationScope) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -130,7 +134,11 @@ export class StudentsCoreService {
       user.tenant_id,
     );
 
-    const base = { tenant_id: user.tenant_id, deleted_at: null };
+    const base = {
+      tenant_id: user.tenant_id,
+      deleted_at: null,
+      ...requiredOrganizationRecordScopeWhere(scope),
+    };
     const [total, active, suspended, newThisMonth] = await Promise.all([
       this.prisma.students.count({ where: base }),
       this.prisma.students.count({
@@ -156,7 +164,11 @@ export class StudentsCoreService {
     };
   }
 
-  async countStudents(userId: string, enrollmentStatus?: string) {
+  async countStudents(
+    userId: string,
+    scope: ActorOrganizationScope,
+    enrollmentStatus?: string,
+  ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -170,6 +182,7 @@ export class StudentsCoreService {
       where: {
         tenant_id: user.tenant_id,
         deleted_at: null,
+        ...requiredOrganizationRecordScopeWhere(scope),
         ...(enrollmentStatus ? { current_status: enrollmentStatus } : {}),
       },
     });

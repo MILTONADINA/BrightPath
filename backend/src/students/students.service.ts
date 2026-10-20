@@ -9,7 +9,10 @@ import {
   CallerContext,
 } from './students-profile.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { studentReadScopeWhere } from '../common/guards/school-scoped-resource.guards';
+import {
+  requestSchoolScope,
+  studentReadScopeWhere,
+} from '../common/guards/school-scoped-resource.guards';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { StudentBulkImportEffectIdentity } from './student-bulk-import-effect.helper';
 
@@ -89,12 +92,20 @@ export class StudentsService {
     return this.coreSvc.remove(id, userId);
   }
 
-  getStats(userId: string) {
-    return this.coreSvc.getStats(userId);
+  getStats(userId: string, caller: StudentReadCaller) {
+    return this.coreSvc.getStats(userId, requestSchoolScope(caller));
   }
 
-  countStudents(userId: string, enrollmentStatus?: string) {
-    return this.coreSvc.countStudents(userId, enrollmentStatus);
+  countStudents(
+    userId: string,
+    caller: StudentReadCaller,
+    enrollmentStatus?: string,
+  ) {
+    return this.coreSvc.countStudents(
+      userId,
+      requestSchoolScope(caller),
+      enrollmentStatus,
+    );
   }
 
   bulkImport(students: unknown[], tenantId: string, userId: string) {
@@ -111,11 +122,13 @@ export class StudentsService {
 
   getCounselingSessions(
     tenantId: string,
+    scope: ActorOrganizationScope,
     studentId?: string,
     counselorId?: string,
   ) {
     return this.profileSvc.getCounselingSessions(
       tenantId,
+      scope,
       studentId,
       counselorId,
     );

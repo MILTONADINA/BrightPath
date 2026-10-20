@@ -1,0 +1,146 @@
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
+import { matches, type Row } from '../common/testing/in-memory-where';
+import { EnrollmentsListsService } from './enrollments-lists.service';
+import { EnrollmentsQueryService } from './enrollments-query.service';
+import { StudentEnrollmentsCompatService } from './student-enrollments-compat.service';
+
+/**
+ * INV-TENANCY-013 — enrolment lists and aggregates. The fake evaluates the
+ * WHERE the code sends, so a dropped school predicate shows up as a wrong
+ * row set or count. Tenant-wide figures go only to a tenant-wide principal.
+ */
+const A = 'tenant-a';
+const S1 = 'school-1';
+const S2 = 'school-2';
+
+const enrollments: Row[] = [
+  ['e1', 's1-a', S1, 'enrolled'],
+  ['e2', 's1-b', S1, 'enrolled'],
+  ['e3', 's1-c', S1, 'withdrawn'],
+  ['e4', 's2-a', S2, 'enrolled'],
+  ['e5', 's2-b', S2, 'withdrawn'],
+].map(([id, student_id, organization_id, status]) => ({
+  id,
+  tenant_id: A,
+  student_id,
+  status,
+  deleted_at: null,
+  academic_year_id: 'year-1',
+  class_section_id: organization_id === S1 ? 'sec-1' : 'sec-2',
+  students: { tenant_id: A, organization_id },
+}));
+enrollments.push({
+  id: 'eb',
+  tenant_id: 'tenant-b',
+  student_id: 'b-a',
+  status: 'enrolled',
+  deleted_at: null,
+  academic_year_id: 'year-1',
+  class_section_id: 'sec-b',
+  students: { tenant_id: 'tenant-b', organization_id: 'school-b' },
+});
+
+const school1 = { tenantWide: false, organizationIds: [S1] };
+const wide = { tenantWide: true, organizationIds: [] };
+const none = { tenantWide: false, organizationIds: [] };
+const ids = (rows: Row[]) => rows.map((row) => row.id);
+
+describe('enrolment lists and aggregates are school-scoped (INV-TENANCY-013)', () => {
+  let lists: EnrollmentsListsService;
+  let query: EnrollmentsQueryService;
+  let compat: StudentEnrollmentsCompatService;
+
+  beforeEach(async () => {
+    const prisma = {
+      student_enrollments: {
+        findMany: jest.fn(async ({ where }: { where: Row }) =>
+          enrollments.filter((row) => matches(row, where)),
+        ),
+        count: jest.fn(
+          async ({ where }: { where: Row }) =>
+            enrollments.filter((row) => matches(row, where)).length,
+        ),
+      },
+    };
+    const module = await Test.createTestingModule({
+      providers: [
+        EnrollmentsListsService,
+        EnrollmentsQueryService,
+        StudentEnrollmentsCompatService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    lists = module.get(EnrollmentsListsService);
+    query = module.get(EnrollmentsQueryService);
+    compat = module.get(StudentEnrollmentsCompatService);
+  });
+
+  describe('GET /enrollments', () => {
+    it('a school-1 principal lists and counts only school 1', async () => {
+      const page = await lists.findAll(A, school1);
+      expect(ids(page.data)).toEqual(['e1', 'e2', 'e3']);
+      expect(page.meta.total).toBe(3);
+    });
+
+    it('a school-1 principal cannot widen the list with a sibling section filter', async () => {
+      const page = await lists.findAll(A, school1, { classSectionId: 'sec-2' });
+      expect(page.data).toEqual([]);
+      expect(page.meta.total).toBe(0);
+    });
+
+    it('a tenant-wide principal lists its whole tenant, never another', async () => {
+      const page = await lists.findAll(A, wide);
+      expect(ids(page.data)).toEqual(['e1', 'e2', 'e3', 'e4', 'e5']);
+    });
+
+    it('a request without scope lists nothing (fail closed)', async () => {
+      const page = await lists.findAll(A, none);
+      expect(page.data).toEqual([]);
+      expect(page.meta.total).toBe(0);
+    });
+  });
+
+  describe('GET /enrollments/stats', () => {
+    it('a school-1 principal counts only school 1', async () => {
+      await expect(query.getStats(A, school1)).resolves.toEqual({
+        total: 3,
+        active: 2,
+        withdrawn: 1,
+      });
+    });
+
+    it('a tenant-wide principal counts its whole tenant, never another', async () => {
+      await expect(query.getStats(A, wide, 'year-1')).resolves.toEqual({
+        total: 5,
+        active: 3,
+        withdrawn: 2,
+      });
+    });
+
+    it('a request without scope counts nothing (fail closed)', async () => {
+      await expect(query.getStats(A, none)).resolves.toEqual({
+        total: 0,
+        active: 0,
+        withdrawn: 0,
+      });
+    });
+  });
+
+  describe('GET /student-enrollments', () => {
+    it('a school-1 principal lists only school 1', async () => {
+      expect(ids(await compat.list(A, school1))).toEqual(['e1', 'e2', 'e3']);
+      expect(
+        await compat.list(A, school1, { classSectionId: 'sec-2' }),
+      ).toEqual([]);
+    });
+
+    it('a tenant-wide principal lists its whole tenant, never another', async () => {
+      expect(ids(await compat.list(A, wide))).toHaveLength(5);
+    });
+
+    it('a request without scope lists nothing (fail closed)', async () => {
+      await expect(compat.list(A, none)).resolves.toEqual([]);
+    });
+  });
+});

@@ -1,6 +1,12 @@
+import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { Prisma } from '@prisma/client';
-import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import type {
+  ActorOrganizationScope,
+  ActorRoleRow,
+} from '../common/organization-scope.helper';
+import { isLearnerOnly } from '../grades/grades-learner-visibility.helper';
+import { studentReadRelationshipHolds } from '../common/guards/student-read-relationship';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { studentReadScopeWhere } from '../common/guards/school-scoped-resource.guards';
 
@@ -15,6 +21,8 @@ export interface CallerContext {
   roles: string[];
   /** Schools of the rows that authorized the route (RolesGuard). */
   organizationScope?: ActorOrganizationScope;
+  /** Rows that authorized the route; decide teacher vs school-wide authority. */
+  authorizedRoleRows?: readonly ActorRoleRow[];
 }
 
 /**
@@ -34,22 +42,34 @@ export function callerStudentScopeWhere(
 
 /**
  * For PARENT callers, verify the resolved student is one of their children.
- * Staff roles (admin/teacher/principal) short-circuit inside
- * validateParentChildAccess, so this is a no-op for them. Skipped when no
- * caller context is supplied (internal callers) or the student was not found.
+ * Staff short-circuit inside validateParentChildAccess, but a teacher still
+ * needs a teaching relationship with the student (INV-TENANCY-013); out of
+ * relationship is a 404. Skipped when no caller context is supplied (internal
+ * callers) or the student was not found.
  */
 export async function enforceParentChildAccess(
   prisma: PrismaService,
-  studentId: string | undefined,
+  student: { id: string; organization_id: string } | null | undefined,
   tenantId: string,
   caller?: CallerContext,
 ): Promise<void> {
-  if (!caller || !studentId) return;
+  if (!caller || !student) return;
   await validateParentChildAccess(
     prisma,
     caller.userId,
-    studentId,
+    student.id,
     caller.roles,
     tenantId,
   );
+  if (isLearnerOnly(caller.roles)) return;
+  const related = await studentReadRelationshipHolds(
+    prisma,
+    {
+      tenantId,
+      userId: caller.userId,
+      authorizedRoleRows: caller.authorizedRoleRows,
+    },
+    student,
+  );
+  if (!related) throw new NotFoundException('Student not found');
 }

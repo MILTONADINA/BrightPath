@@ -17,6 +17,10 @@ jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
   assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
 }));
 
+/** Tenant-wide principal: the school predicate is empty (INV-TENANCY-013). */
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
+const ALL_SCHOOLS = { organizationScope: TENANT_WIDE };
+
 describe('StudentsService', () => {
   let service: StudentsService;
   let consent: {
@@ -1370,7 +1374,7 @@ describe('StudentsService', () => {
         .mockResolvedValueOnce(5) // suspended
         .mockResolvedValueOnce(10); // newThisMonth
 
-      const result = await service.getStats('user-1');
+      const result = await service.getStats('user-1', ALL_SCHOOLS);
 
       expect(result.total).toBe(100);
       expect(result.active).toBe(80);
@@ -1388,7 +1392,7 @@ describe('StudentsService', () => {
         findUnique: jest.fn().mockResolvedValue(null),
       };
 
-      await expect(service.getStats('bad-user')).rejects.toThrow(
+      await expect(service.getStats('bad-user', ALL_SCHOOLS)).rejects.toThrow(
         'User tenant not found',
       );
     });
@@ -1400,7 +1404,11 @@ describe('StudentsService', () => {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
       };
       mockPrismaService.students.count.mockResolvedValueOnce(42);
-      const result = await service.countStudents('user-1', 'active');
+      const result = await service.countStudents(
+        'user-1',
+        ALL_SCHOOLS,
+        'active',
+      );
       expect(result).toEqual({ count: 42 });
       expect(mockPrismaService.students.count).toHaveBeenCalledWith({
         where: {
@@ -1415,7 +1423,7 @@ describe('StudentsService', () => {
       mockPrismaService.profiles = {
         findUnique: jest.fn().mockResolvedValue(null),
       };
-      await expect(service.countStudents('bad')).rejects.toThrow(
+      await expect(service.countStudents('bad', ALL_SCHOOLS)).rejects.toThrow(
         'User tenant not found',
       );
     });
@@ -1796,7 +1804,7 @@ describe('StudentsService', () => {
       mockPrismaService.counseling_sessions = {
         findMany: jest.fn().mockResolvedValue([]),
       };
-      await service.getCounselingSessions('tenant-1', 's-1');
+      await service.getCounselingSessions('tenant-1', TENANT_WIDE, 's-1');
       expect(
         mockPrismaService.counseling_sessions.findMany,
       ).toHaveBeenCalledWith(
@@ -1810,7 +1818,12 @@ describe('StudentsService', () => {
       mockPrismaService.counseling_sessions = {
         findMany: jest.fn().mockResolvedValue([]),
       };
-      await service.getCounselingSessions('tenant-1', undefined, 'counselor-1');
+      await service.getCounselingSessions(
+        'tenant-1',
+        TENANT_WIDE,
+        undefined,
+        'counselor-1',
+      );
       expect(
         mockPrismaService.counseling_sessions.findMany,
       ).toHaveBeenCalledWith(

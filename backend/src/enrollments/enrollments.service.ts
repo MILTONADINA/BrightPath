@@ -5,6 +5,7 @@ import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
 import { EnrollmentUpdateInput } from './enrollment-update-input';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 interface EnrollmentFilters {
   classSectionId?: string;
@@ -25,8 +26,12 @@ export class EnrollmentsService {
   ) {}
 
   // ---- FETCH ENROLLMENTS ----
-  findAll(tenantId: string, filters?: EnrollmentFilters) {
-    return this.listsSvc.findAll(tenantId, filters);
+  findAll(
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    filters?: EnrollmentFilters,
+  ) {
+    return this.listsSvc.findAll(tenantId, scope, filters);
   }
 
   findByStudent(tenantId: string, studentId: string) {
@@ -61,8 +66,12 @@ export class EnrollmentsService {
     return this.querySvc.findOne(tenantId, id);
   }
 
-  getStats(tenantId: string, academicYearId?: string) {
-    return this.querySvc.getStats(tenantId, academicYearId);
+  getStats(
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    academicYearId?: string,
+  ) {
+    return this.querySvc.getStats(tenantId, scope, academicYearId);
   }
 
   checkExisting(

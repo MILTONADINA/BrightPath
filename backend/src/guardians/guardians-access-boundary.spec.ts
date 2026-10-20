@@ -128,6 +128,29 @@ describe('guardian capability-paired organization boundary', () => {
     expect(prisma.timetable_entries.findFirst).not.toHaveBeenCalled();
   });
 
+  it('reads the teaching enrolment of the CURRENT academic year only', async () => {
+    prisma.students.findFirst.mockResolvedValue({ organization_id: SCHOOL_A });
+    prisma.staff.findFirst.mockResolvedValue({ id: 'teacher-1' });
+    prisma.student_enrollments.findFirst.mockResolvedValue(null);
+
+    await expect(
+      assertGuardianStudentReadAccess(
+        prisma,
+        TENANT,
+        'teacher-user',
+        [{ role: UserRole.TEACHER, organization_id: SCHOOL_A }],
+        'student-a',
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.student_enrollments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          academic_years: { is: { tenant_id: TENANT, is_current: true } },
+        }),
+      }),
+    );
+  });
+
   it('requires an exact parent-to-target-student guardian link', async () => {
     prisma.students.findFirst.mockResolvedValue({ organization_id: SCHOOL_A });
     prisma.guardians.findFirst.mockResolvedValueOnce(null);

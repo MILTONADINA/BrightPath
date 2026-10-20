@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { EnrollmentsClassQueriesController } from '../../enrollments/enrollments-class-queries.controller';
 import { EnrollmentsController } from '../../enrollments/enrollments.controller';
 import { StudentsController } from '../../students/students.controller';
+import { StudentsTranscriptController } from '../../students/students-transcript.controller';
 import { StudentsPagesController } from '../../students/students-pages.controller';
 import { StudentsProfileController } from '../../students/students-profile.controller';
 import {
@@ -19,6 +20,7 @@ describe('school scope guard wiring (INV-TENANCY-013)', () => {
     ['StudentsProfileController', StudentsProfileController],
     ['StudentsPagesController', StudentsPagesController],
     ['EnrollmentsController', EnrollmentsController],
+    ['StudentsTranscriptController', StudentsTranscriptController],
   ])('%s guards :id / :studentId reads by school', (_name, controller) => {
     expect(guardsOf(controller)).toContain(StudentSchoolScopeGuard);
   });
@@ -27,6 +29,12 @@ describe('school scope guard wiring (INV-TENANCY-013)', () => {
     const guards = guardsOf(EnrollmentsClassQueriesController);
     expect(guards).toContain(ClassSectionSchoolScopeGuard);
     expect(guards).toContain(EnrollmentSchoolScopeGuard);
+  });
+
+  it('StudentsController.findOne carries the school + teaching-relationship guard', () => {
+    expect(guardsOf(StudentsController.prototype.findOne)).toContain(
+      StudentSchoolScopeGuard,
+    );
   });
 
   it.each(['updateStatus', 'remove'] as const)(

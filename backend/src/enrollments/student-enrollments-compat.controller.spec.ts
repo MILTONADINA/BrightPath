@@ -51,6 +51,9 @@ describe('StudentEnrollmentsCompatController + Service', () => {
           tenant_id: 'tenant-1',
           deleted_at: null,
           class_section_id: 'class-1',
+          students: {
+            is: { tenant_id: 'tenant-1', organization_id: { in: [] } },
+          },
         },
       }),
     );
@@ -62,6 +65,10 @@ describe('StudentEnrollmentsCompatController + Service', () => {
     mockPrisma.student_enrollments.findMany.mockResolvedValue([]);
     await controller.list(req);
     const arg = mockPrisma.student_enrollments.findMany.mock.calls[0][0];
-    expect(arg.where).toEqual({ tenant_id: 'tenant-1', deleted_at: null });
+    expect(arg.where).toEqual({
+      tenant_id: 'tenant-1',
+      deleted_at: null,
+      students: { is: { tenant_id: 'tenant-1', organization_id: { in: [] } } },
+    });
   });
 });

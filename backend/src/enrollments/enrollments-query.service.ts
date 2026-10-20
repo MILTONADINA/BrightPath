@@ -3,9 +3,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { findActiveYearEnrollment } from './enrollment-active-year-guard';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { studentRelationScope } from '../common/student-relation-scope.helper';
 
 @Injectable()
 export class EnrollmentsQueryService {
@@ -102,13 +105,17 @@ export class EnrollmentsQueryService {
     });
   }
 
-  async getStats(tenantId: string, academicYearId?: string) {
-    const where: {
-      tenant_id: string;
-      deleted_at: null;
-      academic_year_id?: string;
-      status?: string;
-    } = { tenant_id: tenantId, deleted_at: null };
+  /** INV-TENANCY-013: totals cover only the caller's schools. */
+  async getStats(
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    academicYearId?: string,
+  ) {
+    const where: Prisma.student_enrollmentsWhereInput = {
+      tenant_id: tenantId,
+      deleted_at: null,
+      ...studentRelationScope(tenantId, scope),
+    };
     if (academicYearId) where.academic_year_id = academicYearId;
     const whereEnrolled = { ...where, status: { in: ENROLLED_STATUSES } };
     const whereWithdrawn = { ...where, status: 'withdrawn' };

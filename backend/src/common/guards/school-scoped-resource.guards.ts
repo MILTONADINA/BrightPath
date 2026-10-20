@@ -13,6 +13,7 @@ import {
   type ActorOrganizationScope,
   requiredOrganizationRecordScopeWhere,
 } from '../organization-scope.helper';
+import { studentReadRelationshipHolds } from './student-read-relationship';
 
 /**
  * INV-TENANCY-013 — a by-id read of a school-owned record carries tenant,
@@ -87,7 +88,11 @@ abstract class SchoolScopedResourceGuard implements CanActivate {
   }
 }
 
-/** `:id` / `:studentId` must be a student in the caller's school. */
+/**
+ * `:id` / `:studentId` must be a student in the caller's school and, for a
+ * teacher, one the teacher teaches this academic year (ADR-006 relationship
+ * grant). Out of scope or out of relationship is the same 404.
+ */
 @Injectable()
 export class StudentSchoolScopeGuard extends SchoolScopedResourceGuard {
   protected readonly params = ['studentId', 'id'];
@@ -100,9 +105,18 @@ export class StudentSchoolScopeGuard extends SchoolScopedResourceGuard {
   protected async exists(id: string, tenantId: string, req: ScopedRequest) {
     const row = await this.prisma.students.findFirst({
       where: { id, tenant_id: tenantId, ...studentReadScopeWhere(req) },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     });
-    return row !== null;
+    if (row === null) return false;
+    return studentReadRelationshipHolds(
+      this.prisma,
+      {
+        tenantId,
+        userId: req.user?.sub ?? '',
+        authorizedRoleRows: req.authorizedRoleRows,
+      },
+      row,
+    );
   }
 }
 

@@ -16,10 +16,13 @@ import {
 import { Request } from 'express';
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
+import {
+  requestSchoolScope,
+  StudentSchoolScopeGuard,
+} from '../common/guards/school-scoped-resource.guards';
 import { ListEnrollmentsQueryDto } from './dto/list-enrollments-query.dto';
 
 @ApiTags('Enrollments')
@@ -38,9 +41,12 @@ export class EnrollmentsController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
-  async findAll(@Req() req: Request, @Query() query: ListEnrollmentsQueryDto) {
+  async findAll(
+    @Req() req: RoleScopedRequest,
+    @Query() query: ListEnrollmentsQueryDto,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.enrollmentsService.findAll(tenantId, {
+    return this.enrollmentsService.findAll(tenantId, requestSchoolScope(req), {
       classSectionId: query.classSectionId,
       academicYearId: query.academicYearId,
       status: query.status,
@@ -58,11 +64,15 @@ export class EnrollmentsController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getStats(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Query('academicYearId') academicYearId?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.enrollmentsService.getStats(tenantId, academicYearId);
+    return this.enrollmentsService.getStats(
+      tenantId,
+      requestSchoolScope(req),
+      academicYearId,
+    );
   }
 
   @Get('check')

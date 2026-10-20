@@ -211,6 +211,30 @@ export async function assertGuardianStudentReadAccess(
   if (!covers(roleRows, [UserRole.TEACHER], organizationId)) {
     studentNotFound();
   }
+  const teaches = await teacherTeachesStudent(
+    prisma,
+    tenantId,
+    actorUserId,
+    studentId,
+    organizationId,
+  );
+  if (!teaches) studentNotFound();
+}
+
+/**
+ * The ONE teaching-relationship check (ADR-006 relationship grant): the actor
+ * is a live staff member of the student's school and is the class teacher of,
+ * or holds a timetable assignment in, the section the student is enrolled in
+ * for the CURRENT academic year. Student reads by teachers reuse this; do not
+ * write a second copy.
+ */
+export async function teacherTeachesStudent(
+  prisma: PrismaService,
+  tenantId: string,
+  actorUserId: string,
+  studentId: string,
+  organizationId: string,
+): Promise<boolean> {
   const teacher = await prisma.staff.findFirst({
     where: {
       user_id: actorUserId,
@@ -220,13 +244,14 @@ export async function assertGuardianStudentReadAccess(
     },
     select: { id: true },
   });
-  if (!teacher) studentNotFound();
+  if (!teacher) return false;
   const enrollment = await prisma.student_enrollments.findFirst({
     where: {
       tenant_id: tenantId,
       student_id: studentId,
       deleted_at: null,
       status: { in: ENROLLED_STATUSES },
+      academic_years: { is: { tenant_id: tenantId, is_current: true } },
     },
     select: {
       class_section_id: true,
@@ -234,8 +259,8 @@ export async function assertGuardianStudentReadAccess(
     },
     orderBy: { created_at: 'desc' },
   });
-  if (!enrollment) studentNotFound();
-  if (enrollment.class_sections?.class_teacher_id === teacher.id) return;
+  if (!enrollment) return false;
+  if (enrollment.class_sections?.class_teacher_id === teacher.id) return true;
   const assignment = await prisma.timetable_entries.findFirst({
     where: {
       tenant_id: tenantId,
@@ -251,7 +276,7 @@ export async function assertGuardianStudentReadAccess(
     },
     select: { id: true },
   });
-  if (!assignment) studentNotFound();
+  return assignment !== null;
 }
 
 /** Common guardian fields affect every linked school, so mutations need all. */

@@ -5624,6 +5624,30 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase.strategy.spec.ts`.
 
 
+### INV-SEC-035 — Client telemetry MUST NOT carry visual or personal data
+
+**Applies to:** every client-side crash, error or performance telemetry
+channel (currently Flutter Sentry), on any surface that renders student,
+guardian or staff data.
+
+**Normative:** Telemetry MUST NOT attach screenshots or view hierarchies and
+MUST NOT enable provider default-PII collection. Every event MUST pass a
+pre-send scrub that reduces the user to an opaque id plus an allow-list of
+non-personal triage dimensions (tenant id, roles); email, username, name, IP
+address, geo and any other user data MUST be removed. A missing telemetry DSN
+MUST resolve to an explicit state: disabled in debug builds, and in release
+builds a distinct state that is logged and test-asserted, never silent.
+
+**Falsified by:** `attachScreenshot` or `attachViewHierarchy` being true;
+an event leaving the device with a user email, name, username or IP; a
+release build without a DSN reaching the same state as debug, or logging
+nothing.
+
+**Why:** Screens show child records; a screenshot or view tree sent to a third
+party discloses them, and missing configuration must not hide a blind fleet.
+
+**Enforced by:** `apps/flutter/test/core/monitoring/sentry_privacy_test.dart`.
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

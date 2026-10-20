@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
+import 'sentry_privacy.dart';
+
 /// Centralised Sentry integration for BrightPath: wraps [SentryFlutter.init]
 /// with project config plus convenience capture methods. If no DSN is
 /// configured (common in local dev), all Sentry calls degrade gracefully to
@@ -30,9 +32,11 @@ class SentryService {
   static Future<void> init({
     required FutureOr<void> Function() appRunner,
   }) async {
-    if (_dsn.isEmpty) {
-      debugPrint('[SentryService] No SENTRY_DSN configured — crash reporting '
-          'disabled. Set --dart-define=SENTRY_DSN=... to enable.');
+    final state =
+        resolveSentryInitState(dsn: _dsn, isReleaseBuild: kReleaseMode);
+    lastInitState = state;
+    if (state != SentryInitState.enabled) {
+      debugPrint(sentryInitMessage(state));
       await appRunner();
       return;
     }
@@ -45,18 +49,16 @@ class SentryService {
         // Sample 20 % of transactions in production, 100 % in dev/staging.
         options.tracesSampleRate = _environment == 'production' ? 0.2 : 1.0;
 
-        // Attach device/OS info and screenshots in crash context.
-        options.attachScreenshot = true;
-        // ignore: experimental_member_use
-        options.attachViewHierarchy = true;
+        // No screenshots / view tree / default PII (INV-SEC-035).
+        applySentryPrivacyOptions(options);
 
         options.enableAutoPerformanceTracing = true;
         options.enableUserInteractionTracing = true;
 
-        // Strip PII (no IPs); verbose SDK logging only outside production.
-        options.sendDefaultPii = false;
+        // Verbose SDK logging only outside production.
         options.debug = _environment != 'production';
-        options.beforeSend = _beforeSend;
+        options.beforeSend = (SentryEvent e, Hint h) =>
+            filterSentryEvent(e, dropAll: kDebugMode || kProfileMode);
       },
       appRunner: appRunner,
     );
@@ -65,24 +67,9 @@ class SentryService {
     debugPrint('[SentryService] Initialised (env=$_environment)');
   }
 
-  /// Pre-send filter: return `null` to drop the event, else send it.
-  static SentryEvent? _beforeSend(SentryEvent event, Hint hint) {
-    // Never send events in debug/profile builds — they pollute dashboards.
-    if (kDebugMode || kProfileMode) return null;
-
-    // Drop network-connectivity errors that are not actionable.
-    final throwable = event.throwable;
-    if (throwable != null) {
-      final message = throwable.toString().toLowerCase();
-      if (message.contains('socketexception') ||
-          message.contains('connection refused') ||
-          message.contains('network is unreachable')) {
-        return null;
-      }
-    }
-
-    return event;
-  }
+  /// Last resolved init state (null before [init]); exposed for tests.
+  @visibleForTesting
+  static SentryInitState? lastInitState;
 
   /// Captures an exception together with optional structured [extras]. Safe
   /// to call when Sentry is not initialised — falls back to [debugPrint].
@@ -176,6 +163,8 @@ class SentryService {
   }) {
     if (!_initialised) return;
 
+    // `email` is accepted for call-site compatibility but never sent
+    // (INV-SEC-035: opaque id only).
     Sentry.configureScope((Scope scope) {
       if (id == null) {
         scope.setUser(null);
@@ -184,7 +173,6 @@ class SentryService {
       scope.setUser(
         SentryUser(
           id: id,
-          email: email,
           data: buildUserData(tenantId: tenantId, roles: roles),
         ),
       );

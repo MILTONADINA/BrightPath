@@ -70,7 +70,9 @@ serve(async (req) => {
     }
     const { phone, message, tenant_id, invitation_id } = data;
 
-    if (!phone || !message || !tenant_id) {
+    const isNonBlank = (value: unknown): value is string =>
+      typeof value === "string" && value.trim() !== "";
+    if (!isNonBlank(phone) || !isNonBlank(message) || !isNonBlank(tenant_id)) {
       return new Response(
         JSON.stringify({
           success: false,
@@ -86,6 +88,26 @@ serve(async (req) => {
       );
     }
 
+    // invitation_id is optional, but when supplied it must be a usable id: a
+    // falsy or non-string value must not silently skip the tracking read and
+    // update while the billable SMS still goes out.
+    if (invitation_id != null && !isNonBlank(invitation_id)) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "invitation_id must be a non-empty string when supplied",
+        }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    const tracked = invitation_id != null;
+
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -97,7 +119,7 @@ serve(async (req) => {
     // never be tracked. The downstream send is idempotent, so a later write
     // failure remains safely retryable.
     let invitationMetadata: Record<string, unknown> | null = null;
-    if (invitation_id) {
+    if (tracked) {
       const { data: inviteRow, error: readError } = await supabase
         .from("user_invitations")
         .select("metadata")
@@ -138,12 +160,13 @@ serve(async (req) => {
     // (above) and the update are filtered by invitation id AND the body's
     // tenant_id; the caller is service-role only (see the authorization note),
     // and a row that does not match both is an error, never a silent skip.
-    if (invitation_id && smsResult?.success) {
+    if (tracked && smsResult?.success) {
       const metadata = {
         ...(invitationMetadata ?? {}),
         sms_sent: true,
         sms_sent_at: new Date().toISOString(),
         sms_message_id: smsResult.message_id,
+        sms_simulated: smsResult.simulation === true,
       };
 
       const { data: updatedInvite, error: updateError } = await supabase
@@ -171,6 +194,7 @@ serve(async (req) => {
           sent: smsResult?.success || false,
           message_id: smsResult?.message_id,
           simulation: smsResult?.simulation || false,
+          tracked,
         },
       }),
       {

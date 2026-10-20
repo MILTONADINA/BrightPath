@@ -58,6 +58,41 @@ serve(async (req: Request) => {
         },
       );
     }
+    // Environment is explicit or fail-safe: only the exact strings "production"
+    // and "sandbox" are accepted, is_sandbox must be a boolean, and a request
+    // that names neither probes the SANDBOX host, so an omitted or mistyped
+    // value can never reach production. Validated for every caller before any
+    // role lookup or provider request.
+    const requestedEnvironment = body.environment ?? null;
+    const requestedSandbox = body.is_sandbox ?? null;
+    if (
+      (requestedEnvironment !== null &&
+        requestedEnvironment !== "production" &&
+        requestedEnvironment !== "sandbox") ||
+      (requestedSandbox !== null && typeof requestedSandbox !== "boolean")
+    ) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error:
+            'environment must be "production" or "sandbox" and is_sandbox a boolean',
+        }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    const environment: "production" | "sandbox" =
+      requestedEnvironment === "production" ||
+        requestedEnvironment === "sandbox"
+        ? requestedEnvironment
+        : requestedSandbox === false
+        ? "production"
+        : "sandbox";
     let mayUsePlatformCreds = hasBodyCreds;
     if (!hasBodyCreds) {
       mayUsePlatformCreds = await isPlatformAdmin(serviceClient(), auth.userId);
@@ -67,10 +102,6 @@ serve(async (req: Request) => {
       (mayUsePlatformCreds ? Deno.env.get("MPESA_CONSUMER_KEY") : undefined);
     const consumerSecret = body.consumer_secret ||
       (mayUsePlatformCreds ? Deno.env.get("MPESA_CONSUMER_SECRET") : undefined);
-    const envParam = body.environment ||
-      (body.is_sandbox ? "sandbox" : "production");
-    const environment = envParam || Deno.env.get("MPESA_ENVIRONMENT") ||
-      "sandbox";
 
     if (!consumerKey || !consumerSecret) {
       return new Response(

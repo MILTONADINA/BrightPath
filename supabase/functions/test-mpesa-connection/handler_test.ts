@@ -268,17 +268,35 @@ Deno.test("a platform_admin may fall back to the platform credentials", async ()
   }
 });
 
-Deno.test("environment defaults to the production host unless sandbox is requested", async () => {
+Deno.test("a bare request probes the SANDBOX host, never production", async () => {
+  const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN), {
+      consumer_key: "k",
+      consumer_secret: "s",
+    }));
+    assertEquals((await response.json()).environment, "sandbox");
+    const probes = scenario.providerRequests();
+    assertEquals(probes.length, 1);
+    assert(probes[0].url.startsWith("https://sandbox.safaricom.co.ke/"));
+  } finally {
+    scenario.restore();
+  }
+});
+
+Deno.test("the probe is a GET to the client_credentials token endpoint", async () => {
   const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
   try {
     await (await loaded.handler(request(bearer(USER_TOKEN), {
       consumer_key: "k",
       consumer_secret: "s",
+      environment: "production",
     }))).body?.cancel();
-    assert(
-      scenario.providerRequests()[0].url.startsWith(
-        "https://api.safaricom.co.ke/",
-      ),
+    const [probe] = scenario.providerRequests();
+    assertEquals(probe.method, "GET");
+    assertEquals(
+      probe.url,
+      "https://api.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials",
     );
   } finally {
     scenario.restore();
@@ -348,9 +366,9 @@ Deno.test("no Supabase write is ever issued", async () => {
 const SANDBOX_HOST = "https://sandbox.safaricom.co.ke/";
 const PRODUCTION_HOST = "https://api.safaricom.co.ke/";
 
-// Environment selection: body.environment wins over is_sandbox; the default is
-// production; any value other than the exact string "production" (including an
-// unknown one) probes the SANDBOX host, so a typo can never reach production.
+// Environment selection: body.environment wins over is_sandbox; production is
+// reached only by environment:"production" or an explicit is_sandbox:false; a
+// request naming neither probes the SANDBOX host. Anything else is a 400 (below).
 for (
   const [label, extra, host, reported] of [
     [
@@ -373,11 +391,13 @@ for (
       SANDBOX_HOST,
       "sandbox",
     ],
+    ["no environment fields", {}, SANDBOX_HOST, "sandbox"],
+    ["explicit sandbox", { environment: "sandbox" }, SANDBOX_HOST, "sandbox"],
     [
-      "an unknown value (staging)",
-      { environment: "staging" },
+      "null fields",
+      { environment: null, is_sandbox: null },
       SANDBOX_HOST,
-      "staging",
+      "sandbox",
     ],
   ] as const
 ) {
@@ -485,4 +505,133 @@ Deno.test("every response class answers the allowlisted origin", async () => {
     user,
     creds,
   );
+});
+
+// An unrecognised environment or a non-boolean is_sandbox is a 400 for every
+// caller, before any role lookup or Safaricom request ("false" as a string
+// used to select the sandbox because any truthy value did).
+for (
+  const [label, extra] of [
+    ["environment staging", { environment: "staging" }],
+    ["environment Production (case)", { environment: "Production" }],
+    ["environment empty string", { environment: "" }],
+    ["environment number", { environment: 1 }],
+    ["environment true", { environment: true }],
+    ["is_sandbox string false", { is_sandbox: "false" }],
+    ["is_sandbox 0", { is_sandbox: 0 }],
+    ["is_sandbox 1", { is_sandbox: 1 }],
+  ] as const
+) {
+  for (
+    const [who, setup] of [["non-admin", USER], [
+      "platform_admin",
+      ADMIN,
+    ]] as const
+  ) {
+    Deno.test(`${who} with ${label} -> 400, no role lookup, no Safaricom request`, async () => {
+      platformCreds(true);
+      const scenario = startScenario({ ...setup, provider: SAFARICOM_OK });
+      try {
+        const response = await loaded.handler(
+          request(bearer(USER_TOKEN), {
+            consumer_key: "k",
+            consumer_secret: "s",
+            ...extra,
+          }),
+        );
+        assertEquals(response.status, 400);
+        const body = await response.json();
+        assertEquals(body.success, false);
+        assertEquals(
+          body.error,
+          'environment must be "production" or "sandbox" and is_sandbox a boolean',
+        );
+        assertEquals(scenario.providerRequests().length, 0);
+        assertEquals(rolesLookups(scenario.requests), 0);
+      } finally {
+        scenario.restore();
+        platformCreds(false);
+      }
+    });
+  }
+}
+
+function rolesLookups(requests: Array<{ url: string }>): number {
+  return requests.filter((r) => r.url.includes("/rest/v1/user_roles")).length;
+}
+
+Deno.test("a caller supplying their own credentials never triggers the role lookup", async () => {
+  platformCreds(true);
+  // A broken user_roles lookup would 500 if it were consulted at all.
+  const scenario = startScenario({
+    user: { id: "user-1" },
+    roleCount: "error",
+    provider: SAFARICOM_OK,
+  });
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN), {
+      consumer_key: "tenant-key",
+      consumer_secret: "tenant-secret",
+    }));
+    assertEquals(response.status, 200);
+    assertEquals((await response.json()).success, true);
+    assertEquals(rolesLookups(scenario.requests), 0);
+  } finally {
+    scenario.restore();
+    platformCreds(false);
+  }
+});
+
+Deno.test("authentication (401) is decided before the half-pair 400 and environment 400", async () => {
+  for (
+    const body of [
+      { consumer_key: "only-a-key" },
+      { consumer_key: "k", consumer_secret: "s", environment: "staging" },
+    ]
+  ) {
+    const scenario = startScenario({});
+    try {
+      const response = await loaded.handler(request({}, body));
+      assertEquals(response.status, 401, JSON.stringify(body));
+      await response.body?.cancel();
+      assertEquals(scenario.requests.length, 0);
+    } finally {
+      scenario.restore();
+    }
+  }
+  const invalid = startScenario({ user: null });
+  try {
+    const response = await loaded.handler(
+      request(bearer("garbage"), { consumer_key: "only-a-key" }),
+    );
+    assertEquals(response.status, 401);
+    await response.body?.cancel();
+  } finally {
+    invalid.restore();
+  }
+});
+
+Deno.test("a non-OPTIONS response echoes an allowlisted non-canonical origin", async () => {
+  for (
+    const [status, setup, headers, body] of [
+      [401, {}, {}, {}],
+      [200, USER, bearer(USER_TOKEN), {}],
+      [400, USER, bearer(USER_TOKEN), { consumer_key: "k" }],
+    ] as const
+  ) {
+    const scenario = startScenario(setup);
+    try {
+      const response = await loaded.handler(
+        request({ origin: "http://localhost:8080", ...headers }, body),
+      );
+      assertEquals(response.status, status);
+      assertEquals(
+        response.headers.get("Access-Control-Allow-Origin"),
+        "http://localhost:8080",
+      );
+      await response.body?.cancel();
+    } finally {
+      scenario.restore();
+    }
+  }
 });

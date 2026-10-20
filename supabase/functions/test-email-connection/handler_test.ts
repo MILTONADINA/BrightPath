@@ -438,3 +438,159 @@ keyedTest("every response class answers the allowlisted origin", async () => {
   withKeys({});
   await hit(200, () => startScenario(ADMIN), bearer(USER_TOKEN));
 });
+
+keyedTest(
+  "SendGrid alone throwing is a reported failure with no leaked text",
+  async () => {
+    withKeys({ sendgrid: "sg_platform" });
+    const scenario = startScenario({
+      ...ADMIN,
+      provider: () => {
+        throw new Error("socket hang up SECRET-DETAIL");
+      },
+    });
+    try {
+      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      assertEquals(response.status, 200);
+      const text = await response.text();
+      const body = JSON.parse(text);
+      assertEquals(body.success, false);
+      assertEquals(body.configured, true);
+      assertEquals(body.message, "Email connection test failed");
+      assert(!text.includes("SECRET-DETAIL"));
+      assertEquals(scenario.providerRequests().length, 1);
+    } finally {
+      scenario.restore();
+    }
+  },
+);
+
+keyedTest(
+  "Resend and SendGrid both answering non-2xx leak no provider text",
+  async () => {
+    withKeys({ resend: "re_platform", sendgrid: "sg_platform" });
+    const scenario = startScenario({
+      ...ADMIN,
+      provider: (r) =>
+        json({ message: `SECRET-DETAIL ${new URL(r.url).host}` }, 503),
+    });
+    try {
+      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      assertEquals(response.status, 200);
+      const text = await response.text();
+      assertEquals(JSON.parse(text).success, false);
+      assert(!text.includes("SECRET-DETAIL"));
+      assertEquals(
+        scenario.providerRequests().map((r) => new URL(r.url).host),
+        ["api.resend.com", "api.sendgrid.com"],
+      );
+    } finally {
+      scenario.restore();
+    }
+  },
+);
+
+keyedTest(
+  "body-supplied keys are ignored: only the platform keys are probed",
+  async () => {
+    withKeys({ resend: "re_platform" });
+    const scenario = startScenario({ ...ADMIN, provider: () => json({}) });
+    try {
+      const response = await loaded.handler(
+        request(bearer(USER_TOKEN), {
+          resend_api_key: "re_attacker",
+          RESEND_API_KEY: "re_attacker",
+          sendgrid_api_key: "sg_attacker",
+        }),
+      );
+      assertEquals((await response.json()).provider, "resend");
+      const probes = scenario.providerRequests();
+      assertEquals(probes.length, 1);
+      assertEquals(
+        probes[0].headers.get("Authorization"),
+        "Bearer re_platform",
+      );
+    } finally {
+      scenario.restore();
+    }
+  },
+);
+
+keyedTest(
+  "an unparseable request body does not affect the platform probe",
+  async () => {
+    withKeys({ resend: "re_platform" });
+    const scenario = startScenario({ ...ADMIN, provider: () => json({}) });
+    try {
+      const response = await loaded.handler(
+        request(bearer(USER_TOKEN), "{not json"),
+      );
+      assertEquals(response.status, 200);
+      assertEquals((await response.json()).success, true);
+    } finally {
+      scenario.restore();
+    }
+  },
+);
+
+keyedTest(
+  "a non-admin with keys configured gets 403 and no provider request",
+  async () => {
+    withKeys({ resend: "re_platform", sendgrid: "sg_platform" });
+    const scenario = startScenario({
+      user: { id: "user-1" },
+      roleCount: 0,
+      provider: () => json({}),
+    });
+    try {
+      const response = await loaded.handler(request(bearer(USER_TOKEN)));
+      assertEquals(response.status, 403);
+      assertEquals((await response.json()).error, "Forbidden");
+      assertEquals(scenario.providerRequests().length, 0);
+      assertPlatformAdminLookup(scenario.requests, "user-1");
+    } finally {
+      scenario.restore();
+    }
+  },
+);
+
+keyedTest("blank-string keys count as not configured", async () => {
+  Deno.env.set("RESEND_API_KEY", "");
+  Deno.env.set("SENDGRID_API_KEY", "");
+  const scenario = startScenario(ADMIN);
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN)));
+    assertEquals((await response.json()).configured, false);
+    assertEquals(scenario.providerRequests().length, 0);
+  } finally {
+    scenario.restore();
+  }
+});
+
+keyedTest(
+  "a non-OPTIONS response echoes an allowlisted non-canonical origin",
+  async () => {
+    const origin = "http://localhost:8080";
+    withKeys({ resend: "re_platform" });
+    for (
+      const [status, setup, headers] of [
+        [401, {}, {}],
+        [403, { user: { id: "u" }, roleCount: 0 }, bearer(USER_TOKEN)],
+        [200, { ...ADMIN, provider: () => json({}) }, bearer(USER_TOKEN)],
+      ] as const
+    ) {
+      const scenario = startScenario(setup);
+      try {
+        const response = await loaded.handler(request({ origin, ...headers }));
+        assertEquals(response.status, status);
+        assertEquals(
+          response.headers.get("Access-Control-Allow-Origin"),
+          origin,
+        );
+        await response.body?.cancel();
+      } finally {
+        scenario.restore();
+      }
+    }
+  },
+);

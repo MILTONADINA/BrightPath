@@ -9,6 +9,9 @@ import {
 import { hasCleanupAdminRole } from "./authorization.ts";
 import { isCleanupEnvironmentEnabled } from "./environment-guard.ts";
 
+// 100 years: far beyond any retention window, well inside the Date range.
+const MAX_OLDER_THAN_DAYS = 36500;
+
 serve(async (req: Request) => {
   // A preflight carries no credentials and has no effect; answer it first, as
   // the sibling functions do, so a browser sees a normal CORS response instead
@@ -81,13 +84,19 @@ serve(async (req: Request) => {
     }
     // Only an absent value takes the 7-day retention default. Number() would
     // turn "", false and [] into 0 (cutoff = now), silently dropping retention,
-    // so only a number or a non-blank numeric string is accepted.
+    // and accepts "0x10"/"1e3", so only a number or a plain decimal string is
+    // accepted, capped so the cutoff is always a representable date (a larger
+    // value would make toISOString() throw into a 500).
     const rawDays = body.olderThanDays ?? 7;
-    const olderThanDays = typeof rawDays === "number" ||
-        (typeof rawDays === "string" && rawDays.trim() !== "")
-      ? Number(rawDays)
+    const olderThanDays = typeof rawDays === "number"
+      ? rawDays
+      : typeof rawDays === "string" && /^\d+(\.\d+)?$/.test(rawDays.trim())
+      ? Number(rawDays.trim())
       : NaN;
-    if (!Number.isFinite(olderThanDays) || olderThanDays < 0) {
+    if (
+      !Number.isFinite(olderThanDays) || olderThanDays < 0 ||
+      olderThanDays > MAX_OLDER_THAN_DAYS
+    ) {
       return new Response(JSON.stringify({ error: "Invalid olderThanDays" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

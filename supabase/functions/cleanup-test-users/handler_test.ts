@@ -142,7 +142,18 @@ stubTest("environment guard enables only the exact development flag", () => {
   );
 });
 
-for (const env of [null, "", "production", "staging"]) {
+for (
+  const env of [
+    null,
+    "",
+    "production",
+    "staging",
+    "Development",
+    "DEVELOPMENT",
+    " development",
+    "development ",
+  ]
+) {
   stubTest(
     `refuses with 403 and no effects when ENVIRONMENT=${env ?? "(unset)"}`,
     async () => {
@@ -284,6 +295,15 @@ stubTest(
         [{ confirm: "DELETE_ALL", olderThanDays: [] }, invalidAge],
         [{ confirm: "DELETE_ALL", olderThanDays: {} }, invalidAge],
         [{ confirm: "DELETE_ALL", olderThanDays: "-3" }, invalidAge],
+        // Number() accepts hex/exponent strings; only plain decimals pass.
+        [{ confirm: "DELETE_ALL", olderThanDays: "0x10" }, invalidAge],
+        [{ confirm: "DELETE_ALL", olderThanDays: "1e3" }, invalidAge],
+        [{ confirm: "DELETE_ALL", olderThanDays: "Infinity" }, invalidAge],
+        // Above the cap toISOString() would throw into a 500.
+        [{ confirm: "DELETE_ALL", olderThanDays: 36501 }, invalidAge],
+        [{ confirm: "DELETE_ALL", olderThanDays: "36501" }, invalidAge],
+        [{ confirm: "DELETE_ALL", olderThanDays: 1e9 }, invalidAge],
+        [{ confirm: "DELETE_ALL", olderThanDays: 1e308 }, invalidAge],
         // A JSON body that is not an object is an empty one: 400, never 500.
         [null, confirmation],
         [[], confirmation],
@@ -300,7 +320,14 @@ stubTest(
   },
 );
 
-for (const [days, label] of [[30, "30"], [0, "0 (boundary)"]] as const) {
+for (
+  const [days, label] of [
+    [30, "30"],
+    [0, "0 (boundary)"],
+    [36500, "36500 (upper boundary)"],
+    ["45", '"45" (decimal string)'],
+  ] as const
+) {
   stubTest(
     `a custom olderThanDays of ${label} moves the cutoff accordingly`,
     async () => {
@@ -312,7 +339,7 @@ for (const [days, label] of [[30, "30"], [0, "0 (boundary)"]] as const) {
       });
       assertEquals(response.status, 200);
       const payload = await response.json();
-      const expected = Date.now() - days * 24 * 60 * 60 * 1000;
+      const expected = Date.now() - Number(days) * 24 * 60 * 60 * 1000;
       assert(
         Math.abs(Date.parse(payload.cutoff_date) - expected) < 60_000,
         `cutoff must be ${days} days before now`,
@@ -578,3 +605,45 @@ stubTest("every response class answers the allowlisted origin", async () => {
     await response.body?.cancel();
   }
 });
+
+// The role check precedes body validation: a non-admin learns nothing about
+// the body contract and a malformed body never shadows the 403.
+for (
+  const body of [
+    {},
+    null,
+    { confirm: "DELETE_ALL", olderThanDays: -1 },
+    { confirm: "DELETE_ALL", olderThanDays: 36501 },
+  ]
+) {
+  stubTest(
+    `a non-admin with body ${JSON.stringify(body)} gets 403, not a 400`,
+    async () => {
+      const client = install((op) =>
+        op.table === "user_roles"
+          ? { data: [{ role: "teacher", organization_id: null }] }
+          : { count: 9 }
+      );
+      resetCaller();
+      const response = await call({ env: "development", body });
+      assertEquals(response.status, 403);
+      assertEquals((await response.json()).error, "Forbidden");
+      assertEquals(client.calls.filter((op) => op.verb === "delete").length, 0);
+    },
+  );
+}
+
+stubTest(
+  "a non-OPTIONS response echoes an allowlisted non-canonical origin",
+  async () => {
+    const origin = "http://localhost:8080";
+    for (const [status, env] of [[403, null], [200, "development"]] as const) {
+      install(adminRoles);
+      resetCaller();
+      const response = await call({ env, origin });
+      assertEquals(response.status, status);
+      assertEquals(response.headers.get("Access-Control-Allow-Origin"), origin);
+      await response.body?.cancel();
+    }
+  },
+);

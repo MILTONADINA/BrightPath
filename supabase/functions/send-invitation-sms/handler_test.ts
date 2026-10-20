@@ -306,6 +306,8 @@ stubTest(
       "sms_sent_at must be a current ISO timestamp",
     );
     assertEquals(body.message, "SMS invitation sent");
+    assertEquals(body.data.tracked, true);
+    assertEquals(metadata.sms_simulated, false);
     for (const op of ops) {
       assert(
         op.filters.some((f) =>
@@ -345,7 +347,8 @@ stubTest(
       data: { ...DATA, invitation_id: undefined },
     });
     assertEquals(response.status, 200);
-    await response.body?.cancel();
+    // The caller must be able to tell the send was not tracked.
+    assertEquals((await response.json()).data.tracked, false);
     assertEquals(w.invokes.length, 1);
     assertEquals(w.client.calls.length, 0);
   },
@@ -370,6 +373,105 @@ stubTest(
       "SMS invitation simulated (no API key configured)",
     );
     assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 1);
+    // A simulated send must not be indistinguishable from a real one in the
+    // persisted tracking metadata.
+    const update = w.client.calls.find((o) => o.verb === "update");
+    const metadata = (update?.payload as { metadata: Record<string, unknown> })
+      .metadata;
+    assertEquals(metadata.sms_simulated, true);
+  },
+);
+
+for (
+  const [label, sms] of [
+    ["data:null with error:null", { data: null, error: null }],
+    ["simulation:true with success:false", {
+      data: { success: false, simulation: true },
+      error: null,
+    }],
+    ["data:{} with no success", { data: {}, error: null }],
+  ] as const
+) {
+  stubTest(`${label} is a 500 "not sent" and writes no tracking`, async () => {
+    const w = world({ sms });
+    const response = await call();
+    assertEquals(response.status, 500);
+    const body = await response.json();
+    assertEquals(body.success, false);
+    assertEquals(body.message, "SMS invitation not sent");
+    assertEquals(body.data.sent, false);
+    assertEquals(w.invokes.length, 1);
+    assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 0);
+  });
+}
+
+// invitation_id is optional, but a supplied-yet-unusable value must be a 400
+// before the billable send, never a silent untracked 200.
+for (const bad of ["", "   ", 0, false, 7, {}, []]) {
+  stubTest(
+    `invitation_id ${JSON.stringify(bad)} -> 400, no effects`,
+    async () => {
+      const w = world({});
+      const response = await call({ data: { ...DATA, invitation_id: bad } });
+      assertEquals(response.status, 400);
+      const body = await response.json();
+      assertEquals(body.success, false);
+      assertEquals(
+        body.error,
+        "invitation_id must be a non-empty string when supplied",
+      );
+      assertEquals(w.client.calls.length + w.invokes.length, 0);
+    },
+  );
+}
+
+stubTest(
+  "a null invitation_id is the untracked path (200, tracked:false)",
+  async () => {
+    const w = world({});
+    const response = await call({ data: { ...DATA, invitation_id: null } });
+    assertEquals(response.status, 200);
+    assertEquals((await response.json()).data.tracked, false);
+    assertEquals(w.invokes.length, 1);
+    assertEquals(w.client.calls.length, 0);
+  },
+);
+
+for (const field of ["phone", "message", "tenant_id"]) {
+  for (const bad of [5, true, {}, ["x"]]) {
+    stubTest(
+      `non-string ${field} ${JSON.stringify(bad)} -> 400, no effects`,
+      async () => {
+        const w = world({});
+        const response = await call({ data: { ...DATA, [field]: bad } });
+        assertEquals(response.status, 400);
+        assertEquals(
+          (await response.json()).error,
+          "Missing required fields: phone, message, tenant_id",
+        );
+        assertEquals(w.client.calls.length + w.invokes.length, 0);
+      },
+    );
+  }
+}
+
+stubTest(
+  "a non-OPTIONS response echoes an allowlisted non-canonical origin",
+  async () => {
+    const origin = "http://localhost:8080";
+    world({});
+    for (
+      const [status, run] of [
+        [401, () => call({ token: null, origin })],
+        [200, () => call({ origin })],
+        [400, () => call({ key: null, origin })],
+      ] as const
+    ) {
+      const response = await run();
+      assertEquals(response.status, status);
+      assertEquals(response.headers.get("Access-Control-Allow-Origin"), origin);
+      await response.body?.cancel();
+    }
   },
 );
 
@@ -394,6 +496,9 @@ for (
     ["a numeric data", JSON.stringify({ data: 5 }), BODY_SHAPE_ERROR],
     ["a boolean data", JSON.stringify({ data: true }), BODY_SHAPE_ERROR],
     ["an empty-array data", JSON.stringify({ data: [] }), MISSING_FIELDS_ERROR],
+    ["a JSON string body", JSON.stringify("text"), BODY_SHAPE_ERROR],
+    ["a JSON number body", "5", BODY_SHAPE_ERROR],
+    ["a JSON array body", JSON.stringify([{ data: DATA }]), BODY_SHAPE_ERROR],
     [
       "an empty-object data",
       JSON.stringify({ data: {} }),

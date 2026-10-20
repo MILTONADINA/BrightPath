@@ -92,10 +92,12 @@ export class PlatformRoleLookupUnavailableError extends Error {
 }
 
 /**
- * @returns true when the caller holds the `platform_admin` role. The role
- *          lives in the canonical `user_roles` table (the profiles table has
- *          NO `role` column). Any missing row, a null count, or a query error
- *          -> false (fail-closed).
+ * @returns true when the caller holds a platform role
+ *          (PLATFORM_ADMIN_ROLE_VALUES: `platform_admin` or `super_admin`).
+ *          The role lives in the canonical `user_roles` table (the profiles
+ *          table has NO `role` column). No matching row -> false; a query
+ *          error or null count throws PlatformRoleLookupUnavailableError
+ *          (fail-closed, never a fabricated answer).
  */
 export async function isPlatformAdmin(
   supabase: SupabaseClient,

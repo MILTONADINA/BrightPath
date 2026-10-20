@@ -2738,6 +2738,7 @@
 "backend/src/assignments/dto/return-submission.dto.ts",
 "backend/src/assignments/dto/save-draft.dto.ts",
 "backend/src/assignments/dto/update-assignment.dto.ts",
+"backend/src/assignments/dto/uploaded-file.dto.ts",
 "backend/src/attendance/attendance-access.ts",
 "backend/src/attendance/attendance-bulk.service.ts",
 "backend/src/attendance/attendance-class-ownership.helper.ts",

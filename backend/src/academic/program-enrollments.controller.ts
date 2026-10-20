@@ -1,10 +1,11 @@
-import { Controller, Get, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, UseGuards, Request, Query } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { AcademicPageQueryDto } from './dto/academic-page-query.dto';
 import { ProgramEnrollmentsService } from './program-enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -29,7 +30,10 @@ export class ProgramEnrollmentsController {
     summary: 'List student program enrollments for the current tenant',
   })
   @ApiResponse({ status: 200, description: 'List of program enrollments' })
-  findAll(@Request() req: AuthenticatedRequest) {
-    return this.service.findAll(req.user.sub);
+  findAll(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: AcademicPageQueryDto,
+  ) {
+    return this.service.findAll(req.user.sub, query);
   }
 }

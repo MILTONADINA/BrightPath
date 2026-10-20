@@ -40,9 +40,19 @@ describe('SubjectOptionGroupsService', () => {
       await service.list('u1');
       expect(prisma.subject_option_groups.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
-        orderBy: { name: 'asc' },
-        take: 500,
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        skip: 0,
+        take: 100,
       });
+    });
+
+    it('pages with page/limit and never takes more than 100 rows', async () => {
+      withTenant();
+      prisma.subject_option_groups.findMany.mockResolvedValue([]);
+      await service.list('u1', { page: 3, limit: 100 });
+      expect(prisma.subject_option_groups.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ skip: 200, take: 100 }),
+      );
     });
   });
 

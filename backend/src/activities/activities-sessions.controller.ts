@@ -57,6 +57,7 @@ export class ActivitiesSessionsController {
       ...dto,
       activity_id: activityId,
       tenant_id: tenantId,
+      actor_user_id: req.user?.sub ?? '',
     });
   }
 
@@ -67,14 +68,18 @@ export class ActivitiesSessionsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findSessions(@Req() req: Request, @Query() query: SessionsQueryDto) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.findSessions(tenantId, {
-      activityId: query.activityId,
-      fromDate: query.fromDate ? new Date(query.fromDate) : undefined,
-      toDate: query.toDate ? new Date(query.toDate) : undefined,
-      upcoming: query.upcoming === 'true',
-      page: query.page ?? 1,
-      limit: query.limit ?? 25,
-    });
+    return this.activitiesService.findSessions(
+      tenantId,
+      {
+        activityId: query.activityId,
+        fromDate: query.fromDate ? new Date(query.fromDate) : undefined,
+        toDate: query.toDate ? new Date(query.toDate) : undefined,
+        upcoming: query.upcoming === 'true',
+        page: query.page ?? 1,
+        limit: query.limit ?? 25,
+      },
+      req.user?.sub ?? '',
+    );
   }
 
   @Patch('sessions/:id')
@@ -91,7 +96,12 @@ export class ActivitiesSessionsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateSession(id, tenantId, dto);
+    return this.activitiesService.updateSession(
+      id,
+      tenantId,
+      dto,
+      req.user?.sub ?? '',
+    );
   }
 
   @Post('sessions/:id/cancel')
@@ -108,7 +118,12 @@ export class ActivitiesSessionsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.cancelSession(id, tenantId, dto.reason);
+    return this.activitiesService.cancelSession(
+      id,
+      tenantId,
+      dto.reason,
+      req.user?.sub ?? '',
+    );
   }
 
   @Post('sessions/:id/attendance')
@@ -129,6 +144,7 @@ export class ActivitiesSessionsController {
       id,
       tenantId,
       dto.attendees,
+      req.user?.sub ?? '',
     );
   }
 }

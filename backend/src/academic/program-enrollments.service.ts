@@ -1,5 +1,9 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  AcademicPageQueryDto,
+  academicPageWindow,
+} from './dto/academic-page-query.dto';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 
 const PROGRAM_ENROLLMENT_READ_ROLES = [
@@ -35,7 +39,7 @@ export class ProgramEnrollmentsService {
 
   // Selects exactly the shape the portal's ProgramEnrollment interface renders:
   // { id, registration_number, students.profiles.full_name, programs.program_name }.
-  async findAll(userId: string) {
+  async findAll(userId: string, query?: AcademicPageQueryDto) {
     const tenantId = await this.resolveTenant(userId);
     const scope = await resolveActorCapabilityOrganizationScope(
       this.prisma,
@@ -68,8 +72,8 @@ export class ProgramEnrollmentsService {
           select: { organization_id: true, program_name: true },
         },
       },
-      orderBy: { registration_number: 'asc' },
-      take: 500,
+      orderBy: [{ registration_number: 'asc' }, { id: 'asc' }],
+      ...academicPageWindow(query),
     });
     return rows
       .filter(

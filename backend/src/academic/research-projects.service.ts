@@ -4,6 +4,10 @@ import {
   CreateResearchProjectDto,
   UpdateResearchProjectDto,
 } from './dto/research-project.dto';
+import {
+  AcademicPageQueryDto,
+  academicPageWindow,
+} from './dto/academic-page-query.dto';
 import { assertLiveProgramEnrollment } from './research-project-enrollment-guard';
 import {
   assertResearchProjectOrganization,
@@ -23,7 +27,7 @@ import {
 export class ResearchProjectsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(userId: string) {
+  async findAll(userId: string, query?: AcademicPageQueryDto) {
     const tenantId = await resolveResearchProjectTenant(this.prisma, userId);
     const scope = await resolveResearchProjectScope(
       this.prisma,
@@ -34,8 +38,8 @@ export class ResearchProjectsService {
     const rows = await this.prisma.research_projects.findMany({
       where: { tenant_id: tenantId, ...researchProjectScopeWhere(scope) },
       include: RESEARCH_PROJECT_RELATIONS,
-      orderBy: { created_at: 'desc' },
-      take: 200,
+      orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
+      ...academicPageWindow(query),
     });
     return rows.map((r) => shapeResearchProject(r));
   }
@@ -58,7 +62,6 @@ export class ResearchProjectsService {
       dto.student_program_enrollment_id,
     );
     assertResearchProjectOrganization(scope, enrollment.organizationId);
-
     // Tenant-scope the (co-)supervisor staff FKs: a foreign staff id would
     // satisfy the DB FK (RLS bypassed) and leak cross-tenant staff PII once a
     // read includes the staff relation.
@@ -76,7 +79,6 @@ export class ResearchProjectsService {
         enrollment.organizationId,
       );
     }
-
     return this.prisma.research_projects.create({
       data: {
         tenant_id: tenantId,

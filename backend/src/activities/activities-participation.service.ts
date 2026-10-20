@@ -75,6 +75,9 @@ export class ActivitiesParticipationService {
               status: 'active',
               role: data.role || 'member',
               joined_date: joinedDate,
+              // A stale left_date (< new joined_date) would exclude the student
+              // from every session roster (attendance roster check).
+              left_date: null,
             },
           });
         }

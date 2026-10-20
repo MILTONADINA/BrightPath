@@ -371,6 +371,16 @@ export class ListHousesQueryDto {
   organization_id?: string;
 }
 
+export class HouseLeaderboardQueryDto {
+  @ApiPropertyOptional({
+    description: 'Academic year whose house points to total; default all-time',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  academicYearId?: string;
+}
+
 export class CreateHouseDto {
   @ApiProperty({ description: 'House name', example: 'Eagle House' })
   @IsString()

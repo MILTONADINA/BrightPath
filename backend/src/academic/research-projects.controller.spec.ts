@@ -3,6 +3,7 @@ import { ResearchProjectsController } from './research-projects.controller';
 import { ResearchProjectsService } from './research-projects.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('ResearchProjectsController', () => {
   let controller: ResearchProjectsController;
@@ -36,8 +37,8 @@ describe('ResearchProjectsController', () => {
   it('findAll forwards the caller sub', () => {
     service.findAll.mockReturnValue([]);
     const req = { user: { sub: 'u-1' } } as never;
-    controller.findAll(req);
-    expect(service.findAll).toHaveBeenCalledWith('u-1');
+    controller.findAll(req, { page: 2, limit: 10 });
+    expect(service.findAll).toHaveBeenCalledWith('u-1', { page: 2, limit: 10 });
   });
 
   it('create forwards sub and dto', () => {
@@ -61,5 +62,33 @@ describe('ResearchProjectsController', () => {
     const req = { user: { sub: 'u-4' } } as never;
     controller.remove('rp-4', req);
     expect(service.remove).toHaveBeenCalledWith('rp-4', 'u-4');
+  });
+
+  // RolesGuard is stubbed above, so assert the @Roles metadata it would read.
+  describe('@Roles metadata', () => {
+    const rolesFor = (handler: (...args: never[]) => unknown): unknown =>
+      Reflect.getMetadata(ROLES_KEY, handler);
+    const proto = ResearchProjectsController.prototype;
+
+    it.each([
+      ['create', proto.create],
+      ['update', proto.update],
+      ['remove', proto.remove],
+    ])('%s is limited to ADMIN/PRINCIPAL/HOD', (_name, handler) => {
+      expect(rolesFor(handler)).toEqual([
+        UserRole.ADMIN,
+        UserRole.PRINCIPAL,
+        UserRole.HOD,
+      ]);
+    });
+
+    it('findAll excludes STUDENT and PARENT', () => {
+      const roles = rolesFor(proto.findAll) as UserRole[];
+      expect(roles).toEqual(
+        expect.arrayContaining([UserRole.ADMIN, UserRole.TEACHER]),
+      );
+      expect(roles).not.toContain(UserRole.STUDENT);
+      expect(roles).not.toContain(UserRole.PARENT);
+    });
   });
 });

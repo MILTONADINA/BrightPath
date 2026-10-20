@@ -76,21 +76,36 @@ describe('SubjectsEnrollmentsController', () => {
     it('scopes the enrollment read by the caller tenant', async () => {
       mockPrisma.student_course_enrollments.findMany.mockResolvedValue([]);
 
-      await controller.getStudentEnrollments(req, 's-1');
+      await controller.getStudentEnrollments(req, 's-1', {});
 
       expect(
         mockPrisma.student_course_enrollments.findMany,
       ).toHaveBeenCalledWith({
         where: { student_id: 's-1', tenant_id: 't-1' },
         include: { courses: true },
-        take: 500,
+        orderBy: { id: 'asc' },
+        skip: 0,
+        take: 100,
       });
+    });
+
+    it('pages with page/limit and never takes more than 100 rows', async () => {
+      mockPrisma.student_course_enrollments.findMany.mockResolvedValue([]);
+
+      await controller.getStudentEnrollments(req, 's-1', {
+        page: 2,
+        limit: 25,
+      });
+
+      expect(
+        mockPrisma.student_course_enrollments.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ skip: 25, take: 25 }));
     });
 
     it('never queries without a tenant_id filter', async () => {
       mockPrisma.student_course_enrollments.findMany.mockResolvedValue([]);
 
-      await controller.getStudentEnrollments(req, 's-foreign');
+      await controller.getStudentEnrollments(req, 's-foreign', {});
 
       const arg =
         mockPrisma.student_course_enrollments.findMany.mock.calls[0][0];

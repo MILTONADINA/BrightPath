@@ -221,6 +221,11 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
   describe('fail closed: a feature that needs a pending migration refuses', () => {
     it('activity-session reads refuse with a 503 that names the migration', async () => {
       const service = new ActivitiesSessionsService({
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+        },
         activity_sessions: {
           findMany: jest
             .fn()
@@ -229,7 +234,9 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
         },
       } as Any);
 
-      const failure = await service.findSessions('t1').catch((e) => e);
+      const failure = await service
+        .findSessions('t1', undefined, 'u1')
+        .catch((e) => e);
 
       expect(failure).toBeInstanceOf(PendingMigrationException);
       expect(failure).toBeInstanceOf(ServiceUnavailableException);

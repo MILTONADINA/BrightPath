@@ -8,6 +8,7 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -22,6 +23,10 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles } from '../auth/roles.decorator';
 import { deleteEnrollmentWithLock } from './enrollment-delete-guard';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  AcademicPageQueryDto,
+  academicPageWindow,
+} from './dto/academic-page-query.dto';
 import { EnrollStudentCourseDto } from './dto/enroll-student-course.dto';
 import { SubjectsEnrollmentsService } from './subjects-enrollments.service';
 import {
@@ -62,6 +67,7 @@ export class SubjectsEnrollmentsController {
   async getStudentEnrollments(
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query() query: AcademicPageQueryDto,
   ) {
     // Tenant-scope the read: the service-role connection bypasses RLS, so the
     // tenant filter is the only barrier against reading a foreign tenant's
@@ -78,7 +84,8 @@ export class SubjectsEnrollmentsController {
     return this.prisma.student_course_enrollments.findMany({
       where: { student_id: studentId, tenant_id: tenantId },
       include: { courses: true },
-      take: 500,
+      orderBy: { id: 'asc' },
+      ...academicPageWindow(query),
     });
   }
 

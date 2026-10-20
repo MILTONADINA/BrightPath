@@ -64,6 +64,13 @@ describe('ProgramEnrollmentsService', () => {
       students: { deleted_at: null },
       programs: {},
     });
+    expect(arg).toEqual(
+      expect.objectContaining({
+        orderBy: [{ registration_number: 'asc' }, { id: 'asc' }],
+        skip: 0,
+        take: 100,
+      }),
+    );
     expect(arg.select).toEqual({
       id: true,
       registration_number: true,

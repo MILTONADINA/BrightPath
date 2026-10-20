@@ -9,6 +9,7 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -22,6 +23,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { AcademicPageQueryDto } from './dto/academic-page-query.dto';
 import {
   CreateResearchProjectDto,
   UpdateResearchProjectDto,
@@ -42,8 +44,11 @@ export class ResearchProjectsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   @ApiOperation({ summary: 'List research projects for the current tenant' })
   @ApiResponse({ status: 200, description: 'List of research projects' })
-  findAll(@Request() req: AuthenticatedRequest) {
-    return this.service.findAll(req.user.sub);
+  findAll(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: AcademicPageQueryDto,
+  ) {
+    return this.service.findAll(req.user.sub, query);
   }
 
   @Post()

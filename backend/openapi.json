@@ -10772,7 +10772,29 @@
     "/api/v1/academic/subjects/option-groups": {
       "get": {
         "operationId": "SubjectsController_listOptionGroups",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Option groups"
@@ -10967,6 +10989,27 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -11136,7 +11179,29 @@
     "/api/v1/academic/research-projects": {
       "get": {
         "operationId": "ResearchProjectsController_findAll",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of research projects"
@@ -11276,7 +11341,29 @@
     "/api/v1/academic/program-enrollments": {
       "get": {
         "operationId": "ProgramEnrollmentsController_findAll",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of program enrollments"
@@ -38527,9 +38614,11 @@
         "parameters": [
           {
             "name": "academicYearId",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Academic year whose house points to total; default all-time",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }

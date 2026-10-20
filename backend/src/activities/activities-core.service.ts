@@ -1,14 +1,17 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { UserRole } from '../auth/roles.decorator';
 import { Prisma } from '@prisma/client';
-import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { deleteActivityLocked } from './activities-delete.helper';
-import { APPLIED_ACTIVITY_SESSION_SELECT } from './activities-applied-session-select.helper';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import {
   ACTIVITIES_OPERATOR_ROLES,
   ACTIVITIES_READ_ROLES,
 } from './activities-access';
+import {
+  assertCoordinatorInSchool,
+  findScopedActivity,
+} from './activities-core-read.helper';
 import { computeScopedActivitiesStats } from './activities-stats-scope.helper';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 export interface ActivityCreateInput {
@@ -37,16 +40,12 @@ export class ActivitiesCoreService {
       ACTIVITIES_OPERATOR_ROLES,
     );
     if (data.coordinator_id) {
-      const staff = await this.prisma.staff.findFirst({
-        where: {
-          id: data.coordinator_id,
-          tenant_id: data.tenant_id,
-          organization_id: organizationId,
-          deleted_at: null,
-        },
-        select: { id: true },
-      });
-      if (!staff) throw new NotFoundException('Coordinator not found');
+      await assertCoordinatorInSchool(
+        this.prisma,
+        data.tenant_id,
+        organizationId,
+        data.coordinator_id,
+      );
     }
     return this.prisma.extra_curricular_activities.create({
       data: {
@@ -116,58 +115,54 @@ export class ActivitiesCoreService {
     };
   }
 
-  async findActivityById(id: string, tenantId: string) {
-    const activity = await this.prisma.extra_curricular_activities.findFirst({
-      where: { id, tenant_id: tenantId },
-      include: {
-        activity_participation: {
-          where: {
-            tenant_id: tenantId,
-            status: 'active',
-            students: { tenant_id: tenantId },
-          },
-          // PII clamp: participant list renders name/admission only — never
-          // date_of_birth/national_id/guardian_*/address (STUDENT-reachable).
-          include: { students: { select: STUDENT_IDENTITY_SELECT } },
-        },
-        activity_sessions: {
-          select: APPLIED_ACTIVITY_SESSION_SELECT,
-          where: { tenant_id: tenantId },
-          orderBy: { session_date: 'desc' },
-          take: 10,
-        },
-      },
-    });
-    if (!activity) throw new NotFoundException('Activity not found');
-    return activity;
+  findActivityById(
+    id: string,
+    tenantId: string,
+    actorUserId: string,
+    capabilityRoles: readonly string[] = ACTIVITIES_READ_ROLES,
+  ) {
+    return findScopedActivity(
+      this.prisma,
+      id,
+      tenantId,
+      actorUserId,
+      capabilityRoles,
+    );
   }
   async updateActivity(
     id: string,
     tenantId: string,
     data: Prisma.extra_curricular_activitiesUncheckedUpdateInput,
+    actorUserId: string,
   ) {
-    await this.findActivityById(id, tenantId);
+    const activity = await this.findActivityById(
+      id,
+      tenantId,
+      actorUserId,
+      ACTIVITIES_OPERATOR_ROLES,
+    );
     // Mirror createActivity: a client-supplied coordinator_id is a staff FK that
-    // must be validated in-tenant (Prisma bypasses RLS) before the write.
+    // must be validated in the activity's school (Prisma bypasses RLS).
     if (typeof data.coordinator_id === 'string') {
-      const staff = await this.prisma.staff.findFirst({
-        where: {
-          id: data.coordinator_id,
-          tenant_id: tenantId,
-          deleted_at: null,
-        },
-        select: { id: true },
-      });
-      if (!staff) throw new NotFoundException('Coordinator not found');
+      await assertCoordinatorInSchool(
+        this.prisma,
+        tenantId,
+        activity.organization_id,
+        data.coordinator_id,
+      );
     }
     return this.prisma.extra_curricular_activities.update({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        organization_id: activity.organization_id,
+      },
       data: { ...data, updated_at: new Date() },
     });
   }
 
-  async deleteActivity(id: string, tenantId: string) {
-    await this.findActivityById(id, tenantId);
+  async deleteActivity(id: string, tenantId: string, actorUserId: string) {
+    await this.findActivityById(id, tenantId, actorUserId, [UserRole.ADMIN]);
     // R72 cascade guard, now race-free: both child FKs are onDelete: Cascade, so
     // the dependent count and the delete must run under one FOR UPDATE lock on
     // the activity (see activities-delete.helper.ts).

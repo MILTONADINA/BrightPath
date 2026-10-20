@@ -22,7 +22,10 @@ import { ActivitiesSportsFacadeService } from './activities-sports-facade.servic
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
-import { AwardHousePointsDto } from './dto/activities.dto';
+import {
+  AwardHousePointsDto,
+  HouseLeaderboardQueryDto,
+} from './dto/activities.dto';
 import {
   ACTIVITIES_HOUSE_POINTS_WRITE_ROLES,
   ACTIVITIES_HOUSE_READ_ROLES,
@@ -99,13 +102,13 @@ export class ActivitiesHousePointsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getLeaderboard(
     @Req() req: Request,
-    @Query('academicYearId') academicYearId?: string,
+    @Query() query: HouseLeaderboardQueryDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.getHousePointsLeaderboard(
       tenantId,
       req.user?.sub ?? '',
-      academicYearId,
+      query?.academicYearId,
     );
   }
 

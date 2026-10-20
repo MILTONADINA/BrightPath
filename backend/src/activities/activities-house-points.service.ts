@@ -12,6 +12,7 @@ import {
   ACTIVITIES_HOUSE_POINTS_WRITE_ROLES,
   ACTIVITIES_HOUSE_READ_ROLES,
 } from './activities-house-policy.roles';
+import { housePointsYearWhere } from './activities-house-year.helper';
 import {
   assertHouseScope,
   assertHouseStudentScope,
@@ -119,7 +120,7 @@ export class ActivitiesHousePointsService {
   async getHousePointsLeaderboard(
     tenantId: string,
     actorUserId: string,
-    _academicYearId?: string,
+    academicYearId?: string,
   ) {
     const scope = await resolveHouseScope(
       this.prisma,
@@ -133,6 +134,7 @@ export class ActivitiesHousePointsService {
     const where: Prisma.house_pointsWhereInput = {
       tenant_id: tenantId,
       ...(scope.tenantWide ? {} : { houses: houseScope }),
+      ...(await housePointsYearWhere(this.prisma, tenantId, academicYearId)),
     };
 
     const points = await this.prisma.house_points.groupBy({

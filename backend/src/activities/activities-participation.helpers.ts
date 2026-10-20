@@ -47,7 +47,9 @@ export function reviveParticipation(
       );
       return tx.activity_participation.update({
         where: { id, tenant_id: tenantId, activity_id: activityId },
-        data: { ...data, updated_at: new Date() },
+        // Active again: clear the stale left_date so the roster window
+        // (joined_date <= session <= left_date) is not closed.
+        data: { ...data, left_date: null, updated_at: new Date() },
       });
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },

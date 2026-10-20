@@ -267,21 +267,22 @@ describe('SubjectsController', () => {
       // R5-06: the read is tenant-scoped (the service-role connection bypasses
       // RLS, so the tenant filter is the only isolation barrier) and bounds
       // the result set with an explicit take.
-      await ctrl.getStudentEnrollments(req, 'stu1');
+      await ctrl.getStudentEnrollments(req, 'stu1', {});
       expect(
         mockPrisma.student_course_enrollments.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { student_id: 'stu1', tenant_id: 't1' },
           include: { courses: true },
-          take: 500,
+          skip: 0,
+          take: 100,
         }),
       );
     });
 
     it('listOptionGroups delegates to the option-groups service with sub', async () => {
-      const res = await ctrl.listOptionGroups(req);
-      expect(mockOptionGroups.list).toHaveBeenCalledWith('u1');
+      const res = await ctrl.listOptionGroups(req, { page: 1 });
+      expect(mockOptionGroups.list).toHaveBeenCalledWith('u1', { page: 1 });
       expect(res).toEqual([{ id: 'og1', name: 'Sciences' }]);
     });
 

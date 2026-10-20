@@ -15,6 +15,7 @@ import { Prisma } from '@prisma/client';
 /** Wire shape the portal POSTs to /activities/:id/sessions (and PATCHes). */
 export interface SessionCreateInput {
   tenant_id: string;
+  actor_user_id: string;
   activity_id: string;
   session_date: string;
   start_time?: string;
@@ -26,7 +27,7 @@ export interface SessionCreateInput {
 
 export type SessionUpdateInput = Omit<
   SessionCreateInput,
-  'tenant_id' | 'activity_id' | 'session_date'
+  'tenant_id' | 'actor_user_id' | 'activity_id' | 'session_date'
 > & { session_date?: string };
 
 /** Parse YYYY-MM-DD (or full ISO) into a UTC-midnight Date for @db.Date. */

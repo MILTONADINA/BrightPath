@@ -3,6 +3,8 @@ import { AcademicEnrollmentCreateController } from './academic-enrollment-create
 import { AcademicEnrollmentCreateService } from './academic-enrollment-create.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { ACADEMIC_ENROLLMENT_WRITE_ROLES } from './academic-enrollment-policy.roles';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { AcademicCreateEnrollmentDto } from './dto/create-enrollment.dto';
 
@@ -28,6 +30,21 @@ describe('AcademicEnrollmentCreateController', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  it('POST is restricted to ACADEMIC_ENROLLMENT_WRITE_ROLES (RolesGuard is stubbed here)', () => {
+    const roles = Reflect.getMetadata(
+      ROLES_KEY,
+      AcademicEnrollmentCreateController.prototype.create,
+    );
+    expect(roles).toEqual([...ACADEMIC_ENROLLMENT_WRITE_ROLES]);
+    for (const denied of [
+      UserRole.STUDENT,
+      UserRole.PARENT,
+      UserRole.TEACHER,
+    ]) {
+      expect(roles).not.toContain(denied);
+    }
+  });
 
   it('should be defined', () => {
     expect(controller).toBeDefined();

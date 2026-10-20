@@ -14,12 +14,23 @@ import {
   persistSessionAttendance,
 } from './activities-session-write.helper';
 
-import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import {
   PENDING_MIGRATION,
   requireAppliedSchema,
 } from '../common/pending-schema.helper';
-import { findActivitySessionPage } from './activities-sessions-page.helper';
+import {
+  findActivitySessionPage,
+  SessionListFilters,
+  sessionListWhere,
+} from './activities-sessions-page.helper';
+import {
+  assertOperableActivity,
+  resolveSessionScopeWhere,
+} from './activities-scope.helper';
+import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
+import { UserRole } from '../auth/roles.decorator';
+
+const SESSION_READ_ROLES = [...ACTIVITIES_OPERATOR_ROLES, UserRole.STUDENT];
 
 export type { SessionCreateInput, SessionUpdateInput };
 
@@ -50,22 +61,15 @@ export class ActivitiesSessionsService {
   }
 
   async createSession(input: SessionCreateInput) {
-    // Tenant guard: activity_id arrives from the URL path param and Prisma
-    // bypasses RLS, so the FK only needs the activity to exist in SOME tenant.
-    // Without this check a tenant-A caller could POST a session against a
-    // tenant-B activityId — the row would be stamped tenant_id=A but reference
-    // a foreign activity, corrupting data and later leaking tenant-B activity
-    // details through findSessions' include:{ extra_curricular_activities:true }
-    // join. Confirm the activity belongs to the caller's tenant (404 on miss)
-    // before the create, mirroring the sibling enrollStudent FK guard.
-    const activity = await this.prisma.extra_curricular_activities.findFirst({
-      where: {
-        id: input.activity_id,
-        tenant_id: input.tenant_id,
-      },
-      select: { id: true },
-    });
-    if (!activity) throw new NotFoundException('Activity not found');
+    // activity_id comes from the URL and Prisma bypasses RLS: confirm the
+    // activity is in the caller's tenant AND school scope (404 on miss) so a
+    // session is never attached to a foreign activity (INV-TENANCY-002).
+    await assertOperableActivity(
+      this.prisma,
+      input.tenant_id,
+      input.actor_user_id,
+      input.activity_id,
+    );
 
     // Allowlisted column map — never spread the wire DTO into Prisma.
     const data: Prisma.activity_sessionsUncheckedCreateInput = {
@@ -87,29 +91,20 @@ export class ActivitiesSessionsService {
 
   async findSessions(
     tenantId: string,
-    filters?: {
-      activityId?: string;
-      fromDate?: Date;
-      toDate?: Date;
-      upcoming?: boolean;
-      page?: number;
-      limit?: number;
-    },
+    filters?: SessionListFilters,
+    actorUserId = '',
   ) {
-    const where: Prisma.activity_sessionsWhereInput = { tenant_id: tenantId };
-
-    if (filters?.activityId) where.activity_id = filters.activityId;
-    if (filters?.upcoming) {
-      // session_date is @db.Date: start-of-tenant-local-day INCLUDES today.
-      where.session_date = {
-        gte: await startOfTenantLocalDay(this.prisma, tenantId),
-      };
-    }
-    if (filters?.fromDate || filters?.toDate) {
-      where.session_date = {};
-      if (filters?.fromDate) where.session_date.gte = filters.fromDate;
-      if (filters?.toDate) where.session_date.lte = filters.toDate;
-    }
+    const where = await sessionListWhere(
+      this.prisma,
+      tenantId,
+      await resolveSessionScopeWhere(
+        this.prisma,
+        tenantId,
+        actorUserId,
+        SESSION_READ_ROLES,
+      ),
+      filters,
+    );
 
     const page = await this.appliedOnly(() =>
       findActivitySessionPage(
@@ -124,10 +119,20 @@ export class ActivitiesSessionsService {
     return { ...page, data: page.data.map(toSessionResponse) };
   }
 
-  async updateSession(id: string, tenantId: string, input: SessionUpdateInput) {
+  async updateSession(
+    id: string,
+    tenantId: string,
+    input: SessionUpdateInput,
+    actorUserId: string,
+  ) {
+    const scoped = await resolveSessionScopeWhere(
+      this.prisma,
+      tenantId,
+      actorUserId,
+    );
     const session = await this.appliedOnly(() =>
       this.prisma.activity_sessions.findFirst({
-        where: { id, tenant_id: tenantId },
+        where: { id, tenant_id: tenantId, ...scoped },
       }),
     );
     if (!session) throw new NotFoundException('Session not found');
@@ -152,10 +157,20 @@ export class ActivitiesSessionsService {
     );
   }
 
-  async cancelSession(id: string, tenantId: string, reason: string) {
+  async cancelSession(
+    id: string,
+    tenantId: string,
+    reason: string,
+    actorUserId: string,
+  ) {
+    const scoped = await resolveSessionScopeWhere(
+      this.prisma,
+      tenantId,
+      actorUserId,
+    );
     const session = await this.appliedOnly(() =>
       this.prisma.activity_sessions.findFirst({
-        where: { id, tenant_id: tenantId },
+        where: { id, tenant_id: tenantId, ...scoped },
       }),
     );
     if (!session) throw new NotFoundException('Session not found');
@@ -171,12 +186,14 @@ export class ActivitiesSessionsService {
     sessionId: string,
     tenantId: string,
     attendees: { studentId: string; present: boolean }[],
+    actorUserId: string,
   ) {
     const row = await persistSessionAttendance(
       this.prisma,
       sessionId,
       tenantId,
       attendees,
+      await resolveSessionScopeWhere(this.prisma, tenantId, actorUserId),
     );
     return toSessionResponse(row);
   }

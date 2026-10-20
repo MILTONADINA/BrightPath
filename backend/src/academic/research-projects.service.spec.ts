@@ -164,6 +164,21 @@ describe('ResearchProjectsService', () => {
       expect.objectContaining({
         where: { tenant_id: 't-1' },
         include: expect.any(Object),
+        skip: 0,
+        take: 100,
+      }),
+    );
+  });
+
+  it('findAll pages with page/limit and never takes more than 100 rows', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    mockPrisma.research_projects.findMany.mockResolvedValue([]);
+    await service.findAll('user-1', { page: 2, limit: 50 });
+    expect(mockPrisma.research_projects.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
+        skip: 50,
+        take: 50,
       }),
     );
   });

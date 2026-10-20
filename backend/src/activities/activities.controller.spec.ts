@@ -222,6 +222,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.findActivityById).toHaveBeenCalledWith(
         'act-1',
         'tenant-1',
+        'user-1',
       );
       return expect(result).resolves.toEqual({ id: 'act-1' });
     });
@@ -239,6 +240,7 @@ describe('ActivitiesController', () => {
         'act-1',
         'tenant-1',
         expect.objectContaining({ name: 'Updated Club' }),
+        'user-1',
       );
       return expect(result).resolves.toEqual({
         id: 'act-1',
@@ -254,6 +256,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.deleteActivity).toHaveBeenCalledWith(
         'act-1',
         'tenant-1',
+        'user-1',
       );
       return expect(result).resolves.toEqual({ deleted: true });
     });
@@ -358,6 +361,7 @@ describe('ActivitiesController', () => {
           activityId: 'act-1',
           upcoming: true,
         }),
+        'user-1',
       );
       return expect(result).resolves.toEqual([]);
     });
@@ -372,6 +376,7 @@ describe('ActivitiesController', () => {
         'sess-1',
         'tenant-1',
         expect.objectContaining({ location: 'Field B' }),
+        'user-1',
       );
       return expect(result).resolves.toEqual({ updated: true });
     });
@@ -388,6 +393,7 @@ describe('ActivitiesController', () => {
         'sess-1',
         'tenant-1',
         'Rain',
+        'user-1',
       );
       return expect(result).resolves.toEqual({ cancelled: true });
     });
@@ -402,7 +408,7 @@ describe('ActivitiesController', () => {
       const result = controller.recordSessionAttendance('sess-1', dto, mockReq);
       expect(
         mockActivitiesService.recordSessionAttendance,
-      ).toHaveBeenCalledWith('sess-1', 'tenant-1', dto.attendees);
+      ).toHaveBeenCalledWith('sess-1', 'tenant-1', dto.attendees, 'user-1');
       return expect(result).resolves.toEqual({ recorded: true });
     });
   });
@@ -528,7 +534,9 @@ describe('ActivitiesController', () => {
   describe('getLeaderboard', () => {
     it('should call service.getHousePointsLeaderboard with tenant and optional academicYearId', () => {
       mockActivitiesService.getHousePointsLeaderboard.mockResolvedValue([]);
-      const result = controller.getLeaderboard(mockReq, 'ay-1');
+      const result = controller.getLeaderboard(mockReq, {
+        academicYearId: 'ay-1',
+      });
       expect(
         mockActivitiesService.getHousePointsLeaderboard,
       ).toHaveBeenCalledWith('tenant-1', 'user-1', 'ay-1');
@@ -713,7 +721,7 @@ describe('ActivitiesController', () => {
       ).resolves.toEqual({ recorded: true });
       expect(
         mockActivitiesService.recordSessionAttendance,
-      ).toHaveBeenCalledWith('a1', 't1', dto.attendees);
+      ).toHaveBeenCalledWith('a1', 't1', dto.attendees, 'u1');
     });
   });
   describe('activity budget', () => {
@@ -792,6 +800,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.findActivityById).toHaveBeenCalledWith(
         'id1',
         '',
+        'u1',
       );
     });
 
@@ -802,6 +811,7 @@ describe('ActivitiesController', () => {
         'id1',
         '',
         expect.anything(),
+        'u1',
       );
     });
 
@@ -811,6 +821,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.deleteActivity).toHaveBeenCalledWith(
         'id1',
         '',
+        'u1',
       );
     });
 
@@ -870,6 +881,7 @@ describe('ActivitiesController', () => {
           toDate: undefined,
           upcoming: false,
         }),
+        'u1',
       );
     });
 
@@ -886,6 +898,7 @@ describe('ActivitiesController', () => {
           toDate: expect.any(Date),
           upcoming: true,
         }),
+        'user-1',
       );
     });
 
@@ -896,6 +909,7 @@ describe('ActivitiesController', () => {
         'id1',
         '',
         expect.anything(),
+        'u1',
       );
     });
 
@@ -906,6 +920,7 @@ describe('ActivitiesController', () => {
         'id1',
         '',
         'rain',
+        'u1',
       );
     });
 
@@ -918,7 +933,7 @@ describe('ActivitiesController', () => {
       );
       expect(
         mockActivitiesService.recordSessionAttendance,
-      ).toHaveBeenCalledWith('id1', '', []);
+      ).toHaveBeenCalledWith('id1', '', [], 'u1');
     });
 
     // findHouses — tenant_id ?? ''
@@ -986,7 +1001,7 @@ describe('ActivitiesController', () => {
     });
 
     it('getLeaderboard with academicYearId', () => {
-      controller.getLeaderboard(mockReq, 'ay1');
+      controller.getLeaderboard(mockReq, { academicYearId: 'ay1' });
       expect(
         mockActivitiesService.getHousePointsLeaderboard,
       ).toHaveBeenCalledWith('tenant-1', 'user-1', 'ay1');
@@ -1097,6 +1112,7 @@ describe('ActivitiesController', () => {
           fromDate: expect.any(Date),
           toDate: expect.any(Date),
         }),
+        'user-1',
       );
     });
 
@@ -1108,6 +1124,7 @@ describe('ActivitiesController', () => {
           fromDate: undefined,
           toDate: undefined,
         }),
+        'user-1',
       );
     });
 
@@ -1122,6 +1139,7 @@ describe('ActivitiesController', () => {
           fromDate: expect.any(Date),
           toDate: undefined,
         }),
+        'user-1',
       );
     });
 
@@ -1136,6 +1154,7 @@ describe('ActivitiesController', () => {
           fromDate: undefined,
           toDate: expect.any(Date),
         }),
+        'user-1',
       );
     });
 
@@ -1145,6 +1164,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.findSessions).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ upcoming: true }),
+        'user-1',
       );
     });
 
@@ -1153,6 +1173,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.findSessions).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ upcoming: false }),
+        'user-1',
       );
     });
 
@@ -1161,6 +1182,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.findSessions).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ upcoming: false }),
+        'user-1',
       );
     });
 
@@ -1255,7 +1277,7 @@ describe('ActivitiesController', () => {
 
     // ── getLeaderboard: academicYearId present and absent ──
     it('getLeaderboard with academicYearId', () => {
-      controller.getLeaderboard(mockReq, 'ay1');
+      controller.getLeaderboard(mockReq, { academicYearId: 'ay1' });
       expect(
         mockActivitiesService.getHousePointsLeaderboard,
       ).toHaveBeenCalledWith('tenant-1', 'user-1', 'ay1');
@@ -1281,6 +1303,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.findActivityById).toHaveBeenCalledWith(
         'a1',
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -1290,6 +1313,7 @@ describe('ActivitiesController', () => {
         'a1',
         'tenant-1',
         expect.anything(),
+        'user-1',
       );
     });
 
@@ -1298,6 +1322,7 @@ describe('ActivitiesController', () => {
       expect(mockActivitiesService.deleteActivity).toHaveBeenCalledWith(
         'a1',
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -1349,6 +1374,7 @@ describe('ActivitiesController', () => {
         's1',
         'tenant-1',
         expect.anything(),
+        'user-1',
       );
     });
 
@@ -1358,6 +1384,7 @@ describe('ActivitiesController', () => {
         's1',
         'tenant-1',
         'rain',
+        'user-1',
       );
     });
 
@@ -1369,7 +1396,7 @@ describe('ActivitiesController', () => {
       );
       expect(
         mockActivitiesService.recordSessionAttendance,
-      ).toHaveBeenCalledWith('s1', 'tenant-1', ['st1']);
+      ).toHaveBeenCalledWith('s1', 'tenant-1', ['st1'], 'user-1');
     });
 
     it('findHouses with tenant present', () => {

@@ -41,20 +41,21 @@ export class ActivitiesService {
     );
   }
 
-  findActivityById(id: string, tenantId: string) {
-    return this.coreService.findActivityById(id, tenantId);
+  findActivityById(id: string, tenantId: string, actorUserId: string) {
+    return this.coreService.findActivityById(id, tenantId, actorUserId);
   }
 
   updateActivity(
     id: string,
     tenantId: string,
     data: Prisma.extra_curricular_activitiesUncheckedUpdateInput,
+    actorUserId: string,
   ) {
-    return this.coreService.updateActivity(id, tenantId, data);
+    return this.coreService.updateActivity(id, tenantId, data, actorUserId);
   }
 
-  deleteActivity(id: string, tenantId: string) {
-    return this.coreService.deleteActivity(id, tenantId);
+  deleteActivity(id: string, tenantId: string, actorUserId: string) {
+    return this.coreService.deleteActivity(id, tenantId, actorUserId);
   }
 
   getActivitiesStats(tenantId: string, actorUserId: string) {
@@ -138,27 +139,45 @@ export class ActivitiesService {
       page?: number;
       limit?: number;
     },
+    actorUserId = '',
   ) {
-    return this.sessionsService.findSessions(tenantId, filters);
+    return this.sessionsService.findSessions(tenantId, filters, actorUserId);
   }
 
-  updateSession(id: string, tenantId: string, data: SessionUpdateInput) {
-    return this.sessionsService.updateSession(id, tenantId, data);
+  updateSession(
+    id: string,
+    tenantId: string,
+    data: SessionUpdateInput,
+    actorUserId: string,
+  ) {
+    return this.sessionsService.updateSession(id, tenantId, data, actorUserId);
   }
 
-  cancelSession(id: string, tenantId: string, reason: string) {
-    return this.sessionsService.cancelSession(id, tenantId, reason);
+  cancelSession(
+    id: string,
+    tenantId: string,
+    reason: string,
+    actorUserId: string,
+  ) {
+    return this.sessionsService.cancelSession(
+      id,
+      tenantId,
+      reason,
+      actorUserId,
+    );
   }
 
   recordSessionAttendance(
     sessionId: string,
     tenantId: string,
     attendees: { studentId: string; present: boolean }[],
+    actorUserId: string,
   ) {
     return this.sessionsService.recordSessionAttendance(
       sessionId,
       tenantId,
       attendees,
+      actorUserId,
     );
   }
 }

@@ -71,6 +71,7 @@ export async function persistSessionAttendance(
   sessionId: string,
   tenantId: string,
   attendees: AttendanceInput[],
+  scopeWhere: Prisma.activity_sessionsWhereInput = {},
 ) {
   const studentIds = attendees.map(({ studentId }) => studentId);
   if (new Set(studentIds).size !== studentIds.length) {
@@ -92,7 +93,7 @@ export async function persistSessionAttendance(
       prisma.$transaction(
         async (tx) => {
           const session = await tx.activity_sessions.findFirst({
-            where: { id: sessionId, tenant_id: tenantId },
+            where: { id: sessionId, tenant_id: tenantId, ...scopeWhere },
             select: {
               id: true,
               activity_id: true,

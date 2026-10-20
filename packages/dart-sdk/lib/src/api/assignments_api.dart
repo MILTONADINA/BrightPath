@@ -672,7 +672,7 @@ class AssignmentsApi {
     return _response;
   }
 
-  /// List submissions for an assignment (grading view)
+  /// List submissions for grading
   ///
   ///
   /// Parameters:

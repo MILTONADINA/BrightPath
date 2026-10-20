@@ -9,7 +9,9 @@ import {
   resolveBffKeyVersions,
   validateBffEnv,
 } from './bff-config.helper';
+import { sign } from 'jsonwebtoken';
 import { BffSessionCrypto } from './bff-session-crypto.helper';
+import { verifyRequestBearer } from './supabase-token-verification.helper';
 
 type Env = Record<string, string>;
 
@@ -179,6 +181,39 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     expect(imports.sort()).toEqual(['./bff-session-crypto.helper', 'joi']);
   });
 
+  describe('Bearer validation with the kill switch engaged', () => {
+    const previous = { ...process.env };
+    afterEach(() => {
+      process.env = { ...previous };
+    });
+    it.each([['true'], ['1']])(
+      'still verifies a valid Bearer and refuses a forged one (kill=%p)',
+      async (kill) => {
+        process.env.SUPABASE_URL = 'https://unit.supabase.co';
+        process.env.SUPABASE_JWT_SECRET = 'unit-test-legacy-secret';
+        process.env.BFF_ENABLED = 'true';
+        process.env.BFF_COOKIE_AUTH_DISABLED = kill;
+        expect(loadBffConfig(process.env).cookieAuthActive).toBe(false);
+        const claims = { sub: 'u1', role: 'authenticated' };
+        const options = {
+          audience: 'authenticated',
+          issuer: 'https://unit.supabase.co/auth/v1',
+          expiresIn: 300,
+        };
+        const good = sign(claims, 'unit-test-legacy-secret', options);
+        const forged = sign(claims, 'some-other-secret', options);
+        const request = (token: string) => ({
+          headers: { authorization: `Bearer ${token}` },
+        });
+        const goodOutcome = await verifyRequestBearer(request(good));
+        expect(goodOutcome.status).toBe('verified');
+        await expect(verifyRequestBearer(request(forged))).resolves.toEqual({
+          status: 'unverifiable',
+        });
+      },
+    );
+  });
+
   it('the kill switch is cookie-only: the config surface is a closed set with no Bearer control', () => {
     expect(Object.keys(loadBffConfig(full())).sort()).toEqual([
       'cookieAuthActive',
@@ -213,6 +248,9 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
 
   it.each<[string, Env, string[]]>([
     ['zero idle', { [IDLE]: '0' }, [IDLE]],
+    ['idle with a leading non-digit', { [IDLE]: 'x1800' }, [IDLE]],
+    ['idle with a leading space', { [IDLE]: ' 1800' }, [IDLE]],
+    ['absolute with a leading space', { [ABS]: ' 43200' }, [ABS]],
     ['non-numeric', { [ABS]: '12h' }, [ABS]],
     ['idle 59 (below floor)', { [IDLE]: '59' }, [IDLE]],
     ['leading zero idle', { [IDLE]: '060' }, [IDLE]],
@@ -274,6 +312,11 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
     [
       'V1 encryption reuses V2 handle key',
       { BFF_ENCRYPTION_KEY_V1: HANDLE_SECRET },
+      ['BFF_ENCRYPTION_KEY_V1'],
+    ],
+    [
+      'V1 encryption reuses V2 encryption key',
+      { BFF_ENCRYPTION_KEY_V1: ENC_SECRET },
       ['BFF_ENCRYPTION_KEY_V1'],
     ],
     [
@@ -424,6 +467,12 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
         'BFF_ENABLED',
         'BFF_COOKIE_AUTH_DISABLED',
       ]);
+    }
+    const brokenHandle = { ...env, BFF_HANDLE_KEY_V2: 'short' };
+    for (const broken of [without('BFF_HANDLE_KEY_V2'), brokenHandle]) {
+      expect(() => resolveBffKeyVersions(config, broken)).toThrow(
+        'Invalid BFF configuration: BFF_HANDLE_KEY_V2, BFF_ENCRYPTION_KEY_V2',
+      );
     }
     delete env.BFF_ENCRYPTION_KEY_V1;
     const thrown = (() => {

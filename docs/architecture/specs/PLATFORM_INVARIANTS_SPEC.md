@@ -5631,7 +5631,7 @@ secret-bearing store behind configuration, starting with the ADR-005 BFF cookie
 session (`AUTH-WEB-AC-009`).
 
 **Normative:** Activation MUST require an explicit enable flag that defaults
-off; while off, no behaviour changes, no route or guard exists, and the
+off; while off, no behaviour changes, no BFF guard or route is registered, and the
 validated environment gains no default value. Unset, the empty string and
 `false` all mean off; any other enable value (`yes`, `1`, `TRUE`, a single
 space) MUST refuse boot, and does so even when the kill switch is engaged: the
@@ -5688,7 +5688,10 @@ custody constructor.
 that cannot be contained during an incident, is an unreviewed attack surface.
 
 **Enforced by:** `backend/src/auth/bff-config.helper.spec.ts` and
-`backend/src/auth/bff-session-crypto.helper.spec.ts`.
+`backend/src/auth/bff-session-crypto.helper.spec.ts`, run by the `Run unit tests
+with coverage` step (`npm run test:cov`) of `.github/workflows/backend-deploy.yml`.
+`scripts/ci-local-gates.sh` does not run Jest, so the local mirror does not
+enforce this clause.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

@@ -43,6 +43,9 @@ const describePg = process.env.BP_NATURAL_KEY_LOCK_POSTGRES_URL
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+// pg_locks spans the whole cluster; scope every probe to this database.
+const CURRENT_DB_LOCKS = `database = (SELECT oid FROM pg_database WHERE datname = current_database())`;
+
 describePg('withNaturalKeyLock against real PostgreSQL', () => {
   let pool: Pool;
   let prisma: PrismaClient;
@@ -62,7 +65,7 @@ describePg('withNaturalKeyLock against real PostgreSQL', () => {
   async function waitingAdvisoryLocks(): Promise<number> {
     const { rows } = await pool.query<{ n: string }>(
       `SELECT count(*)::text AS n FROM pg_locks
-       WHERE locktype = 'advisory' AND NOT granted`,
+       WHERE locktype = 'advisory' AND NOT granted AND ${CURRENT_DB_LOCKS}`,
     );
     return Number(rows[0].n);
   }
@@ -91,7 +94,8 @@ describePg('withNaturalKeyLock against real PostgreSQL', () => {
         const { 0: row } = await tx.$queryRaw<
           Array<{ held: number }>
         >`SELECT count(*)::int AS held FROM pg_locks
-          WHERE locktype = 'advisory' AND granted AND pid = pg_backend_pid()`;
+          WHERE locktype = 'advisory' AND granted AND pid = pg_backend_pid()
+            AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`;
         return row.held;
       }),
     ).resolves.toBeGreaterThanOrEqual(1);
@@ -101,7 +105,10 @@ describePg('withNaturalKeyLock against real PostgreSQL', () => {
     await withNaturalKeyLock(prisma, 'proof-release', ['t'], async () => 1);
     await expect(
       pool
-        .query(`SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND granted`)
+        .query(
+          `SELECT 1 FROM pg_locks
+           WHERE locktype = 'advisory' AND granted AND ${CURRENT_DB_LOCKS}`,
+        )
         .then((r) => r.rowCount),
     ).resolves.toBe(0);
   });
@@ -137,9 +144,14 @@ describePg('withNaturalKeyLock against real PostgreSQL', () => {
     );
 
     // The database, not the application, holds the second contender back.
-    await waitForWaiter(1);
-    expect(events).toEqual(['first:start']);
-    releaseFirst();
+    // Always release the first transaction, even if an assertion throws, so it
+    // cannot hang until Prisma's transaction timeout.
+    try {
+      await waitForWaiter(1);
+      expect(events).toEqual(['first:start']);
+    } finally {
+      releaseFirst();
+    }
 
     await expect(Promise.all([first, second])).resolves.toEqual([
       'first',

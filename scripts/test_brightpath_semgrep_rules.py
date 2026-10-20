@@ -183,6 +183,19 @@ export async function probe(tx: any, key: string, ms: number) {
   await tx.$queryRaw`SELECT pg_try_advisory_xact_lock(1) AS locked`;
   await tx.$queryRaw`-- c
     SELECT pg_advisory_xact_lock(1)`;
+  await tx.$queryRaw`SELECT * FROM pg_advisory_xact_lock(1)`;
+  await tx.$queryRaw`SELECT (pg_advisory_xact_lock(1))`;
+  await tx.$queryRaw`SELECT ALL pg_advisory_xact_lock(1)`;
+  await tx.$queryRaw(Prisma.raw('SELECT pg_advisory_xact_lock(1)'));
+  await tx.$queryRaw`SELECT 1, pg_sleep(1)`;
+  await tx.$queryRaw`SELECT pg_catalog . pg_advisory_xact_lock(1)`;
+  await tx.$queryRawUnsafe('SELECT\\tpg_advisory_xact_lock(1)');
+  await tx.$queryRaw`select PG_SLEEP(1)`;
+  await tx.$queryRawUnsafe('\\tSELECT pg_sleep(1)');
+  await tx.$queryRawUnsafe(\"SELECT pg_notify('c', 'm')\");
+  await tx.$queryRaw`SELECT 1 AS ok FROM my_pg_sleep(1)`;
+  await tx.$queryRaw('SELECT 1'); await tx.$executeRaw`SELECT pg_sleep(1)`;
+  await tx.$executeRaw(Prisma.raw('SELECT pg_sleep(1)'));
 }
 """
 
@@ -318,7 +331,7 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-queryraw-void-function": {
             ("backend/src/probe-lock.service.ts", line)
-            for line in tuple(range(2, 17)) + (20,)
+            for line in tuple(range(2, 17)) + (20,) + tuple(range(22, 32))
         },
     }
     for rule, required in expected.items():
@@ -361,7 +374,7 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-queryraw-void-function": {
             ("backend/src/probe-lock.service.ts", line)
-            for line in (17, 18, 19)
+            for line in (17, 18, 19, 32, 33, 34)
         },
     }
     for rule, rejected in forbidden.items():
@@ -473,12 +486,6 @@ def main() -> int:
         "shared advisory lock variants dropped": config.replace(
             "(?:_shared)?", "", 1
         ),
-        "pg_catalog qualifier dropped": config.replace(
-            "(?:public|pg_catalog)", "(?:public)", 1
-        ),
-        "public qualifier dropped": config.replace(
-            "(?:public|pg_catalog)", "(?:pg_catalog)", 1
-        ),
         "plain pg_advisory_lock dropped": config.replace(
             "advisory_(?:xact_)?lock(?:_shared)?",
             "advisory_xact_lock(?:_shared)?",
@@ -494,16 +501,43 @@ def main() -> int:
         "queryRaw generic <void> dropped": config.replace(
             "(?:<[^(`]*>)?", "", 1
         ),
-        "quoted function identifier dropped": config.replace(
-            '\\.)?"?pg_', "\\.)?pg_", 1
-        ),
-        "quoted schema identifier dropped": config.replace(
-            '(?:"?(?:public|pg_catalog)"?\\.)?',
-            "(?:(?:public|pg_catalog)\\.)?",
+        "leading block comment dropped": config.replace(
+            r"(?:\s|\\[trn]|/\*[\s\S]*?\*/|--[^\n]*(?:\n|$))*SELECT",
+            r"(?:\s|\\[trn])*SELECT",
             1,
         ),
-        "leading block comment dropped": config.replace(
-            r"(?:\s|/\*[\s\S]*?\*/|--[^\n]*(?:\n|$))*SELECT", r"\s*SELECT", 1
+        "escaped whitespace after quote dropped": config.replace(
+            r"\\[trn]|", "", 1
+        ),
+        "projection skip after SELECT dropped": config.replace(
+            r"SELECT\b(?:(?!\1)[\s\S])*?(?:(?<![\w$])|(?<=\\[trn]))", r"SELECT\s+", 1
+        ),
+        "Prisma.raw wrapper dropped": config.replace(
+            r"|raw\s*\(\s*", "", 1
+        ),
+        "Prisma.sql wrapper dropped": config.replace(
+            r"(?:sql\s*|", r"(?:", 1
+        ),
+        "closing quote boundary dropped": config.replace(
+            r"(?:(?!\1)[\s\S])*?", r"[\s\S]*?", 1
+        ),
+        "identifier boundary dropped": config.replace(
+            r"(?:(?<![\w$])|(?<=\\[trn]))", "", 1
+        ),
+        "xact_ optional dropped": config.replace(
+            "advisory_(?:xact_)?lock", "advisory_lock", 1
+        ),
+        "advisory_unlock_all dropped": config.replace(
+            "|advisory_unlock_all", "", 1
+        ),
+        "sleep_for dropped": config.replace(
+            "sleep(?:_for|_until)?", "sleep(?:_until)?", 1
+        ),
+        "queryRawUnsafe dropped": config.replace(
+            "\\$queryRaw(?:Unsafe)?", "\\$queryRaw", 1
+        ),
+        "case-insensitivity dropped": config.replace(
+            "pattern-regex: '(?i)", "pattern-regex: '", 1
         ),
         "line comment dropped": config.replace(
             r"|--[^\n]*(?:\n|$)", "", 2

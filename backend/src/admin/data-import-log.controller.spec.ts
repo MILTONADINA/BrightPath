@@ -1,5 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, ValidationPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpException,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { Logger } from '@nestjs/common';
+import { createGlobalValidationPipe } from '../app-setup';
 import { Prisma } from '@prisma/client';
 import { DataImportLogController } from './data-import-log.controller';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -34,6 +42,16 @@ describe('DataImportLogController', () => {
   });
 
   afterEach(() => jest.resetAllMocks());
+
+  const thrown = async (attempt: Promise<unknown>): Promise<HttpException> => {
+    try {
+      await attempt;
+    } catch (e) {
+      if (e instanceof HttpException) return e;
+      throw e;
+    }
+    throw new Error('expected the call to reject');
+  };
 
   const mockReq = (user?: Record<string, unknown>) =>
     ({
@@ -94,40 +112,61 @@ describe('DataImportLogController', () => {
     });
   });
 
-  it('rejects client-authored outcomes at the DTO boundary', async () => {
-    const pipe = new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
+  describe('DTO boundary (production ValidationPipe)', () => {
+    beforeEach(() => {
+      jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
     });
-    await expect(
-      pipe.transform(
-        {
+    const pipe = () => createGlobalValidationPipe(new Logger('spec'));
+    const body = (value: Record<string, unknown>) =>
+      pipe().transform(value, { type: 'body', metatype: ImportLogDto });
+
+    it('rejects client-authored outcomes with 400 naming each field', async () => {
+      const error = await thrown(
+        body({
           job_id: dto.job_id,
           import_type: 'staff',
           records_total: 1,
           records_success: 1,
           records_failed: 1,
-        },
-        { type: 'body', metatype: ImportLogDto },
-      ),
-    ).rejects.toMatchObject({
-      response: {
-        message: expect.arrayContaining([
-          'property records_total should not exist',
-          'property records_success should not exist',
-          'property records_failed should not exist',
+        }),
+      );
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect(error.getStatus()).toBe(400);
+      const fields = (
+        error.getResponse() as { errors: { field: string }[] }
+      ).errors.map((e) => e.field);
+      expect(fields).toEqual(
+        expect.arrayContaining([
+          'import_type',
+          'records_total',
+          'records_success',
+          'records_failed',
         ]),
-      },
+      );
+    });
+
+    it('rejects a job_id that is not a UUID with 400', async () => {
+      const error = await thrown(body({ job_id: 'not-a-uuid' }));
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect(error.getResponse()).toMatchObject({
+        message: 'Validation failed',
+        errors: [{ field: 'job_id' }],
+      });
     });
   });
 
   it('binds the job to the JWT tenant AND to the caller who enqueued it', async () => {
     mockPrisma.job_queue.findFirst.mockResolvedValue(null);
 
-    await expect(
+    const error = await thrown(
       controller.logImport(dto, mockReq({ sub: 'u2', tenant_id: 'real' })),
-    ).rejects.toThrow('Completed import job not found');
+    );
+    expect(error).toBeInstanceOf(NotFoundException);
+    expect(error.getStatus()).toBe(404);
+    expect(error.getResponse()).toMatchObject({
+      statusCode: 404,
+      message: 'Completed import job not found',
+    });
 
     expect(mockPrisma.job_queue.findFirst).toHaveBeenCalledWith({
       where: {
@@ -149,9 +188,13 @@ describe('DataImportLogController', () => {
     ['an empty tenant', { sub: 'user-1', tenant_id: '' }],
   ])('refuses %s with 403 before any lookup or write', async (_n, user) => {
     const req = { ...mockReq(), user } as any;
-    await expect(controller.logImport(dto, req)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    const error = await thrown(controller.logImport(dto, req));
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(error.getStatus()).toBe(403);
+    expect(error.getResponse()).toMatchObject({
+      statusCode: 403,
+      message: 'No tenant or user context',
+    });
     expect(mockPrisma.job_queue.findFirst).not.toHaveBeenCalled();
     expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
   });
@@ -165,9 +208,13 @@ describe('DataImportLogController', () => {
       },
     });
 
-    await expect(controller.logImport(dto, mockReq())).rejects.toThrow(
-      'Completed import job has no valid server result',
-    );
+    const error = await thrown(controller.logImport(dto, mockReq()));
+    expect(error).toBeInstanceOf(UnprocessableEntityException);
+    expect(error.getStatus()).toBe(422);
+    expect(error.getResponse()).toMatchObject({
+      statusCode: 422,
+      message: 'Completed import job has no valid server result',
+    });
     expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
   });
 

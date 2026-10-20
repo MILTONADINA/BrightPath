@@ -31,6 +31,7 @@ export default function DataTools() {
     isLoading: importsLoading,
     error: importsError,
     refetch: refetchImports,
+    hasMore: hasMoreImports,
   } = useImportHistory();
   const { data: healthChecks, isLoading: healthLoading, error: healthError, refetch: refetchHealth } = useDataHealthChecks();
   const staffImportMutation = useStaffImport();
@@ -125,8 +126,9 @@ export default function DataTools() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          disabled={!import_.job_id}
                           onClick={() => {
-                            setSelectedImportId(import_.id);
+                            setSelectedImportId(import_.job_id);
                             setDetailsDialogOpen(true);
                           }}
                         >
@@ -137,6 +139,11 @@ export default function DataTools() {
                   ))}
                 </TableBody>
               </Table>
+              {hasMoreImports && (
+                <Box sx={{ p: 1.5, textAlign: 'center', color: 'text.secondary', typography: 'body2' }}>
+                  Showing the {recentImports.length} most recent imports; older imports exist.
+                </Box>
+              )}
             </Box>
           )}
         </CardContent>

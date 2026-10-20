@@ -28,7 +28,11 @@ export class ImportHistoryQueryDto {
   @IsInt()
   @Min(1)
   @Max(100)
-  @Transform(({ value }) => parseInt(String(value), 10))
+  // Strict: only a plain digit string is coerced. `parseInt` accepted `5abc`
+  // and `1.9` as 5 and 1; anything else stays a string and fails @IsInt (400).
+  @Transform(({ value }) =>
+    typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value,
+  )
   limit?: number = 25;
 
   @ApiPropertyOptional({

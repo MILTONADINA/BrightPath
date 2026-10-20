@@ -14,7 +14,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const importQuery = vi.hoisted(() => ({
-  current: { data: [] as any[], isLoading: false, error: null as Error | null, refetch: vi.fn() },
+  current: { data: [] as any[], isLoading: false, error: null as Error | null, refetch: vi.fn(), hasMore: false },
 }));
 const healthQuery = vi.hoisted(() => ({
   current: { data: [] as any[], isLoading: false, error: null as Error | null, refetch: vi.fn() },
@@ -84,7 +84,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('DataTools', () => {
   beforeEach(() => {
-    importQuery.current = { data: [], isLoading: false, error: null, refetch: vi.fn() };
+    importQuery.current = { data: [], isLoading: false, error: null, refetch: vi.fn(), hasMore: false };
     healthQuery.current = { data: [], isLoading: false, error: null, refetch: vi.fn() };
   });
 
@@ -95,10 +95,27 @@ describe('DataTools', () => {
 
   // INV-TRUTH-001: the rejection branch must precede the genuine empty state.
   it('renders an import-history error instead of saying no imports ran', () => {
-    importQuery.current = { data: undefined as never, isLoading: false, error: new Error('outage'), refetch: vi.fn() };
+    importQuery.current = { data: undefined as never, isLoading: false, error: new Error('outage'), refetch: vi.fn(), hasMore: false };
     wrap(<DataTools />);
     expect(screen.getByTestId('imports-error')).toHaveTextContent('Failed to load import history');
     expect(screen.queryByText(/No imports yet/)).toBeNull();
+  });
+
+  it('renders a mapped import row (counts and a valid date) and says older imports exist when hasMore', () => {
+    importQuery.current = {
+      data: [{
+        id: 'audit-1', job_id: 'job-1', file_name: 'term1.csv', import_type: 'students',
+        records_total: 10, records_success: 8, records_failed: 2, status: 'completed',
+        started_at: '2026-10-19T10:00:00.000Z',
+      }],
+      isLoading: false, error: null, refetch: vi.fn(), hasMore: true,
+    };
+    wrap(<DataTools />);
+    expect(screen.getByText('term1.csv')).toBeInTheDocument();
+    expect(screen.getByText(/8\/10/)).toBeInTheDocument();
+    expect(screen.getByText('(2 failed)')).toBeInTheDocument();
+    expect(screen.queryByText('Invalid Date')).toBeNull();
+    expect(screen.getByText(/Showing the 1 most recent imports; older imports exist\./)).toBeInTheDocument();
   });
 
   it('renders and retries a health-check rejection instead of a blank report', () => {

@@ -91327,12 +91327,12 @@
             "format": "uuid"
           },
           "tenant_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
           "user_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -91345,7 +91345,7 @@
             "example": "import"
           },
           "resource_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },

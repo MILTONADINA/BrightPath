@@ -2,13 +2,13 @@ import { ApiProperty } from '@nestjs/swagger';
 
 /** One persisted import audit row (the shape DataImportLogController writes). */
 export class ImportHistoryEntryDto {
-  @ApiProperty({ format: 'uuid' })
+  @ApiProperty({ type: String, format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   tenant_id!: string | null;
 
-  @ApiProperty({ format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   user_id!: string | null;
 
   @ApiProperty({ example: 'import_students' })
@@ -17,7 +17,7 @@ export class ImportHistoryEntryDto {
   @ApiProperty({ example: 'import' })
   resource_type!: string;
 
-  @ApiProperty({ format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   resource_id!: string | null;
 
   @ApiProperty({

@@ -21,6 +21,29 @@ const SWAGGER_PROD_SERVER =
   process.env.API_PUBLIC_URL?.replace(/\/+$/, '') ||
   'https://brightpath-backend-delta.vercel.app';
 
+/**
+ * The production DTO validation pipe. Exported so specs exercise the exact
+ * configuration (whitelist, forbidNonWhitelisted, transform, error shape)
+ * instead of a look-alike.
+ */
+export function createGlobalValidationPipe(logger: Logger): ValidationPipe {
+  return new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+    exceptionFactory: (errors) => {
+      logger.error(`Validation failed for ${errors.length} fields`);
+      return new BadRequestException({
+        message: 'Validation failed',
+        errors: errors.map((e) => ({
+          field: e.property,
+          constraints: e.constraints,
+        })),
+      });
+    },
+  });
+}
+
 /** Apply every global pipe/interceptor/middleware to a created Nest app. */
 export function configureApp(
   app: INestApplication,
@@ -129,23 +152,7 @@ export function configureApp(
   }
 
   // Global validation pipe for DTOs
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      exceptionFactory: (errors) => {
-        logger.error(`Validation failed for ${errors.length} fields`);
-        return new BadRequestException({
-          message: 'Validation failed',
-          errors: errors.map((e) => ({
-            field: e.property,
-            constraints: e.constraints,
-          })),
-        });
-      },
-    }),
-  );
+  app.useGlobalPipes(createGlobalValidationPipe(logger));
 
   // API versioning — all endpoints prefixed with /api/v1
   app.setGlobalPrefix('api/v1');

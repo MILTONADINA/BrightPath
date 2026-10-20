@@ -939,6 +939,10 @@ model audit_logs {
   @@index([tenant_id, created_at(sort: Desc)], map: "idx_audit_logs_tenant")
   @@index([tenant_id, action], map: "idx_audit_logs_tenant_action")
   @@index([user_id, created_at(sort: Desc)], map: "idx_audit_logs_user_date")
+  // Not modelled (Prisma cannot express a partial unique index): migration
+  // 20261019230000 creates uq_audit_logs_import_job ON (tenant_id, resource_id)
+  // WHERE resource_type = 'import' AND action LIKE 'import\_%'. POST
+  // /data/import/log relies on it for per-job idempotency (P2002 -> existing row).
   @@schema("public")
 }
 

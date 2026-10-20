@@ -9,29 +9,33 @@ import * as dataOps from "@/lib/api/data-ops";
 import { prodConsole } from "@/lib/production-logger";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { tenantToday } from "@/lib/date/tenant-day";
+import { toImportHistoryPage, type ImportHistoryPage } from "@/lib/api/import-history";
 
-interface ImportHistoryRow {
-  id: string;
-  action: string;
-  created_at: string;
-  changes: Record<string, unknown> | null;
-}
+const IMPORT_HISTORY_LIMIT = 10;
+
+const EMPTY_IMPORT_PAGE: ImportHistoryPage = { rows: [], hasMore: false, total: 0 };
 
 export function useImportHistory() {
   const { profile } = useAuth();
-  return useQuery({
+  const query = useQuery({
     queryKey: ["import-history", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
+    queryFn: async (): Promise<ImportHistoryPage> => {
+      if (!profile?.tenant_id) return EMPTY_IMPORT_PAGE;
       // INV-TRUTH-001: a transport/database failure is not proof that no
       // imports have ever run. Preserve the rejection for every renderer.
-      // Keyset page `{ success, data, meta }` (INV-CONTRACT-035): the rows are
-      // `response.data`; `meta.hasMore` says older imports exist beyond the 10.
-      const response = await backendApi.get<ImportHistoryRow[]>('/admin/import-history?limit=10');
-      return response.data || [];
+      // Keyset page (INV-CONTRACT-035): rows are audit_logs rows, mapped once
+      // into the table's shape; `hasMore` says older imports exist.
+      const response = await backendApi.get(`/admin/import-history?limit=${IMPORT_HISTORY_LIMIT}`);
+      return toImportHistoryPage(response);
     },
     enabled: !!profile?.tenant_id,
   });
+  return {
+    ...query,
+    data: query.data?.rows,
+    hasMore: query.data?.hasMore ?? false,
+    total: query.data?.total ?? null,
+  };
 }
 
 export function useDataHealthChecks() {

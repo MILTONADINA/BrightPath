@@ -4,10 +4,10 @@ import {
   ForbiddenException,
   InternalServerErrorException,
   Logger,
-  ValidationPipe,
 } from '@nestjs/common';
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
+import { createGlobalValidationPipe } from '../app-setup';
 import { AdminController } from './admin.controller';
 import { DataImportLogController } from './data-import-log.controller';
 import { ImportHistoryQueryDto } from './dto/import-history-query.dto';
@@ -35,9 +35,14 @@ function fakeAuditLogs(rows: Row[]) {
       (r) =>
         r.tenant_id === where.tenant_id &&
         r.resource_type === where.resource_type &&
-        r.action.startsWith(where.action.startsWith),
+        r.action.startsWith(where.action.startsWith) &&
+        (where.id === undefined || r.id === where.id),
     );
   return {
+    findFirst: jest.fn(async (args: Record<string, any>) => {
+      const hit = matching(args.where)[0];
+      return hit ? { id: hit.id } : null;
+    }),
     findMany: jest.fn(async (args: Record<string, any>) => {
       const sorted = matching(args.where).sort(
         (a, b) =>
@@ -55,6 +60,13 @@ function fakeAuditLogs(rows: Row[]) {
   };
 }
 
+const rowId = (i: number) => `00000000-0000-4000-8000-00000000000${i}`;
+const FOREIGN_ID = '99999999-9999-4999-8999-999999999999';
+const cursorFor = (id: string) =>
+  Buffer.from(JSON.stringify({ version: 3, id, position: 'at' })).toString(
+    'base64url',
+  );
+
 describe('AdminController', () => {
   let controller: AdminController;
   let prisma: any;
@@ -66,12 +78,8 @@ describe('AdminController', () => {
   const schoolOnly = { tenantWide: false, organizationIds: ['school-a'] };
   const reqWith = (organizationScope: unknown) =>
     ({ organizationScope }) as any;
-  const pipe = () =>
-    new ValidationPipe({
-      transform: true,
-      whitelist: true,
-      forbidNonWhitelisted: true,
-    });
+  // The production pipe (app-setup.ts), not a look-alike.
+  const pipe = () => createGlobalValidationPipe(new Logger('spec'));
   const validate = (value: Record<string, unknown>) =>
     pipe().transform(value, { type: 'query', metatype: ImportHistoryQueryDto });
   const query = (q: Partial<ImportHistoryQueryDto> = {}) =>
@@ -84,7 +92,11 @@ describe('AdminController', () => {
         {
           provide: PrismaService,
           useValue: {
-            audit_logs: { findMany: jest.fn(), count: jest.fn() },
+            audit_logs: {
+              findMany: jest.fn(),
+              findFirst: jest.fn(),
+              count: jest.fn(),
+            },
             grades: { deleteMany: jest.fn() },
             attendance_entries: { deleteMany: jest.fn() },
             invoices: { deleteMany: jest.fn() },
@@ -138,13 +150,13 @@ describe('AdminController', () => {
     it('traverses three pages of tied timestamps with no duplicate or dropped row', async () => {
       const sameInstant = new Date('2026-10-19T10:00:00.000Z');
       const rows: Row[] = Array.from({ length: 5 }, (_, i) => ({
-        id: `row-${i}`,
+        id: rowId(i),
         created_at: sameInstant,
         tenant_id: 'tenant-1',
         resource_type: 'import',
         action: 'import_students',
       }));
-      rows.push({ ...rows[0], id: 'other-tenant', tenant_id: 'tenant-2' });
+      rows.push({ ...rows[0], id: FOREIGN_ID, tenant_id: 'tenant-2' });
       prisma.audit_logs = fakeAuditLogs(rows);
 
       const seen: string[] = [];
@@ -163,7 +175,7 @@ describe('AdminController', () => {
       } while (after && pages < 10);
 
       expect(pages).toBe(3);
-      expect(seen).toEqual(['row-4', 'row-3', 'row-2', 'row-1', 'row-0']);
+      expect(seen).toEqual([4, 3, 2, 1, 0].map(rowId));
     });
 
     it('turns a malformed cursor into a 400 without querying rows', async () => {
@@ -174,6 +186,53 @@ describe('AdminController', () => {
           query({ after: 'not-a-cursor' }),
         ),
       ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a non-UUID id', cursorFor('not-a-uuid')],
+      ['an injection-shaped id', cursorFor("1' OR '1'='1")],
+    ])(
+      'rejects a well-formed cursor carrying %s with 400 before any query',
+      async (_n, after) => {
+        await expect(
+          controller.getImportHistory(
+            mockUser,
+            reqWith(tenantWide),
+            query({ after }),
+          ),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(prisma.audit_logs.findFirst).not.toHaveBeenCalled();
+        expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
+      },
+    );
+
+    it('rejects a cursor naming another tenant row with 400 instead of shifting the page', async () => {
+      prisma.audit_logs = fakeAuditLogs([
+        {
+          id: FOREIGN_ID,
+          created_at: new Date(),
+          tenant_id: 'tenant-2',
+          resource_type: 'import',
+          action: 'import_staff',
+        },
+      ]);
+      await expect(
+        controller.getImportHistory(
+          mockUser,
+          reqWith(tenantWide),
+          query({ after: cursorFor(FOREIGN_ID) }),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.audit_logs.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          resource_type: 'import',
+          action: { startsWith: 'import_' },
+          id: FOREIGN_ID,
+        },
+        select: { id: true },
+      });
       expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
     });
 
@@ -226,6 +285,9 @@ describe('AdminController', () => {
       ['non-numeric limit', { limit: 'abc' }],
       ['limit above 100', { limit: '101' }],
       ['limit of zero', { limit: '0' }],
+      ['trailing garbage after the limit', { limit: '5abc' }],
+      ['a fractional limit', { limit: '1.9' }],
+      ['an empty limit', { limit: '' }],
       ['page (offset paging is not offered)', { page: '1' }],
       ['before (backward paging is not offered)', { before: 'x' }],
       ['sort (the order is fixed)', { sort: 'created_at:asc' }],
@@ -397,7 +459,17 @@ describe('AdminController', () => {
           reqWith(tenantWide),
         );
         await expect(attempt).rejects.toThrow(InternalServerErrorException);
-        await expect(attempt).rejects.toThrow('Test data cleanup failed');
+        const error: InternalServerErrorException = await attempt.catch(
+          (e) => e,
+        );
+        expect(error.getStatus()).toBe(500);
+        expect(error.getResponse()).toMatchObject({
+          message: 'Test data cleanup failed',
+        });
+        expect(JSON.stringify(error.getResponse())).not.toContain(
+          'Constraint violation',
+        );
+        expect(error.message).not.toContain('Constraint violation');
       });
     });
 

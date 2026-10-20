@@ -88,6 +88,67 @@ describe('useDataTools', () => {
     expect(result.current.error).toEqual(expect.objectContaining({ message: 'import history outage' }));
   });
 
+  // The API returns raw audit_logs rows; the table reads a flat shape.
+  const auditRow = {
+    id: 'audit-1',
+    tenant_id: 't1',
+    user_id: 'u1',
+    action: 'import_students',
+    resource_type: 'import',
+    resource_id: 'job-1',
+    changes: {
+      import_type: 'students',
+      file_name: 'term1.csv',
+      records_total: 10,
+      records_success: 8,
+      records_failed: 2,
+    },
+    status: 'success',
+    created_at: '2026-10-19T10:00:00.000Z',
+  };
+
+  it('useImportHistory maps a real API row (changes.* and created_at) into the table shape', async () => {
+    vi.mocked(backendApi.get).mockResolvedValueOnce({
+      data: [auditRow],
+      meta: { total: 1, limit: 10, hasMore: false, nextCursor: null },
+    });
+    const { result } = renderHook(() => useImportHistory(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual([
+      {
+        id: 'audit-1',
+        job_id: 'job-1',
+        file_name: 'term1.csv',
+        import_type: 'students',
+        records_total: 10,
+        records_success: 8,
+        records_failed: 2,
+        status: 'completed',
+        started_at: '2026-10-19T10:00:00.000Z',
+      },
+    ]);
+    expect(new Date(result.current.data![0].started_at).toString()).not.toBe('Invalid Date');
+    expect(backendApi.get).toHaveBeenCalledWith('/admin/import-history?limit=10');
+  });
+
+  it('useImportHistory exposes meta.hasMore so the page cannot present 10 as the total', async () => {
+    vi.mocked(backendApi.get).mockResolvedValueOnce({
+      data: [auditRow],
+      meta: { total: 57, limit: 10, hasMore: true, nextCursor: 'c' },
+    });
+    const { result } = renderHook(() => useImportHistory(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.hasMore).toBe(true);
+    expect(result.current.total).toBe(57);
+  });
+
+  it('useImportHistory rejects a malformed row instead of rendering undefined cells', async () => {
+    vi.mocked(backendApi.get).mockResolvedValueOnce({ data: [{ action: 'import_staff' }] });
+    const { result } = renderHook(() => useImportHistory(), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
+  });
+
   it('useDataHealthChecks returns defined result', () => {
     const { result } = renderHook(() => useDataHealthChecks(), { wrapper });
     expect(result.current).toBeDefined();

@@ -3,6 +3,7 @@ import {
   Get,
   Delete,
   Query,
+  Req,
   UseGuards,
   Logger,
   ForbiddenException,
@@ -19,6 +20,9 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentUser } from '../auth/current-user.decorator';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { ImportHistoryQueryDto } from './dto/import-history-query.dto';
 
 /**
  * Admin Controller
@@ -45,7 +49,7 @@ export class AdminController {
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PLATFORM_ADMIN)
   async getImportHistory(
     @CurrentUser() user: { userId?: string; tenant_id?: string },
-    @Query('limit') limit?: string,
+    @Query() query: ImportHistoryQueryDto,
   ) {
     try {
       // req.user is populated by SupabaseStrategy.validate, which returns the
@@ -56,24 +60,23 @@ export class AdminController {
       if (!tenantId) {
         return [];
       }
-      // Clamp the client-supplied limit to a safe range (1-100) to prevent
-      // unbounded result sets. Falls back to 10 when absent or unparseable.
-      const parsed = limit ? parseInt(limit, 10) : 10;
-      const take = Math.min(
-        Math.max(1, Number.isNaN(parsed) ? 10 : parsed),
-        100,
-      );
+      // INV-TRUTH-022: limit (1-100) and page are validated by the DTO; a
+      // malformed value is a 400 and older rows stay reachable via `page`.
+      const take = query.limit ?? 25;
+      const skip = ((query.page ?? 1) - 1) * take;
 
-      // Query import_logs or audit_logs for import events
-      const logs = await this.prisma.audit_logs.findMany({
+      // INV-CONTRACT-035: match the exact shape DataImportLogController
+      // writes; client-reported telemetry is never listed as an import.
+      return await this.prisma.audit_logs.findMany({
         where: {
           tenant_id: tenantId,
-          action: { contains: 'import' },
+          resource_type: 'import',
+          action: { startsWith: 'import_' },
         },
-        take: take,
+        take,
+        skip,
         orderBy: { created_at: 'desc' },
       });
-      return logs;
     } catch (error) {
       this.logger.error(
         'getImportHistory failed',
@@ -98,6 +101,7 @@ export class AdminController {
   @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
   async cleanupTestData(
     @CurrentUser() user: { userId?: string; tenant_id?: string },
+    @Req() req: RoleScopedRequest,
   ) {
     const env = process.env.NODE_ENV;
     if (env !== 'development' && env !== 'test') {
@@ -114,6 +118,12 @@ export class AdminController {
     if (!tenantId) {
       throw new ForbiddenException('No tenant context for test data cleanup');
     }
+    // INV-TENANCY-002: the purge spans every school of the tenant, so only a
+    // tenant-wide role row may issue it; a school-A admin row must not.
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'Tenant-wide authority is required for test data cleanup',
+    );
     try {
       // Delete test data in reverse dependency order.
       // Intentional HARD delete (not BDB-3 soft delete): this is the

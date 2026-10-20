@@ -3510,6 +3510,29 @@ the complete Flutter suite is executed by gate `[40]`.
 
 ---
 
+### INV-CONTRACT-035 — A history reader MUST select the shape its producer writes
+
+**Applies to:** backend
+
+**Normative:** A list or history endpoint that reads an
+append-only record stream (for example `audit_logs`) MUST filter on the exact
+discriminant its server-side producer persists. A producer MUST NOT route a
+server-derived outcome through a writer that rewrites the discriminant (a
+client-telemetry writer stores `client.reported`), and a reader MUST NOT widen
+its filter to also match client-reported rows, because a client cannot attest a
+domain outcome. A producer/reader pair MUST be covered by tests that assert the
+persisted discriminant and the reader's `where` against the same literal.
+
+**Falsified by:** `POST /data/import/log` storing `client.reported` while
+`GET /admin/import-history` filters `action` containing `import`, so every
+logged import is invisible.
+
+**Why:** the pair was individually tested against mocks that never met, so a
+completed import returned `[]` from its own history.
+
+**Enforced by:** `backend/src/admin/data-import-log.controller.spec.ts` and
+`backend/src/admin/admin.controller.spec.ts`.
+
 ## INV-CONC — two writers, one truth
 
 ### INV-CONC-001 — Only the database may serialize

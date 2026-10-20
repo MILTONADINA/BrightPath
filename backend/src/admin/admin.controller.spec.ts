@@ -3,8 +3,13 @@ import {
   ForbiddenException,
   InternalServerErrorException,
 } from '@nestjs/common';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { AdminController } from './admin.controller';
+import { ImportHistoryQueryDto } from './dto/import-history-query.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('AdminController', () => {
   let controller: AdminController;
@@ -40,17 +45,31 @@ describe('AdminController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
+  const tenantWide = { tenantWide: true, organizationIds: [] };
+  const schoolOnly = { tenantWide: false, organizationIds: ['school-a'] };
+  const reqWith = (organizationScope: unknown) =>
+    ({ organizationScope }) as any;
+  const validate = (value: Record<string, unknown>) =>
+    new ValidationPipe({ transform: true, whitelist: true }).transform(value, {
+      type: 'query',
+      metatype: ImportHistoryQueryDto,
+    });
+
   describe('getImportHistory', () => {
     it('should return import logs scoped by tenantId', async () => {
-      const mockLogs = [{ id: 'log1', action: 'student_import' }];
+      const mockLogs = [{ id: 'log1', action: 'import_students' }];
       prisma.audit_logs.findMany.mockResolvedValue(mockLogs);
 
-      const result = await controller.getImportHistory(mockUser);
+      const result = await controller.getImportHistory(mockUser, {});
 
       expect(result).toEqual(mockLogs);
       expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
+          where: {
+            tenant_id: 'tenant-1',
+            resource_type: 'import',
+            action: { startsWith: 'import_' },
+          },
         }),
       );
     });
@@ -59,7 +78,7 @@ describe('AdminController', () => {
       const databaseFailure = new Error('DB error');
       prisma.audit_logs.findMany.mockRejectedValue(databaseFailure);
 
-      await expect(controller.getImportHistory(mockUser)).rejects.toBe(
+      await expect(controller.getImportHistory(mockUser, {})).rejects.toBe(
         databaseFailure,
       );
       expect((controller as any).logger.error).toHaveBeenCalledWith(
@@ -68,87 +87,117 @@ describe('AdminController', () => {
       );
     });
 
-    it('should respect limit parameter', async () => {
+    it('takes the requested limit and skips earlier pages', async () => {
       prisma.audit_logs.findMany.mockResolvedValue([]);
 
-      await controller.getImportHistory(mockUser, '5');
+      await controller.getImportHistory(mockUser, { limit: 5, page: 3 });
 
       expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 5 }),
+        expect.objectContaining({ take: 5, skip: 10 }),
       );
     });
 
-    it('should clamp an excessive limit to the 100 upper bound', async () => {
+    it('defaults to the first page of 25 when no paging is provided', async () => {
       prisma.audit_logs.findMany.mockResolvedValue([]);
 
-      await controller.getImportHistory(mockUser, '99999');
+      await controller.getImportHistory(mockUser, {});
 
       expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 100 }),
+        expect.objectContaining({ take: 25, skip: 0 }),
       );
     });
 
-    it('should clamp a non-positive limit to the 1 lower bound', async () => {
-      prisma.audit_logs.findMany.mockResolvedValue([]);
-
-      await controller.getImportHistory(mockUser, '0');
-
-      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 1 }),
-      );
+    it.each([
+      ['non-numeric limit', { limit: 'abc' }],
+      ['limit above 100', { limit: '101' }],
+      ['limit of zero', { limit: '0' }],
+      ['page of zero', { page: '0' }],
+    ])('rejects a %s with 400 instead of silently coercing', async (_n, q) => {
+      await expect(validate(q)).rejects.toBeInstanceOf(BadRequestException);
     });
 
-    it('should clamp a negative limit to the 1 lower bound', async () => {
-      prisma.audit_logs.findMany.mockResolvedValue([]);
-
-      await controller.getImportHistory(mockUser, '-50');
-
-      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 1 }),
+    it('binds the validated DTO as the query metatype', () => {
+      const types = Reflect.getMetadata(
+        'design:paramtypes',
+        AdminController.prototype,
+        'getImportHistory',
       );
+      expect(types[1]).toBe(ImportHistoryQueryDto);
     });
 
-    it('should fall back to the default of 10 when limit is unparseable', async () => {
-      prisma.audit_logs.findMany.mockResolvedValue([]);
-
-      await controller.getImportHistory(mockUser, 'abc');
-
-      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 10 }),
-      );
-    });
-
-    it('should default to 10 when no limit is provided', async () => {
-      prisma.audit_logs.findMany.mockResolvedValue([]);
-
-      await controller.getImportHistory(mockUser);
-
-      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 10 }),
-      );
+    it('accepts limit=100 and a later page', async () => {
+      await expect(
+        validate({ limit: '100', page: '2' }),
+      ).resolves.toMatchObject({ limit: 100, page: 2 });
     });
   });
 
   describe('cleanupTestData', () => {
-    it('should refuse cleanup in production with a 403', async () => {
+    const withEnv = async (env: string, fn: () => Promise<void>) => {
       const originalEnv = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'production';
+      process.env.NODE_ENV = env;
+      try {
+        await fn();
+      } finally {
+        process.env.NODE_ENV = originalEnv;
+      }
+    };
 
-      await expect(controller.cleanupTestData(mockUser)).rejects.toThrow(
-        ForbiddenException,
-      );
-      process.env.NODE_ENV = originalEnv;
+    it('should refuse cleanup in production with a 403', async () => {
+      await withEnv('production', async () => {
+        await expect(
+          controller.cleanupTestData(mockUser, reqWith(tenantWide)),
+        ).rejects.toThrow(ForbiddenException);
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+      });
     });
 
-    it('should clean up test data in non-production', async () => {
-      const originalEnv = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'test';
-      prisma.$transaction.mockResolvedValue([]);
+    it('deletes only the caller tenant rows in non-production', async () => {
+      await withEnv('test', async () => {
+        prisma.$transaction.mockResolvedValue([]);
 
-      const result = await controller.cleanupTestData(mockUser);
+        const result = await controller.cleanupTestData(
+          mockUser,
+          reqWith(tenantWide),
+        );
 
-      expect(result.success).toBe(true);
-      process.env.NODE_ENV = originalEnv;
+        expect(result.success).toBe(true);
+        const scoped = { where: { tenant_id: 'tenant-1' } };
+        expect(prisma.grades.deleteMany).toHaveBeenCalledWith(scoped);
+        expect(prisma.attendance_entries.deleteMany).toHaveBeenCalledWith(
+          scoped,
+        );
+        expect(prisma.invoices.deleteMany).toHaveBeenCalledWith(scoped);
+        expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('refuses a school-scoped admin: the purge is tenant-wide', async () => {
+      await withEnv('test', async () => {
+        await expect(
+          controller.cleanupTestData(mockUser, reqWith(schoolOnly)),
+        ).rejects.toThrow(ForbiddenException);
+        await expect(
+          controller.cleanupTestData(mockUser, reqWith(undefined)),
+        ).rejects.toThrow(ForbiddenException);
+        expect(prisma.grades.deleteMany).not.toHaveBeenCalled();
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+      });
+    });
+
+    it('pins the admin roles on both routes (INV-SEC-003)', () => {
+      const roles = (fn: unknown) =>
+        [...Reflect.getMetadata(ROLES_KEY, fn as object)].sort();
+      expect(roles(AdminController.prototype.cleanupTestData)).toEqual(
+        [UserRole.ADMIN, UserRole.PLATFORM_ADMIN].sort(),
+      );
+      expect(roles(AdminController.prototype.getImportHistory)).toEqual(
+        [UserRole.ADMIN, UserRole.PLATFORM_ADMIN, UserRole.SCHOOL_ADMIN].sort(),
+      );
+      expect(Reflect.getMetadata('__guards__', AdminController)).toEqual([
+        SupabaseGuard,
+        RolesGuard,
+      ]);
     });
   });
 
@@ -159,7 +208,7 @@ describe('AdminController', () => {
         findMany: jest.fn().mockRejectedValue(databaseFailure),
       };
       const user = { userId: 'u1', tenant_id: 't1' };
-      await expect(controller.getImportHistory(user)).rejects.toBe(
+      await expect(controller.getImportHistory(user, {})).rejects.toBe(
         databaseFailure,
       );
     });
@@ -171,91 +220,69 @@ describe('AdminController', () => {
       process.env.NODE_ENV = 'test';
       prisma.$transaction.mockRejectedValue(new Error('Constraint violation'));
 
-      await expect(controller.cleanupTestData(mockUser)).rejects.toThrow(
-        InternalServerErrorException,
-      );
-      await expect(controller.cleanupTestData(mockUser)).rejects.toThrow(
-        'Test data cleanup failed',
-      );
+      await expect(
+        controller.cleanupTestData(mockUser, reqWith(tenantWide)),
+      ).rejects.toThrow(InternalServerErrorException);
+      await expect(
+        controller.cleanupTestData(mockUser, reqWith(tenantWide)),
+      ).rejects.toThrow('Test data cleanup failed');
       process.env.NODE_ENV = originalEnv;
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('getImportHistory — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getImportHistory({} as any));
-    } catch (_) {}
+  it('getImportHistory — user without tenant returns [] without querying', async () => {
+    const result = await controller.getImportHistory({} as any, {});
+    expect(result).toEqual([]);
+    expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
   });
 
   it('getImportHistory — empty tenant_id returns [] without querying', async () => {
-    const result = await controller.getImportHistory({
-      userId: '',
-      tenant_id: '',
-    } as any);
+    const result = await controller.getImportHistory(
+      { userId: '', tenant_id: '' } as any,
+      {},
+    );
     expect(result).toEqual([]);
     expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
   });
 
-  it('getImportHistory — missing tenant_id returns [] without querying', async () => {
-    const result = await controller.getImportHistory({ userId: 'u1' } as any);
-    expect(result).toEqual([]);
-    expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
-  });
-
-  it('getImportHistory — custom limit string', async () => {
+  it('cleanupTestData — absent user is refused with a 403 and deletes nothing', async () => {
+    const originalEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'test';
     try {
-      await Promise.resolve(
-        controller.getImportHistory(
-          { userId: 'u1', tenant_id: 't1' } as any,
-          '50',
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getImportHistory — limit not a number', async () => {
-    try {
-      await Promise.resolve(
-        controller.getImportHistory(
-          { userId: 'u1', tenant_id: 't1' } as any,
-          'abc',
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('cleanupTestData — user absent', async () => {
-    try {
-      await Promise.resolve(controller.cleanupTestData({} as any));
-    } catch (_) {}
+      await expect(
+        controller.cleanupTestData({} as any, reqWith(tenantWide)),
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.grades.deleteMany).not.toHaveBeenCalled();
+    } finally {
+      process.env.NODE_ENV = originalEnv;
+    }
   });
 
   it('cleanupTestData — empty tenant_id is refused with a 403', async () => {
     const originalEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = 'test';
-    await expect(
-      controller.cleanupTestData({ userId: '', tenant_id: '' } as any),
-    ).rejects.toThrow(ForbiddenException);
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-    process.env.NODE_ENV = originalEnv;
+    try {
+      await expect(
+        controller.cleanupTestData(
+          { userId: '', tenant_id: '' } as any,
+          reqWith(tenantWide),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    } finally {
+      process.env.NODE_ENV = originalEnv;
+    }
   });
 
-  // === Branch coverage: 1 uncovered arms ===
   describe('branch coverage — null/fallback arms', () => {
-    // Method: getImportHistory — branches: L51a1
-    it('getImportHistory error non-Error fallback (L51)', async () => {
-      if ((prisma as any)?.audit_logs?.findMany) {
-        (prisma as any).audit_logs.findMany.mockRejectedValueOnce(
-          'string-error',
-        );
-      }
-      const result = controller.getImportHistory({
-        userId: 'u1',
-        tenant_id: 't1',
-      } as any);
-      await expect(result).rejects.toBe('string-error');
+    it('getImportHistory error non-Error fallback', async () => {
+      prisma.audit_logs.findMany.mockRejectedValueOnce('string-error');
+      await expect(
+        controller.getImportHistory({ userId: 'u1', tenant_id: 't1' }, {}),
+      ).rejects.toBe('string-error');
     });
   });
 });

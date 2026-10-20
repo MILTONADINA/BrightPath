@@ -1,27 +1,24 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ValidationPipe } from '@nestjs/common';
 import { DataImportLogController } from './data-import-log.controller';
-import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ImportLogDto } from './dto/import-log.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('DataImportLogController', () => {
   let controller: DataImportLogController;
 
-  const mockAuditService = {
-    record: jest.fn().mockResolvedValue({ id: 'a1' }),
+  const mockPrisma = {
+    job_queue: { findFirst: jest.fn() },
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'a1' }) },
   };
-  const mockPrisma = { job_queue: { findFirst: jest.fn() } };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [DataImportLogController],
-      providers: [
-        { provide: AuditService, useValue: mockAuditService },
-        { provide: PrismaService, useValue: mockPrisma },
-      ],
+      providers: [{ provide: PrismaService, useValue: mockPrisma }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -60,13 +57,16 @@ describe('DataImportLogController', () => {
     });
     await controller.logImport(dto, mockReq());
 
-    expect(mockAuditService.record).toHaveBeenCalledWith(
-      expect.objectContaining({
-        tenantId: 'tenant-1',
-        userId: 'user-1',
+    // INV-CONTRACT-035: the row is stored under the action GET
+    // /admin/import-history lists (not AuditService.record's 'client.reported').
+    expect(mockPrisma.audit_logs.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: 'tenant-1',
+        user_id: 'user-1',
         action: 'import_staff',
-        resourceType: 'import',
-        resourceId: dto.job_id,
+        resource_type: 'import',
+        resource_id: dto.job_id,
+        status: 'success',
         changes: expect.objectContaining({
           import_type: 'staff',
           file_name: 'server-owned.csv',
@@ -75,7 +75,7 @@ describe('DataImportLogController', () => {
           records_failed: 2,
         }),
       }),
-    );
+    });
   });
 
   it('rejects client-authored outcomes at the DTO boundary', async () => {
@@ -122,7 +122,7 @@ describe('DataImportLogController', () => {
       },
       select: { id: true, payload: true },
     });
-    expect(mockAuditService.record).not.toHaveBeenCalled();
+    expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
   });
 
   it('refuses a completed row whose durable result is malformed', async () => {
@@ -137,6 +137,21 @@ describe('DataImportLogController', () => {
     await expect(controller.logImport(dto, mockReq())).rejects.toThrow(
       'Completed import job has no valid server result',
     );
-    expect(mockAuditService.record).not.toHaveBeenCalled();
+    expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
+  });
+
+  it('pins POST /data/import/log to the admin roles (INV-SEC-003)', () => {
+    const roles = Reflect.getMetadata(
+      ROLES_KEY,
+      DataImportLogController.prototype.logImport,
+    );
+    expect([...roles].sort()).toEqual(
+      [UserRole.ADMIN, UserRole.PLATFORM_ADMIN, UserRole.SCHOOL_ADMIN].sort(),
+    );
+    const guards: unknown[] = Reflect.getMetadata(
+      '__guards__',
+      DataImportLogController,
+    );
+    expect(guards).toEqual([SupabaseGuard, RolesGuard]);
   });
 });

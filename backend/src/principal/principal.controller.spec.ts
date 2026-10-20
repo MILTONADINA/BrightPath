@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrincipalController } from './principal.controller';
 import { PrincipalService } from './principal.service';
@@ -103,14 +104,11 @@ describe('PrincipalController', () => {
       expect(result).toEqual({ assessments: 1, expenses: 0, leaveRequests: 2 });
     });
 
-    it('handles a request with no user (?? fallback)', async () => {
-      mockApprovals.countsForUser.mockResolvedValue({
-        assessments: 0,
-        expenses: 0,
-        leaveRequests: 0,
-      });
-      await controller.approvalCounts({} as never, {});
-      expect(mockApprovals.countsForUser).toHaveBeenCalledWith('');
+    it('refuses with a 401 for a request with no user', async () => {
+      await expect(controller.approvalCounts({} as never, {})).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(mockApprovals.countsForUser).not.toHaveBeenCalled();
     });
   });
 
@@ -124,10 +122,11 @@ describe('PrincipalController', () => {
       expect(result).toEqual({ count: 4 });
     });
 
-    it('handles a request with no user (?? fallback)', async () => {
-      mockApprovals.assessmentsCountForUser.mockResolvedValue({ count: 0 });
-      await controller.assessmentsCount({} as never, {});
-      expect(mockApprovals.assessmentsCountForUser).toHaveBeenCalledWith('');
+    it('refuses with a 401 for a request with no user', async () => {
+      await expect(
+        controller.assessmentsCount({} as never, {}),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockApprovals.assessmentsCountForUser).not.toHaveBeenCalled();
     });
   });
 
@@ -159,10 +158,11 @@ describe('PrincipalController', () => {
       expect(result).toEqual({ count: 2 });
     });
 
-    it('handles a request with no user (?? fallback)', async () => {
-      mockApprovals.leaveRequestsCountForUser.mockResolvedValue({ count: 0 });
-      await controller.leaveRequestsCount({} as never, {});
-      expect(mockApprovals.leaveRequestsCountForUser).toHaveBeenCalledWith('');
+    it('refuses with a 401 for a request with no user', async () => {
+      await expect(
+        controller.leaveRequestsCount({} as never, {}),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockApprovals.leaveRequestsCountForUser).not.toHaveBeenCalled();
     });
   });
 
@@ -177,13 +177,11 @@ describe('PrincipalController', () => {
       expect(result).toEqual([]);
     });
 
-    it('handles a request with no user (?? fallback)', async () => {
-      mockPrincipal.systemAlerts.mockResolvedValue([]);
-      await controller.systemAlerts({} as never, {});
-      expect(mockPrincipal.resolveTenantId).toHaveBeenCalledWith(
-        undefined,
-        undefined,
+    it('refuses with a 401 for a request with no user', async () => {
+      await expect(controller.systemAlerts({} as never, {})).rejects.toThrow(
+        UnauthorizedException,
       );
+      expect(mockPrincipal.systemAlerts).not.toHaveBeenCalled();
     });
   });
 

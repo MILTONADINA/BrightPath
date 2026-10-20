@@ -17,6 +17,8 @@ import {
   ApiParam,
   ApiQuery,
   ApiOkResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { PaymentsService } from './payments.service';
@@ -30,13 +32,15 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PaymentExportPageResponseDto } from './dto/finance-paged-response.dto';
-
+import { requireActorId } from '../common/require-actor-id';
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
-const actorId = (req: RoleScopedRequest) => req.user?.sub ?? '';
+const actorId = (req: RoleScopedRequest) => requireActorId(req.user?.sub);
 const tenantArg = (req: RoleScopedRequest): string[] =>
   req.tenantId === undefined ? [] : [req.tenantId];
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinancePaymentsExtraController {
@@ -45,7 +49,6 @@ export class FinancePaymentsExtraController {
     private readonly extra: FinancePaymentsExtraService,
     private readonly paymentExports: PaymentsExportQueryService,
   ) {}
-
   @Get('payments/unreconciled')
   @Roles(...FIN_ROLES)
   @ApiOperation({
@@ -102,7 +105,6 @@ export class FinancePaymentsExtraController {
   ) {
     return this.extra.createPending(actorId(req), dto, req.organizationScope);
   }
-
   @Get('invoices/unreconciled')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Invoices with at least one unreconciled payment' })
@@ -112,7 +114,6 @@ export class FinancePaymentsExtraController {
       req.organizationScope,
     );
   }
-
   @Get('invoices/:id/receipts')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Completed payments (receipts) for an invoice' })
@@ -127,7 +128,6 @@ export class FinancePaymentsExtraController {
       req.organizationScope,
     );
   }
-
   @Patch('payments/:id')
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   @ApiOperation({ summary: 'Update a payment' })

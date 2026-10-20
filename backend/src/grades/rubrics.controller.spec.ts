@@ -5,6 +5,7 @@ import { RubricsWriteService } from './rubrics-write.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('RubricsController', () => {
   let controller: RubricsController;
@@ -57,15 +58,16 @@ describe('RubricsController', () => {
     expect(result).toEqual([]);
   });
 
-  it('falls back to an empty tenant string when absent on the JWT', async () => {
-    mockRubricsService.listRubrics.mockResolvedValue([]);
+  it('rejects with 403 and never calls the service when the tenant is absent on the JWT', async () => {
     const req = {
       user: { sub: 'u1' },
     } as unknown as AuthenticatedRequest;
 
-    await controller.listRubrics({}, req);
+    await expect(async () => controller.listRubrics({}, req)).rejects.toThrow(
+      ForbiddenException,
+    );
 
-    expect(mockRubricsService.listRubrics).toHaveBeenCalledWith('', undefined);
+    expect(mockRubricsService.listRubrics).not.toHaveBeenCalled();
   });
 
   it('delegates getDetails using the JWT subject', async () => {

@@ -36,7 +36,8 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { TransportIncidentsService } from './transport-incidents.service';
 import { TRANSPORT_OPERATION_ROLES } from './transport-read-organization-scope.helper';
 import { TRANSPORT_OPERATOR_ROLES } from './transport.helper';
-import { requireTenantId } from './transport-require-tenant.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 import { TransportIntentCreatedResponse } from './transport-read-response.swagger';
 import {
   TransportNotFoundResponse,
@@ -48,7 +49,6 @@ import {
   TransportForbiddenResponse,
   TransportUnavailableResponse,
 } from './transport-conflict-response.swagger';
-
 @ApiTags('Transport')
 @TransportBearerAuth()
 @Controller('transport')
@@ -73,7 +73,7 @@ export class TransportAssignmentsController {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.assignDriverToVehicle(
       { driverId, vehicleId: data.vehicleId, tenantId },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -90,7 +90,7 @@ export class TransportAssignmentsController {
     return this.transportService.endDriverAssignment(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -109,7 +109,7 @@ export class TransportAssignmentsController {
     @Req() req: AuthenticatedRequest,
     @Body() dto: RecordIncidentDto,
   ) {
-    return this.incidents.record(req.user.sub, dto);
+    return this.incidents.record(requireActorId(req.user?.sub), dto);
   }
 
   @Get('incidents')
@@ -124,7 +124,7 @@ export class TransportAssignmentsController {
     @Req() req: AuthenticatedRequest,
     @Query() query: IncidentListQueryDto,
   ) {
-    return this.incidents.list(req.user.sub, query);
+    return this.incidents.list(requireActorId(req.user?.sub), query);
   }
 
   @Post('incidents/:id/escalations')
@@ -145,6 +145,6 @@ export class TransportAssignmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: EscalateIncidentDto,
   ) {
-    return this.incidents.escalate(req.user.sub, id, dto);
+    return this.incidents.escalate(requireActorId(req.user?.sub), id, dto);
   }
 }

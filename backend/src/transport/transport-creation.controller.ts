@@ -11,7 +11,8 @@ import {
   TransportRouteCreateResponse,
   TransportVehicleCreateResponse,
 } from './transport-read-response.swagger';
-import { requireTenantId } from './transport-require-tenant.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 
 @TransportTenantScopedApi()
@@ -30,7 +31,7 @@ export class TransportCreationController {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.service.createVehicle(
       { ...data, tenant_id: tenantId },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -44,12 +45,12 @@ export class TransportCreationController {
       (await resolveActorCapabilityOrganizationId(
         this.prisma,
         tenantId,
-        req.user?.sub ?? '',
+        requireActorId(req.user?.sub),
         ['admin', 'principal'],
       ));
     return this.service.createRoute(
       { ...data, organization_id: organizationId, tenant_id: tenantId },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

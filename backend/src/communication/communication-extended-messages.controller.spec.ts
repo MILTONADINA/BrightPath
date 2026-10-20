@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { ForbiddenException, ParseUUIDPipe } from '@nestjs/common';
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -54,12 +55,11 @@ describe('CommunicationExtendedMessagesController', () => {
     expect(service.broadcast).toHaveBeenCalledWith('t-1', 'u-1', dto, []);
   });
 
-  it('broadcast falls back to empty sender id when sub absent', () => {
-    service.broadcast.mockReturnValue({});
+  it('broadcast refuses with 401 and never calls the service when sub absent', () => {
     const req = { user: { tenant_id: 't-2' } } as never;
     const dto = { audience: 'staff', body: 'x' } as never;
-    controller.broadcast(dto, req);
-    expect(service.broadcast).toHaveBeenCalledWith('t-2', '', dto, []);
+    expect(() => controller.broadcast(dto, req)).toThrow(UnauthorizedException);
+    expect(service.broadcast).not.toHaveBeenCalled();
   });
 
   it('parentToSchool forwards tenant, parent, dto and caller roles', () => {
@@ -117,11 +117,10 @@ describe('CommunicationExtendedMessagesController', () => {
     expect(service.archiveMessage).toHaveBeenCalledWith('t-4', 'u-4', 'm-4');
   });
 
-  it('archive falls back to empty recipient id when sub absent', () => {
-    service.archiveMessage.mockReturnValue({ success: true, archived: 0 });
+  it('archive refuses with 401 and never calls the service when sub absent', () => {
     const req = { user: { tenant_id: 't-5' } } as never;
-    controller.archive('m-5', req);
-    expect(service.archiveMessage).toHaveBeenCalledWith('t-5', '', 'm-5');
+    expect(() => controller.archive('m-5', req)).toThrow(UnauthorizedException);
+    expect(service.archiveMessage).not.toHaveBeenCalled();
   });
 
   it('studentMessages forwards tenant, user, studentId and roles', () => {

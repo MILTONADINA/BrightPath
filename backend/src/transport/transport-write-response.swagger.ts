@@ -57,12 +57,7 @@ export const TransportAssignStudentResponse = (): MethodDecorator =>
     TransportNotFoundResponse('Student, trip or route'),
     created(
       AssignStudentResponseDto,
-      [
-        'consent_required',
-        'actor_not_authorized',
-        'tenant_required',
-        'actor_required',
-      ],
+      ['consent_required', 'actor_not_authorized', 'tenant_required'],
       'capacity_exceeded',
       'vehicle_records_incomplete',
       'route_not_published',
@@ -120,7 +115,7 @@ export const TransportEndSeatResponse = (): MethodDecorator =>
     TransportValidationResponse(),
     TransportNotFoundResponse('Assignment'),
     TransportConflictResponse('custody_open'),
-    TransportForbiddenResponse('tenant_required', 'actor_required'),
+    TransportForbiddenResponse('tenant_required'),
     TransportUnavailableResponse(),
   );
 

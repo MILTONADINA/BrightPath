@@ -29,6 +29,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { actorIdOf } from './library-request-identity.helper';
 
 /**
  * LibraryResourcesController — shared-library resource publish / permission /
@@ -56,7 +57,7 @@ export class LibraryResourcesController {
     @Query() query: ListSharedResourcesQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.resourcesService.list(req.user?.sub ?? '', query);
+    return this.resourcesService.list(actorIdOf(req), query);
   }
 
   @Post()
@@ -75,7 +76,7 @@ export class LibraryResourcesController {
     @Body() dto: CreateSharedResourceDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.resourcesService.create(dto, req.user?.sub ?? '');
+    return this.resourcesService.create(dto, actorIdOf(req));
   }
 
   @Post('permissions')
@@ -95,7 +96,7 @@ export class LibraryResourcesController {
     @Body() dto: GrantResourcePermissionDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.resourcesService.grantPermission(dto, req.user?.sub ?? '');
+    return this.resourcesService.grantPermission(dto, actorIdOf(req));
   }
 
   @Post(':resourceId/publish')
@@ -116,7 +117,7 @@ export class LibraryResourcesController {
     @Param('resourceId', ParseUUIDPipe) resourceId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.resourcesService.publish(resourceId, req.user?.sub ?? '');
+    return this.resourcesService.publish(resourceId, actorIdOf(req));
   }
 
   @Post(':resourceId/usage')
@@ -139,6 +140,6 @@ export class LibraryResourcesController {
     @Body() dto: LogResourceUsageDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.resourcesService.logUsage(resourceId, dto, req.user?.sub ?? '');
+    return this.resourcesService.logUsage(resourceId, dto, actorIdOf(req));
   }
 }

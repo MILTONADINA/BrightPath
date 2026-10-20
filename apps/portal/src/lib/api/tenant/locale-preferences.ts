@@ -24,7 +24,7 @@ export interface LocalePreference {
 
 export interface SupportedLocale {
   id: string;
-  tenant_id: string;
+  tenant_id: string | null;
   locale_code: string;
   locale_name: string;
   is_default: boolean;

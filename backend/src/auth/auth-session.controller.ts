@@ -1,3 +1,4 @@
+import { ApiForbiddenResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import {
   Controller,
   Patch,
@@ -27,17 +28,18 @@ import {
   assertTenantWideOrganizationScope,
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 interface AuthenticatedRequest extends Request {
   user: {
     sub: string;
-    tenant_id?: string;
+    tenant_id?: string | null;
     /** Supabase session_id claim + token expiry, for device-session tracking. */
     sessionId?: string | null;
     exp?: number;
   };
   organizationScope?: ActorOrganizationScope;
 }
-
 /** First non-empty client IP from x-forwarded-for / x-real-ip, else socket. */
 function clientIp(req: ExpressRequest): string {
   const fwd = req.headers['x-forwarded-for'];
@@ -50,9 +52,10 @@ function clientIp(req: ExpressRequest): string {
     'unknown'
   );
 }
-
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('auth')
 @SkipSubscription()
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -62,7 +65,6 @@ export class AuthSessionController {
     private readonly prisma: PrismaService,
     private readonly security: SecurityService,
   ) {}
-
   /**
    * Self-service login audit hook (F-… observability): the portal calls this
    * once right after a successful Supabase sign-in. Unlike POST /security/events
@@ -89,8 +91,9 @@ export class AuthSessionController {
     await recordSuccessfulLogin(
       { prisma: this.prisma, logger: this.logger, security: this.security },
       {
-        userId: req.user.sub,
-        tenantId: req.user.tenant_id || '',
+        userId: requireActorId(req.user?.sub),
+        // Self-service login tracking also serves tenantless global actors.
+        tenantId: req.user.tenant_id ?? undefined,
         ip,
         userAgent:
           (req as unknown as ExpressRequest).headers['user-agent'] ?? null,
@@ -99,7 +102,6 @@ export class AuthSessionController {
       },
     );
   }
-
   @Patch('session-settings')
   // HIGH RBAC fix: writes the TENANT-WIDE session policy → admin-gated (was
   // un-gated; any STUDENT/PARENT could change it). Mirrors org-config R121.
@@ -109,8 +111,8 @@ export class AuthSessionController {
     @Request() req: AuthenticatedRequest,
     @Body() data: UpdateSessionSettingsDto,
   ) {
-    const userId = req.user.sub;
-    const tenantId = req.user.tenant_id || '';
+    const userId = requireActorId(req.user?.sub);
+    const tenantId = requireTenantId(req.user.tenant_id);
     assertTenantWideOrganizationScope(req.organizationScope);
     try {
       const profile = await this.prisma.profiles.findUnique({

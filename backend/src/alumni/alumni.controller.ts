@@ -10,7 +10,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -18,6 +17,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AlumniService } from './alumni.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -31,9 +32,12 @@ import {
 import { AlumniListQueryDto } from './dto/alumni-list-query.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('alumni')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AlumniController {
@@ -44,8 +48,7 @@ export class AlumniController {
   @ApiOperation({ summary: 'Create an alumni record' })
   @ApiResponse({ status: 201, description: 'Alumni record created' })
   createAlumni(@Body() data: CreateAlumniDto, @Req() req: RoleScopedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.createAlumni(
       { ...data, tenant_id: tenantId },
       ...alumniRouteScopeArgs(req),
@@ -60,7 +63,7 @@ export class AlumniController {
     @Req() req: RoleScopedRequest,
     @Query() query: AlumniListQueryDto = {},
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService
       .findAllAlumni(tenantId, query, ...alumniRouteScopeArgs(req))
       .then((result) => ({
@@ -79,7 +82,7 @@ export class AlumniController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.findAlumniById(
       id,
       tenantId,
@@ -97,7 +100,7 @@ export class AlumniController {
     @Body() data: UpdateAlumniDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.updateAlumni(
       id,
       tenantId,
@@ -115,7 +118,7 @@ export class AlumniController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.deleteAlumni(
       id,
       tenantId,
@@ -132,7 +135,7 @@ export class AlumniController {
     @Body() data: ConvertToAlumniDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.convertToAlumni(
       studentId,
       tenantId,

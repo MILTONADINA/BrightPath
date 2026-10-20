@@ -35,11 +35,12 @@ export class MessagesService {
     });
     if (!sender?.tenant_id)
       throw new ForbiddenException('Sender has no tenant assigned');
+    const tenantId = sender.tenant_id;
 
     const message = await this.prisma.$transaction(async (tx) => {
       const message = await tx.messages.create({
         data: {
-          tenant_id: sender.tenant_id!,
+          tenant_id: tenantId,
           sender_id: senderId,
           subject,
           body,
@@ -56,7 +57,7 @@ export class MessagesService {
         // tenant_id on every row. Foreign/non-existent ids are dropped (no 500).
         const ids = [...new Set(recipients)];
         const validProfiles = await tx.profiles.findMany({
-          where: { id: { in: ids }, tenant_id: sender.tenant_id },
+          where: { id: { in: ids }, tenant_id: tenantId },
           select: { id: true },
           take: ids.length,
         });
@@ -68,7 +69,7 @@ export class MessagesService {
         const rows = ids
           .filter((recipientId) => validIds.has(recipientId))
           .map((recipientId) => ({
-            tenant_id: sender.tenant_id!,
+            tenant_id: tenantId,
             message_id: message.id,
             recipient_id: recipientId,
           }));

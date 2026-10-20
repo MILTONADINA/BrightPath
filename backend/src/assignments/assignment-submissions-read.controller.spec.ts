@@ -4,6 +4,7 @@ import { AssignmentSubmissionsReadService } from './assignment-submissions-read.
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { UnauthorizedException } from '@nestjs/common';
 
 describe('AssignmentSubmissionsReadController', () => {
   let controller: AssignmentSubmissionsReadController;
@@ -50,13 +51,14 @@ describe('AssignmentSubmissionsReadController', () => {
     expect(result).toEqual([{ id: 'sub1' }]);
   });
 
-  it('passes empty user id when the JWT user is absent', async () => {
-    service.getOne.mockResolvedValue(null);
-    await controller.getOne('sub1', {} as AuthenticatedRequest);
-    expect(service.getOne).toHaveBeenCalledWith('', 'sub1', []);
-
-    service.getForStudent.mockResolvedValue([]);
-    await controller.listForStudent('stu1', {} as AuthenticatedRequest);
-    expect(service.getForStudent).toHaveBeenCalledWith('', 'stu1', []);
+  it('rejects with 401 and never calls the service when the JWT user is absent', async () => {
+    await expect(async () =>
+      controller.getOne('sub1', {} as AuthenticatedRequest),
+    ).rejects.toThrow(UnauthorizedException);
+    await expect(async () =>
+      controller.listForStudent('stu1', {} as AuthenticatedRequest),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(service.getOne).not.toHaveBeenCalled();
+    expect(service.getForStudent).not.toHaveBeenCalled();
   });
 });

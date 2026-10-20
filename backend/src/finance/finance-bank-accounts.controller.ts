@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceBankAccountsService } from './finance-bank-accounts.service';
 import {
@@ -24,11 +26,14 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { requireActorId } from '../common/require-actor-id';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/bank-accounts')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceBankAccountsController {
@@ -39,7 +44,7 @@ export class FinanceBankAccountsController {
       req.organizationScope,
       'A tenant-wide finance role is required to administer bank accounts',
     );
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
 
   @Get()

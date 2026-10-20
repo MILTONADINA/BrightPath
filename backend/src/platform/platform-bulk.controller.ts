@@ -18,6 +18,7 @@ import {
   BulkPlanDto,
   BulkFeatureDto,
 } from './dto/bulk-operations.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -35,7 +36,7 @@ export class PlatformBulkController {
       dto.tenantIds,
       dto.subject,
       dto.body,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
     );
   }
 

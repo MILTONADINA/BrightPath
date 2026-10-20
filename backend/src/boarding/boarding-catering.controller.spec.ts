@@ -1,8 +1,8 @@
 import {
-  BadRequestException,
   ExecutionContext,
   INestApplication,
   ValidationPipe,
+  ForbiddenException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request = require('supertest');
@@ -105,17 +105,18 @@ describe('BoardingCateringController', () => {
       expect(service.getStats).not.toHaveBeenCalledWith('tenant-victim');
     });
 
-    it('falls back to an empty tenant when the JWT has no tenant claim', async () => {
-      await controller.getStats(reqWithoutTenant());
-      expect(service.getStats).toHaveBeenCalledWith('', EMPTY_SCOPE);
-      // undefined would reach the raw query as an unbound parameter; '' is
-      // rejected by the ::uuid cast instead of matching another tenant.
-      expect(service.getStats).not.toHaveBeenCalledWith(undefined);
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(
+        (async () => controller.getStats(reqWithoutTenant()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(service).forEach((fn) => expect(fn).not.toHaveBeenCalled());
     });
 
-    it('falls back to an empty tenant when there is no user on the request', async () => {
-      await controller.getStats(reqWithoutUser());
-      expect(service.getStats).toHaveBeenCalledWith('', EMPTY_SCOPE);
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(
+        (async () => controller.getStats(reqWithoutUser()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(service).forEach((fn) => expect(fn).not.toHaveBeenCalled());
     });
 
     it('fails closed when RolesGuard did not attach organization scope', async () => {
@@ -159,14 +160,18 @@ describe('BoardingCateringController', () => {
       );
     });
 
-    it('falls back to an empty tenant when the JWT has no tenant claim', async () => {
-      await controller.listMealPlans(reqWithoutTenant(), 14);
-      expect(service.listMealPlans).toHaveBeenCalledWith('', 14, EMPTY_SCOPE);
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(
+        (async () => controller.listMealPlans(reqWithoutTenant(), 14))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(service).forEach((fn) => expect(fn).not.toHaveBeenCalled());
     });
 
-    it('falls back to an empty tenant when there is no user on the request', async () => {
-      await controller.listMealPlans(reqWithoutUser(), 14);
-      expect(service.listMealPlans).toHaveBeenCalledWith('', 14, EMPTY_SCOPE);
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(
+        (async () => controller.listMealPlans(reqWithoutUser(), 14))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(service).forEach((fn) => expect(fn).not.toHaveBeenCalled());
     });
 
     it('propagates a service failure instead of returning an empty list', async () => {
@@ -205,23 +210,23 @@ describe('BoardingCateringController', () => {
       );
     });
 
-    it('rejects with BadRequest and writes NOTHING when the JWT has no tenant', () => {
+    it('rejects with 403 and writes NOTHING when the JWT has no tenant', () => {
       const dto = { ...validMealPlan } as CreateMealPlanDto;
       expect(() => controller.createMealPlan(dto, reqWithoutTenant())).toThrow(
-        BadRequestException,
+        ForbiddenException,
       );
       expect(() => controller.createMealPlan(dto, reqWithoutTenant())).toThrow(
-        'Tenant ID is required',
+        'Tenant context required',
       );
       // An unscoped INSERT must never reach the service — a row with an empty
       // tenant is unowned data, not a harmless no-op.
       expect(service.createMealPlan).not.toHaveBeenCalled();
     });
 
-    it('rejects with BadRequest and writes NOTHING when there is no user', () => {
+    it('rejects with 403 and writes NOTHING when there is no user', () => {
       const dto = { ...validMealPlan } as CreateMealPlanDto;
       expect(() => controller.createMealPlan(dto, reqWithoutUser())).toThrow(
-        BadRequestException,
+        ForbiddenException,
       );
       expect(service.createMealPlan).not.toHaveBeenCalled();
     });
@@ -250,15 +255,18 @@ describe('BoardingCateringController', () => {
       );
     });
 
-    it('falls back to an empty tenant when the JWT has no tenant claim', async () => {
-      await controller.listInventory(reqWithoutTenant());
-      expect(service.listInventory).toHaveBeenCalledWith('', EMPTY_SCOPE);
-      expect(service.listInventory).not.toHaveBeenCalledWith(undefined);
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(
+        (async () => controller.listInventory(reqWithoutTenant()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(service).forEach((fn) => expect(fn).not.toHaveBeenCalled());
     });
 
-    it('falls back to an empty tenant when there is no user on the request', async () => {
-      await controller.listInventory(reqWithoutUser());
-      expect(service.listInventory).toHaveBeenCalledWith('', EMPTY_SCOPE);
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(
+        (async () => controller.listInventory(reqWithoutUser()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(service).forEach((fn) => expect(fn).not.toHaveBeenCalled());
     });
 
     it('propagates a service failure instead of returning an empty list', async () => {
@@ -282,20 +290,18 @@ describe('BoardingCateringController', () => {
       );
     });
 
-    it('falls back to an empty tenant when the JWT has no tenant claim', async () => {
-      await controller.listDietaryRequirements(reqWithoutTenant());
-      expect(service.listDietaryRequirements).toHaveBeenCalledWith(
-        '',
-        EMPTY_SCOPE,
-      );
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(
+        (async () => controller.listDietaryRequirements(reqWithoutTenant()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(service).forEach((fn) => expect(fn).not.toHaveBeenCalled());
     });
 
-    it('falls back to an empty tenant when there is no user on the request', async () => {
-      await controller.listDietaryRequirements(reqWithoutUser());
-      expect(service.listDietaryRequirements).toHaveBeenCalledWith(
-        '',
-        EMPTY_SCOPE,
-      );
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
+      await expect(
+        (async () => controller.listDietaryRequirements(reqWithoutUser()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(service).forEach((fn) => expect(fn).not.toHaveBeenCalled());
     });
 
     it('propagates a service failure instead of returning an empty list', async () => {

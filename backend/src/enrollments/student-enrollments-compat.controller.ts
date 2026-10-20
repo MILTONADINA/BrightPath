@@ -5,12 +5,15 @@ import {
   ApiResponse,
   ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { StudentEnrollmentsCompatService } from './student-enrollments-compat.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * StudentEnrollmentsCompatController — legacy top-level GET /student-enrollments
@@ -19,6 +22,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
  */
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('student-enrollments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StudentEnrollmentsCompatController {
@@ -35,7 +40,7 @@ export class StudentEnrollmentsCompatController {
     @Query('class_section_id') classSectionId?: string,
     @Query('status') status?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.service.list(tenantId, { classSectionId, status });
   }
 }

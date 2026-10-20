@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformController } from './platform.controller';
 import { PlatformPoliciesController } from './platform-policies.controller';
@@ -210,14 +211,13 @@ describe('PlatformController', () => {
       );
     });
 
-    it('should default to empty string when tenant_id missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockPlatformService.getPolicies.mockResolvedValue([]);
       const req = { user: {} } as any;
-      await controller.getPolicies(req);
-      expect(mockPlatformService.getPolicies).toHaveBeenCalledWith(
-        '',
-        undefined,
-      );
+      await expect(async () =>
+        controller.getPolicies(req),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPlatformService.getPolicies).not.toHaveBeenCalled();
     });
   });
 
@@ -239,16 +239,13 @@ describe('PlatformController', () => {
       );
     });
 
-    it('should default to empty strings when user fields missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockPlatformService.createPolicy.mockResolvedValue({ id: 'pol-2' });
       const req = { user: {} } as any;
-      await controller.createPolicy({ title: 'P' } as any, req);
-      expect(mockPlatformService.createPolicy).toHaveBeenCalledWith(
-        '',
-        '',
-        { title: 'P' },
-        undefined,
-      );
+      await expect(async () =>
+        controller.createPolicy({ title: 'P' }, req),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPlatformService.createPolicy).not.toHaveBeenCalled();
     });
   });
 

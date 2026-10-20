@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ClassesController } from './classes.controller';
 import { ClassesGradeLevelsController } from './classes-grade-levels.controller';
@@ -218,94 +219,90 @@ describe('ClassesController', () => {
     });
   });
 
-  // ===== BRANCH: req.user with null tenant_id (?? '' fallback) =====
-  describe('classes controller — null tenant_id ?? fallback', () => {
+  // ===== BRANCH: req.user with null tenant_id (refused) =====
+  describe('classes controller — null tenant_id is refused', () => {
     const reqNullTenant = { user: { sub: 'u1', tenant_id: null } } as any;
-    const noScope = { tenantWide: false, organizationIds: [] };
 
-    it('create with null tenant_id falls back to empty string', async () => {
+    it('create with null tenant_id is refused', async () => {
       mockClassesService.create.mockResolvedValue({ id: 'c1' });
-      await controller.create(reqNullTenant, {} as any);
-      expect(mockClassesService.create).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: '' }),
-        noScope,
-      );
+      await expect(
+        Promise.resolve().then(() => controller.create(reqNullTenant, {})),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockClassesService.create).not.toHaveBeenCalled();
     });
 
     it('findOne with null tenant_id', async () => {
       mockClassesService.findOne = jest.fn().mockResolvedValue({ id: 'c1' });
-      await controller.findOne('c1', reqNullTenant);
-      expect(mockClassesService.findOne).toHaveBeenCalledWith(
-        'c1',
-        '',
-        noScope,
-      );
+      await expect(
+        Promise.resolve().then(() => controller.findOne('c1', reqNullTenant)),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockClassesService.findOne).not.toHaveBeenCalled();
     });
 
     it('update with null tenant_id', async () => {
       mockClassesService.update.mockResolvedValue({ id: 'c1' });
-      await controller.update('c1', {} as any, reqNullTenant);
-      expect(mockClassesService.update).toHaveBeenCalledWith(
-        'c1',
-        '',
-        expect.anything(),
-        noScope,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.update('c1', {}, reqNullTenant),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockClassesService.update).not.toHaveBeenCalled();
     });
 
     it('getStudentCount with null tenant_id', async () => {
       (mockClassesService as any).getStudentCount = jest
         .fn()
         .mockResolvedValue(5);
-      await controller.getStudentCount('c1', reqNullTenant);
-      expect(mockClassesService.getStudentCount).toHaveBeenCalledWith(
-        'c1',
-        '',
-        noScope,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getStudentCount('c1', reqNullTenant),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockClassesService.getStudentCount).not.toHaveBeenCalled();
     });
 
     it('getTimetable with null tenant_id', async () => {
       (mockClassesService as any).getTimetable = jest
         .fn()
         .mockResolvedValue([]);
-      await controller.getTimetable('c1', reqNullTenant);
-      expect(mockClassesService.getTimetable).toHaveBeenCalledWith(
-        'c1',
-        '',
-        noScope,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.getTimetable('c1', reqNullTenant),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockClassesService.getTimetable).not.toHaveBeenCalled();
     });
 
     it('remove with null tenant_id', async () => {
       mockClassesService.remove.mockResolvedValue({});
-      await controller.remove('c1', reqNullTenant);
-      expect(mockClassesService.remove).toHaveBeenCalledWith('c1', '', noScope);
+      await expect(
+        Promise.resolve().then(() => controller.remove('c1', reqNullTenant)),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockClassesService.remove).not.toHaveBeenCalled();
     });
 
     it('updateGradeLevel with null tenant_id', async () => {
       (mockClassesService as any).updateGradeLevel = jest
         .fn()
         .mockResolvedValue({});
-      await controller.updateGradeLevel('gl1', {} as any, reqNullTenant);
-      expect(mockClassesService.updateGradeLevel).toHaveBeenCalledWith(
-        'gl1',
-        '',
-        expect.anything(),
-        'u1',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.updateGradeLevel('gl1', {}, reqNullTenant),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockClassesService.updateGradeLevel).not.toHaveBeenCalled();
     });
 
     it('removeGradeLevel with null tenant_id', async () => {
       (mockClassesService as any).removeGradeLevel = jest
         .fn()
         .mockResolvedValue({});
-      await controller.removeGradeLevel('gl1', reqNullTenant);
-      expect(mockClassesService.removeGradeLevel).toHaveBeenCalledWith(
-        'gl1',
-        '',
-        'u1',
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.removeGradeLevel('gl1', reqNullTenant),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockClassesService.removeGradeLevel).not.toHaveBeenCalled();
     });
   });
 });

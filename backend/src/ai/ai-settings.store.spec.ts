@@ -14,8 +14,8 @@ import { PrismaService } from '../prisma/prisma.service';
  * Fail-closed contract for the paid-AI gate.
  *
  * 1. `profiles.tenant_id` is nullable (`String? @db.Uuid`, schema.prisma:3697)
- *    and AiController passes `req.user?.tenant_id ?? ''`, so a tenant-less
- *    principal reaches this store with an empty string. assertAllowed used to
+ *    and AiController uses `requireTenantId(req.user?.tenant_id)`, so a
+ *    tenant-less principal is refused upstream; the store still defends against an empty string. assertAllowed used to
  *    `return` on that input, skipping BOTH the per-tenant feature toggle and
  *    the per-tenant daily spend cap. It must deny.
  * 2. The daily cap itself was unenforceable: each invocation was recorded as a

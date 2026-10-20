@@ -23,10 +23,8 @@ import {
   AssignStudentDto,
 } from './dto/transport.dto';
 import { narrowAssignStudent } from './transport-assign-student-input.helper';
-import {
-  requireActorId,
-  requireTenantId,
-} from './transport-require-tenant.helper';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 import {
   TRANSPORT_OPERATION_ROLES,
   TRANSPORT_STATS_ROLES,
@@ -56,8 +54,8 @@ export class TransportStudentAssignmentsController {
   })
   @TransportAssignStudentResponse()
   assignStudent(@Body() data: AssignStudentDto, @Req() req: Request) {
-    const actor = requireActorId(req.user?.sub);
     const tenant = requireTenantId(req.user?.tenant_id);
+    const actor = requireActorId(req.user?.sub);
     const narrowed = narrowAssignStudent(data, tenant);
     return narrowed.kind === 'trip'
       ? this.transportService.assignLearnerToTrip(narrowed.input, actor)
@@ -78,12 +76,9 @@ export class TransportStudentAssignmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
   ) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const actor = requireActorId(req.user?.sub);
-    return this.transportService.endTripAssignment(
-      id,
-      requireTenantId(req.user?.tenant_id),
-      actor,
-    );
+    return this.transportService.endTripAssignment(id, tenantId, actor);
   }
 
   @Delete('assignments/:id')
@@ -99,7 +94,7 @@ export class TransportStudentAssignmentsController {
     return this.transportService.removeStudentFromRoute(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -127,7 +122,7 @@ export class TransportStudentAssignmentsController {
         page,
         limit,
       },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -138,7 +133,7 @@ export class TransportStudentAssignmentsController {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.getTransportStats(
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

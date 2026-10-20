@@ -1,3 +1,4 @@
+import { requireActorId } from '../common/require-actor-id';
 import type { Prisma } from '@prisma/client';
 import { APP_ROLES, type AppRole } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';
@@ -157,7 +158,7 @@ export async function materialAccessWhereForCaller(
     const scope = await resolveActorCapabilityOrganizationScope(
       prisma,
       tenantId,
-      userId ?? '',
+      requireActorId(userId),
       staffCapabilityRoles,
     );
     if (scope.tenantWide) return [{}];

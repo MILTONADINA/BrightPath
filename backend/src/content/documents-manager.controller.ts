@@ -15,6 +15,8 @@ import {
   ApiParam,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { DocumentsManagerService } from './documents-manager.service';
 import { UpdateDocumentDto } from './dto/update-document.dto';
@@ -29,6 +31,7 @@ import {
   DocumentListResponseDto,
   DocumentResponseDto,
 } from './dto/document-response.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 const READ_ROLES = [
   UserRole.ADMIN,
@@ -57,6 +60,8 @@ const WRITE_ROLES = [
  */
 @ApiTags('Documents')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('documents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DocumentsManagerController {
@@ -70,7 +75,11 @@ export class DocumentsManagerController {
     @Query() query: ListDocumentsQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.list(req.user?.sub ?? '', req.userRoles, query);
+    return this.service.list(
+      requireActorId(req.user?.sub),
+      req.userRoles,
+      query,
+    );
   }
 
   @Get(':id')
@@ -82,7 +91,11 @@ export class DocumentsManagerController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.getById(req.user?.sub ?? '', id, req.userRoles);
+    return this.service.getById(
+      requireActorId(req.user?.sub),
+      id,
+      req.userRoles,
+    );
   }
 
   @Get(':id/download')
@@ -94,7 +107,11 @@ export class DocumentsManagerController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.downloadUrl(req.user?.sub ?? '', id, req.userRoles);
+    return this.service.downloadUrl(
+      requireActorId(req.user?.sub),
+      id,
+      req.userRoles,
+    );
   }
 
   @Get(':id/access-logs')
@@ -106,7 +123,11 @@ export class DocumentsManagerController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.accessLogs(req.user?.sub ?? '', id, req.userRoles);
+    return this.service.accessLogs(
+      requireActorId(req.user?.sub),
+      id,
+      req.userRoles,
+    );
   }
 
   @Patch(':id')
@@ -119,6 +140,11 @@ export class DocumentsManagerController {
     @Body() dto: UpdateDocumentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.update(req.user?.sub ?? '', id, dto, req.userRoles);
+    return this.service.update(
+      requireActorId(req.user?.sub),
+      id,
+      dto,
+      req.userRoles,
+    );
   }
 }

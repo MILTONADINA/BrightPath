@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinancialController } from './financial.controller';
 import { FinancialFeeStructuresController } from './financial-fee-structures.controller';
@@ -268,7 +269,9 @@ describe('FinancialController', () => {
       mockFinancialService.findAllFeeStructures = jest
         .fn()
         .mockResolvedValue([]);
-      controller.findAllFeeStructures({ user: { sub: 'u1' } } as any);
+      controller.findAllFeeStructures({
+        user: { sub: 'u1', tenant_id: 't1' },
+      });
       expect(mockFinancialService.findAllFeeStructures).toHaveBeenCalled();
     });
   });
@@ -293,19 +296,12 @@ describe('FinancialController', () => {
       );
     });
 
-    it('falls back to an EMPTY tenant rather than a wildcard when the JWT has none', () => {
+    it('rejects with 403 rather than using a wildcard or empty tenant when the JWT has none', () => {
       mockFinancialService.updateFeeStructure = jest.fn().mockResolvedValue({});
-      controller.updateFeeStructure(
-        { user: { sub: 'u1' } } as any,
-        'fs1',
-        {} as any,
-      );
-      expect(mockFinancialService.updateFeeStructure).toHaveBeenCalledWith(
-        '',
-        'fs1',
-        expect.anything(),
-        undefined,
-      );
+      expect(() =>
+        controller.updateFeeStructure({ user: { sub: 'u1' } }, 'fs1', {}),
+      ).toThrow(ForbiddenException);
+      expect(mockFinancialService.updateFeeStructure).not.toHaveBeenCalled();
     });
   });
   describe('deleteFeeStructure', () => {
@@ -511,33 +507,26 @@ describe('FinancialController', () => {
       );
     });
 
-    it("fails closed to '' (never the user id) when tenant_id is undefined", async () => {
+    it('rejects with 403 (never falls back to the user id) when tenant_id is undefined', async () => {
       mockFinancialService.checkMpesaStatus = jest
         .fn()
         .mockResolvedValue({ status: 'pending' });
       const reqNoTenant = { user: { sub: 'u1' } } as any;
-      await controller.checkMpesaStatus(reqNoTenant, 'checkout-1');
-      // tenant_id ?? '' — a missing tenant must NOT fall back to the user id.
-      expect(mockFinancialService.checkMpesaStatus).toHaveBeenCalledWith(
-        '',
-        'checkout-1',
-        'u1',
-        undefined,
-      );
+      await expect(async () =>
+        controller.checkMpesaStatus(reqNoTenant, 'checkout-1'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockFinancialService.checkMpesaStatus).not.toHaveBeenCalled();
     });
 
-    it("passes '' when tenant_id is empty string", async () => {
+    it('rejects with 403 when tenant_id is an empty string', async () => {
       mockFinancialService.checkMpesaStatus = jest
         .fn()
         .mockResolvedValue({ status: 'pending' });
       const reqEmptyTenant = { user: { sub: 'u1', tenant_id: '' } } as any;
-      await controller.checkMpesaStatus(reqEmptyTenant, 'checkout-1');
-      expect(mockFinancialService.checkMpesaStatus).toHaveBeenCalledWith(
-        '',
-        'checkout-1',
-        'u1',
-        undefined,
-      );
+      await expect(async () =>
+        controller.checkMpesaStatus(reqEmptyTenant, 'checkout-1'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockFinancialService.checkMpesaStatus).not.toHaveBeenCalled();
     });
   });
 

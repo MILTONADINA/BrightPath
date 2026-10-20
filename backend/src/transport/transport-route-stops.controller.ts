@@ -35,13 +35,13 @@ import {
   listVersionsForRequest,
   publishRouteForRequest,
 } from './transport-route-stops-helper';
-import { requireTenantId } from './transport-require-tenant.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 import { TransportDeleteResponse } from './transport-conflict-response.swagger';
 import { TransportReorderResponse } from './transport-reorder-response.swagger';
 import { RouteStopResponse } from './transport-write-response.swagger';
 import { TransportByIdErrors } from './transport-client-error-response.swagger';
 import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
-
 @TransportTenantScopedApi()
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -63,7 +63,7 @@ export class TransportRouteStopsController {
       routeId,
       tenantId,
       data,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -82,7 +82,7 @@ export class TransportRouteStopsController {
       id,
       tenantId,
       data,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -97,7 +97,7 @@ export class TransportRouteStopsController {
     return this.transportService.deleteRouteStop(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -117,7 +117,7 @@ export class TransportRouteStopsController {
       routeId,
       data.stops,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 

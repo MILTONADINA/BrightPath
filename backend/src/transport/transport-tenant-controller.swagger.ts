@@ -11,7 +11,8 @@ export const TransportBearerAuth = () =>
   applyDecorators(
     ApiBearerAuth('supabase-jwt'),
     ApiUnauthorizedResponse({
-      description: 'Missing, expired or invalid bearer token',
+      description:
+        'Missing, expired or invalid bearer token; Authenticated actor required',
     }),
   );
 

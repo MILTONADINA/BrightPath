@@ -5,6 +5,8 @@ import {
   ApiResponse,
   ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { BoardingHostelsService } from './boarding-hostels.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -14,12 +16,15 @@ import {
   type BoardingRequest,
   boardingRequestScope,
 } from './boarding-request-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * BoardingHostelsController — university hostels listing (tertiary boarding).
  */
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingHostelsController {
@@ -36,7 +41,7 @@ export class BoardingHostelsController {
     @Query('type') type?: string,
     @Query('status') status?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.service.findAll(
       tenantId,
       { type, status },

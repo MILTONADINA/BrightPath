@@ -1,3 +1,6 @@
+import { requestFixture } from '../../test/request-fixture';
+import { BorrowBookDto } from './dto/library.dto';
+import { CreateReservationDto } from './dto/library.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryCirculationController } from './library-circulation.controller';
 import { LibraryService } from './library.service';
@@ -11,6 +14,7 @@ import {
   LibraryBorrowerType,
   LibraryBorrowingStatus,
 } from './library-query.enums';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('LibraryCirculationController', () => {
   let controller: LibraryCirculationController;
@@ -175,11 +179,15 @@ describe('LibraryCirculationController', () => {
     it('should list reservations with studentId', async () => {
       mockService.findReservations.mockResolvedValue([]);
       const result = await controller.findReservations(
-        { user: { tenant_id: 't1' } } as any,
+        requestFixture({ user: { tenant_id: 't1', sub: 'u1' } }),
         's1',
       );
       expect(result).toEqual([]);
-      expect(mockService.findReservations).toHaveBeenCalledWith('t1', '', 's1');
+      expect(mockService.findReservations).toHaveBeenCalledWith(
+        't1',
+        'u1',
+        's1',
+      );
     });
   });
 
@@ -187,117 +195,122 @@ describe('LibraryCirculationController', () => {
   // BRANCH COVERAGE — null/undefined tenant_id
   // =========================================================================
   describe('branch: borrowBook with no tenant_id and no sub', () => {
-    it('should fall back to empty strings', async () => {
-      getSvc().borrowBook = jest.fn().mockResolvedValue({});
-      await controller.borrowBook(
-        { dueDate: '2024-12-31', bookId: 'b1', borrowerId: 'br1' } as any,
-        { user: {} } as any,
-      );
-      expect(getSvc().borrowBook).toHaveBeenCalledWith(
-        expect.objectContaining({ tenantId: '', issuedBy: '' }),
-      );
+    it('rejects with 403 and never calls the service when tenant_id and sub are missing', async () => {
+      await expect(async () =>
+        controller.borrowBook(
+          Object.assign(new BorrowBookDto(), {
+            dueDate: '2024-12-31',
+            bookId: 'b1',
+            borrowerId: 'br1',
+          }),
+          requestFixture({ user: {} }),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().borrowBook).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: returnBook with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      getSvc().returnBook = jest.fn().mockResolvedValue({});
-      await controller.returnBook('bor1', noTenantReq());
-      expect(getSvc().returnBook).toHaveBeenCalledWith('bor1', '', 'u1');
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      await expect(async () =>
+        controller.returnBook('bor1', noTenantReq()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().returnBook).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findBorrowings with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      getSvc().findBorrowings = jest.fn().mockResolvedValue([]);
-      await controller.findBorrowings(noTenantReq());
-      expect(getSvc().findBorrowings).toHaveBeenCalledWith(
-        '',
-        'u1',
-        expect.any(Object),
-      );
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      await expect(async () =>
+        controller.findBorrowings(noTenantReq()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findBorrowings).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: createReservation with no tenant_id', () => {
-    it('should fall back to empty string but still forward the sub', async () => {
-      getCirc().createReservation = jest.fn().mockResolvedValue({});
-      await controller.createReservation(
-        { bookId: 'b1', studentId: 's1' } as any,
-        noTenantReq(),
-      );
-      expect(getCirc().createReservation).toHaveBeenCalledWith(
-        expect.objectContaining({ tenantId: '', userId: 'u1' }),
-      );
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      await expect(async () =>
+        controller.createReservation(
+          Object.assign(new CreateReservationDto(), {
+            bookId: 'b1',
+            studentId: 's1',
+          }),
+          noTenantReq(),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getCirc().createReservation).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: cancelReservation with no tenant_id', () => {
-    it('should fall back to empty tenant but still forward the sub', async () => {
-      getCirc().cancelReservation = jest.fn().mockResolvedValue({});
-      await controller.cancelReservation('r1', noTenantReq());
-      expect(getCirc().cancelReservation).toHaveBeenCalledWith('r1', '', 'u1');
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      await expect(async () =>
+        controller.cancelReservation('r1', noTenantReq()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getCirc().cancelReservation).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findReservations with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      getSvc().findReservations = jest.fn().mockResolvedValue([]);
-      await controller.findReservations(noTenantReq());
-      expect(getSvc().findReservations).toHaveBeenCalledWith(
-        '',
-        'u1',
-        undefined,
-      );
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      await expect(async () =>
+        controller.findReservations(noTenantReq()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findReservations).not.toHaveBeenCalled();
     });
   });
 
   // Branch coverage — req.user undefined
-  it('borrowBook with undefined req.user', () => {
-    getSvc().borrowBook = jest.fn().mockResolvedValue({});
-    controller.borrowBook({ dueDate: '2024-12-31' } as any, reqNoUser());
-    expect(getSvc().borrowBook).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: '', issuedBy: '' }),
-    );
+  it('borrowBook rejects with 403 and never calls the service when req.user is undefined', async () => {
+    await expect(async () =>
+      controller.borrowBook(
+        Object.assign(new BorrowBookDto(), { dueDate: '2024-12-31' }),
+        reqNoUser(),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().borrowBook).not.toHaveBeenCalled();
   });
 
-  it('returnBook with undefined req.user', () => {
-    getSvc().returnBook = jest.fn().mockResolvedValue({});
-    controller.returnBook('bor1', reqNoUser());
-    expect(getSvc().returnBook).toHaveBeenCalledWith('bor1', '', '');
+  it('returnBook rejects with 403 and never calls the service when req.user is undefined', async () => {
+    await expect(async () =>
+      controller.returnBook('bor1', reqNoUser()),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().returnBook).not.toHaveBeenCalled();
   });
 
-  it('findBorrowings with undefined req.user', () => {
-    getSvc().findBorrowings = jest.fn().mockResolvedValue([]);
-    controller.findBorrowings(reqNoUser());
-    expect(getSvc().findBorrowings).toHaveBeenCalledWith(
-      '',
-      '',
-      expect.any(Object),
-    );
+  it('findBorrowings rejects with 403 and never calls the service when req.user is undefined', async () => {
+    await expect(async () =>
+      controller.findBorrowings(reqNoUser()),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().findBorrowings).not.toHaveBeenCalled();
   });
 
-  it('createReservation with undefined req.user', () => {
-    getCirc().createReservation = jest.fn().mockResolvedValue({});
-    controller.createReservation(
-      { bookId: 'b1', studentId: 's1' } as any,
-      reqNoUser(),
-    );
-    expect(getCirc().createReservation).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: '', userId: '' }),
-    );
+  it('createReservation rejects with 403 and never calls the service when req.user is undefined', async () => {
+    await expect(async () =>
+      controller.createReservation(
+        Object.assign(new CreateReservationDto(), {
+          bookId: 'b1',
+          studentId: 's1',
+        }),
+        reqNoUser(),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getCirc().createReservation).not.toHaveBeenCalled();
   });
 
-  it('cancelReservation with undefined req.user', () => {
-    getCirc().cancelReservation = jest.fn().mockResolvedValue({});
-    controller.cancelReservation('res1', reqNoUser());
-    expect(getCirc().cancelReservation).toHaveBeenCalledWith('res1', '', '');
+  it('cancelReservation rejects with 403 and never calls the service when req.user is undefined', async () => {
+    await expect(async () =>
+      controller.cancelReservation('res1', reqNoUser()),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getCirc().cancelReservation).not.toHaveBeenCalled();
   });
 
-  it('findReservations with undefined req.user', () => {
-    getSvc().findReservations = jest.fn().mockResolvedValue([]);
-    controller.findReservations(reqNoUser());
-    expect(getSvc().findReservations).toHaveBeenCalledWith('', '', undefined);
+  it('findReservations rejects with 403 and never calls the service when req.user is undefined', async () => {
+    await expect(async () =>
+      controller.findReservations(reqNoUser()),
+    ).rejects.toThrow(ForbiddenException);
+    expect(getSvc().findReservations).not.toHaveBeenCalled();
   });
 
   // branch coverage — borrowBook with valid user

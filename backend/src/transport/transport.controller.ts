@@ -29,7 +29,8 @@ import {
   TRANSPORT_VEHICLE_LIST_ROLES,
 } from './transport-read-organization-scope.helper';
 import { assignedVehicleFilters } from './transport-assigned-vehicle-page.helper';
-import { requireTenantId } from './transport-require-tenant.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 import {
   TransportVehicleDetailResponse,
   TransportVehicleListResponse,
@@ -38,7 +39,6 @@ import {
 import { TransportDeleteResponse } from './transport-conflict-response.swagger';
 import { TransportByIdErrors } from './transport-client-error-response.swagger';
 import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
-
 type RoleAwareRequest = Request & { authorizedRoles?: string[] };
 
 @TransportTenantScopedApi()
@@ -59,7 +59,7 @@ export class TransportController {
     query: ListTransportVehiclesQueryDto = new ListTransportVehiclesQueryDto(),
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const actor = req.user?.sub ?? '';
+    const actor = requireActorId(req.user?.sub);
     const filters = {
       status: query.status,
       search: query.search,
@@ -101,7 +101,7 @@ export class TransportController {
     if (requiresDriverAssignment(req.authorizedRoles)) {
       await assertAssignedTransportId(
         this.prisma,
-        req.user?.sub ?? '',
+        requireActorId(req.user?.sub),
         tenantId,
         'vehicle',
         id,
@@ -110,7 +110,7 @@ export class TransportController {
     return this.transportService.findVehicleById(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -129,7 +129,7 @@ export class TransportController {
       id,
       tenantId,
       data,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -144,7 +144,7 @@ export class TransportController {
     return this.transportService.deleteVehicle(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

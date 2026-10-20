@@ -1,6 +1,10 @@
 import { AssignmentActiveFilter } from './dto/transport.dto';
 import { transportRequest } from '../../test/fixtures/transport-request';
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TransportStudentAssignmentsController } from './transport-student-assignments.controller';
 import { TransportService } from './transport.service';
@@ -77,13 +81,13 @@ describe('TransportStudentAssignmentsController', () => {
         { studentId: 's1', tripId: 't1', consentRef: 'c1', intentId: 'i1' },
       ],
     ])(
-      'refuses a caller with no subject on the %s branch with 403, never an empty actor',
+      'refuses a caller with no subject on the %s branch with 401, never an empty actor',
       (_branch, data) => {
         const req = transportRequest({
           user: { tenant_id: 'tenant-1', sub: '' },
         });
         expect(() => controller.assignStudent(data, req)).toThrow(
-          ForbiddenException,
+          UnauthorizedException,
         );
         expect(
           mockTransportService.assignStudentToRoute,
@@ -249,11 +253,11 @@ describe('TransportStudentAssignmentsController', () => {
     });
 
     it.each([['empty subject', { user: { tenant_id: 'tenant-1', sub: '' } }]])(
-      'refuses 403 and never ends the seat with an empty actor when the session has %s',
+      'refuses 401 and never ends the seat with an empty actor when the session has %s',
       (_label, req) => {
         expect(() =>
           controller.endTripAssignment('seat-1', transportRequest(req)),
-        ).toThrow(ForbiddenException);
+        ).toThrow(UnauthorizedException);
         expect(mockTransportService.endTripAssignment).not.toHaveBeenCalled();
       },
     );

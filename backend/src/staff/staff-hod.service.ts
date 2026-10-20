@@ -16,6 +16,8 @@ import {
   hodDepartmentScopeWhere,
   NO_STAFF_ORGANIZATION_SCOPE,
 } from './staff-organization-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /** Portal-facing shape for a HOD assignment row. */
 export interface HodAssignmentView {
@@ -51,12 +53,12 @@ export class StaffHodService {
   /** Resolves the caller's tenant: prefer the JWT claim, else profiles lookup. */
   async resolveTenantId(tenantId?: string, userId?: string): Promise<string> {
     if (tenantId) return tenantId;
-    if (!userId) return '';
+    requireActorId(userId);
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
-    return profile?.tenant_id ?? '';
+    return requireTenantId(profile?.tenant_id);
   }
 
   async listAssignments(

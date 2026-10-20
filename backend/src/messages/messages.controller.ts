@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -27,6 +29,7 @@ import {
   MessageResponseDto,
   PaginatedMessagesResponseDto,
 } from './dto/message-response.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 interface AuthenticatedRequest {
   user: {
@@ -37,6 +40,8 @@ interface AuthenticatedRequest {
 
 @ApiTags('Real-Time Messages')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('messages')
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles() // Any authenticated user can use messaging
@@ -67,7 +72,7 @@ export class RealTimeMessagesController {
     @Body() dto: CreateMessageDto,
     @Request() req: AuthenticatedRequest,
   ): Promise<MessageResponseDto> {
-    const tenantId = req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.messagesService.sendMessage(dto, req.user.sub, tenantId);
   }
 
@@ -92,7 +97,7 @@ export class RealTimeMessagesController {
     @Query() query: MessagesQueryDto,
     @Request() req: AuthenticatedRequest,
   ): Promise<PaginatedMessagesResponseDto> {
-    const tenantId = req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.messagesService.listMessages(query, req.user.sub, tenantId);
   }
 }

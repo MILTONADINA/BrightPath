@@ -30,7 +30,8 @@ import {
 } from './dto/transport-fleet-response.dto';
 import { ListTransportDriversQueryDto } from './dto/list-transport-drivers-query.dto';
 import { TRANSPORT_DRIVER_LIST_ROLES } from './transport-read-organization-scope.helper';
-import { requireTenantId } from './transport-require-tenant.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 import { TransportDeleteResponse } from './transport-conflict-response.swagger';
 import {
   TransportByIdErrors,
@@ -56,7 +57,7 @@ export class TransportDriversController {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.createDriver(
       { ...data, tenant_id: tenantId },
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -73,12 +74,16 @@ export class TransportDriversController {
     query: ListTransportDriversQueryDto = new ListTransportDriversQueryDto(),
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.transportService.findAllDrivers(tenantId, req.user?.sub ?? '', {
-      status: query.status,
-      search: query.search,
-      page: query.page,
-      limit: query.limit,
-    });
+    return this.transportService.findAllDrivers(
+      tenantId,
+      requireActorId(req.user?.sub),
+      {
+        status: query.status,
+        search: query.search,
+        page: query.page,
+        limit: query.limit,
+      },
+    );
   }
 
   @Get('drivers/:id')
@@ -92,7 +97,7 @@ export class TransportDriversController {
     return this.transportService.findDriverById(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -112,7 +117,7 @@ export class TransportDriversController {
       id,
       tenantId,
       data,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -127,7 +132,7 @@ export class TransportDriversController {
     return this.transportService.deleteDriver(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 }

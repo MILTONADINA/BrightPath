@@ -28,7 +28,8 @@ import {
   TRANSPORT_ROUTE_LIST_ROLES,
 } from './transport-read-organization-scope.helper';
 import { TransportRouteListQueryDto } from './dto/transport-route-list-query.dto';
-import { requireTenantId } from './transport-require-tenant.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 import {
   TransportRouteDetailResponse,
   TransportRouteListResponse,
@@ -40,9 +41,7 @@ import {
 } from './transport-conflict-response.swagger';
 import { TransportByIdErrors } from './transport-client-error-response.swagger';
 import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
-
 type RoleAwareRequest = Request & { authorizedRoles?: string[] };
-
 const STAFF_ROSTER_ROLES = new Set([
   'admin',
   'school_admin',
@@ -51,7 +50,6 @@ const STAFF_ROSTER_ROLES = new Set([
   'teacher',
   'hod',
 ]);
-
 @TransportTenantScopedApi()
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -60,7 +58,6 @@ export class TransportRoutesController {
     private readonly transportService: TransportService,
     private readonly prisma: PrismaService,
   ) {}
-
   @Get('routes')
   @Roles(...TRANSPORT_ROUTE_LIST_ROLES, UserRole.DRIVER)
   @TransportRouteListResponse()
@@ -72,7 +69,7 @@ export class TransportRoutesController {
     if (requiresDriverAssignment(req.authorizedRoles)) {
       const { routeIds } = await assignedTransportIds(
         this.prisma,
-        req.user?.sub ?? '',
+        requireActorId(req.user?.sub),
         tenantId,
       );
       return this.transportService.findAssignedRoutePage(
@@ -83,11 +80,10 @@ export class TransportRoutesController {
     }
     return this.transportService.findAllRoutes(
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       query,
     );
   }
-
   @Get('routes/:id')
   @Roles(...TRANSPORT_ROUTE_DETAIL_ROLES)
   @TransportRouteDetailResponse()
@@ -99,7 +95,7 @@ export class TransportRoutesController {
     if (requiresDriverAssignment(req.authorizedRoles)) {
       await assertAssignedTransportId(
         this.prisma,
-        req.user?.sub ?? '',
+        requireActorId(req.user?.sub),
         tenantId,
         'route',
         id,
@@ -112,7 +108,7 @@ export class TransportRoutesController {
       id,
       tenantId,
       includeRoster,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -129,7 +125,7 @@ export class TransportRoutesController {
       id,
       tenantId,
       data,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -145,6 +141,10 @@ export class TransportRoutesController {
   @TransportUnavailableResponse()
   deleteRoute(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.transportService.deleteRoute(id, tenantId, req.user?.sub ?? '');
+    return this.transportService.deleteRoute(
+      id,
+      tenantId,
+      requireActorId(req.user?.sub),
+    );
   }
 }

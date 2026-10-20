@@ -442,15 +442,14 @@ describe('SubjectsController', () => {
       expect(mockPrisma2.subjects.deleteMany).not.toHaveBeenCalled();
     });
 
-    it('enrollStudent with falsy tenant_id falls back to empty string (L176 arm=1)', async () => {
-      await ctrl2.enrollStudent(falsyReq, {
-        studentId: 'stu1',
-        courseId: 'c1',
-      } as any);
-      expect(mockEnroll2.enroll).toHaveBeenCalledWith('', 'u1', {
-        studentId: 'stu1',
-        courseId: 'c1',
-      });
+    it('enrollStudent with falsy tenant_id fails closed (no enrol)', async () => {
+      await expect(async () =>
+        ctrl2.enrollStudent(falsyReq, {
+          studentId: 'stu1',
+          courseId: 'c1',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockEnroll2.enroll).not.toHaveBeenCalled();
     });
   });
 });

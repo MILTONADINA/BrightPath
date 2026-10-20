@@ -29,12 +29,16 @@ const responseOf = (
 const conflictOf = (controller: { prototype: object }, method: string) =>
   responseOf(controller, method, '409');
 
-describe('transport handlers document the 403 an absent actor gets', () => {
+describe('transport handlers document the 401 an absent actor gets', () => {
   it.each([
     ['assignStudent', TransportStudentAssignmentsController],
     ['endTripAssignment', TransportStudentAssignmentsController],
   ])('%s', (method, controller) => {
-    expect(responseOf(controller, method, '403')).toContain(
+    const responses: Responses = Reflect.getMetadata(API_RESPONSE, controller);
+    expect(responses['401']?.description).toContain(
+      'Authenticated actor required',
+    );
+    expect(responseOf(controller, method, '403')).not.toContain(
       'Authenticated user required',
     );
   });

@@ -1,8 +1,12 @@
 import { applyDecorators } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
   AnalyticsFinancialTrendResponseDto,
@@ -48,5 +52,15 @@ export function AnalyticsRevenueByMethodResponse(): MethodDecorator {
         },
       },
     }),
+  );
+}
+
+/** Class-level OpenAPI surface of the analytics engagement routes. */
+export function ApiAnalyticsEngagement(): ClassDecorator {
+  return applyDecorators(
+    ApiTags('Analytics'),
+    ApiBearerAuth('supabase-jwt'),
+    ApiUnauthorizedResponse({ description: 'Unauthorized' }),
+    ApiForbiddenResponse({ description: 'Forbidden' }),
   );
 }

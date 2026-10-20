@@ -1,11 +1,19 @@
 import { Controller, Post, Body, Req, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { AuditService } from './audit.service';
 import { CreateAuditLogDto } from './dto/create-audit-log.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Write endpoint for client-recorded audit entries (e.g. "void invoice",
@@ -15,6 +23,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
  */
 @ApiTags('Audit')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('audit-logs')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AuditController {
@@ -33,8 +43,8 @@ export class AuditController {
   async create(@Body() dto: CreateAuditLogDto, @Req() req: Request) {
     const caller = req.user as { sub?: string; tenant_id?: string } | undefined;
     return this.auditService.record({
-      tenantId: caller?.tenant_id ?? '',
-      userId: caller?.sub,
+      tenantId: requireTenantId(caller?.tenant_id),
+      userId: requireActorId(caller?.sub),
       action: dto.action,
       resourceType: dto.entity_type,
       resourceId: dto.entity_id,

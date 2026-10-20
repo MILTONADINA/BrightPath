@@ -1,6 +1,8 @@
 import { ForbiddenException } from '@nestjs/common';
 import { Request } from 'express';
 import { AuditService } from '../audit/audit.service';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 export function clinicTenantOrThrow(req: Request): string {
   const tenantId = req.user?.tenant_id;
@@ -15,8 +17,8 @@ export function auditClinicRead(
   studentId?: string,
 ) {
   return auditService.logAwait({
-    tenantId: req.user?.tenant_id ?? '',
-    userId: req.user?.sub ?? '',
+    tenantId: requireTenantId(req.user?.tenant_id),
+    userId: requireActorId(req.user?.sub),
     action: 'READ',
     resourceType: 'ClinicVisit',
     resourceId: studentId,

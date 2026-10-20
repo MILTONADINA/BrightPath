@@ -17,6 +17,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -31,6 +33,8 @@ import {
   authorizeLmsMaterialTarget,
   lmsMaterialIdentityWhere,
 } from './lms-material-authorization.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * LmsMaterialsWriteController — publish-toggle + signed-download operations on
@@ -39,6 +43,8 @@ import {
  */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LmsMaterialsWriteController {
@@ -64,11 +70,11 @@ export class LmsMaterialsWriteController {
     @Body() dto: UpdateMaterialPublishDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const material = await authorizeLmsMaterialTarget(this.prisma, {
       materialId: id,
       tenantId,
-      userId: req.user?.sub ?? '',
+      userId: requireActorId(req.user?.sub),
       authorizedRoleRows: req.authorizedRoleRows ?? [],
       requireOwner: true,
     });
@@ -106,11 +112,11 @@ export class LmsMaterialsWriteController {
     @Req() req: RoleScopedRequest,
     @Query('filePath') filePath?: string,
   ): Promise<{ url: string }> {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const material = await authorizeLmsMaterialTarget(this.prisma, {
       materialId: id,
       tenantId,
-      userId: req.user?.sub ?? '',
+      userId: requireActorId(req.user?.sub),
       authorizedRoleRows: req.authorizedRoleRows ?? [],
       requireOwner: false,
     });

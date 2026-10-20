@@ -16,6 +16,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -30,9 +32,13 @@ import {
   AttendanceRecordsQueryDto,
   AttendanceStudentRecordsQueryDto,
 } from './dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceController {
@@ -48,7 +54,7 @@ export class AttendanceController {
     @Query() query: AttendanceRecordsQueryDto,
   ) {
     return this.attendanceService.findAllRecords(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       query.class_id,
       query.date ? new Date(query.date) : undefined,
       query.startDate ? new Date(query.startDate) : undefined,
@@ -69,7 +75,7 @@ export class AttendanceController {
     @Query() query: AttendanceStudentRecordsQueryDto,
   ) {
     return this.attendanceService.findStudentRecords(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       studentId,
       query.fromDate ? new Date(query.fromDate) : undefined,
       query.toDate ? new Date(query.toDate) : undefined,
@@ -88,11 +94,11 @@ export class AttendanceController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.attendanceService.findOneRecord(
       id,
       tenantId,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -110,12 +116,12 @@ export class AttendanceController {
     @Body() dto: UpdateAttendanceRecordDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.attendanceService.updateRecord(
       id,
       dto,
       tenantId,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.userRoles,
     );
   }
@@ -129,11 +135,11 @@ export class AttendanceController {
     description: 'Record not found or access denied',
   })
   removeRecord(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.attendanceService.removeRecord(
       id,
       tenantId,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.userRoles,
     );
   }

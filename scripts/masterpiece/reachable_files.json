@@ -1480,6 +1480,7 @@
 "apps/portal/src/lib/api/stores.ts",
 "apps/portal/src/lib/api/student-import.ts",
 "apps/portal/src/lib/api/student-portal/announcement-mapper.ts",
+"apps/portal/src/lib/api/student-portal/attendance-pages.ts",
 "apps/portal/src/lib/api/student-portal/communication-pages.ts",
 "apps/portal/src/lib/api/student-portal/communication.ts",
 "apps/portal/src/lib/api/student-portal/core.ts",

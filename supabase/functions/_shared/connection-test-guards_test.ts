@@ -71,12 +71,18 @@ interface World {
   /** user_roles rows; the stub evaluates the request's PostgREST predicates. */
   roles?: RoleRow[];
   roleError?: boolean;
+  /**
+   * When set, the stub serves the usage_counters table and the
+   * increment_usage_counter RPC from this map (counter_key -> period_start ->
+   * count), so the real rate limiter runs end to end.
+   */
+  counters?: Map<string, Map<string, number>>;
   /** Request URLs seen, for predicate assertions. */
   seen: string[];
 }
 
 function install(world: World) {
-  globalThis.fetch = ((input: Request | URL | string) => {
+  globalThis.fetch = ((input: Request | URL | string, init?: RequestInit) => {
     const url = typeof input === "string"
       ? input
       : input instanceof URL
@@ -115,8 +121,52 @@ function install(world: World) {
         }),
       );
     }
+    if (world.counters) {
+      const counterResponse = serveCounters(world.counters, url, init);
+      if (counterResponse) return counterResponse;
+    }
     return json({});
   }) as typeof fetch;
+}
+
+/** Minimal PostgREST stand-in for increment_usage_counter + usage_counters. */
+function serveCounters(
+  counters: Map<string, Map<string, number>>,
+  url: string,
+  init?: RequestInit,
+): Promise<Response> | null {
+  const parsed = new URL(url);
+  const respond = (body: unknown, headers: Record<string, string> = {}) =>
+    Promise.resolve(
+      new Response(body === undefined ? null : JSON.stringify(body), {
+        status: body === undefined ? 204 : 200,
+        headers: { "Content-Type": "application/json", ...headers },
+      }),
+    );
+  if (parsed.pathname.endsWith("/rpc/increment_usage_counter")) {
+    const args = JSON.parse(String(init?.body));
+    const buckets = counters.get(args.p_counter_key) ??
+      new Map<string, number>();
+    buckets.set(
+      args.p_period_start,
+      (buckets.get(args.p_period_start) ?? 0) + args.p_increment,
+    );
+    counters.set(args.p_counter_key, buckets);
+    return respond(null);
+  }
+  if (!parsed.pathname.endsWith("/rest/v1/usage_counters")) return null;
+  const key = (parsed.searchParams.get("counter_key") ?? "").replace(
+    /^eq\./,
+    "",
+  );
+  if (init?.method === "DELETE") return respond(undefined);
+  const rows = [...(counters.get(key) ?? new Map<string, number>()).values()]
+    .map((count_value) => ({ count_value }));
+  return respond(rows, {
+    "content-range": rows.length === 0
+      ? "*/0"
+      : `0-${rows.length - 1}/${rows.length}`,
+  });
 }
 
 async function withWorld<T>(
@@ -225,6 +275,7 @@ Deno.test("INV-SEC-040: verifyUser normalises padded and mixed-case statuses", a
       " SUSPENDED ",
       "Locked",
       "LOCKED",
+      " locked ",
       "\tDisabled\n",
       "Archived",
     ]
@@ -436,9 +487,11 @@ interface HandlerCase {
   fn: string;
   handle: (
     req: Request,
-    limiter: ConnectionTestRateLimiter,
+    limiter?: ConnectionTestRateLimiter,
   ) => Promise<Response>;
   body: Record<string, unknown>;
+  /** A body that makes the handler consult the caller's platform role. */
+  lookupBody: Record<string, unknown>;
   /** The caller's platform grant, when the function needs one to proceed. */
   roles: RoleRow[];
 }
@@ -448,39 +501,45 @@ const HANDLERS: HandlerCase[] = [
     fn: "test-stripe-connection",
     handle: handleTestStripeConnection,
     body: {},
+    lookupBody: {},
     roles: [grant("platform_admin")],
   },
   {
     fn: "test-mpesa-connection",
     handle: handleTestMpesaConnection,
     body: { consumer_key: "key", consumer_secret: "secret" },
+    lookupBody: {},
     roles: [],
   },
   {
     fn: "test-sms-connection",
     handle: handleTestSmsConnection,
     body: { api_key: "key", username: "sandbox" },
+    lookupBody: {},
     roles: [],
   },
   {
     fn: "test-email-connection",
     handle: handleTestEmailConnection,
     body: {},
+    lookupBody: {},
     roles: [grant("platform_admin")],
   },
   {
     fn: "test-whatsapp-connection",
     handle: handleTestWhatsappConnection,
     body: { access_token: "token", phone_number_id: "123" },
+    lookupBody: { access_token: "token", phone_number_id: "123" },
     roles: [grant("platform_admin")],
   },
 ];
 
 async function callHandler(
   testCase: HandlerCase,
-  limiter: ConnectionTestRateLimiter,
+  limiter: ConnectionTestRateLimiter | undefined,
   providerCalls: string[],
   overrides: Partial<World> = {},
+  body: Record<string, unknown> = testCase.body,
 ): Promise<Response> {
   return await withWorld(
     {
@@ -514,7 +573,7 @@ async function callHandler(
               Authorization: "Bearer valid-user",
               "Content-Type": "application/json",
             },
-            body: JSON.stringify(testCase.body),
+            body: JSON.stringify(body),
           }),
           limiter,
         );
@@ -608,28 +667,47 @@ for (const testCase of HANDLERS) {
   }
 }
 
-// stripe and email decide platform authority unconditionally, so the limiter
-// must run before that role lookup: an exhausted caller is stopped (429)
-// without the user_roles read, and a non-admin is still charged, then 403.
-for (const testCase of [HANDLERS[0], HANDLERS[3]]) {
-  const rolesReads = (seen: string[]) =>
-    seen.filter((url) => url.includes("/rest/v1/user_roles"));
+// Every handler must spend the limiter before it reads the caller's platform
+// role: an exhausted caller is stopped (429) without the user_roles read. The
+// lookup body makes mpesa/sms consult the role at all (body credentials skip it).
+const rolesReads = (seen: string[]) =>
+  seen.filter((url) => url.includes("/rest/v1/user_roles"));
 
+for (const testCase of HANDLERS) {
   Deno.test(`INV-SEC-041: ${testCase.fn} limits before the platform-admin lookup`, async () => {
     const seen: string[] = [];
-    const limiter: ConnectionTestRateLimiter = (...args) => {
+    const limiter: ConnectionTestRateLimiter = (_req, _fn, _userId) => {
       // The role lookup must not have happened yet when the limiter runs.
       assertEquals(rolesReads(seen), []);
       return Promise.resolve(new Response("{}", { status: 429 }));
     };
-    const response = await callHandler(testCase, limiter, [], {
-      roles: [],
-      seen,
-    });
+    const response = await callHandler(
+      testCase,
+      limiter,
+      [],
+      { roles: [], seen },
+      testCase.lookupBody,
+    );
     assertEquals(response.status, 429);
     assertEquals(rolesReads(seen), []);
   });
 
+  Deno.test(`INV-SEC-041: an allowed ${testCase.fn} call does read the platform role (the ordering assertion can fail)`, async () => {
+    const seen: string[] = [];
+    await callHandler(
+      testCase,
+      () => Promise.resolve(null),
+      [],
+      { seen },
+      testCase.lookupBody,
+    );
+    assert(rolesReads(seen).length >= 1);
+  });
+}
+
+// stripe and email decide platform authority unconditionally: a non-admin is
+// still charged, then refused 403 without a provider call.
+for (const testCase of [HANDLERS[0], HANDLERS[3]]) {
   Deno.test(`INV-SEC-041: ${testCase.fn} charges a non-admin caller, then refuses with 403`, async () => {
     let charged = 0;
     const limiter: ConnectionTestRateLimiter = () => {
@@ -643,5 +721,44 @@ for (const testCase of [HANDLERS[0], HANDLERS[3]]) {
     assertEquals(response.status, 403);
     assertEquals(charged, 1);
     assertEquals(providerCalls, []);
+  });
+}
+
+// ---- INV-SEC-041: the default limiter is wired and parameterised -----------
+
+Deno.test("INV-SEC-041: the limit is 10 calls per 15 minutes", () => {
+  assertEquals(CONNECTION_TEST_LIMIT, 10);
+  assertEquals(CONNECTION_TEST_WINDOW_MS, 900_000);
+});
+
+for (const testCase of HANDLERS) {
+  Deno.test(`INV-SEC-041: ${testCase.fn} default limiter admits 10 calls per user and answers the 11th with 429`, async () => {
+    const counters = new Map<string, Map<string, number>>();
+    const providerCalls: string[] = [];
+    for (let call = 1; call <= 10; call++) {
+      const response = await callHandler(
+        testCase,
+        undefined,
+        providerCalls,
+        { counters },
+      );
+      assert(response.status !== 429, `call ${call} must be admitted`);
+    }
+    const limited = await callHandler(
+      testCase,
+      undefined,
+      providerCalls,
+      { counters },
+    );
+    assertEquals(limited.status, 429);
+    assertEquals(
+      limited.headers.get("Retry-After"),
+      String(CONNECTION_TEST_WINDOW_MS / 1000),
+    );
+    // Ten calls reached the provider; the 11th did not add another.
+    const reached = providerCalls.length;
+    assert(reached >= 10, "the admitted calls must have probed the provider");
+    await callHandler(testCase, undefined, providerCalls, { counters });
+    assertEquals(providerCalls.length, reached);
   });
 }

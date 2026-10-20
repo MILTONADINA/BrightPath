@@ -14,12 +14,27 @@
 // using the platform provider credentials.
 //
 // This mirrors the hardened pattern used by get-platform-stripe-settings
-// (getUser -> user_roles count of role = 'platform_admin'; the profiles table
-// has NO `role` column) and _shared/send-auth.ts (reject the anon key
-// explicitly via constant-time compare). It fails CLOSED:
+// (getUser -> user_roles; the profiles table has NO `role` column) and
+// _shared/send-auth.ts (reject the anon key explicitly via constant-time
+// compare). It fails CLOSED:
 // no header / the anon key / an invalid token are all rejected, and the
 // platform-credential disclosure / fallback paths additionally require
-// platform_admin.
+// platform authority.
+//
+// INV-SEC-039: platform authority is a `platform_admin`/`super_admin`
+// user_roles row whose tenant_id AND school_id are both NULL. A row carrying
+// any tenant or school scope is ordinary scoped authority, never platform
+// authority (null scope is never broad authority, and a scoped row is never
+// platform authority).
+//
+// INV-SEC-040: verifyUser also enforces the active-account check: the profile
+// must exist and not be archived, locked, suspended or disabled, and its
+// tenant must be active (401). A tenant-less profile is admitted only with the
+// platform grant above (403 otherwise). A resolved read error is an outage
+// (503), never a verdict.
+//
+// INV-SEC-041: the handlers then spend a per-user, per-function rate-limit
+// ticket (see connection-test-rate-limit.ts) before any provider probe.
 
 import {
   createClient,

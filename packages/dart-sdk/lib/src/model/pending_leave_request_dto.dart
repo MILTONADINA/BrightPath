@@ -18,6 +18,7 @@ part 'pending_leave_request_dto.g.dart';
 /// * [leaveType]
 /// * [reasonCategory]
 /// * [status]
+/// * [version] - Head version reviewed; send as expected_version to /decisions
 /// * [createdAt]
 /// * [staff]
 @BuiltValue()
@@ -40,6 +41,10 @@ abstract class PendingLeaveRequestDto
 
   @BuiltValueField(wireName: r'status')
   String get status;
+
+  /// Head version reviewed; send as expected_version to /decisions
+  @BuiltValueField(wireName: r'version')
+  num get version;
 
   @BuiltValueField(wireName: r'created_at')
   DateTime get createdAt;
@@ -108,6 +113,11 @@ class _$PendingLeaveRequestDtoSerializer
     yield serializers.serialize(
       object.status,
       specifiedType: const FullType(String),
+    );
+    yield r'version';
+    yield serializers.serialize(
+      object.version,
+      specifiedType: const FullType(num),
     );
     yield r'created_at';
     yield serializers.serialize(
@@ -190,6 +200,13 @@ class _$PendingLeaveRequestDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.status = valueDes;
+          break;
+        case r'version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.version = valueDes;
           break;
         case r'created_at':
           final valueDes = serializers.deserialize(

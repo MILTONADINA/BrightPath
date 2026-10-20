@@ -3,7 +3,8 @@
 // The REAL handler out of index.ts is executed (loadEdgeHandler rewrites only
 // import specifiers), so each assertion observes the shipped closure:
 //   - outside ENVIRONMENT=development every request is refused before the
-//     caller is resolved (a credential-free CORS preflight is answered first), a client is built or a row is touched;
+//     caller is resolved, a client is built or a row is touched (only a
+//     credential-free CORS preflight is answered first);
 //   - CORS never answers "*" and falls back to the exact-origin allowlist;
 //   - the tenant-wide admin role check is kept;
 //   - every delete's `{ error }` is checked before success is reported.
@@ -92,9 +93,9 @@ async function call(
       new Request("https://stub.supabase.test/cleanup-test-users", {
         method: options.method ?? "POST",
         headers,
-        body: options.method === "OPTIONS"
-          ? undefined
-          : JSON.stringify(options.body ?? { confirm: "DELETE_ALL" }),
+        body: options.method === "OPTIONS" ? undefined : JSON.stringify(
+          "body" in options ? options.body : { confirm: "DELETE_ALL" },
+        ),
       }),
     );
   } finally {
@@ -274,6 +275,19 @@ stubTest(
         [{ confirm: "yes" }, confirmation],
         [{ confirm: "DELETE_ALL", olderThanDays: -1 }, invalidAge],
         [{ confirm: "DELETE_ALL", olderThanDays: "abc" }, invalidAge],
+        // Number() would coerce each of these to 0 (cutoff = now), silently
+        // dropping the 7-day retention.
+        [{ confirm: "DELETE_ALL", olderThanDays: "" }, invalidAge],
+        [{ confirm: "DELETE_ALL", olderThanDays: "  " }, invalidAge],
+        [{ confirm: "DELETE_ALL", olderThanDays: false }, invalidAge],
+        [{ confirm: "DELETE_ALL", olderThanDays: true }, invalidAge],
+        [{ confirm: "DELETE_ALL", olderThanDays: [] }, invalidAge],
+        [{ confirm: "DELETE_ALL", olderThanDays: {} }, invalidAge],
+        [{ confirm: "DELETE_ALL", olderThanDays: "-3" }, invalidAge],
+        // A JSON body that is not an object is an empty one: 400, never 500.
+        [null, confirmation],
+        [[], confirmation],
+        ["DELETE_ALL", confirmation],
       ] as const
     ) {
       const client = install(adminRoles);
@@ -461,3 +475,106 @@ for (
     assertEquals(client.calls.filter((op) => op.verb === "delete").length, 2);
   });
 }
+
+stubTest("an explicit null olderThanDays keeps the 7-day default", async () => {
+  install(adminRoles);
+  resetCaller();
+  const response = await call({
+    env: "development",
+    body: { confirm: "DELETE_ALL", olderThanDays: null },
+  });
+  assertEquals(response.status, 200);
+  const payload = await response.json();
+  const expected = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  assert(Math.abs(Date.parse(payload.cutoff_date) - expected) < 60_000);
+});
+
+stubTest("a numeric-string olderThanDays is honoured", async () => {
+  install(adminRoles);
+  resetCaller();
+  const response = await call({
+    env: "development",
+    body: { confirm: "DELETE_ALL", olderThanDays: "30" },
+  });
+  assertEquals(response.status, 200);
+  const payload = await response.json();
+  const expected = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  assert(Math.abs(Date.parse(payload.cutoff_date) - expected) < 60_000);
+});
+
+for (const status of [403, 500]) {
+  stubTest(
+    `the resolver status ${status} is passed through with no query`,
+    async () => {
+      const client = install(adminRoles);
+      setCallerTenantAnswer({ error: `resolver-${status}`, status });
+      const response = await call({ env: "development" });
+      assertEquals(response.status, status);
+      assertEquals((await response.json()).error, `resolver-${status}`);
+      assertEquals(client.calls.length, 0);
+    },
+  );
+}
+
+// INV-SEC-037: every response class answers the allowlisted origin, never *.
+stubTest("every response class answers the allowlisted origin", async () => {
+  const origin = "https://attacker.example";
+  const deleteFails: Responder = (op) =>
+    op.table === "user_roles"
+      ? { data: [{ role: "owner", organization_id: null }] }
+      : { error: { message: "fk" } };
+  const cases: Array<[number, () => Promise<Response>]> = [
+    [403, () => {
+      install(adminRoles);
+      resetCaller();
+      return call({ env: null, origin });
+    }],
+    [401, () => {
+      install(adminRoles);
+      setCallerTenantAnswer({ error: "no auth", status: 401 });
+      return call({ env: "development", origin });
+    }],
+    [403, () => {
+      install((op) =>
+        op.table === "user_roles"
+          ? { data: [{ role: "teacher", organization_id: null }] }
+          : { count: 1 }
+      );
+      resetCaller();
+      return call({ env: "development", origin });
+    }],
+    [400, () => {
+      install(adminRoles);
+      resetCaller();
+      return call({ env: "development", origin, body: {} });
+    }],
+    [400, () => {
+      install(adminRoles);
+      resetCaller();
+      return call({
+        env: "development",
+        origin,
+        body: { confirm: "DELETE_ALL", olderThanDays: -1 },
+      });
+    }],
+    [200, () => {
+      install(adminRoles);
+      resetCaller();
+      return call({ env: "development", origin });
+    }],
+    [500, () => {
+      install(deleteFails);
+      resetCaller();
+      return call({ env: "development", origin });
+    }],
+  ];
+  for (const [status, run] of cases) {
+    const response = await run();
+    assertEquals(response.status, status);
+    assertEquals(
+      response.headers.get("Access-Control-Allow-Origin"),
+      CANONICAL,
+    );
+    await response.body?.cancel();
+  }
+});

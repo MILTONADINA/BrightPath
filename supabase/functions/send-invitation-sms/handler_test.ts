@@ -1,5 +1,5 @@
 // Edge handler tests: authz denial, validation, provider errors, write { error } checks (supabase/AGENTS.md).
-// INV-SEC-003 (guard preservation) / INV-SEC-005 (no provider detail in responses).
+// INV-SEC-038 (service-only relay, body validation, checked tracking writes, no wildcard CORS).
 // Behavioural tests for send-invitation-sms (the existing
 // _shared/send-invitation-sms-update_test.ts only reads its source text).
 //
@@ -373,18 +373,72 @@ stubTest(
   },
 );
 
+const BODY_SHAPE_ERROR = "Request body must be { data: {...} }";
+const MISSING_FIELDS_ERROR =
+  "Missing required fields: phone, message, tenant_id";
+
+// Each malformed body must hit the intended guard. Asserting the exact error
+// keeps the shape check (index.ts "typeof data !== object") distinguishable
+// from the later missing-fields check, which also answers 400.
 for (
-  const [label, raw] of [
-    ["invalid JSON", "{not json"],
-    ["a body without a data key", JSON.stringify({ other: 1 })],
-    ["a non-object data", JSON.stringify({ data: "x" })],
+  const [label, raw, error] of [
+    ["invalid JSON", "{not json", BODY_SHAPE_ERROR],
+    ["a JSON null body", "null", BODY_SHAPE_ERROR],
+    [
+      "a body without a data key",
+      JSON.stringify({ other: 1 }),
+      BODY_SHAPE_ERROR,
+    ],
+    ["data: null", JSON.stringify({ data: null }), BODY_SHAPE_ERROR],
+    ["a string data", JSON.stringify({ data: "x" }), BODY_SHAPE_ERROR],
+    ["a numeric data", JSON.stringify({ data: 5 }), BODY_SHAPE_ERROR],
+    ["a boolean data", JSON.stringify({ data: true }), BODY_SHAPE_ERROR],
+    ["an empty-array data", JSON.stringify({ data: [] }), MISSING_FIELDS_ERROR],
+    [
+      "an empty-object data",
+      JSON.stringify({ data: {} }),
+      MISSING_FIELDS_ERROR,
+    ],
   ] as const
 ) {
-  stubTest(`${label} -> 400 and no effects`, async () => {
+  stubTest(`${label} -> 400 (${error}) and no effects`, async () => {
     const w = world({});
     const response = await call({ raw });
     assertEquals(response.status, 400);
-    assertEquals((await response.json()).success, false);
+    const body = await response.json();
+    assertEquals(body.success, false);
+    assertEquals(body.error, error);
     assertEquals(w.client.calls.length + w.invokes.length, 0);
   });
 }
+
+// INV-SEC-038: no response may answer a wildcard or reflected origin.
+stubTest(
+  "every response class answers the allowlisted origin, never *",
+  async () => {
+    const origin = "https://attacker.example";
+    const cases: Array<[number, () => Promise<Response>]> = [
+      [401, () => call({ token: null, origin })],
+      [403, () => call({ token: "some-tenant-user-jwt", origin })],
+      [400, () => call({ key: null, origin })],
+      [400, () => call({ raw: "{not json", origin })],
+      [200, () => {
+        world({});
+        return call({ origin });
+      }],
+      [500, () => {
+        world({ sms: { data: null, error: { message: "boom" } } });
+        return call({ origin });
+      }],
+    ];
+    for (const [status, run] of cases) {
+      const response = await run();
+      assertEquals(response.status, status);
+      assertEquals(
+        response.headers.get("Access-Control-Allow-Origin"),
+        CANONICAL,
+      );
+      await response.body?.cancel();
+    }
+  },
+);

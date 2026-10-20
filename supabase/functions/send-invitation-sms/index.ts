@@ -12,13 +12,14 @@ serve(async (req) => {
   }
 
   try {
-    // SECURITY: replace the bare Authorization-header-presence check with the
-    // shared fail-closed authorization control point used by the other send-*
-    // functions. A header-presence check (or the public anon key, a structurally
-    // valid JWT) is NOT authentication — without it a low-privilege user in
-    // tenant A could POST {invitation_id:<victim>} and flip another tenant's
-    // user_invitations delivery-status flags (cross-tenant write / IDOR). The
-    // tenant is derived from the verified identity, never trusted from the body.
+    // SECURITY: authorizeServiceSendCaller is the shared fail-closed control
+    // point used by the other send-* functions. A header-presence check (or the
+    // public anon key, a structurally valid JWT) is NOT authentication. It
+    // admits the internal service-role caller only, so a tenant user's JWT is
+    // rejected before any user_invitations row is read or written. Because the
+    // caller is trusted infrastructure, tenant_id is taken from the request
+    // body and is not derived from a user identity; every query below is still
+    // scoped by it.
     const auth = await authorizeServiceSendCaller(req);
     if (auth.kind === "error") {
       return new Response(
@@ -131,16 +132,12 @@ serve(async (req) => {
       throw smsError;
     }
 
-    // Update invitation record if provided. Scope the update to the caller's
-    // OWN tenant so a user in tenant A can never flip tenant B's invitation
-    // delivery-status flags (cross-tenant write / IDOR). Trusted service-role /
-    // cron callers may update any tenant's invitation they are processing.
     // Persist SMS delivery tracking. `user_invitations` has NO top-level
-    // sms_sent / sms_sent_at / sms_message_id columns — writing them was a
-    // permanent no-op. Merge the tracking into the existing `metadata` jsonb bag
-    // via read-modify-write. The read is tenant-scoped for user callers, so a
-    // cross-tenant invitation_id returns no row and the write is skipped (IDOR
-    // safe); trusted service-role / cron callers may update any tenant's row.
+    // sms_sent / sms_sent_at / sms_message_id columns, so those are merged into
+    // the existing `metadata` jsonb bag via read-modify-write. Both the read
+    // (above) and the update are filtered by invitation id AND the body's
+    // tenant_id; the caller is service-role only (see the authorization note),
+    // and a row that does not match both is an error, never a silent skip.
     if (invitation_id && smsResult?.success) {
       const metadata = {
         ...(invitationMetadata ?? {}),

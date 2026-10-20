@@ -1,5 +1,5 @@
 // Edge handler tests: authz denial, validation, provider errors, write { error } checks (supabase/AGENTS.md).
-// INV-SEC-003 (guard preservation) / INV-SEC-005 (no provider detail in responses).
+// INV-SEC-038 (platform-admin gate on platform credentials, no provider detail, no wildcard CORS).
 // Behavioural tests for test-email-connection (previously untested).
 //
 // The REAL entrypoint and the REAL _shared/test-connection-auth.ts run against a
@@ -176,6 +176,7 @@ keyedTest(
       const body = await response.json();
       assertEquals(body.success, false);
       assertEquals(body.configured, false);
+      assertEquals(body.message, "No email provider configured");
       assertEquals(scenario.providerRequests().length, 0);
     } finally {
       scenario.restore();
@@ -197,6 +198,7 @@ keyedTest(
       const body = await response.json();
       assertEquals(body.success, true);
       assertEquals(body.provider, "resend");
+      assertEquals(body.message, "Email connection successful");
       const [probe] = scenario.providerRequests();
       assertEquals(probe.url, "https://api.resend.com/domains");
       assertEquals(probe.headers.get("Authorization"), "Bearer re_platform");
@@ -334,4 +336,105 @@ keyedTest("no Supabase write is ever issued", async () => {
   } finally {
     scenario.restore();
   }
+});
+
+for (
+  const [label, fail] of [
+    ["answers non-2xx", () => json({ message: "SECRET-DETAIL" }, 401)],
+    ["throws", () => {
+      throw new Error("socket hang up SECRET-DETAIL");
+    }],
+  ] as const
+) {
+  keyedTest(
+    `Resend alone ${label} -> reported failure, SendGrid never probed`,
+    async () => {
+      withKeys({ resend: "re_platform" });
+      const scenario = startScenario({ ...ADMIN, provider: fail });
+      try {
+        const response = await loaded.handler(request(bearer(USER_TOKEN)));
+        assertEquals(response.status, 200);
+        const text = await response.text();
+        const body = JSON.parse(text);
+        assertEquals(body.success, false);
+        assertEquals(body.configured, true);
+        assertEquals(body.message, "Email connection test failed");
+        assert(!text.includes("SECRET-DETAIL"));
+        const probes = scenario.providerRequests();
+        assertEquals(
+          probes.length,
+          1,
+          "no SendGrid key means no SendGrid probe",
+        );
+        assertEquals(probes[0].url, "https://api.resend.com/domains");
+      } finally {
+        scenario.restore();
+      }
+    },
+  );
+}
+
+keyedTest("SendGrid alone failing is a reported failure", async () => {
+  withKeys({ sendgrid: "sg_platform" });
+  const scenario = startScenario({
+    ...ADMIN,
+    provider: () => json({ errors: [] }, 403),
+  });
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN)));
+    assertEquals(response.status, 200);
+    const body = await response.json();
+    assertEquals(body.success, false);
+    assertEquals(body.message, "Email connection test failed");
+    assertEquals(scenario.providerRequests().length, 1);
+  } finally {
+    scenario.restore();
+  }
+});
+
+// INV-SEC-038: every response class answers the allowlisted origin, never *.
+keyedTest("every response class answers the allowlisted origin", async () => {
+  const origin = "https://attacker.example";
+  const hit = async (
+    status: number,
+    setup: () => { restore: () => void },
+    headers: Record<string, string>,
+  ) => {
+    const scenario = setup();
+    try {
+      const response = await loaded.handler(request({ origin, ...headers }));
+      assertEquals(response.status, status);
+      assertEquals(
+        response.headers.get("Access-Control-Allow-Origin"),
+        CANONICAL,
+      );
+      await response.body?.cancel();
+    } finally {
+      scenario.restore();
+    }
+  };
+  withKeys({ resend: "re_platform" });
+  await hit(401, () => startScenario({}), {});
+  await hit(
+    403,
+    () => startScenario({ user: { id: "s" }, roleCount: 0 }),
+    bearer(USER_TOKEN),
+  );
+  await hit(
+    500,
+    () => startScenario({ user: { id: "a" }, roleCount: "error" }),
+    bearer(USER_TOKEN),
+  );
+  await hit(
+    200,
+    () => startScenario({ ...ADMIN, provider: () => json({}) }),
+    bearer(USER_TOKEN),
+  );
+  await hit(
+    200,
+    () => startScenario({ ...ADMIN, provider: () => json({}, 500) }),
+    bearer(USER_TOKEN),
+  );
+  withKeys({});
+  await hit(200, () => startScenario(ADMIN), bearer(USER_TOKEN));
 });

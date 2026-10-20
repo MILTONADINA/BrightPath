@@ -5656,10 +5656,62 @@ origin can drive, turns a development convenience into a production data-loss
 primitive.
 
 **Enforced by:** `supabase/functions/cleanup-test-users/handler_test.ts`
-(behavioural: runs the shipped handler under each flag value, origin, role and
-delete-error case), `supabase/functions/cleanup-test-users/authorization-scope_test.ts`,
-and the runner `scripts/test-edge-functions.sh`, which grants the tests the
-`ENVIRONMENT` variable and no other path to the flag.
+(behavioural: runs the shipped handler under each flag value, origin, role,
+`olderThanDays` and body-shape case, and every response class's CORS header,
+and delete-error case). `supabase/functions/cleanup-test-users/authorization-scope_test.ts`
+adds a source-text structural backstop only; it is not behavioural proof. The
+runner `scripts/test-edge-functions.sh` grants the tests the `ENVIRONMENT`
+variable among the names pinned by INV-VERIFY-057.
+
+`olderThanDays` MUST default to 7 only when absent or `null`; it MUST accept
+only a finite non-negative number or a non-blank numeric string, so `""`,
+`false` and `[]` (which `Number()` turns into 0, an immediate cutoff) are
+refused with `400`. A request body that is not a JSON object is treated as
+empty and refused with `400`, never `500`.
+
+
+### INV-SEC-038 — Provider connection-test and invitation-SMS entrypoints MUST authorize, validate and bound their effects
+
+**Applies to:** the Edge Functions `test-email-connection`,
+`test-mpesa-connection` and `send-invitation-sms`.
+
+**Normative:**
+1. `test-email-connection` and `test-mpesa-connection` MUST verify a real user
+   (the anon key and a header-only check are rejected with `401`) before any
+   provider request. The platform's own provider credentials MUST be used only
+   for a verified `platform_admin`/`super_admin`; a caller who supplies no
+   credentials of their own and is not one MUST NOT trigger a provider request.
+2. `test-mpesa-connection` MUST answer `400` when exactly one of
+   `consumer_key`/`consumer_secret` is supplied, for every caller, and MUST NOT
+   complete the pair from the platform secret. A body that is not a JSON object
+   is treated as empty. An `environment` other than the exact string
+   `production` MUST probe the sandbox host.
+3. Provider failure text MUST NOT be reflected to the caller.
+4. `send-invitation-sms` MUST admit only the internal service-role caller. It
+   MUST answer `400` when `X-Idempotency-Key` is missing/blank, when the body
+   is not `{ data: {...} }` (unparseable JSON, `null`, a non-object `data`), or
+   when `phone`, `message` or `tenant_id` is missing. It MUST resolve the
+   `user_invitations` tracking row before the billable send, MUST answer
+   `500` with the message `SMS invitation not sent` (never `200`) when the
+   downstream send is unsuccessful, and MUST inspect the `{ error }` and
+   matched row of the tracking update before reporting success.
+5. Every response of these functions MUST take `Access-Control-Allow-Origin`
+   from the shared exact-match allowlist and MUST NOT answer `*`.
+
+**Falsified by:** a non-admin or unauthenticated caller causing a provider
+request with platform credentials; a half-supplied M-Pesa pair reaching
+Safaricom; provider text in a response; an SMS sent for a malformed body, or an
+unsuccessful send or failed tracking write reported as success; a wildcard or
+look-alike CORS origin.
+
+**Why:** these entrypoints spend platform credentials and billable SMS credit;
+each was previously untested, and the half-pair, malformed-body and
+unsuccessful-send behaviours were added without a clause.
+
+**Enforced by:** `supabase/functions/test-email-connection/handler_test.ts`,
+`supabase/functions/test-mpesa-connection/handler_test.ts` and
+`supabase/functions/send-invitation-sms/handler_test.ts` (behavioural, run
+through `scripts/test-edge-functions.sh`).
 
 ## INV-VERIFY — the integrity of the checks themselves
 
@@ -9004,7 +9056,13 @@ given ambient application secrets or unrestricted host filesystem, network,
 write, subprocess, FFI or system access merely to make a suite pass. Every
 canonical Edge Function test path MUST use `scripts/test-edge-functions.sh`.
 That runner MUST pin the exact Deno version, verify the frozen root `deno.lock`,
-start with an empty environment, expose only the named test variables and
+start with an empty environment, expose only the named test variables
+(exactly `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+`RESEND_API_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_SECRET_KEY`, `CRON_SECRET`,
+`BACKEND_URL`, `ENCRYPTION_KEY`, `TMPDIR`, `ENVIRONMENT`, `MPESA_CONSUMER_KEY`,
+`MPESA_CONSUMER_SECRET` and `SENDGRID_API_KEY`, pinned by
+`scripts/test-edge-functions.test.mjs`; adding a name requires amending this
+clause) and
 read-only repository roots proven necessary, deny permission prompts, accept
 only real paths beneath `supabase/functions`, and grant no runtime network,
 subprocess, FFI or system permission. Test writes MAY target only the runner's

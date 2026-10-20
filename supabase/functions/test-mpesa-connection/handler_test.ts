@@ -1,5 +1,5 @@
 // Edge handler tests: authz denial, validation, provider errors, write { error } checks (supabase/AGENTS.md).
-// INV-SEC-003 (guard preservation) / INV-SEC-005 (no provider detail in responses).
+// INV-SEC-038 (platform-admin gate on platform credentials, no provider detail, no wildcard CORS).
 // Behavioural tests for test-mpesa-connection (previously untested).
 //
 // The REAL entrypoint and the REAL _shared/test-connection-auth.ts run against a
@@ -136,6 +136,8 @@ Deno.test("a non-admin without body credentials never gets the platform secrets"
     const body = await response.json();
     assertEquals(body.success, false);
     assertEquals(body.configured, false);
+    assertEquals(body.message, "M-Pesa credentials not configured");
+    assertEquals(body.environment, "simulation");
     assertEquals(scenario.providerRequests().length, 0);
     assertPlatformAdminLookup(scenario.requests, "user-1");
   } finally {
@@ -229,6 +231,7 @@ Deno.test("a non-admin's own body credentials are probed, not the platform's", a
     assertEquals(body.success, true);
     assertEquals(body.environment, "sandbox");
     assertEquals(body.token_expires_in, "3599");
+    assertEquals(body.message, "M-Pesa connection successful");
     const [probe] = scenario.providerRequests();
     assert(
       probe.url.startsWith("https://sandbox.safaricom.co.ke/oauth/v1/generate"),
@@ -300,6 +303,7 @@ Deno.test("Safaricom rejecting is reported without reflecting its text", async (
     assertEquals(body.success, false);
     assertEquals(body.configured, true);
     assertEquals(body.error, "Connection test failed");
+    assertEquals(body.message, "M-Pesa connection failed");
     assert(!text.includes("SECRET-DETAIL"));
   } finally {
     scenario.restore();
@@ -321,6 +325,7 @@ Deno.test("a throwing provider fetch is a generic 500", async () => {
     assertEquals(response.status, 500);
     const text = await response.text();
     assertEquals(JSON.parse(text).error, "Connection test failed");
+    assertEquals(JSON.parse(text).message, "Connection test failed");
     assert(!text.includes("SECRET-DETAIL"));
   } finally {
     scenario.restore();
@@ -338,4 +343,146 @@ Deno.test("no Supabase write is ever issued", async () => {
   } finally {
     scenario.restore();
   }
+});
+
+const SANDBOX_HOST = "https://sandbox.safaricom.co.ke/";
+const PRODUCTION_HOST = "https://api.safaricom.co.ke/";
+
+// Environment selection: body.environment wins over is_sandbox; the default is
+// production; any value other than the exact string "production" (including an
+// unknown one) probes the SANDBOX host, so a typo can never reach production.
+for (
+  const [label, extra, host, reported] of [
+    [
+      "explicit production",
+      { environment: "production" },
+      PRODUCTION_HOST,
+      "production",
+    ],
+    ["is_sandbox:false", { is_sandbox: false }, PRODUCTION_HOST, "production"],
+    ["is_sandbox:true", { is_sandbox: true }, SANDBOX_HOST, "sandbox"],
+    [
+      "environment production beats is_sandbox:true",
+      { environment: "production", is_sandbox: true },
+      PRODUCTION_HOST,
+      "production",
+    ],
+    [
+      "environment sandbox beats is_sandbox:false",
+      { environment: "sandbox", is_sandbox: false },
+      SANDBOX_HOST,
+      "sandbox",
+    ],
+    [
+      "an unknown value (staging)",
+      { environment: "staging" },
+      SANDBOX_HOST,
+      "staging",
+    ],
+  ] as const
+) {
+  Deno.test(`environment selection: ${label}`, async () => {
+    const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
+    try {
+      const response = await loaded.handler(request(bearer(USER_TOKEN), {
+        consumer_key: "k",
+        consumer_secret: "s",
+        ...extra,
+      }));
+      assertEquals(response.status, 200);
+      assertEquals((await response.json()).environment, reported);
+      const probes = scenario.providerRequests();
+      assertEquals(probes.length, 1);
+      assert(probes[0].url.startsWith(host), probes[0].url);
+    } finally {
+      scenario.restore();
+    }
+  });
+}
+
+for (
+  const [label, raw] of [
+    ["a JSON null body", "null"],
+    ["a JSON array body", "[1,2]"],
+    ["a JSON string body", JSON.stringify("text")],
+  ] as const
+) {
+  Deno.test(`${label} is treated as empty (200 not configured), not a 500`, async () => {
+    platformCreds(true);
+    const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
+    try {
+      const response = await loaded.handler(request(bearer(USER_TOKEN), raw));
+      assertEquals(response.status, 200);
+      assertEquals((await response.json()).configured, false);
+      assertEquals(scenario.providerRequests().length, 0);
+    } finally {
+      scenario.restore();
+      platformCreds(false);
+    }
+  });
+}
+
+// INV-SEC-038: every response class answers the allowlisted origin, never *.
+Deno.test("every response class answers the allowlisted origin", async () => {
+  const origin = "https://attacker.example";
+  const creds = { consumer_key: "k", consumer_secret: "s" };
+  const hit = async (
+    status: number,
+    setup: () => { restore: () => void },
+    headers: Record<string, string>,
+    body: unknown,
+  ) => {
+    const scenario = setup();
+    try {
+      const response = await loaded.handler(
+        request({ origin, ...headers }, body),
+      );
+      assertEquals(response.status, status);
+      assertEquals(
+        response.headers.get("Access-Control-Allow-Origin"),
+        CANONICAL,
+      );
+      await response.body?.cancel();
+    } finally {
+      scenario.restore();
+    }
+  };
+  const user = bearer(USER_TOKEN);
+  await hit(401, () => startScenario({}), {}, creds);
+  await hit(400, () => startScenario(USER), user, { consumer_key: "k" });
+  await hit(
+    500,
+    () => startScenario({ user: { id: "a" }, roleCount: "error" }),
+    user,
+    {},
+  );
+  await hit(200, () => startScenario(USER), user, {});
+  await hit(
+    200,
+    () => startScenario({ ...USER, provider: SAFARICOM_OK }),
+    user,
+    creds,
+  );
+  await hit(
+    200,
+    () =>
+      startScenario({
+        ...USER,
+        provider: () => new Response("no", { status: 400 }),
+      }),
+    user,
+    creds,
+  );
+  await hit(
+    500,
+    () =>
+      startScenario({
+        ...USER,
+        provider: () => {
+          throw new Error("x");
+        },
+      }),
+    user,
+    creds,
+  );
 });

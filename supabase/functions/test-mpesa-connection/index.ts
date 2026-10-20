@@ -28,7 +28,13 @@ serve(async (req: Request) => {
       });
     }
 
-    const body = await req.json().catch(() => ({}));
+    // A JSON null/array/string body is not an object: treat it like the
+    // unparseable-body case (empty) instead of throwing on property reads.
+    const parsed = await req.json().catch(() => null);
+    const body: Record<string, unknown> =
+      parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+        ? parsed
+        : {};
 
     // Prefer credentials from body (for testing new inputs). The fallback to the
     // PLATFORM env credentials is privileged: only a platform_admin may probe

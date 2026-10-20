@@ -63,7 +63,13 @@ serve(async (req: Request) => {
       });
     }
 
-    const body = await req.json().catch(() => ({}));
+    // A JSON null/array/string body is not an object: treat it like an empty
+    // one so it earns the 400 confirmation error, never a TypeError 500.
+    const parsed = await req.json().catch(() => null);
+    const body: Record<string, unknown> =
+      parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+        ? parsed
+        : {};
     if (body.confirm !== "DELETE_ALL") {
       return new Response(
         JSON.stringify({ error: "Cleanup confirmation required" }),
@@ -73,7 +79,14 @@ serve(async (req: Request) => {
         },
       );
     }
-    const olderThanDays = Number(body.olderThanDays ?? 7);
+    // Only an absent value takes the 7-day retention default. Number() would
+    // turn "", false and [] into 0 (cutoff = now), silently dropping retention,
+    // so only a number or a non-blank numeric string is accepted.
+    const rawDays = body.olderThanDays ?? 7;
+    const olderThanDays = typeof rawDays === "number" ||
+        (typeof rawDays === "string" && rawDays.trim() !== "")
+      ? Number(rawDays)
+      : NaN;
     if (!Number.isFinite(olderThanDays) || olderThanDays < 0) {
       return new Response(JSON.stringify({ error: "Invalid olderThanDays" }), {
         status: 400,

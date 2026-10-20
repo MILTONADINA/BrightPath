@@ -45,6 +45,8 @@
 "apps/flutter/lib/core/monitoring/sentry_privacy.dart",
 "apps/flutter/lib/core/monitoring/sentry_scrub.dart",
 "apps/flutter/lib/core/monitoring/sentry_scrub_contexts.dart",
+"apps/flutter/lib/core/monitoring/sentry_scrub_envelope.dart",
+"apps/flutter/lib/core/monitoring/sentry_scrub_fields.dart",
 "apps/flutter/lib/core/monitoring/sentry_scrub_trace.dart",
 "apps/flutter/lib/core/monitoring/sentry_scrub_transaction.dart",
 "apps/flutter/lib/core/monitoring/sentry_service.dart",

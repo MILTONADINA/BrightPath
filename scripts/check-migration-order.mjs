@@ -72,7 +72,9 @@ export function checkMigrationOrder({ current, baseNames }) {
     if (!m || baseSet.has(name)) continue;
     const keptVersion = baseNames.some((b) => b.startsWith(`${m[1]}_`) && !currentSet.has(b));
     if (keptVersion) continue; // suffix-only rename of an existing migration
-    if (newest !== null && m[1] <= newest) {
+    // A version equal to the base newest is unreachable here: the base file still
+    // present trips the duplicate rule, and one removed is the keptVersion rename.
+    if (newest !== null && m[1] < newest) {
       violations.push(
         `${name}: added version ${m[1]} does not sort after the base's newest ${newest}`,
       );

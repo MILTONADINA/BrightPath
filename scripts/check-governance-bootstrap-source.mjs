@@ -103,7 +103,7 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
     if (job && key in job) errors.push(`required job cannot declare ${key}`);
   }
   const steps = job?.steps;
-  if (!Array.isArray(steps) || steps.length !== 11 ||
+  if (!Array.isArray(steps) || steps.length !== 12 ||
       steps[0]?.uses !== "actions/checkout@v4" ||
       steps[1]?.uses !== "pnpm/action-setup@v6" ||
       steps[2]?.uses !== "actions/setup-node@v7" ||
@@ -111,11 +111,13 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
       steps[3]?.run !== "pnpm install --frozen-lockfile" ||
       steps[4]?.run !== "node scripts/scan-edge-unchecked-writes.mjs" ||
       steps[5]?.run !== "node scripts/check-direct-db-calls.mjs --selftest && node scripts/check-direct-db-calls.mjs" ||
-      createHash('sha256').update(steps[6]?.run ?? '').digest('hex') !== '22649a958b6ec3c81902d4c01505317eafd4c55e0504207bce51a1a4f9e0cb5b' ||
-      createHash('sha256').update(steps[7]?.run ?? '').digest('hex') !== '6c53da89fa6af8e30240515e133ebf67123d370a9499d3c6f34b2d4345d6455a' ||
-      steps[8]?.run !== "python3 scripts/check-flutter-money-scale.py" ||
-      steps[9]?.run !== "node scripts/check-governance-bootstrap-source.mjs" ||
-      steps[10]?.run !== "node scripts/run-governance-bootstrap-proof.mjs") {
+      createHash('sha256').update(steps[6]?.run ?? '').digest('hex') !== 'ef446244ebf42ac9b1daf2a21f9bbd473a97d80862303f6cac8c75ee95465f91' ||
+      steps[6]?.env?.BASE_REF !== "${{ github.base_ref || 'dev' }}" ||
+      createHash('sha256').update(steps[7]?.run ?? '').digest('hex') !== '22649a958b6ec3c81902d4c01505317eafd4c55e0504207bce51a1a4f9e0cb5b' ||
+      createHash('sha256').update(steps[8]?.run ?? '').digest('hex') !== '6c53da89fa6af8e30240515e133ebf67123d370a9499d3c6f34b2d4345d6455a' ||
+      steps[9]?.run !== "python3 scripts/check-flutter-money-scale.py" ||
+      steps[10]?.run !== "node scripts/check-governance-bootstrap-source.mjs" ||
+      steps[11]?.run !== "node scripts/run-governance-bootstrap-proof.mjs") {
     errors.push('required job must execute the governance source and proof commands');
   }
   for (const step of Array.isArray(steps) ? steps : []) {

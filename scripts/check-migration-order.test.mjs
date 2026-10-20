@@ -72,6 +72,7 @@ test('an added migration equal to the base newest version fails', () => {
   const r = run(dir);
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /20261018020000_other\.sql/);
+  assert.match(r.out, /duplicate version 20261018020000/);
 });
 
 test('a suffix-only rename of an existing file passes', () => {

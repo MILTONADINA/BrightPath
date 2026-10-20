@@ -4604,8 +4604,8 @@ moved between the two APIs.
 returned 500 on `POST /academic/enrollment` and `POST /staff/assignments`.
 
 **Enforced by:** `ENFORCED` — Semgrep rule `brightpath-no-queryraw-void-function`
-in `.claude/semgrep/brightpath-invariants.yml`, run by
-`scripts/semgrep-invariants-ratchet.sh`; real-database proof in
+in `.claude/semgrep/brightpath-invariants.yml`, run by gate `[8]`
+(`scripts/semgrep-invariants-ratchet.sh`); real-database proof in
 `backend/src/common/natural-key-lock.postgres.integration.spec.ts`.
 
 ---

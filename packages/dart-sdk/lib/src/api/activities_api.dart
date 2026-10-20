@@ -542,7 +542,7 @@ class ActivitiesApi {
   ///
   ///
   /// Parameters:
-  /// * [academicYearId]
+  /// * [academicYearId] - Academic year whose house points to total; default all-time
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -553,7 +553,7 @@ class ActivitiesApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> activitiesHousePointsControllerGetLeaderboard({
-    required String academicYearId,
+    String? academicYearId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -575,11 +575,12 @@ class ActivitiesApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'academicYearId': encodeQueryParameter(
-        _serializers,
-        academicYearId,
-        const FullType(String),
-      ),
+      if (academicYearId != null)
+        r'academicYearId': encodeQueryParameter(
+          _serializers,
+          academicYearId,
+          const FullType(String),
+        ),
     };
 
     final _response = await _dio.request<Object>(

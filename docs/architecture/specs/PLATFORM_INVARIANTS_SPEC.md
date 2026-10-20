@@ -5688,6 +5688,68 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase.strategy.spec.ts`.
 
 
+### INV-SEC-039 — A platform role MUST be a tenant-less, school-less grant
+
+**Applies to:** edge
+
+**Normative:** An Edge function that admits a caller as `platform_admin` or
+`super_admin` (the provider connection-test functions' platform-credential
+paths) MUST count only `user_roles` rows whose `tenant_id` AND `school_id` are
+both NULL. A tenant- or school-scoped row carrying a platform-looking label is
+ordinary tenant authority and MUST NOT confer platform authority. A failed or
+null lookup is an outage, never an admission.
+
+**Falsified by:** `isPlatformAdmin` returning true for a user whose only
+`platform_admin`/`super_admin` row has a non-null `tenant_id` or `school_id`.
+
+**Why:** A tenant administrator can create roles inside their own tenant; if the
+label alone admitted platform authority, any tenant admin could mint it and use
+the platform's Stripe, M-Pesa, SMS, email and WhatsApp credentials. RBAC.md
+requires platform operations to carry an explicit closed scope class and says a
+tenant-scoped grant is never broad authority.
+
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`.
+
+### INV-SEC-040 — Connection-test callers MUST hold an active account in an active tenant
+
+**Applies to:** edge
+
+**Normative:** `verifyUser` in `_shared/test-connection-auth.ts` MUST, after the
+token verifies, reject a caller whose profile is missing or locked, suspended,
+archived or disabled, and a caller whose tenant is missing or inactive
+(`is_active = false` or a decommissioned, suspended, cancelled or terminated
+status), with 401. A resolved read error MUST answer 503. A profile with no
+tenant is admitted only when it holds the tenant-less platform grant of
+INV-SEC-039, otherwise 403.
+
+**Falsified by:** a suspended user or a user of a suspended tenant obtaining a
+`{ userId }` from `verifyUser` before their JWT expires.
+
+**Why:** edge-principal (INV-SEC-012) closed this for other Edge functions; the
+five connection-test functions authenticated the token alone and so kept
+probing providers after the account or tenant had been disabled.
+
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`.
+
+### INV-SEC-041 — Connection-test endpoints MUST be rate-limited per caller
+
+**Applies to:** edge
+
+**Normative:** Each provider connection-test function (stripe, mpesa, sms,
+email, whatsapp) MUST spend a durable per-caller, per-function rate-limit ticket
+(`_shared/connection-test-rate-limit.ts`) after authentication and before any
+provider probe. An exhausted caller MUST receive 429 with `Retry-After`; a
+counter outage MUST receive 503, never an admission.
+
+**Falsified by:** a connection-test function that reaches its provider `fetch`
+without a rate-limit decision, or one that proceeds when the counter fails.
+
+**Why:** these endpoints make outbound calls with platform or caller-supplied
+provider credentials; without a limit any authenticated user can use them to
+brute-force credentials or exhaust provider quotas.
+
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`.
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

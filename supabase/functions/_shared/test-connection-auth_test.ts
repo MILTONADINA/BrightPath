@@ -74,6 +74,9 @@ Deno.test("isPlatformAdmin distinguishes a failed count from an honest zero", as
     eq() {
       return query;
     },
+    is() {
+      return query;
+    },
     in() {
       return Promise.resolve({ count: null, error: { message: "down" } });
     },
@@ -93,6 +96,9 @@ Deno.test("isPlatformAdmin queries every canonical platform-admin alias", async 
       return query;
     },
     eq() {
+      return query;
+    },
+    is() {
       return query;
     },
     in(_column: string, roles: unknown[]) {

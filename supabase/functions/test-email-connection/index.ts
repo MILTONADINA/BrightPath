@@ -2,6 +2,7 @@
 import { serve } from "../_shared/release-contained-serve.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { connectionTestRateLimitResponse } from "../_shared/connection-test-rate-limit.ts";
 import {
   isPlatformAdmin,
   serviceClient,
@@ -27,6 +28,14 @@ serve(async (req: Request) => {
         },
       });
     }
+
+    // INV-SEC-041: durable per-caller rate limit before any provider probe.
+    const limited = await connectionTestRateLimitResponse(
+      req,
+      "test-email-connection",
+      auth.userId,
+    );
+    if (limited) return limited;
 
     // Probing the providers uses the PLATFORM env credentials — gate that
     // behind platform_admin. A non-admin caller must not silently trigger an

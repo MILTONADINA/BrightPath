@@ -2,6 +2,7 @@
 import { serve } from "../_shared/release-contained-serve.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { connectionTestRateLimitResponse } from "../_shared/connection-test-rate-limit.ts";
 import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
 import {
   isPlatformAdmin,
@@ -32,6 +33,14 @@ serve(async (req: Request) => {
         },
       });
     }
+
+    // INV-SEC-041: durable per-caller rate limit before any provider probe.
+    const limited = await connectionTestRateLimitResponse(
+      req,
+      "test-whatsapp-connection",
+      auth.userId,
+    );
+    if (limited) return limited;
 
     const body = await req.json().catch(() => ({}));
     const credentials = selectWhatsAppProbeCredentials(body, {

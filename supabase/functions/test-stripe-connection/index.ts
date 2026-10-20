@@ -3,6 +3,7 @@ import { serve } from "../_shared/release-contained-serve.ts";
 import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { connectionTestRateLimitResponse } from "../_shared/connection-test-rate-limit.ts";
 import {
   isPlatformAdmin,
   serviceClient,
@@ -29,6 +30,14 @@ serve(async (req: Request) => {
         },
       });
     }
+
+    // INV-SEC-041: durable per-caller rate limit before any provider probe.
+    const limited = await connectionTestRateLimitResponse(
+      req,
+      "test-stripe-connection",
+      auth.userId,
+    );
+    if (limited) return limited;
 
     // AuthZ: this function discloses the platform Stripe account identity, so
     // only a platform_admin may call it.

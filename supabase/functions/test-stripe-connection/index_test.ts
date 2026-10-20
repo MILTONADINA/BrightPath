@@ -76,6 +76,26 @@ function installFetchStub(s: Scenario) {
       );
     }
 
+    if (url.includes("/rest/v1/profiles")) {
+      // verifyUser (INV-SEC-040) reads the caller's profile; an active,
+      // tenant-bound profile by default.
+      return Promise.resolve(
+        new Response(JSON.stringify({ tenant_id: "t1", status: "active" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    }
+
+    if (url.includes("/rest/v1/tenants")) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ status: "active", is_active: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    }
+
     if (url.includes("/rest/v1/user_roles")) {
       // isPlatformAdmin uses a head+exact count query; supabase-js reads the
       // count from the `content-range` response header (`*/N`). A count of 0
@@ -226,8 +246,15 @@ Deno.test("an unavailable platform-role lookup has a typed outage identity", asy
         from: () => ({
           select: () => ({
             eq: () => ({
-              in: () =>
-                Promise.resolve({ count: null, error: { message: "down" } }),
+              is: () => ({
+                is: () => ({
+                  in: () =>
+                    Promise.resolve({
+                      count: null,
+                      error: { message: "down" },
+                    }),
+                }),
+              }),
             }),
           }),
         }),

@@ -25,7 +25,9 @@ import {
   createClient,
   SupabaseClient,
 } from "https://esm.sh/@supabase/supabase-js@2";
+import { isInactiveTenant } from "./edge-principal.ts";
 import { PLATFORM_ADMIN_ROLE_VALUES } from "./invitation-roles.ts";
+import { isDisabledProfileStatus } from "./profile-access.ts";
 
 export type VerifyUserResult =
   | { userId: string }
@@ -69,7 +71,61 @@ export async function verifyUser(req: Request): Promise<VerifyUserResult> {
     return { error: "Invalid or expired token", status: 401 };
   }
 
-  return { userId: userData.user.id };
+  const userId = userData.user.id;
+  return await requireActiveAccount(serviceClient(), userId);
+}
+
+/**
+ * INV-SEC-040: a verified token is not enough. The caller's profile must not be
+ * locked/suspended/archived/disabled and its tenant must be active. A resolved
+ * read error is an outage (503), never an authorization verdict. A profile with
+ * no tenant is admitted only when it holds the tenant-less platform role.
+ */
+async function requireActiveAccount(
+  db: SupabaseClient,
+  userId: string,
+): Promise<VerifyUserResult> {
+  const { data: profile, error: profileErr } = await db
+    .from("profiles")
+    .select("tenant_id, status")
+    .eq("id", userId)
+    .maybeSingle();
+  if (profileErr) {
+    return { error: "Unable to verify account status", status: 503 };
+  }
+  if (!profile) {
+    return { error: "Account is not active", status: 401 };
+  }
+  const status = typeof profile.status === "string"
+    ? profile.status.trim().toLowerCase()
+    : "";
+  if (status === "locked" || isDisabledProfileStatus(status)) {
+    return { error: "Account is not active", status: 401 };
+  }
+
+  const tenantId = profile.tenant_id;
+  if (typeof tenantId === "string" && tenantId) {
+    const { data: tenant, error: tenantErr } = await db
+      .from("tenants")
+      .select("status, is_active")
+      .eq("id", tenantId)
+      .maybeSingle();
+    if (tenantErr) {
+      return { error: "Unable to verify tenant status", status: 503 };
+    }
+    if (isInactiveTenant(tenant)) {
+      return { error: "Organisation is not active", status: 401 };
+    }
+    return { userId };
+  }
+
+  try {
+    if (await isPlatformAdmin(db, userId)) return { userId };
+  } catch (error) {
+    if (!(error instanceof PlatformRoleLookupUnavailableError)) throw error;
+    return { error: "Unable to verify account status", status: 503 };
+  }
+  return { error: "No tenant for user", status: 403 };
 }
 
 /**
@@ -92,7 +148,8 @@ export class PlatformRoleLookupUnavailableError extends Error {
 }
 
 /**
- * @returns true when the caller holds the `platform_admin` role. The role
+ * @returns true when the caller holds a tenant-less, school-less
+ *          `platform_admin`/`super_admin` grant. The role
  *          lives in the canonical `user_roles` table (the profiles table has
  *          NO `role` column). Any missing row, a null count, or a query error
  *          -> false (fail-closed).
@@ -105,6 +162,11 @@ export async function isPlatformAdmin(
     .from("user_roles")
     .select("*", { count: "exact", head: true })
     .eq("user_id", userId)
+    // INV-SEC-039: the platform class is the tenant-less, school-less grant. A
+    // tenant- or school-scoped row with a platform-looking label is ordinary
+    // tenant authority (a tenant admin can create it), never platform authority.
+    .is("tenant_id", null)
+    .is("school_id", null)
     .in("role", [...PLATFORM_ADMIN_ROLE_VALUES]);
   // A resolved query error/null count is an authorization outage, not proof
   // that the caller lacks the role. Throw so each handler's error path returns

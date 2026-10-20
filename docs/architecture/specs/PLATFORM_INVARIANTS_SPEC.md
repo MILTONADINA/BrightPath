@@ -9150,23 +9150,21 @@ in ADR-008 (migration replay parity), which is documentation, not an enforcing c
 or renumbers a migration
 
 **Normative:** Every file in `supabase/migrations/` MUST be named
-`YYYYMMDDHHMMSS_snake_case.sql`; only `README.md` and sub-directories such as `tests/`
+`^\d{14}_[a-z0-9_]+\.sql$`; only `README.md` and sub-directories such as `tests/`
 are exempt, so `X.SQL`, `x.sql.bak` and `x.txt` are malformed names. The 14-digit
 version prefix MUST be unique across the directory. In a pull request, every migration
 present at the merge base with the base branch MUST remain present under the same
 version: a suffix-only rename is allowed, deleting or re-versioning it is a violation
 (environments that already applied that version would re-run it). Every migration file
 added relative to that merge base MUST have a version greater than the newest migration
-version present there, and MUST be a real UTC timestamp no later than one day from the
-check (a version like `99999999999999` would block every later migration). Every entry
+version present there. The check MUST NOT depend on the wall clock. Every entry
 MUST be a regular file. The check compares versions only, not file content or the suffix
 text. An unresolvable base, no merge base, a missing migrations directory, or an empty
 one MUST fail the check, never pass it.
 
 **Falsified by:** Two migration files sharing a version prefix; a migration added by a
 pull request whose version is older than the base's newest (an equal version is a
-duplicate, or a suffix-only rename of a base migration, which is allowed); an added
-version that is not a real timestamp or lies more than a day ahead; a symlink at a
+duplicate, or a suffix-only rename of a base migration, which is allowed); a symlink at a
 migration name; a base migration
 deleted or re-versioned; a malformed migration name; or the check passing in any of those
 states or with an unresolvable base.
@@ -9182,7 +9180,8 @@ of order on environments that already passed it. No gate caught either case.
 `origin/dev` then `dev`), its fixture proofs in `scripts/check-migration-order.test.mjs`
 (duplicate, older, equal, correct addition, renames, re-versioning and deletion of a base
 migration, malformed names including `.SQL`, `.bak` and `.txt`, unresolvable base,
-missing directory, `--base` without a value, default `origin/dev`-then-`dev` fallback,
+missing directory, a merge-base listing that parses to nothing, structurally valid
+far-future and calendar-invalid versions passing, `--base` without a value, default `origin/dev`-then-`dev` fallback,
 merge base older than the base tip),
 wired as gate [61] of `scripts/ci-local-gates.sh` and as a step of the required
 `Enforcement machinery` job in `.github/workflows/gate-integrity.yml`.

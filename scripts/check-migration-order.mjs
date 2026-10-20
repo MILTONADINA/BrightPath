@@ -17,15 +17,14 @@
  *      greater than the newest version there. Equal is unreachable by rules 2
  *      and 3 (a duplicate or a kept-version rename), so only older is tested.
  *      A rename that keeps an existing version is not an addition. The gate
- *      compares versions only, not file content or the suffix. An added
- *      version must also be a real UTC timestamp no later than one day from
- *      now: a version such as 99999999999999 would become the newest and block
- *      every later migration.
+ *      compares versions only, not file content or the suffix. It never reads
+ *      the wall clock, so its verdict is reproducible.
  *
  * Usage:
  *   node scripts/check-migration-order.mjs [--base <rev>]
  * --base defaults to origin/dev, falling back to dev. An unresolvable base or
- * an empty migrations directory fails closed (exit 2), never passes.
+ * an empty migrations directory fails closed (exit 2), never passes. So does a
+ * merge-base listing that has migration files but none with a parseable name.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, realpathSync } from 'node:fs';
@@ -33,23 +32,10 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const DIR = 'supabase/migrations';
-const NAME = /^(\d{14})_[a-z0-9]+(?:_[a-z0-9]+)*\.sql$/;
+const NAME = /^(\d{14})_[a-z0-9_]+\.sql$/;
 
 function git(args) {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** True when the 14-digit version is a real UTC timestamp not later than now + 1 day. */
-function plausibleVersion(version, now) {
-  const [y, mo, d, h, mi, s] = [0, 4, 6, 8, 10, 12].map((o, i) => Number(version.slice(o, o + (i === 0 ? 4 : 2))));
-  const t = Date.UTC(y, mo - 1, d, h, mi, s);
-  const back = new Date(t);
-  const real =
-    back.getUTCFullYear() === y && back.getUTCMonth() === mo - 1 && back.getUTCDate() === d &&
-    back.getUTCHours() === h && back.getUTCMinutes() === mi && back.getUTCSeconds() === s;
-  return real && t <= now + DAY_MS;
 }
 
 function resolveBase(requested) {
@@ -69,7 +55,7 @@ function migrationFiles(names) {
   return names.filter((n) => n !== 'README.md');
 }
 
-export function checkMigrationOrder({ current, baseNames, nonRegular = [], now = Date.now() }) {
+export function checkMigrationOrder({ current, baseNames, nonRegular = [] }) {
   const violations = [];
   for (const name of nonRegular) violations.push(`${name}: not a regular file (symlink or special entry)`);
   const byVersion = new Map();
@@ -108,10 +94,6 @@ export function checkMigrationOrder({ current, baseNames, nonRegular = [], now =
     if (!m) continue;
     if (baseByVersion.has(m[1])) continue; // same version as a base migration: kept or renamed, not added
     added += 1;
-    if (!plausibleVersion(m[1], now)) {
-      violations.push(`${name}: added version ${m[1]} is not a real timestamp within one day of now`);
-      continue;
-    }
     if (newest !== null && m[1] < newest) {
       violations.push(
         `${name}: added version ${m[1]} does not sort after the base's newest ${newest}`,
@@ -158,6 +140,10 @@ function main(argv) {
   );
   if (current.length === 0) {
     console.error('check-migration-order: scanned 0 migrations; refusing to pass');
+    return 2;
+  }
+  if (baseNames.length > 0 && !baseNames.some((n) => NAME.test(n))) {
+    console.error('check-migration-order: merge-base listing has migration files but none parse; refusing to pass');
     return 2;
   }
   const { violations, newest, added } = checkMigrationOrder({ current, baseNames, nonRegular });

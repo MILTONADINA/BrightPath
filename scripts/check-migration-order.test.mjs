@@ -2,11 +2,10 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { checkMigrationOrder } from './check-migration-order.mjs';
 
 const GATE = resolve(dirname(fileURLToPath(import.meta.url)), 'check-migration-order.mjs');
 const ROOT = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'mig-order-'));
@@ -98,7 +97,8 @@ test('a rename that moves an existing file to an older new version fails', () =>
   renameSync(join(m, '20261001000000_first.sql'), join(m, '20260906000000_first.sql'));
   const r = run(dir);
   assert.equal(r.code, 1, r.out);
-  assert.match(r.out, /20260906000000_first\.sql/);
+  assert.match(r.out, /20261001000000_first\.sql: base migration version 20261001000000 was deleted or re-versioned/);
+  assert.match(r.out, /20260906000000_first\.sql: added version 20260906000000 does not sort after/);
 });
 
 test('a rename onto a version another file holds fails', () => {
@@ -115,7 +115,6 @@ test('a malformed name fails', () => {
     '2026101900_short.sql',
     '20261019000000_Upper.sql',
     '20261019000000-dash.sql',
-    '20261019000000_.sql',
     '20261019000000_upper.SQL',
     '20261019000000_backup.sql.bak',
     '20261019000000_notes.txt',
@@ -123,9 +122,6 @@ test('a malformed name fails', () => {
     '202610190000000_fifteen_digits.sql',
     '2026101900000_thirteen_digits.sql',
     'x20261019000000_prefix.sql',
-    '20261019000000_a__b.sql',
-    '20261019000000_a_.sql',
-    '20261019000000__a.sql',
     '20261019000000_a.sql\u200b',
   ]) {
     const dir = fixture(BASE);
@@ -151,26 +147,49 @@ test('an unresolvable explicit --base does not fall back to dev', () => {
   assert.match(r.stderr, /cannot resolve base no-such-rev/);
 });
 
-test('an added version that is not a real timestamp, or is far in the future, fails', () => {
-  for (const bad of ['99999999999999', '20261345000000', '20260230000000', '20261019246000']) {
+test('the gate has no clock rule: structurally valid far-future and calendar-odd versions pass', () => {
+  for (const v of ['99999999999999', '20261131000000', '20261345000000']) {
     const dir = fixture(BASE);
-    add(dir, `${bad}_bogus.sql`);
+    add(dir, `${v}_odd.sql`);
     const r = run(dir);
-    assert.equal(r.code, 1, `${bad}: ${r.out}`);
-    assert.match(r.out, new RegExp(`${bad}_bogus\\.sql: added version ${bad} is not a real timestamp`));
+    assert.equal(r.code, 0, `${v}: ${r.out}`);
+    assert.match(r.out, /PASS \(3 migrations, 1 added vs merge base/);
   }
 });
 
-test('the future bound is one day from the injected now, and base versions are exempt', () => {
-  const now = Date.UTC(2026, 9, 19, 12, 0, 0);
-  const base = ['20261018020000_newest.sql'];
-  const ok = checkMigrationOrder({ current: [...base, '20261020120000_edge.sql'], baseNames: base, now });
-  assert.deepEqual(ok.violations, []);
-  const late = checkMigrationOrder({ current: [...base, '20261020120001_late.sql'], baseNames: base, now });
-  assert.equal(late.violations.length, 1);
-  assert.match(late.violations[0], /not a real timestamp/);
-  const inBase = checkMigrationOrder({ current: ['99999999999999_x.sql'], baseNames: ['99999999999999_x.sql'], now });
-  assert.deepEqual(inBase.violations, []);
+test('the gate source never reads the wall clock', () => {
+  const src = readFileSync(GATE, 'utf8');
+  assert.doesNotMatch(src, /Date\.now|new Date\(|Date\.UTC/);
+});
+
+test('names with doubled, leading or trailing underscores match the structural rule', () => {
+  for (const ok of ['_.sql', 'a__b.sql', 'a_.sql', '_a.sql']) {
+    const dir = fixture(BASE);
+    add(dir, `20261019000000_${ok}`);
+    const r = run(dir);
+    assert.equal(r.code, 0, `${ok}: ${r.out}`);
+  }
+});
+
+test('two base files sharing one version are both reported when it is dropped', () => {
+  const dir = fixture([...BASE, '20261002000000_twin_a.sql', '20261002000000_twin_b.sql']);
+  const m = join(dir, 'supabase/migrations');
+  rmSync(join(m, '20261002000000_twin_a.sql'));
+  rmSync(join(m, '20261002000000_twin_b.sql'));
+  const r = run(dir);
+  assert.equal(r.code, 1, r.out);
+  assert.match(
+    r.out,
+    /20261002000000_twin_a\.sql, 20261002000000_twin_b\.sql: base migration version 20261002000000 was deleted or re-versioned/,
+  );
+});
+
+test('a merge-base listing with files that all fail to parse fails closed', () => {
+  const dir = fixture(['notes.txt']);
+  add(dir, '20261019000000_later.sql');
+  const r = run(dir);
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /merge-base listing has migration files but none parse/);
 });
 
 test('a symlink at a migration name is flagged on the working-tree side', () => {

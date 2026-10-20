@@ -3548,8 +3548,15 @@ production pipeline installed by `configureApp` in `app-setup.ts`, including its
 `backend/src/app-version/app-version.controller.spec.ts` (the rule that fires),
 and `scripts/check-endpoint-dto-binding.mjs` (gate `[54]`), which checks ONLY
 that the parameter binds to a class-validator DTO and that the global pipe keeps
-its flags — it cannot see the required, enum, format or unknown-parameter rules,
-which the integration spec alone proves.
+its flags — it cannot see the required, enum, format, length, case-normalisation
+or unknown-parameter rules. Those rules are enforced ONLY by the Jest specs above
+(run by the backend test suite, not by a static gate), so each of them is
+`PROCESS`-enforced against deletion: a reviewer MUST show that removing each
+rule in turn (`@IsIn`,
+the lowercase `@Transform` and its `typeof` guard, `@MaxLength`, `@Matches`,
+and an entry of `APP_VERSION_PLATFORMS`) makes at least one of those specs fail
+before this clause may be recorded as conforming. No static gate detects a
+silently removed rule; that residual is visible here rather than implied closed.
 
 ---
 
@@ -5059,7 +5066,9 @@ the global pipe contract and non-vacuity floors, and proves every verdict class
 with positive and negative self-tests. The canonical school-fee payment method
 vocabulary is enforced on both create and correction DTOs, including production
 mobile-money writer values, by
-`backend/src/finance/dto/payment-method-vocabulary.spec.ts`.
+`backend/src/finance/dto/payment-method-vocabulary.spec.ts`. Gate `[54]` also
+serves INV-CONTRACT-038 for the `GET /app/version-check` query binding; the
+rules that gate cannot see are stated in that clause.
 
 ### INV-SEC-009 — A security diagnostic MUST measure the control it names
 

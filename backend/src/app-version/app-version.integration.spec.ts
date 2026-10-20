@@ -29,6 +29,7 @@ import {
   VersionCheckErrorMetaDto,
   VersionCheckErrorResponseDto,
 } from './app-version-response.dto';
+import { APP_VERSION_PLATFORMS } from './app-version-check-query.dto';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 
@@ -240,6 +241,38 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
       );
       expect(lowerRes.body.data.updateUrl).toBe(upperRes.body.data.updateUrl);
     });
+  });
+
+  describe('every advertised platform is accepted over HTTP in any letter case', () => {
+    const variants = (p: string): string[] => [
+      p,
+      p.toUpperCase(),
+      p.charAt(0).toUpperCase() + p.slice(1),
+    ];
+
+    // Literal list on purpose: iterating the production constant would drop
+    // a platform's HTTP test together with the platform itself.
+    const DOCUMENTED = ['android', 'ios', 'windows', 'macos', 'unknown'];
+
+    it('the documented platform list equals APP_VERSION_PLATFORMS', () => {
+      expect([...APP_VERSION_PLATFORMS]).toEqual(DOCUMENTED);
+    });
+
+    it.each(DOCUMENTED)(
+      'platform=%s: lowercase, UPPER and Capitalised return the same 200 body',
+      async (platform) => {
+        const bodies = [];
+        for (const variant of variants(platform)) {
+          const res = await request(app.getHttpServer())
+            .get('/api/v1/app/version-check')
+            .query({ platform: variant, currentVersion: '2.3.0' })
+            .expect(200);
+          bodies.push(res.body.data);
+        }
+        expect(bodies[1]).toEqual(bodies[0]);
+        expect(bodies[2]).toEqual(bodies[0]);
+      },
+    );
   });
 
   // ── 4. isForceUpdate semver comparison ────────────────────────────────

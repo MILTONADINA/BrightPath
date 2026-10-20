@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 
 import 'package:brightpath/core/monitoring/sentry_bootstrap.dart';
 import 'package:brightpath/core/monitoring/sentry_privacy.dart';
@@ -18,8 +21,10 @@ SentryEvent _leakyEvent({Object? throwable}) => SentryEvent(
       throwable: throwable,
       serverName: 'host-of-student-laptop',
       message: const SentryMessage('Grade for Jane Student failed'),
-      tags: {'screen': 'grades'},
-      transaction: '/grades',
+      tags: {'screen': 'grades', 'user_email': 'parent@school.ke'},
+      transaction: '/students/12345/grades',
+      culprit: 'Jane Student',
+      threads: [SentryThread(id: 1, name: 'Jane thread', crashed: true)],
       request: SentryRequest(
         url: 'https://api.x/students/123?name=Jane',
         cookies: 'sid=secret',
@@ -33,7 +38,25 @@ SentryEvent _leakyEvent({Object? throwable}) => SentryEvent(
         ),
       ],
       exceptions: [
-        const SentryException(type: 'StateError', value: 'queue had Jane'),
+        SentryException(
+          type: 'StateError',
+          value: 'queue had Jane',
+          mechanism: Mechanism(
+            type: 'generic',
+            handled: true,
+            data: {'who': 'Jane'},
+            description: 'Jane failed',
+          ),
+          stackTrace: SentryStackTrace(
+            frames: [
+              SentryStackFrame(
+                function: 'load',
+                lineNo: 3,
+                vars: {'student': 'Jane Student'},
+              ),
+            ],
+          ),
+        ),
       ],
       contexts: Contexts()
         ..['extras'] = {
@@ -41,7 +64,10 @@ SentryEvent _leakyEvent({Object? throwable}) => SentryEvent(
           'url': 'https://api.x/students/123',
           'error': 'FormatException: Jane Student',
         }
-        ..['device'] = {'name': 'phone'},
+        ..['device'] = const SentryDevice(name: 'Jane phone', model: 'Pixel')
+        ..['flutter_error_details'] = {'information': 'Jane Student row'}
+        ..['culture'] = {'timezone': 'Africa/Nairobi'}
+        ..['os'] = {'name': 'Android'},
       user: SentryUser(
         id: 'opaque-1',
         email: 'parent@school.ke',
@@ -54,6 +80,44 @@ SentryEvent _leakyEvent({Object? throwable}) => SentryEvent(
       ),
     );
 
+/// Runs a real transaction through a Hub and returns the raw
+/// [SentryTransaction] the SDK hands to `beforeSendTransaction`.
+Future<SentryTransaction> _transaction({
+  void Function(SentryFlutterOptions)? configure,
+}) async {
+  SentryTransaction? raw;
+  final options = SentryFlutterOptions(dsn: 'https://k@o.ingest/1')
+    ..tracesSampleRate = 1.0
+    ..transport = _RecordingTransport();
+  configure?.call(options);
+  final inner = options.beforeSendTransaction;
+  options.beforeSendTransaction = (t) async {
+    raw = t;
+    return inner == null ? null : await inner(t);
+  };
+  final hub = Hub(options)..bindClient(SentryClient(options));
+  final tx = hub.startTransaction('/students/12345/grades', 'ui.load');
+  final child = tx.startChild(
+    'http.client',
+    description: 'GET https://api.x/students/123',
+  );
+  child.setData('student', 'Jane');
+  child.setTag('who', 'Jane');
+  await child.finish();
+  await tx.finish();
+  return raw!;
+}
+
+class _RecordingTransport implements Transport {
+  final List<SentryEnvelope> sent = [];
+
+  @override
+  Future<SentryId?> send(SentryEnvelope envelope) async {
+    sent.add(envelope);
+    return envelope.header.eventId;
+  }
+}
+
 void main() {
   group('applySentryPrivacyOptions', () {
     test('disables screenshots and default PII from a true start', () {
@@ -65,21 +129,22 @@ void main() {
       expect(options.sendDefaultPii, isFalse);
     });
 
-    // Reading attachViewHierarchy needs an experimental_member_use ignore,
-    // so the view-hierarchy guard is pinned on the source instead.
-    test('source disables view hierarchy and never enables the leaks', () {
-      final src = _lib('sentry_privacy.dart');
-      expect(src, contains('options.attachViewHierarchy = false;'));
+    // attachViewHierarchy is experimental; reading it through a dynamic
+    // reference avoids needing a lint suppression.
+    test('view hierarchy stays off after applying the options', () {
+      final options = SentryFlutterOptions();
+      applySentryPrivacyOptions(options);
+      final dynamic loose = options;
+      expect(loose.attachViewHierarchy, isFalse);
+    });
+
+    test('no library source assigns a leak flag to true', () {
       for (final f in [
         'sentry_privacy.dart',
         'sentry_bootstrap.dart',
         'sentry_service.dart',
       ]) {
-        expect(
-          _lib(f),
-          isNot(matches(_leakEnabled)),
-          reason: f,
-        );
+        expect(_lib(f), isNot(matches(_leakEnabled)), reason: f);
       }
     });
   });
@@ -106,6 +171,16 @@ void main() {
       expect(o.environment, 'production');
       expect(o.tracesSampleRate, 0.2);
       expect(configured(dropAll: false).tracesSampleRate, 1.0);
+    });
+
+    test('tracing flags and debug logging are explicit', () {
+      final prod = configured(dropAll: false, env: 'production');
+      expect(prod.enableAutoPerformanceTracing, isTrue);
+      expect(prod.enableUserInteractionTracing, isTrue);
+      expect(prod.debug, isFalse);
+      expect(configured(dropAll: false).debug, isTrue);
+      final dynamic o = prod;
+      expect(o.attachViewHierarchy, isFalse);
     });
 
     test('beforeSend scrubs PII when not dropping', () async {
@@ -152,11 +227,55 @@ void main() {
       expect(b.category, 'http');
     });
 
-    test('keeps only allow-listed extras, other contexts and tags', () {
+    test('keeps only allow-listed extras with safe values', () {
       expect(out.contexts['extras'], {'reason': 'x'});
-      expect(out.contexts['device'], {'name': 'phone'});
+      final free = scrubSentryEvent(
+        SentryEvent(
+          contexts: Contexts()
+            ..['extras'] = {
+              'reason': 'FormatException: Jane Student',
+              'error_type': 'FormatException',
+              'status': 404,
+              'corrupt': true,
+              1: 'non-string key',
+            },
+        ),
+      );
+      expect(
+        free.contexts['extras'],
+        {'error_type': 'FormatException', 'status': 404, 'corrupt': true},
+      );
+    });
+
+    test('contexts: device name, error details and culture are removed', () {
+      final device = out.contexts['device'] as SentryDevice;
+      expect(device.name, isNull);
+      expect(device.model, 'Pixel');
+      expect(out.contexts['flutter_error_details'], isNull);
+      expect(out.contexts['culture'], isNull);
+      expect(out.contexts['os'], {'name': 'Android'});
+    });
+
+    test('tags are allow-listed; transaction ids and culprit are removed', () {
       expect(out.tags, {'screen': 'grades'});
-      expect(out.transaction, '/grades');
+      expect(out.transaction, '/students/:id/grades');
+      expect(out.culprit, isNull);
+      expect(scrubSentryName('Jane Student'), '<redacted>');
+      final bad = scrubSentryEvent(
+        SentryEvent(tags: {'screen': 'Jane Student 12'}),
+      );
+      expect(bad.tags, isEmpty);
+    });
+
+    test('threads lose names; frames lose vars; mechanism loses data', () {
+      expect(out.threads!.single.name, isNull);
+      expect(out.threads!.single.crashed, isTrue);
+      final x = out.exceptions!.single;
+      expect(x.stackTrace!.frames.single.vars, isEmpty);
+      expect(x.stackTrace!.frames.single.function, 'load');
+      expect(x.mechanism!.data, isEmpty);
+      expect(x.mechanism!.description, isNull);
+      expect(x.mechanism!.type, 'generic');
     });
 
     test('drops the extras context when nothing is allow-listed', () {
@@ -188,6 +307,75 @@ void main() {
     });
   });
 
+  group('transactions (performance telemetry)', () {
+    test('scrubSentryTransaction keeps its type and removes span text',
+        () async {
+      final raw = await _transaction();
+      expect(raw.spans, isNotEmpty);
+      final out = scrubSentryTransaction(raw);
+      expect(out, isA<SentryTransaction>());
+      expect(out.transaction, '/students/:id/grades');
+      expect(out.spans, isEmpty);
+      final json = out.toJson();
+      expect(json.containsKey('spans'), isFalse);
+      expect(json.toString(), isNot(contains('Jane')));
+      expect(json.toString(), isNot(contains('api.x')));
+    });
+
+    test('filterSentryEvent routes a transaction to the transaction scrub',
+        () async {
+      final raw = await _transaction();
+      final out = filterSentryEvent(raw, dropAll: false);
+      expect(out, isA<SentryTransaction>());
+    });
+
+    test('beforeSendTransaction is wired: drops in debug, scrubs in release',
+        () async {
+      SentryFlutterOptions wired({required bool dropAll}) {
+        final o = SentryFlutterOptions();
+        configureSentryOptions(
+          o,
+          dsn: 'https://k@o/1',
+          environment: 'x',
+          dropAll: dropAll,
+        );
+        return o;
+      }
+
+      final raw = await _transaction();
+      expect(await wired(dropAll: true).beforeSendTransaction!(raw), isNull);
+      final kept = await wired(dropAll: false).beforeSendTransaction!(raw);
+      expect(kept, isA<SentryTransaction>());
+      expect(kept!.transaction, '/students/:id/grades');
+    });
+
+    test('end to end: the sent transaction envelope carries no PII', () async {
+      final transport = _RecordingTransport();
+      final raw = await _transaction(
+        configure: (o) {
+          configureSentryOptions(
+            o,
+            dsn: 'https://k@o.ingest/1',
+            environment: 'x',
+            dropAll: false,
+          );
+          o.transport = transport;
+        },
+      );
+      expect(raw, isA<SentryTransaction>());
+      expect(transport.sent, hasLength(1));
+      final items = transport.sent.single.items;
+      final body = [
+        for (final i in items) utf8.decode(await i.dataFactory()),
+      ].join('\n');
+      expect(body, contains('"type":"transaction"'));
+      expect(body, contains('/students/:id/grades'));
+      expect(body, isNot(contains('Jane')));
+      expect(body, isNot(contains('12345')));
+      expect(body, isNot(contains('api.x')));
+    });
+  });
+
   group('buildSentryUser', () {
     test('never carries an email and keeps id + triage data', () {
       final u = buildSentryUser(
@@ -211,9 +399,22 @@ void main() {
       expect(u!.data, isNull);
     });
 
-    test('SentryService.setUser has no email parameter', () {
-      expect(_lib('sentry_service.dart'), isNot(contains('String? email')));
-      expect(_lib('sentry_privacy.dart'), isNot(contains('email:')));
+    test('SentryService.setUser sends only id, tenant and roles to scope',
+        () async {
+      final scope = Scope(SentryOptions(dsn: 'https://k@o.ingest/1'));
+      SentryService.initialisedForTest = true;
+      SentryService.configureScope = (cb) => cb(scope);
+      addTearDown(() {
+        SentryService.initialisedForTest = false;
+        SentryService.configureScope = Sentry.configureScope;
+      });
+      SentryService.setUser(id: 'u1', tenantId: 't1', roles: ['teacher']);
+      final json = scope.user!.toJson();
+      expect(json['id'], 'u1');
+      expect(json['data'], {'tenant_id': 't1', 'roles': 'teacher'});
+      expect(json.keys.toSet(), {'id', 'data'});
+      SentryService.setUser();
+      expect(scope.user, isNull);
     });
   });
 
@@ -237,6 +438,22 @@ void main() {
           reason: msg,
         );
       }
+    });
+
+    test('fails closed: an event whose scrub throws is dropped', () async {
+      SentryEvent boom(SentryEvent e) => throw StateError('scrub bug');
+      expect(
+        filterSentryEvent(SentryEvent(), dropAll: false, scrub: boom),
+        isNull,
+      );
+      expect(
+        filterSentryTransaction(
+          await _transaction(),
+          dropAll: false,
+          scrub: (t) => throw StateError('scrub bug'),
+        ),
+        isNull,
+      );
     });
 
     test('scrubs and keeps other events', () {
@@ -332,6 +549,40 @@ void main() {
         log: (_) {},
       );
       expect(await captured!.beforeSend!(SentryEvent(), Hint()), isNull);
+    });
+
+    test('startSentry defaults follow kReleaseMode', () async {
+      final state = await startSentry(
+        dsn: '',
+        environment: 'x',
+        appRunner: () {},
+        initializer: (cfg, {appRunner}) async {},
+        log: (_) {},
+      );
+      expect(
+        state,
+        kReleaseMode
+            ? SentryInitState.disabledMissingDsnRelease
+            : SentryInitState.disabledDebug,
+      );
+    });
+
+    test('SentryService.init with a DSN initialises and marks enabled',
+        () async {
+      addTearDown(() => SentryService.initialisedForTest = false);
+      SentryFlutterOptions? captured;
+      await SentryService.init(
+        appRunner: () {},
+        dsn: 'https://k@o.ingest/1',
+        initializer: (cfg, {appRunner}) async {
+          captured = SentryFlutterOptions();
+          cfg(captured!);
+        },
+      );
+      expect(SentryService.lastInitState, SentryInitState.enabled);
+      expect(SentryService.isInitialised, isTrue);
+      expect(captured!.dsn, 'https://k@o.ingest/1');
+      expect(captured!.beforeSendTransaction, isNotNull);
     });
 
     test('SentryService.init without DSN records disabledDebug', () async {

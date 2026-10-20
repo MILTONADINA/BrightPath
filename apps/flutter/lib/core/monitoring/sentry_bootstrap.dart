@@ -63,6 +63,10 @@ void configureSentryOptions(
   options.debug = environment != 'production';
   options.beforeSend =
       (SentryEvent e, Hint h) => filterSentryEvent(e, dropAll: dropAll);
+  // Without this a transaction falls through to beforeSend, whose plain-event
+  // result the SDK then casts to SentryTransaction (INV-SEC-038).
+  options.beforeSendTransaction =
+      (SentryTransaction t) => filterSentryTransaction(t, dropAll: dropAll);
 }
 
 /// Signature of [SentryFlutter.init], injectable for tests.

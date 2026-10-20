@@ -5631,27 +5631,47 @@ channel (currently Flutter Sentry), on any surface that renders student,
 guardian or staff data.
 
 **Normative:** Telemetry MUST NOT attach screenshots or view hierarchies and
-MUST NOT enable provider default-PII collection. Every event MUST pass a
-pre-send scrub (`scrubSentryEvent`, applied by `beforeSend`) that: reduces the
-user to an opaque id plus an allow-list of non-personal triage dimensions
-(tenant id, roles), removing email, username, name, IP address, segment, geo
-and any other user data; removes the request, server name, event message,
-exception values and breadcrumb messages/data; and reduces the `extras`
-context to a fixed allow-list of non-personal keys. Capture call sites MUST
-NOT put URLs or raw error text in extras. Tags, release, environment,
-transaction names, exception types and stack traces are kept as triage
-dimensions and MUST NOT carry personal data. A missing telemetry DSN MUST
+MUST NOT enable provider default-PII collection. Every error event MUST pass
+an allow-list pre-send scrub (`scrubSentryEvent`, applied by `beforeSend`) and
+every performance transaction MUST pass `scrubSentryTransaction` (applied by
+`beforeSendTransaction`, which keeps the `SentryTransaction` type; a
+transaction reaching `beforeSend` is routed to the same scrub). The scrub
+builds a new event containing only: an opaque user id plus tenant id and roles
+(no email, username, name, IP address, segment, geo or other user data);
+tags from a fixed key set whose values are identifier-like tokens; the
+`trace`, `os`, `runtime` and `app` contexts, the `device` context without its
+user-set name, and an `extras` context limited to a fixed key set whose values
+are numbers, booleans or short snake_case tokens; transaction names with
+digit-bearing or long path segments replaced by `:id` and any other
+non-route-safe name redacted; exception types, module and mechanism type with
+stack frames stripped of variables and exception values emptied; thread ids
+and stack traces without names; breadcrumb category, level, type and time.
+Request, server name, message, culprit, free-form event extra and every other
+context (including `culture` and `flutter_error_details`) are absent. A
+transaction additionally loses its child spans and the free-form data of its
+trace context. If scrubbing throws, the event MUST be dropped, never sent
+unscrubbed. Navigation auto-transactions MUST stay disabled, because the SDK
+attaches raw route arguments to them. Limit: the transaction-level `extra`
+map cannot be replaced through a non-deprecated, non-internal SDK member, so
+it is not scrubbed; the app MUST NOT set transaction data. Native
+(platform-SDK) crash events do not pass the Dart hook and are outside this
+clause until a native-layer scrub exists. A missing telemetry DSN MUST
 resolve to an explicit state: disabled in debug builds, and in release builds
-a distinct state (`disabledMissingDsnRelease`) whose message is written to the
-device log through the start-up log sink and asserted by test. That log is
+a distinct state (`disabledMissingDsnRelease`) whose message is passed to the
+start-up log sink (`debugPrint` by default, which is not retained in release
+builds) and asserted by test through an injected sink. That log is
 device-local; fleet-level visibility of a release build without a DSN is a
 release-profile gate, not provided by this clause.
 
-**Falsified by:** `attachScreenshot` or `attachViewHierarchy` being true;
-an event leaving the device with a user email, name, username, IP, geo or
-segment, a request URL, or an exception message; a release build without a DSN
-reaching the same state as debug, or logging nothing; or `beforeSend` not being
-installed by the init path.
+**Falsified by:** `attachScreenshot`, `attachViewHierarchy` or
+`sendDefaultPii` being enabled (statically, in any assignment, cascade,
+constructor or variable form, by the Semgrep rule); an event or transaction
+leaving the device with a user email, name, username, IP, geo or segment, a
+request URL, an exception message, a device name, a span description, or a
+tag/extra value that is free text; a scrub failure that sends the event; a
+release build without a DSN reaching the same state as debug, or logging
+nothing; or `beforeSend` / `beforeSendTransaction` not being installed by the
+init path.
 
 **Why:** Screens show child records; a screenshot or view tree sent to a third
 party discloses them, and missing configuration must not hide a blind fleet.

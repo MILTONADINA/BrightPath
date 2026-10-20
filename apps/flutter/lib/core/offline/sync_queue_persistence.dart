@@ -154,10 +154,7 @@ class SyncQueuePersistence {
       // recoverable from a later keystore/truncated-write fault.
       await _storage.write(key: backupKey, value: encoded);
     }
-    await _storage.write(
-      key: storageKey,
-      value: encoded,
-    );
+    await _storage.write(key: storageKey, value: encoded);
   }
 
   Future<void> delete() async {

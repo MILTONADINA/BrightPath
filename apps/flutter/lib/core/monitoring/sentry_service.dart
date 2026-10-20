@@ -31,12 +31,14 @@ class SentryService {
   /// PlatformDispatcher handlers). Empty DSN → [appRunner] runs directly.
   static Future<void> init({
     required FutureOr<void> Function() appRunner,
+    @visibleForTesting String? dsn,
+    @visibleForTesting SentryInitializer? initializer,
   }) async {
     final state = await startSentry(
-      dsn: _dsn,
+      dsn: dsn ?? _dsn,
       environment: _environment,
       appRunner: appRunner,
-      initializer: SentryFlutter.init,
+      initializer: initializer ?? SentryFlutter.init,
     );
     lastInitState = state;
     if (state == SentryInitState.enabled) {
@@ -48,6 +50,16 @@ class SentryService {
   /// Last resolved init state (null before [init]); exposed for tests.
   @visibleForTesting
   static SentryInitState? lastInitState;
+
+  /// Scope access, replaceable in tests so [setUser] can be observed without
+  /// a live Sentry client.
+  @visibleForTesting
+  static FutureOr<void> Function(ScopeCallback) configureScope =
+      Sentry.configureScope;
+
+  /// Forces the initialised flag in tests.
+  @visibleForTesting
+  static set initialisedForTest(bool value) => _initialised = value;
 
   /// Captures an exception together with optional structured [extras]. Safe
   /// to call when Sentry is not initialised — falls back to [debugPrint].
@@ -135,13 +147,15 @@ class SentryService {
   }) {
     if (!_initialised) return;
     final user = buildSentryUser(id: id, tenantId: tenantId, roles: roles);
-    Sentry.configureScope((Scope scope) => scope.setUser(user));
+    configureScope((Scope scope) => scope.setUser(user));
   }
 
   /// Returns a [NavigatorObserver] recording navigation breadcrumbs and
   /// spans. Safe before [init] — uninitialised returns a no-op observer.
   static NavigatorObserver get navigatorObserver =>
       _initialised || _dsn.isNotEmpty
-          ? SentryNavigatorObserver()
+          // Auto-transactions attach raw route arguments (ids, query data) to
+          // the transaction, so only breadcrumbs are recorded (INV-SEC-038).
+          ? SentryNavigatorObserver(enableAutoTransactions: false)
           : NavigatorObserver();
 }

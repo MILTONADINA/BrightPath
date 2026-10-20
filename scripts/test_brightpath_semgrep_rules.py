@@ -169,6 +169,11 @@ void configure(dynamic options) {
   options.attachScreenshot = false;
   options.attachViewHierarchy = false;
   options.sendDefaultPii = false;
+  options..attachScreenshot = true;
+  options.sendDefaultPii = enabled;
+  SentryFlutterOptions(attachViewHierarchy: true);
+  options..attachScreenshot = false;
+  options.sendDefaultPii == enabled;
 }
 """
 
@@ -305,7 +310,7 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-flutter-telemetry-leak-options": {
             ("apps/flutter/lib/core/monitoring/probe.dart", line)
-            for line in (2, 3, 4)
+            for line in (2, 3, 4, 8, 9, 10)
         },
     }
     for rule, required in expected.items():
@@ -348,7 +353,7 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-flutter-telemetry-leak-options": {
             ("apps/flutter/lib/core/monitoring/probe.dart", line)
-            for line in (5, 6, 7)
+            for line in (5, 6, 7, 11, 12)
         },
     }
     for rule, rejected in forbidden.items():
@@ -448,8 +453,10 @@ def main() -> int:
             "  - id: brightpath-disabled-flutter-telemetry-leak-options",
             1,
         ),
-        "view hierarchy pattern removed": config.replace(
-            "      - pattern: $O.attachViewHierarchy = true\n", "", 1
+        "view hierarchy flag dropped from detector": config.replace(
+            "(attachScreenshot|attachViewHierarchy|sendDefaultPii)",
+            "(attachScreenshot|sendDefaultPii)",
+            1,
         ),
         "flutter surface dropped": config.replace(
             'include: ["apps/flutter/lib"]', 'include: ["apps/flutter/disabled"]', 1

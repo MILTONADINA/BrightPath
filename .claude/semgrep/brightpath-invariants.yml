@@ -675,6 +675,8 @@ rules:
     paths:
       include: ["apps/flutter/lib"]
     pattern-either:
-      - pattern: $O.attachScreenshot = true
-      - pattern: $O.attachViewHierarchy = true
-      - pattern: $O.sendDefaultPii = true
+      # Covers `o.flag = true`, cascade (`..flag = true`), constructor
+      # (`flag: true`) and variable (`flag = enabled`) forms; only a literal
+      # `false` is allowed.
+      - pattern-regex: >-
+          (attachScreenshot|attachViewHierarchy|sendDefaultPii)\s*(=|:)\s*(?!false\b)[A-Za-z_]

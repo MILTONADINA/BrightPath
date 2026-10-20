@@ -1,0 +1,829 @@
+# Feature: Principal Capabilities: Grants, Delegation and Fail-Closed Authorization
+
+**Feature ID:** 30
+**BrightPath feature:** BPA-PRINCIPAL-CAPABILITIES
+**Branch pattern:** `feature/30-principal-capabilities`
+**Status:** Draft
+**Created:** 2026-10-09
+**Input:** Authority comes only from effective-dated, scoped grants of exact operations that no grantor can widen beyond their own delegation ceiling, that can be narrowed or revoked at a defined boundary, and that every direct, delayed, offline and exported path re-checks, so a role label, a rank or a missing annotation never grants access.
+**Graph tasks:** PRODUCT-D1-BPA-PRINCIPAL-CAPABILITIES (spec) · PRODUCT-D2..D5-BPA-PRINCIPAL-CAPABILITIES (implementation)
+**Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-09](feature-09-communication-moderation.md) `PRODUCT-D3-BPA-COMMUNICATION-MODERATION` (before this feature's D4/D5); [feature-15](feature-15-durable-process.md) `PRODUCT-D3-BPA-DURABLE-PROCESS` (before this feature's D4/D5); [feature-19](feature-19-finance-collection.md) `PRODUCT-D3-BPA-FINANCE-COLLECTION` (before this feature's D4/D5); [feature-21](feature-21-identity-relationships.md) `PRODUCT-D3-BPA-IDENTITY-RELATIONSHIPS` (before this feature's D4/D5); [feature-31](feature-31-record-boundaries.md) `PRODUCT-D3-BPA-RECORD-BOUNDARIES` (before this feature's D4/D5); [feature-36](feature-36-tenancy-lifecycle.md) `PRODUCT-D3-BPA-TENANCY-LIFECYCLE` (before this feature's D4/D5); [feature-37](feature-37-tenant-isolation.md) `PRODUCT-D3-BPA-TENANT-ISOLATION` (before this feature's D4/D5); [feature-39](feature-39-typed-offline.md) `PRODUCT-D3-BPA-TYPED-OFFLINE` (before this feature's D4/D5); [feature-42](feature-42-web-native-credentials.md) `PRODUCT-D3-BPA-WEB-NATIVE-CREDENTIALS` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Co-delivered cluster (mutual D3 prerequisites, delivered together): 01, 02, 05, 14, 15, 18, 19, 21, 31, 36, 37, 39, 42, 52, 73. Functional context (informative, not graph edges): [BPA-TENANT-ISOLATION](feature-37-tenant-isolation.md) (tenant, school and resource predicates; `BP-PAGE-COMPLETENESS-001`); [BPA-TENANCY-LIFECYCLE](feature-36-tenancy-lifecycle.md) (`BP-REVOCATION-001`); [BPA-IDENTITY-RELATIONSHIPS](feature-21-identity-relationships.md) (principal binding, invitations); [BPA-WEB-NATIVE-CREDENTIALS](feature-42-web-native-credentials.md) (session surfaces); [BPA-DURABLE-PROCESS](feature-15-durable-process.md) (jobs and events); [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md) (feature 26, audit atomicity and event catch-up); and, because the graph proves the grant model against their enabled operations, [BPA-RECORD-BOUNDARIES](feature-31-record-boundaries.md) (feature 31), [BPA-COMMUNICATION-MODERATION](feature-09-communication-moderation.md), [BPA-FINANCE-COLLECTION](feature-19-finance-collection.md) and [BPA-TYPED-OFFLINE](feature-39-typed-offline.md)
+**Related:** BP-BLUEPRINT-0128-001, -0135-001, -0138-001, -0142-001, BP-CUSTOM-ROLE-COMPOSITION-001, BP-GRANT-ISSUE-001, BP-GRANT-NARROW-001, BP-GRANT-REVOKE-001 (18 acceptance entries); BP-CAND-0045, 0128, 0131..0135, 0138, 0142, 0220, 0243, 0360; `docs/architecture/RBAC.md`; ADR-005, ADR-006, ADR-007; owner decisions OWNER-GRANT-001, LB-05, LB-06-F09, LB-21 (isolation proof); CLAUDE.md rules 8 and 10; INV-AUTHZ-028
+
+---
+
+## User Stories
+
+### US-30.1: Role names and ranks never create authority; missing metadata denies
+**As a** school administrator and security reviewer  
+**I want** owner, platform-admin, nurse or any other label to grant nothing without exact operation and resource grants, and an operation with a removed relationship, purpose, time, MFA or duty condition to deny  
+**So that** no label, rank or tenant-only fallback can open protected data
+
+**Priority:** P1  
+**Independent test:** Assign owner/platform-admin/nurse labels with no grants and request protected data (denied); remove one condition (relationship, purpose, time, MFA, duty) from a protected operation (denied, no rank fallback).  
+**Acceptance scenarios:** see ### US-30.1 under Acceptance Criteria
+
+### US-30.2: Every path authorizes consistently, proved with independent fixtures
+**As a** platform security owner  
+**I want** request, replay, event, export, file, job and provider-effect paths to each deny new work under revoked authority while the valid scoped counterpart succeeds  
+**So that** a check removed from any one path is detected by separately constructed authorized and forbidden fixtures
+
+**Priority:** P1  
+**Independent test:** Revoke an actor and invoke each of the seven paths directly: all deny new work; invoke the valid scoped counterpart: all succeed; delete one live check: the matching fixture fails.  
+**Acceptance scenarios:** see ### US-30.2 under Acceptance Criteria
+
+### US-30.3: Issue a grant no wider than the grantor's delegation authority
+**As a** school administrator  
+**I want** to issue one effective-dated role, capability or resource grant derived by the server from my own ceiling  
+**So that** self-escalation, sibling-school scope, forbidden duty combinations, stale grantors and duplicate races are refused before an active grant exists, and notification failure never changes the grant
+
+**Priority:** P1  
+**Independent test:** Attempt self-escalation, a sibling-school grant, a conflicting duty, a stale grantor and a concurrent duplicate (each refused); issue a valid scoped grant (one provenance-bearing grant); fail the notification (grant intact, delivery failed).  
+**Acceptance scenarios:** see ### US-30.3 under Acceptance Criteria
+
+### US-30.4: Narrow one live grant at a defined boundary
+**As a** school administrator  
+**I want** to narrow a live grant at an effective boundary while keeping its history  
+**So that** requests, caches, exports, downloads, queued work and events crossing the boundary observe the narrower scope
+
+**Priority:** P3  
+**Independent test:** Narrow a grant to one subject; cached lists, a pending export and a queued job started before the boundary now observe only the narrower scope; initiated external effects enter restricted reconciliation.  
+**Acceptance scenarios:** see ### US-30.4 under Acceptance Criteria
+
+### US-30.5: Revoke one grant without deleting the principal or unrelated grants
+**As a** school administrator and departing staff member's manager  
+**I want** revocation and staff exit to remove access at the next protected boundary across direct, stale-token, offline, job, event and file paths  
+**So that** hidden navigation is never the only control, history and authorized payslip access remain, and reinstatement races resolve safely
+
+**Priority:** P1  
+**Independent test:** Revoke a grant; call the operation directly, with a stale token, by offline replay, via a queued job and via an event: all deny; unrelated grants and the principal remain; payslip access and payroll recovery remain.  
+**Acceptance scenarios:** see ### US-30.5 under Acceptance Criteria
+
+### US-30.6: Custom role composition preserves every restriction
+**As a** school administrator composing a custom role  
+**I want** the union of two grants never to erase a denial, and the UI to show exact scope and only delegable operations  
+**So that** a safeguarded learner purpose stays forbidden however roles are combined
+
+**Priority:** P2  
+**Independent test:** Compose a grant that forbids a safeguarded learner purpose with one that allows it: the denial survives; the composer lists only operations the actor may delegate with their exact scope.  
+**Acceptance scenarios:** see ### US-30.6 under Acceptance Criteria
+
+---
+
+## Requirements
+
+### Functional Requirements
+
+- **FR-001** (BP-BLUEPRINT-0128-001): Role names (owner, platform admin, principal, nurse and any other label) MUST NOT create universal authority: authority is per catalogued operation, scope and effective dates in each grant, with no wildcard and no rank.
+- **FR-002** (BP-BLUEPRINT-0128-001): Assigning a high-rank or platform label without exact operation and resource grants MUST deny protected data, and rank MUST never bypass school, tenant or purpose restrictions.
+- **FR-003** (BP-BLUEPRINT-0135-001): NestJS MUST authorize asynchronous and direct business paths identically: request, replay, event, export, file, job and provider-effect paths each MUST re-check current authority and deny new work when authority is revoked, while the valid scoped counterpart succeeds.
+- **FR-004** (BP-BLUEPRINT-0135-001): A stored token, cached authorization or retained payload MUST NOT supply past authority at a later protected boundary.
+- **FR-005** (BP-BLUEPRINT-0138-001): A protected operation lacking authorization metadata (operation id, required capability, relationship, purpose, time, MFA or duty condition) MUST fail closed; removing any one condition MUST yield a denial, never a fallback to role rank or tenant-only access.
+- **FR-006** (BP-BLUEPRINT-0142-001): Authorization evidence MUST use independently constructed adverse fixtures: removing each live capability, elevation or scope check across direct and delayed paths MUST turn a separately constructed authorized fixture from success to failure or a forbidden fixture from denial to success in the test, so the check is proved to matter.
+- **FR-007** (BP-CUSTOM-ROLE-COMPOSITION-001): Custom role composition MUST preserve all restrictive conditions: composing two grants where one forbids a safeguarded learner purpose MUST NOT erase the denial by union.
+- **FR-008** (BP-CUSTOM-ROLE-COMPOSITION-001): The custom-role UI MUST show the exact scope and expose only operations the actor may delegate.
+- **FR-009** (BP-GRANT-ISSUE-001): Issuing a grant MUST create exactly one effective-dated role, capability or resource grant no wider than the grantor's delegation authority; NestJS MUST derive the delegable scope and MUST reject a caller-selected ceiling, privileged role, foreign school or forbidden duty combination before any active assignment appears.
+- **FR-010** (BP-GRANT-ISSUE-001): Self-escalation, sibling-school scope, a conflicting duty, a stale grantor and a concurrent duplicate MUST be denied before an active grant appears; an expired or wrong-school grant MUST deny even for a high-rank title while a valid scoped low-rank capability succeeds without a wildcard.
+- **FR-011** (BP-GRANT-ISSUE-001): Identical or conflicting assignments racing under one intent, with a lost acknowledgement, MUST leave one provenance-bearing assignment or a typed conflict; a retry MUST NOT create a second grant.
+- **FR-012** (BP-GRANT-ISSUE-001): Grant state and notification delivery MUST be separate facts: a notification failure preserves the grant and the failed delivery, and notification success never proves the recipient accepted or exercised authority.
+- **FR-013** (BP-GRANT-ISSUE-001): Hiring a staff member MUST NOT create roles; a scheduled exit MUST fence configured grants and sessions at the effective boundary while retaining employment and academic/financial history.
+- **FR-014** (BP-GRANT-NARROW-001): Narrowing MUST change one live grant at a defined effective boundary while retaining its history; requests, caches, exports, downloads, queued work and events crossing the boundary MUST observe the narrower scope, and initiated external effects MUST enter restricted reconciliation.
+- **FR-015** (BP-GRANT-NARROW-001): An expired or wrong-school grant on a high-rank title MUST deny, and a valid scoped low-rank capability MUST still succeed without a wildcard.
+- **FR-016** (BP-GRANT-REVOKE-001): Revoking MUST remove one live grant without deleting the principal or unrelated grants; direct invocation, stale token, offline replay, job, event and file paths and reinstatement races MUST satisfy `BP-REVOCATION-001`.
+- **FR-017** (BP-GRANT-REVOKE-001): At effective exit, specified access MUST be revoked at the next protected boundary while authorized payslip access and indeterminate payroll recovery are preserved, and each asset, handover and retention work item MUST be reported separately under interruption.
+- **FR-018** (BP-GRANT-REVOKE-001): A revoked entitlement or relationship MUST remove the action; the direct URL, deep link, server read and offline replay MUST all deny it, and hidden navigation alone MUST NOT satisfy the criterion.
+
+### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
+
+Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
+
+| Rows | Record kind / profile | `APPLIES` | `PENDING` |
+|------|-----------------------|-----------|-----------|
+| `BP-BLUEPRINT-0128-001`, `BP-BLUEPRINT-0135-001`, `BP-BLUEPRINT-0138-001`, `BP-BLUEPRINT-0142-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-CUSTOM-ROLE-COMPOSITION-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+| `BP-GRANT-ISSUE-001`, `BP-GRANT-NARROW-001`, `BP-GRANT-REVOKE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+
+---
+
+## Assumptions
+
+- The graph binds this package to eight requirements and 18 acceptance entries. "Principal" here is the canonical authorization subject (CLAUDE.md "canonical principal/authorization model"), not only the school-principal role; the school-principal portal pages in the write set are consumers whose visible actions must derive from capabilities.
+- FIRST_SCHOOL_PORTAL_V1 (a DRAFT, unapproved proposal whose activation state is `NOT_LISTED`) proposes `BP-GRANT-ISSUE-001` and `BP-GRANT-REVOKE-001` for enablement (list A rows 13 and 14) under OWNER-GRANT-001 option A: exactly five roles - platform operator, school administrator, teacher, finance preparer, finance approver - plus an exam officer only if LB-07 records a moderation stage; roles are labels, authority is per operation, scope and effective dates with no wildcard or rank. `BP-GRANT-NARROW-001` is a list B candidate recommended disabled ("revoke and reissue instead").
+- The four Blueprint controls (0128, 0135, 0138, 0142) are full-scope control prerequisites that this package proves for every enabled operation (a design choice recorded here, since the profile's control list does not name them); `BP-CUSTOM-ROLE-COMPOSITION-001` is a full-scope row; custom roles are not enabled in V1 (the five-role catalogue is fixed).
+- Current code authorizes mostly by role label and rank ceilings (`user_roles.role`, `assertInviterCanGrant`, `role-mutation-policy.ts`, `revoke-role-ceiling.ts`). The target model is operation/scope/effective-date grants; migration from the current model is a D3 task and is recorded as OPEN in Blueprint Reconciliation C1.
+- Operation and capability vocabulary is defined in the backend, published via OpenAPI/the accepted release contract and consumed by both web and Flutter; neither client defines a role hierarchy (CLAUDE.md rule 10).
+- Catalogue operation ids are assigned by LB-09; paths below are proposals alongside current neighbouring routes.
+
+## Edge Cases
+
+- A grantor's own authority is revoked or narrowed between preparing and submitting a grant: the grant is refused as stale-grantor.
+- Two administrators issue the same grant at once, or conflicting grants (teacher and finance preparer duties): one provenance-bearing grant or a typed conflict; forbidden duty combinations (for example finance preparer plus approver on the same ledger) are refused.
+- A grant effective in the future or already expired: not active before its start or after its end; time is evaluated at the server at the protected boundary.
+- A principal switches school or tenant mid-session: capabilities are re-derived; nothing carries over.
+- Group-root authority: a root grant never implies leaf-school operation grants (ADR-006).
+- A role label is renamed or reordered: no authority changes because none comes from labels.
+- A queued job or event created before revocation fires after it: the handler re-checks and denies new work.
+- Reinstatement races a revocation: the later effective transition wins by versioned compare-and-set; the other sees a typed conflict.
+- Offboarded staff still hold a cached token: the next protected boundary rejects it regardless of token expiry.
+- A custom role composes a grant forbidding a safeguarded purpose with an allowing grant: the explicit denial wins.
+- The MFA/step-up condition is removed from a protected operation by misconfiguration: the operation denies (missing metadata fails closed).
+
+## Success Criteria
+
+- **SC-001**: For each of 6 grant-issue adverse cases and the valid case, 0 active grants appear for any refused case and exactly 1 for the valid case.
+- **SC-002**: For each of 7 business paths (request, replay, event, export, file, job, provider effect) a revoked actor produces 0 new effects and a valid scoped counterpart succeeds.
+- **SC-003**: Removing any one of the relationship, purpose, time, MFA or duty conditions from a protected operation yields denial in 100 percent of runs, and 0 operations fall back to role rank or tenant-only access.
+- **SC-004**: Deleting each live capability/elevation/scope check flips its separately constructed fixture result (mutation proof), for every check in the enabled operation set.
+- **SC-005**: After revocation or exit, direct URL, deep link, server read and offline replay each deny in 100 percent of runs while payslip access and payroll recovery authority remain where authorized.
+- **SC-006**: A composed custom role never loses an explicit denial, and the composer exposes 0 non-delegable operations.
+- **SC-007**: All 18 acceptance entries bound to this feature (one Gherkin scenario per distinct AC id) have an executable anchor in each of the four implementation tasks D2-D5 and a `SPEC-CASE requirement-trace` row in D1; `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and `check_specs.py` agree row for row.
+- **SC-008**: No claim of enablement, availability or release-readiness is made by this feature; its Release Status section is the only statement of profile standing, and it is derived from `FIRST_SCHOOL_PORTAL_V1` and the owner decisions of 2026-10-07.
+
+---
+
+## Data Ownership & Isolation
+
+Authority is a server-derived, tenant-and-school-scoped fact; no client claim, label or rank creates it.
+
+| Rule | Requirement |
+|---|---|
+| **Grant record** | A grant binds a principal, a catalogued operation (or capability set), a resource scope (tenant, ADR-006 leaf school, resource), purpose, effective-from/to, MFA/step-up condition and provenance (grantor, intent). |
+| **Predicates** | Every authorization read and write carries tenant plus applicable school and resource predicates explicitly (backend Prisma bypasses RLS). A tenant-only check is never sufficient for a school-scoped operation. |
+| **Delegation ceiling** | The grantor's delegable set is computed on the server from the grantor's own current effective grants; a grantor can never issue a grant wider than their own, outside their school or a duty combination the profile forbids. A tenant-wide grant needs tenant-wide authority. |
+| **Role catalogue (V1)** | Exactly platform operator, school administrator, teacher, finance preparer, finance approver (+ exam officer only if LB-07 says so). The operator holds no school-content capability and is never issued inside a school; administrators invite teacher/finance/exam-officer roles; only the operator invites administrators. |
+| **Group root** | A group-root grant does not imply leaf operation grants; every leaf needs its own. |
+| **Cross-path** | Request, replay, event, export, file, job and provider-effect paths re-check at their own boundary; stored tokens, caches and payloads never supply past authority. |
+| **Denials** | Logged without protected identifiers or payloads. |
+| **Fail closed** | Missing metadata, unclassified global query or unknown operation denies. |
+
+---
+
+## Key Entities
+
+- **Principal**: canonical authorization subject linked to a verified provider subject; never merged by name, email or phone.
+- **Catalogued operation / capability**: backend-defined vocabulary published through OpenAPI; the only unit of authority.
+- **Grant**: principal x operation(s) x resource scope x purpose x effective window x conditions x provenance; versions retained.
+- **Delegation ceiling**: derived set of grants the grantor may issue.
+- **Narrowing / revocation transition**: versioned, effective-dated change to a grant.
+- **Duty-conflict rule**: forbidden combinations of grants (separation of duties).
+- **Authorization metadata**: per-operation declaration of required capability, relationship, purpose, time, MFA and duty conditions.
+- **Notification delivery**: separate fact describing messages about a grant; never evidence of acceptance.
+- **Custom role (composition)**: named set of grants whose restrictive conditions are preserved.
+
+---
+
+## API Requirements
+
+Paths below are relative to the global `/api/v1` prefix set in `backend/src/app-setup.ts` (the portal reaches them through the same-origin `/api` BFF of ADR-005).
+
+Target operation classes (paths proposed; current neighbours shown; `catalogue_operation_id` by LB-09). DTOs validated (class-validator), unknown fields rejected, mutations carry a body `intent_id` plus the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`; Postgres `idempotency_keys`, 24 h dedup horizon; the unique `(tenant_id, intent_id)` index on `access_grants` is the backstop after that horizon, and the same intent with a different semantic digest returns `409`), lists paginate at most 100 per page (default 25, keyset cursor). Rate limits: every route inherits the `AppThrottlerGuard` per-user defaults in `backend/src/app.module.ts` (5 per 1 s, 30 per 10 s, 120 per 60 s; provisional until LB-34); grant issue, narrow and revoke are additionally limited to 20 per 60 s per grantor and 200 per 24 h per tenant, permission check to 60 per 60 s per principal; `429` carries `Retry-After` and creates no effect.
+
+| Operation | Current neighbour / proposed path | Authorization predicate | Result and errors |
+|---|---|---|---|
+| Issue grant | `POST /auth/roles/contexts` -> proposed `POST /access/grants` | grantor ceiling derived on server; tenant + school | 201 grant with provenance; 403 ceiling/self-escalation/foreign school; 409 duplicate/conflicting duty/stale grantor (typed) |
+| Narrow grant | proposed `POST /access/grants/:id/narrowings` | grantor ceiling; effective boundary | 200 new version; history kept |
+| Revoke grant | `DELETE /auth/roles/contexts/:id` -> proposed `POST /access/grants/:id/revocations` | actor must be able to grant that scope; ceiling in target row's school | 200; unrelated grants untouched; non-disclosing 404 outside scope |
+| List grants / effective access | `GET /auth/roles/contexts`, `GET /auth/roles/:userId/effective` | read capability + scope | paginated; no cross-tenant rows |
+| Permission check | `POST /auth/roles/permissions/check` | caller's own context | allow/deny with reason code, no rank |
+| Compose custom role (post-V1) | proposed `POST /access/custom-roles` | delegable ops only | denial-preserving composition; 422 non-delegable op |
+| Exit / effective boundary job | scheduled fence of grants and sessions | system actor, re-validated | durable, interruption-safe, per-work-item report |
+| Authorization metadata registry | build-time generated from controller decorators | n/a | CI fails if an operation lacks metadata |
+
+Grant issuance and revocation are effectful: declared `ZERO_OR_ONE`, idempotent by `intent_id`, atomic with the audit fact (`BP-AUDIT-ATOMICITY-001`). Errors use the single envelope (feature 25); authorization lookups are non-disclosing.
+
+### Cross-spec API conventions (features/README.md, items 1 to 7)
+
+Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `404 RELEASE.OPERATION.DISABLED`, and `503 RELEASE.AUTHORITY.UNAVAILABLE` only while the release authority is unavailable, decided O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.
+
+## Screen Requirements
+
+**Portal (MUI v7)** under settings/people: *Access* list per person with exact operations, scope (school), effective dates and provenance; *Grant* dialog that lists only delegable operations for the actor (anything else is absent, not disabled), shows the resulting scope in plain words and requires a purpose-bound step-up (current password plus a fresh TOTP challenge, valid 15 minutes and bound to that one purpose; LB-06-F08, amending OWNER-IDENTITY-001) for grant issue, widen and revoke (including revoke-all for another principal); *Narrow* and *Revoke* dialogs with an effective time and a preview of what stops working; *Exit* checklist (staff exit) showing each work item (grants, sessions, assets, handover, retention, payroll recovery) with separate status; *Custom role composer* (post-V1) showing denials as first-class rows. States: loading skeleton, empty ("No access granted"), error with correlation id, denied (no capability - the page is absent from navigation and the server also denies the URL), offline ("access changes need a connection").
+
+**Principal (school head) pages** (Approvals, Broadcast, Grade release, Reports): visible actions come from the capabilities returned by the server, never from the label "principal"; a revoked entitlement removes the action and the direct URL also denies.
+
+**Native:** no grant management; native shows only what the server permits, and a revoked relationship locks and purges per feature 26.
+
+Accessibility: WCAG 2.2 AA; keyboard-complete dialogs and tables; effective-date pickers operable by keyboard and screen reader; status not colour-only.
+
+---
+
+## Data Model Requirements
+
+**Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
+
+Tenant-scoped, RLS enabled, migrations only under `supabase/migrations/` (reversible, expand/contract).
+
+- Today: `user_roles(id, user_id, tenant_id, organization_id, role varchar(100), department, title, created_at, updated_at)` unique on (user, tenant, organization, role) - a label table with no effective window, operation list, purpose or provenance.
+- Target `access_grants(id, tenant_id, scope_kind: SCHOOL|TENANT, organization_id (non-null leaf when scope_kind = SCHOOL; null only when scope_kind = TENANT with an explicit tenant-wide capability, per ADR-006 point 5 - a null alone is never a wildcard), principal_id, operation_set_ref, resource_scope jsonb(schema-validated), purpose, effective_from, effective_to, mfa_condition, status, version, parent_grant_id, granted_by, intent_id, created_at)`; unique (`intent_id`, `tenant_id`); exclusion constraint preventing overlapping duplicate identical grants.
+- `access_grant_events(tenant_id, organization_id, grant_id, kind: issued|narrowed|revoked|reinstated, effective_at, actor, intent_id, reason)` append-only; written in the same transaction as the grant change (atomic audit).
+- `access_duty_conflicts(operation_a, operation_b, scope)` control-plane catalogue (closed class, no tenant_id by design, server-derived scope, independently reviewed per INV-AUTHZ-028).
+- `access_grant_deliveries(tenant_id, grant_id, channel, state, attempted_at)` separate from grant state; RLS on every table above except the closed control-plane catalogue.
+- Authorization metadata is generated from controller decorators and checked in CI; no table.
+- Backfill: existing `user_roles` rows map to the five-role catalogue grants by a reviewed, hash-verified migration; role labels remain display-only.
+
+---
+
+## Security, Privacy & Offline
+
+**Threats.** Privilege escalation (self-grant, ceiling forgery, sibling-school grant); wildcard/rank bypass; stale-token or cached-authorization use after revocation; confused deputy via jobs/events/exports; missing annotation leading to open endpoints; duplicate or conflicting grants from races; notification mistaken for acceptance; lock-out of the incumbent by an over-reaching revoker; group-root over-reach.
+
+**Controls.** Server-derived ceilings and scopes; deny-by-default metadata; per-path re-checks; effective-dated versioned grants; compare-and-set on grant versions; idempotency and `ZERO_OR_ONE`; duty-conflict catalogue; atomic audit with the transition; a purpose-bound step-up (current password plus a fresh TOTP challenge, valid 15 minutes and bound to that one purpose; LB-06-F08, amending OWNER-IDENTITY-001) for every grant issue, widen or revoke; MFA condition in metadata; next-boundary revocation independent of token expiry; independent adverse fixtures plus mutation proofs.
+
+**PII classes.** Principal identifiers and role assignments (internal); no learner data.
+
+**Audit events (atomic).** Grant issued/narrowed/revoked/reinstated, denied escalation attempt (count + redacted), exit fence executed per work item, notification delivery result.
+
+**Offline-capable portion.** None for grant management (online-only, authoritative). For any later offline journey, queued intents re-authorize at replay and a revoked or narrowed grant denies replay and moves work to visible attention; no authority is ever cached for offline use beyond the server-issued, short-lived, profile-bounded lease defined in feature 26. Recovery point: server-held grants and events.
+
+---
+
+## Non-Functional Requirements
+
+**Performance (profile evidence, not defaults).** Authorization decisions are in-process lookups over a cached, generation-stamped grant set. To keep the next-protected-boundary guarantee on serverless instances, every protected request compares the cached generation with the tenant's current grant generation (one indexed single-row read, or a value carried by the per-request session lookup) and reloads on mismatch; a time-based staleness window alone is NOT sufficient, because it would let instance B allow a revoked grant until the window ends. Revocation on instance A is therefore denied on B at B's next protected boundary; per-request authorization overhead is measured and recorded (no number asserted here); grant list endpoints paginate at most 100.
+
+**Scale.** V1 limits: up to 150 staff and a handful of grants each; design for tens of thousands of grants per tenant via indexes on (tenant, principal, effective window).
+
+**Availability / RPO / RTO.** If the grant store is unreadable the system fails closed (deny); no stale-allow. Server RPO per LB-32. Platform RPO/RTO are evidence-gated (OWNER-OPS-001-TARGETS): no RPO or RTO figure is stated until 7 green backup nights and one real-artifact restore on the production project exist; afterwards RTO 4 h / RPO 24 h are targets claimable only while the backup heartbeat is green (no more than 26 h since the last success), the latest real-artifact restore receipt is no more than 35 days old and the school keeps paper registers and receipt books, and the RTO is replaced by the measured staging-drill value plus 50 percent.
+
+**Localisation.** English-only UI in V1; operation names and scope descriptions are keys with plain-language text; dates in the school timezone; RTL-ready layout.
+
+**Accessibility.** WCAG 2.2 AA.
+
+**Data retention.** Grant events are audit facts retained per the audit schedule; they survive principal deletion by pseudonymised reference where rights handling requires.
+
+---
+
+## Observability & Operations
+
+- **Logs:** structured, redacted; denials record operation class, reason code and correlation id, never protected identifiers or payloads.
+- **Metrics:** `authz_denied_total{reason,path}`, `grant_issue_refused_total{reason}`, `grant_cache_generation_lag_seconds`, `revocation_propagation_seconds` (instance A -> B), `operation_missing_metadata_total` (CI-zero), `exit_fence_work_item_total{state}`.
+- **Alerts:** an operation reachable without metadata (page); any protected request allowed with a stale generation (`authz_stale_generation_allow_total` > 0, page, must be impossible by construction); revocation propagation above the profile threshold (OPEN; recommended default p99 <= 5 s between commit and the first denying boundary on another instance); one actor accruing >= 5 escalation refusals within 15 minutes (ticket); exit fence work item stuck; grant store read failures.
+- **Audit:** as in Security.
+- **Runbooks:** "revoke all access for a compromised account", "grant ceiling dispute", "exit fence interrupted", "stale authorization cache".
+- **Support tooling:** read-only effective-access explainer (why allowed/denied) for school administrators; operator sees counts only, no school content.
+
+---
+
+## Failure Modes & Recovery
+
+| Failure | Detection | User-visible behaviour | Idempotency / reconciliation | Recovery |
+|---|---|---|---|---|
+| Grant store unreachable | read error | Operations deny (fail closed); clear unavailable message | none | Restore; no stale allow |
+| Lost response after issue | timeout | "Checking whether the grant was created" | Same `intent_id` returns the one grant or typed conflict | Status read |
+| Concurrent identical grants | exclusion/CAS | One grant, one typed conflict | Provenance-bearing single record | none |
+| Stale grantor | grantor version compare | Refused with explanation | none | Re-authenticate / re-grant |
+| Notification provider fails | delivery state | Grant shows active; delivery failed | Separate fact; resend is a new delivery op | Resend |
+| Revocation on A, cached authorization on B | cross-instance generation | B denies at next protected boundary | Event + DB generation | Automatic |
+| Exit fence interrupted | per-work-item state | Items shown separately; retry | Idempotent per item | Resume |
+| Queued job fires after revocation | handler re-check | Job denied, moved to attention | No effect created | A new grant only if an authorized grantor issues one within their ceiling |
+| Revoker over-reaches | ceiling check | Refused (cannot revoke more privileged) | none | Escalate to owner/operator |
+| Audit write fails | atomic failure | Grant change rolled back, typed unavailable | Reversible: rollback | Restore audit path |
+
+---
+
+## Rollout, Migration & Feature Flags
+
+- **Gating:** issue and revoke are list-A operations in FIRST_SCHOOL_PORTAL_V1 behind the ADR-007 envelope and the owner receipt; narrow and custom role composition stay disabled (list B / post-V1). Kill-switch: per-operation flag; revoke is never disabled (it is the containment path).
+- **Migration order (expand/contract):** (1) add `access_grants` and events beside `user_roles`; (2) dual-write from the existing role-context endpoints; (3) switch guards to read grants in report-only (compare with label decisions, log differences); (4) enforce grants; (5) make labels display-only; (6) contract after one release. Reversible at each step.
+- **Data import:** reviewed backfill of existing `user_roles` into the five-role catalogue grants; any row that cannot map is surfaced to the school administrator, not guessed.
+- **Rollback:** return to report-only; never delete grant events.
+- **Release order:** D2 policy-input boundary -> D3 primitives -> D4 journeys -> D5 acceptance.
+
+---
+
+## Dependencies, Risks & Open Questions
+
+**Upstream:** BPA-TENANT-ISOLATION, BPA-TENANCY-LIFECYCLE (`BP-REVOCATION-001`), BPA-IDENTITY-RELATIONSHIPS, ADR-007 catalogue; owner decision OWNER-GRANT-001. **Downstream:** every operation in the catalogue depends on this model; payroll (feature 29), recruitment (feature 32) and record boundaries (feature 31) consume it.
+
+| Risk | Mitigation |
+|---|---|
+| Label/rank logic persists in code paths (platform_admin in content allow-lists) | Report-only diff, then enforce; semgrep rule; LB-21 proof that the operator is denied content operations |
+| Revocation not propagated across Vercel instances | Generation counter checked at protected boundaries; cross-instance test |
+| Fixture-only tests give false confidence | Independent adverse fixtures with mutation proof per check |
+| Backfill maps a user to too much access | Reviewed mapping; unmapped rows surfaced; least-privilege default |
+| Solo school has one administrator | Owner decision with compensating controls; never silently waived |
+
+| Open question | Owner | Due | Recommended default |
+|---|---|---|---|
+| (1) Is `BP-GRANT-NARROW-001` enabled in V1? | Owner (OWNER-GRANT-001) | PROFILE-R1, 2026-11-06 | No: revoke and reissue |
+| (2) Is an exam-officer role needed (LB-07)? | Owner / school | PROFILE-R1, 2026-11-06 | Only if LB-07 records a moderation stage |
+| (3) Exact duty-conflict catalogue for finance (LB-07-FINANCE) | Owner with finance lead | before D3 enforces duty conflicts | preparer and approver on the same ledger forbidden; nothing else forbidden until named |
+| (4) Final shape of effective access explanations | Product/UX lane | before D4 | operation, scope, effective window and the grant id that allows it; never a rank |
+| (5) OPEN: revocation propagation budget and per-request authorization overhead budget | Release-profile approver (LB-24/UX-BUDGET) | PROFILE-R1, 2026-11-06 | propagation p99 <= 5 s; authorization overhead p95 <= 10 ms per request on the deployed backend, measured and frozen |
+
+### Decisions applied 2026-10-09
+
+On 2026-10-09 the owner delegated every open decision raised by these specs ("for all decisions, i let you make them all using the advisor."). The decisions below are recorded in `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md`, section "Decisions 2026-10-09 (owner delegation via advisor)", on branch `feature/owner-decisions-2026-10-07`, with the full text, rationale and authorities of each. Every item this file labels open, every "recommended default" and every open question in this file that one of these decisions answers is closed by it: the decision id and value below govern over any older wording in this file. DECIDED-PENDING-EVIDENCE values bind as the provisional target until the named evidence exists. OWNER-ONLY items stay open and are the owner's act. None of this enables an operation: enablement still needs the signed receipts (PROFILE-R1, PROFILE-R2, TRUST-R1, TRUST-R2).
+
+- **STRUCT-CATALOGUE-REBIND** (DECIDED). Should the graph task catalogue (PRODUCT_DEVELOPMENT_TASKS.json) let feature tasks write the shared schema, migration, OpenAPI and client-projection files they need (README structural item; convention 18)? **Decided value:** One governed catalogue-level data rebind through a GRAPH-TASKS scope (executed by the catalogue-rebind lane, not by this file) adds `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` and `packages/**` to every D3/D4 task whose spec proposes a table, column, index, route DTO or regenerated client, plus `docs/database-schema.md`, `docs/architecture/RBAC.md` and `docs/architecture/ROUTE_CLASSIFICATION.md` to the D3/D4 tasks that change a table, capability or route, and `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` to the D1 task of every feature that needs a NEW-CLAUSE. Binding rules: `new_paths` in an anchors file never widens graph scope; no criterion is satisfied by placing its logic or test in an unrelated in-scope file; a D3 that needs a migration is not IMPLEMENTED or VERIFIED until the rebind receipt exists; generated files change only through the pinned generators (`packages/**` generated outputs, `backend/openapi.json` via swagger:export) and migrations follow rule 5 (RLS, `tenant_id`, leaf `organization_id` where school-scoped, or a declared closed class); concurrent writers serialize through the graph scope-conflict rule. Per-change GE receipts stay owner acts.
+- **STRUCT-GLOBAL-AC-PENDING** (OWNER-ONLY). PENDING cells in the register's BP_GLOBAL_AC_001..012 columns on every feature's requirements (the 'global acceptance applicability' OPEN in each spec). **Decided value:** Disposition rule decided and binding: no atomic requirement is activated and no control prerequisite is cited as satisfied until each `BP-GLOBAL-AC-001..012` cell is APPLIES with evidence or `N/A:<decision-receipt-ref>`; N/A is never inferred from a feature being disabled. The cell values come only from the second blind independent review (LB-06-K14) reconciled with the first, then the owner's receipts (LB-06-K11 groups, R1). Rows outside the profile keep PENDING and stay disabled. Stays open, owner-only.
+- **O-53-4** (DECIDED). The one registered response for a profile-disabled or unadmitted operation (also README design change 5 and former O-41-1). **Decided value:** An operation not in the release is absent (router 404). A compiled-but-unadmitted operation answers a byte-identical `404` with the registered code `RELEASE.OPERATION.DISABLED` (retryable=false, also emitted for unregistered routes). While the release authority itself is unavailable, product routes answer `503 RELEASE.AUTHORITY.UNAVAILABLE` (retryable=true), replacing the unregistered `RELEASE_AUTHORITY_UNAVAILABLE`. Clients discriminate by code only. Entity-level not-found codes inside an admitted operation are unchanged. The blanket 503 stays the containment from Stage A until per-operation admission ships (LB-35). Every denial is audited without payload.
+- **DC-5** (DECIDED). Consistency-pass change 5: RELEASE.OPERATION.DISABLED as a working code name. **Decided value:** `RELEASE.OPERATION.DISABLED` is the final registered name (status 404 per O-53-4); `RELEASE.AUTHORITY.UNAVAILABLE` (503) is the second registered code.
+- **LB-08-COUNSEL-ENGAGE** (OWNER-ONLY). LB-08: engage qualified legal/privacy counsel (and DPO duties) in the first school's jurisdiction, sign the data-processing agreement and approve subprocessors and public texts. **Decided value:** Owner act: engage counsel memo-first the week the country is named (2026-10-16); go/no-go memo 2026-10-30; draft matrix, DPA and transfer analysis 2026-11-13; final 2026-11-27; signed by 2026-12-04 (cutover precondition C-5). Until then no real learner or staff data in any environment, staging included. Stays open, owner-only.
+- **LB-33** (DECIDED-PENDING-EVIDENCE). Performance and capacity budgets introduced by specs: circulation desk (23), revocation propagation and authorization overhead (30), revocation bound (21), timetable slot bounds (89), lease/heartbeat per queue (95), lease and change-log retention (57), export row/byte limits (52), file-proxy exposure (26), audit detection SLO and checkpoint cadence (78), replay window (56). **Decided value:** Adopt each spec's stated value as a provisional planning target, never a claim: loan/return/reserve p95 <= 400 ms and catalogue page p95 <= 600 ms and <= 50 KB gzip (23); revocation propagation p99 <= 5 s and authorization overhead p95 <= 10 ms (21, 30); 2,000 slots per timetable version and 500 per request (89); file proxy 1 MiB or 30 s per boundary (26); audit checkpoint every 1,000 facts or 5 minutes, verifier every 15 minutes, detect and page within 30 minutes (78); lease durations declared per operation and measured (95, 57). Journey latency thresholds are then frozen at 1.5 x measured staging p95 (OWNER-OPS-001-JOURNEYS). Evidence that changes it: LB-24/LB-33 staging measurements recorded with the device specification.
+- **PROFILE-R1-ENVELOPE** (OWNER-ONLY). PROFILE-R1 approval of FIRST_SCHOOL_PORTAL_V1 and the ADR-007 signed envelope, including TRUST-R1/R2 receipts and signer identities (39 Q1, 80, 08). **Decided value:** Content as amended by LB-05 (LB-10, ADR-007-A1..A7), subject to reconciliation with the second blind LB-06-K14 review (the more conservative outcome stays): 54 rows, or 55 if the reviewer splits enrolment (J-C25), or 46 without the academic policy by 2026-11-06. The receipts are owner acts: TRUST-R1 by 2026-10-30, R1 after the reconciled second review (target 2026-11-06 to 2026-11-13), TRUST-R2 by 2026-11-16, R2 2026-11-20, plus the boot-root and release-approver keys. Until signed, ADR-007 stays Proposed and no row is ENABLED. Stays open, owner-only.
+- **CAPABILITY-NAMES** (DECIDED). Capability, event and metric names (13 department.read/manage, convention 20, 20 ICT capabilities, 26 native session paths, 57 catalogue ids per journey). **Decided value:** Names in specs are working labels. The target shape domain.resource.action is assigned together with catalogue_operation_id by LB-09 at the 2026-10-24 row freeze for list A, and at admission for anything later; metrics are snake_case with unit suffix and no tenant, learner or free-text label values. No name creates authority. The ICT capability set fits the OWNER-GRANT-001 grant model unchanged as catalogued per-operation capabilities (feature 20 stays disabled in release 1).
+- **O-30-1** (DECIDED). Is BP-GRANT-NARROW-001 enabled in V1? **Decided value:** No: narrowing is revoke and reissue.
+- **O-30-2** (DECIDED). Is an exam-officer role needed, and the finance duty-conflict catalogue (30 Q2, Q3)? **Decided value:** Exam officer only if LB-07 records a moderation or approval stage. Finance duty conflicts: preparer and approver of the same financial transition must be different principals, enforced at the transition; nothing else is forbidden until the school names it.
+- **O-30-4** (DECIDED). Final shape of effective-access explanations. **Decided value:** Each explanation lists operation, scope, effective window and the grant id that allows it; never a rank or role label as the reason.
+- **O-81-3** (DECIDED-PENDING-EVIDENCE). Are RTO 4 h / RPO 24 h approved? **Decided value:** Evidence-gated targets only: no RPO or RTO statement until 7 green backup nights and one real-artifact restore on the production project; then claimable only while the heartbeat is green (<= 26 h) and the restore receipt is <= 35 days old with paper dual-running; RTO replaced by the measured drill value plus 50 percent. Evidence that changes it: the 7 nights and the restore receipt (earliest about 2026-12-01).
+- **OWNER-ONLY-ACTIONS** (OWNER-ONLY). Owner-only actions these decisions depend on (not decidable by an agent). **Decided value:** Money, contracts, counsel, secrets, merges, GitHub billing, naming the school and per-change GE approvals stay the owner's acts, with the dates in the record (first: off-site dump copy by 2026-10-10 21:17 CDT; country by 2026-10-16; legal identity by 2026-10-23; TRUST-R1 by 2026-10-30). Stays open, owner-only.
+
+
+---
+
+## Testing Strategy & Quality Gates
+
+| Layer | What is proved | Anchor home |
+|---|---|---|
+| Unit (policy helper) | Ceiling derivation, duty conflicts, metadata completeness, label/rank inertness | D2 `graph-principal-capabilities-policy-helper.spec.ts` |
+| Integration (real PostgreSQL) | Grant issue/narrow/revoke transitions with CAS and atomic audit; per-path re-check; cross-instance revocation | D3 `backend/src/auth/*.spec.ts` (declared set: roles, guards, role-mutation-policy, revoke-role-ceiling, session-tracking, tenant-active, supabase.guard) |
+| Contract | Metadata registry vs controllers; generated clients expose capabilities, no role hierarchy | D3 shared suite |
+| Journey (server) | Issue -> narrow -> revoke -> exit fence across direct, delayed and offline paths | D4 `roles.controller.spec.ts`, `roles.guard.spec.ts`, `principal-hod-assignment.helper.spec.ts`, `auth-session.controller.spec.ts` |
+| Page (Vitest) | Access list, delegable-only grant dialog, revoked action absent, composition scope | D4 `apps/portal/src/tests/pages/principal/*.test.tsx` (new) |
+| Acceptance | All 18 entries end to end | D5 `graph-principal-capabilities-acceptance.spec.ts` |
+| Security | Two tenants x two sibling schools; separately constructed authorized/forbidden/stale-grantor/revoked actors; IDOR | D3-D5 |
+| Mutation | Delete each live check; the matching fixture flips | all |
+
+**Gates:** canonical backend verification `run` then `check`; `bash scripts/ci-local-gates.sh` (tsc); coverage 99/99/99/81; `openapi-freshness`; semgrep ratchet (no role-label authorization in new code, no unmetadata'd controller); god-file caps (services 200, controllers 150); spec-clause gates.
+
+---
+
+## DevSecOps & Supply Chain
+
+**STRIDE.** Spoofing: forged grantor or principal (server-derived identity). Tampering: client-selected ceiling or scope (ignored). Repudiation: atomic grant events with actor and intent. Information disclosure: effective-access listing across tenants (scoped, non-disclosing). Denial of service: grant spam (rate limits, uniqueness). Elevation: self-escalation, sibling-school grant, label/rank fallback, missing metadata (denied by construction).
+
+**OWASP mapping.** API1 BOLA, API3 property-level, API5 broken function-level authorization (the central risk here), API6 sensitive business flows (grant issuance), ASVS V4 (access control) entire chapter, V2 (step-up), V7 logging.
+
+**Tooling.** Semgrep rules (add to `.claude/semgrep/brightpath-invariants.yml`): authorization decided by `role ===`/rank comparisons in new code; controller method without authorization decorator; direct `user_roles` writes outside the grant service; ratchet may not grow (the current baseline is read from `.semgrep-baseline`). Secrets: none new. Dependencies: none new. SBOM unchanged. Service role: the grant service is the only writer of grant tables; reads for decisions use the narrowest path.
+
+---
+
+## Code Quality & Consistency
+
+Layering: controller (decorated, DTO-validated, Swagger) -> `access-grants.service` -> helpers (`grant-ceiling.helper`, `grant-transition.helper`, `duty-conflict.helper`, `authorization-metadata.registry`); services at most 200 lines, controllers 150. Reuse and migrate, do not fork: `auth/roles.guard.ts`, `roles-contexts.controller.ts`, `role-mutation-policy.ts`, `role-grant-scope.helper.ts`, `role-context-scope.helper.ts`, `revoke-role-ceiling.ts`, `permission-check.policy.ts`, `principal-transfer-role.helper.ts`, `session-tracking.helper.ts`, `tenant-active.guard.ts`; portal `pages/principal/*` read capabilities from the generated client. Errors via `DomainException` with registered codes in the `ErrorCode` enum style `DOMAIN.CATEGORY.SPECIFIC` (`ACCESS.CEILING.EXCEEDED`, `ACCESS.DUTY.CONFLICT`, `ACCESS.GRANTOR.STALE`, `ACCESS.OPERATION.UNAVAILABLE`; none exists in `backend/src/common/errors/error-codes.ts` today). Naming: `*.helper.ts`, `*.service.ts`. Portal files at most 300 lines. Generated code untouched. Consistent with features 26 (audit atomicity, event catch-up), 29, 31, 32 which consume capabilities.
+
+---
+
+## UX Content, Design System & Accessibility
+
+Web: MUI v7 (`sx`/`styled()`, existing tokens): `DataGrid`-style Access table, `Dialog` for grant/narrow/revoke with an effect preview ("Maria will no longer be able to mark Grade 5 attendance at Hillside School from 1 Nov 08:00"), `Stepper` for the exit checklist, `Chip`s for scope. Information architecture: People -> person -> Access; actions the actor cannot delegate are absent (not greyed). Microcopy plain and specific: "You can grant only what you can do yourself." / "Access removed. They can no longer open this page or its data." / "Notification could not be sent. The access is active; send the message again." Localisation: operation and scope descriptions are keys; dates in school timezone; RTL-ready logical layout. Low bandwidth: paginated list, no heavy assets. WCAG 2.2 AA: keyboard-complete dialogs and tables, date/time pickers operable by keyboard and screen reader, 4.5:1 contrast, status not colour-only; tested with axe (Playwright), NVDA and TalkBack where applicable.
+
+---
+
+## Compliance & Data Governance
+
+**Data classes.** Principal identifiers, role/grant assignments and grant events (internal personal data of staff); no learner data. **Minimisation.** Grants store ids and scopes, not profile details. **Lawful basis / consent.** Employment contract/legitimate interest of the school as controller (LB-08 matrix); no consent flow needed for access administration. **Retention and deletion.** Grant events are audit facts retained per schedule; on rights handling a principal reference may be pseudonymised, never the event. **Subject access / export.** A staff member can see their own effective access and its history. **Cross-border.** None added. **Processor obligations.** Supabase/Vercel unchanged. **Audit trail.** Atomic grant events; denied-escalation counts; exit-fence work-item reports. Links: LB-08, OWNER-GRANT-001, `BP-AUDIT-ATOMICITY-001`.
+
+---
+
+## Documentation & Support
+
+Update `docs/architecture/RBAC.md` (grants, ceilings, five-role catalogue, no wildcard or rank), Swagger decorators and regenerated OpenAPI/clients; school administrator guide "Giving, narrowing and removing access" and "When someone leaves"; runbooks listed under Observability; release notes: role labels no longer grant access (display-only) and revoked access applies at the next protected boundary; training note on separation of duties; support script using the effective-access explainer; `PLATFORM_INVARIANTS_SPEC.md` clauses for fail-closed metadata and label inertness (SPECIFY step with the first fix).
+
+---
+
+## Blueprint Reconciliation
+
+BLUEPRINT.md sections 2.3 (identity, principal, membership and relation), 4.5 (role, relationship and capability mode), 4.6 (authorization enforcement), 8.1 (staff identity and access boundaries), 8.5 (grievance, safeguarding and exit) and 13.3 (capability-driven information architecture) are the sources: `BP-CAND-0045`, `0128`, `0131..0135`, `0138`, `0142`, `0220`, `0243`, `0360`, all `ACCEPTED` future specifications; canonical Blueprint approval still awaits the captured independent review.
+
+### Source spans
+
+| Candidate | BLUEPRINT.md lines | Section | Owning requirement | Reviewed outcome | Disposition |
+|---|---|---|---|---|---|
+| `BP-CAND-0045` | 414-416 | 2. Canonical Domain & Persistence Model > 2.3 Identity, principal, membership and relationships | `BP-GRANT-ISSUE-001` | Grant provenance and scope determine authority rather than title. | ACCEPTED |
+| `BP-CAND-0128` | 1137-1144 | 4. Identity, Session & Capability Authorization > 4.5 Role, Relationship & Capability Model > Refresh, logout, | `BP-BLUEPRINT-0128-001` | Role names cannot create universal authority. | ACCEPTED |
+| `BP-CAND-0131` | 1164-1169 | 4. Identity, Session & Capability Authorization > 4.5 Role, Relationship & Capability Model > Role assignment | `BP-GRANT-ISSUE-001` | Grant requests cannot self-elevate or cross scope. | ACCEPTED |
+| `BP-CAND-0132` | 1170-1172 | 4. Identity, Session & Capability Authorization > 4.5 Role, Relationship & Capability Model > Role assignment | `BP-GRANT-ISSUE-001` | Grant creation has one durable version under concurrency. | ACCEPTED |
+| `BP-CAND-0133` | 1173-1174 | 4. Identity, Session & Capability Authorization > 4.5 Role, Relationship & Capability Model > Role assignment | `BP-GRANT-ISSUE-001` | Grant notification cannot masquerade as acceptance or use. | ACCEPTED |
+| `BP-CAND-0134` | 1179-1186 | 4. Identity, Session & Capability Authorization > 4.5 Role, Relationship & Capability Model > Role assignment | `BP-CUSTOM-ROLE-COMPOSITION-001` | Custom role composition preserves all restrictive conditions. | ACCEPTED |
+| `BP-CAND-0135` | 1191-1195 | 4. Identity, Session & Capability Authorization > 4.6 Authorization Enforcement > Role assignment | `BP-BLUEPRINT-0135-001` | NestJS authorizes asynchronous and direct business paths consistently. | ACCEPTED |
+| `BP-CAND-0138` | 1207-1209 | 4. Identity, Session & Capability Authorization > 4.6 Authorization Enforcement > Protected boundary | `BP-BLUEPRINT-0138-001` | Missing authorization metadata fails closed. | ACCEPTED |
+| `BP-CAND-0142` | 1235-1242 | 4. Identity, Session & Capability Authorization > 4.6 Authorization Enforcement > Independent proof | `BP-BLUEPRINT-0142-001` | Authorization evidence uses independently constructed adverse fixtures. | ACCEPTED |
+| `BP-CAND-0220` | 1838-1842 | 8. Staff & HR Management > 8.1 Staff identity, employment and access boundaries > Independent proof | `BP-GRANT-ISSUE-001` | Hiring and staff exit do not implicitly grant or erase application authority. | ACCEPTED |
+| `BP-CAND-0243` | 1971-1981 | 8. Staff & HR Management > 8.5 Grievance, safeguarding and exit candidate > Independent proof | `BP-SESSION-REVOKE-001` | Exit coordinates separate security, custody, payroll and record duties. | ACCEPTED |
+| `BP-CAND-0360` | 2830-2836 | 13. UI/UX & Service Design > 13.3 Capability-driven information architecture > Independent proof | `BP-RELEASE-OPERATIONS-001` | Navigation reflects current operation and principal capability intersection. | ACCEPTED |
+
+### Contradictions and resolutions
+
+| # | BLUEPRINT.md / source statement | Conflicts with | Resolution | Status |
+|---|---|---|---|---|
+| C1 | Repo authorizes by role label and rank ceilings (`user_roles.role`, `assertInviterCanGrant`, `role-mutation-policy.ts`, `revoke-role-ceiling.ts`, `platform_admin` in content allow-lists) | CLAUDE.md rule 10 and OWNER-GRANT-001: role labels/rank/wildcards never create authority | Migrate to operation grants via dual-write, report-only diff and enforce; labels become display-only | OPEN (decision OWNER-GRANT-001; LB-21 proof; D3 tasks) |
+| C2 | BLUEPRINT.md grant text (0045, 0131) mentions "high-rank title" | Rank not an authority source | Scenarios use rank only as the adverse fixture; valid scoped low-rank capability succeeds without wildcard | Resolved |
+| C3 | `BP-GRANT-NARROW-001` is specified in PRODUCT_SPEC | Profile list B: "Disabled; revoke and reissue instead" | Spec retained complete; enabled only by owner decision; V1 uses revoke-and-reissue | Resolved (OWNER-GRANT-001, profile section 3B) |
+| C4 | `BP-CUSTOM-ROLE-COMPOSITION-001` expects a custom role UI | OWNER-GRANT-001 fixes exactly five roles for release 1 | Custom roles not enabled in V1; control proved for the five-role catalogue by fixtures | Resolved |
+| C5 | AC `BP-BLUEPRINT-0220/0243` mention payslip access and payroll recovery at exit | Payroll is disabled in V1 | Criteria are carried now so exit fencing is correct when payroll is enabled; V1 proves the fence with employment and academic/financial history retention | Resolved |
+| C6 | `BP-GRANT-REVOKE-AC-001` defers to `BP-REVOCATION-001` (owned by BPA-TENANCY-LIFECYCLE) | Ownership split | This feature proves the grant-side behavior; lifecycle-wide revocation proofs live there | Resolved by scoping |
+| C7 | Graph write paths for D4 include portal principal pages but no portal test files | Anchors for UI cases are `new_paths` | Declared; catalogue boundary amendment | OPEN (catalogue reconciliation of decision anchors `PRODUCT-D3-BPA-PRINCIPAL-CAPABILITIES::decision` and `PRODUCT-D4-BPA-PRINCIPAL-CAPABILITIES::decision` in PRODUCT_DEVELOPMENT_PLAN.md; owner: engineering lead) |
+
+---
+
+## Acceptance Criteria (Gherkin)
+
+### US-30.1 — Role names and ranks never create authority; missing metadata denies
+
+#### Scenario: BP-BLUEPRINT-0128-AC-001: Assign owner/platform-admin/nurse labels without exact operation/resource grants and deny protected
+
+*   **Given** a principal holding a high-rank role label (owner, platform admin or nurse) and no exact operation or resource grant
+*   **And** a two-tenant, two-sibling-school fixture with separately constructed authorized, forbidden, stale-grantor, cross-school and revoked actors
+*   **When** owner, platform-admin and nurse labels are assigned to principals who hold no exact operation or resource grant, and each requests protected data (learner health, finance, grades)
+*   **Then** every request is denied
+*   **And** role rank alone never bypasses school or purpose restrictions
+*   **And** a principal with a valid exact grant for one school succeeds only in that school and for that purpose
+*   **And** the outcome is recorded against `BP-BLUEPRINT-0128-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: BP-BLUEPRINT-0138-AC-001: Remove relationship, purpose, time, MFA or duty condition from a protected operation and require
+
+*   **Given** a protected operation requiring relationship, purpose, time, MFA and duty conditions
+*   **When** each condition is removed, one at a time, from a request that was previously allowed
+*   **Then** the operation denies in every case
+*   **And** it never falls back to role rank or tenant-only access
+*   **And** an operation declared without authorization metadata fails closed and fails the CI registry check
+*   **And** the outcome is recorded against `BP-BLUEPRINT-0138-AC-001` and its evidence appears in the Test Coverage Map
+
+---
+
+### US-30.2 — Every path authorizes consistently, proved with independent fixtures
+
+#### Scenario: BP-BLUEPRINT-0135-AC-001: Invoke request, replay, event, export, file, job and provider effect directly with revoked authority
+
+*   **Given** an actor whose authority was revoked and a counterpart actor with valid scoped authority
+*   **When** each invokes a request, a replay, an event, an export, a file read, a job and a provider effect directly
+*   **Then** each of the seven paths independently denies new work for the revoked actor
+*   **And** the valid scoped counterpart succeeds on every path
+*   **And** no stored token, cached authorization or retained payload supplies the revoked authority
+*   **And** the outcome is recorded against `BP-BLUEPRINT-0135-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths
+
+*   **Given** separately constructed authorized and forbidden fixtures for each live capability, elevation and scope check, on direct and delayed paths
+*   **When** each check is removed in turn (mutation)
+*   **Then** the fixture outcome flips so success is distinguishable from denial
+*   **And** a check whose removal changes no fixture result is reported as unproved and fails the gate
+*   **And** the outcome is recorded against `BP-BLUEPRINT-0142-AC-001` and its evidence appears in the Test Coverage Map
+
+---
+
+### US-30.3 — Issue a grant no wider than the grantor's delegation authority
+
+#### Scenario: BP-GRANT-ISSUE-AC-001: Self-escalation, sibling-school scope, conflicting duty, stale grantor and concurrent duplicate are
+
+*   **Given** a school administrator with a delegation ceiling and a target principal in the same and in a sibling school
+*   **And** a two-tenant, two-sibling-school fixture with separately constructed authorized, forbidden, stale-grantor, cross-school and revoked actors
+*   **When** an administrator attempts self-escalation, a sibling-school grant, a conflicting duty combination, a grant with a stale grantor and a concurrent duplicate
+*   **Then** each is denied before an active grant appears
+*   **And** a valid scoped grant within the ceiling creates exactly one provenance-bearing grant
+*   **And** the outcome is recorded against `BP-GRANT-ISSUE-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: BP-BLUEPRINT-0045-R01-AC-001: Give a high-rank title an expired or wrong-school grant
+
+*   **Given** a school administrator with a delegation ceiling and a target principal in the same and in a sibling school
+*   **And** a two-tenant, two-sibling-school fixture with separately constructed authorized, forbidden, stale-grantor, cross-school and revoked actors
+*   **When** a principal with a high-rank title holds an expired grant, and another holds a grant for the wrong school, and each acts
+*   **Then** both are denied
+*   **And** a principal with a valid scoped low-rank capability succeeds without any wildcard
+*   **And** the outcome is recorded against `BP-BLUEPRINT-0045-R01-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: BP-BLUEPRINT-0131-R01-AC-001: Supply a caller-selected ceiling, privileged role, foreign school or forbidden duty combination
+
+*   **Given** a school administrator with a delegation ceiling and a target principal in the same and in a sibling school
+*   **And** a two-tenant, two-sibling-school fixture with separately constructed authorized, forbidden, stale-grantor, cross-school and revoked actors
+*   **When** the request supplies a caller-selected ceiling, a privileged role, a foreign school or a forbidden duty combination
+*   **Then** NestJS derives the delegable scope from the grantor's own effective grants and ignores the supplied values
+*   **And** the request is rejected before any active assignment exists
+*   **And** the outcome is recorded against `BP-BLUEPRINT-0131-R01-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: BP-BLUEPRINT-0132-R01-AC-001: Race identical/conflicting assignments with one intent and lose acknowledgement
+
+*   **Given** a school administrator with a delegation ceiling and a target principal in the same and in a sibling school
+*   **And** a two-tenant, two-sibling-school fixture with separately constructed authorized, forbidden, stale-grantor, cross-school and revoked actors
+*   **When** identical and conflicting assignments are raced under one intent and the acknowledgement is lost
+*   **Then** one provenance-bearing assignment or a typed conflict remains
+*   **And** a retry cannot create a second grant
+*   **And** the outcome is recorded against `BP-BLUEPRINT-0132-R01-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: BP-BLUEPRINT-0133-R01-AC-001: Create grant while notification provider fails
+
+*   **Given** the notification provider is failing
+*   **When** a grant is created
+*   **Then** the grant state is preserved and the failed delivery is recorded separately
+*   **And** notification success can never prove the recipient accepted or exercised the authority
+*   **And** the outcome is recorded against `BP-BLUEPRINT-0133-R01-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: BP-BLUEPRINT-0220-R01-AC-001: Hire a staff member without creating roles
+
+*   **Given** a school administrator with a delegation ceiling and a target principal in the same and in a sibling school
+*   **And** a two-tenant, two-sibling-school fixture with separately constructed authorized, forbidden, stale-grantor, cross-school and revoked actors
+*   **When** a staff member is hired without any role being created, and an exit is scheduled
+*   **Then** hiring creates no grant or session
+*   **And** at the effective boundary the configured grants and sessions are fenced
+*   **And** employment and academic/financial history are retained
+*   **And** the outcome is recorded against `BP-BLUEPRINT-0220-R01-AC-001` and its evidence appears in the Test Coverage Map
+
+---
+
+### US-30.4 — Narrow one live grant at a defined boundary
+
+#### Scenario: BP-GRANT-NARROW-AC-001: Requests, caches, exports, downloads, queued work and events crossing the effective boundary
+
+*   **Given** a live grant narrowed at an effective boundary
+*   **When** requests, caches, exports, downloads, queued work and events cross the boundary
+*   **Then** each observes the narrower scope
+*   **And** initiated external effects enter restricted reconciliation
+*   **And** the outcome is recorded against `BP-GRANT-NARROW-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: BP-BLUEPRINT-0045-R02-AC-001: Give a high-rank title an expired or wrong-school grant
+
+*   **Given** a grant narrowed to one school, and a high-rank title with an expired grant
+*   **When** the principal acts in the narrowed-out school and in the retained school
+*   **Then** the expired or wrong-school grant denies
+*   **And** the valid scoped low-rank capability continues to succeed without a wildcard
+*   **And** the outcome is recorded against `BP-BLUEPRINT-0045-R02-AC-001` and its evidence appears in the Test Coverage Map
+
+---
+
+### US-30.5 — Revoke one grant without deleting the principal or unrelated grants
+
+#### Scenario: BP-GRANT-REVOKE-AC-001: Direct invocation, stale token, offline replay, job/event/file paths and reinstatement races
+
+*   **Given** a principal with several grants, one of which is revoked at an effective boundary, and an exiting staff member with payroll recovery pending
+*   **And** a two-tenant, two-sibling-school fixture with separately constructed authorized, forbidden, stale-grantor, cross-school and revoked actors
+*   **When** a grant is revoked and the operation is invoked directly, with a stale token, by offline replay, through a job, an event and a file path, and a reinstatement races the revocation
+*   **Then** every path denies at the next protected boundary (`BP-REVOCATION-001`)
+*   **And** the reinstatement race resolves to one versioned outcome
+*   **And** the principal and unrelated grants remain
+*   **And** the outcome is recorded against `BP-GRANT-REVOKE-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: BP-BLUEPRINT-0045-R03-AC-001: Give a high-rank title an expired or wrong-school grant
+
+*   **Given** a principal with several grants, one of which is revoked at an effective boundary, and an exiting staff member with payroll recovery pending
+*   **And** a two-tenant, two-sibling-school fixture with separately constructed authorized, forbidden, stale-grantor, cross-school and revoked actors
+*   **When** a revoked high-rank grant, an expired grant and a wrong-school grant are used, and a valid scoped low-rank capability is used
+*   **Then** the revoked, expired and wrong-school grants deny
+*   **And** the valid scoped capability succeeds without a wildcard
+*   **And** the outcome is recorded against `BP-BLUEPRINT-0045-R03-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles
+
+*   **Given** an employee with configured grants and sessions and a scheduled exit
+*   **When** the effective exit boundary passes
+*   **Then** configured grants and sessions are fenced at that boundary
+*   **And** employment and academic/financial history are retained
+*   **And** the outcome is recorded against `BP-BLUEPRINT-0220-R02-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary
+
+*   **Given** an exiting staff member with a payslip entitlement, an indeterminate payroll payment, assets, a handover and retention duties, and an interruption during the exit job
+*   **When** the effective exit time arrives
+*   **Then** the specified access is revoked at the next protected boundary
+*   **And** authorized payslip access and indeterminate payroll recovery are preserved
+*   **And** each asset, handover and retention work item is reported separately and resumes after the interruption
+*   **And** the outcome is recorded against `BP-BLUEPRINT-0243-R02-AC-001` and its evidence appears in the Test Coverage Map
+
+#### Scenario: BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server
+
+*   **Given** a principal with several grants, one of which is revoked at an effective boundary, and an exiting staff member with payroll recovery pending
+*   **And** a two-tenant, two-sibling-school fixture with separately constructed authorized, forbidden, stale-grantor, cross-school and revoked actors
+*   **When** an entitlement or relationship is revoked and the user tries the action through navigation, a direct URL, a deep link, a server read and an offline replay
+*   **Then** the action is removed from the interface
+*   **And** the direct URL, deep link, server read and offline replay all deny it
+*   **And** hidden navigation alone never satisfies the case
+*   **And** the outcome is recorded against `BP-BLUEPRINT-0360-R02-AC-001` and its evidence appears in the Test Coverage Map
+
+---
+
+### US-30.6 — Custom role composition preserves every restriction
+
+#### Scenario: BP-CUSTOM-ROLE-COMPOSITION-AC-001: Compose two grants where one forbids a safeguarded learner purpose
+
+*   **Given** grant A forbids a safeguarded learner purpose and grant B allows the same operation
+*   **When** an administrator composes both into one custom role and opens the composer
+*   **Then** the union does not erase the denial and the safeguarded purpose stays forbidden
+*   **And** the composer shows each grant's exact scope
+*   **And** it lists only operations the administrator may delegate
+*   **And** the outcome is recorded against `BP-CUSTOM-ROLE-COMPOSITION-AC-001` and its evidence appears in the Test Coverage Map
+
+---
+
+## Test Coverage Map
+
+One row per `ac_map` entry of every graph task; the same rows, in the same order, are in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json`. D1 rows are specification traces; D2-D5 rows are executable. Anchors whose file is not in the task's declared write paths are listed under `new_paths` in the anchors file and in the open items of this feature. New files that do not exist in the repository today and are created by their owning task inside its declared write paths: `backend/src/common/graph-principal-capabilities-policy-helper.ts` and its `.spec.ts` (D2), `backend/src/common/graph-principal-capabilities-acceptance.spec.ts` (D5); the three portal tests under `apps/portal/src/tests/pages/principal/` (D4) are new and listed under `new_paths`.
+
+| Scenario | Task | Requirement | AC | Executable anchor |
+|---|---|---|---|---|
+| BP-BLUEPRINT-0128-AC-001: Assign owner/platform-admin/nurse labels without exact operation/resource grants and deny protected | D1 | `BP-BLUEPRINT-0128-001` | `BP-BLUEPRINT-0128-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-BLUEPRINT-0135-AC-001: Invoke request, replay, event, export, file, job and provider effect directly with revoked authority | D1 | `BP-BLUEPRINT-0135-001` | `BP-BLUEPRINT-0135-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-BLUEPRINT-0138-AC-001: Remove relationship, purpose, time, MFA or duty condition from a protected operation and require | D1 | `BP-BLUEPRINT-0138-001` | `BP-BLUEPRINT-0138-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths | D1 | `BP-BLUEPRINT-0142-001` | `BP-BLUEPRINT-0142-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-CUSTOM-ROLE-COMPOSITION-AC-001: Compose two grants where one forbids a safeguarded learner purpose | D1 | `BP-CUSTOM-ROLE-COMPOSITION-001` | `BP-CUSTOM-ROLE-COMPOSITION-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-GRANT-ISSUE-AC-001: Self-escalation, sibling-school scope, conflicting duty, stale grantor and concurrent duplicate are | D1 | `BP-GRANT-ISSUE-001` | `BP-GRANT-ISSUE-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-BLUEPRINT-0045-R01-AC-001: Give a high-rank title an expired or wrong-school grant | D1 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0045-R01-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-BLUEPRINT-0131-R01-AC-001: Supply a caller-selected ceiling, privileged role, foreign school or forbidden duty combination | D1 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0131-R01-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-BLUEPRINT-0132-R01-AC-001: Race identical/conflicting assignments with one intent and lose acknowledgement | D1 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0132-R01-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-BLUEPRINT-0133-R01-AC-001: Create grant while notification provider fails | D1 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0133-R01-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-BLUEPRINT-0220-R01-AC-001: Hire a staff member without creating roles | D1 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0220-R01-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-GRANT-NARROW-AC-001: Requests, caches, exports, downloads, queued work and events crossing the effective boundary | D1 | `BP-GRANT-NARROW-001` | `BP-GRANT-NARROW-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-BLUEPRINT-0045-R02-AC-001: Give a high-rank title an expired or wrong-school grant | D1 | `BP-GRANT-NARROW-001` | `BP-BLUEPRINT-0045-R02-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-GRANT-REVOKE-AC-001: Direct invocation, stale token, offline replay, job/event/file paths and reinstatement races | D1 | `BP-GRANT-REVOKE-001` | `BP-GRANT-REVOKE-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-BLUEPRINT-0045-R03-AC-001: Give a high-rank title an expired or wrong-school grant | D1 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0045-R03-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles | D1 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0220-R02-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary | D1 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0243-R02-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server | D1 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0360-R02-AC-001` | `SPEC-CASE requirement-trace` |
+| BP-BLUEPRINT-0128-AC-001: Assign owner/platform-admin/nurse labels without exact operation/resource grants and deny protected | D2 | `BP-BLUEPRINT-0128-001` | `BP-BLUEPRINT-0128-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0128-AC-001: Assign owner/platform-admin/nurse labels without exact operation/resource grants and deny protected` |
+| BP-BLUEPRINT-0135-AC-001: Invoke request, replay, event, export, file, job and provider effect directly with revoked authority | D2 | `BP-BLUEPRINT-0135-001` | `BP-BLUEPRINT-0135-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0135-AC-001: Invoke request, replay, event, export, file, job and provider effect directly with revoked authority` |
+| BP-BLUEPRINT-0138-AC-001: Remove relationship, purpose, time, MFA or duty condition from a protected operation and require | D2 | `BP-BLUEPRINT-0138-001` | `BP-BLUEPRINT-0138-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0138-AC-001: Remove relationship, purpose, time, MFA or duty condition from a protected operation and require` |
+| BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths | D2 | `BP-BLUEPRINT-0142-001` | `BP-BLUEPRINT-0142-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths` |
+| BP-CUSTOM-ROLE-COMPOSITION-AC-001: Compose two grants where one forbids a safeguarded learner purpose | D2 | `BP-CUSTOM-ROLE-COMPOSITION-001` | `BP-CUSTOM-ROLE-COMPOSITION-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-CUSTOM-ROLE-COMPOSITION-AC-001: Compose two grants where one forbids a safeguarded learner purpose` |
+| BP-GRANT-ISSUE-AC-001: Self-escalation, sibling-school scope, conflicting duty, stale grantor and concurrent duplicate are | D2 | `BP-GRANT-ISSUE-001` | `BP-GRANT-ISSUE-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-GRANT-ISSUE-AC-001: Self-escalation, sibling-school scope, conflicting duty, stale grantor and concurrent duplicate are` |
+| BP-BLUEPRINT-0045-R01-AC-001: Give a high-rank title an expired or wrong-school grant | D2 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0045-R01-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0045-R01-AC-001: Give a high-rank title an expired or wrong-school grant` |
+| BP-BLUEPRINT-0131-R01-AC-001: Supply a caller-selected ceiling, privileged role, foreign school or forbidden duty combination | D2 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0131-R01-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0131-R01-AC-001: Supply a caller-selected ceiling, privileged role, foreign school or forbidden duty combination` |
+| BP-BLUEPRINT-0132-R01-AC-001: Race identical/conflicting assignments with one intent and lose acknowledgement | D2 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0132-R01-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0132-R01-AC-001: Race identical/conflicting assignments with one intent and lose acknowledgement` |
+| BP-BLUEPRINT-0133-R01-AC-001: Create grant while notification provider fails | D2 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0133-R01-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0133-R01-AC-001: Create grant while notification provider fails` |
+| BP-BLUEPRINT-0220-R01-AC-001: Hire a staff member without creating roles | D2 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0220-R01-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0220-R01-AC-001: Hire a staff member without creating roles` |
+| BP-GRANT-NARROW-AC-001: Requests, caches, exports, downloads, queued work and events crossing the effective boundary | D2 | `BP-GRANT-NARROW-001` | `BP-GRANT-NARROW-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-GRANT-NARROW-AC-001: Requests, caches, exports, downloads, queued work and events crossing the effective boundary` |
+| BP-BLUEPRINT-0045-R02-AC-001: Give a high-rank title an expired or wrong-school grant | D2 | `BP-GRANT-NARROW-001` | `BP-BLUEPRINT-0045-R02-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0045-R02-AC-001: Give a high-rank title an expired or wrong-school grant` |
+| BP-GRANT-REVOKE-AC-001: Direct invocation, stale token, offline replay, job/event/file paths and reinstatement races | D2 | `BP-GRANT-REVOKE-001` | `BP-GRANT-REVOKE-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-GRANT-REVOKE-AC-001: Direct invocation, stale token, offline replay, job/event/file paths and reinstatement races` |
+| BP-BLUEPRINT-0045-R03-AC-001: Give a high-rank title an expired or wrong-school grant | D2 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0045-R03-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0045-R03-AC-001: Give a high-rank title an expired or wrong-school grant` |
+| BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles | D2 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0220-R02-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles` |
+| BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary | D2 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0243-R02-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary` |
+| BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server | D2 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0360-R02-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-policy-helper.spec.ts::policy: BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server` |
+| BP-BLUEPRINT-0128-AC-001: Assign owner/platform-admin/nurse labels without exact operation/resource grants and deny protected | D3 | `BP-BLUEPRINT-0128-001` | `BP-BLUEPRINT-0128-AC-001` | `JEST-CASE backend/src/auth/roles.guard.spec.ts::primitive: BP-BLUEPRINT-0128-AC-001: Assign owner/platform-admin/nurse labels without exact operation/resource grants and deny protected` |
+| BP-BLUEPRINT-0135-AC-001: Invoke request, replay, event, export, file, job and provider effect directly with revoked authority | D3 | `BP-BLUEPRINT-0135-001` | `BP-BLUEPRINT-0135-AC-001` | `JEST-CASE backend/src/auth/guard-precedence.spec.ts::primitive: BP-BLUEPRINT-0135-AC-001: Invoke request, replay, event, export, file, job and provider effect directly with revoked authority` |
+| BP-BLUEPRINT-0138-AC-001: Remove relationship, purpose, time, MFA or duty condition from a protected operation and require | D3 | `BP-BLUEPRINT-0138-001` | `BP-BLUEPRINT-0138-AC-001` | `JEST-CASE backend/src/auth/permission-check.policy.spec.ts::primitive: BP-BLUEPRINT-0138-AC-001: Remove relationship, purpose, time, MFA or duty condition from a protected operation and require` |
+| BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths | D3 | `BP-BLUEPRINT-0142-001` | `BP-BLUEPRINT-0142-AC-001` | `JEST-CASE backend/src/auth/assignable-role-reachability.spec.ts::primitive: BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths` |
+| BP-CUSTOM-ROLE-COMPOSITION-AC-001: Compose two grants where one forbids a safeguarded learner purpose | D3 | `BP-CUSTOM-ROLE-COMPOSITION-001` | `BP-CUSTOM-ROLE-COMPOSITION-AC-001` | `JEST-CASE backend/src/auth/role-implications.spec.ts::primitive: BP-CUSTOM-ROLE-COMPOSITION-AC-001: Compose two grants where one forbids a safeguarded learner purpose` |
+| BP-GRANT-ISSUE-AC-001: Self-escalation, sibling-school scope, conflicting duty, stale grantor and concurrent duplicate are | D3 | `BP-GRANT-ISSUE-001` | `BP-GRANT-ISSUE-AC-001` | `JEST-CASE backend/src/auth/role-mutation-policy.organization-scope.spec.ts::primitive: BP-GRANT-ISSUE-AC-001: Self-escalation, sibling-school scope, conflicting duty, stale grantor and concurrent duplicate are` |
+| BP-BLUEPRINT-0045-R01-AC-001: Give a high-rank title an expired or wrong-school grant | D3 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0045-R01-AC-001` | `JEST-CASE backend/src/auth/roles-guard-organization-scope.spec.ts::primitive: BP-BLUEPRINT-0045-R01-AC-001: Give a high-rank title an expired or wrong-school grant` |
+| BP-BLUEPRINT-0131-R01-AC-001: Supply a caller-selected ceiling, privileged role, foreign school or forbidden duty combination | D3 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0131-R01-AC-001` | `JEST-CASE backend/src/auth/role-context-scope.helper.spec.ts::primitive: BP-BLUEPRINT-0131-R01-AC-001: Supply a caller-selected ceiling, privileged role, foreign school or forbidden duty combination` |
+| BP-BLUEPRINT-0132-R01-AC-001: Race identical/conflicting assignments with one intent and lose acknowledgement | D3 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0132-R01-AC-001` | `JEST-CASE backend/src/auth/auth.integration.spec.ts::primitive: BP-BLUEPRINT-0132-R01-AC-001: Race identical/conflicting assignments with one intent and lose acknowledgement` |
+| BP-BLUEPRINT-0133-R01-AC-001: Create grant while notification provider fails | D3 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0133-R01-AC-001` | `JEST-CASE backend/src/auth/roles.controller.spec.ts::primitive: BP-BLUEPRINT-0133-R01-AC-001: Create grant while notification provider fails` |
+| BP-BLUEPRINT-0220-R01-AC-001: Hire a staff member without creating roles | D3 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0220-R01-AC-001` | `JEST-CASE backend/src/auth/principal-transfer-role.helper.spec.ts::primitive: BP-BLUEPRINT-0220-R01-AC-001: Hire a staff member without creating roles` |
+| BP-GRANT-NARROW-AC-001: Requests, caches, exports, downloads, queued work and events crossing the effective boundary | D3 | `BP-GRANT-NARROW-001` | `BP-GRANT-NARROW-AC-001` | `JEST-CASE backend/src/auth/role-context-scope.helper.spec.ts::primitive: BP-GRANT-NARROW-AC-001: Requests, caches, exports, downloads, queued work and events crossing the effective boundary` |
+| BP-BLUEPRINT-0045-R02-AC-001: Give a high-rank title an expired or wrong-school grant | D3 | `BP-GRANT-NARROW-001` | `BP-BLUEPRINT-0045-R02-AC-001` | `JEST-CASE backend/src/auth/roles-guard-organization-scope.spec.ts::primitive: BP-BLUEPRINT-0045-R02-AC-001: Give a high-rank title an expired or wrong-school grant` |
+| BP-GRANT-REVOKE-AC-001: Direct invocation, stale token, offline replay, job/event/file paths and reinstatement races | D3 | `BP-GRANT-REVOKE-001` | `BP-GRANT-REVOKE-AC-001` | `JEST-CASE backend/src/auth/revoke-role-ceiling.spec.ts::primitive: BP-GRANT-REVOKE-AC-001: Direct invocation, stale token, offline replay, job/event/file paths and reinstatement races` |
+| BP-BLUEPRINT-0045-R03-AC-001: Give a high-rank title an expired or wrong-school grant | D3 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0045-R03-AC-001` | `JEST-CASE backend/src/auth/supabase.guard.spec.ts::primitive: BP-BLUEPRINT-0045-R03-AC-001: Give a high-rank title an expired or wrong-school grant` |
+| BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles | D3 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0220-R02-AC-001` | `JEST-CASE backend/src/auth/principal-transfer-role.helper.spec.ts::primitive: BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles` |
+| BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary | D3 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0243-R02-AC-001` | `JEST-CASE backend/src/auth/session-tracking.helper.spec.ts::primitive: BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary` |
+| BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server | D3 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0360-R02-AC-001` | `JEST-CASE backend/src/auth/permission-check.policy.spec.ts::primitive: BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server` |
+| BP-BLUEPRINT-0128-AC-001: Assign owner/platform-admin/nurse labels without exact operation/resource grants and deny protected | D4 | `BP-BLUEPRINT-0128-001` | `BP-BLUEPRINT-0128-AC-001` | `JEST-CASE backend/src/auth/roles-guard-organization-scope.spec.ts::journey: BP-BLUEPRINT-0128-AC-001: Assign owner/platform-admin/nurse labels without exact operation/resource grants and deny protected` |
+| BP-BLUEPRINT-0135-AC-001: Invoke request, replay, event, export, file, job and provider effect directly with revoked authority | D4 | `BP-BLUEPRINT-0135-001` | `BP-BLUEPRINT-0135-AC-001` | `JEST-CASE backend/src/auth/auth-current-coverage-closure.spec.ts::journey: BP-BLUEPRINT-0135-AC-001: Invoke request, replay, event, export, file, job and provider effect directly with revoked authority` |
+| BP-BLUEPRINT-0138-AC-001: Remove relationship, purpose, time, MFA or duty condition from a protected operation and require | D4 | `BP-BLUEPRINT-0138-001` | `BP-BLUEPRINT-0138-AC-001` | `JEST-CASE backend/src/auth/mfa-policy.guard.spec.ts::journey: BP-BLUEPRINT-0138-AC-001: Remove relationship, purpose, time, MFA or duty condition from a protected operation and require` |
+| BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths | D4 | `BP-BLUEPRINT-0142-001` | `BP-BLUEPRINT-0142-AC-001` | `JEST-CASE backend/src/auth/roles-guard-cross-tenant-resource-target.spec.ts::journey: BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths` |
+| BP-CUSTOM-ROLE-COMPOSITION-AC-001: Compose two grants where one forbids a safeguarded learner purpose | D4 | `BP-CUSTOM-ROLE-COMPOSITION-001` | `BP-CUSTOM-ROLE-COMPOSITION-AC-001` | `VITEST-CASE apps/portal/src/tests/pages/principal/RoleCompositionScope.test.tsx::journey: BP-CUSTOM-ROLE-COMPOSITION-AC-001: Compose two grants where one forbids a safeguarded learner purpose` |
+| BP-GRANT-ISSUE-AC-001: Self-escalation, sibling-school scope, conflicting duty, stale grantor and concurrent duplicate are | D4 | `BP-GRANT-ISSUE-001` | `BP-GRANT-ISSUE-AC-001` | `JEST-CASE backend/src/auth/roles.controller.spec.ts::journey: BP-GRANT-ISSUE-AC-001: Self-escalation, sibling-school scope, conflicting duty, stale grantor and concurrent duplicate are` |
+| BP-BLUEPRINT-0045-R01-AC-001: Give a high-rank title an expired or wrong-school grant | D4 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0045-R01-AC-001` | `JEST-CASE backend/src/auth/roles.guard.spec.ts::journey: BP-BLUEPRINT-0045-R01-AC-001: Give a high-rank title an expired or wrong-school grant` |
+| BP-BLUEPRINT-0131-R01-AC-001: Supply a caller-selected ceiling, privileged role, foreign school or forbidden duty combination | D4 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0131-R01-AC-001` | `JEST-CASE backend/src/auth/roles-permissions.controller.spec.ts::journey: BP-BLUEPRINT-0131-R01-AC-001: Supply a caller-selected ceiling, privileged role, foreign school or forbidden duty combination` |
+| BP-BLUEPRINT-0132-R01-AC-001: Race identical/conflicting assignments with one intent and lose acknowledgement | D4 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0132-R01-AC-001` | `JEST-CASE backend/src/auth/roles.controller.spec.ts::journey: BP-BLUEPRINT-0132-R01-AC-001: Race identical/conflicting assignments with one intent and lose acknowledgement` |
+| BP-BLUEPRINT-0133-R01-AC-001: Create grant while notification provider fails | D4 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0133-R01-AC-001` | `VITEST-CASE apps/portal/src/tests/pages/principal/GrantNotificationState.test.tsx::journey: BP-BLUEPRINT-0133-R01-AC-001: Create grant while notification provider fails` |
+| BP-BLUEPRINT-0220-R01-AC-001: Hire a staff member without creating roles | D4 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0220-R01-AC-001` | `JEST-CASE backend/src/principal/principal-hod-assignment.helper.spec.ts::journey: BP-BLUEPRINT-0220-R01-AC-001: Hire a staff member without creating roles` |
+| BP-GRANT-NARROW-AC-001: Requests, caches, exports, downloads, queued work and events crossing the effective boundary | D4 | `BP-GRANT-NARROW-001` | `BP-GRANT-NARROW-AC-001` | `JEST-CASE backend/src/auth/auth-permission-organization-scope.spec.ts::journey: BP-GRANT-NARROW-AC-001: Requests, caches, exports, downloads, queued work and events crossing the effective boundary` |
+| BP-BLUEPRINT-0045-R02-AC-001: Give a high-rank title an expired or wrong-school grant | D4 | `BP-GRANT-NARROW-001` | `BP-BLUEPRINT-0045-R02-AC-001` | `JEST-CASE backend/src/auth/roles.guard.spec.ts::journey: BP-BLUEPRINT-0045-R02-AC-001: Give a high-rank title an expired or wrong-school grant` |
+| BP-GRANT-REVOKE-AC-001: Direct invocation, stale token, offline replay, job/event/file paths and reinstatement races | D4 | `BP-GRANT-REVOKE-001` | `BP-GRANT-REVOKE-AC-001` | `JEST-CASE backend/src/auth/role-context-delete.helper.spec.ts::journey: BP-GRANT-REVOKE-AC-001: Direct invocation, stale token, offline replay, job/event/file paths and reinstatement races` |
+| BP-BLUEPRINT-0045-R03-AC-001: Give a high-rank title an expired or wrong-school grant | D4 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0045-R03-AC-001` | `JEST-CASE backend/src/auth/roles.guard.spec.ts::journey: BP-BLUEPRINT-0045-R03-AC-001: Give a high-rank title an expired or wrong-school grant` |
+| BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles | D4 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0220-R02-AC-001` | `JEST-CASE backend/src/principal/principal-hod-assignment.helper.spec.ts::journey: BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles` |
+| BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary | D4 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0243-R02-AC-001` | `JEST-CASE backend/src/auth/auth-session.controller.spec.ts::journey: BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary` |
+| BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server | D4 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0360-R02-AC-001` | `VITEST-CASE apps/portal/src/tests/pages/principal/RevokedEntitlementNavigation.test.tsx::journey: BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server` |
+| BP-BLUEPRINT-0128-AC-001: Assign owner/platform-admin/nurse labels without exact operation/resource grants and deny protected | D5 | `BP-BLUEPRINT-0128-001` | `BP-BLUEPRINT-0128-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0128-AC-001: Assign owner/platform-admin/nurse labels without exact operation/resource grants and deny protected` |
+| BP-BLUEPRINT-0135-AC-001: Invoke request, replay, event, export, file, job and provider effect directly with revoked authority | D5 | `BP-BLUEPRINT-0135-001` | `BP-BLUEPRINT-0135-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0135-AC-001: Invoke request, replay, event, export, file, job and provider effect directly with revoked authority` |
+| BP-BLUEPRINT-0138-AC-001: Remove relationship, purpose, time, MFA or duty condition from a protected operation and require | D5 | `BP-BLUEPRINT-0138-001` | `BP-BLUEPRINT-0138-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0138-AC-001: Remove relationship, purpose, time, MFA or duty condition from a protected operation and require` |
+| BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths | D5 | `BP-BLUEPRINT-0142-001` | `BP-BLUEPRINT-0142-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0142-AC-001: Remove each live capability/elevation/scope check across direct and delayed paths` |
+| BP-CUSTOM-ROLE-COMPOSITION-AC-001: Compose two grants where one forbids a safeguarded learner purpose | D5 | `BP-CUSTOM-ROLE-COMPOSITION-001` | `BP-CUSTOM-ROLE-COMPOSITION-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-CUSTOM-ROLE-COMPOSITION-AC-001: Compose two grants where one forbids a safeguarded learner purpose` |
+| BP-GRANT-ISSUE-AC-001: Self-escalation, sibling-school scope, conflicting duty, stale grantor and concurrent duplicate are | D5 | `BP-GRANT-ISSUE-001` | `BP-GRANT-ISSUE-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-GRANT-ISSUE-AC-001: Self-escalation, sibling-school scope, conflicting duty, stale grantor and concurrent duplicate are` |
+| BP-BLUEPRINT-0045-R01-AC-001: Give a high-rank title an expired or wrong-school grant | D5 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0045-R01-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0045-R01-AC-001: Give a high-rank title an expired or wrong-school grant` |
+| BP-BLUEPRINT-0131-R01-AC-001: Supply a caller-selected ceiling, privileged role, foreign school or forbidden duty combination | D5 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0131-R01-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0131-R01-AC-001: Supply a caller-selected ceiling, privileged role, foreign school or forbidden duty combination` |
+| BP-BLUEPRINT-0132-R01-AC-001: Race identical/conflicting assignments with one intent and lose acknowledgement | D5 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0132-R01-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0132-R01-AC-001: Race identical/conflicting assignments with one intent and lose acknowledgement` |
+| BP-BLUEPRINT-0133-R01-AC-001: Create grant while notification provider fails | D5 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0133-R01-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0133-R01-AC-001: Create grant while notification provider fails` |
+| BP-BLUEPRINT-0220-R01-AC-001: Hire a staff member without creating roles | D5 | `BP-GRANT-ISSUE-001` | `BP-BLUEPRINT-0220-R01-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0220-R01-AC-001: Hire a staff member without creating roles` |
+| BP-GRANT-NARROW-AC-001: Requests, caches, exports, downloads, queued work and events crossing the effective boundary | D5 | `BP-GRANT-NARROW-001` | `BP-GRANT-NARROW-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-GRANT-NARROW-AC-001: Requests, caches, exports, downloads, queued work and events crossing the effective boundary` |
+| BP-BLUEPRINT-0045-R02-AC-001: Give a high-rank title an expired or wrong-school grant | D5 | `BP-GRANT-NARROW-001` | `BP-BLUEPRINT-0045-R02-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0045-R02-AC-001: Give a high-rank title an expired or wrong-school grant` |
+| BP-GRANT-REVOKE-AC-001: Direct invocation, stale token, offline replay, job/event/file paths and reinstatement races | D5 | `BP-GRANT-REVOKE-001` | `BP-GRANT-REVOKE-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-GRANT-REVOKE-AC-001: Direct invocation, stale token, offline replay, job/event/file paths and reinstatement races` |
+| BP-BLUEPRINT-0045-R03-AC-001: Give a high-rank title an expired or wrong-school grant | D5 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0045-R03-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0045-R03-AC-001: Give a high-rank title an expired or wrong-school grant` |
+| BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles | D5 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0220-R02-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles` |
+| BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary | D5 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0243-R02-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary` |
+| BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server | D5 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0360-R02-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server` |
+
+---
+
+## Agent implementation request
+
+Copy when asking an agent to implement this feature (`@` this file and its anchors file):
+
+```text
+Implement Feature 30 from @features/feature-30-principal-capabilities.md on branch `feature/30-principal-capabilities`.
+
+Use @features/anchors/BPA-PRINCIPAL-CAPABILITIES.json as the executable contract: every row is a test in the named file with the quoted case name; files outside a task's declared write paths are in `new_paths` (portal tests under apps/portal/src/tests/pages/principal/).
+Order: policy helper (D2) -> grant model, ceiling derivation, narrowing/revocation transitions, per-path re-check and fail-closed metadata registry (D3) -> portal Access/Exit pages and capability-driven principal pages (D4) -> acceptance (D5).
+Rules: authority only from effective-dated scoped grants of catalogued operations; never from labels, rank or wildcard; tenant AND school predicates on every query; ceilings derived on the server; revoke is never disabled; grant and audit fact commit atomically; notification state is separate.
+Migrate with dual-write and report-only diff before enforcing. Regenerate OpenAPI/clients through the pinned scripts; canonical backend verification `run` then `check`; god-file caps apply.
+Do not implement behavior not in this spec.
+```
+
+### Declared implementation files
+
+These exact paths are this feature's `implementation_paths` in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json`. The catalogue rebind adds them, with the test files under `new_paths`, to the named task's write paths (graph write scopes are exact files, so a file not listed here or in `new_paths` cannot be written). New logic goes in the named helper files so services stay within 200 lines, controllers 150 and portal files 300. If the implementation needs a file that is not listed, stop and request a catalogue rebind; do not write outside the declared paths.
+
+- `PRODUCT-D3-BPA-PRINCIPAL-CAPABILITIES`: `backend/src/auth/principal-capabilities.controller.ts`, `backend/src/auth/principal-capabilities.helper.ts`, `backend/src/auth/dto/principal-capabilities.dto.ts`
+- `PRODUCT-D4-BPA-PRINCIPAL-CAPABILITIES`: `apps/portal/src/pages/principal/GrantNotificationState.tsx`, `apps/portal/src/pages/principal/RevokedEntitlementNavigation.tsx`, `apps/portal/src/pages/principal/RoleCompositionScope.tsx`, `apps/portal/src/routes/principal.routes.tsx`
+
+---
+
+## Definition of Done
+
+- [ ] every anchor in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` implemented and passing in its canonical check (D2 helper spec, D3 primitives, D4 journeys, D5 acceptance); no anchor weakened to pass
+- [ ] migrations applied and reversible; OpenAPI + generated TypeScript and Dart clients regenerated through the pinned scripts and the whole diff reviewed
+- [ ] isolation / authorization negative tests pass (two tenants, two sibling leaves, separately constructed authorized and forbidden actors)
+- [ ] UX states + accessibility verified; docs and living reference updated
+- [ ] graph product completion recorded; release-profile status updated
+- [ ] independent authorized/forbidden fixtures exist for every live capability, elevation and scope check in the enabled operation set, each with a mutation proof (delete the check, watch the fixture flip)
+- [ ] CI fails if any controller operation lacks authorization metadata (fail-closed registry)
+- [ ] cross-instance revocation test: revoke on A, B denies at the next protected boundary regardless of token expiry
+- [ ] no portal or Flutter code defines a role hierarchy; visible actions derive from server capabilities (semgrep rule)
+- [ ] LB-21 evidence: the platform operator is denied every school-content operation
+
+---
+
+## Out of Scope
+
+- Tenant/school isolation of data reads and pagination completeness: [BPA-TENANT-ISOLATION](feature-37-tenant-isolation.md).
+- Lifecycle-wide revocation, tenant restriction and containment: [BPA-TENANCY-LIFECYCLE](feature-36-tenancy-lifecycle.md).
+- Invitations, principal binding and account ceremonies: [BPA-IDENTITY-RELATIONSHIPS](feature-21-identity-relationships.md), [BPA-AUTH-CEREMONIES](feature-05-auth-ceremonies.md).
+- Session credentials, BFF cookie and native credential custody: [BPA-WEB-NATIVE-CREDENTIALS](feature-42-web-native-credentials.md), feature 26 [BPA-NATIVE-SESSION-CUSTODY](feature-26-native-session-custody.md).
+- Employment records, hire and exit as HR facts: [BPA-EMPLOYMENT-RELATIONSHIPS](feature-17-employment-relationships.md) and feature 32 (this feature only fences grants and sessions at exit).
+- Payroll payslip and recovery behavior itself: feature 29 [BPA-PAYROLL](feature-29-payroll.md).
+- Custom roles beyond the five-role catalogue and narrowing in V1: disabled until the owner enables them.
+- Notification provider delivery: [BPA-COMMUNICATION-MODERATION](feature-09-communication-moderation.md).
+
+---
+
+## Release Status
+
+| Row | Standing in FIRST_SCHOOL_PORTAL_V1 | Evidence |
+|---|---|---|
+| `BP-GRANT-ISSUE-001` | **Proposed for enablement** (list A row 13 of a DRAFT, unapproved profile; activation state `NOT_LISTED` until the owner approves the profile and the ADR-007 envelope enables it) | Profile section 3A; OWNER-GRANT-001; LB-05 |
+| `BP-GRANT-REVOKE-001` | **Proposed for enablement** (list A row 14 of the DRAFT profile; `NOT_LISTED` until approval and the ADR-007 envelope); with `BP-SESSION-REVOKE-001` this is staff exit | Profile section 3A |
+| `BP-GRANT-NARROW-001` | Owner-decision candidate, recommended **disabled** ("revoke and reissue instead") | Profile section 3B |
+| `BP-CUSTOM-ROLE-COMPOSITION-001`, `BP-BLUEPRINT-0128/0135/0138/0142-001` | Full-scope rows (register profile FULL_SCOPE_PROPOSAL_UNAPPROVED), not in lists A, B or C or the profile's control list; this package still proves the four controls for every enabled operation because enabled `BP-GRANT-ISSUE-001` and `BP-GRANT-REVOKE-001` depend on them, while custom-role composition itself is not enabled | Register; OWNER-GRANT-001 |
+| Role catalogue | Five roles (+ exam officer if LB-07 requires) | OWNER-GRANT-001 |
+
+**Waiting on owner decisions:** signed PROFILE-R1 (LB-05), exam-officer role (LB-07), narrowing and custom roles (OWNER-GRANT-001 reversal conditions), ADR-007 envelope and catalogue (LB-09, LB-10). **Post-launch:** narrowing, custom roles, group-root topologies beyond standalone, delegated support access with time-bound approval.
+
+### Register standing of each bound requirement
+
+Generated from `PRODUCT_REQUIREMENT_REGISTER.csv` and `FIRST_SCHOOL_PORTAL_V1.md` (sections 3A, 3B, 3C and the control-prerequisite list); the register disposition `APPROVED_REQUIREMENT` is a preparer's label, not approval.
+
+| Requirement | Kind | Register profile | FIRST_SCHOOL_PORTAL_V1 standing |
+|---|---|---|---|
+| `BP-BLUEPRINT-0128-001` | CONTROL_PREREQUISITE | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
+| `BP-BLUEPRINT-0135-001` | CONTROL_PREREQUISITE | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
+| `BP-BLUEPRINT-0138-001` | CONTROL_PREREQUISITE | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
+| `BP-BLUEPRINT-0142-001` | CONTROL_PREREQUISITE | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
+| `BP-CUSTOM-ROLE-COMPOSITION-001` | ATOMIC_REQUIREMENT | FULL_SCOPE_PROPOSAL_UNAPPROVED | Not listed in lists A, B or C: full-scope row, disabled |
+| `BP-GRANT-ISSUE-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Proposed list A row 13 (DRAFT profile; not enabled until approval and ADR-007 envelope) |
+| `BP-GRANT-NARROW-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Owner-decision candidate (list B), disabled unless the packet enables it |
+| `BP-GRANT-REVOKE-001` | ATOMIC_REQUIREMENT | PILOT_TEMPLATE_UNAPPROVED | Proposed list A row 14 (DRAFT profile; not enabled until approval and ADR-007 envelope) |
+
+**Activation blockers from the register (generated).** 8 of the 8 owned rows carry at least one `PENDING` global cell (table under Requirements); each such row stays unapprovable and unactivatable until its cells are dispositioned (BP-GLOBAL-AC-013). `FIRST_SCHOOL_PORTAL_V1` is a DRAFT, unapproved profile with activation state `NOT_LISTED`, so a list-A row is only "proposed ENABLED (draft, unapproved)" until PROFILE-R1 approval and the ADR-007 signed envelope admit it; nothing in this file is ENABLED today.
+
+---
+
+## Masterpiece Conformance
+
+Guiding question: if this spec is followed strictly, does it produce the PRODUCTION-COMPLETE outcome defined in `docs/architecture/MASTERPIECE_WORKFLOW.md`? This section answers it for this feature without claiming any state the evidence does not yet support.
+
+### 1. Specification integrity
+
+Evidence: 18 PRODUCT_SPEC acceptance entries across eight requirements; BLUEPRINT.md (`BP-CAND-0045`, `0128`, `0131..0135`, `0138`, `0142`, `0220`, `0243`, `0360`, ACCEPTED); OWNER-GRANT-001 (five roles, no wildcard or rank), LB-05 list A rows 13/14, LB-06-F09, LB-21; CLAUDE.md rules 8 and 10; ADR-006; RBAC.md; the observed repo state (label/rank ceilings). Limits stated: the exact capability vocabulary awaits the LB-09 catalogue and the exam-officer role depends on LB-07.
+
+**Falsifiers (evidence that would prove this specification wrong):**
+
+- Any operation in the enabled set is reachable by a principal holding only a role label or rank, or without authorization metadata.
+- A revoked actor obtains new effects through any of the seven paths, or revocation on one instance is not denied on another at the next protected boundary.
+- A grantor issues a grant wider than their own ceiling, or a duty-conflicting combination, or two grants appear from one intent.
+- A deleted live check changes no fixture result (the fixture is not independent).
+- The five-role catalogue cannot express a duty at the first school without widening (OWNER-GRANT-001 reversal condition).
+
+### 2. Implementation conformance
+
+Chain, kept whole for every one of the 18 acceptance entries: requirement (FR list) -> acceptance criterion (Gherkin scenario) -> decision (owner decisions and ADRs in Related and Blueprint Reconciliation) -> implementation boundary (graph tasks `PRODUCT-D2..D5-BPA-PRINCIPAL-CAPABILITIES` and the write paths in the anchors file) -> independent evidence (the anchor named in the Test Coverage Map, with a revert/restore mutation proof) -> production signal (Observability & Operations) -> recovery control (Failure Modes & Recovery and Rollout). The two fresh-process exact-repeat zeros required for code convergence are taken against the unchanged, content-addressed anchor set `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json`; learning may change this contract only before the zero anchor.
+
+Detection: missing-metadata (CI zero), `authz_denied_total`, revocation propagation lag, escalation refusals (>= 5 per actor within 15 minutes), exit-fence stuck items. Containment: report-only mode during migration, per-operation flags (revoke never disabled), tenant restriction by the operator for containment. Reversal: return to report-only; grant events are append-only; unmapped legacy rows are surfaced, not guessed.
+
+### 3. Completion path
+
+| State | What makes it true for this feature |
+|---|---|
+| IMPLEMENTED | Grant model, ceiling derivation, transitions, per-path re-checks, metadata registry, portal Access/Exit pages and the label-to-grant migration (dual-write) are merged. |
+| VERIFIED | All 18 acceptance entries x D2-D5 anchors pass with independent fixtures and a mutation proof per live check; cross-instance revocation test passes; LB-21 isolation proof (two tenants, two sibling leaves) passes. |
+| CODE-CONVERGED | Engineering-graph `next` reports no open node; no label/rank authorization remains in enabled operations (semgrep ratchet). Two fresh-process exact-repeat zeros against the unchanged anchor set `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json`; no weakened or deleted anchor. |
+| RELEASE-READY | OWNER-GRANT-001 catalogue mapped to the operation catalogue (LB-09); PROFILE-R1/R2 and TRUST-R1/R2 receipts signed; ADR-007 envelope accepted; LB-21 evidence retained. |
+| PRODUCTION-COMPLETE | During the controlled-release observation window: zero unauthorized successes, every revocation effective at the next protected boundary, staff exit rehearsed end to end, no grant-store outage with stale-allow. |
+
+**Owned follow-ups (nothing here may be FIXED-NOT-LIVE without a named owner action):**
+
+- Owner: sign PROFILE-R1 and TRUST receipts so grant issue/revoke are enabled operations (LB-05, LB-10).
+- School/owner: confirm whether an exam-officer role is needed (LB-07) and the finance duty-conflict rules.
+- Owner: decide whether narrowing is enabled (default no) and whether a solo-administrator school needs compensating controls.
+- Engineering lead: schedule LB-21 isolation proof and the label-to-grant migration steps; amend declared write paths for portal test files.
+- Release lane: confirm the operator is denied every school-content operation (OWNER-GRANT-001 enforcement note).
+
+**Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).

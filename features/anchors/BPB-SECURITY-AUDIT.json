@@ -1,0 +1,80 @@
+{
+ "feature": "BPB-SECURITY-AUDIT",
+ "tasks": {
+  "PRODUCT-D1-BPB-SECURITY-AUDIT": [
+   {
+    "requirement": "BP-AUDIT-EXPORT-001",
+    "acceptance": "BP-AUDIT-EXPORT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-AUDIT-EXPORT-001",
+    "acceptance": "BP-BLUEPRINT-0432-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-SECURITY-AUDIT": [
+   {
+    "requirement": "BP-AUDIT-EXPORT-001",
+    "acceptance": "BP-AUDIT-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-audit-policy-helper.spec.ts::securityAuditPolicy BP-AUDIT-EXPORT-AC-001 Audit evidence snapshot verifies integrity and detects alteration or truncation across restore"
+   },
+   {
+    "requirement": "BP-AUDIT-EXPORT-001",
+    "acceptance": "BP-BLUEPRINT-0432-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-audit-policy-helper.spec.ts::securityAuditPolicy BP-BLUEPRINT-0432-R02-AC-001 A mutated audit event is detected and unauthorized support read and export are denied without leakage"
+   }
+  ],
+  "PRODUCT-D3-BPB-SECURITY-AUDIT": [
+   {
+    "requirement": "BP-AUDIT-EXPORT-001",
+    "acceptance": "BP-AUDIT-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/audit/audit.service.spec.ts::AuditService exportSnapshot verifies the hash chain and checkpoint, keeps a stable cohort and detects alteration or truncation after a restore"
+   },
+   {
+    "requirement": "BP-AUDIT-EXPORT-001",
+    "acceptance": "BP-BLUEPRINT-0432-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/audit/audit.service.spec.ts::AuditService detects a mutated retained audit event and denies unauthorized support read and export without payload leakage"
+   }
+  ],
+  "PRODUCT-D4-BPB-SECURITY-AUDIT": [
+   {
+    "requirement": "BP-AUDIT-EXPORT-001",
+    "acceptance": "BP-AUDIT-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/audit/audit.controller.spec.ts::AuditController exports a stable redacted cohort under the export lifecycle and records the disclosure receipt before granting bytes"
+   },
+   {
+    "requirement": "BP-AUDIT-EXPORT-001",
+    "acceptance": "BP-BLUEPRINT-0432-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/audit/audit.controller.spec.ts::AuditController denies an unauthorized support principal both the audit read and the evidence export with an identity-opaque error and no payload leakage"
+   }
+  ],
+  "PRODUCT-D5-BPB-SECURITY-AUDIT": [
+   {
+    "requirement": "BP-AUDIT-EXPORT-001",
+    "acceptance": "BP-AUDIT-EXPORT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-audit-acceptance.spec.ts::security audit acceptance BP-AUDIT-EXPORT-AC-001 Audit evidence snapshot verifies integrity and detects alteration or truncation across restore"
+   },
+   {
+    "requirement": "BP-AUDIT-EXPORT-001",
+    "acceptance": "BP-BLUEPRINT-0432-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-security-audit-acceptance.spec.ts::security audit acceptance BP-BLUEPRINT-0432-R02-AC-001 A mutated audit event is detected and unauthorized support read and export are denied without leakage"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-SECURITY-AUDIT": [
+   "backend/src/common/graph-security-audit-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-SECURITY-AUDIT": [
+   "backend/src/common/graph-security-audit-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-SECURITY-AUDIT": [
+   "backend/src/audit/security-audit.controller.ts",
+   "backend/src/audit/security-audit.helper.ts",
+   "backend/src/audit/dto/security-audit.dto.ts"
+  ]
+ }
+}

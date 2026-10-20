@@ -1,0 +1,1005 @@
+{
+ "feature": "BPA-ADMISSIONS",
+ "tasks": {
+  "PRODUCT-D1-BPA-ADMISSIONS": [
+   {
+    "requirement": "BP-ADMISSION-CAPACITY-RESERVE-001",
+    "acceptance": "BP-ADMISSION-CAPACITY-RESERVE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-ADMISSION-DECIDE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0193-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0195-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0196-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0197-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0199-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0200-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0202-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0470-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0545-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-ADMISSION-OFFER-ISSUE-001",
+    "acceptance": "BP-ADMISSION-OFFER-ISSUE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-APPLICATION-APPEAL-001",
+    "acceptance": "BP-APPLICATION-APPEAL-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-APPLICATION-CORRECT-001",
+    "acceptance": "BP-APPLICATION-CORRECT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-APPLICATION-EVIDENCE-REQUEST-001",
+    "acceptance": "BP-APPLICATION-EVIDENCE-REQUEST-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-APPLICATION-EXPIRE-001",
+    "acceptance": "BP-APPLICATION-EXPIRE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-APPLICATION-REVIEW-001",
+    "acceptance": "BP-APPLICATION-REVIEW-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-APPLICATION-WITHDRAW-001",
+    "acceptance": "BP-APPLICATION-WITHDRAW-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0190-001",
+    "acceptance": "BP-BLUEPRINT-0190-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEAD-001",
+    "acceptance": "BP-LEAD-CAPTURE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEAD-001",
+    "acceptance": "BP-LEAD-FOLLOWUP-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-LEAD-CAPTURE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0191-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0192-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0382-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEAD-CONVERSION-IDENTITY-001",
+    "acceptance": "BP-LEAD-CONVERSION-IDENTITY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-LEAD-FOLLOWUP-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-BLUEPRINT-0191-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-BLUEPRINT-0192-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-BLUEPRINT-0382-R02-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-OFFER-RESPOND-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0193-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0198-R01-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0200-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0470-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0545-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PRODUCT-ANALYTICS-001",
+    "acceptance": "BP-ANALYTICS-EVENT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-PRODUCT-ANALYTICS-001",
+    "acceptance": "BP-BLUEPRINT-0191-R03-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-ADMISSIONS": [
+   {
+    "requirement": "BP-ADMISSION-CAPACITY-RESERVE-001",
+    "acceptance": "BP-ADMISSION-CAPACITY-RESERVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-ADMISSION-CAPACITY-RESERVE-AC-001: Capacity reservation: the last place cannot be reserved twice and ambiguity never reads as admission"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-ADMISSION-DECIDE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-ADMISSION-DECIDE-AC-001: Admission decision: stale evidence, conflicts, unauthorized reviewers and duplicates keep one appealable decision"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0193-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0193-R02-AC-001: Admission decision: Applications retain distinct versioned review and offer states"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0195-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0195-R02-AC-001: Admission decision: Application validation uses current identity, capacity and evidence versions"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0196-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0196-R01-AC-001: Admission decision: Admission decisions remain human-authorized, reasoned and appealable"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0197-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0197-R01-AC-001: Admission decision: Admission notice preserves version, local deadline and appeal rights"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0199-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0199-R01-AC-001: Admission decision: Notification failure cannot change an admission decision"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0200-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0200-R02-AC-001: Admission decision: Admission transitions commit required audit and intent atomically"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0202-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0202-R03-AC-001: Admission decision: Application fees cannot silently decide admission or prove payment"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0470-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0470-R02-AC-001: Admission decision: Separate application, assessment, offer and enrollment with human decisions and appeal"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0545-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0545-R02-AC-001: Admission decision: Reuse application/offer/enrolment operations while specifying inquiry, equivalency and waitlist gaps"
+   },
+   {
+    "requirement": "BP-ADMISSION-OFFER-ISSUE-001",
+    "acceptance": "BP-ADMISSION-OFFER-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-ADMISSION-OFFER-ISSUE-AC-001: Offer issue: a decision or notice alone creates no accepted enrolment"
+   },
+   {
+    "requirement": "BP-APPLICATION-APPEAL-001",
+    "acceptance": "BP-APPLICATION-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-APPLICATION-APPEAL-AC-001: Admission appeal: an appeal is not automatic admission or rejection"
+   },
+   {
+    "requirement": "BP-APPLICATION-CORRECT-001",
+    "acceptance": "BP-APPLICATION-CORRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-APPLICATION-CORRECT-AC-001: Application correction: corrections cannot silently change an accepted offer or reservation"
+   },
+   {
+    "requirement": "BP-APPLICATION-EVIDENCE-REQUEST-001",
+    "acceptance": "BP-APPLICATION-EVIDENCE-REQUEST-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-APPLICATION-EVIDENCE-REQUEST-AC-001: Evidence request: a request cannot expand collection or imply rejection"
+   },
+   {
+    "requirement": "BP-APPLICATION-EXPIRE-001",
+    "acceptance": "BP-APPLICATION-EXPIRE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-APPLICATION-EXPIRE-AC-001: Application expiry: a device clock or delivery failure cannot expire an application"
+   },
+   {
+    "requirement": "BP-APPLICATION-REVIEW-001",
+    "acceptance": "BP-APPLICATION-REVIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-APPLICATION-REVIEW-AC-001: Application review: submitted evidence is not verified evidence"
+   },
+   {
+    "requirement": "BP-APPLICATION-WITHDRAW-001",
+    "acceptance": "BP-APPLICATION-WITHDRAW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-APPLICATION-WITHDRAW-AC-001: Application withdrawal: only applicant authority withdraws and repeats are idempotent"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0190-001",
+    "acceptance": "BP-BLUEPRINT-0190-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0190-AC-001: Lifecycle separation: application, offer, payment and enrolment keep distinct ids and outcomes"
+   },
+   {
+    "requirement": "BP-LEAD-001",
+    "acceptance": "BP-LEAD-CAPTURE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-LEAD-CAPTURE-AC-001: Lead control: abusive, duplicate, minor and outage cases yield one lead or a generic refusal"
+   },
+   {
+    "requirement": "BP-LEAD-001",
+    "acceptance": "BP-LEAD-FOLLOWUP-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-LEAD-FOLLOWUP-AC-001: Lead control: opt-out, wrong recipient and failures cannot create unauthorized marketing or hide failure"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-LEAD-CAPTURE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-LEAD-CAPTURE-AC-001: Lead capture: abusive, duplicate, minor and outage cases yield one lead or a generic refusal"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0191-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0191-R01-AC-001: Lead capture: Lead capture has existing separate candidates without implied analytics"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0192-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0192-R01-AC-001: Lead capture: Lead conversion cannot silently create identity or consent"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0382-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0382-R01-AC-001: Lead capture: Gate public marketing lead capture and follow-up as separate approved operations"
+   },
+   {
+    "requirement": "BP-LEAD-CONVERSION-IDENTITY-001",
+    "acceptance": "BP-LEAD-CONVERSION-IDENTITY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-LEAD-CONVERSION-IDENTITY-AC-001: Lead conversion: converting the same lead twice yields one lineage with no inferred identity"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-LEAD-FOLLOWUP-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-LEAD-FOLLOWUP-AC-001: Lead follow-up: opt-out, wrong recipient and failures cannot create unauthorized marketing or hide failure"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-BLUEPRINT-0191-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0191-R02-AC-001: Lead follow-up: Lead capture has existing separate candidates without implied analytics"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-BLUEPRINT-0192-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0192-R02-AC-001: Lead follow-up: Lead conversion cannot silently create identity or consent"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-BLUEPRINT-0382-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0382-R02-AC-001: Lead follow-up: Gate public marketing lead capture and follow-up as separate approved operations"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-OFFER-RESPOND-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-OFFER-RESPOND-AC-001: Offer response: expiry, replay, mismatch and races yield one response state"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0193-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0193-R03-AC-001: Offer response: Applications retain distinct versioned review and offer states"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0198-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0198-R01-AC-001: Offer response: Offer responses and capacity release reconcile to one outcome"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0200-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0200-R03-AC-001: Offer response: Admission transitions commit required audit and intent atomically"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0470-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0470-R03-AC-001: Offer response: Separate application, assessment, offer and enrollment with human decisions and appeal"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0545-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0545-R03-AC-001: Offer response: Reuse application/offer/enrolment operations while specifying inquiry, equivalency and waitlist gaps"
+   },
+   {
+    "requirement": "BP-PRODUCT-ANALYTICS-001",
+    "acceptance": "BP-ANALYTICS-EVENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-ANALYTICS-EVENT-AC-001: Product analytics control: disabled or withdrawn analytics emits nothing and never changes an outcome"
+   },
+   {
+    "requirement": "BP-PRODUCT-ANALYTICS-001",
+    "acceptance": "BP-BLUEPRINT-0191-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-policy-helper.spec.ts::BPA-ADMISSIONS D2 BP-BLUEPRINT-0191-R03-AC-001: Product analytics control: Lead capture has existing separate candidates without implied analytics"
+   }
+  ],
+  "PRODUCT-D3-BPA-ADMISSIONS": [
+   {
+    "requirement": "BP-ADMISSION-CAPACITY-RESERVE-001",
+    "acceptance": "BP-ADMISSION-CAPACITY-RESERVE-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollment-create-concurrency.spec.ts::BPA-ADMISSIONS D3 BP-ADMISSION-CAPACITY-RESERVE-AC-001: Capacity reservation: the last place cannot be reserved twice and ambiguity never reads as admission"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-ADMISSION-DECIDE-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-ADMISSION-DECIDE-AC-001: Admission decision: stale evidence, conflicts, unauthorized reviewers and duplicates keep one appealable decision"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0193-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0193-R02-AC-001: Admission decision: Applications retain distinct versioned review and offer states"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0195-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0195-R02-AC-001: Admission decision: Application validation uses current identity, capacity and evidence versions"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0196-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0196-R01-AC-001: Admission decision: Admission decisions remain human-authorized, reasoned and appealable"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0197-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0197-R01-AC-001: Admission decision: Admission notice preserves version, local deadline and appeal rights"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0199-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0199-R01-AC-001: Admission decision: Notification failure cannot change an admission decision"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0200-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollment-serializable-transaction.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0200-R02-AC-001: Admission decision: Admission transitions commit required audit and intent atomically"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0202-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0202-R03-AC-001: Admission decision: Application fees cannot silently decide admission or prove payment"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0470-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0470-R02-AC-001: Admission decision: Separate application, assessment, offer and enrollment with human decisions and appeal"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0545-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0545-R02-AC-001: Admission decision: Reuse application/offer/enrolment operations while specifying inquiry, equivalency and waitlist gaps"
+   },
+   {
+    "requirement": "BP-ADMISSION-OFFER-ISSUE-001",
+    "acceptance": "BP-ADMISSION-OFFER-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-ADMISSION-OFFER-ISSUE-AC-001: Offer issue: a decision or notice alone creates no accepted enrolment"
+   },
+   {
+    "requirement": "BP-APPLICATION-APPEAL-001",
+    "acceptance": "BP-APPLICATION-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-APPLICATION-APPEAL-AC-001: Admission appeal: an appeal is not automatic admission or rejection"
+   },
+   {
+    "requirement": "BP-APPLICATION-CORRECT-001",
+    "acceptance": "BP-APPLICATION-CORRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-APPLICATION-CORRECT-AC-001: Application correction: corrections cannot silently change an accepted offer or reservation"
+   },
+   {
+    "requirement": "BP-APPLICATION-EVIDENCE-REQUEST-001",
+    "acceptance": "BP-APPLICATION-EVIDENCE-REQUEST-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-APPLICATION-EVIDENCE-REQUEST-AC-001: Evidence request: a request cannot expand collection or imply rejection"
+   },
+   {
+    "requirement": "BP-APPLICATION-EXPIRE-001",
+    "acceptance": "BP-APPLICATION-EXPIRE-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-APPLICATION-EXPIRE-AC-001: Application expiry: a device clock or delivery failure cannot expire an application"
+   },
+   {
+    "requirement": "BP-APPLICATION-REVIEW-001",
+    "acceptance": "BP-APPLICATION-REVIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-APPLICATION-REVIEW-AC-001: Application review: submitted evidence is not verified evidence"
+   },
+   {
+    "requirement": "BP-APPLICATION-WITHDRAW-001",
+    "acceptance": "BP-APPLICATION-WITHDRAW-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-APPLICATION-WITHDRAW-AC-001: Application withdrawal: only applicant authority withdraws and repeats are idempotent"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0190-001",
+    "acceptance": "BP-BLUEPRINT-0190-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0190-AC-001: Lifecycle separation: application, offer, payment and enrolment keep distinct ids and outcomes"
+   },
+   {
+    "requirement": "BP-LEAD-001",
+    "acceptance": "BP-LEAD-CAPTURE-AC-001",
+    "anchor": "JEST-CASE backend/src/leads/lead-capture.service.spec.ts::BPA-ADMISSIONS D3 BP-LEAD-CAPTURE-AC-001: Lead control: abusive, duplicate, minor and outage cases yield one lead or a generic refusal"
+   },
+   {
+    "requirement": "BP-LEAD-001",
+    "acceptance": "BP-LEAD-FOLLOWUP-AC-001",
+    "anchor": "JEST-CASE backend/src/leads/lead-follow-up.service.spec.ts::BPA-ADMISSIONS D3 BP-LEAD-FOLLOWUP-AC-001: Lead control: opt-out, wrong recipient and failures cannot create unauthorized marketing or hide failure"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-LEAD-CAPTURE-AC-001",
+    "anchor": "JEST-CASE backend/src/leads/lead-capture.service.spec.ts::BPA-ADMISSIONS D3 BP-LEAD-CAPTURE-AC-001: Lead capture: abusive, duplicate, minor and outage cases yield one lead or a generic refusal"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0191-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/leads/lead-capture.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0191-R01-AC-001: Lead capture: Lead capture has existing separate candidates without implied analytics"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0192-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/leads/lead-conversion.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0192-R01-AC-001: Lead capture: Lead conversion cannot silently create identity or consent"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0382-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/leads/lead-release-gate.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0382-R01-AC-001: Lead capture: Gate public marketing lead capture and follow-up as separate approved operations"
+   },
+   {
+    "requirement": "BP-LEAD-CONVERSION-IDENTITY-001",
+    "acceptance": "BP-LEAD-CONVERSION-IDENTITY-AC-001",
+    "anchor": "JEST-CASE backend/src/leads/lead-conversion.service.spec.ts::BPA-ADMISSIONS D3 BP-LEAD-CONVERSION-IDENTITY-AC-001: Lead conversion: converting the same lead twice yields one lineage with no inferred identity"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-LEAD-FOLLOWUP-AC-001",
+    "anchor": "JEST-CASE backend/src/leads/lead-follow-up.service.spec.ts::BPA-ADMISSIONS D3 BP-LEAD-FOLLOWUP-AC-001: Lead follow-up: opt-out, wrong recipient and failures cannot create unauthorized marketing or hide failure"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-BLUEPRINT-0191-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/leads/lead-follow-up.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0191-R02-AC-001: Lead follow-up: Lead capture has existing separate candidates without implied analytics"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-BLUEPRINT-0192-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/leads/lead-conversion.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0192-R02-AC-001: Lead follow-up: Lead conversion cannot silently create identity or consent"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-BLUEPRINT-0382-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/leads/lead-release-gate.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0382-R02-AC-001: Lead follow-up: Gate public marketing lead capture and follow-up as separate approved operations"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-OFFER-RESPOND-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollment-create-concurrency.spec.ts::BPA-ADMISSIONS D3 BP-OFFER-RESPOND-AC-001: Offer response: expiry, replay, mismatch and races yield one response state"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0193-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0193-R03-AC-001: Offer response: Applications retain distinct versioned review and offer states"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0198-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollment-create-concurrency.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0198-R01-AC-001: Offer response: Offer responses and capacity release reconcile to one outcome"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0200-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollment-serializable-transaction.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0200-R03-AC-001: Offer response: Admission transitions commit required audit and intent atomically"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0470-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0470-R03-AC-001: Offer response: Separate application, assessment, offer and enrollment with human decisions and appeal"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0545-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0545-R03-AC-001: Offer response: Reuse application/offer/enrolment operations while specifying inquiry, equivalency and waitlist gaps"
+   },
+   {
+    "requirement": "BP-PRODUCT-ANALYTICS-001",
+    "acceptance": "BP-ANALYTICS-EVENT-AC-001",
+    "anchor": "JEST-CASE backend/src/analytics/product-analytics-gate.spec.ts::BPA-ADMISSIONS D3 BP-ANALYTICS-EVENT-AC-001: Product analytics control: disabled or withdrawn analytics emits nothing and never changes an outcome"
+   },
+   {
+    "requirement": "BP-PRODUCT-ANALYTICS-001",
+    "acceptance": "BP-BLUEPRINT-0191-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/analytics/product-analytics-gate.spec.ts::BPA-ADMISSIONS D3 BP-BLUEPRINT-0191-R03-AC-001: Product analytics control: Lead capture has existing separate candidates without implied analytics"
+   }
+  ],
+  "PRODUCT-D4-BPA-ADMISSIONS": [
+   {
+    "requirement": "BP-ADMISSION-CAPACITY-RESERVE-001",
+    "acceptance": "BP-ADMISSION-CAPACITY-RESERVE-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/ApplicationReview.test.tsx::BPA-ADMISSIONS D4 BP-ADMISSION-CAPACITY-RESERVE-AC-001: Capacity reservation: the last place cannot be reserved twice and ambiguity never reads as admission"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-ADMISSION-DECIDE-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/ApplicationReview.test.tsx::BPA-ADMISSIONS D4 BP-ADMISSION-DECIDE-AC-001: Admission decision: stale evidence, conflicts, unauthorized reviewers and duplicates keep one appealable decision"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0193-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::BPA-ADMISSIONS D4 BP-BLUEPRINT-0193-R02-AC-001: Admission decision: Applications retain distinct versioned review and offer states"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0195-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/ApplicationReview.test.tsx::BPA-ADMISSIONS D4 BP-BLUEPRINT-0195-R02-AC-001: Admission decision: Application validation uses current identity, capacity and evidence versions"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0196-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/ApplicationReview.test.tsx::BPA-ADMISSIONS D4 BP-BLUEPRINT-0196-R01-AC-001: Admission decision: Admission decisions remain human-authorized, reasoned and appealable"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0197-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/ApplicationReview.test.tsx::BPA-ADMISSIONS D4 BP-BLUEPRINT-0197-R01-AC-001: Admission decision: Admission notice preserves version, local deadline and appeal rights"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0199-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/ApplicationReview.test.tsx::BPA-ADMISSIONS D4 BP-BLUEPRINT-0199-R01-AC-001: Admission decision: Notification failure cannot change an admission decision"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0200-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/ApplicationReview.test.tsx::BPA-ADMISSIONS D4 BP-BLUEPRINT-0200-R02-AC-001: Admission decision: Admission transitions commit required audit and intent atomically"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0202-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::BPA-ADMISSIONS D4 BP-BLUEPRINT-0202-R03-AC-001: Admission decision: Application fees cannot silently decide admission or prove payment"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0470-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::BPA-ADMISSIONS D4 BP-BLUEPRINT-0470-R02-AC-001: Admission decision: Separate application, assessment, offer and enrollment with human decisions and appeal"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0545-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::BPA-ADMISSIONS D4 BP-BLUEPRINT-0545-R02-AC-001: Admission decision: Reuse application/offer/enrolment operations while specifying inquiry, equivalency and waitlist gaps"
+   },
+   {
+    "requirement": "BP-ADMISSION-OFFER-ISSUE-001",
+    "acceptance": "BP-ADMISSION-OFFER-ISSUE-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/ApplicationReview.test.tsx::BPA-ADMISSIONS D4 BP-ADMISSION-OFFER-ISSUE-AC-001: Offer issue: a decision or notice alone creates no accepted enrolment"
+   },
+   {
+    "requirement": "BP-APPLICATION-APPEAL-001",
+    "acceptance": "BP-APPLICATION-APPEAL-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/ApplicationReview.test.tsx::BPA-ADMISSIONS D4 BP-APPLICATION-APPEAL-AC-001: Admission appeal: an appeal is not automatic admission or rejection"
+   },
+   {
+    "requirement": "BP-APPLICATION-CORRECT-001",
+    "acceptance": "BP-APPLICATION-CORRECT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/ApplicationReview.test.tsx::BPA-ADMISSIONS D4 BP-APPLICATION-CORRECT-AC-001: Application correction: corrections cannot silently change an accepted offer or reservation"
+   },
+   {
+    "requirement": "BP-APPLICATION-EVIDENCE-REQUEST-001",
+    "acceptance": "BP-APPLICATION-EVIDENCE-REQUEST-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/ApplicationReview.test.tsx::BPA-ADMISSIONS D4 BP-APPLICATION-EVIDENCE-REQUEST-AC-001: Evidence request: a request cannot expand collection or imply rejection"
+   },
+   {
+    "requirement": "BP-APPLICATION-EXPIRE-001",
+    "acceptance": "BP-APPLICATION-EXPIRE-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::BPA-ADMISSIONS D4 BP-APPLICATION-EXPIRE-AC-001: Application expiry: a device clock or delivery failure cannot expire an application"
+   },
+   {
+    "requirement": "BP-APPLICATION-REVIEW-001",
+    "acceptance": "BP-APPLICATION-REVIEW-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/ApplicationReview.test.tsx::BPA-ADMISSIONS D4 BP-APPLICATION-REVIEW-AC-001: Application review: submitted evidence is not verified evidence"
+   },
+   {
+    "requirement": "BP-APPLICATION-WITHDRAW-001",
+    "acceptance": "BP-APPLICATION-WITHDRAW-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::BPA-ADMISSIONS D4 BP-APPLICATION-WITHDRAW-AC-001: Application withdrawal: only applicant authority withdraws and repeats are idempotent"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0190-001",
+    "acceptance": "BP-BLUEPRINT-0190-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::BPA-ADMISSIONS D4 BP-BLUEPRINT-0190-AC-001: Lifecycle separation: application, offer, payment and enrolment keep distinct ids and outcomes"
+   },
+   {
+    "requirement": "BP-LEAD-001",
+    "acceptance": "BP-LEAD-CAPTURE-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/marketing/e2e/lead-capture.spec.ts::chromium::BPA-ADMISSIONS D4 BP-LEAD-CAPTURE-AC-001: Lead control: abusive, duplicate, minor and outage cases yield one lead or a generic refusal"
+   },
+   {
+    "requirement": "BP-LEAD-001",
+    "acceptance": "BP-LEAD-FOLLOWUP-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/LeadInbox.test.tsx::BPA-ADMISSIONS D4 BP-LEAD-FOLLOWUP-AC-001: Lead control: opt-out, wrong recipient and failures cannot create unauthorized marketing or hide failure"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-LEAD-CAPTURE-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/marketing/e2e/lead-capture.spec.ts::chromium::BPA-ADMISSIONS D4 BP-LEAD-CAPTURE-AC-001: Lead capture: abusive, duplicate, minor and outage cases yield one lead or a generic refusal"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0191-R01-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/marketing/e2e/lead-capture.spec.ts::chromium::BPA-ADMISSIONS D4 BP-BLUEPRINT-0191-R01-AC-001: Lead capture: Lead capture has existing separate candidates without implied analytics"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0192-R01-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/LeadInbox.test.tsx::BPA-ADMISSIONS D4 BP-BLUEPRINT-0192-R01-AC-001: Lead capture: Lead conversion cannot silently create identity or consent"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0382-R01-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/marketing/e2e/lead-capture.spec.ts::chromium::BPA-ADMISSIONS D4 BP-BLUEPRINT-0382-R01-AC-001: Lead capture: Gate public marketing lead capture and follow-up as separate approved operations"
+   },
+   {
+    "requirement": "BP-LEAD-CONVERSION-IDENTITY-001",
+    "acceptance": "BP-LEAD-CONVERSION-IDENTITY-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/LeadInbox.test.tsx::BPA-ADMISSIONS D4 BP-LEAD-CONVERSION-IDENTITY-AC-001: Lead conversion: converting the same lead twice yields one lineage with no inferred identity"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-LEAD-FOLLOWUP-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/LeadInbox.test.tsx::BPA-ADMISSIONS D4 BP-LEAD-FOLLOWUP-AC-001: Lead follow-up: opt-out, wrong recipient and failures cannot create unauthorized marketing or hide failure"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-BLUEPRINT-0191-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/LeadInbox.test.tsx::BPA-ADMISSIONS D4 BP-BLUEPRINT-0191-R02-AC-001: Lead follow-up: Lead capture has existing separate candidates without implied analytics"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-BLUEPRINT-0192-R02-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/admissions/LeadInbox.test.tsx::BPA-ADMISSIONS D4 BP-BLUEPRINT-0192-R02-AC-001: Lead follow-up: Lead conversion cannot silently create identity or consent"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-BLUEPRINT-0382-R02-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/marketing/e2e/lead-capture.spec.ts::chromium::BPA-ADMISSIONS D4 BP-BLUEPRINT-0382-R02-AC-001: Lead follow-up: Gate public marketing lead capture and follow-up as separate approved operations"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-OFFER-RESPOND-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::BPA-ADMISSIONS D4 BP-OFFER-RESPOND-AC-001: Offer response: expiry, replay, mismatch and races yield one response state"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0193-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::BPA-ADMISSIONS D4 BP-BLUEPRINT-0193-R03-AC-001: Offer response: Applications retain distinct versioned review and offer states"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0198-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::BPA-ADMISSIONS D4 BP-BLUEPRINT-0198-R01-AC-001: Offer response: Offer responses and capacity release reconcile to one outcome"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0200-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::BPA-ADMISSIONS D4 BP-BLUEPRINT-0200-R03-AC-001: Offer response: Admission transitions commit required audit and intent atomically"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0470-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::BPA-ADMISSIONS D4 BP-BLUEPRINT-0470-R03-AC-001: Offer response: Separate application, assessment, offer and enrollment with human decisions and appeal"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0545-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::BPA-ADMISSIONS D4 BP-BLUEPRINT-0545-R03-AC-001: Offer response: Reuse application/offer/enrolment operations while specifying inquiry, equivalency and waitlist gaps"
+   },
+   {
+    "requirement": "BP-PRODUCT-ANALYTICS-001",
+    "acceptance": "BP-ANALYTICS-EVENT-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/marketing/e2e/product-analytics-disabled.spec.ts::chromium::BPA-ADMISSIONS D4 BP-ANALYTICS-EVENT-AC-001: Product analytics control: disabled or withdrawn analytics emits nothing and never changes an outcome"
+   },
+   {
+    "requirement": "BP-PRODUCT-ANALYTICS-001",
+    "acceptance": "BP-BLUEPRINT-0191-R03-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/marketing/e2e/product-analytics-disabled.spec.ts::chromium::BPA-ADMISSIONS D4 BP-BLUEPRINT-0191-R03-AC-001: Product analytics control: Lead capture has existing separate candidates without implied analytics"
+   }
+  ],
+  "PRODUCT-D5-BPA-ADMISSIONS": [
+   {
+    "requirement": "BP-ADMISSION-CAPACITY-RESERVE-001",
+    "acceptance": "BP-ADMISSION-CAPACITY-RESERVE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-ADMISSION-CAPACITY-RESERVE-AC-001: Capacity reservation: the last place cannot be reserved twice and ambiguity never reads as admission"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-ADMISSION-DECIDE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-ADMISSION-DECIDE-AC-001: Admission decision: stale evidence, conflicts, unauthorized reviewers and duplicates keep one appealable decision"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0193-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0193-R02-AC-001: Admission decision: Applications retain distinct versioned review and offer states"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0195-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0195-R02-AC-001: Admission decision: Application validation uses current identity, capacity and evidence versions"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0196-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0196-R01-AC-001: Admission decision: Admission decisions remain human-authorized, reasoned and appealable"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0197-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0197-R01-AC-001: Admission decision: Admission notice preserves version, local deadline and appeal rights"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0199-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0199-R01-AC-001: Admission decision: Notification failure cannot change an admission decision"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0200-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0200-R02-AC-001: Admission decision: Admission transitions commit required audit and intent atomically"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0202-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0202-R03-AC-001: Admission decision: Application fees cannot silently decide admission or prove payment"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0470-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0470-R02-AC-001: Admission decision: Separate application, assessment, offer and enrollment with human decisions and appeal"
+   },
+   {
+    "requirement": "BP-ADMISSION-DECIDE-001",
+    "acceptance": "BP-BLUEPRINT-0545-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0545-R02-AC-001: Admission decision: Reuse application/offer/enrolment operations while specifying inquiry, equivalency and waitlist gaps"
+   },
+   {
+    "requirement": "BP-ADMISSION-OFFER-ISSUE-001",
+    "acceptance": "BP-ADMISSION-OFFER-ISSUE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-ADMISSION-OFFER-ISSUE-AC-001: Offer issue: a decision or notice alone creates no accepted enrolment"
+   },
+   {
+    "requirement": "BP-APPLICATION-APPEAL-001",
+    "acceptance": "BP-APPLICATION-APPEAL-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-APPLICATION-APPEAL-AC-001: Admission appeal: an appeal is not automatic admission or rejection"
+   },
+   {
+    "requirement": "BP-APPLICATION-CORRECT-001",
+    "acceptance": "BP-APPLICATION-CORRECT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-APPLICATION-CORRECT-AC-001: Application correction: corrections cannot silently change an accepted offer or reservation"
+   },
+   {
+    "requirement": "BP-APPLICATION-EVIDENCE-REQUEST-001",
+    "acceptance": "BP-APPLICATION-EVIDENCE-REQUEST-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-APPLICATION-EVIDENCE-REQUEST-AC-001: Evidence request: a request cannot expand collection or imply rejection"
+   },
+   {
+    "requirement": "BP-APPLICATION-EXPIRE-001",
+    "acceptance": "BP-APPLICATION-EXPIRE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-APPLICATION-EXPIRE-AC-001: Application expiry: a device clock or delivery failure cannot expire an application"
+   },
+   {
+    "requirement": "BP-APPLICATION-REVIEW-001",
+    "acceptance": "BP-APPLICATION-REVIEW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-APPLICATION-REVIEW-AC-001: Application review: submitted evidence is not verified evidence"
+   },
+   {
+    "requirement": "BP-APPLICATION-WITHDRAW-001",
+    "acceptance": "BP-APPLICATION-WITHDRAW-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-APPLICATION-WITHDRAW-AC-001: Application withdrawal: only applicant authority withdraws and repeats are idempotent"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0190-001",
+    "acceptance": "BP-BLUEPRINT-0190-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0190-AC-001: Lifecycle separation: application, offer, payment and enrolment keep distinct ids and outcomes"
+   },
+   {
+    "requirement": "BP-LEAD-001",
+    "acceptance": "BP-LEAD-CAPTURE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-LEAD-CAPTURE-AC-001: Lead control: abusive, duplicate, minor and outage cases yield one lead or a generic refusal"
+   },
+   {
+    "requirement": "BP-LEAD-001",
+    "acceptance": "BP-LEAD-FOLLOWUP-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-LEAD-FOLLOWUP-AC-001: Lead control: opt-out, wrong recipient and failures cannot create unauthorized marketing or hide failure"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-LEAD-CAPTURE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-LEAD-CAPTURE-AC-001: Lead capture: abusive, duplicate, minor and outage cases yield one lead or a generic refusal"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0191-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0191-R01-AC-001: Lead capture: Lead capture has existing separate candidates without implied analytics"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0192-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0192-R01-AC-001: Lead capture: Lead conversion cannot silently create identity or consent"
+   },
+   {
+    "requirement": "BP-LEAD-CAPTURE-001",
+    "acceptance": "BP-BLUEPRINT-0382-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0382-R01-AC-001: Lead capture: Gate public marketing lead capture and follow-up as separate approved operations"
+   },
+   {
+    "requirement": "BP-LEAD-CONVERSION-IDENTITY-001",
+    "acceptance": "BP-LEAD-CONVERSION-IDENTITY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-LEAD-CONVERSION-IDENTITY-AC-001: Lead conversion: converting the same lead twice yields one lineage with no inferred identity"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-LEAD-FOLLOWUP-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-LEAD-FOLLOWUP-AC-001: Lead follow-up: opt-out, wrong recipient and failures cannot create unauthorized marketing or hide failure"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-BLUEPRINT-0191-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0191-R02-AC-001: Lead follow-up: Lead capture has existing separate candidates without implied analytics"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-BLUEPRINT-0192-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0192-R02-AC-001: Lead follow-up: Lead conversion cannot silently create identity or consent"
+   },
+   {
+    "requirement": "BP-LEAD-FOLLOWUP-001",
+    "acceptance": "BP-BLUEPRINT-0382-R02-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0382-R02-AC-001: Lead follow-up: Gate public marketing lead capture and follow-up as separate approved operations"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-OFFER-RESPOND-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-OFFER-RESPOND-AC-001: Offer response: expiry, replay, mismatch and races yield one response state"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0193-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0193-R03-AC-001: Offer response: Applications retain distinct versioned review and offer states"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0198-R01-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0198-R01-AC-001: Offer response: Offer responses and capacity release reconcile to one outcome"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0200-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0200-R03-AC-001: Offer response: Admission transitions commit required audit and intent atomically"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0470-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0470-R03-AC-001: Offer response: Separate application, assessment, offer and enrollment with human decisions and appeal"
+   },
+   {
+    "requirement": "BP-OFFER-RESPOND-001",
+    "acceptance": "BP-BLUEPRINT-0545-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0545-R03-AC-001: Offer response: Reuse application/offer/enrolment operations while specifying inquiry, equivalency and waitlist gaps"
+   },
+   {
+    "requirement": "BP-PRODUCT-ANALYTICS-001",
+    "acceptance": "BP-ANALYTICS-EVENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-ANALYTICS-EVENT-AC-001: Product analytics control: disabled or withdrawn analytics emits nothing and never changes an outcome"
+   },
+   {
+    "requirement": "BP-PRODUCT-ANALYTICS-001",
+    "acceptance": "BP-BLUEPRINT-0191-R03-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-admissions-acceptance.spec.ts::BPA-ADMISSIONS D5 BP-BLUEPRINT-0191-R03-AC-001: Product analytics control: Lead capture has existing separate candidates without implied analytics"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D3-BPA-ADMISSIONS": [
+   "backend/src/leads/lead-capture.service.spec.ts",
+   "backend/src/leads/lead-follow-up.service.spec.ts",
+   "backend/src/leads/lead-conversion.service.spec.ts",
+   "backend/src/leads/lead-release-gate.spec.ts",
+   "backend/src/analytics/product-analytics-gate.spec.ts"
+  ],
+  "PRODUCT-D4-BPA-ADMISSIONS": [
+   "apps/portal/src/pages/admissions/ApplicationReview.test.tsx",
+   "apps/marketing/e2e/lead-capture.spec.ts",
+   "apps/portal/src/pages/admissions/LeadInbox.test.tsx",
+   "apps/marketing/e2e/product-analytics-disabled.spec.ts"
+  ],
+  "PRODUCT-D2-BPA-ADMISSIONS": [
+   "backend/src/common/graph-admissions-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-ADMISSIONS": [
+   "backend/src/common/graph-admissions-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-ADMISSIONS": [
+   "backend/src/leads/lead-capture.service.ts",
+   "backend/src/leads/lead-follow-up.service.ts",
+   "backend/src/leads/lead-conversion.service.ts",
+   "backend/src/leads/lead-release-gate.helper.ts",
+   "backend/src/analytics/product-analytics-gate.ts",
+   "backend/src/leads/leads.module.ts",
+   "backend/src/leads/leads.controller.ts",
+   "backend/src/leads/leads.service.ts",
+   "backend/src/leads/dto/leads.dto.ts",
+   "backend/src/app.module.ts"
+  ],
+  "PRODUCT-D4-BPA-ADMISSIONS": [
+   "apps/portal/src/pages/admissions/ApplicationReview.tsx",
+   "apps/portal/src/pages/admissions/LeadInbox.tsx",
+   "apps/portal/src/routes/admin.routes.tsx"
+  ]
+ }
+}

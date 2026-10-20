@@ -1,0 +1,280 @@
+{
+ "feature": "BPB-TERTIARY-ATTENDANCE-CAPTURE",
+ "tasks": {
+  "PRODUCT-D1-BPB-TERTIARY-ATTENDANCE-CAPTURE": [
+   {
+    "requirement": "BP-BLUEPRINT-0517-001",
+    "acceptance": "BP-BLUEPRINT-0517-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0519-001",
+    "acceptance": "BP-BLUEPRINT-0519-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0520-001",
+    "acceptance": "BP-BLUEPRINT-0520-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0521-001",
+    "acceptance": "BP-BLUEPRINT-0521-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0522-001",
+    "acceptance": "BP-BLUEPRINT-0522-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0523-001",
+    "acceptance": "BP-BLUEPRINT-0523-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0525-001",
+    "acceptance": "BP-BLUEPRINT-0525-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0526-001",
+    "acceptance": "BP-BLUEPRINT-0526-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0527-001",
+    "acceptance": "BP-BLUEPRINT-0527-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0528-001",
+    "acceptance": "BP-BLUEPRINT-0528-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-TERTIARY-ATTENDANCE-CAPTURE": [
+   {
+    "requirement": "BP-BLUEPRINT-0517-001",
+    "acceptance": "BP-BLUEPRINT-0517-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE policy BP-BLUEPRINT-0517-AC-001 Course attendance enabled alone activates no biometric, warning, exam-bar or guardian effect"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0519-001",
+    "acceptance": "BP-BLUEPRINT-0519-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE policy BP-BLUEPRINT-0519-AC-001 Competency placement and a different threshold follow the unit policy with no universal percentage"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0520-001",
+    "acceptance": "BP-BLUEPRINT-0520-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE policy BP-BLUEPRINT-0520-AC-001 Cross-tenant key or unreviewed duplicate aggregate in a migration proposal is rejected before execution"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0521-001",
+    "acceptance": "BP-BLUEPRINT-0521-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE policy BP-BLUEPRINT-0521-AC-001 Inconsistent session version is rejected before publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0522-001",
+    "acceptance": "BP-BLUEPRINT-0522-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE policy BP-BLUEPRINT-0522-AC-001 Check-in signal for an unmarked learner stays evidence and the learner stays unmarked"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0523-001",
+    "acceptance": "BP-BLUEPRINT-0523-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE policy BP-BLUEPRINT-0523-AC-001 Session batch replay returns the original identity or an explicit version conflict"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0525-001",
+    "acceptance": "BP-BLUEPRINT-0525-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE policy BP-BLUEPRINT-0525-AC-001 Biometric activation is denied unless every prerequisite is approved and a match alone commits nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0526-001",
+    "acceptance": "BP-BLUEPRINT-0526-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE policy BP-BLUEPRINT-0526-AC-001 Approving QR capture only leaves biometric and NFC ingestion denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0527-001",
+    "acceptance": "BP-BLUEPRINT-0527-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE policy BP-BLUEPRINT-0527-AC-001 Photographed and replayed QR challenges become reviewed evidence at most"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0528-001",
+    "acceptance": "BP-BLUEPRINT-0528-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-policy-helper.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE policy BP-BLUEPRINT-0528-AC-001 Out-of-order batch from a revoked reader or shared card is quarantined"
+   }
+  ],
+  "PRODUCT-D3-BPB-TERTIARY-ATTENDANCE-CAPTURE": [
+   {
+    "requirement": "BP-BLUEPRINT-0517-001",
+    "acceptance": "BP-BLUEPRINT-0517-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance.service.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE domain BP-BLUEPRINT-0517-AC-001 Course attendance enabled alone activates no biometric, warning, exam-bar or guardian effect"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0519-001",
+    "acceptance": "BP-BLUEPRINT-0519-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-sessions.service.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE domain BP-BLUEPRINT-0519-AC-001 Competency placement and a different threshold follow the unit policy with no universal percentage"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0520-001",
+    "acceptance": "BP-BLUEPRINT-0520-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance.module.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE domain BP-BLUEPRINT-0520-AC-001 Cross-tenant key or unreviewed duplicate aggregate in a migration proposal is rejected before execution"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0521-001",
+    "acceptance": "BP-BLUEPRINT-0521-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-sessions.service.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE domain BP-BLUEPRINT-0521-AC-001 Inconsistent session version is rejected before publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0522-001",
+    "acceptance": "BP-BLUEPRINT-0522-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-mark.service.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE domain BP-BLUEPRINT-0522-AC-001 Check-in signal for an unmarked learner stays evidence and the learner stays unmarked"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0523-001",
+    "acceptance": "BP-BLUEPRINT-0523-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-sessions.service.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE domain BP-BLUEPRINT-0523-AC-001 Session batch replay returns the original identity or an explicit version conflict"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0525-001",
+    "acceptance": "BP-BLUEPRINT-0525-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-write-authz.helper.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE domain BP-BLUEPRINT-0525-AC-001 Biometric activation is denied unless every prerequisite is approved and a match alone commits nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0526-001",
+    "acceptance": "BP-BLUEPRINT-0526-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-write-authz.helper.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE domain BP-BLUEPRINT-0526-AC-001 Approving QR capture only leaves biometric and NFC ingestion denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0527-001",
+    "acceptance": "BP-BLUEPRINT-0527-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-bulk.service.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE domain BP-BLUEPRINT-0527-AC-001 Photographed and replayed QR challenges become reviewed evidence at most"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0528-001",
+    "acceptance": "BP-BLUEPRINT-0528-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-bulk.service.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE domain BP-BLUEPRINT-0528-AC-001 Out-of-order batch from a revoked reader or shared card is quarantined"
+   }
+  ],
+  "PRODUCT-D4-BPB-TERTIARY-ATTENDANCE-CAPTURE": [
+   {
+    "requirement": "BP-BLUEPRINT-0517-001",
+    "acceptance": "BP-BLUEPRINT-0517-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance.controller.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE surface BP-BLUEPRINT-0517-AC-001 Course attendance enabled alone activates no biometric, warning, exam-bar or guardian effect"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0519-001",
+    "acceptance": "BP-BLUEPRINT-0519-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance.controller.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE surface BP-BLUEPRINT-0519-AC-001 Competency placement and a different threshold follow the unit policy with no universal percentage"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0520-001",
+    "acceptance": "BP-BLUEPRINT-0520-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-organization-scope.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE surface BP-BLUEPRINT-0520-AC-001 Cross-tenant key or unreviewed duplicate aggregate in a migration proposal is rejected before execution"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0521-001",
+    "acceptance": "BP-BLUEPRINT-0521-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/dto/attendance-session.dto.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE surface BP-BLUEPRINT-0521-AC-001 Inconsistent session version is rejected before publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0522-001",
+    "acceptance": "BP-BLUEPRINT-0522-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-write.controller.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE surface BP-BLUEPRINT-0522-AC-001 Check-in signal for an unmarked learner stays evidence and the learner stays unmarked"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0523-001",
+    "acceptance": "BP-BLUEPRINT-0523-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-sessions.service.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE surface BP-BLUEPRINT-0523-AC-001 Session batch replay returns the original identity or an explicit version conflict"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0525-001",
+    "acceptance": "BP-BLUEPRINT-0525-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-write.controller.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE surface BP-BLUEPRINT-0525-AC-001 Biometric activation is denied unless every prerequisite is approved and a match alone commits nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0526-001",
+    "acceptance": "BP-BLUEPRINT-0526-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-write.controller.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE surface BP-BLUEPRINT-0526-AC-001 Approving QR capture only leaves biometric and NFC ingestion denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0527-001",
+    "acceptance": "BP-BLUEPRINT-0527-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/attendance-write.controller.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE surface BP-BLUEPRINT-0527-AC-001 Photographed and replayed QR challenges become reviewed evidence at most"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0528-001",
+    "acceptance": "BP-BLUEPRINT-0528-AC-001",
+    "anchor": "JEST-CASE backend/src/attendance/dto/bulk-mark-attendance.dto.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE surface BP-BLUEPRINT-0528-AC-001 Out-of-order batch from a revoked reader or shared card is quarantined"
+   }
+  ],
+  "PRODUCT-D5-BPB-TERTIARY-ATTENDANCE-CAPTURE": [
+   {
+    "requirement": "BP-BLUEPRINT-0517-001",
+    "acceptance": "BP-BLUEPRINT-0517-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE acceptance BP-BLUEPRINT-0517-AC-001 Course attendance enabled alone activates no biometric, warning, exam-bar or guardian effect"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0519-001",
+    "acceptance": "BP-BLUEPRINT-0519-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE acceptance BP-BLUEPRINT-0519-AC-001 Competency placement and a different threshold follow the unit policy with no universal percentage"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0520-001",
+    "acceptance": "BP-BLUEPRINT-0520-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE acceptance BP-BLUEPRINT-0520-AC-001 Cross-tenant key or unreviewed duplicate aggregate in a migration proposal is rejected before execution"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0521-001",
+    "acceptance": "BP-BLUEPRINT-0521-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE acceptance BP-BLUEPRINT-0521-AC-001 Inconsistent session version is rejected before publication"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0522-001",
+    "acceptance": "BP-BLUEPRINT-0522-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE acceptance BP-BLUEPRINT-0522-AC-001 Check-in signal for an unmarked learner stays evidence and the learner stays unmarked"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0523-001",
+    "acceptance": "BP-BLUEPRINT-0523-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE acceptance BP-BLUEPRINT-0523-AC-001 Session batch replay returns the original identity or an explicit version conflict"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0525-001",
+    "acceptance": "BP-BLUEPRINT-0525-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE acceptance BP-BLUEPRINT-0525-AC-001 Biometric activation is denied unless every prerequisite is approved and a match alone commits nothing"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0526-001",
+    "acceptance": "BP-BLUEPRINT-0526-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE acceptance BP-BLUEPRINT-0526-AC-001 Approving QR capture only leaves biometric and NFC ingestion denied"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0527-001",
+    "acceptance": "BP-BLUEPRINT-0527-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE acceptance BP-BLUEPRINT-0527-AC-001 Photographed and replayed QR challenges become reviewed evidence at most"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0528-001",
+    "acceptance": "BP-BLUEPRINT-0528-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-tertiary-attendance-capture-acceptance.spec.ts::BPB-TERTIARY-ATTENDANCE-CAPTURE acceptance BP-BLUEPRINT-0528-AC-001 Out-of-order batch from a revoked reader or shared card is quarantined"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-TERTIARY-ATTENDANCE-CAPTURE": [
+   "backend/src/common/graph-tertiary-attendance-capture-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-TERTIARY-ATTENDANCE-CAPTURE": [
+   "backend/src/common/graph-tertiary-attendance-capture-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-TERTIARY-ATTENDANCE-CAPTURE": [
+   "backend/src/attendance/tertiary-attendance-capture.controller.ts",
+   "backend/src/attendance/tertiary-attendance-capture.helper.ts",
+   "backend/src/attendance/dto/tertiary-attendance-capture.dto.ts"
+  ]
+ }
+}

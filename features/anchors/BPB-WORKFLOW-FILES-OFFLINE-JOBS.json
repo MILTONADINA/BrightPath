@@ -1,0 +1,80 @@
+{
+ "feature": "BPB-WORKFLOW-FILES-OFFLINE-JOBS",
+ "tasks": {
+  "PRODUCT-D1-BPB-WORKFLOW-FILES-OFFLINE-JOBS": [
+   {
+    "requirement": "BP-BLUEPRINT-0485-001",
+    "acceptance": "BP-BLUEPRINT-0485-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0486-001",
+    "acceptance": "BP-BLUEPRINT-0486-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-WORKFLOW-FILES-OFFLINE-JOBS": [
+   {
+    "requirement": "BP-BLUEPRINT-0485-001",
+    "acceptance": "BP-BLUEPRINT-0485-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-files-offline-jobs-policy-helper.spec.ts::Graph workflow-files-offline-jobs policy helper BP-BLUEPRINT-0485-AC-001 gives one durable CAS lease owner per operation and recovers expired claims without a process-local queue"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0486-001",
+    "acceptance": "BP-BLUEPRINT-0486-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-files-offline-jobs-policy-helper.spec.ts::Graph workflow-files-offline-jobs policy helper BP-BLUEPRINT-0486-AC-001 honours versioned timezone misfire fairness and disable policy without duplicate or starved effects"
+   }
+  ],
+  "PRODUCT-D3-BPB-WORKFLOW-FILES-OFFLINE-JOBS": [
+   {
+    "requirement": "BP-BLUEPRINT-0485-001",
+    "acceptance": "BP-BLUEPRINT-0485-AC-001",
+    "anchor": "JEST-CASE backend/src/queues/job-drain.service.spec.ts::JobDrainService BP-BLUEPRINT-0485-AC-001 gives one durable CAS lease owner per operation and recovers expired claims without a process-local queue"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0486-001",
+    "acceptance": "BP-BLUEPRINT-0486-AC-001",
+    "anchor": "JEST-CASE backend/src/queues/queue-edge-contracts.spec.ts::queue edge contracts BP-BLUEPRINT-0486-AC-001 honours versioned timezone misfire fairness and disable policy without duplicate or starved effects"
+   }
+  ],
+  "PRODUCT-D4-BPB-WORKFLOW-FILES-OFFLINE-JOBS": [
+   {
+    "requirement": "BP-BLUEPRINT-0485-001",
+    "acceptance": "BP-BLUEPRINT-0485-AC-001",
+    "anchor": "JEST-CASE backend/src/queues/job-queue.controller.spec.ts::JobQueueController BP-BLUEPRINT-0485-AC-001 gives one durable CAS lease owner per operation and recovers expired claims without a process-local queue"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0486-001",
+    "acceptance": "BP-BLUEPRINT-0486-AC-001",
+    "anchor": "JEST-CASE backend/src/queues/job-queue.controller.spec.ts::JobQueueController schedule policy BP-BLUEPRINT-0486-AC-001 honours versioned timezone misfire fairness and disable policy without duplicate or starved effects"
+   }
+  ],
+  "PRODUCT-D5-BPB-WORKFLOW-FILES-OFFLINE-JOBS": [
+   {
+    "requirement": "BP-BLUEPRINT-0485-001",
+    "acceptance": "BP-BLUEPRINT-0485-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-files-offline-jobs-acceptance.spec.ts::Graph workflow-files-offline-jobs acceptance BP-BLUEPRINT-0485-AC-001 gives one durable CAS lease owner per operation and recovers expired claims without a process-local queue"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0486-001",
+    "acceptance": "BP-BLUEPRINT-0486-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-workflow-files-offline-jobs-acceptance.spec.ts::Graph workflow-files-offline-jobs acceptance BP-BLUEPRINT-0486-AC-001 honours versioned timezone misfire fairness and disable policy without duplicate or starved effects"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-WORKFLOW-FILES-OFFLINE-JOBS": [
+   "backend/src/common/graph-workflow-files-offline-jobs-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-WORKFLOW-FILES-OFFLINE-JOBS": [
+   "backend/src/common/graph-workflow-files-offline-jobs-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-WORKFLOW-FILES-OFFLINE-JOBS": [
+   "backend/src/queues/workflow-files-offline-jobs.controller.ts",
+   "backend/src/queues/workflow-files-offline-jobs.helper.ts",
+   "backend/src/queues/dto/workflow-files-offline-jobs.dto.ts"
+  ]
+ }
+}

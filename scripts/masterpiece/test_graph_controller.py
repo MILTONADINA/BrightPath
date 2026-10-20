@@ -543,6 +543,34 @@ def lifecycle_request(operation='CENTRAL'):
 
 
 class LifecycleBoundaryTests(unittest.TestCase):
+    def test_local_control_publication_branch_is_feature_only(self):
+        from scripts.masterpiece import graph_lifecycle as life
+        self.assertTrue(life.owned_work_branch('feature/owned-work'))
+        for retired in ('fix/x', 'chore/x', 'release/x', 'hotfix/x', 'dependabot/npm/x', 'dev', 'main', 'feature/', None):
+            with self.subTest(branch=retired):
+                self.assertFalse(life.owned_work_branch(retired))
+
+    def test_publication_call_sites_gate_on_the_feature_only_branch_predicate(self):
+        # producer() refuses to write, and replay_stage() refuses to accept, a
+        # local control publication off an owned feature/* branch. Both go
+        # through owned_work_branch; neither may carry its own prefix test.
+        import ast
+        import inspect
+        from scripts.masterpiece import graph_lifecycle as life
+        from scripts.masterpiece import graph_git_publication as publication
+        tree = ast.parse(inspect.getsource(life))
+        for name in ('producer', 'replay_stage'):
+            function = next(n for n in ast.walk(tree)
+                            if isinstance(n, ast.FunctionDef) and n.name == name)
+            called = {n.func.id for n in ast.walk(function)
+                      if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+            self.assertIn('owned_work_branch', called, name)
+            literals = {n.value for n in ast.walk(function)
+                        if isinstance(n, ast.Constant) and isinstance(n.value, str)}
+            self.assertFalse({'fix/', 'chore/', 'release/', 'hotfix/'} & literals, name)
+        self.assertEqual(
+            inspect.signature(publication.Publisher.reserve).parameters['kind'].default, 'feature')
+
     def test_closed_harness_routes_never_expand_setup_or_owner_authority(self):
         from scripts.masterpiece import graph_lifecycle as life, graph_tasks as tasks
         self.assertNotIn('H1-HARNESS',tasks.SETUP_TASKS)

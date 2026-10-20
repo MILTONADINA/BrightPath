@@ -1,0 +1,49 @@
+{
+ "feature": "BPA-DEPARTMENT-ACCEPTANCE",
+ "tasks": {
+  "PRODUCT-D1-BPA-DEPARTMENT-ACCEPTANCE": [
+   {
+    "requirement": "BP-BLUEPRINT-0171-001",
+    "acceptance": "BP-BLUEPRINT-0171-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-DEPARTMENT-ACCEPTANCE": [
+   {
+    "requirement": "BP-BLUEPRINT-0171-001",
+    "acceptance": "BP-BLUEPRINT-0171-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-department-acceptance-policy-helper.spec.ts::graph department acceptance policy helper BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit"
+   }
+  ],
+  "PRODUCT-D3-BPA-DEPARTMENT-ACCEPTANCE": [
+   {
+    "requirement": "BP-BLUEPRINT-0171-001",
+    "acceptance": "BP-BLUEPRINT-0171-AC-001",
+    "anchor": "JEST-CASE backend/src/departments/departments.service.spec.ts::department acceptance server primitives BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit"
+   }
+  ],
+  "PRODUCT-D4-BPA-DEPARTMENT-ACCEPTANCE": [
+   {
+    "requirement": "BP-BLUEPRINT-0171-001",
+    "acceptance": "BP-BLUEPRINT-0171-AC-001",
+    "anchor": "JEST-CASE backend/src/departments/departments.controller.spec.ts::department acceptance joined journey BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit"
+   }
+  ],
+  "PRODUCT-D5-BPA-DEPARTMENT-ACCEPTANCE": [
+   {
+    "requirement": "BP-BLUEPRINT-0171-001",
+    "acceptance": "BP-BLUEPRINT-0171-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-department-acceptance-acceptance.spec.ts::department acceptance acceptance BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPA-DEPARTMENT-ACCEPTANCE": [
+   "backend/src/common/graph-department-acceptance-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-DEPARTMENT-ACCEPTANCE": [
+   "backend/src/common/graph-department-acceptance-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {}
+}

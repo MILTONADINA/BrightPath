@@ -1,6 +1,14 @@
-import { BadRequestException, applyDecorators } from '@nestjs/common';
+import {
+  BadRequestException,
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  UseGuards,
+  applyDecorators,
+} from '@nestjs/common';
 import { ApiHeader, ApiResponse } from '@nestjs/swagger';
 import type { IncomingHttpHeaders } from 'http';
+import type { Request } from 'express';
 
 const KEY_SHAPE = /^[A-Za-z0-9_-]{8,128}$/;
 
@@ -23,9 +31,14 @@ export function requireActivityIdempotencyKey(
   return key;
 }
 
-/** Documents the required key header and the duplicate/in-flight outcome. */
+/**
+ * Requires the key (via ActivityIdempotencyKeyGuard, before the global
+ * interceptor can reserve it) and documents the header and the
+ * duplicate/in-flight outcome.
+ */
 export function ApiActivityIdempotencyKey() {
   return applyDecorators(
+    UseGuards(ActivityIdempotencyKeyGuard),
     ApiHeader({
       name: 'Idempotency-Key',
       required: true,
@@ -37,4 +50,20 @@ export function ApiActivityIdempotencyKey() {
         'The key is still in flight or its outcome is indeterminate, or the target state conflicts',
     }),
   );
+}
+
+/**
+ * Route guard that runs the key-shape check BEFORE the global
+ * IdempotencyInterceptor. Guards precede interceptors, so a malformed key such
+ * as `abc` is refused with 400 and never reaches the interceptor's durable
+ * reservation (which would otherwise hold it for 24 hours and answer every
+ * corrected-body retry under the same key with 409).
+ */
+@Injectable()
+export class ActivityIdempotencyKeyGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest<Request>();
+    requireActivityIdempotencyKey(request.headers);
+    return true;
+  }
 }

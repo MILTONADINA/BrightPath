@@ -18,6 +18,7 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { ResearchProjectRowDto } from './dto/academic-page-rows.dto';
 import { ApiIdKeysetPage } from '../common/dto/id-keyset-page-response.dto';
 import { ResearchProjectsService } from './research-projects.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -44,7 +45,10 @@ export class ResearchProjectsController {
   @Get()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   @ApiOperation({ summary: 'List research projects for the current tenant' })
-  @ApiIdKeysetPage('Keyset page `{ data, meta }` of research projects')
+  @ApiIdKeysetPage(
+    'Keyset page `{ data, meta }` of research projects',
+    ResearchProjectRowDto,
+  )
   findAll(
     @Request() req: AuthenticatedRequest,
     @Query() query: IdKeysetQueryDto,

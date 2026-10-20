@@ -6,6 +6,7 @@ import { backendApi } from '../backendApi';
 import { fetchAllRows } from '../pagination';
 import { activityIdempotencyConfig } from './idempotency';
 import { sortSessionsByDate } from './session-order';
+import { sortRows } from '../row-order';
 
 // ============================================================================
 // TYPES
@@ -44,11 +45,15 @@ export interface ActivityStats { totalActivities: number; activeActivities: numb
 type CreateActivityInput = Omit<Activity, 'id' | 'tenant_id' | 'status' | 'created_at' | 'updated_at' | 'coordinator' | 'participant_count'>;
 
 export async function fetchActivities(type?: ActivityType, status?: ActivityStatus, search?: string): Promise<Activity[]> {
-  // The /activities controller is paginated ({ data: [], meta }) while other
-  // list endpoints return a flat array — tolerate both so the result is always
-  // an array (consumers do .reduce/.map/.filter and crash on an object).
-  const { data } = await backendApi.get<Activity[] | { data: Activity[] }>('/activities', { params: { category: type, status, search } });
-  return Array.isArray(data) ? data : (data?.data ?? []);
+  // /activities is a keyset page ({ data, meta }) ordered by id; read every page
+  // and show the list alphabetically.
+  const rows = await fetchAllRows<Activity>(
+    (after) => backendApi.get('/activities', {
+      params: { category: type, status, search, limit: 100, ...(after ? { after } : {}) },
+    }),
+    { resource: 'Activities', maxRows: 10_000 },
+  );
+  return sortRows(rows, (row) => row.activity_name);
 }
 
 export async function fetchActivityById(id: string): Promise<Activity> {
@@ -84,8 +89,13 @@ export async function unenrollStudent(participationId: string): Promise<void> {
 }
 
 export async function fetchActivityParticipants(activityId?: string, studentId?: string, status?: string): Promise<ActivityParticipant[]> {
-  const { data } = await backendApi.get<ActivityParticipant[]>('/activities/participation/list', { params: { activityId, studentId, status } });
-  return data;
+  const rows = await fetchAllRows<ActivityParticipant>(
+    (after) => backendApi.get('/activities/participation/list', {
+      params: { activityId, studentId, status, limit: 100, ...(after ? { after } : {}) },
+    }),
+    { resource: 'Activity participation', maxRows: 10_000 },
+  );
+  return sortRows(rows, (row) => row.joined_date, 'desc');
 }
 
 export async function getStudentActivities(studentId: string): Promise<ActivityParticipant[]> {

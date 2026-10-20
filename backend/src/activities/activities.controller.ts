@@ -20,6 +20,8 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { ActivityRowDto } from './dto/activities-page-rows.dto';
+import { ApiIdKeysetPage } from '../common/dto/id-keyset-page-response.dto';
 import { ApiActivityErrors } from './activities-api-errors.decorator';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -60,15 +62,16 @@ export class ActivitiesController {
   @Get()
   @Roles(...ACTIVITIES_READ_ROLES)
   @ApiOperation({ summary: 'List activities with optional filters' })
-  @ApiResponse({ status: 200, description: 'Activity list' })
-  @ApiActivityErrors({ validation: true })
+  @ApiIdKeysetPage(
+    'Keyset page `{ data, meta }` of activities, ordered by id',
+    ActivityRowDto,
+  )
+  @ApiActivityErrors()
   findAllActivities(@Req() req: Request, @Query() query: ActivitiesQueryDto) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.findAllActivities(
       tenantId,
       query,
-      query.page ?? 1,
-      query.limit ?? 25,
       req.user?.sub ?? '',
     );
   }

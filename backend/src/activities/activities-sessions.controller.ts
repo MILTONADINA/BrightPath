@@ -18,6 +18,7 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { SessionRowDto } from './dto/activities-page-rows.dto';
 import { ApiIdKeysetPage } from '../common/dto/id-keyset-page-response.dto';
 import { sessionFiltersFromQuery } from './activities-sessions-page.helper';
 import { ApiActivityErrors } from './activities-api-errors.decorator';
@@ -75,7 +76,10 @@ export class ActivitiesSessionsController {
   @Get('sessions/list')
   @Roles(...ACTIVITIES_OPERATOR_ROLES, UserRole.STUDENT)
   @ApiOperation({ summary: 'List activity sessions with optional filters' })
-  @ApiIdKeysetPage('Keyset page `{ data, meta }` of sessions, ordered by id')
+  @ApiIdKeysetPage(
+    'Keyset page `{ data, meta }` of sessions, ordered by id',
+    SessionRowDto,
+  )
   @ApiActivityErrors()
   findSessions(@Req() req: Request, @Query() query: SessionsQueryDto) {
     return this.activitiesService.findSessions(

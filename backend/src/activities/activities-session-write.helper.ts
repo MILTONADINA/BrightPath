@@ -184,3 +184,34 @@ export async function persistSessionAttendance(
       ),
   );
 }
+
+/**
+ * First-cancel-wins cancellation of a session already located in the caller's
+ * scope. The `status: { not: 'cancelled' }` predicate sits on the write itself,
+ * so a second cancel (under a new idempotency key, or racing the caller's
+ * lookup) is a 409 and can never overwrite the stored reason.
+ */
+export async function cancelScopedSession(
+  prisma: PrismaService,
+  session: { id: string; status: string | null },
+  tenantId: string,
+  reason: string,
+  scopeWhere: Prisma.activity_sessionsWhereInput,
+) {
+  if (session.status === 'cancelled') {
+    throw new ConflictException('Session is already cancelled');
+  }
+  const where = { ...scopeWhere, id: session.id, tenant_id: tenantId };
+  const cancelled = await prisma.activity_sessions.updateMany({
+    where: { ...where, status: { not: 'cancelled' } },
+    data: {
+      status: 'cancelled',
+      cancellation_reason: reason,
+      updated_at: new Date(),
+    },
+  });
+  if (cancelled.count !== 1) {
+    throw new ConflictException('Session is already cancelled');
+  }
+  return prisma.activity_sessions.findFirstOrThrow({ where });
+}

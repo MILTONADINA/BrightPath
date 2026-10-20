@@ -1,4 +1,4 @@
-import { applyDecorators } from '@nestjs/common';
+import { Type, applyDecorators } from '@nestjs/common';
 import { ApiOkResponse, ApiProperty, ApiResponse } from '@nestjs/swagger';
 
 export class IdKeysetPageMetaDto {
@@ -15,17 +15,46 @@ export class IdKeysetPageMetaDto {
   nextCursor!: string | null;
 }
 
-/** `{ data, meta }` keyset page; rows are described by the route summary. */
-export class IdKeysetPageResponseDto {
-  @ApiProperty({ type: [Object], description: 'Rows ordered by id ascending' })
-  data!: Record<string, unknown>[];
-  @ApiProperty({ type: IdKeysetPageMetaDto }) meta!: IdKeysetPageMetaDto;
+const pageClasses = new Map<Type<unknown>, Type<unknown>>();
+
+/**
+ * `{ data, meta }` page class whose `data` is typed to `Row`, so the OpenAPI
+ * schema (and the TypeScript and Dart clients generated from it) carry the real
+ * row shape instead of an opaque object. One class per row type, named
+ * `<Row>Page` (a `Dto` suffix on the row is dropped).
+ */
+export function idKeysetPageOf<Row>(row: Type<Row>): Type<unknown> {
+  const cached = pageClasses.get(row);
+  if (cached) return cached;
+  class Page {
+    data!: Row[];
+    meta!: IdKeysetPageMetaDto;
+  }
+  Object.defineProperty(Page, 'name', {
+    value: `${row.name.replace(/Dto$/, '')}Page`,
+  });
+  ApiProperty({ type: [row], description: 'Rows ordered by id ascending' })(
+    Page.prototype,
+    'data',
+  );
+  ApiProperty({ type: IdKeysetPageMetaDto })(Page.prototype, 'meta');
+  pageClasses.set(row, Page);
+  return Page;
 }
 
-/** Documents a LIVE_KEYSET list: typed page envelope plus the 400 for a bad query. */
-export function ApiIdKeysetPage(description: string) {
+/**
+ * Documents a LIVE_KEYSET list behind SupabaseGuard + RolesGuard: the typed
+ * page envelope, the 400 for a bad query and the 401/403 the guards answer.
+ */
+export function ApiIdKeysetPage<Row>(
+  description: string,
+  row: Type<Row>,
+  forbidden = 'Role or school scope does not authorize this list',
+) {
   return applyDecorators(
-    ApiOkResponse({ description, type: IdKeysetPageResponseDto }),
+    ApiOkResponse({ description, type: idKeysetPageOf(row) }),
     ApiResponse({ status: 400, description: 'Invalid limit or cursor' }),
+    ApiResponse({ status: 401, description: 'Unauthorized' }),
+    ApiResponse({ status: 403, description: forbidden }),
   );
 }

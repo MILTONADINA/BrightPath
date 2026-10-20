@@ -5,6 +5,7 @@
 import axios from 'axios';
 import { backendApi } from '../backendApi';
 import { fetchAllRows } from '../pagination';
+import { sortRows } from '../row-order';
 
 /** Return a fallback when the backend responds 404 (endpoint not implemented). */
 function nullOn404<T>(error: unknown, fallback: T): T {
@@ -203,13 +204,15 @@ export interface ResearchProjectInput {
  * Fetch research projects
  */
 export async function fetchResearchProjects(_tenantId?: string): Promise<ResearchProject[]> {
-  return fetchAllRows<ResearchProject>(
+  const rows = await fetchAllRows<ResearchProject>(
     (after) =>
       backendApi.get('/academic/research-projects', {
         params: { limit: 100, ...(after ? { after } : {}) },
       }),
     { resource: 'Research projects' },
   );
+  // Keyset pages arrive by id; the screen shows newest first.
+  return sortRows(rows, (row) => row.created_at, 'desc');
 }
 
 /**
@@ -241,13 +244,14 @@ export async function fetchStaffSupervisors(_tenantId: string): Promise<StaffSup
  * Fetch program enrollments
  */
 export async function fetchProgramEnrollments(_tenantId?: string): Promise<ProgramEnrollment[]> {
-  return fetchAllRows<ProgramEnrollment>(
+  const rows = await fetchAllRows<ProgramEnrollment>(
     (after) =>
       backendApi.get('/academic/program-enrollments', {
         params: { limit: 100, ...(after ? { after } : {}) },
       }),
     { resource: 'Program enrollments' },
   );
+  return sortRows(rows, (row) => row.registration_number);
 }
 
 /**

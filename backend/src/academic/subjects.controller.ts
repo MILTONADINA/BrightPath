@@ -16,6 +16,7 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { SubjectOptionGroupRowDto } from './dto/academic-page-rows.dto';
 import { ApiIdKeysetPage } from '../common/dto/id-keyset-page-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -85,7 +86,10 @@ export class SubjectsController {
     UserRole.OWNER,
   )
   @ApiOperation({ summary: 'List subject option-groups' })
-  @ApiIdKeysetPage('Keyset page `{ data, meta }` of option groups')
+  @ApiIdKeysetPage(
+    'Keyset page `{ data, meta }` of option groups',
+    SubjectOptionGroupRowDto,
+  )
   listOptionGroups(
     @Request() req: AuthenticatedRequest,
     @Query() query: IdKeysetQueryDto,

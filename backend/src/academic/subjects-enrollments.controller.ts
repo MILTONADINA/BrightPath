@@ -17,6 +17,7 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { StudentCourseEnrollmentRowDto } from './dto/academic-page-rows.dto';
 import { ApiIdKeysetPage } from '../common/dto/id-keyset-page-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -54,12 +55,9 @@ export class SubjectsEnrollmentsController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiIdKeysetPage(
     'Keyset page `{ data, meta }` of course enrollments for the student',
+    StudentCourseEnrollmentRowDto,
+    'Forbidden — not your own / linked student',
   )
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({
-    status: 403,
-    description: 'Forbidden — not your own / linked student',
-  })
   @ApiResponse({ status: 404, description: 'Student not found' })
   @UseGuards(ParentChildGuard)
   async getStudentEnrollments(

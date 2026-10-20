@@ -10,6 +10,7 @@ import {
   toSessionResponse,
 } from './activities-sessions.helpers';
 import {
+  cancelScopedSession,
   mergedSessionTiming,
   persistSessionAttendance,
 } from './activities-session-write.helper';
@@ -170,10 +171,7 @@ export class ActivitiesSessionsService {
     );
     if (!session) throw new NotFoundException('Session not found');
     return this.appliedOnly(() =>
-      this.prisma.activity_sessions.update({
-        where: { ...scoped, id, tenant_id: tenantId },
-        data: { status: 'cancelled', cancellation_reason: reason },
-      }),
+      cancelScopedSession(this.prisma, session, tenantId, reason, scoped),
     );
   }
 

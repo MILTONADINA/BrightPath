@@ -19,6 +19,8 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { ParticipationRowDto } from './dto/activities-page-rows.dto';
+import { ApiIdKeysetPage } from '../common/dto/id-keyset-page-response.dto';
 import { ApiActivityErrors } from './activities-api-errors.decorator';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -105,8 +107,11 @@ export class ActivitiesParticipationController {
   @Get('participation/list')
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'List participation records with filters' })
-  @ApiResponse({ status: 200, description: 'List of participation records' })
-  @ApiActivityErrors({ validation: true })
+  @ApiIdKeysetPage(
+    'Keyset page `{ data, meta }` of participation, ordered by id',
+    ParticipationRowDto,
+  )
+  @ApiActivityErrors()
   findParticipation(
     @Req() req: Request,
     @Query() query: ParticipationQueryDto,

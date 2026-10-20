@@ -6,6 +6,7 @@
 import { backendApi } from "@/lib/api/backendApi";
 import { fetchAllSubjectRows } from "@/lib/api/subject-pages";
 import { fetchAllRows } from "@/lib/api/pagination";
+import { sortRows } from "@/lib/api/row-order";
 
 export interface SubjectCatalog {
   id: string;
@@ -129,13 +130,15 @@ export async function deleteSubject(
  * Get all option groups
  */
 export async function getOptionGroups(): Promise<SubjectOptionGroup[]> {
-  return fetchAllRows<SubjectOptionGroup>(
+  const rows = await fetchAllRows<SubjectOptionGroup>(
     (after) =>
       backendApi.get('/academic/subjects/option-groups', {
         params: { limit: 100, ...(after ? { after } : {}) },
       }),
     { resource: 'Subject option groups' },
   );
+  // Keyset pages arrive by id; the screen lists groups alphabetically.
+  return sortRows(rows, (row) => row.name);
 }
 
 /**

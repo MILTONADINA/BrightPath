@@ -9,7 +9,7 @@ import { findResearchProjectPage } from './research-project-page.helper';
 import { assertLiveProgramEnrollment } from './research-project-enrollment-guard';
 import {
   assertResearchProjectOrganization,
-  assertResearchStaffInOrganization,
+  assertResearchSupervisorsInOrganization,
   RESEARCH_PROJECT_READ_ROLES,
   RESEARCH_PROJECT_WRITE_ROLES,
   researchProjectScopeWhere,
@@ -59,20 +59,12 @@ export class ResearchProjectsService {
     // Tenant-scope the (co-)supervisor staff FKs: a foreign staff id would
     // satisfy the DB FK (RLS bypassed) and leak cross-tenant staff PII once a
     // read includes the staff relation.
-    await assertResearchStaffInOrganization(
+    await assertResearchSupervisorsInOrganization(
       this.prisma,
       tenantId,
-      dto.supervisor_id,
       enrollment.organizationId,
+      [dto.supervisor_id, dto.co_supervisor_id],
     );
-    if (dto.co_supervisor_id) {
-      await assertResearchStaffInOrganization(
-        this.prisma,
-        tenantId,
-        dto.co_supervisor_id,
-        enrollment.organizationId,
-      );
-    }
     return this.prisma.research_projects.create({
       data: {
         tenant_id: tenantId,
@@ -110,8 +102,11 @@ export class ResearchProjectsService {
     if (!existing) {
       throw new NotFoundException('Research project not found');
     }
-    let organizationId =
+    // The school the project sits in NOW: the write predicate below uses it,
+    // while `organizationId` may move to the re-anchor target for validation.
+    const currentOrganizationId =
       existing.student_program_enrollments.programs.organization_id;
+    let organizationId = currentOrganizationId;
     assertResearchProjectOrganization(scope, organizationId);
     // Same tenant-scope guard as create: validate any client-supplied staff FK
     // before it reaches the DB (both are optional on update).
@@ -132,24 +127,20 @@ export class ResearchProjectsService {
       organizationId = enrollment.organizationId;
       assertResearchProjectOrganization(scope, organizationId);
     }
-    if (dto.supervisor_id) {
-      await assertResearchStaffInOrganization(
-        this.prisma,
-        tenantId,
-        dto.supervisor_id,
-        organizationId,
-      );
-    }
-    if (dto.co_supervisor_id) {
-      await assertResearchStaffInOrganization(
-        this.prisma,
-        tenantId,
-        dto.co_supervisor_id,
-        organizationId,
-      );
-    }
+    await assertResearchSupervisorsInOrganization(
+      this.prisma,
+      tenantId,
+      organizationId,
+      [dto.supervisor_id, dto.co_supervisor_id],
+    );
     return this.prisma.research_projects.update({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        student_program_enrollments: {
+          programs: { organization_id: currentOrganizationId },
+        },
+      },
       data: {
         student_program_enrollment_id: dto.student_program_enrollment_id,
         title: dto.title,

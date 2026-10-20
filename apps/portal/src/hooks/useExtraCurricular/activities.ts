@@ -8,7 +8,8 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
-import { fetchAllNumberedRows } from "@/lib/api/pagination";
+import { fetchAllRows } from "@/lib/api/pagination";
+import { sortRows } from "@/lib/api/row-order";
 import type { Activity, ActivityParticipation } from './types';
 
 // R71-04: the backend read path (findAllActivities/findActivityById) returns raw
@@ -32,13 +33,14 @@ export function useActivities(filters?: { category?: string; status?: string; se
   return useQuery({
     queryKey: ["activities", filters],
     queryFn: async () => {
-      const rows = await fetchAllNumberedRows<Record<string, unknown>>(
-        (page) => backendApi.get("/activities", {
-          params: { ...filters, page, limit: 100 },
+      const rows = await fetchAllRows<Record<string, unknown>>(
+        (after) => backendApi.get("/activities", {
+          params: { ...filters, limit: 100, ...(after ? { after } : {}) },
         }),
         { resource: "Extra-curricular activities", maxRows: 10_000 },
       );
-      return rows.map(normalizeActivity) as Activity[];
+      // Keyset pages arrive by id; the screen lists activities alphabetically.
+      return sortRows(rows, (row) => row.activity_name as string).map(normalizeActivity) as Activity[];
     },
   });
 }
@@ -125,12 +127,13 @@ export function useActivityParticipation(filters?: { activityId?: string; studen
   return useQuery({
     queryKey: ["activity-participation", filters],
     queryFn: async () => {
-      const params = new URLSearchParams();
-      if (filters?.activityId) params.append("activityId", filters.activityId);
-      if (filters?.studentId) params.append("studentId", filters.studentId);
-      if (filters?.status) params.append("status", filters.status);
-      const { data } = await backendApi.get(`/activities/participation/list?${params}`);
-      return (Array.isArray(data) ? data : (data?.data ?? [])) as ActivityParticipation[];
+      const rows = await fetchAllRows<ActivityParticipation>(
+        (after) => backendApi.get("/activities/participation/list", {
+          params: { ...filters, limit: 100, ...(after ? { after } : {}) },
+        }),
+        { resource: "Activity participation", maxRows: 10_000 },
+      );
+      return sortRows(rows, (row) => (row as { joined_date?: string }).joined_date, "desc");
     },
   });
 }

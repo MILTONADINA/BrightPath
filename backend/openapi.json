@@ -10815,7 +10815,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/IdKeysetPageResponseDto"
+                      "$ref": "#/components/schemas/SubjectOptionGroupRowPage"
                     },
                     "message": {
                       "type": "string"
@@ -10831,6 +10831,12 @@
           },
           "400": {
             "description": "Invalid limit or cursor"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Role or school scope does not authorize this list"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -11065,7 +11071,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/IdKeysetPageResponseDto"
+                      "$ref": "#/components/schemas/StudentCourseEnrollmentRowPage"
                     },
                     "message": {
                       "type": "string"
@@ -11288,7 +11294,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/IdKeysetPageResponseDto"
+                      "$ref": "#/components/schemas/ResearchProjectRowPage"
                     },
                     "message": {
                       "type": "string"
@@ -11304,6 +11310,12 @@
           },
           "400": {
             "description": "Invalid limit or cursor"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Role or school scope does not authorize this list"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -11483,7 +11495,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/IdKeysetPageResponseDto"
+                      "$ref": "#/components/schemas/ProgramEnrollmentRowPage"
                     },
                     "message": {
                       "type": "string"
@@ -11499,6 +11511,12 @@
           },
           "400": {
             "description": "Invalid limit or cursor"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Role or school scope does not authorize this list"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -37691,37 +37709,9 @@
             "name": "after",
             "required": false,
             "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "description": "Cursor for forward pagination: the `meta.nextCursor` of the previous page",
             "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -37755,16 +37745,45 @@
         ],
         "responses": {
           "200": {
-            "description": "Activity list"
+            "description": "Keyset page `{ data, meta }` of activities, ordered by id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ActivityRowPage"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
-            "description": "Validation failed"
+            "description": "Invalid limit or cursor"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
-            "description": "No role row authorizes this school scope"
+            "description": "No role row authorizes this school scope\n\nRole or school scope does not authorize this list"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -38089,37 +38108,9 @@
             "name": "after",
             "required": false,
             "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "description": "Cursor for forward pagination: the `meta.nextCursor` of the previous page",
             "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -38165,16 +38156,45 @@
         ],
         "responses": {
           "200": {
-            "description": "List of participation records"
+            "description": "Keyset page `{ data, meta }` of participation, ordered by id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ParticipationRowPage"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
-            "description": "Validation failed"
+            "description": "Invalid limit or cursor"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
-            "description": "No role row authorizes this school scope"
+            "description": "No role row authorizes this school scope\n\nRole or school scope does not authorize this list"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -38342,7 +38362,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/IdKeysetPageResponseDto"
+                      "$ref": "#/components/schemas/SessionRowPage"
                     },
                     "message": {
                       "type": "string"
@@ -38360,10 +38380,10 @@
             "description": "Invalid limit or cursor"
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized\n\nUnauthorized"
           },
           "403": {
-            "description": "No role row authorizes this school scope"
+            "description": "No role row authorizes this school scope\n\nRole or school scope does not authorize this list"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -73972,6 +73992,57 @@
           }
         }
       },
+      "SubjectOptionGroupRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "min_selections": {
+            "type": "number"
+          },
+          "max_selections": {
+            "type": "number"
+          },
+          "applicable_levels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "name",
+          "description",
+          "min_selections",
+          "max_selections",
+          "applicable_levels",
+          "created_at",
+          "updated_at"
+        ]
+      },
       "IdKeysetPageMetaDto": {
         "type": "object",
         "properties": {
@@ -74002,14 +74073,14 @@
           "nextCursor"
         ]
       },
-      "IdKeysetPageResponseDto": {
+      "SubjectOptionGroupRowPage": {
         "type": "object",
         "properties": {
           "data": {
             "description": "Rows ordered by id ascending",
             "type": "array",
             "items": {
-              "type": "object"
+              "$ref": "#/components/schemas/SubjectOptionGroupRowDto"
             }
           },
           "meta": {
@@ -74137,6 +74208,162 @@
           }
         }
       },
+      "EnrolledCourseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "course_code": {
+            "type": "string"
+          },
+          "course_name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "credit_hours": {
+            "type": "number"
+          },
+          "theory_hours": {
+            "type": "number",
+            "nullable": true
+          },
+          "practical_hours": {
+            "type": "number",
+            "nullable": true
+          },
+          "level": {
+            "type": "number"
+          },
+          "is_elective": {
+            "type": "boolean"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "course_code",
+          "course_name",
+          "description",
+          "credit_hours",
+          "theory_hours",
+          "practical_hours",
+          "level",
+          "is_elective",
+          "is_active",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "StudentCourseEnrollmentRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "semester_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "enrollment_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "grade": {
+            "type": "string",
+            "nullable": true
+          },
+          "credits_earned": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decimal serialized as a string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "courses": {
+            "$ref": "#/components/schemas/EnrolledCourseDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "course_id",
+          "semester_id",
+          "enrollment_date",
+          "status",
+          "grade",
+          "credits_earned",
+          "created_at",
+          "updated_at",
+          "courses"
+        ]
+      },
+      "StudentCourseEnrollmentRowPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "description": "Rows ordered by id ascending",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentCourseEnrollmentRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/IdKeysetPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
       "EnrollStudentCourseDto": {
         "type": "object",
         "properties": {
@@ -74162,6 +74389,227 @@
             "maxLength": 500
           }
         }
+      },
+      "FullNameProfileDto": {
+        "type": "object",
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "full_name"
+        ]
+      },
+      "StaffNameDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "profiles": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FullNameProfileDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "profiles"
+        ]
+      },
+      "StudentProfileDto": {
+        "type": "object",
+        "properties": {
+          "profiles": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FullNameProfileDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "profiles"
+        ]
+      },
+      "ProgramNameDto": {
+        "type": "object",
+        "properties": {
+          "program_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "program_name"
+        ]
+      },
+      "ProgramEnrollmentRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "registration_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "students": {
+            "$ref": "#/components/schemas/StudentProfileDto"
+          },
+          "programs": {
+            "$ref": "#/components/schemas/ProgramNameDto"
+          }
+        },
+        "required": [
+          "id",
+          "registration_number",
+          "students",
+          "programs"
+        ]
+      },
+      "ResearchProjectRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_program_enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "abstract": {
+            "type": "string",
+            "nullable": true
+          },
+          "research_type": {
+            "type": "string"
+          },
+          "supervisor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "co_supervisor_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "proposal_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "submission_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "defense_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "approval_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "document_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "supervisor": {
+            "$ref": "#/components/schemas/StaffNameDto"
+          },
+          "co_supervisor": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffNameDto"
+              }
+            ]
+          },
+          "student_program_enrollments": {
+            "$ref": "#/components/schemas/ProgramEnrollmentRowDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_program_enrollment_id",
+          "title",
+          "abstract",
+          "research_type",
+          "supervisor_id",
+          "co_supervisor_id",
+          "status",
+          "proposal_date",
+          "submission_date",
+          "defense_date",
+          "approval_date",
+          "document_url",
+          "keywords",
+          "created_at",
+          "updated_at",
+          "supervisor",
+          "co_supervisor",
+          "student_program_enrollments"
+        ]
+      },
+      "ResearchProjectRowPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "description": "Rows ordered by id ascending",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchProjectRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/IdKeysetPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
       },
       "CreateResearchProjectDto": {
         "type": "object",
@@ -74266,6 +74714,25 @@
             }
           }
         }
+      },
+      "ProgramEnrollmentRowPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "description": "Rows ordered by id ascending",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramEnrollmentRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/IdKeysetPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
       },
       "AcademicCreateCourseMaterialDto": {
         "type": "object",
@@ -86154,6 +86621,126 @@
           "activity_type"
         ]
       },
+      "ActivityCountDto": {
+        "type": "object",
+        "properties": {
+          "activity_participation": {
+            "type": "number"
+          },
+          "activity_sessions": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "activity_participation",
+          "activity_sessions"
+        ]
+      },
+      "ActivityRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activity_name": {
+            "type": "string"
+          },
+          "activity_type": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "coordinator_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "meeting_schedule": {
+            "type": "string",
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "nullable": true
+          },
+          "max_members": {
+            "type": "number",
+            "nullable": true
+          },
+          "current_members_count": {
+            "type": "number",
+            "nullable": true
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "_count": {
+            "$ref": "#/components/schemas/ActivityCountDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "activity_name",
+          "activity_type",
+          "description",
+          "coordinator_id",
+          "meeting_schedule",
+          "location",
+          "max_members",
+          "current_members_count",
+          "academic_year_id",
+          "status",
+          "created_at",
+          "updated_at",
+          "_count"
+        ]
+      },
+      "ActivityRowPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "description": "Rows ordered by id ascending",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/IdKeysetPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
       "UpdateActivityDto": {
         "type": "object",
         "properties": {
@@ -86224,6 +86811,129 @@
           }
         }
       },
+      "ParticipantProfileDto": {
+        "type": "object",
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "full_name"
+        ]
+      },
+      "ParticipantStudentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "admission_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "profiles": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ParticipantProfileDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "admission_number",
+          "profiles"
+        ]
+      },
+      "ParticipationRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "joined_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "left_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "students": {
+            "$ref": "#/components/schemas/ParticipantStudentDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "activity_id",
+          "student_id",
+          "academic_year_id",
+          "role",
+          "status",
+          "joined_date",
+          "left_date",
+          "students"
+        ]
+      },
+      "ParticipationRowPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "description": "Rows ordered by id ascending",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParticipationRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/IdKeysetPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
       "CreateSessionDto": {
         "type": "object",
         "properties": {
@@ -86263,6 +86973,245 @@
         },
         "required": [
           "session_date"
+        ]
+      },
+      "SessionAttendeeRowDto": {
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "present": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "studentId",
+          "present"
+        ]
+      },
+      "ActivityBaseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activity_name": {
+            "type": "string"
+          },
+          "activity_type": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "coordinator_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "meeting_schedule": {
+            "type": "string",
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "nullable": true
+          },
+          "max_members": {
+            "type": "number",
+            "nullable": true
+          },
+          "current_members_count": {
+            "type": "number",
+            "nullable": true
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "activity_name",
+          "activity_type",
+          "description",
+          "coordinator_id",
+          "meeting_schedule",
+          "location",
+          "max_members",
+          "current_members_count",
+          "academic_year_id",
+          "status",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "SessionRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "session_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "session_time": {
+            "type": "string",
+            "nullable": true,
+            "example": "14:00"
+          },
+          "start_time": {
+            "type": "string",
+            "nullable": true,
+            "example": "14:00"
+          },
+          "end_time": {
+            "type": "string",
+            "nullable": true,
+            "example": "15:30"
+          },
+          "duration_minutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "outcome": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "cancellation_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "attendance_taken": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "attendance_present_count": {
+            "type": "number",
+            "nullable": true
+          },
+          "attendance_total_count": {
+            "type": "number",
+            "nullable": true
+          },
+          "attendees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionAttendeeRowDto"
+            }
+          },
+          "extra_curricular_activities": {
+            "description": "The activity row (without counts)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActivityBaseDto"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "activity_id",
+          "session_date",
+          "session_time",
+          "start_time",
+          "end_time",
+          "duration_minutes",
+          "location",
+          "description",
+          "notes",
+          "outcome",
+          "status",
+          "cancellation_reason",
+          "attendance_taken",
+          "attendance_present_count",
+          "attendance_total_count",
+          "attendees",
+          "extra_curricular_activities",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "SessionRowPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "description": "Rows ordered by id ascending",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/IdKeysetPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "UpdateSessionDto": {

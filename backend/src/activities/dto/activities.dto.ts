@@ -16,7 +16,6 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { IdKeysetQueryDto } from '../../common/dto/id-keyset-query.dto';
 
 // Upper bound for a single house-points award/deduct. The @Min(1) author
@@ -144,12 +143,12 @@ export class UpdateActivityDto {
   max_members?: number;
 }
 
-// Extends PaginationQueryDto so page/limit/after/before/sort are whitelisted on
-// the SAME DTO. The handler must bind a single @Query() — two @Query() DTOs with
-// forbidNonWhitelisted make each reject the other's params (e.g. PaginationQueryDto
-// rejected category/status/search → 400 on every filtered list). Mirrors the
-// already-fixed AttendanceRecordsQueryDto pattern.
-export class ActivitiesQueryDto extends PaginationQueryDto {
+// Extends IdKeysetQueryDto so limit/after are whitelisted on the SAME DTO. The
+// handler must bind a single @Query(): two @Query() DTOs with forbidNonWhitelisted
+// make each reject the other's params. Activities are live, growing data, so the
+// list is a keyset page over the immutable id (API_DESIGN_SPEC section 1): `page`,
+// `before` and `sort` are not accepted.
+export class ActivitiesQueryDto extends IdKeysetQueryDto {
   @ApiPropertyOptional({ description: 'Filter by category' })
   @IsOptional()
   @IsString()
@@ -194,7 +193,7 @@ export class UpdateParticipationDto {
   status?: string;
 }
 
-export class ParticipationQueryDto extends PaginationQueryDto {
+export class ParticipationQueryDto extends IdKeysetQueryDto {
   @ApiPropertyOptional({ description: 'Filter by activity', format: 'uuid' })
   @IsOptional()
   @IsUUID()

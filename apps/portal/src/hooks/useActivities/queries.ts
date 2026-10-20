@@ -6,12 +6,14 @@ import { useQuery } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
 import { useAuth } from '@/contexts/AuthContext';
 import { prodConsole } from '@/lib/production-logger';
-import { fetchAllNumberedRows } from '@/lib/api/pagination';
+import { fetchAllRows } from '@/lib/api/pagination';
+import { pageOfRows, sortRows } from '@/lib/api/row-order';
 import type {
     Activity,
     ActivityListFilters,
     ActivityPage,
     ApiError,
+    Participant,
     ParticipantPage,
     ParticipationListFilters,
 } from './types';
@@ -21,31 +23,32 @@ const emptyActivityPage = (page: number, limit: number): ActivityPage => ({
     meta: { total: 0, page, limit, hasMore: false },
 });
 
+// /activities is a keyset list ordered by id. The admin table is page-numbered,
+// so the query reads every matching row once (keyed by the filters, NOT the
+// page) and `select` cuts the requested page from it: paging never refetches.
 export const useActivities = (filters: ActivityListFilters = {}) => {
     const { profile } = useAuth();
-    const page = filters.page ?? 1;
-    const limit = filters.limit ?? 25;
+    const { page = 1, limit = 25, ...query } = filters;
 
     return useQuery({
-        queryKey: ['extra-curricular-activities', profile?.tenant_id, filters],
-        queryFn: async (): Promise<ActivityPage> => {
-            if (!profile?.tenant_id) {
-                return emptyActivityPage(page, limit);
-            }
-
+        queryKey: ['extra-curricular-activities', profile?.tenant_id, query],
+        queryFn: async (): Promise<Activity[]> => {
+            if (!profile?.tenant_id) return [];
             try {
-                const response = await backendApi.get<ActivityPage>('/activities', {
-                    params: { ...filters, page, limit },
-                });
-                if (!Array.isArray(response.data?.data) || !response.data?.meta) {
-                    throw new Error('Activities endpoint omitted its pagination contract');
-                }
-                return response.data;
+                const rows = await fetchAllRows<Activity>(
+                    (after) => backendApi.get('/activities', {
+                        params: { ...query, limit: 100, ...(after ? { after } : {}) },
+                    }),
+                    { resource: 'Activities', maxRows: 10_000 },
+                );
+                return sortRows(rows, (row) => row.activity_name);
             } catch (error) {
                 prodConsole.error('Failed to fetch activities:', error);
                 throw error;
             }
         },
+        select: (rows): ActivityPage =>
+            profile?.tenant_id ? pageOfRows(rows, page, limit) : emptyActivityPage(page, limit),
         enabled: !!profile?.tenant_id,
     });
 };
@@ -76,19 +79,24 @@ export const useActivity = (id: string) => {
     });
 };
 
-async function fetchParticipationPage(
+async function fetchParticipationRows(
     activityId: string,
-    filters: ParticipationListFilters,
-): Promise<{ data: ParticipantPage }> {
-    return backendApi.get<ParticipantPage>('/activities/participation/list', {
-        params: {
-            activityId,
-            page: filters.page ?? 1,
-            limit: filters.limit ?? 25,
-            ...(filters.status ? { status: filters.status } : {}),
-            ...(filters.search?.trim() ? { search: filters.search.trim() } : {}),
-        },
-    });
+    filters: Pick<ParticipationListFilters, 'status' | 'search'>,
+): Promise<Participant[]> {
+    const rows = await fetchAllRows<Participant>(
+        (after) => backendApi.get('/activities/participation/list', {
+            params: {
+                activityId,
+                limit: 100,
+                ...(filters.status ? { status: filters.status } : {}),
+                ...(filters.search?.trim() ? { search: filters.search.trim() } : {}),
+                ...(after ? { after } : {}),
+            },
+        }),
+        { resource: 'Activity participation', maxRows: 10_000 },
+    );
+    // Keyset pages arrive by id; the roster shows the latest joiners first.
+    return sortRows(rows, (row) => row.joined_date, 'desc');
 }
 
 export const useActivityParticipation = (
@@ -96,27 +104,20 @@ export const useActivityParticipation = (
     filters: ParticipationListFilters = {},
 ) => {
     const { profile } = useAuth();
+    const { page = 1, limit = 25, ...query } = filters;
 
-    return useQuery<ParticipantPage>({
-        queryKey: ['activity-participation', activityId, profile?.tenant_id, filters],
-        queryFn: async () => {
-            const page = filters.page ?? 1;
-            const limit = filters.limit ?? 25;
-            if (!profile?.tenant_id || !activityId) {
-                return { data: [], meta: { total: 0, page, limit, hasMore: false } };
-            }
-
+    return useQuery({
+        queryKey: ['activity-participation', activityId, profile?.tenant_id, query],
+        queryFn: async (): Promise<Participant[]> => {
+            if (!profile?.tenant_id || !activityId) return [];
             try {
-                const response = await fetchParticipationPage(activityId, filters);
-                if (!Array.isArray(response.data?.data) || !response.data?.meta) {
-                    throw new Error('Participation endpoint omitted its pagination contract');
-                }
-                return response.data;
+                return await fetchParticipationRows(activityId, query);
             } catch (error) {
                 prodConsole.error('Failed to fetch activity participation:', error);
                 throw error;
             }
         },
+        select: (rows): ParticipantPage => pageOfRows(rows, page, limit),
         enabled: !!activityId && !!profile?.tenant_id,
     });
 };
@@ -127,14 +128,7 @@ export const useCompleteActivityParticipation = (activityId?: string) => {
         queryKey: ['activity-participation-complete', activityId, profile?.tenant_id],
         queryFn: async () => {
             if (!profile?.tenant_id || !activityId) return [];
-            return fetchAllNumberedRows(
-                (page) => fetchParticipationPage(activityId, {
-                    page,
-                    limit: 100,
-                    status: 'active',
-                }),
-                { resource: 'Activity participation roster' },
-            );
+            return fetchParticipationRows(activityId, { status: 'active' });
         },
         enabled: !!activityId && !!profile?.tenant_id,
     });

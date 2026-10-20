@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import {
   ActivitiesCoreService,
   ActivityCreateInput,
+  ActivityListFilters,
 } from './activities-core.service';
 import { ActivitiesParticipationService } from './activities-participation.service';
 import type { ParticipationListFilters } from './activities-participation-page.helper';
@@ -27,18 +28,10 @@ export class ActivitiesService {
 
   findAllActivities(
     tenantId: string,
-    filters?: { category?: string; status?: string; search?: string },
-    page = 1,
-    limit = 25,
-    actorUserId = '',
+    filters: ActivityListFilters,
+    actorUserId: string,
   ) {
-    return this.coreService.findAllActivities(
-      tenantId,
-      filters,
-      page,
-      limit,
-      actorUserId,
-    );
+    return this.coreService.findAllActivities(tenantId, filters, actorUserId);
   }
 
   findActivityById(id: string, tenantId: string, actorUserId: string) {
@@ -102,8 +95,8 @@ export class ActivitiesService {
 
   findParticipation(
     tenantId: string,
-    filters?: ParticipationListFilters,
-    actorUserId = '',
+    filters: ParticipationListFilters,
+    actorUserId: string,
   ) {
     return this.participationService.findParticipation(
       tenantId,

@@ -1,5 +1,6 @@
 import { Controller, Get, UseGuards, Request, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ProgramEnrollmentRowDto } from './dto/academic-page-rows.dto';
 import { ApiIdKeysetPage } from '../common/dto/id-keyset-page-response.dto';
 import { IdKeysetQueryDto } from '../common/dto/id-keyset-query.dto';
 import { ProgramEnrollmentsService } from './program-enrollments.service';
@@ -25,7 +26,10 @@ export class ProgramEnrollmentsController {
   @ApiOperation({
     summary: 'List student program enrollments for the current tenant',
   })
-  @ApiIdKeysetPage('Keyset page `{ data, meta }` of program enrollments')
+  @ApiIdKeysetPage(
+    'Keyset page `{ data, meta }` of program enrollments',
+    ProgramEnrollmentRowDto,
+  )
   findAll(
     @Request() req: AuthenticatedRequest,
     @Query() query: IdKeysetQueryDto,

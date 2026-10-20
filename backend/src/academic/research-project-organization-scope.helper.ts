@@ -85,3 +85,22 @@ export function assertResearchProjectOrganization(
 ): void {
   assertScopeCoversOrganization(scope, organizationId, 'the research school');
 }
+
+/** Validate whichever supervisor FKs were supplied against one school. */
+export async function assertResearchSupervisorsInOrganization(
+  prisma: PrismaService,
+  tenantId: string,
+  organizationId: string,
+  staffIds: ReadonlyArray<string | undefined | null>,
+): Promise<void> {
+  for (const staffId of staffIds) {
+    if (staffId) {
+      await assertResearchStaffInOrganization(
+        prisma,
+        tenantId,
+        staffId,
+        organizationId,
+      );
+    }
+  }
+}

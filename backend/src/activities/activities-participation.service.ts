@@ -152,8 +152,8 @@ export class ActivitiesParticipationService {
   }
   async findParticipation(
     tenantId: string,
-    filters?: ParticipationListFilters,
-    actorUserId = '',
+    filters: ParticipationListFilters,
+    actorUserId: string,
   ) {
     return listActivityParticipation(
       this.prisma,

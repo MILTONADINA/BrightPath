@@ -14,6 +14,7 @@ import {
 } from './activities-core-read.helper';
 import { computeScopedActivitiesStats } from './activities-stats-scope.helper';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
+import { findAcademicIdPage } from '../academic/academic-id-page.helper';
 export interface ActivityCreateInput {
   tenant_id: string;
   actor_user_id: string;
@@ -25,6 +26,14 @@ export interface ActivityCreateInput {
   location?: string;
   max_participants?: number;
   status?: string;
+}
+/** Filters plus the keyset window of the activity list (LIVE_KEYSET). */
+export interface ActivityListFilters {
+  category?: string;
+  status?: string;
+  search?: string;
+  limit?: number;
+  after?: string;
 }
 @Injectable()
 export class ActivitiesCoreService {
@@ -64,10 +73,8 @@ export class ActivitiesCoreService {
   }
   async findAllActivities(
     tenantId: string,
-    filters?: { category?: string; status?: string; search?: string },
-    page = 1,
-    limit = 25,
-    actorUserId = '',
+    filters: ActivityListFilters,
+    actorUserId: string,
   ) {
     const scope = await resolveActorCapabilityOrganizationScope(
       this.prisma,
@@ -81,38 +88,33 @@ export class ActivitiesCoreService {
         ? {}
         : { organization_id: { in: scope.organizationIds } }),
     };
-    if (filters?.category) where.activity_type = filters.category;
-    if (filters?.status) where.status = filters.status;
-    if (filters?.search) {
+    if (filters.category) where.activity_type = filters.category;
+    if (filters.status) where.status = filters.status;
+    if (filters.search) {
       where.OR = [
         { activity_name: { contains: filters.search, mode: 'insensitive' } },
         { description: { contains: filters.search, mode: 'insensitive' } },
       ];
     }
-    const [data, total] = await Promise.all([
-      this.prisma.extra_curricular_activities.findMany({
-        where,
-        include: {
-          _count: {
-            select: {
-              activity_participation: {
-                where: { tenant_id: tenantId, status: 'active' },
+    return findAcademicIdPage({
+      where,
+      query: filters,
+      find: (args) =>
+        this.prisma.extra_curricular_activities.findMany({
+          ...args,
+          include: {
+            _count: {
+              select: {
+                activity_participation: {
+                  where: { tenant_id: tenantId, status: 'active' },
+                },
+                activity_sessions: { where: { tenant_id: tenantId } },
               },
-              activity_sessions: { where: { tenant_id: tenantId } },
             },
           },
-        },
-        orderBy: [{ activity_name: 'asc' }, { id: 'asc' }],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      this.prisma.extra_curricular_activities.count({ where }),
-    ]);
-
-    return {
-      data,
-      meta: { total, page, limit, hasMore: page * limit < total },
-    };
+        }),
+      count: (w) => this.prisma.extra_curricular_activities.count({ where: w }),
+    });
   }
 
   findActivityById(

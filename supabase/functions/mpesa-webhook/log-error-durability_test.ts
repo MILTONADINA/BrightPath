@@ -18,10 +18,13 @@ import {
   assert,
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { logError } from "./index.ts";
+import { logError, logUnverifiedCallback } from "./index.ts";
 
 function makeClient(
-  behavior: { insertError?: { message: string } | null; throwOnInsert?: boolean },
+  behavior: {
+    insertError?: { message: string } | null;
+    throwOnInsert?: boolean;
+  },
 ) {
   const inserted: Record<string, unknown>[] = [];
   const client = {
@@ -46,8 +49,7 @@ function makeClient(
           return {
             eq() {
               return {
-                maybeSingle: () =>
-                  Promise.resolve({ data: null, error: null }),
+                maybeSingle: () => Promise.resolve({ data: null, error: null }),
               };
             },
           };
@@ -153,5 +155,81 @@ Deno.test("handler catch gates the ResultCode-0 ACK on the durable row actually 
   assert(
     src.includes("ResultCode: 1"),
     "an unpersisted recovery row must produce a non-ACK ResultCode",
+  );
+});
+
+Deno.test("round 5: unverified records are keyed per (outcome, CheckoutRequestID) so retries collide instead of accumulating", async () => {
+  const facts = {
+    checkoutRequestId: "ws_CO_1",
+    merchantRequestId: "m-1",
+    resultCode: 0,
+  };
+  const first = makeClient({});
+  const second = makeClient({});
+  const other = makeClient({});
+  await logUnverifiedCallback(
+    first.client,
+    facts,
+    "1.1.1.1",
+    "verification_unavailable",
+    "a",
+    null,
+  );
+  await logUnverifiedCallback(
+    second.client,
+    facts,
+    "1.1.1.1",
+    "verification_unavailable",
+    "b",
+    null,
+  );
+  await logUnverifiedCallback(
+    other.client,
+    facts,
+    "1.1.1.1",
+    "verification_rejected",
+    "a",
+    null,
+  );
+  assert(typeof first.inserted[0].event_id === "string");
+  assertEquals(first.inserted[0].event_id, second.inserted[0].event_id);
+  assert(first.inserted[0].event_id !== other.inserted[0].event_id);
+  assert(
+    first.inserted[0].event_id !== "ws_CO_1",
+    "disjoint from the success-path key",
+  );
+});
+
+Deno.test("round 5: a duplicate unverified record (23505) counts as recorded, any other error does not", async () => {
+  const facts = {
+    checkoutRequestId: "ws_CO_1",
+    merchantRequestId: "m-1",
+    resultCode: 0,
+  };
+  const dup = {
+    from: () => ({
+      insert: () =>
+        Promise.resolve({
+          data: null,
+          error: { code: "23505", message: "dup" },
+        }),
+    }),
+  };
+  const down = {
+    from: () => ({
+      insert: () =>
+        Promise.resolve({
+          data: null,
+          error: { code: "08006", message: "down" },
+        }),
+    }),
+  };
+  assertEquals(
+    await logUnverifiedCallback(dup, facts, "1.1.1.1", "o", "d", null),
+    true,
+  );
+  assertEquals(
+    await logUnverifiedCallback(down, facts, "1.1.1.1", "o", "d", null),
+    false,
   );
 });

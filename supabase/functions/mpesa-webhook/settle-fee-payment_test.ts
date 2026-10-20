@@ -37,6 +37,7 @@ import {
   RetryableMpesaSettlementError,
   revertClaimedFeePayment,
   settleFeePayment,
+  storeProviderReceiptReference,
 } from "./index.ts";
 
 type SettlementCall = Record<string, unknown>;
@@ -496,5 +497,63 @@ Deno.test("failed-credit recovery rejects a supabase-js resolved revert error", 
     () => revertClaimedFeePayment(client, "pay-1"),
     Error,
     "Payment claim revert failed for pay-1",
+  );
+});
+
+Deno.test("round 5: the provider receipt is stored as reference data only on a completed, tenant-scoped row", async () => {
+  const { client, updates } = fakeClient(true);
+  const stored = await storeProviderReceiptReference(
+    client,
+    { id: "pay-1", tenant_id: TENANT },
+    "QGR7ABCXYZ",
+  );
+  assertEquals(stored, true);
+  assertEquals(updates.length, 1);
+  assertEquals(Object.keys(updates[0].values).sort(), [
+    "receipt_number",
+    "updated_at",
+  ]);
+  assertEquals(updates[0].filters, [
+    ["id", "pay-1"],
+    ["tenant_id", TENANT],
+    ["status", "completed"],
+  ]);
+  // No receipt or no tenant: nothing is written.
+  const none = fakeClient(true);
+  assertEquals(
+    await storeProviderReceiptReference(none.client, {
+      id: "p",
+      tenant_id: TENANT,
+    }, undefined),
+    false,
+  );
+  assertEquals(
+    await storeProviderReceiptReference(none.client, {
+      id: "p",
+      tenant_id: null,
+    }, "R"),
+    false,
+  );
+  assertEquals(none.updates.length, 0);
+});
+
+Deno.test("round 5: a failing or colliding receipt reference write never throws and never changes settlement", async () => {
+  const failing = fakeClient(true, {
+    message: "duplicate key (tenant_id, receipt_number)",
+  });
+  assertEquals(
+    await storeProviderReceiptReference(failing.client, {
+      id: "pay-1",
+      tenant_id: TENANT,
+    }, "R1"),
+    false,
+  );
+  const missing = fakeClient(false);
+  assertEquals(
+    await storeProviderReceiptReference(missing.client, {
+      id: "pay-1",
+      tenant_id: TENANT,
+    }, "R1"),
+    false,
   );
 });

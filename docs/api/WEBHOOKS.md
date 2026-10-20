@@ -68,7 +68,7 @@ retryable failure when durable truth is unavailable.
 | 403 | `{"error":"Callback not confirmed by provider"}` | Daraja answered and contradicted the callback; no state change. A durable record is written first; if it cannot be written the answer is the 503 below instead |
 | 403 | `{"error":"Callback does not match the stored payment"}` | amount, currency or tenant differs from the stored payment; no state change. Same durable-record-first rule. The `webhook_logs` row (`local_binding_mismatch`) is the only trace: there is no automatic quarantine, so reconcile these by hand (owner decision pending) |
 | 503 | `{"ResultCode":1,"ResultDesc":"Rejection could not be recorded; retry"}` | a 403 above could not be recorded durably; retry so the callback is not lost |
-| 500 | `{"ResultCode":1,"ResultDesc":"Retry settlement"}` or `"Server error"` | settlement or recovery write failed; retryable, nothing is ACKed |
+| 500 | `{"ResultCode":1,"ResultDesc":"Retry settlement"}` or `"Server error"` | settlement or recovery write failed, reference-handoff repair failed, the local binding lookup failed or matched more than one payment, or an idempotency lookup failed; retryable, nothing is ACKed |
 | 200 | `{"ResultCode":0,...}` | processed, already processed, or accepted with a durable recovery record |
 
 The 503 re-query body and the 500 settlement-retry body both carry `ResultCode` 1 ("retry me"); they differ by HTTP status and `ResultDesc`.

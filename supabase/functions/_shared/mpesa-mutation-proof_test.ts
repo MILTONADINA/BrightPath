@@ -62,6 +62,13 @@ async function load<T>(mutant: Mutant | null, file: string): Promise<T> {
 
 // --- oracles: return the names of the controls that no longer hold --------
 
+// Oracle entries with this prefix are crashes (import, syntax or runtime
+// errors in the mutated code), not failed security checks. They never count
+// as "detected": a mutant that merely breaks the module is an invalid mutant.
+const CRASHED = "CRASHED: ";
+const verdicts = (failed: string[]) =>
+  failed.filter((entry) => !entry.startsWith(CRASHED));
+
 const CONFIG = "196.201.214.200, 196.201.212.0/24";
 const xff = (value: string) => new Headers({ "x-forwarded-for": value });
 
@@ -71,7 +78,8 @@ function allowlistOracle(mod: AllowlistModule): string[] {
     try {
       if (!ok()) failed.push(name);
     } catch {
-      failed.push(name);
+      // A crash is not a verdict: it is reported as a broken mutant.
+      failed.push(`${CRASHED}${name}`);
     }
   };
   check(
@@ -136,12 +144,15 @@ function stkOracle(mod: QueryModule): string[] {
       return "threw";
     }
   };
-  if (verdict({ CheckoutRequestID: "other" }) !== "mismatch") {
-    failed.push("different checkout reference rejected");
-  }
-  if (verdict({ ResultCode: 1032 }) !== "mismatch") {
-    failed.push("different result code rejected");
-  }
+  const expectMismatch = (name: string, over: Record<string, unknown>) => {
+    const kind = verdict(over);
+    if (kind === "threw") failed.push(`${CRASHED}${name}`);
+    else if (kind !== "mismatch") failed.push(name);
+  };
+  expectMismatch("different checkout reference rejected", {
+    CheckoutRequestID: "other",
+  });
+  expectMismatch("different result code rejected", { ResultCode: 1032 });
   if (verdict({ ResultCode: 4999 }) !== "threw") {
     failed.push("still-processing 4999 is retryable");
   }
@@ -179,7 +190,7 @@ async function stkHttpOracle(mod: QueryModule): Promise<string[]> {
     failed.push("query 4xx is a retryable non-credit");
   } catch (error) {
     if (!(error instanceof mod.MpesaStatusUnavailableError)) {
-      failed.push("query 4xx is a retryable non-credit");
+      failed.push(`${CRASHED}query 4xx is a retryable non-credit`);
     }
   }
   return failed;
@@ -509,10 +520,44 @@ Deno.test("mutation proof: unmutated code passes every oracle", async () => {
 
 for (const mutant of MUTANTS) {
   Deno.test(`mutation proof: ${mutant.id} is detected`, async () => {
-    const failed = await oracleFor(mutant.oracle, mutant);
+    const failed = verdicts(await oracleFor(mutant.oracle, mutant));
     assert(
       failed.length > 0,
       `mutant ${mutant.id} survived: no oracle check failed`,
     );
   });
 }
+
+Deno.test("mutation proof: a mutant that breaks syntax or crashes is never counted as detected", async () => {
+  const broken: Mutant = {
+    id: "SYNTAX-BREAK",
+    file: "_shared/source-ip-allowlist.ts",
+    from: "chain[chain.length - hops]",
+    to: "chain[chain.length - hops",
+    oracle: "allowlist",
+  } as Mutant;
+  // A module that cannot be imported rejects: the test cannot pass on it.
+  let rejected = false;
+  try {
+    await oracleFor("allowlist", broken);
+  } catch {
+    rejected = true;
+  }
+  assert(rejected, "a syntax-broken mutant must be rejected, not detected");
+
+  // A runtime crash inside a check is reported as CRASHED, never as a verdict.
+  const crashing: Mutant = {
+    id: "RUNTIME-CRASH",
+    file: "_shared/source-ip-allowlist.ts",
+    from: "chain[chain.length - hops]",
+    to: "(() => { throw new Error('boom'); })()",
+    oracle: "allowlist",
+  } as Mutant;
+  const failed = await oracleFor("allowlist", crashing);
+  assert(failed.some((entry) => entry.startsWith(CRASHED)), "crash is flagged");
+  assertEquals(
+    verdicts(failed).includes("spoofed leading XFF token denied"),
+    false,
+    "a crash is not a detection of the spoof check",
+  );
+});

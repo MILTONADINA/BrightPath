@@ -15,6 +15,8 @@ interface SubscriptionReferenceRow {
   invoice_id?: string | null;
   payment_reference?: string | null;
   status?: string | null;
+  amount?: unknown;
+  currency?: unknown;
 }
 
 interface HandoffAliasRow {
@@ -70,11 +72,16 @@ function exactMappedRow(
 function aliasPayload(value: unknown): AliasPayload | null {
   if (!value || typeof value !== "object") return null;
   const payload = value as Partial<AliasPayload>;
-  return typeof payload.reservation_id === "string" &&
-      typeof payload.tenant_id === "string" &&
-      typeof payload.invoice_id === "string" &&
-      typeof payload.local_reference === "string" &&
-      typeof payload.checkout_request_id === "string"
+  // Every identity field must be a NON-EMPTY string, the same rule
+  // readMpesaReservationHint applies to the URL hint: an empty alias value is
+  // not an identity and must not be able to match an empty hint.
+  const present = (field: unknown): boolean =>
+    typeof field === "string" && field.length > 0;
+  return present(payload.reservation_id) &&
+      present(payload.tenant_id) &&
+      present(payload.invoice_id) &&
+      present(payload.local_reference) &&
+      present(payload.checkout_request_id)
     ? payload as AliasPayload
     : null;
 }
@@ -231,6 +238,12 @@ export async function persistMpesaReferenceHandoff(options: {
 export async function repairMpesaReferenceForCallback(options: {
   checkoutRequestId: string;
   reservationHint: MpesaReservationIdentity | null;
+  /**
+   * Called with the exact local reservation row BEFORE the repair write. A
+   * false answer (callback amount/currency disagree with the stored row)
+   * leaves the row untouched and the call returns "rejected".
+   */
+  acceptLocalReservation?: (row: SubscriptionReferenceRow) => boolean;
   readAlias: () => PromiseLike<{
     data: HandoffAliasRow[] | null;
     error: DbError;
@@ -251,7 +264,7 @@ export async function repairMpesaReferenceForCallback(options: {
     data: Array<{ id?: string }> | null;
     error: DbError;
   }>;
-}): Promise<"not-applicable" | "already-mapped" | "repaired"> {
+}): Promise<"not-applicable" | "already-mapped" | "repaired" | "rejected"> {
   const aliasResult = await options.readAlias();
   if (aliasResult.error) {
     throw new MpesaReferenceHandoffError(
@@ -325,6 +338,13 @@ export async function repairMpesaReferenceForCallback(options: {
     throw new MpesaReferenceHandoffError(
       "M-Pesa callback could not find its exact local reservation",
     );
+  }
+
+  if (
+    options.acceptLocalReservation &&
+    !options.acceptLocalReservation(exactLocal)
+  ) {
+    return "rejected";
   }
 
   const write = await options.updateLocalReservation(identity);

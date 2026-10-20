@@ -5655,10 +5655,19 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
       unauthenticated); the
       reservation hint in the callback URL is accepted only when it agrees
       with the durable alias or the exact mapped row written at initiation.
+   Every later lookup of the payment row (idempotency, replay, pending) MUST be
+   scoped to the tenant the binding returned, and a confirmed reference with no
+   stored payment at binding time MUST NOT be settled from any row that
+   appears afterwards. The reference repair write is itself a state change: it
+   runs after the re-query and only for a reservation whose stored amount and
+   currency agree with the callback.
    The callback `MpesaReceiptNumber` is not part of either step and remains
-   unauthenticated provider-supplied data: it MUST NOT be written to the
-   payment row at all (before or after settlement). The confirmed body is kept
-   in `webhook_logs`.
+   unauthenticated provider-supplied data (CTO ruling 2026-10-19 22:00). It is
+   REFERENCE DATA ONLY: it MUST NOT be written to the payment row before the
+   re-query-gated settlement has completed, it is then stored best effort for
+   reconciliation and display (a failed or colliding write never changes the
+   outcome), and no credit, idempotency or replay decision may depend on it,
+   alone or with other fields. The confirmed body is kept in `webhook_logs`.
 3. Outcomes: a Daraja answer that contradicts the callback, or a
    stored-payment mismatch: 403, no state change. No non-2xx Daraja status is
    a verdict. An outage, 408/429/5xx, a missing or refused credential
@@ -5672,7 +5681,9 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    the answer is a retryable 503. The two Daraja calls share one total time
    budget and the OAuth token is cached until shortly before it expires.
    Rejections and outages are logged with a null tenant and without the
-   callback body; only a stored-payment mismatch is logged, with the stored
+   callback body, under a deterministic per-(outcome, CheckoutRequestID)
+   `event_id` so provider retries collide on the unique index instead of
+   accumulating rows; only a stored-payment mismatch is logged, with the stored
    row's tenant. No log row's tenant is ever resolved from the callback's own
    CheckoutRequestID, and the raw body is retained for the error record only
    after the provider has confirmed the callback.
@@ -5687,7 +5698,8 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    keeps serving, because a boot crash cannot answer callers) and is
    re-enforced on every request, where an unusable value answers 503. Unset,
    empty or any malformed entry (including a non-canonical prefix such as
-   `/08`) MUST reject all requests (no partial list). Any list whose ranges
+   `/08`), an IPv6 entry, or an IPv4 network address with host bits set
+   (`1.2.3.4/24`) MUST reject all requests (no partial list). Any list whose ranges
    together cover all addresses (`0.0.0.0/0`, `::/0`, any `/0`, or split
    ranges such as `0.0.0.0/1,128.0.0.0/1`) MUST be refused as allow-all.
 6. The client address is read from `x-forwarded-for` (the only pattern
@@ -5725,7 +5737,12 @@ stored row's; an `MPESA_ENVIRONMENT` other than exactly `sandbox` or
 its durable record did not land; a log tenant looked up from the callback's
 CheckoutRequestID; a forged, amount-mismatched, currency-mismatched or
 reference-mismatched callback being credited, or its callback receipt being
-written to the payment row at any point; a URL hint with no durable alias
+written to the payment row before the re-query-gated settlement, or any
+credit, idempotency or replay decision reading the receipt; a payment lookup
+after the binding that is not scoped to the bound tenant, or an unbound row
+settled; a reference repair written for a callback whose amount or currency
+differs from the reservation; an alias with an empty identity field accepted;
+unverified records accumulating one row per retry; a URL hint with no durable alias
 authorizing a reference repair; a re-query outage, credential refusal or
 "still processing" answer being ACKed as success or turned into a permanent
 403; a Daraja 4xx other than 401/403 being treated as a permanent

@@ -370,11 +370,15 @@ Deno.test("ResultCode 0 with CallbackMetadata claims and credits exactly once", 
   );
 
   assertEquals(fake.payment.status, "completed");
-  // INV-SEC-036: the callback's own MpesaReceiptNumber is never written to
-  // the payments row (nothing authenticates it); only the canonical
-  // settlement transaction touches the payment.
-  assertEquals(fake.updates.length, 0);
-  assertEquals(fake.payment.receipt_number, undefined);
+  // INV-SEC-036: the callback's MpesaReceiptNumber is never written before
+  // settlement (nothing authenticates it); after the canonical settlement it
+  // is stored once, as reference data only.
+  assertEquals(fake.updates.length, 1);
+  assertEquals(Object.keys(fake.updates[0].values).sort(), [
+    "receipt_number",
+    "updated_at",
+  ]);
+  assertEquals(fake.payment.receipt_number, "TGP7ABC123");
   assertEquals(fake.settlementCalls.length, 1);
   assertEquals(fake.settlementCalls[0].kind, "fee");
   assertEquals(fake.settlementCalls[0].payment_id, "payment-1");
@@ -611,7 +615,11 @@ Deno.test("concurrent ResultCode 0 replays still produce exactly one invoice cre
   ]);
 
   assertEquals(fake.payment.status, "completed");
-  assertEquals(fake.updates.length, 0, "no pre-settlement payments write");
+  assertEquals(
+    fake.updates.every((u) => "receipt_number" in u.values),
+    true,
+    "only post-settlement receipt reference writes",
+  );
   assertEquals(
     fake.settlementCalls.filter((call) => call.kind === "fee").length,
     2,

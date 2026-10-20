@@ -519,3 +519,70 @@ Deno.test("M-Pesa initiator and webhook wire exact alias and reservation filters
     true,
   );
 });
+
+Deno.test("round 5: an alias with an empty identity field never identifies a reservation", async () => {
+  for (
+    const field of [
+      "tenant_id",
+      "reservation_id",
+      "invoice_id",
+      "local_reference",
+    ]
+  ) {
+    let writes = 0;
+    await assertRejects(
+      () =>
+        repairMpesaReferenceForCallback(
+          callbackOptions({
+            reservationHint: null,
+            readAlias: () =>
+              Promise.resolve({
+                data: [aliasRow({
+                  payload: { ...aliasRow().payload, [field]: "" },
+                })],
+                error: null,
+              }),
+            readMappedReservation: () =>
+              Promise.resolve({ data: [], error: null }),
+            updateLocalReservation: () => {
+              writes += 1;
+              return Promise.resolve({
+                data: [{ id: IDENTITY.reservationId }],
+                error: null,
+              });
+            },
+          }),
+        ),
+      MpesaReferenceHandoffError,
+      "did not identify one exact reservation",
+    );
+    assertEquals(writes, 0, `empty ${field}: no repair write`);
+  }
+});
+
+Deno.test("round 5: a rejected local reservation (amount gate) is never written", async () => {
+  let writes = 0;
+  const options = (accept: boolean) =>
+    callbackOptions({
+      readAlias: () => Promise.resolve({ data: [aliasRow()], error: null }),
+      readMappedReservation: () => Promise.resolve({ data: [], error: null }),
+      acceptLocalReservation: () => accept,
+      updateLocalReservation: () => {
+        writes += 1;
+        return Promise.resolve({
+          data: [{ id: IDENTITY.reservationId }],
+          error: null,
+        });
+      },
+    });
+  assertEquals(
+    await repairMpesaReferenceForCallback(options(false)),
+    "rejected",
+  );
+  assertEquals(writes, 0);
+  assertEquals(
+    await repairMpesaReferenceForCallback(options(true)),
+    "repaired",
+  );
+  assertEquals(writes, 1);
+});

@@ -22,10 +22,15 @@ ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), ".."))
 SUITES = [
     "supabase/functions/mpesa-webhook",
     "supabase/functions/_shared/mpesa-local-binding_test.ts",
+    "supabase/functions/_shared/mpesa-reference-handoff_test.ts",
     "supabase/functions/_shared/mpesa-stk-query_test.ts",
     "supabase/functions/_shared/source-ip-allowlist_test.ts",
 ]
 H = "supabase/functions/mpesa-webhook/index.ts"
+S = "supabase/functions/mpesa-webhook/settlement.ts"
+L = "supabase/functions/mpesa-webhook/webhook-log.ts"
+P = "supabase/functions/mpesa-webhook/payload.ts"
+R = "supabase/functions/_shared/mpesa-reference-handoff.ts"
 Q = "supabase/functions/_shared/mpesa-stk-query.ts"
 B = "supabase/functions/_shared/mpesa-local-binding.ts"
 A = "supabase/functions/_shared/source-ip-allowlist.ts"
@@ -50,14 +55,19 @@ MUTANTS = [
     ("startup-report-removed", H, "if (startupProblem) console.error(startupProblem);", "", 1),
     ("unrecorded-403-not-retryable", H, "if (!recorded) return recordUnavailableResponse();", "", 2),
     ("pre-confirmation-error-acked", H, "if (!confirmedFacts) {", "if (false) {", 1),
-    ("receipt-written-before-settlement", H, "const priorMetadata =",
+    ("receipt-written-before-settlement", S, "const priorMetadata =",
      'await client.from("payments").update({ receipt_number: receiptNumber }).eq("id", pendingPayment.id);\n    const priorMetadata =', 1),
-    ("error-log-looks-up-tenant", H, "    const checkoutRequestId = isValidMpesaCallback(rawBody)",
+    ("error-log-looks-up-tenant", L, "    const checkoutRequestId = isValidMpesaCallback(rawBody)",
      '    await supabase.from("payments").select("tenant_id").eq("payment_reference", "x");\n    const checkoutRequestId = isValidMpesaCallback(rawBody)', 1),
-    ("reference-length-cap-removed", H, "stk.CheckoutRequestID.length <= MAX_REFERENCE_LENGTH &&", "true &&", 1),
-    ("empty-reference-coerced", H, "const providerReference = explicitReference ?? pending.payment_reference;",
+    ("reference-length-cap-removed", P, "stk.CheckoutRequestID.length <= MAX_REFERENCE_LENGTH &&", "true &&", 1),
+    ("empty-reference-coerced", S, "const providerReference = explicitReference ?? pending.payment_reference;",
      'const providerReference = explicitReference ?? pending.payment_reference ?? "x";', 1),
     ("log-char-class-narrowed", A, "\\u00ad\\u061c", "", 1),
+    ("idempotency-tenant-scope-removed", H, '        .eq("tenant_id", binding.tenantId)\n', "", 2),
+    ("unowned-short-circuit-removed", H, "if (binding.tenantId === null) {", "if (false) {", 1),
+    ("repair-amount-gate-ignored", R, "!options.acceptLocalReservation(exactLocal)", "false", 1),
+    ("alias-empty-field-accepted", R, 'typeof field === "string" && field.length > 0', 'typeof field === "string"', 1),
+    ("unverified-log-no-dedup-key", L, "event_id: `unverified:${outcome}:${facts.checkoutRequestId}`", "event_id: null", 1),
 ]
 
 

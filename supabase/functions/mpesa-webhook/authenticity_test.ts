@@ -122,6 +122,8 @@ async function drive(
     failLogs?: boolean;
     /** The canonical settlement transport fails after binding. */
     failSettlement?: boolean;
+    /** Runs once, right after the binding's last read (a racing insert). */
+    afterBinding?: (tables: ReturnType<typeof createFakeDb>["tables"]) => void;
     verify?: Parameters<typeof handleMpesaWebhook>[2] extends infer D
       ? D extends { verify?: infer V } ? V : never
       : never;
@@ -129,10 +131,24 @@ async function drive(
 ) {
   const timeline: Timeline = [];
   const db = createFakeDb(seed, timeline);
+  let bound = false;
+  const base = options.afterBinding
+    ? {
+      from(table: string) {
+        // The binding reads payments then subscription_payments; the first
+        // subscription_payments read ends it.
+        if (table === "subscription_payments" && !bound) {
+          bound = true;
+          options.afterBinding?.(db.tables);
+        }
+        return db.client.from(table);
+      },
+    }
+    : db.client;
   const client = options.failLogs
     ? {
       from(table: string) {
-        const query = db.client.from(table);
+        const query = base.from(table);
         return table === "webhook_logs"
           ? {
             ...query,
@@ -142,7 +158,7 @@ async function drive(
           : query;
       },
     }
-    : db.client;
+    : base;
   const settlement = createFakeSettlement(timeline);
   const res = await handleMpesaWebhook(
     new Request(url, {
@@ -280,12 +296,16 @@ Deno.test("confirmed callback matching the stored amount is credited only after 
   assertEquals(verifyAt, 0);
   const settleAt = run.timeline.indexOf("settle:fee");
   assert(settleAt > verifyAt, "credit after verification");
-  // The unauthenticated callback receipt is never written to the pending row.
-  assertEquals(
-    run.timeline.filter((e) => e.startsWith("update:")),
-    [],
-    "no payments write before or around settlement",
+  // The unauthenticated callback receipt is never written before settlement:
+  // the only payments write is the post-claim reference-data write.
+  const updates = run.timeline.filter((e) => e.startsWith("update:"));
+  assertEquals(updates, ["update:payments"], "one post-settlement write");
+  assert(
+    run.timeline.lastIndexOf("update:payments") > settleAt,
+    "receipt reference is written only after settlement",
   );
+  // This fake settlement does not complete the row, so the guarded
+  // (status = completed) reference write stores nothing here.
   assertEquals(run.db.tables.payments[0].receipt_number, null);
 });
 
@@ -668,7 +688,10 @@ Deno.test("MPESA_CALLBACK_TRUSTED_HOPS=2 through the handler selects the second-
     400,
   );
   // The same chain with the default single hop reads 10.0.0.1: denied.
-  assertEquals(await gateStatus({}, `203.0.113.9, ${ALLOWED_IP}, 10.0.0.1`), 403);
+  assertEquals(
+    await gateStatus({}, `203.0.113.9, ${ALLOWED_IP}, 10.0.0.1`),
+    403,
+  );
   // Spoofed left-hand entry never decides: hop 2 here is the attacker's own.
   assertEquals(
     await gateStatus(hops, `${ALLOWED_IP}, 203.0.113.9, 10.0.0.1`),
@@ -726,4 +749,82 @@ Deno.test("the secret decision is exactly the injected comparator's answer (no s
   assertEquals((await handle(SECRET, false)).status, 403);
   assertEquals((await handle("not-the-secret", true)).status, 400);
   assertEquals(calls, [[SECRET, SECRET], ["not-the-secret", SECRET]]);
+});
+
+Deno.test("round 5: a row inserted after the binding read is never settled or replayed under another tenant", async () => {
+  // A foreign-tenant COMPLETED row with the same reference appears after the
+  // binding: an unscoped idempotency lookup would replay-settle it.
+  const run = await drive(
+    body(0),
+    confirms(),
+    { payments: [feeRow()] },
+    undefined,
+    {
+      afterBinding: (tables) => {
+        tables.payments.push(
+          feeRow({
+            id: "pay-foreign",
+            tenant_id: "tenant-b",
+            status: "completed",
+          }),
+        );
+      },
+    },
+  );
+  assertEquals(run.res.status, 200);
+  assert(run.settlement.requests.length > 0, "the bound payment settles");
+  for (const request of run.settlement.requests) {
+    assertEquals(request.tenant_id, TENANT);
+    assertEquals(request.payment_id, "pay-1");
+  }
+});
+
+Deno.test("round 5: with no stored payment at binding time a later-appearing pending row is never settled", async () => {
+  const run = await drive(
+    body(0),
+    confirms(),
+    {},
+    undefined,
+    {
+      afterBinding: (tables) => {
+        tables.payments.push(feeRow({ amount: "1.00" }));
+      },
+    },
+  );
+  assertEquals(run.res.status, 500, "retryable, never an ACK");
+  assertEquals(
+    run.settlement.requests.length,
+    0,
+    "an unbound row is not credited",
+  );
+});
+
+Deno.test("round 5: a confirmed callback with the wrong amount repairs nothing before the 403", async () => {
+  const run = await drive(
+    body(0, 999),
+    confirms(),
+    { subscription_payments: [unmappedSub()], webhook_logs: [aliasLog()] },
+    HINTED_URL,
+  );
+  assertEquals(run.res.status, 403);
+  assertEquals(run.db.writesTo("subscription_payments").length, 0);
+  assertEquals(
+    run.db.tables.subscription_payments[0].payment_reference,
+    IDENTITY.localReference,
+  );
+  assertEquals(run.settlement.requests.length, 0);
+});
+
+Deno.test("round 5: a confirmed callback with the right amount still repairs the aliased reservation", async () => {
+  const run = await drive(
+    body(0),
+    confirms(),
+    { subscription_payments: [unmappedSub()], webhook_logs: [aliasLog()] },
+    HINTED_URL,
+  );
+  assertEquals(run.res.status, 200);
+  assertEquals(
+    run.db.tables.subscription_payments[0].payment_reference,
+    CHECKOUT,
+  );
 });

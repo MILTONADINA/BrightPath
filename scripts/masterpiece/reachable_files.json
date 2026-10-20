@@ -2695,6 +2695,7 @@
 "backend/src/assets/dto/assets.dto.ts",
 "backend/src/assets/dto/inventory-list-query.dto.ts",
 "backend/src/assets/dto/stores.dto.ts",
+"backend/src/assignments/assignment-api-errors.decorator.ts",
 "backend/src/assignments/assignment-attachments-purge.helper.ts",
 "backend/src/assignments/assignment-complete-read.helper.ts",
 "backend/src/assignments/assignment-delete-guard.ts",

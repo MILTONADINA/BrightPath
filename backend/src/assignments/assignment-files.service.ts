@@ -98,7 +98,11 @@ export class AssignmentFilesService {
     // Bytes first, row second — a public URL outlives the metadata row.
     await this.purgeObject(file.file_path, tenantId, fileId);
     await this.prisma.assignment_files.deleteMany({
-      where: { id: fileId, tenant_id: tenantId },
+      where: {
+        id: fileId,
+        tenant_id: tenantId,
+        assignment_id: file.assignment_id,
+      },
     });
     return { id: fileId, deleted: true };
   }
@@ -137,7 +141,11 @@ export class AssignmentFilesService {
     // Bytes first, row second — a public URL outlives the metadata row.
     await this.purgeObject(file.file_path, tenantId, fileId);
     await this.prisma.submission_files.deleteMany({
-      where: { id: fileId, tenant_id: tenantId },
+      where: {
+        id: fileId,
+        tenant_id: tenantId,
+        submission_id: file.submission_id,
+      },
     });
     return { id: fileId, deleted: true };
   }
@@ -178,7 +186,12 @@ export class AssignmentFilesService {
       roles,
     });
     await this.prisma.assignment_reminders.updateMany({
-      where: { id: reminderId, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id: reminderId,
+        tenant_id: tenantId,
+        assignment_id: reminder.assignment_id,
+        deleted_at: null,
+      },
       data: { deleted_at: new Date() },
     });
     return { id: reminderId, deleted: true };

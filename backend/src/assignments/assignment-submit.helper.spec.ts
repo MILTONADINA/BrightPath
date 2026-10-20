@@ -56,6 +56,25 @@ describe('assignment-submit.helper', () => {
       userId: STUDENT_USER,
     });
 
+  describe('INV-VERIFY-013: every submission read carries the tenant predicate', () => {
+    it('pre-check, post-P2002 re-read and read-back are all tenant-scoped', async () => {
+      const existing = existingRow();
+      prisma.assignment_submissions.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(existing)
+        .mockResolvedValueOnce({ id: existing.id, status: 'submitted' });
+      prisma.assignment_submissions.create.mockRejectedValue(uniqueViolation());
+
+      await submit();
+
+      const calls = prisma.assignment_submissions.findUnique.mock.calls;
+      expect(calls).toHaveLength(3);
+      for (const [arg] of calls) {
+        expect(arg.where.tenant_id).toBe(TENANT);
+      }
+    });
+  });
+
   describe('concurrent-create race (P2002)', () => {
     it('recovers the row a concurrent insert already created and updates it instead of duplicating', async () => {
       const existing = existingRow();

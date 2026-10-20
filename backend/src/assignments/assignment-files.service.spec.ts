@@ -86,7 +86,7 @@ describe('AssignmentFilesService', () => {
         select: { created_by: true, class_id: true, subject_id: true },
       });
       expect(prisma.assignment_files.deleteMany).toHaveBeenCalledWith({
-        where: { id: 'f1', tenant_id: 't1' },
+        where: { id: 'f1', tenant_id: 't1', assignment_id: 'a1' },
       });
       expect(result).toEqual({ id: 'f1', deleted: true });
     });
@@ -123,7 +123,7 @@ describe('AssignmentFilesService', () => {
       const result = await service.removeAssignmentFile('f1', 'u1', ['admin']);
 
       expect(prisma.assignment_files.deleteMany).toHaveBeenCalledWith({
-        where: { id: 'f1', tenant_id: 't1' },
+        where: { id: 'f1', tenant_id: 't1', assignment_id: 'a1' },
       });
       expect(result).toEqual({ id: 'f1', deleted: true });
     });
@@ -277,7 +277,7 @@ describe('AssignmentFilesService', () => {
         },
       });
       expect(prisma.submission_files.deleteMany).toHaveBeenCalledWith({
-        where: { id: 's1', tenant_id: 't1' },
+        where: { id: 's1', tenant_id: 't1', submission_id: 'sub1' },
       });
       expect(result).toEqual({ id: 's1', deleted: true });
     });
@@ -308,7 +308,7 @@ describe('AssignmentFilesService', () => {
         },
       });
       expect(prisma.submission_files.deleteMany).toHaveBeenCalledWith({
-        where: { id: 's1', tenant_id: 't1' },
+        where: { id: 's1', tenant_id: 't1', submission_id: 'sub1' },
       });
       expect(result).toEqual({ id: 's1', deleted: true });
     });
@@ -392,7 +392,11 @@ describe('AssignmentFilesService', () => {
       expect(result).toEqual({ id: 'returned-file', deleted: true });
       expect(prisma.submission_files.deleteMany).toHaveBeenCalledTimes(1);
       expect(prisma.submission_files.deleteMany).toHaveBeenCalledWith({
-        where: { id: 'returned-file', tenant_id: 't1' },
+        where: {
+          id: 'returned-file',
+          tenant_id: 't1',
+          submission_id: 'returned-submission',
+        },
       });
     });
 
@@ -520,7 +524,12 @@ describe('AssignmentFilesService', () => {
         select: { created_by: true, class_id: true, subject_id: true },
       });
       expect(prisma.assignment_reminders.updateMany).toHaveBeenCalledWith({
-        where: { id: 'r1', tenant_id: 't1', deleted_at: null },
+        where: {
+          id: 'r1',
+          tenant_id: 't1',
+          assignment_id: 'a1',
+          deleted_at: null,
+        },
         data: { deleted_at: expect.any(Date) },
       });
       expect(result).toEqual({ id: 'r1', deleted: true });
@@ -556,7 +565,12 @@ describe('AssignmentFilesService', () => {
       const result = await service.removeReminder('r1', 'u1', ['admin']);
 
       expect(prisma.assignment_reminders.updateMany).toHaveBeenCalledWith({
-        where: { id: 'r1', tenant_id: 't1', deleted_at: null },
+        where: {
+          id: 'r1',
+          tenant_id: 't1',
+          assignment_id: 'a1',
+          deleted_at: null,
+        },
         data: { deleted_at: expect.any(Date) },
       });
       expect(result).toEqual({ id: 'r1', deleted: true });

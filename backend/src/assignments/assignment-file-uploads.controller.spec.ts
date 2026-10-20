@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssignmentFileUploadsController } from './assignment-file-uploads.controller';
 import { AssignmentFileUploadsService } from './assignment-file-uploads.service';
@@ -68,17 +69,10 @@ describe('AssignmentFileUploadsController', () => {
     expect(result).toEqual({ id: 'sf1' });
   });
 
-  it('passes an empty sub when the JWT has no subject', async () => {
-    await controller.uploadAssignmentFile(
-      'a1',
-      file,
-      {} as AuthenticatedRequest,
-    );
-    expect(service.uploadAssignmentFile).toHaveBeenCalledWith(
-      '',
-      'a1',
-      file,
-      [],
-    );
+  it('rejects with 401 and never calls the service when the JWT has no subject', () => {
+    expect(() =>
+      controller.uploadAssignmentFile('a1', file, {} as AuthenticatedRequest),
+    ).toThrow(UnauthorizedException);
+    expect(service.uploadAssignmentFile).not.toHaveBeenCalled();
   });
 });

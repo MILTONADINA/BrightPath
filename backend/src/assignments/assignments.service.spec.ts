@@ -222,6 +222,38 @@ describe('AssignmentsService', () => {
       );
     });
 
+    it('INV-SEC-004: a same-natural-key assignment by ANOTHER creator is not a duplicate', async () => {
+      const dto = {
+        course_id: 'course-1',
+        class_section_id: 'class-1',
+        title: 'Homework 1',
+        due_date: '2025-06-01',
+        total_points: 100,
+        assignment_type: 'homework',
+        term_id: 'term-1',
+      };
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue(null);
+      mockPrismaService.lms_assignments.create.mockResolvedValue({
+        id: 'assign-mine',
+      });
+
+      await service.create(
+        dto as Parameters<typeof service.create>[0],
+        'tenant-1',
+        'user-1',
+      );
+
+      expect(mockPrismaService.lms_assignments.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            created_by: 'user-1',
+          }),
+        }),
+      );
+      expect(mockPrismaService.lms_assignments.create).toHaveBeenCalled();
+    });
+
     it('should set created_by to the userId', async () => {
       const dto = {
         course_id: 'course-1',
@@ -1441,9 +1473,10 @@ describe('AssignmentsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('findOne — branch edge cases', async () => {
-    try {
-      await service.findOne();
-    } catch (_) {}
+  it('findOne returns null for an id that is not in the caller tenant', async () => {
+    mockPrismaService.lms_assignments.findFirst.mockResolvedValue(null);
+    await expect(
+      service.findOne('missing-id', 'tenant-1', 'user-1', ['teacher']),
+    ).resolves.toBeNull();
   });
 });

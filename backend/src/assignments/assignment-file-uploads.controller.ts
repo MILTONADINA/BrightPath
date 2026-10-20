@@ -29,6 +29,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
+import { requireAssignmentUserId } from './assignment-request-principal';
 
 /**
  * AssignmentFileUploadsController — multipart attachment uploads for
@@ -62,7 +63,7 @@ export class AssignmentFileUploadsController {
     @Req() req: AuthenticatedRequest,
   ): Promise<UploadedFileDto> {
     return this.service.uploadAssignmentFile(
-      req.user?.sub ?? '',
+      requireAssignmentUserId(req),
       assignmentId,
       file,
       req.authorizedRoles ?? req.userRoles ?? [],
@@ -95,7 +96,7 @@ export class AssignmentFileUploadsController {
     @Req() req: AuthenticatedRequest,
   ): Promise<UploadedFileDto> {
     return this.service.uploadSubmissionFile(
-      req.user?.sub ?? '',
+      requireAssignmentUserId(req),
       submissionId,
       file,
       req.authorizedRoles ?? req.userRoles ?? [],

@@ -194,6 +194,7 @@ export async function dedupeOrCreateAssignment(
 ) {
   const key = [
     tenantId,
+    userId,
     dto.title,
     dto.course_id ?? null,
     dto.class_section_id ?? null,
@@ -212,8 +213,10 @@ export async function dedupeOrCreateAssignment(
         assignment_type: dto.assignment_type,
         due_date: dto.due_date,
       });
+      // A double-submit is by the SAME creator; another user's assignment with
+      // the same natural key is not a duplicate and must never be returned.
       const dup = await tx.lms_assignments.findFirst({
-        where: naturalKey,
+        where: { ...naturalKey, created_by: userId },
         select: { id: true },
       });
       if (dup) {

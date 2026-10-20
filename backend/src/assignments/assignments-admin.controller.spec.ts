@@ -120,7 +120,7 @@ describe('AssignmentsAdminController', () => {
     });
   });
 
-  // ========== FAIL-CLOSED PRINCIPAL (INV-VERIFY-003) ==========
+  // ========== FAIL-CLOSED PRINCIPAL (INV-SEC-004) ==========
 
   const ID = '00000000-0000-0000-0000-000000000001';
   const noTenant: any = { user: { sub: 'u1', tenant_id: '' } };
@@ -177,6 +177,16 @@ describe('AssignmentsAdminController', () => {
         expect(roles).toEqual([...ASSIGNMENT_MANAGER_ROLES]);
         expect(roles).not.toContain(UserRole.STUDENT);
         expect(roles).not.toContain(UserRole.PARENT);
+        // Preservation (INV-SEC-003): legitimate managers are still admitted.
+        expect(roles).toEqual(
+          expect.arrayContaining([
+            UserRole.TEACHER,
+            UserRole.HOD,
+            UserRole.ADMIN,
+            UserRole.SCHOOL_ADMIN,
+            UserRole.PRINCIPAL,
+          ]),
+        );
       },
     );
   });

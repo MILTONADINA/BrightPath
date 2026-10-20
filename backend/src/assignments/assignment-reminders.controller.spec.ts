@@ -1,8 +1,11 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssignmentRemindersController } from './assignment-reminders.controller';
 import { AssignmentRemindersService } from './assignment-reminders.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { CreateAssignmentRemindersDto } from './dto/create-assignment-reminder.dto';
 
 describe('AssignmentRemindersController', () => {
   let controller: AssignmentRemindersController;
@@ -62,9 +65,19 @@ describe('AssignmentRemindersController', () => {
     );
   });
 
-  it('passes empty user id when the JWT user is absent', async () => {
-    service.listReminders.mockResolvedValue([]);
-    await controller.listReminders('a1', {} as any);
-    expect(service.listReminders).toHaveBeenCalledWith('a1', '', []);
+  it('rejects with 401 and never calls the service when the JWT user is absent', () => {
+    const body: CreateAssignmentRemindersDto = { reminders: [] };
+    expect(() =>
+      controller.listReminders('a1', {} as AuthenticatedRequest),
+    ).toThrow(UnauthorizedException);
+    expect(() =>
+      controller.createReminders('a1', body, {} as AuthenticatedRequest),
+    ).toThrow(UnauthorizedException);
+    expect(() =>
+      controller.updateReminder('r1', {}, {} as AuthenticatedRequest),
+    ).toThrow(UnauthorizedException);
+    expect(service.listReminders).not.toHaveBeenCalled();
+    expect(service.createReminders).not.toHaveBeenCalled();
+    expect(service.updateReminder).not.toHaveBeenCalled();
   });
 });

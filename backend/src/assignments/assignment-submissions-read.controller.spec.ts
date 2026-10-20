@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssignmentSubmissionsReadController } from './assignment-submissions-read.controller';
 import { AssignmentSubmissionsReadService } from './assignment-submissions-read.service';
@@ -50,13 +51,15 @@ describe('AssignmentSubmissionsReadController', () => {
     expect(result).toEqual([{ id: 'sub1' }]);
   });
 
-  it('passes empty user id when the JWT user is absent', async () => {
-    service.getOne.mockResolvedValue(null);
-    await controller.getOne('sub1', {} as AuthenticatedRequest);
-    expect(service.getOne).toHaveBeenCalledWith('', 'sub1', []);
+  it('rejects with 401 and never calls the service when the JWT user is absent', () => {
+    expect(() => controller.getOne('sub1', {} as AuthenticatedRequest)).toThrow(
+      UnauthorizedException,
+    );
+    expect(service.getOne).not.toHaveBeenCalled();
 
-    service.getForStudent.mockResolvedValue([]);
-    await controller.listForStudent('stu1', {} as AuthenticatedRequest);
-    expect(service.getForStudent).toHaveBeenCalledWith('', 'stu1', []);
+    expect(() =>
+      controller.listForStudent('stu1', {} as AuthenticatedRequest),
+    ).toThrow(UnauthorizedException);
+    expect(service.getForStudent).not.toHaveBeenCalled();
   });
 });

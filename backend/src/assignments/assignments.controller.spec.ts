@@ -1,8 +1,10 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssignmentsController } from './assignments.controller';
 import { AssignmentsService } from './assignments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { AssignmentListQueryDto } from './dto/assignment-list-query.dto';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('AssignmentsController', () => {
@@ -105,38 +107,33 @@ describe('AssignmentsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('findAll — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findAll({} as any, {} as any));
-    } catch (_) {}
-  });
-
-  it('findAll — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAll(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
+  describe('fail-closed principal', () => {
+    const ID = '00000000-0000-0000-0000-000000000001';
+    const absent = {} as RoleScopedRequest;
+    const falsy = {
+      user: { sub: '', tenant_id: '' },
+    } as RoleScopedRequest;
+    it.each([
+      ['absent', absent],
+      ['falsy', falsy],
+    ])('findAll rejects a %s principal', (_n, r) => {
+      expect(() => controller.findAll({} as AssignmentListQueryDto, r)).toThrow(
+        UnauthorizedException,
       );
-    } catch (_) {}
-  });
-
-  it('findOne — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOne('00000000-0000-0000-0000-000000000001', {} as any),
+      expect(mockAssignmentsService.findAll).not.toHaveBeenCalled();
+    });
+    it.each([
+      ['absent', absent],
+      ['falsy', falsy],
+    ])('findOne rejects a %s principal', (_n, r) => {
+      expect(() => controller.findOne(ID, r)).toThrow(UnauthorizedException);
+      expect(mockAssignmentsService.findOne).not.toHaveBeenCalled();
+    });
+    it('findForChild rejects an absent principal', () => {
+      expect(() => controller.findForChild(ID, absent)).toThrow(
+        UnauthorizedException,
       );
-    } catch (_) {}
-  });
-
-  it('findOne — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOne('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+      expect(mockAssignmentsService.findForChild).not.toHaveBeenCalled();
+    });
   });
 });

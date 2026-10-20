@@ -1,6 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { AssignmentRemindersService } from './assignment-reminders.service';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  AssignmentRemindersService,
+  MAX_REMINDERS_PER_ASSIGNMENT,
+} from './assignment-reminders.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('AssignmentRemindersService', () => {
@@ -26,7 +33,8 @@ describe('AssignmentRemindersService', () => {
         create: jest.fn(),
         update: jest.fn(),
       },
-      $transaction: jest.fn((ops: any[]) => Promise.all(ops)),
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'a1' }]),
+      $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -53,7 +61,7 @@ describe('AssignmentRemindersService', () => {
       expect(prisma.assignment_reminders.findMany).toHaveBeenCalledWith({
         where: { assignment_id: 'a1', tenant_id: 't1', deleted_at: null },
         orderBy: { created_at: 'asc' },
-        take: 100,
+        take: MAX_REMINDERS_PER_ASSIGNMENT,
       });
       expect(result).toEqual([{ id: 'r1' }]);
     });
@@ -75,38 +83,122 @@ describe('AssignmentRemindersService', () => {
   });
 
   describe('createReminders', () => {
-    it('INV-TRUTH-004: rejects a POST that would push an assignment past the 100-rule list cap', async () => {
+    const rules = (n: number) =>
+      Array.from({ length: n }, () => ({
+        reminder_type: 'before_due' as const,
+        days_offset: 1,
+      }));
+    const owned = () =>
       prisma.lms_assignments.findFirst.mockResolvedValue({
         id: 'a1',
         created_by: 'u1',
       });
-      prisma.assignment_reminders.count.mockResolvedValue(70);
-      const rules = Array.from({ length: 31 }, () => ({
-        reminder_type: 'before_due' as const,
-        days_offset: 1,
-      }));
+
+    it('INV-TRUTH-004: rejects (409) a POST that would push an assignment past the cap', async () => {
+      owned();
+      prisma.assignment_reminders.count.mockResolvedValue(
+        MAX_REMINDERS_PER_ASSIGNMENT - 30,
+      );
       await expect(
-        service.createReminders('a1', rules, 'u1'),
-      ).rejects.toBeInstanceOf(BadRequestException);
+        service.createReminders('a1', rules(31), 'u1'),
+      ).rejects.toBeInstanceOf(ConflictException);
       expect(prisma.assignment_reminders.count).toHaveBeenCalledWith({
         where: { assignment_id: 'a1', tenant_id: 't1', deleted_at: null },
       });
       expect(prisma.assignment_reminders.create).not.toHaveBeenCalled();
     });
 
-    it('INV-SEC-003: still admits a POST that lands exactly on the 100-rule cap', async () => {
-      prisma.lms_assignments.findFirst.mockResolvedValue({
-        id: 'a1',
-        created_by: 'u1',
-      });
-      prisma.assignment_reminders.count.mockResolvedValue(70);
+    it('INV-TRUTH-004: rejects exactly cap existing + 1 new', async () => {
+      owned();
+      prisma.assignment_reminders.count.mockResolvedValue(
+        MAX_REMINDERS_PER_ASSIGNMENT,
+      );
+      await expect(
+        service.createReminders('a1', rules(1), 'u1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.assignment_reminders.create).not.toHaveBeenCalled();
+    });
+
+    it('INV-TRUTH-004: still admits a POST that lands exactly on the cap', async () => {
+      owned();
+      prisma.assignment_reminders.count.mockResolvedValue(
+        MAX_REMINDERS_PER_ASSIGNMENT - 30,
+      );
       prisma.assignment_reminders.create.mockResolvedValue({ id: 'r1' });
-      const rules = Array.from({ length: 30 }, () => ({
-        reminder_type: 'before_due' as const,
-        days_offset: 1,
-      }));
-      await service.createReminders('a1', rules, 'u1');
+      await service.createReminders('a1', rules(30), 'u1');
       expect(prisma.assignment_reminders.create).toHaveBeenCalledTimes(30);
+    });
+
+    it('INV-CONC-030: locks the tenant-scoped assignment row before counting and inserting', async () => {
+      owned();
+      prisma.assignment_reminders.create.mockResolvedValue({ id: 'r1' });
+      await service.createReminders('a1', rules(1), 'u1');
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      const sql = prisma.$queryRaw.mock.calls[0][0];
+      expect(sql.sql).toMatch(/FROM lms_assignments/);
+      expect(sql.sql).toMatch(/tenant_id = /);
+      expect(sql.sql).toMatch(/FOR UPDATE/);
+      expect(sql.values).toEqual(['a1', 't1']);
+      const lock = prisma.$queryRaw.mock.invocationCallOrder[0];
+      expect(lock).toBeLessThan(
+        prisma.assignment_reminders.count.mock.invocationCallOrder[0],
+      );
+      expect(lock).toBeLessThan(
+        prisma.assignment_reminders.create.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('INV-CONC-030: concurrent POSTs serialize on the lock and cannot both pass the cap', async () => {
+      owned();
+      const store: unknown[] = [];
+      // Model the row lock: the FOR UPDATE query waits for the previous holder
+      // and the lock is released only when its transaction ends. Without the
+      // lock query both transactions interleave and both pass the count.
+      let holder: Promise<void> = Promise.resolve();
+      prisma.$transaction.mockImplementation(
+        async (fn: (tx: unknown) => Promise<unknown>) => {
+          let unlock: () => void = () => undefined;
+          const held = new Promise<void>((r) => (unlock = r));
+          prisma.$queryRaw.mockImplementationOnce(async () => {
+            const prev = holder;
+            holder = held;
+            await prev;
+            return [{ id: 'a1' }];
+          });
+          try {
+            return await fn(prisma);
+          } finally {
+            unlock();
+          }
+        },
+      );
+      prisma.assignment_reminders.count.mockImplementation(async () => {
+        await Promise.resolve();
+        return store.length;
+      });
+      prisma.assignment_reminders.create.mockImplementation(async () => {
+        await Promise.resolve();
+        store.push({});
+        return {};
+      });
+      const results = await Promise.allSettled([
+        service.createReminders('a1', rules(60), 'u1'),
+        service.createReminders('a1', rules(60), 'u1'),
+      ]);
+      expect(results.map((r) => r.status).sort()).toEqual([
+        'fulfilled',
+        'rejected',
+      ]);
+      expect(store.length).toBe(60);
+    });
+
+    it('404s (no write) when the assignment row cannot be locked in-tenant', async () => {
+      owned();
+      prisma.$queryRaw.mockResolvedValue([]);
+      await expect(
+        service.createReminders('a1', rules(1), 'u1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.assignment_reminders.create).not.toHaveBeenCalled();
     });
 
     it("R15: a plain teacher cannot manage reminders on ANOTHER teacher's assignment", async () => {

@@ -18,6 +18,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { requireAssignmentUserId } from './assignment-request-principal';
 
 const READ_ROLES = [
   UserRole.TEACHER,
@@ -54,7 +55,7 @@ export class AssignmentSubmissionsReadController {
     @Req() req: AuthenticatedRequest,
   ) {
     return this.service.getForStudent(
-      req.user?.sub ?? '',
+      requireAssignmentUserId(req),
       studentId,
       req.authorizedRoles ?? req.userRoles ?? [],
     );
@@ -71,7 +72,7 @@ export class AssignmentSubmissionsReadController {
     @Req() req: AuthenticatedRequest,
   ) {
     return this.service.getOne(
-      req.user?.sub ?? '',
+      requireAssignmentUserId(req),
       id,
       req.authorizedRoles ?? req.userRoles ?? [],
     );

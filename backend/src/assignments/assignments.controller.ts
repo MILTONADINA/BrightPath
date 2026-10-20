@@ -20,6 +20,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { RoleScopedRequest } from '../auth/roles.guard';
 import { AssignmentListQueryDto } from './dto/assignment-list-query.dto';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { requireAssignmentPrincipal } from './assignment-request-principal';
 
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
@@ -46,7 +47,7 @@ export class AssignmentsController {
     @Query() query: AssignmentListQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const { tenantId, userId } = requireAssignmentPrincipal(req);
     // Forward roles so the service hides draft (unpublished) assignments from
     // non-staff callers (students/parents).
     return this.assignmentsService
@@ -57,7 +58,7 @@ export class AssignmentsController {
         query.termId,
         query.status,
         req.authorizedRoles ?? req.userRoles ?? [],
-        req.user?.sub,
+        userId,
         { limit: query.limit, after: query.after },
       )
       .then((page) => ({
@@ -76,10 +77,8 @@ export class AssignmentsController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.assignmentsService.findForChild(
-      req.user?.tenant_id ?? '',
-      studentId,
-    );
+    const { tenantId } = requireAssignmentPrincipal(req);
+    return this.assignmentsService.findForChild(tenantId, studentId);
   }
 
   @Get(':id')
@@ -98,13 +97,13 @@ export class AssignmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const { tenantId, userId } = requireAssignmentPrincipal(req);
     // Forward caller identity so the service scopes submissions: a STUDENT sees
     // only their own; privileged graders see all (object-level auth).
     return this.assignmentsService.findOne(
       id,
       tenantId,
-      req.user?.sub,
+      userId,
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }

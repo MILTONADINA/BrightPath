@@ -49426,6 +49426,12 @@
           "200": {
             "description": "Reminder rule updated"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Assignment reminder not found"
           },
@@ -49903,6 +49909,12 @@
           "200": {
             "description": "Reminder rules"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Assignment not found"
           },
@@ -49947,8 +49959,17 @@
           "201": {
             "description": "Reminder rules created"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Assignment not found"
+          },
+          "409": {
+            "description": "Would exceed the 100 reminder rules per assignment cap"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

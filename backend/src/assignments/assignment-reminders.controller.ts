@@ -25,6 +25,7 @@ import {
   CreateAssignmentRemindersDto,
   UpdateAssignmentReminderDto,
 } from './dto/create-assignment-reminder.dto';
+import { requireAssignmentUserId } from './assignment-request-principal';
 
 /**
  * AssignmentRemindersController — list / create / update the reminder rules for
@@ -44,6 +45,8 @@ export class AssignmentRemindersController {
   @ApiOperation({ summary: 'List reminder rules for an assignment' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Reminder rules' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({ status: 404, description: 'Assignment not found' })
   listReminders(
     @Param('id', ParseUUIDPipe) id: string,
@@ -51,7 +54,7 @@ export class AssignmentRemindersController {
   ) {
     return this.remindersService.listReminders(
       id,
-      req.user?.sub ?? '',
+      requireAssignmentUserId(req),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -61,6 +64,12 @@ export class AssignmentRemindersController {
   @ApiOperation({ summary: 'Create reminder rules for an assignment' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Reminder rules created' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
+  @ApiResponse({
+    status: 409,
+    description: 'Would exceed the 100 reminder rules per assignment cap',
+  })
   @ApiResponse({ status: 404, description: 'Assignment not found' })
   createReminders(
     @Param('id', ParseUUIDPipe) id: string,
@@ -70,7 +79,7 @@ export class AssignmentRemindersController {
     return this.remindersService.createReminders(
       id,
       body.reminders,
-      req.user?.sub ?? '',
+      requireAssignmentUserId(req),
       req.authorizedRoles ?? req.userRoles,
     );
   }
@@ -80,6 +89,8 @@ export class AssignmentRemindersController {
   @ApiOperation({ summary: 'Update a reminder rule' })
   @ApiParam({ name: 'reminderId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Reminder rule updated' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({ status: 404, description: 'Assignment reminder not found' })
   updateReminder(
     @Param('reminderId', ParseUUIDPipe) reminderId: string,
@@ -89,7 +100,7 @@ export class AssignmentRemindersController {
     return this.remindersService.updateReminder(
       reminderId,
       body,
-      req.user?.sub ?? '',
+      requireAssignmentUserId(req),
       req.authorizedRoles ?? req.userRoles,
     );
   }

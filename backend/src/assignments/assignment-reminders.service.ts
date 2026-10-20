@@ -10,8 +10,12 @@ import {
 } from './dto/create-assignment-reminder.dto';
 import { assertCanGradeAssignment } from './assignment-grade-authz';
 
-/** Hard per-assignment cap; equals the list page size so a list is complete. */
-export const MAX_REMINDERS_PER_ASSIGNMENT = 100;
+import {
+  createRemindersWithinCap,
+  MAX_REMINDERS_PER_ASSIGNMENT,
+} from './assignment-reminders-create.helper';
+
+export { MAX_REMINDERS_PER_ASSIGNMENT };
 
 /**
  * AssignmentRemindersService — list / create / update the reminder rules bound
@@ -59,7 +63,7 @@ export class AssignmentRemindersService {
     return assignment;
   }
 
-  /** List reminder rules for one assignment, tenant-scoped, newest first. */
+  /** List reminder rules for one assignment, tenant-scoped, oldest first. */
   async listReminders(
     assignmentId: string,
     userId: string,
@@ -107,35 +111,11 @@ export class AssignmentRemindersService {
       userId,
       roles,
     });
-    // INV-TRUTH-004: listReminders returns one capped page, so the per-assignment
-    // rule count is bounded at write time and the list is always complete.
-    const existing = await this.prisma.assignment_reminders.count({
-      where: {
-        assignment_id: assignmentId,
-        tenant_id: tenantId,
-        deleted_at: null,
-      },
+    return createRemindersWithinCap(this.prisma, {
+      tenantId,
+      assignmentId,
+      reminders,
     });
-    if (existing + reminders.length > MAX_REMINDERS_PER_ASSIGNMENT) {
-      throw new BadRequestException(
-        `An assignment may have at most ${MAX_REMINDERS_PER_ASSIGNMENT} reminder rules`,
-      );
-    }
-    const created = await this.prisma.$transaction(
-      reminders.map((r) =>
-        this.prisma.assignment_reminders.create({
-          data: {
-            tenant_id: tenantId,
-            assignment_id: assignmentId,
-            reminder_type: r.reminder_type,
-            days_offset: r.days_offset,
-            message_template: r.message_template ?? null,
-            is_enabled: r.is_enabled ?? true,
-          },
-        }),
-      ),
-    );
-    return created;
   }
 
   /** Update one reminder rule after asserting it is in the caller's tenant. */

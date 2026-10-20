@@ -9112,7 +9112,11 @@ MUST `needs:` it. The guard passes only when
 `status` exactly `approved`, `session_custody_adr_status` exactly `accepted`, a valid
 ISO `approval_date` (YYYY-MM-DD), and non-empty string `session_custody_adr` (the
 approving ADR id), `approved_by` and `release_profile`; a missing, empty, partial or
-malformed file fails. The release preflight MUST fail
+malformed file, a file with duplicate JSON keys, or one containing `NaN`/`Infinity`
+fails. Every step of the publishing job MUST be unconditional except the tag-gated
+release upload, and `scripts/test-flutter-workflow-guards.sh` MUST stay wired into
+gate [22] of `scripts/ci-local-gates.sh` and `workflow-guard-tests.yml` (whose path
+filters MUST include the approval file). The release preflight MUST fail
 (not warn) when `SENTRY_DSN` is unset. Release builds MUST pass `--obfuscate` with
 `--split-debug-info`, and the split debug symbols MUST be uploaded as an artifact
 whose absence fails the upload.

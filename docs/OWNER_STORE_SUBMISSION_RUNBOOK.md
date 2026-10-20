@@ -43,7 +43,10 @@ workflow's preflight will confirm them.)
 
 ## 3. Produce the signed release artifacts
 
-Tag a release — the workflow builds the signed AAB (Play) + APK (sideload):
+Tag a release — once `docs/architecture/native-release-profile-approval.json`
+is merged (INV-VERIFY-063; the `release-guard` job fails the run before signing
+without it) and the `SENTRY_DSN` secret is set, the workflow builds the signed
+AAB (Play) + APK (sideload):
 
 ```bash
 git tag v1.0.0 && git push origin v1.0.0     # triggers flutter-release.yml

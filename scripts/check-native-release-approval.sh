@@ -18,8 +18,25 @@ fi
 python3 - "$APPROVAL" <<'PY'
 import datetime, json, re, sys
 
+def reject_duplicates(pairs):
+    keys = [key for key, _ in pairs]
+    duplicates = sorted({key for key in keys if keys.count(key) > 1})
+    if duplicates:
+        raise ValueError(f"duplicate keys {duplicates}")
+    return dict(pairs)
+
+
+def reject_constant(name):
+    raise ValueError(f"non-standard JSON constant {name}")
+
+
 try:
-    data = json.load(open(sys.argv[1]))
+    with open(sys.argv[1]) as handle:
+        data = json.load(
+            handle,
+            object_pairs_hook=reject_duplicates,
+            parse_constant=reject_constant,
+        )
 except (OSError, ValueError) as error:
     print(f"::error::Native release approval is unreadable: {error}")
     raise SystemExit(1)

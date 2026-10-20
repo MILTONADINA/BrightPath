@@ -317,7 +317,7 @@ cd apps/flutter && flutter test          # Flutter tests
 ### Flutter (--dart-define)
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `SENTRY_DSN` | No | Sentry error reporting DSN |
+| `SENTRY_DSN` | Yes (release builds fail without it) | Sentry error reporting DSN |
 | `API_BASE_URL` | Yes | Backend API URL |
 
 See `.env.example`, `.env.payment.example`, and `.env.vercel.example` for complete lists.

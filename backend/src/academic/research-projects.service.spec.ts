@@ -13,6 +13,7 @@ describe('ResearchProjectsService', () => {
     staff: { findFirst: jest.fn() },
     research_projects: {
       findMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(1),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -154,7 +155,13 @@ describe('ResearchProjectsService', () => {
     ]);
     const res = await service.findAll('user-1');
     // Raw relation keys are remapped to supervisor/co_supervisor for the portal.
-    expect(res[0]).toEqual({
+    expect(res.meta).toEqual({
+      total: 1,
+      limit: 25,
+      hasMore: false,
+      nextCursor: null,
+    });
+    expect(res.data[0]).toEqual({
       id: 'rp-1',
       supervisor: { id: 'sup-1', profiles: { full_name: 'Dr Ada' } },
       co_supervisor: null,
@@ -164,22 +171,44 @@ describe('ResearchProjectsService', () => {
       expect.objectContaining({
         where: { tenant_id: 't-1' },
         include: expect.any(Object),
-        skip: 0,
-        take: 100,
+        orderBy: { id: 'asc' },
+        take: 26,
       }),
     );
   });
 
-  it('findAll pages with page/limit and never takes more than 100 rows', async () => {
+  it('findAll returns a keyset page bounded by limit and after, never more than 100', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    mockPrisma.research_projects.findMany.mockResolvedValue([]);
-    await service.findAll('user-1', { page: 2, limit: 50 });
+    const proj = (id: string) => ({
+      id,
+      staff_research_projects_supervisor_idTostaff: null,
+      staff_research_projects_co_supervisor_idTostaff: null,
+      student_program_enrollments: null,
+    });
+    mockPrisma.research_projects.findMany.mockResolvedValue([
+      proj('r2'),
+      proj('r3'),
+      proj('r4'),
+    ]);
+    mockPrisma.research_projects.count.mockResolvedValue(7);
+    const page = await service.findAll('user-1', { limit: 2, after: 'r1' });
     expect(mockPrisma.research_projects.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
-        skip: 50,
-        take: 50,
+        where: { tenant_id: 't-1', id: { gt: 'r1' } },
+        orderBy: { id: 'asc' },
+        take: 3,
       }),
+    );
+    expect(page.data.map((r: { id: string }) => r.id)).toEqual(['r2', 'r3']);
+    expect(page.meta).toEqual({
+      total: 7,
+      limit: 2,
+      hasMore: true,
+      nextCursor: 'r3',
+    });
+    await service.findAll('user-1', { limit: 9999 });
+    expect(mockPrisma.research_projects.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ take: 101 }),
     );
   });
 
@@ -240,7 +269,7 @@ describe('ResearchProjectsService', () => {
       submission_date: '2026-06-01',
     } as never);
     const arg = mockPrisma.research_projects.update.mock.calls[0][0];
-    expect(arg.where).toEqual({ id: 'rp-9' });
+    expect(arg.where).toEqual({ id: 'rp-9', tenant_id: 't-1' });
     expect(arg.data.proposal_date).toBeInstanceOf(Date);
     expect(arg.data.submission_date).toBeInstanceOf(Date);
   });

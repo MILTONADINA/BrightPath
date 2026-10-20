@@ -70,7 +70,7 @@ export class ActivitiesParticipationService {
         );
         if (existing) {
           return tx.activity_participation.update({
-            where: { id: existing.id },
+            where: { id: existing.id, tenant_id: data.tenantId },
             data: {
               status: 'active',
               role: data.role || 'member',

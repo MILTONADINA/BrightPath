@@ -914,6 +914,39 @@ aria-label, title and placeholder attributes. The gate's floors (26 contract
 and 20 browser tests) and its exact-title check fail when a case is skipped,
 renamed or deleted. Wording outside the vocabulary passes this gate.
 
+### INV-TRUTH-030 — A year-scoped aggregate MUST count every row that belongs to the year, however it is attributed
+
+**Applies to:** backend (house leaderboard; any aggregate that accepts an
+`academicYearId`)
+
+**Normative:** An aggregate or ranking that accepts an academic-year filter MUST
+restrict to that year and MUST NOT silently ignore the parameter. The year MUST
+be resolved inside the caller's tenant (a year of another tenant is a 404, never
+an empty result). Rows stamped with the year's `academic_year_id` count by that
+id. Rows NOT stamped with any `academic_year_id` count by their date column when
+it falls inside the year's inclusive `[start_date, end_date]` window: for
+`house_points` that column is `awarded_date`. A row stamped with a different
+year MUST NOT be counted by the date fallback. Without a year parameter the
+aggregate is all-time, and the response MUST NOT present it as a single year's
+figure.
+
+**Falsified by:** a leaderboard request with `academicYearId` whose totals equal
+the all-time totals; an unstamped point awarded inside the year that is omitted;
+an unstamped point awarded on the day before `start_date` or after `end_date`
+that is included; a point stamped with another year included through the date
+fallback; a foreign-tenant year id returning 200.
+
+**Why:** The house leaderboard accepted no year, so every term's standings were
+all-time totals; awards are not reliably stamped with `academic_year_id`, so
+filtering on the stamp alone would drop real points (CTO ruling 2026-10-19,
+finding 7d89a9559236).
+
+**Enforced by:** `backend/src/activities/activities-house-year.helper.spec.ts`
+(stamped rows by id, unstamped rows by inclusive date window, foreign-tenant
+404, no-year all-time) and the DTO and `groupBy` cases in
+`backend/src/activities/activities-revive-leaderboard.spec.ts`. The cases cover the leaderboard only; no static
+scan detects another aggregate that ignores a year parameter.
+
 ---
 
 ## INV-MONEY — amounts, currencies, provider units
@@ -2676,6 +2709,33 @@ stale deployed Edge artifacts, so this repair is `FIXED_NOT_LIVE` until exact
 deployment and orphan-removal receipts exist. It makes no claim that catalogue/
 profile activation has been implemented.
 
+### INV-AUTHZ-035 — Every `@Roles` handler MUST have a test that pins its role set and denies a non-listed role
+
+**Applies to:** backend (every controller handler decorated with `@Roles`)
+
+**Normative:** Controller specs stub `RolesGuard`, so they cannot detect a
+widened `@Roles` list. Every mutation handler of a controller that uses
+`@Roles` MUST be covered by a metadata test that reads `ROLES_KEY` from the
+handler and asserts (a) the handler declares a role set, (b) the set is exactly
+the approved one, and (c) it contains none of the non-staff roles (student,
+parent, guardian). A handler with no `@Roles` metadata MUST fail the test
+rather than pass it as "unrestricted". Role labels never create authority; this
+clause only pins the declared gate that `RolesGuard` evaluates.
+
+**Falsified by:** adding `UserRole.STUDENT` (or removing `@Roles`) on a mutation
+route while every existing spec stays green.
+
+**Why:** `RolesGuard` is stubbed in controller specs, so a widened role list on
+a mutation route had no failing test (findings 21bb1d501445, 8bf4890c4aaf,
+20e71d92826f).
+
+**Enforced by:** `backend/src/activities/activities-roles-metadata.spec.ts`
+(every mutation handler of the six activities controllers) and the `@Roles`
+metadata cases in `backend/src/academic/research-projects.controller.spec.ts`
+and `backend/src/academic/academic-enrollment-create.controller.spec.ts`.
+Controllers outside these files are not covered; no scan yet enumerates
+`@Roles` handlers lacking a metadata test.
+
 ---
 
 ## INV-CONTRACT — agreement between two surfaces
@@ -3644,6 +3704,42 @@ the canonical backend run mounts only `backend/`; and the specs
 case in `backend/src/hod/hod-analytics.service.spec.ts`; and the migration-index
 test `scripts/assessment-soft-delete-migration.test.mjs`, run at gate `[6]` of
 `scripts/ci-local-gates.sh`.
+
+### INV-CONTRACT-037 — A list read MUST be bounded and MUST return the keyset `{ data, meta }` envelope
+
+**Applies to:** backend list endpoints and every portal and Dart caller of them
+
+**Normative:** A list endpoint MUST accept `limit` (at most 100) and a keyset
+cursor `after` through the shared `PaginationQueryDto`, MUST return
+`{ data, meta: { total, limit, hasMore, nextCursor } }` built by the shared
+`toIdCursorPage` helper, and MUST apply the tenant and school predicates to both
+the page query and the total. A bare array, or a fixed `take` with no cursor,
+MUST NOT be returned from a list over data that grows with use, because rows
+past the cap vanish silently. Offset (`page`/`limit`) pagination is allowed only
+over a `STATIC_BOUNDED` catalogue declared as such (API_DESIGN_SPEC section 1).
+When a list changes shape, every portal and Dart caller MUST change in the same
+branch: a caller that needs the complete set MUST walk `meta.nextCursor` to
+exhaustion (`fetchAllRows`), never read the first page as the whole set.
+
+**Falsified by:** a list handler returning an array; a `take` with no `after`
+support over a growing table; `limit` above 100 accepted; a caller that treats
+`response.data` of a paged endpoint as the full list; the page query ignoring
+the caller's query object.
+
+**Why:** Option-group, research-project, program-enrollment and student
+course-enrollment lists were fixed `take`s of 200 to 500 with no cursor, so a
+large tenant lost rows without any error (findings b48f8ef90efa, e8a5fbcb6b0e,
+14b2a08b4116, 4987f98fa552).
+
+**Enforced by:** `backend/src/academic/academic-id-page.helper.spec.ts` (limit
+clamp, cursor predicate, envelope, `limit + 1` probe), the per-endpoint cases in
+`backend/src/academic/research-projects.service.spec.ts`,
+`backend/src/academic/program-enrollments.service.spec.ts`,
+`backend/src/academic/subject-option-groups.service.spec.ts` and
+`backend/src/academic/subjects-enrollments.controller.spec.ts`, and the cursor
+walk cases in `apps/portal/src/tests/lib/subjects.test.ts` and
+`apps/portal/src/tests/lib/api/admin.test.ts`. These cases cover the listed endpoints only; no static scan detects
+a new unpaged `findMany`.
 
 ---
 
@@ -9155,3 +9251,26 @@ The standing goal of the SPECIFY step is to move clauses out of this list: when
 a round finds the same `UNENFORCED` clause violated again, the round's job is
 not only to fix the instance but to ask whether the shape has finally become
 mechanically checkable.
+
+### INV-DATA-003 — A revive path MUST clear every field that marks a row as ended
+
+**Applies to:** backend (activity participation; any status-bearing row that
+carries an end marker such as `left_date`)
+
+**Normative:** Any path that returns an ended row to the active state (a
+re-enrolment that finds an inactive row, or a status update to `active`) MUST,
+in the same write, clear the end marker (`left_date` to null) and MUST carry the
+tenant predicate on that write. Downstream readers (attendance, rosters) treat
+a non-null end marker as authoritative, so a revived row that keeps it is
+rejected as having left.
+
+**Falsified by:** re-enrolling a student whose participation was inactive and
+reading back a non-null `left_date`; attendance rejecting the revived student;
+the revive `update` lacking `tenant_id`.
+
+**Why:** Re-enrolled students kept the old `left_date` and attendance rejected
+them (finding 1ca976f54f0f).
+
+**Enforced by:** `backend/src/activities/activities-revive-leaderboard.spec.ts`
+(re-enrol and `PATCH status=active` both reset `left_date`). Other end markers are not covered by a scan.
+

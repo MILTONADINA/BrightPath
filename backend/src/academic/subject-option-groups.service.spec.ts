@@ -7,7 +7,11 @@ describe('SubjectOptionGroupsService', () => {
   let service: SubjectOptionGroupsService;
   const prisma = {
     profiles: { findUnique: jest.fn() },
-    subject_option_groups: { findMany: jest.fn(), create: jest.fn() },
+    subject_option_groups: {
+      findMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
+      create: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -30,7 +34,10 @@ describe('SubjectOptionGroupsService', () => {
   describe('list', () => {
     it('returns [] with no tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue(null);
-      expect(await service.list('u1')).toEqual([]);
+      expect(await service.list('u1')).toEqual({
+        data: [],
+        meta: { total: 0, limit: 25, hasMore: false, nextCursor: null },
+      });
       expect(prisma.subject_option_groups.findMany).not.toHaveBeenCalled();
     });
 
@@ -40,19 +47,32 @@ describe('SubjectOptionGroupsService', () => {
       await service.list('u1');
       expect(prisma.subject_option_groups.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
-        skip: 0,
-        take: 100,
+        orderBy: { id: 'asc' },
+        take: 26,
+      });
+      expect(prisma.subject_option_groups.count).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
       });
     });
 
-    it('pages with page/limit and never takes more than 100 rows', async () => {
+    it('returns a keyset { data, meta } page bounded by limit and after', async () => {
       withTenant();
-      prisma.subject_option_groups.findMany.mockResolvedValue([]);
-      await service.list('u1', { page: 3, limit: 100 });
-      expect(prisma.subject_option_groups.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ skip: 200, take: 100 }),
-      );
+      prisma.subject_option_groups.count.mockResolvedValue(3);
+      prisma.subject_option_groups.findMany.mockResolvedValue([
+        { id: 'og2' },
+        { id: 'og3' },
+        { id: 'og4' },
+      ]);
+      const page = await service.list('u1', { limit: 2, after: 'og1' });
+      expect(prisma.subject_option_groups.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', id: { gt: 'og1' } },
+        orderBy: { id: 'asc' },
+        take: 3,
+      });
+      expect(page).toEqual({
+        data: [{ id: 'og2' }, { id: 'og3' }],
+        meta: { total: 3, limit: 2, hasMore: true, nextCursor: 'og3' },
+      });
     });
   });
 

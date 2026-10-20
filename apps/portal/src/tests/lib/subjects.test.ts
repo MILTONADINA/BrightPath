@@ -154,14 +154,35 @@ describe('getOptionGroups', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('fetches option groups', async () => {
-    mockGet.mockResolvedValue({ data: [SAMPLE_GROUP] });
+    mockGet.mockResolvedValue({
+      data: { data: [SAMPLE_GROUP], meta: { hasMore: false, nextCursor: null } },
+    });
     const result = await getOptionGroups();
     expect(result).toEqual([SAMPLE_GROUP]);
-    expect(mockGet).toHaveBeenCalledWith('/academic/subjects/option-groups');
+    expect(mockGet).toHaveBeenCalledWith('/academic/subjects/option-groups', {
+      params: { limit: 100 },
+    });
   });
 
-  it('returns empty array when null', async () => {
-    mockGet.mockResolvedValue({ data: null });
+  it('follows the keyset cursor until hasMore is false', async () => {
+    const second = { ...SAMPLE_GROUP, id: 'g2' };
+    mockGet
+      .mockResolvedValueOnce({
+        data: { data: [SAMPLE_GROUP], meta: { hasMore: true, nextCursor: 'c1' } },
+      })
+      .mockResolvedValueOnce({
+        data: { data: [second], meta: { hasMore: false, nextCursor: null } },
+      });
+    expect(await getOptionGroups()).toEqual([SAMPLE_GROUP, second]);
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/academic/subjects/option-groups', {
+      params: { limit: 100, after: 'c1' },
+    });
+  });
+
+  it('returns empty array for an empty page', async () => {
+    mockGet.mockResolvedValue({
+      data: { data: [], meta: { hasMore: false, nextCursor: null } },
+    });
     expect(await getOptionGroups()).toEqual([]);
   });
 });

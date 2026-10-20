@@ -127,6 +127,7 @@ describe('SubjectsController', () => {
       },
       student_course_enrollments: {
         findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
         findFirst: jest.fn().mockResolvedValue({
           id: 'e1',
           students: { organization_id: 'school-a' },
@@ -274,15 +275,18 @@ describe('SubjectsController', () => {
         expect.objectContaining({
           where: { student_id: 'stu1', tenant_id: 't1' },
           include: { courses: true },
-          skip: 0,
-          take: 100,
+          orderBy: { id: 'asc' },
+          take: 26,
         }),
       );
     });
 
     it('listOptionGroups delegates to the option-groups service with sub', async () => {
-      const res = await ctrl.listOptionGroups(req, { page: 1 });
-      expect(mockOptionGroups.list).toHaveBeenCalledWith('u1', { page: 1 });
+      const res = await ctrl.listOptionGroups(req, { limit: 10, after: 'og0' });
+      expect(mockOptionGroups.list).toHaveBeenCalledWith('u1', {
+        limit: 10,
+        after: 'og0',
+      });
       expect(res).toEqual([{ id: 'og1', name: 'Sciences' }]);
     });
 
@@ -353,7 +357,7 @@ describe('SubjectsController', () => {
         }),
       );
       expect(mockPrisma.student_course_enrollments.delete).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'e1' } }),
+        expect.objectContaining({ where: { id: 'e1', tenant_id: 't1' } }),
       );
     });
   });

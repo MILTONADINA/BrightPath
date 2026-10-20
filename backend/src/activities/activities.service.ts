@@ -131,15 +131,17 @@ export class ActivitiesService {
 
   findSessions(
     tenantId: string,
-    filters?: {
-      activityId?: string;
-      fromDate?: Date;
-      toDate?: Date;
-      upcoming?: boolean;
-      page?: number;
-      limit?: number;
-    },
-    actorUserId = '',
+    filters:
+      | {
+          activityId?: string;
+          fromDate?: Date;
+          toDate?: Date;
+          upcoming?: boolean;
+          page?: number;
+          limit?: number;
+        }
+      | undefined,
+    actorUserId: string,
   ) {
     return this.sessionsService.findSessions(tenantId, filters, actorUserId);
   }

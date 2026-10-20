@@ -4,10 +4,8 @@ import {
   CreateResearchProjectDto,
   UpdateResearchProjectDto,
 } from './dto/research-project.dto';
-import {
-  AcademicPageQueryDto,
-  academicPageWindow,
-} from './dto/academic-page-query.dto';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { findResearchProjectPage } from './research-project-page.helper';
 import { assertLiveProgramEnrollment } from './research-project-enrollment-guard';
 import {
   assertResearchProjectOrganization,
@@ -18,16 +16,13 @@ import {
   resolveResearchProjectScope,
   resolveResearchProjectTenant,
 } from './research-project-organization-scope.helper';
-import {
-  RESEARCH_PROJECT_RELATIONS,
-  shapeResearchProject,
-} from './research-project-read-shape.helper';
+import { shapeResearchProject } from './research-project-read-shape.helper';
 
 @Injectable()
 export class ResearchProjectsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(userId: string, query?: AcademicPageQueryDto) {
+  async findAll(userId: string, query?: PaginationQueryDto) {
     const tenantId = await resolveResearchProjectTenant(this.prisma, userId);
     const scope = await resolveResearchProjectScope(
       this.prisma,
@@ -35,13 +30,12 @@ export class ResearchProjectsService {
       userId,
       RESEARCH_PROJECT_READ_ROLES,
     );
-    const rows = await this.prisma.research_projects.findMany({
-      where: { tenant_id: tenantId, ...researchProjectScopeWhere(scope) },
-      include: RESEARCH_PROJECT_RELATIONS,
-      orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
-      ...academicPageWindow(query),
-    });
-    return rows.map((r) => shapeResearchProject(r));
+    const page = await findResearchProjectPage(
+      this.prisma,
+      { tenant_id: tenantId, ...researchProjectScopeWhere(scope) },
+      query,
+    );
+    return { ...page, data: page.data.map((r) => shapeResearchProject(r)) };
   }
 
   async create(userId: string, dto: CreateResearchProjectDto) {
@@ -155,7 +149,7 @@ export class ResearchProjectsService {
       );
     }
     return this.prisma.research_projects.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         student_program_enrollment_id: dto.student_program_enrollment_id,
         title: dto.title,

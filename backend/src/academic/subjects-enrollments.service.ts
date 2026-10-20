@@ -55,7 +55,7 @@ export class SubjectsEnrollmentsService {
     if (existing) {
       if (existing.status !== 'enrolled') {
         return this.prisma.student_course_enrollments.update({
-          where: { id: existing.id },
+          where: { id: existing.id, tenant_id: tenantId },
           data: { status: 'enrolled', updated_at: new Date() },
         });
       }

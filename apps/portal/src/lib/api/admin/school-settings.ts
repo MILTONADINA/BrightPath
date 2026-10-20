@@ -203,8 +203,13 @@ export interface ResearchProjectInput {
  * Fetch research projects
  */
 export async function fetchResearchProjects(_tenantId?: string): Promise<ResearchProject[]> {
-  const { data } = await backendApi.get<ResearchProject[]>('/academic/research-projects');
-  return data;
+  return fetchAllRows<ResearchProject>(
+    (after) =>
+      backendApi.get('/academic/research-projects', {
+        params: { limit: 100, ...(after ? { after } : {}) },
+      }),
+    { resource: 'Research projects' },
+  );
 }
 
 /**
@@ -236,8 +241,13 @@ export async function fetchStaffSupervisors(_tenantId: string): Promise<StaffSup
  * Fetch program enrollments
  */
 export async function fetchProgramEnrollments(_tenantId?: string): Promise<ProgramEnrollment[]> {
-  const { data } = await backendApi.get<ProgramEnrollment[]>('/academic/program-enrollments');
-  return data;
+  return fetchAllRows<ProgramEnrollment>(
+    (after) =>
+      backendApi.get('/academic/program-enrollments', {
+        params: { limit: 100, ...(after ? { after } : {}) },
+      }),
+    { resource: 'Program enrollments' },
+  );
 }
 
 /**

@@ -1576,7 +1576,7 @@ describe('ActivitiesService', () => {
         mockPrismaService.activity_participation.update,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'p-old' },
+          where: { id: 'p-old', tenant_id: 'tenant-1' },
           data: expect.objectContaining({ status: 'active' }),
         }),
       );

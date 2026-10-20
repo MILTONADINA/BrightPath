@@ -266,9 +266,17 @@ describe('admin API', () => {
 
   // ---- Research Projects ----
   it('fetchResearchProjects returns projects', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'rp1', title: 'AI in Education' }] });
+    mockGet
+      .mockResolvedValueOnce({
+        data: { data: [{ id: 'rp1', title: 'AI in Education' }], meta: { hasMore: true, nextCursor: 'c1' } },
+      })
+      .mockResolvedValueOnce({
+        data: { data: [{ id: 'rp2', title: 'Second' }], meta: { hasMore: false, nextCursor: null } },
+      });
     const result = await fetchResearchProjects('t1');
-    expect(result).toHaveLength(1);
+    expect(result).toHaveLength(2);
+    expect(mockGet).toHaveBeenNthCalledWith(1, '/academic/research-projects', { params: { limit: 100 } });
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/academic/research-projects', { params: { limit: 100, after: 'c1' } });
   });
 
   it('fetchStaffSupervisors maps response', async () => {
@@ -297,9 +305,12 @@ describe('admin API', () => {
   });
 
   it('fetchProgramEnrollments returns enrollments', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'pe1' }] });
+    mockGet.mockResolvedValue({
+      data: { data: [{ id: 'pe1' }], meta: { hasMore: false, nextCursor: null } },
+    });
     const result = await fetchProgramEnrollments('t1');
     expect(result).toHaveLength(1);
+    expect(mockGet).toHaveBeenCalledWith('/academic/program-enrollments', { params: { limit: 100 } });
   });
 
   it('saveResearchProject creates new project', async () => {

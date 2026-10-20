@@ -91,8 +91,8 @@ export class ActivitiesSessionsService {
 
   async findSessions(
     tenantId: string,
-    filters?: SessionListFilters,
-    actorUserId = '',
+    filters: SessionListFilters | undefined,
+    actorUserId: string,
   ) {
     const where = await sessionListWhere(
       this.prisma,

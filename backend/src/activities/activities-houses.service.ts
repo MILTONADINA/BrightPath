@@ -164,6 +164,7 @@ export class ActivitiesHousesService {
           student_id: data.studentId,
           academic_year_id: data.academicYearId,
         },
+        tenant_id: data.tenantId,
       },
       update: { house_id: data.houseId },
       create: {

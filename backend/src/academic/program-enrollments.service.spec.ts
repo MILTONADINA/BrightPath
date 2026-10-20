@@ -9,7 +9,10 @@ describe('ProgramEnrollmentsService', () => {
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
     user_roles: { findMany: jest.fn() },
-    student_program_enrollments: { findMany: jest.fn() },
+    student_program_enrollments: {
+      findMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(1),
+    },
   };
 
   beforeEach(async () => {
@@ -47,14 +50,17 @@ describe('ProgramEnrollmentsService', () => {
 
     const result = await service.findAll('user-1');
 
-    expect(result).toEqual([
-      {
-        id: 'enr-1',
-        registration_number: 'REG-001',
-        students: { profiles: { full_name: 'Ada Lovelace' } },
-        programs: { program_name: 'MSc Computer Science' },
-      },
-    ]);
+    expect(result).toEqual({
+      data: [
+        {
+          id: 'enr-1',
+          registration_number: 'REG-001',
+          students: { profiles: { full_name: 'Ada Lovelace' } },
+          programs: { program_name: 'MSc Computer Science' },
+        },
+      ],
+      meta: { total: 1, limit: 25, hasMore: false, nextCursor: null },
+    });
     const arg =
       mockPrisma.student_program_enrollments.findMany.mock.calls[0][0];
     // The retained program-enrollment history must not make a soft-deleted
@@ -66,9 +72,8 @@ describe('ProgramEnrollmentsService', () => {
     });
     expect(arg).toEqual(
       expect.objectContaining({
-        orderBy: [{ registration_number: 'asc' }, { id: 'asc' }],
-        skip: 0,
-        take: 100,
+        orderBy: { id: 'asc' },
+        take: 26,
       }),
     );
     expect(arg.select).toEqual({
@@ -84,6 +89,41 @@ describe('ProgramEnrollmentsService', () => {
         select: { organization_id: true, program_name: true },
       },
     });
+  });
+
+  it('honours limit and the after cursor, paging from the page window only', async () => {
+    const row = (id: string) => ({
+      id,
+      registration_number: id,
+      students: { organization_id: 'o', profiles: { full_name: id } },
+      programs: { organization_id: 'o', program_name: 'P' },
+    });
+    mockPrisma.student_program_enrollments.findMany.mockResolvedValue([
+      row('e2'),
+      row('e3'),
+      row('e4'),
+    ]);
+    mockPrisma.student_program_enrollments.count.mockResolvedValue(9);
+    const page = await service.findAll('user-1', { limit: 2, after: 'e1' });
+    const arg =
+      mockPrisma.student_program_enrollments.findMany.mock.calls.at(-1)[0];
+    expect(arg.take).toBe(3);
+    expect(arg.where.id).toEqual({ gt: 'e1' });
+    expect(page.data.map((r: { id: string }) => r.id)).toEqual(['e2', 'e3']);
+    expect(page.meta).toEqual({
+      total: 9,
+      limit: 2,
+      hasMore: true,
+      nextCursor: 'e3',
+    });
+  });
+
+  it('caps an oversized limit at 100 rows', async () => {
+    mockPrisma.student_program_enrollments.findMany.mockResolvedValue([]);
+    await service.findAll('user-1', { limit: 5000 });
+    expect(
+      mockPrisma.student_program_enrollments.findMany.mock.calls.at(-1)[0].take,
+    ).toBe(101);
   });
 
   it('rejects a caller without a tenant', async () => {

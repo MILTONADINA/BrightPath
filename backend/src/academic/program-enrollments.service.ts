@@ -1,9 +1,7 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  AcademicPageQueryDto,
-  academicPageWindow,
-} from './dto/academic-page-query.dto';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { findAcademicIdPage } from './academic-id-page.helper';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 
 const PROGRAM_ENROLLMENT_READ_ROLES = [
@@ -39,7 +37,7 @@ export class ProgramEnrollmentsService {
 
   // Selects exactly the shape the portal's ProgramEnrollment interface renders:
   // { id, registration_number, students.profiles.full_name, programs.program_name }.
-  async findAll(userId: string, query?: AcademicPageQueryDto) {
+  async findAll(userId: string, query?: PaginationQueryDto) {
     const tenantId = await this.resolveTenant(userId);
     const scope = await resolveActorCapabilityOrganizationScope(
       this.prisma,
@@ -50,7 +48,7 @@ export class ProgramEnrollmentsService {
     const organizationFilter = scope.tenantWide
       ? {}
       : { organization_id: { in: scope.organizationIds } };
-    const rows = await this.prisma.student_program_enrollments.findMany({
+    const page = await findAcademicIdPage({
       // Program enrollment rows are retained as academic history when a
       // student is soft-deleted. Exclude that relation from this operational
       // dropdown or withdrawn students remain selectable for new projects.
@@ -59,23 +57,28 @@ export class ProgramEnrollmentsService {
         students: { deleted_at: null, ...organizationFilter },
         programs: organizationFilter,
       },
-      select: {
-        id: true,
-        registration_number: true,
-        students: {
+      query,
+      find: (args) =>
+        this.prisma.student_program_enrollments.findMany({
+          ...args,
           select: {
-            organization_id: true,
-            profiles: { select: { full_name: true } },
+            id: true,
+            registration_number: true,
+            students: {
+              select: {
+                organization_id: true,
+                profiles: { select: { full_name: true } },
+              },
+            },
+            programs: {
+              select: { organization_id: true, program_name: true },
+            },
           },
-        },
-        programs: {
-          select: { organization_id: true, program_name: true },
-        },
-      },
-      orderBy: [{ registration_number: 'asc' }, { id: 'asc' }],
-      ...academicPageWindow(query),
+        }),
+      count: (where) =>
+        this.prisma.student_program_enrollments.count({ where }),
     });
-    return rows
+    const data = page.data
       .filter(
         (row) => row.students.organization_id === row.programs.organization_id,
       )
@@ -84,5 +87,6 @@ export class ProgramEnrollmentsService {
         students: { profiles: students.profiles },
         programs: { program_name: programs.program_name },
       }));
+    return { ...page, data };
   }
 }

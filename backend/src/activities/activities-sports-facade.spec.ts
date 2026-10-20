@@ -465,6 +465,7 @@ describe('ActivitiesSportsFacadeService', () => {
               student_id: 's1',
               academic_year_id: 'ay1',
             },
+            tenant_id: 'tenant-1',
           },
         }),
       );

@@ -23,10 +23,8 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles } from '../auth/roles.decorator';
 import { deleteEnrollmentWithLock } from './enrollment-delete-guard';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  AcademicPageQueryDto,
-  academicPageWindow,
-} from './dto/academic-page-query.dto';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { findStudentCourseEnrollmentPage } from './student-course-enrollments-page.helper';
 import { EnrollStudentCourseDto } from './dto/enroll-student-course.dto';
 import { SubjectsEnrollmentsService } from './subjects-enrollments.service';
 import {
@@ -55,7 +53,8 @@ export class SubjectsEnrollmentsController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiResponse({
     status: 200,
-    description: 'List of course enrollments for the student',
+    description:
+      'Keyset page `{ data, meta }` of course enrollments for the student',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
@@ -67,7 +66,7 @@ export class SubjectsEnrollmentsController {
   async getStudentEnrollments(
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Query() query: AcademicPageQueryDto,
+    @Query() query: PaginationQueryDto,
   ) {
     // Tenant-scope the read: the service-role connection bypasses RLS, so the
     // tenant filter is the only barrier against reading a foreign tenant's
@@ -81,12 +80,12 @@ export class SubjectsEnrollmentsController {
       studentId,
       STUDENT_COURSE_ENROLLMENT_READ_ROLES,
     );
-    return this.prisma.student_course_enrollments.findMany({
-      where: { student_id: studentId, tenant_id: tenantId },
-      include: { courses: true },
-      orderBy: { id: 'asc' },
-      ...academicPageWindow(query),
-    });
+    return findStudentCourseEnrollmentPage(
+      this.prisma,
+      tenantId,
+      studentId,
+      query,
+    );
   }
 
   @Post('enrollments')

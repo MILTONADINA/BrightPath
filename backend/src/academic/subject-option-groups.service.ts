@@ -5,10 +5,11 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOptionGroupDto } from './dto/subject-option-group.dto';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import {
-  AcademicPageQueryDto,
-  academicPageWindow,
-} from './dto/academic-page-query.dto';
+  emptyAcademicPage,
+  findAcademicIdPage,
+} from './academic-id-page.helper';
 
 /**
  * Subject option-groups (portal SubjectOptionGroup) — named baskets of subjects
@@ -28,13 +29,14 @@ export class SubjectOptionGroupsService {
     return u?.tenant_id ?? null;
   }
 
-  async list(userId: string, query?: AcademicPageQueryDto) {
+  async list(userId: string, query?: PaginationQueryDto) {
     const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
-    return this.prisma.subject_option_groups.findMany({
+    if (!tenantId) return emptyAcademicPage(query);
+    return findAcademicIdPage({
       where: { tenant_id: tenantId },
-      orderBy: [{ name: 'asc' }, { id: 'asc' }],
-      ...academicPageWindow(query),
+      query,
+      find: (args) => this.prisma.subject_option_groups.findMany(args),
+      count: (where) => this.prisma.subject_option_groups.count({ where }),
     });
   }
 

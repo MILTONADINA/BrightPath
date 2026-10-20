@@ -159,7 +159,7 @@ describe('SubjectsEnrollmentsService', () => {
 
     expect(result).toEqual({ ...existing, status: 'enrolled' });
     expect(mockPrisma.student_course_enrollments.update).toHaveBeenCalledWith({
-      where: { id: 'enr-existing' },
+      where: { id: 'enr-existing', tenant_id: 't-1' },
       data: { status: 'enrolled', updated_at: expect.any(Date) },
     });
     expect(mockPrisma.student_course_enrollments.create).not.toHaveBeenCalled();

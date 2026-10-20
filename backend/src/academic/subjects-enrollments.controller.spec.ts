@@ -15,6 +15,7 @@ describe('SubjectsEnrollmentsController', () => {
     user_roles: { findMany: jest.fn() },
     student_course_enrollments: {
       findMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
       findFirst: jest.fn(),
       delete: jest.fn(),
       create: jest.fn(),
@@ -84,22 +85,44 @@ describe('SubjectsEnrollmentsController', () => {
         where: { student_id: 's-1', tenant_id: 't-1' },
         include: { courses: true },
         orderBy: { id: 'asc' },
-        skip: 0,
-        take: 100,
+        take: 26,
       });
     });
 
-    it('pages with page/limit and never takes more than 100 rows', async () => {
-      mockPrisma.student_course_enrollments.findMany.mockResolvedValue([]);
+    it('returns a keyset { data, meta } page bounded by limit and after', async () => {
+      mockPrisma.student_course_enrollments.count.mockResolvedValue(5);
+      mockPrisma.student_course_enrollments.findMany.mockResolvedValue([
+        { id: 'c2' },
+        { id: 'c3' },
+        { id: 'c4' },
+      ]);
 
-      await controller.getStudentEnrollments(req, 's-1', {
-        page: 2,
-        limit: 25,
+      const page = await controller.getStudentEnrollments(req, 's-1', {
+        limit: 2,
+        after: 'c1',
       });
 
       expect(
         mockPrisma.student_course_enrollments.findMany,
-      ).toHaveBeenCalledWith(expect.objectContaining({ skip: 25, take: 25 }));
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { student_id: 's-1', tenant_id: 't-1', id: { gt: 'c1' } },
+          take: 3,
+        }),
+      );
+      expect(page).toEqual({
+        data: [{ id: 'c2' }, { id: 'c3' }],
+        meta: { total: 5, limit: 2, hasMore: true, nextCursor: 'c3' },
+      });
+    });
+
+    it('caps an oversized limit at 100 rows', async () => {
+      mockPrisma.student_course_enrollments.findMany.mockResolvedValue([]);
+      await controller.getStudentEnrollments(req, 's-1', { limit: 9999 });
+      expect(
+        mockPrisma.student_course_enrollments.findMany.mock.calls.at(-1)[0]
+          .take,
+      ).toBe(101);
     });
 
     it('never queries without a tenant_id filter', async () => {
@@ -136,7 +159,7 @@ describe('SubjectsEnrollmentsController', () => {
       });
       expect(mockPrisma.student_course_enrollments.delete).toHaveBeenCalledWith(
         {
-          where: { id: 'e-1' },
+          where: { id: 'e-1', tenant_id: 't-1' },
         },
       );
     });
@@ -249,7 +272,7 @@ describe('SubjectsEnrollmentsController', () => {
         select: { id: true, grade: true, credits_earned: true },
       });
       expect(tx.student_course_enrollments.delete).toHaveBeenCalledWith({
-        where: { id: 'e-1' },
+        where: { id: 'e-1', tenant_id: 't-1' },
       });
       // Neither statement may travel on the pooled (autocommit) client.
       expect(

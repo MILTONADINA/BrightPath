@@ -750,6 +750,51 @@ describe('manual emergency leave (outage procedure)', () => {
     expect(w.rows('staff_leave_requests')).toEqual([]);
   });
 
+  it('claims the record only inside the school that took it', async () => {
+    const w = createWorld();
+    const { id } = (await recordEmergencyLeave(
+      deps(w),
+      T,
+      ADMIN,
+      record(),
+    )) as { id: string };
+    const row = w.rows('manual_emergency_leave_records')[0] as Row;
+    // the record is re-homed after it was read and authorised
+    jest.spyOn(w.selfStaff, 'assertScope').mockImplementation(() => {
+      row.organization_id = O2;
+      return Promise.resolve();
+    });
+
+    await refused(
+      () => reconcileEmergencyLeave(deps(w), T, id, ADMIN, intent()),
+      409,
+      WL_CODES.INTENT_CONFLICT,
+    );
+    expect(row.reconciled_request_id ?? null).toBeNull();
+  });
+
+  it("never returns another school's winner when the claim is lost", async () => {
+    const w = createWorld();
+    const { id } = (await recordEmergencyLeave(
+      deps(w),
+      T,
+      ADMIN,
+      record(),
+    )) as { id: string };
+    const row = w.rows('manual_emergency_leave_records')[0] as Row;
+    jest.spyOn(w.selfStaff, 'assertScope').mockImplementation(() => {
+      row.organization_id = O2;
+      row.reconciled_request_id = 'winner-request';
+      return Promise.resolve();
+    });
+
+    await refused(
+      () => reconcileEmergencyLeave(deps(w), T, id, ADMIN, intent()),
+      409,
+      WL_CODES.INTENT_CONFLICT,
+    );
+  });
+
   it('surfaces the failure when the claim is lost without a winner to return', async () => {
     const w = createWorld();
     const { id } = (await recordEmergencyLeave(

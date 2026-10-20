@@ -82,11 +82,16 @@ export function projectRequest(row: RequestRow, reader: LeaveReader) {
 export async function readProjectedRequest(
   prisma: Pick<PrismaService, 'staff_leave_requests'>,
   tenantId: string,
+  organizationId: string,
   requestId: string,
   reader: LeaveReader,
 ) {
   const row = await prisma.staff_leave_requests.findFirst({
-    where: { id: requestId, tenant_id: tenantId },
+    where: {
+      id: requestId,
+      tenant_id: tenantId,
+      OR: [{ organization_id: organizationId }, { organization_id: null }],
+    },
     include: STAFF_INCLUDE,
   });
   if (!row) throw new NotFoundException('Leave request not found');

@@ -6,13 +6,13 @@ import { WorkLeaveException } from './dto/work-and-leave.dto';
  * school's record (e.g. after a staff transfer) is answered exactly like a
  * missing record, so neither the row nor the existence of the intent leaks.
  * Same body and status as WorkLeaveKernelHelper.notFound(). A pre-backfill
- * row with no school yet carries none to contradict the caller's.
+ * row with no school is never the caller's, so it is answered the same way.
  */
 export function assertSameLeaf(
   row: { organization_id: string | null } | null | undefined,
   organizationId: string,
 ): void {
-  if (row?.organization_id && row.organization_id !== organizationId)
+  if (row && row.organization_id !== organizationId)
     throw new WorkLeaveException(
       WL_CODES.NOT_FOUND,
       404,

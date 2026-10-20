@@ -697,6 +697,7 @@ export async function reconcileEmergencyLeave(
         where: {
           id: record.id,
           tenant_id: tenantId,
+          organization_id: record.organization_id,
           reconciled_request_id: null,
         },
         data: {
@@ -716,7 +717,11 @@ export async function reconcileEmergencyLeave(
     });
   } catch (error) {
     const again = await deps.prisma.manual_emergency_leave_records.findFirst({
-      where: { id: recordId, tenant_id: tenantId },
+      where: {
+        id: recordId,
+        tenant_id: tenantId,
+        organization_id: record.organization_id,
+      },
       select: { reconciled_request_id: true },
     });
     if (again?.reconciled_request_id)

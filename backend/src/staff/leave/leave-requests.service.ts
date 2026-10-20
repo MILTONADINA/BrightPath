@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
 import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
@@ -52,18 +52,33 @@ export class LeaveRequestsService {
    * request in full, the designated decider the whole request, and any other
    * manager only the category and dates.
    */
-  private async projected(id: string, tenantId: string, userId: string) {
+  private async projected(
+    head: {
+      id: string;
+      staff_id: string;
+      organization_id: string | null;
+    } | null,
+    tenantId: string,
+    userId: string,
+  ) {
+    if (!head) throw new NotFoundException('Leave request not found');
+    // A request not yet backfilled with its school resolves to its staff
+    // member's school, as the decide and cancel pipelines do.
+    const organizationId =
+      head.organization_id ??
+      (await this.selfStaff.organizationOfStaff(head.staff_id, tenantId));
     return readProjectedRequest(
       this.prisma,
       tenantId,
-      id,
+      organizationId,
+      head.id,
       await this.readerOf(userId, tenantId),
     );
   }
 
   async createRequest(createDto: CreateLeaveRequestDto, callerUserId: string) {
     const head = await createLeaveRequest(this.deps, createDto, callerUserId);
-    return this.projected(head.id, createDto.tenant_id, callerUserId);
+    return this.projected(head, createDto.tenant_id, callerUserId);
   }
 
   async findAll(
@@ -112,8 +127,14 @@ export class LeaveRequestsService {
     deciderUserId: string,
     dto: DecideRequest,
   ) {
-    await decideLeaveRequest(this.deps, id, tenantId, deciderUserId, dto);
-    return this.projected(id, tenantId, deciderUserId);
+    const head = await decideLeaveRequest(
+      this.deps,
+      id,
+      tenantId,
+      deciderUserId,
+      dto,
+    );
+    return this.projected(head, tenantId, deciderUserId);
   }
 
   approve(id: string, tenantId: string, approverId: string, intentId: string) {
@@ -143,8 +164,14 @@ export class LeaveRequestsService {
     actorUserId: string,
     intentId: string,
   ) {
-    await cancelLeaveRequest(this.deps, id, tenantId, actorUserId, intentId);
-    return this.projected(id, tenantId, actorUserId);
+    const head = await cancelLeaveRequest(
+      this.deps,
+      id,
+      tenantId,
+      actorUserId,
+      intentId,
+    );
+    return this.projected(head, tenantId, actorUserId);
   }
 
   async readEvidence(id: string, tenantId: string, actorUserId: string) {

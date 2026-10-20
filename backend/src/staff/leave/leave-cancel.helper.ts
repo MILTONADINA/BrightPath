@@ -559,7 +559,11 @@ export async function committedTwin(
     );
   }
   return deps.prisma.staff_leave_requests.findFirst({
-    where: { id: requestId, tenant_id: tenantId },
+    where: {
+      id: requestId,
+      tenant_id: tenantId,
+      OR: [{ organization_id: organizationId }, { organization_id: null }],
+    },
   });
 }
 

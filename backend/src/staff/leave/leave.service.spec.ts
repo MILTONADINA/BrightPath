@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { WL_CODES } from '../../common/graph-work-and-leave-policy-helper';
+import { readProjectedRequest } from './leave-projection.helper';
 import {
   cancelLeaveRequestTx,
   committedTwin,
@@ -2142,6 +2143,49 @@ describe('r124 LeaveService scoped query and validation regressions', () => {
         validates(LeaveRequestQueryDto, query),
       ).rejects.toBeDefined();
     }
+  });
+});
+
+describe('committedTwin school predicate (round-40)', () => {
+  it('never returns a request that sits in another school than the decision', async () => {
+    const w = createWorld();
+    const digest = 'same-digest';
+    w.db.rows('leave_decisions').push({
+      tenant_id: T,
+      organization_id: O1,
+      intent_id: 'intent-1',
+      leave_request_id: 'request-A',
+      request_digest: digest,
+    });
+    w.db
+      .rows('staff_leave_requests')
+      .push({ id: 'request-A', tenant_id: T, organization_id: O2 });
+    const deps = {
+      prisma: w.prisma as never,
+      ledger: w.ledger,
+      selfStaff: w.selfStaff,
+    };
+
+    await expect(
+      committedTwin(deps, T, O1, 'request-A', 'intent-1', digest),
+    ).resolves.toBeNull();
+  });
+});
+
+describe('readProjectedRequest school predicate (round-40)', () => {
+  it('answers a request of another school exactly like a missing one', async () => {
+    const w = createWorld();
+    w.db.rows('staff_leave_requests').push({
+      id: 'request-A',
+      tenant_id: T,
+      organization_id: O2,
+      staff_id: S1,
+    });
+    const reader = { userId: U1, ownStaffId: null };
+
+    await expect(
+      readProjectedRequest(w.prisma as never, T, O1, 'request-A', reader),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 });
 

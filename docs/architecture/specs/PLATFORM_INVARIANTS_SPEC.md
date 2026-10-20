@@ -1907,11 +1907,18 @@ ROLE` attributes that only remove authority (`NOSUPERUSER`, `NOBYPASSRLS`, ...);
 role DDL, role membership, `SET ROLE`, `SET SESSION AUTHORIZATION`, `REASSIGN
 OWNED`, `ALTER SYSTEM/DATABASE`, `ALTER SCHEMA ... RENAME`, a grant to `anon`
 or `PUBLIC`, `BYPASSRLS`, `GRANT ALL`, `NO FORCE ROW LEVEL SECURITY`, `OWNER
-TO`, materialised views and a redefined `get_user_tenant_id()` are refused. The
+TO`, materialised views, a view not created or altered with `security_invoker =
+true`, a redefinition of `get_user_tenant_id()` or of any function a policy
+relies on (`is_platform_admin`, `is_org_admin`, `user_org_ids`, `user_has_role`,
+the `app_private` authority functions, `uid`, `jwt`, `role`, `current_setting`),
+an `ALTER FUNCTION` on any of them other than a volatility marker, a `SELECT ...
+INTO <table>` inside a function body or `EXECUTE` text, and `DROP tenant_id`
+with or without the `COLUMN` keyword are refused. The
 only exemptions are exact file + sha256 pairs frozen in
-`TENANT_RESOLVER_LEGACY` (3) and `PRIVILEGE_LEGACY` (2) and the frozen
-`DYNAMIC_DDL_LEGACY` list; each list is pinned in size from both sides, and an
-entry whose file is gone, changed or no longer needs it fails. The lint also
+`TENANT_RESOLVER_LEGACY` (3), `AUTHORITY_FN_LEGACY` (6), `PRIVILEGE_LEGACY` (2)
+and `DYNAMIC_DDL_LEGACY` (8); each list is pinned in size from both sides
+(`*_LEGACY_SIZE`), and an entry whose file is gone, changed or no longer needs it
+fails. The lint also
 refuses a chain shorter than `MIN_MIGRATIONS` (150) migrations or `MIN_PUBLIC_TABLES`
 (300) replayed public tables. A policy satisfies the policy requirement only if its
 predicate is not constant-open and, on a tenant table, is literally one

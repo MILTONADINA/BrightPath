@@ -41,18 +41,21 @@ const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.
 const BASELINE_CEILING = 0;
 // Migrations that predate the dynamic-DDL refusal and already contain a
-// dynamic or function-body policy/RLS removal. Frozen: a new file can never be
-// added, and an entry whose file no longer needs it is reported stale.
-export const DYNAMIC_DDL_LEGACY = Object.freeze([
-  '20260117000008_comprehensive_rls.sql',
-  '20260119000009_fix_rls_policy_overlap.sql',
-  '20260504210000_consolidate_redundant_per_command_policies.sql',
-  '20260504230000_consolidate_dual_named_tenant_policies.sql',
-  '20260504280000_split_for_all_write_policies.sql',
-  '20260604180000_rls_role_gate_sensitive_tables.sql',
-  '20260822132000_enforce_postgrest_privilege_boundaries.sql',
-  '20260904220000_emergency_supabase_boundary_containment.sql',
-]);
+// dynamic or function-body policy/RLS removal, pinned by file + sha256. Frozen:
+// a new file can never be added (size pin), and an entry whose file is gone,
+// changed or no longer needs it is reported stale.
+export const DYNAMIC_DDL_LEGACY = Object.freeze({
+  '20260117000008_comprehensive_rls.sql': '21f25d40586c4156ceaa0331f6b0231268118fd9fd0720147f9e4e2851dfb7d9',
+  '20260119000009_fix_rls_policy_overlap.sql': 'd90c7d29cb8c0267bc203be73ff8eedc9850cf65d5a6eaed040cf6aa9a351845',
+  '20260504210000_consolidate_redundant_per_command_policies.sql': 'd0fe73654598d5f2d60458261dc4378acd0ffe9496cf3c5d88797960c805d739',
+  '20260504230000_consolidate_dual_named_tenant_policies.sql': '539e78972a54a55d506a660d616322830e73dc12b844422b36fbe0dafc60c40d',
+  '20260504280000_split_for_all_write_policies.sql': '5f94a94385040a0ac11d3b306c2d47b5508b1edd936f03a4d74808ea91363737',
+  '20260604180000_rls_role_gate_sensitive_tables.sql': 'be0c00faae5c60bfbd114809ddb88025fa5cc414f890d81ea5cde6e709112bd0',
+  '20260822132000_enforce_postgrest_privilege_boundaries.sql': '2a1c15925480509b73ec326300f00530cbd3854f3a2a62b6e603af81070ef68b',
+  '20260904220000_emergency_supabase_boundary_containment.sql': 'da5455a0f8d7b86522a6115f6e449a95540d13d67bd84f5630af7cadddb34424',
+});
+// Pinned from both sides like the other legacy lists: the size can neither grow nor lag behind a deletion.
+export const DYNAMIC_DDL_LEGACY_SIZE = 8;
 const CLASSES = Object.freeze([
   'GLOBAL_REFERENCE',
   'IDENTITY_CONTROL_PLANE',
@@ -752,6 +755,8 @@ const CREATE_POLICY = new RegExp(`^create\\s+policy\\s+(${IDENT})\\s+on\\s+(?:on
 const DROP_POLICY = new RegExp(`^drop\\s+policy\\s+(?:if\\s+exists\\s+)?(${IDENT})\\s+on\\s+(?:only\\s+)?(${QNAME})`, 'i');
 const ALTER_POLICY = new RegExp(
   `^alter\\s+policy\\s+(${IDENT})\\s+on\\s+(${QNAME})\\s+([\\s\\S]*)$`, 'i');
+// `DROP [COLUMN] [IF EXISTS] tenant_id`: the COLUMN keyword is optional in Postgres.
+const DROP_TENANT_COLUMN = /\bdrop\s+(?:column\s+)?(?:if\s+exists\s+)?"?tenant_id"?(?![\w$])/i;
 const DROP_TABLE = /^drop\s+table\s+(?:if\s+exists\s+)?([\s\S]*?)(?:\s+(?:cascade|restrict))?$/i;
 const DO_BLOCK = new RegExp(`^do\\s+(?:language\\s+\\w+\\s+)?(\\$${TAG_BODY}\\$)([\\s\\S]*)$`, 'i');
 const DDL_START = /\b(?:create\s+(?:unlogged\s+|(?:global\s+|local\s+)?temp(?:orary)?\s+)?(?:table|policy)|alter\s+(?:table|policy)|drop\s+(?:table|policy))\b/i;
@@ -1000,6 +1005,31 @@ function hasNonLiteralExecute(body) {
 }
 
 /**
+ * Does a function, DO block or EXECUTE text nested in `statement` run a
+ * `SELECT ... INTO <table>`? That creates a table the replay never sees. In a
+ * PL/pgSQL body a bare `SELECT ... INTO var` is an assignment, so only the text
+ * a literal EXECUTE runs and the body of a non-PL/pgSQL (SQL) function count.
+ * Depth beyond the walk limit fails closed.
+ */
+function nestedSelectInto(statement, kind, depth) {
+  if (depth > 6) return true;
+  if (kind === 'sql' || kind === 'dynamic') {
+    const into = SELECT_INTO.exec(blankStrings(effectiveStatement(statement)));
+    if (into && !into[1]) return true;
+  }
+  const isFunction = FUNCTION_DDL.test(statement);
+  const bodies = [doBodyOf(statement), ...functionBodies(statement)].filter((b) => b !== null);
+  // The language is read from the header only: a body that merely says `language plpgsql` must not downgrade it.
+  const header = maskQuoted(bodies.reduce((text, body) => text.split(body).join(''), statement));
+  const bodyKind = isFunction && !/\blanguage\s+'?plpgsql\b/i.test(header) ? 'sql' : 'plpgsql';
+  return bodies.some((body) => splitStatements(foldConcat(body)).some((inner) => {
+    if (nestedSelectInto(inner, bodyKind, depth + 1)) return true;
+    const text = executedText(inner);
+    return text !== null && splitStatements(foldConcat(stripComments(text))).some((dynamic) => nestedSelectInto(dynamic, 'dynamic', depth + 1));
+  }));
+}
+
+/**
  * DDL the replay cannot see, so it cannot vouch for it. Fail closed: a table
  * built by `EXECUTE` inside a DO block, or by any function/procedure body, has
  * no static CREATE TABLE statement to check for RLS. Write literal DDL instead.
@@ -1015,6 +1045,9 @@ export function opaqueDdl(sql) {
     }
     if (CREATE_SCHEMA.test(statement) && ANY_CREATE_TABLE.test(statement)) {
       found.push('CREATE TABLE nested inside CREATE SCHEMA');
+    }
+    if (nestedSelectInto(statement, 'top', 0)) {
+      found.push('SELECT INTO a table inside a function body or EXECUTE text (the replay cannot see it)');
     }
     const isFunction = FUNCTION_DDL.test(statement);
     const body = isFunction ? functionBodyText(statement) : doBodyOf(statement);
@@ -1035,6 +1068,7 @@ const PROTECTION_DDL = [
   ['SET SCHEMA', /\bset\s+schema\b/i],
   ['DROP TABLE', /\bdrop\s+table\b/i],
   ['DROP COLUMN tenant_id', /\bdrop\s+column\b[\s\S]*?\btenant_id\b/i],
+  ['DROP tenant_id (COLUMN keyword omitted)', DROP_TENANT_COLUMN],
 ];
 const PLACEHOLDER = /%(?:\d+\$)?[ILs]|\|\|/;
 
@@ -1181,7 +1215,7 @@ export function replayChain(files) {
         if (new RegExp(`\\badd\\s+column\\s+(?:if\\s+not\\s+exists\\s+)?"?tenant_id"?\\b`, 'i').test(code)) {
           state.tenant = true;
         }
-        if (/\bdrop\s+column\s+(?:if\s+exists\s+)?"?tenant_id"?\b/i.test(code) && !conditional) state.tenant = false;
+        if (DROP_TENANT_COLUMN.test(code) && !conditional) state.tenant = false;
         continue;
       }
       m = CREATE_POLICY.exec(statement);
@@ -1547,6 +1581,40 @@ export function selftest() {
  * Floors, allowlist, baseline and ceiling checks over a replayed chain. Pure
  * so the selftest can drive the same code path the real run uses.
  */
+// Every function a policy the lint accepts relies on (AUTHORITY_FNS, BARE_CALLS): a redefinition can return true.
+const AUTHORITY_FN_NAMES = 'is_platform_admin|is_org_admin|user_org_ids|user_has_role|can_admin_organization|can_manage_role_scope|can_manage_policy_template|is_active_conversation_participant|uid|jwt|role|current_setting';
+// A statement may start after `BEGIN`, `THEN` or a label inside a body, so shapes search for their keywords instead of anchoring at the piece start.
+const AT_START = String.raw`(?<![\w$."])`;
+const RESOLVER_REDEFINE = new RegExp(`${AT_START}create\\s+(?:or\\s+replace\\s+)?function\\s+(?:"?public"?\\s*\\.\\s*)?"?get_user_tenant_id"?\\s*\\(`, 'i');
+const AUTHORITY_REDEFINE = new RegExp(`${AT_START}create\\s+(?:or\\s+replace\\s+)?(?:function|procedure)\\s+(?:"?\\w+"?\\s*\\.\\s*)?"?(?:${AUTHORITY_FN_NAMES})"?\\s*\\(`, 'i');
+const AUTHORITY_REDEFINE_LABEL = 'redefinition of an authority function a policy relies on';
+const GUARDED_FN = `(?:${AUTHORITY_FN_NAMES}|get_user_tenant_id)`;
+const ALTER_GUARDED_FN = new RegExp(`${AT_START}alter\\s+(?:function|procedure|routine)\\s+(?:"?\\w+"?\\s*\\.\\s*)?"?${GUARDED_FN}"?\\s*(?:\\([^)]*\\))?\\s*([\\s\\S]*)$`, 'i');
+const RENAME_ONTO_GUARDED_FN = new RegExp(`${AT_START}alter\\s+(?:function|procedure|routine)\\b[\\s\\S]*?\\brename\\s+to\\s+"?${GUARDED_FN}"?\\s*$`, 'i');
+/** Only a volatility marker leaves a guarded function's result unchanged; every other ALTER (search_path, SECURITY, RENAME, SCHEMA...) is refused. */
+function alterAuthorityFunction(text) {
+  const code = blankStrings(text);
+  if (RENAME_ONTO_GUARDED_FN.test(code)) return true;
+  const guarded = ALTER_GUARDED_FN.exec(code);
+  return guarded !== null && !/^(?:stable|volatile|immutable)\s*$/i.test(guarded[1].trim());
+}
+const TEMP_VIEW = /(?<![\w$."])create\s+(?:or\s+replace\s+)?(?:global\s+|local\s+)?(?:temp|temporary)\s+(?:recursive\s+)?view\b/i;
+const VIEW_WITH = new RegExp(`${AT_START}create\\s+(?:or\\s+replace\\s+)?(?:recursive\\s+)?view\\s+${QNAME}\\s*(?:\\([^)]*\\)\\s*)?with\\s*\\(([^)]*)\\)\\s*as\\b`, 'i');
+const ALTER_VIEW = /(?<![\w$."])alter\s+view\b/i;
+const ALTER_VIEW_INVOKER = new RegExp(`${AT_START}alter\\s+view\\s+(?:if\\s+exists\\s+)?${QNAME}\\s+set\\s*\\(\\s*security_invoker\\s*(?:=\\s*(?:true|on|1)\\s*)?\\)\\s*$`, 'i');
+const INVOKER_OPTION = /^security_invoker\s*(?:=\s*(?:true|on|1)\s*)?$/i;
+/** A plain view is refused unless it is created or altered with security_invoker = true: otherwise it runs as its owner and reads tenant tables unscoped. Session-local TEMP views are not shared. */
+function unsafeView(text) {
+  const code = blankStrings(text);
+  if (TEMP_VIEW.test(code)) return false;
+  if (ALTER_VIEW.test(code)) return !ALTER_VIEW_INVOKER.test(text.replace(/'(true|on|1)'/gi, '$1'));
+  if (!/(?<![\w$."])create\s+(?:or\s+replace\s+)?(?:recursive\s+)?view\b/i.test(code)) return false;
+  // Quoted option values (`'true'`) were blanked: read the options from the original text.
+  const opts = VIEW_WITH.exec(text.replace(/'(true|on|1)'/gi, '$1').replace(/\s+/g, ' '));
+  if (!opts) return true;
+  const named = opts[1].split(',').map((o) => o.trim()).filter((o) => /^security_invoker\b/i.test(o));
+  return named.length === 0 || named.some((o) => !INVOKER_OPTION.test(o));
+}
 // Statement shapes that widen who can read or bypass rows. None is allowed in a
 // migration (fail closed, round 37); the get_user_tenant_id() redefinitions
 // already in the chain are grandfathered by file + sha256 and may only shrink.
@@ -1556,7 +1624,10 @@ const PRIVILEGE_SHAPES = [
   ['NO FORCE ROW LEVEL SECURITY', /\bno\s+force\s+row\s+level\s+security\b/i],
   ['ALTER ... OWNER TO', /\balter\s+(?!default\b)[^;]*?\bowner\s+to\b/i],
   ['CREATE MATERIALIZED VIEW (cannot carry RLS)', /\bcreate\s+materialized\s+view\b/i],
-  ['redefinition of get_user_tenant_id()', /^create\s+(?:or\s+replace\s+)?function\s+(?:"?public"?\s*\.\s*)?"?get_user_tenant_id"?\s*\(/i],
+  ['redefinition of get_user_tenant_id()', (text) => RESOLVER_REDEFINE.test(blankStrings(text))],
+  [AUTHORITY_REDEFINE_LABEL, (text) => AUTHORITY_REDEFINE.test(blankStrings(text))],
+  ['ALTER FUNCTION of a policy-relied-on function other than a volatility marker, or a RENAME onto its name', alterAuthorityFunction],
+  ['CREATE/ALTER VIEW without security_invoker = true (a view runs as its owner and bypasses RLS)', unsafeView],
 ];
 export const TENANT_RESOLVER_LEGACY = Object.freeze({
   '20260117000008_comprehensive_rls.sql': '21f25d40586c4156ceaa0331f6b0231268118fd9fd0720147f9e4e2851dfb7d9',
@@ -1676,7 +1747,7 @@ export function privilegeDdl(sql) {
   const stripped = stripComments(sql);
   for (const [label, re] of UNREADABLE) if (re.test(stripped)) found.push(label);
   for (const piece of allPieces(sql)) {
-    for (const [label, re] of PRIVILEGE_SHAPES) if (re.test(piece.trim())) found.push(label);
+    for (const [label, shape] of PRIVILEGE_SHAPES) if (typeof shape === 'function' ? shape(piece.trim()) : shape.test(piece.trim())) found.push(label);
     const shape = privilegeShapeProblem(piece);
     if (shape !== null) found.push(shape);
     if (SEARCH_PATH_SET.test(blankStrings(piece.trim()))) found.push('SET search_path outside a function header');
@@ -1712,31 +1783,42 @@ export const PRIVILEGE_LEGACY = Object.freeze({
   '20260420140000_grant_postgrest_access.sql': '0b76a906547f50ef18b2550993bc09d859e3d6afbb3fbf645cd4cb1ea1f19134',
   '20260822132000_enforce_postgrest_privilege_boundaries.sql': '2a1c15925480509b73ec326300f00530cbd3854f3a2a62b6e603af81070ef68b',
 });
+/** Base migrations that redefine an authority function (other than get_user_tenant_id) a policy relies on; file + sha256, may only shrink. */
+export const AUTHORITY_FN_LEGACY = Object.freeze({
+  '20260117000008_comprehensive_rls.sql': '21f25d40586c4156ceaa0331f6b0231268118fd9fd0720147f9e4e2851dfb7d9',
+  '20260207000008_fix_rls_circular_dependency.sql': '37ad74abc75255971ce077e5fe6411ea38fe053d1ee4587944a3035b0dcf36a3',
+  '20260604170000_rls_org_scope_and_notification_reads.sql': 'bb927b3a180e778cbd115c5fc43d0e0e86b31aee4e8647d612af6a0b9e835ea9',
+  '20260604180000_rls_role_gate_sensitive_tables.sql': 'be0c00faae5c60bfbd114809ddb88025fa5cc414f890d81ea5cde6e709112bd0',
+  '20260822010000_r122_org_scope_and_grade_release_claims.sql': '45cc7b713c49489bfb562d2fbe9dc2fc7ba78144ea91729eccfc4c7e73426651',
+  '20260822132000_enforce_postgrest_privilege_boundaries.sql': '2a1c15925480509b73ec326300f00530cbd3854f3a2a62b6e603af81070ef68b',
+});
 // Pinned from above and below, so the lists can neither grow nor go stale unnoticed: lower these when an entry goes.
 export const TENANT_RESOLVER_LEGACY_SIZE = 3;
 export const PRIVILEGE_LEGACY_SIZE = 2;
+export const AUTHORITY_FN_LEGACY_SIZE = 6;
 
 const sha256 = (sql) => createHash('sha256').update(sql).digest('hex');
 
 /** Exemptions are content-addressed: a missing file, a changed file or one that no longer needs it is stale. */
-export function legacyStaleProblems(files, legacy, labelPrefix, name, size) {
+export function legacyStaleProblems(files, legacy, labelPrefix, name, size, needs = (sql) => privilegeDdl(sql).some((l) => l.startsWith(labelPrefix))) {
   const problems = ceilingProblems(Object.keys(legacy).length, size).map((p) => `${name}: ${p}`);
   for (const [file, hash] of Object.entries(legacy)) {
     const found = files.find((f) => f.name === file);
     if (!found) problems.push(`stale ${name} entry ${file} (file is gone; delete it and lower the size pin)`);
     else if (sha256(found.sql) !== hash) problems.push(`stale ${name} entry ${file} (content changed; the exemption no longer applies)`);
-    else if (!privilegeDdl(found.sql).some((l) => l.startsWith(labelPrefix))) problems.push(`stale ${name} entry ${file} (no longer needs it; delete it and lower the size pin)`);
+    else if (!needs(found.sql)) problems.push(`stale ${name} entry ${file} (no longer needs it; delete it and lower the size pin)`);
   }
   return problems;
 }
 
-export function privilegeProblems(files, resolverLegacy = TENANT_RESOLVER_LEGACY, privilegeLegacy = PRIVILEGE_LEGACY) {
+export function privilegeProblems(files, resolverLegacy = TENANT_RESOLVER_LEGACY, privilegeLegacy = PRIVILEGE_LEGACY, authorityLegacy = AUTHORITY_FN_LEGACY) {
   const problems = [];
   for (const { name, sql } of files) {
     const hash = sha256(sql);
     for (const label of privilegeDdl(sql)) {
       if (label.startsWith(RESOLVER_LABEL) && resolverLegacy[name] === hash) continue;
       if (label.startsWith(GRANT_LABEL) && privilegeLegacy[name] === hash) continue;
+      if (label === AUTHORITY_REDEFINE_LABEL && authorityLegacy[name] === hash) continue;
       problems.push(`${name}: unrecognised construct (${label}); rewrite in a supported form or add an allowlisted shape with a test`);
     }
     for (const label of nonPublicTableDdl(sql)) {
@@ -1745,6 +1827,7 @@ export function privilegeProblems(files, resolverLegacy = TENANT_RESOLVER_LEGACY
   }
   problems.push(...legacyStaleProblems(files, resolverLegacy, RESOLVER_LABEL, 'TENANT_RESOLVER_LEGACY', TENANT_RESOLVER_LEGACY_SIZE));
   problems.push(...legacyStaleProblems(files, privilegeLegacy, GRANT_LABEL, 'PRIVILEGE_LEGACY', PRIVILEGE_LEGACY_SIZE));
+  problems.push(...legacyStaleProblems(files, authorityLegacy, AUTHORITY_REDEFINE_LABEL, 'AUTHORITY_FN_LEGACY', AUTHORITY_FN_LEGACY_SIZE));
   return problems;
 }
 
@@ -1759,17 +1842,12 @@ export function evaluateChain(files, allowlist, baseline, legacy = DYNAMIC_DDL_L
   }
   for (const { name, sql } of files) {
     for (const kind of opaqueDdl(sql)) problems.push(`${name}: ${kind} cannot be replayed; use literal DDL`);
-    if (!legacy.includes(name)) {
+    if (legacy[name] !== sha256(sql)) {
       for (const kind of dynamicProtectionDdl(sql)) problems.push(`${name}: ${kind} cannot be replayed; use literal DDL`);
     }
   }
-  for (const name of legacy) {
-    const file = files.find((f) => f.name === name);
-    if (!file || dynamicProtectionDdl(file.sql).length === 0) {
-      problems.push(`stale DYNAMIC_DDL_LEGACY entry ${name} (no dynamic protection DDL left; delete it)`);
-    }
-  }
-  problems.push(...privilegeProblems(files, grandfathered.resolver, grandfathered.privilege));
+  problems.push(...legacyStaleProblems(files, legacy, '', 'DYNAMIC_DDL_LEGACY', DYNAMIC_DDL_LEGACY_SIZE, (sql) => dynamicProtectionDdl(sql).length > 0));
+  problems.push(...privilegeProblems(files, grandfathered.resolver, grandfathered.privilege, grandfathered.authority));
   problems.push(...allowlistProblems(allowlist, tables));
   const violations = findViolations(tables, allowlist);
   const { added, stale } = compareBaseline(violations, baseline);

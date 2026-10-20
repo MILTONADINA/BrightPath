@@ -17,6 +17,10 @@ import {
   opaqueDdl,
   PRIVILEGE_LEGACY,
   PRIVILEGE_LEGACY_SIZE,
+  AUTHORITY_FN_LEGACY,
+  AUTHORITY_FN_LEGACY_SIZE,
+  DYNAMIC_DDL_LEGACY,
+  DYNAMIC_DDL_LEGACY_SIZE,
   privilegeDdl,
   privilegeProblems,
   TENANT_RESOLVER_LEGACY,
@@ -158,9 +162,15 @@ test('dynamic or function-body policy and RLS removal is refused, literal remova
   assert.deepEqual(dynamicProtectionDdl("DO $$ BEGIN EXECUTE 'DROP POLICY p ON public.x'; END $$;"), []);
   assert.deepEqual(problems(`${tenantTable('l1')} DO $$ BEGIN EXECUTE 'DROP POLICY p ON public.l1'; END $$;`), ['l1:no-policy']);
   const file = [{ name: '20260101000000_dyn.sql', sql: dyn('DROP POLICY p ON public.%I') }];
-  assert.ok(evaluateChain(file, [], [], []).problems.some((p) => p.includes('dynamic DROP POLICY cannot be replayed')));
-  assert.ok(!evaluateChain(file, [], [], ['20260101000000_dyn.sql']).problems.some((p) => p.includes('cannot be replayed')));
-  assert.ok(evaluateChain([], [], [], ['20260101000000_gone.sql']).problems.some((p) => p.includes('stale DYNAMIC_DDL_LEGACY entry')));
+  const pinned = { '20260101000000_dyn.sql': createHash('sha256').update(file[0].sql).digest('hex') };
+  assert.ok(evaluateChain(file, [], [], {}).problems.some((p) => p.includes('dynamic DROP POLICY cannot be replayed')));
+  assert.ok(!evaluateChain(file, [], [], pinned).problems.some((p) => p.includes('cannot be replayed')));
+  assert.ok(evaluateChain([], [], [], { '20260101000000_gone.sql': 'x'.repeat(64) }).problems.some((p) => p.includes('stale DYNAMIC_DDL_LEGACY entry')));
+  // Round 39 (finding 6): the exemption is content-addressed, so an edited file or a new name is not exempt.
+  const edited = [{ ...file[0], sql: `${file[0].sql}\n-- edited` }];
+  assert.ok(evaluateChain(edited, [], [], pinned).problems.some((p) => p.includes('dynamic DROP POLICY cannot be replayed')));
+  assert.ok(evaluateChain(edited, [], [], pinned).problems.some((p) => p.includes('stale DYNAMIC_DDL_LEGACY entry') && p.includes('content changed')));
+  assert.ok(evaluateChain(file, [], [], pinned).problems.some((p) => p.includes('DYNAMIC_DDL_LEGACY') && p.includes('below its ceiling')), 'a list shorter than its size pin must lower the pin');
 });
 
 test('a table rename moves its state: the new name is checked, the old one is gone', () => {
@@ -741,3 +751,95 @@ test('round 38 (finding 6): every grandfathered exemption is content-addressed, 
 });
 
 const createHashOf = (sql) => createHash('sha256').update(sql).digest('hex');
+
+test('round 39 (finding 6): DYNAMIC_DDL_LEGACY and AUTHORITY_FN_LEGACY are file + sha256 pinned and pinned in size', () => {
+  const files = migrationFiles();
+  assert.equal(Object.keys(DYNAMIC_DDL_LEGACY).length, DYNAMIC_DDL_LEGACY_SIZE);
+  assert.equal(Object.keys(AUTHORITY_FN_LEGACY).length, AUTHORITY_FN_LEGACY_SIZE);
+  for (const [name, hash] of [...Object.entries(DYNAMIC_DDL_LEGACY), ...Object.entries(AUTHORITY_FN_LEGACY)]) {
+    assert.match(hash, /^[0-9a-f]{64}$/, name);
+  }
+  // A new entry above the pin is refused.
+  const grown = { ...DYNAMIC_DDL_LEGACY, '20260101000000_new.sql': 'x'.repeat(64) };
+  assert.ok(evaluateChain(files, [], [], grown).problems.some((p) => p.includes('DYNAMIC_DDL_LEGACY') && p.includes('above its ceiling')));
+  const legacyProblems = (legacy) => evaluateChain(files, [], [], legacy).problems.filter((p) => p.includes('DYNAMIC_DDL_LEGACY') || p.includes('cannot be replayed'));
+  assert.deepEqual(legacyProblems(DYNAMIC_DDL_LEGACY), []);
+  assert.deepEqual(privilegeProblems(files), []);
+});
+
+const refusedBy = (sql, needle) => chainProblems(sql).some((p) => p.includes(needle));
+
+test('round 39 (finding 1): SELECT INTO inside a function body or EXECUTE text creates a table the replay cannot see', () => {
+  for (const sql of [
+    "DO $$ BEGIN EXECUTE 'SELECT 1 AS id INTO public.z2'; END $$;",
+    'CREATE FUNCTION public.f() RETURNS void LANGUAGE sql AS $$ SELECT 1 AS id INTO public.z9 $$;',
+    "CREATE FUNCTION public.f() RETURNS void LANGUAGE plpgsql AS $f$ BEGIN EXECUTE 'SELECT 1 AS id INTO public.z3'; END $f$;",
+    "CREATE FUNCTION public.f() RETURNS void AS $f$ SELECT 1 AS id INTO public.z4 $f$ LANGUAGE sql;",
+    "DO $a$ BEGIN EXECUTE 'DO $b$ BEGIN EXECUTE ''SELECT 1 INTO public.z5''; END $b$'; END $a$;",
+    // A body that merely mentions plpgsql must not hide a SQL-language function.
+    "CREATE FUNCTION public.f() RETURNS void LANGUAGE sql AS $f$ SELECT 1 AS id INTO public.z6 /* language plpgsql */ $f$;",
+  ]) assert.ok(refusedBy(sql, 'SELECT INTO a table inside'), sql);
+  for (const sql of [
+    'CREATE FUNCTION public.f() RETURNS int LANGUAGE plpgsql AS $f$ DECLARE v int; BEGIN SELECT 1 INTO v; RETURN v; END $f$;',
+    "DO $$ DECLARE v int; BEGIN SELECT 1 INTO v; EXECUTE 'SELECT 1 INTO TEMP tmp_ok'; END $$;",
+    "DO $$ DECLARE v int; BEGIN EXECUTE 'SELECT 1' INTO v; END $$;",
+  ]) assert.ok(!refusedBy(sql, 'SELECT INTO a table inside'), sql);
+});
+
+test('round 39 (finding 2): a view is refused unless security_invoker is true', () => {
+  for (const sql of [
+    'CREATE VIEW public.t_all AS SELECT * FROM public.t;',
+    'CREATE OR REPLACE VIEW public.t_all AS SELECT * FROM public.t;',
+    'CREATE VIEW public.v WITH (security_invoker=false) AS SELECT * FROM public.t;',
+    'CREATE VIEW public.v WITH (security_barrier=true) AS SELECT * FROM public.t;',
+    'CREATE VIEW public.v WITH (security_invoker=true, security_invoker=false) AS SELECT * FROM public.t;',
+    'CREATE RECURSIVE VIEW public.v (n) AS SELECT 1;',
+    'ALTER VIEW public.v SET (security_invoker = false);',
+    'ALTER VIEW public.v RESET (security_invoker);',
+    "DO $$ BEGIN EXECUTE 'CREATE VIEW public.v AS SELECT * FROM public.t'; END $$;",
+    'CREATE FUNCTION public.f() RETURNS void LANGUAGE plpgsql AS $f$ BEGIN CREATE VIEW public.v AS SELECT 1; END $f$;',
+  ]) assert.ok(refusedBy(sql, 'security_invoker'), sql);
+  for (const sql of [
+    'CREATE VIEW public.v WITH (security_invoker = true) AS SELECT * FROM public.t;',
+    'CREATE OR REPLACE VIEW public.v WITH (security_barrier = true, security_invoker = on) AS SELECT * FROM public.t;',
+    "CREATE VIEW public.v WITH (security_invoker = 'true') AS SELECT 1;",
+    'ALTER VIEW public.v SET (security_invoker = true);',
+    'CREATE TEMP VIEW tv AS SELECT 1;',
+  ]) assert.ok(!refusedBy(sql, 'security_invoker'), sql);
+});
+
+test('round 39 (findings 3 and 4): every function a policy relies on is protected from redefinition and ALTER', () => {
+  for (const name of ['get_user_tenant_id', 'is_platform_admin', 'is_org_admin', 'user_org_ids', 'user_has_role', 'uid', 'jwt', 'role', 'current_setting']) {
+    for (const sql of [
+      `CREATE OR REPLACE FUNCTION public.${name}() RETURNS boolean LANGUAGE sql AS 'select true';`,
+      `CREATE FUNCTION ${name}() RETURNS boolean LANGUAGE sql AS 'select true';`,
+      `DO $$ BEGIN EXECUTE 'CREATE OR REPLACE FUNCTION public.${name}() RETURNS boolean LANGUAGE sql AS ''select true'''; END $$;`,
+    ]) assert.ok(refusedBy(sql, 'redefinition of'), sql);
+  }
+  for (const name of ['can_admin_organization', 'can_manage_role_scope', 'can_manage_policy_template', 'is_active_conversation_participant']) {
+    assert.ok(refusedBy(`CREATE OR REPLACE FUNCTION app_private.${name}() RETURNS boolean LANGUAGE sql AS 'select true';`, 'redefinition of'), name);
+  }
+  for (const sql of [
+    'ALTER FUNCTION public.get_user_tenant_id() SET search_path = evil, public;',
+    'ALTER FUNCTION public.is_platform_admin() SECURITY INVOKER;',
+    'ALTER FUNCTION public.is_platform_admin() RENAME TO old_admin;',
+    'ALTER FUNCTION public.evil() RENAME TO is_platform_admin;',
+    'ALTER FUNCTION public.user_has_role(text) SET SCHEMA evil;',
+    'ALTER FUNCTION app_private.can_admin_organization(uuid) SET search_path = evil;',
+    'ALTER ROUTINE public.is_org_admin() SECURITY INVOKER;',
+  ]) assert.ok(refusedBy(sql, 'ALTER FUNCTION of a policy-relied-on function'), sql);
+  for (const sql of [
+    'ALTER FUNCTION public.get_user_tenant_id() STABLE;', 'ALTER FUNCTION public.is_org_admin() VOLATILE;',
+    "ALTER FUNCTION public.set_updated_at() SET search_path = '';",
+    'CREATE FUNCTION public.other_helper() RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;',
+  ]) assert.ok(!refusedBy(sql, 'ALTER FUNCTION of a policy-relied-on function') && !refusedBy(sql, 'redefinition of'), sql);
+});
+
+test('round 39 (finding 5): DROP tenant_id without the COLUMN keyword is replayed and refused when dynamic', () => {
+  const create = 'CREATE TABLE public.dt (id int, tenant_id uuid);';
+  for (const drop of ['DROP tenant_id CASCADE', 'DROP IF EXISTS tenant_id', 'DROP COLUMN tenant_id', 'DROP a, DROP tenant_id']) {
+    assert.ok(problems(`${create} ALTER TABLE public.dt ${drop};`).includes('dt:unclassified-no-tenant-id'), drop);
+  }
+  assert.ok(!problems(`${create} ALTER TABLE public.dt DROP CONSTRAINT tenant_id_fkey;`).includes('dt:unclassified-no-tenant-id'));
+  assert.ok(dynamicProtectionDdl("CREATE FUNCTION public.f() RETURNS void LANGUAGE plpgsql AS $f$ BEGIN ALTER TABLE public.t DROP tenant_id CASCADE; END $f$;").length > 0);
+});

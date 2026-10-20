@@ -1937,7 +1937,7 @@ echo "     table needs ENABLE ROW LEVEL SECURITY, a CREATE POLICY, and a tenant_
 echo "     column or a reasoned entry in the closed control-plane catalogue."
 node scripts/check-migration-rls.mjs --selftest && node scripts/check-migration-rls.mjs
 [ $? -ne 0 ] && fail=1
-node_test_floor 'migration RLS lint mutation proof' scripts/check-migration-rls.test.mjs 43
+node_test_floor 'migration RLS lint mutation proof' scripts/check-migration-rls.test.mjs 48
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[63] The published API stays backward compatible with the released snapshot."

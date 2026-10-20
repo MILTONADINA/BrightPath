@@ -2,9 +2,17 @@ import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { timingSafeEqual } from "../_shared/constant-time.ts";
 import {
+  CLIENT_IP_HEADER,
   decideSourceIp,
-  parseAllowlistConfig,
+  safeLogValue,
+  TRUSTED_HOPS_ENV,
+  validateStartupConfig,
 } from "../_shared/source-ip-allowlist.ts";
+import {
+  MpesaStatusUnavailableError,
+  type MpesaVerification,
+  verifyMpesaCallback,
+} from "../_shared/mpesa-stk-query.ts";
 import {
   canonicalAuthenticatedProviderAmount,
 } from "../_shared/mobile-money-payment-state.ts";
@@ -30,15 +38,22 @@ import {
  *
  * Deploy: supabase functions deploy mpesa-webhook
  *
- * Security:
- * - Mandatory config-driven CIDR allowlist (MPESA_CALLBACK_ALLOWED_CIDRS) on the
- *   platform-written client IP header only; rejected if unset/invalid/absent/unknown
- * - All requests logged with their source IP for audit
+ * Security (INV-SEC-036):
+ * - AUTHENTICATION is the server-side Daraja STK Push Query re-query of the
+ *   CheckoutRequestID with server-held credentials, run before ANY state
+ *   change; a callback the provider does not confirm is never credited
+ * - MPESA_WEBHOOK_SECRET (URL secret), compared in constant time, is an
+ *   additional check
+ * - The config-driven CIDR allowlist (MPESA_CALLBACK_ALLOWED_CIDRS) on
+ *   x-forwarded-for is DEFENCE IN DEPTH ONLY and is NOT authentication: no
+ *   Supabase document guarantees that header is unforgeable
+ * - All requests logged with their (bounded) source IP for audit
  * - Structural validation of the callback payload before any DB writes
  * - Idempotency guard: duplicate CheckoutRequestID is accepted but not re-processed
  */
 
-// Allowlist source: MPESA_CALLBACK_ALLOWED_CIDRS (INV-SEC-036). There is no
+// Allowlist source: MPESA_CALLBACK_ALLOWED_CIDRS (INV-SEC-036), defence in
+// depth only, never authentication. There is no
 // in-source default: the prior literal list cited only "Safaricom Daraja
 // portal" with no document, URL or date, so it is not a verifiable source.
 // Unset, empty or malformed config rejects every callback (fail closed).
@@ -523,11 +538,29 @@ export function isValidMpesaCallback(value: unknown): value is MpesaCallback {
 export type EnvReader = (name: string) => string | undefined;
 const defaultEnv: EnvReader = (name) => Deno.env.get(name);
 
+/** Test seams; serve() never passes these, so production uses the defaults. */
+export interface MpesaWebhookDependencies {
+  supabase?: any;
+  settlementClient?: MobileMoneySettlementClient;
+  verify?: (
+    facts: Parameters<typeof verifyMpesaCallback>[0],
+  ) => Promise<MpesaVerification>;
+}
+
+const QUERY_ENV_NAMES = [
+  "MPESA_CONSUMER_KEY",
+  "MPESA_CONSUMER_SECRET",
+  "MPESA_PASSKEY",
+  "MPESA_SHORTCODE",
+  "MPESA_ENVIRONMENT",
+] as const;
+
 // `readEnv` is injectable so the gates are testable without env permissions;
 // serve() below never passes it, so production always reads Deno.env.
 export const handleMpesaWebhook = async (
   req: Request,
   readEnv: EnvReader = defaultEnv,
+  dependencies: MpesaWebhookDependencies = {},
 ) => {
   // --- Defense-in-depth layer 1: out-of-band shared secret ----------------
   // Daraja does not cryptographically sign its callbacks, so the IP allowlist
@@ -537,9 +570,13 @@ export const handleMpesaWebhook = async (
   // path segment). The secret is read from MPESA_WEBHOOK_SECRET. If the env
   // var is unset we fail closed — never accept an unverified callback.
   //
+  // The real authenticity control is the Daraja STK Push Query re-query below
+  // (before any state change); this secret and the IP allowlist are extra
+  // layers.
+  //
   // LAUNCH GATE: the Supabase project network IP allowlist (dashboard ->
-  // Edge Functions network restrictions) SHOULD ALSO be enabled for this
-  // function; the source IP is taken from the platform-written header only.
+  // Edge Functions network restrictions) MUST ALSO be enabled for this
+  // function.
   const webhookSecret = readEnv("MPESA_WEBHOOK_SECRET");
   if (!webhookSecret) {
     console.error(
@@ -568,11 +605,18 @@ export const handleMpesaWebhook = async (
   }
 
   // --- Defense-in-depth layer 2: source-IP allowlist ----------------------
-  // The client IP is read ONLY from the platform-written header (see
-  // source-ip-allowlist.ts and docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md);
-  // x-forwarded-for / x-real-ip are client-suppliable and are never read.
-  // Config is re-validated per request so a bad value can never fail open.
-  const decision = decideSourceIp(req.headers, readEnv(ALLOWLIST_ENV));
+  // DEFENCE IN DEPTH ONLY, NOT AUTHENTICATION. The client IP is read from
+  // x-forwarded-for under the explicit hop rules in source-ip-allowlist.ts
+  // (rightmost-trusted-hop; left-hand entries are client-supplied and ignored).
+  // No Supabase document guarantees that header is unforgeable, so a spoofed
+  // chain may pass this layer; the STK Push Query re-query below is what
+  // stops forged callbacks. Config is re-validated per request so a bad
+  // value can never fail open.
+  const decision = decideSourceIp(
+    req.headers,
+    readEnv(ALLOWLIST_ENV),
+    readEnv(TRUSTED_HOPS_ENV),
+  );
   if (decision.kind === "misconfigured") {
     console.error(
       `[M-Pesa Webhook] ${ALLOWLIST_ENV} unusable (${decision.reason}) — rejecting all requests`,
@@ -588,8 +632,8 @@ export const handleMpesaWebhook = async (
   const clientIP = decision.ip;
   if (decision.kind === "denied") {
     console.warn(
-      `[M-Pesa Webhook] REJECTED — unauthorized source IP: "${
-        clientIP || "(none)"
+      `[M-Pesa Webhook] REJECTED — unauthorized source IP (${CLIENT_IP_HEADER}): "${
+        safeLogValue(req.headers.get(CLIENT_IP_HEADER) ?? "") || "(none)"
       }"`,
     );
     return new Response(
@@ -616,11 +660,13 @@ export const handleMpesaWebhook = async (
   // webhook_logs record even when processing fails mid-way.
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const supabase = createClient(supabaseUrl, supabaseKey);
-  const settlementClient = createCanonicalMobileMoneySettlementClient({
-    backendUrl: Deno.env.get("BACKEND_URL") ?? "",
-    serviceRoleKey: supabaseKey ?? "",
-  });
+  const supabase = dependencies.supabase ??
+    createClient(supabaseUrl, supabaseKey);
+  const settlementClient = dependencies.settlementClient ??
+    createCanonicalMobileMoneySettlementClient({
+      backendUrl: Deno.env.get("BACKEND_URL") ?? "",
+      serviceRoleKey: supabaseKey ?? "",
+    });
 
   // Capture the raw body up-front so it is available for error logging even
   // if a later step throws.
@@ -661,6 +707,53 @@ export const handleMpesaWebhook = async (
       resultCode: ResultCode,
       sourceIP: clientIP,
     });
+
+    // --- Authenticity: server-side re-query BEFORE any state change --------
+    // Daraja callbacks are unsigned, so nothing below (reference repair,
+    // idempotency replay re-settlement, receipt write, failure flips, credit)
+    // may run until the provider itself confirms this transaction. A
+    // contradicting answer is a forged callback (403, no state change); an
+    // outage / unverifiable answer is retryable (503, no state change).
+    const facts = {
+      checkoutRequestId: CheckoutRequestID,
+      merchantRequestId: MerchantRequestID,
+      resultCode: ResultCode,
+      amount: successDetails?.amount ?? null,
+    };
+    let verification: MpesaVerification;
+    try {
+      verification = await (dependencies.verify
+        ? dependencies.verify(facts)
+        : verifyMpesaCallback(
+          facts,
+          Object.fromEntries(
+            QUERY_ENV_NAMES.map((name) => [name, readEnv(name)]),
+          ),
+        ));
+    } catch (error) {
+      if (!(error instanceof MpesaStatusUnavailableError)) throw error;
+      console.error(
+        "[M-Pesa Webhook] Authoritative status query unavailable:",
+        error.message,
+      );
+      await logError(supabase, rawBody, clientIP, error);
+      return new Response(
+        JSON.stringify({
+          ResultCode: 1,
+          ResultDesc: "Payment status could not be verified; retry",
+        }),
+        { status: 503, headers: JSON_HEADERS },
+      );
+    }
+    if (verification.kind !== "confirmed") {
+      console.warn(
+        `[M-Pesa Webhook] REJECTED — provider did not confirm callback (${verification.reason})`,
+      );
+      return new Response(
+        JSON.stringify({ error: "Callback not confirmed by provider" }),
+        { status: 403, headers: JSON_HEADERS },
+      );
+    }
 
     // The initiator first stores an opaque local reservation, then learns
     // Daraja's CheckoutRequestID. Repair an interrupted handoff before
@@ -888,7 +981,10 @@ if (import.meta.main) {
   // A boot crash cannot answer callers; the per-request gate above already
   // rejects every request with 503 while the value is unusable, and a crash
   // loop would only hide the cause from operators.
-  const startup = parseAllowlistConfig(Deno.env.get(ALLOWLIST_ENV));
+  const startup = validateStartupConfig(
+    Deno.env.get(ALLOWLIST_ENV),
+    Deno.env.get(TRUSTED_HOPS_ENV),
+  );
   if (!startup.ok) {
     console.error(
       `[M-Pesa Webhook] ${ALLOWLIST_ENV} invalid at startup: ${startup.reason} — all requests will be rejected with 503`,

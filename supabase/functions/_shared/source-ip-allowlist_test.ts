@@ -1,9 +1,13 @@
 import { handleMpesaWebhook } from "../mpesa-webhook/index.ts";
 import {
+  CLIENT_IP_HEADER,
   decideSourceIp,
   isIpAllowed,
   parseAllowlistConfig,
-  TRUSTED_CLIENT_IP_HEADER,
+  parseTrustedHops,
+  safeLogValue,
+  trustedClientIp,
+  validateStartupConfig,
 } from "./source-ip-allowlist.ts";
 
 function assert(cond: unknown, msg: string): void {
@@ -12,26 +16,28 @@ function assert(cond: unknown, msg: string): void {
 
 const CONFIG = "196.201.214.200, 196.201.212.0/24";
 const hdr = (init: Record<string, string>) => new Headers(init);
+const xff = (value: string) => hdr({ [CLIENT_IP_HEADER]: value });
 
 Deno.test("allowed IP: exact entry and CIDR member pass", () => {
-  const exact = decideSourceIp(
-    hdr({ [TRUSTED_CLIENT_IP_HEADER]: "196.201.214.200" }),
-    CONFIG,
-  );
+  const exact = decideSourceIp(xff("196.201.214.200"), CONFIG);
   assert(exact.kind === "allowed", "exact IP must be allowed");
-  const cidr = decideSourceIp(
-    hdr({ [TRUSTED_CLIENT_IP_HEADER]: "196.201.212.129" }),
-    CONFIG,
-  );
+  const cidr = decideSourceIp(xff("196.201.212.129"), CONFIG);
   assert(cidr.kind === "allowed", "CIDR member must be allowed");
+  const single = decideSourceIp(xff("  196.201.212.1  "), CONFIG);
+  assert(single.kind === "allowed", "single-entry XFF is the client");
 });
 
 Deno.test("disallowed IP: outside range, absent header, non-IPv4", () => {
   for (const ip of ["196.201.214.201", "10.0.0.1", "::1", "garbage", ""]) {
-    const d = decideSourceIp(hdr({ [TRUSTED_CLIENT_IP_HEADER]: ip }), CONFIG);
+    const d = decideSourceIp(xff(ip), CONFIG);
     assert(d.kind === "denied", `${ip || "(empty)"} must be denied`);
   }
   assert(decideSourceIp(hdr({}), CONFIG).kind === "denied", "absent denied");
+  assert(
+    decideSourceIp(hdr({ "cf-connecting-ip": "196.201.214.200" }), CONFIG)
+      .kind === "denied",
+    "cf-connecting-ip is not consulted",
+  );
 });
 
 Deno.test("malformed config fails closed for every request", () => {
@@ -47,17 +53,12 @@ Deno.test("malformed config fails closed for every request", () => {
     "196.201.214.200, bogus", // one bad entry poisons the list
     "2001:db8::/32",
     "0.0.0.0/",
-    "0.0.0.0/0", // matches everything == no check; refused
-    "196.201.214.200/0",
     "196.201.214.07", // leading-zero octet
     "196.201.214",
   ];
   for (const raw of bad) {
     assert(!parseAllowlistConfig(raw).ok, `config ${String(raw)} must fail`);
-    const d = decideSourceIp(
-      hdr({ [TRUSTED_CLIENT_IP_HEADER]: "196.201.214.200" }),
-      raw,
-    );
+    const d = decideSourceIp(xff("196.201.214.200"), raw);
     assert(d.kind === "misconfigured", `${String(raw)} must be misconfigured`);
   }
   assert(
@@ -66,29 +67,99 @@ Deno.test("malformed config fails closed for every request", () => {
   );
 });
 
-Deno.test("spoofed X-Forwarded-For chain / X-Real-IP never grant access", () => {
+Deno.test("allow-all prefixes are refused explicitly at startup and per request", () => {
+  for (
+    const raw of [
+      "0.0.0.0/0",
+      "::/0",
+      "0::/0",
+      "196.201.214.200/0",
+      "196.201.214.200/00",
+      "196.201.212.0/24, 0.0.0.0/0", // one allow-all entry poisons the list
+      "::/0, 196.201.212.0/24",
+    ]
+  ) {
+    const parsed = parseAllowlistConfig(raw);
+    assert(!parsed.ok, `${raw} must be refused`);
+    assert(
+      !parsed.ok && parsed.reason.startsWith("allow-all prefix refused"),
+      `${raw} must be refused as allow-all, got ${JSON.stringify(parsed)}`,
+    );
+    assert(!validateStartupConfig(raw).ok, `${raw} must fail startup`);
+  }
+});
+
+Deno.test("startup validation: both settings, fail closed", () => {
+  assert(validateStartupConfig(CONFIG).ok, "valid config passes");
+  assert(validateStartupConfig(CONFIG, "2").ok, "valid hops pass");
+  for (const raw of [undefined, "", "bogus"]) {
+    assert(!validateStartupConfig(raw).ok, `${String(raw)} must fail`);
+  }
+  for (const hops of ["0", "9", "-1", "1.5", "abc", "01"]) {
+    const r = validateStartupConfig(CONFIG, hops);
+    assert(!r.ok, `hops ${hops} must fail`);
+    const d = decideSourceIp(xff("196.201.214.200"), CONFIG, hops);
+    assert(d.kind === "misconfigured", `hops ${hops} must be misconfigured`);
+  }
+  assert(
+    parseTrustedHops(undefined) === 1 && parseTrustedHops("") === 1,
+    "default 1",
+  );
+});
+
+Deno.test("XFF parsing: rightmost trusted hop, left entries are client-supplied", () => {
+  // Attacker sends a forged allowed address; the proxy appends the real peer.
   const spoof = decideSourceIp(
-    hdr({
-      "x-forwarded-for": "196.201.214.200, 203.0.113.9",
-      "x-real-ip": "196.201.214.200",
-      [TRUSTED_CLIENT_IP_HEADER]: "203.0.113.9",
-    }),
+    xff("196.201.214.200, 203.0.113.9"),
     CONFIG,
   );
-  assert(spoof.kind === "denied", "spoofed XFF must not be trusted");
-  const onlySpoof = decideSourceIp(
-    hdr({ "x-forwarded-for": "196.201.214.200", "x-real-ip": "196.201.214.200" }),
-    CONFIG,
+  assert(spoof.kind === "denied", "forged leading token must not grant access");
+  assert(
+    trustedClientIp(xff("196.201.214.200, 203.0.113.9")) === "203.0.113.9",
+    "default hop selects the rightmost entry",
   );
-  assert(onlySpoof.kind === "denied", "XFF without platform header denied");
-  const last = decideSourceIp(
-    hdr({
-      "x-forwarded-for": "203.0.113.9, 196.201.214.200",
-      [TRUSTED_CLIENT_IP_HEADER]: "203.0.113.9",
-    }),
-    CONFIG,
+  // Genuine Safaricom peer appended by the proxy, junk before it.
+  const real = decideSourceIp(xff("203.0.113.9, 196.201.214.200"), CONFIG);
+  assert(real.kind === "allowed", "rightmost allowed entry is the client");
+  // Two trusted hops: client is second from the right.
+  assert(
+    trustedClientIp(xff("1.1.1.1, 196.201.214.200, 10.0.0.2"), 2) ===
+      "196.201.214.200",
+    "hops=2 selects second from right",
   );
-  assert(last.kind === "denied", "allowed IP at XFF tail must not grant");
+  assert(
+    decideSourceIp(xff("196.201.214.200"), CONFIG, "2").kind === "denied",
+    "chain shorter than the trusted hops is denied",
+  );
+  // Malformed chains deny.
+  for (
+    const chain of [
+      "196.201.214.200,",
+      ",196.201.214.200",
+      "a, b",
+      "1.1.1.1,, 196.201.214.200",
+    ]
+  ) {
+    assert(
+      decideSourceIp(xff(chain), CONFIG).kind === "denied",
+      `malformed chain ${chain} must be denied`,
+    );
+  }
+  // Multiple header lines are joined by the Headers API and obey the same rule.
+  const multi = new Headers();
+  multi.append(CLIENT_IP_HEADER, "196.201.214.200");
+  multi.append(CLIENT_IP_HEADER, "203.0.113.9");
+  assert(
+    decideSourceIp(multi, CONFIG).kind === "denied",
+    "joined lines obey rule",
+  );
+});
+
+Deno.test("log values are bounded and control-free", () => {
+  const long = "1".repeat(500) + "\r\nforged";
+  const out = safeLogValue(long);
+  assert(out.length <= 70, "bounded");
+  assert(!/[\r\n]/.test(safeLogValue("a\r\nb")), "no control characters");
 });
 
 Deno.test("library edge cases: leading zeros, whitespace, mapped IPv6, /0", () => {
@@ -116,7 +187,11 @@ function env(vars: Record<string, string>) {
 }
 const SECRET = "s3cret-value";
 const CALLBACK_URL = `https://x.test/mpesa-webhook?s=${SECRET}`;
-function call(headers: Record<string, string>, vars: Record<string, string>, method = "GET") {
+function call(
+  headers: Record<string, string>,
+  vars: Record<string, string>,
+  method = "GET",
+) {
   return handleMpesaWebhook(
     new Request(CALLBACK_URL, { method, headers }),
     env(vars),
@@ -124,8 +199,8 @@ function call(headers: Record<string, string>, vars: Record<string, string>, met
 }
 
 Deno.test("handler: unset/invalid allowlist => 503 with distinct code", async () => {
-  const goodHdr = { [TRUSTED_CLIENT_IP_HEADER]: "196.201.214.200" };
-  for (const bad of [undefined, "", "bogus", "0.0.0.0/0"]) {
+  const goodHdr = { [CLIENT_IP_HEADER]: "196.201.214.200" };
+  for (const bad of [undefined, "", "bogus", "0.0.0.0/0", "::/0"]) {
     const vars: Record<string, string> = { MPESA_WEBHOOK_SECRET: SECRET };
     if (bad !== undefined) vars.MPESA_CALLBACK_ALLOWED_CIDRS = bad;
     const res = await call(goodHdr, vars);
@@ -133,28 +208,46 @@ Deno.test("handler: unset/invalid allowlist => 503 with distinct code", async ()
     const body = await res.json();
     assert(body.code === "MPESA_ALLOWLIST_NOT_CONFIGURED", "distinct code");
   }
+  const badHops = await call(
+    { [CLIENT_IP_HEADER]: "196.201.214.200" },
+    {
+      MPESA_WEBHOOK_SECRET: SECRET,
+      MPESA_CALLBACK_ALLOWED_CIDRS: CONFIG,
+      MPESA_CALLBACK_TRUSTED_HOPS: "0",
+    },
+  );
+  assert(badHops.status === 503, "bad hop count must 503");
 });
 
-Deno.test("handler: denied IP => 403, spoofed XFF => 403, allowed passes gate", async () => {
-  const vars = { MPESA_WEBHOOK_SECRET: SECRET, MPESA_CALLBACK_ALLOWED_CIDRS: CONFIG };
-  const denied = await call({ [TRUSTED_CLIENT_IP_HEADER]: "203.0.113.9" }, vars);
+Deno.test("handler: denied IP => 403, spoofed XFF chain => 403, allowed passes gate", async () => {
+  const vars = {
+    MPESA_WEBHOOK_SECRET: SECRET,
+    MPESA_CALLBACK_ALLOWED_CIDRS: CONFIG,
+  };
+  const denied = await call({ [CLIENT_IP_HEADER]: "203.0.113.9" }, vars);
   assert(denied.status === 403, `denied must 403, got ${denied.status}`);
   const spoof = await call({
     "X-Forwarded-For": "196.201.214.200, 203.0.113.9",
     "X-Real-IP": "196.201.214.200",
   }, vars);
-  assert(spoof.status === 403, `XFF only must 403, got ${spoof.status}`);
+  assert(spoof.status === 403, `spoofed chain must 403, got ${spoof.status}`);
   const none = await call({}, vars);
   assert(none.status === 403, "no header must 403");
   // Allowed IP passes the IP gate; GET then stops at 405 before any DB work.
-  const ok = await call({ [TRUSTED_CLIENT_IP_HEADER]: "196.201.212.7" }, vars);
-  assert(ok.status === 405, `allowed must reach method check, got ${ok.status}`);
+  const ok = await call(
+    { [CLIENT_IP_HEADER]: "203.0.113.9, 196.201.212.7" },
+    vars,
+  );
+  assert(
+    ok.status === 405,
+    `allowed must reach method check, got ${ok.status}`,
+  );
 });
 
 Deno.test("handler: path secret gate still precedes the IP gate", async () => {
   const res = await handleMpesaWebhook(
     new Request("https://x.test/mpesa-webhook?s=wrong", {
-      headers: { [TRUSTED_CLIENT_IP_HEADER]: "196.201.214.200" },
+      headers: { [CLIENT_IP_HEADER]: "196.201.214.200" },
     }),
     env({ MPESA_WEBHOOK_SECRET: SECRET, MPESA_CALLBACK_ALLOWED_CIDRS: CONFIG }),
   );
@@ -163,16 +256,15 @@ Deno.test("handler: path secret gate still precedes the IP gate", async () => {
   assert(unset.status === 503, "no secret => 503");
 });
 
-Deno.test("mpesa-webhook never reads client-suppliable IP headers (any case/quote)", async () => {
+Deno.test("mpesa-webhook source: no hard-coded IPs, no fail-open, allowlist labelled non-authentication", async () => {
   const source = await Deno.readTextFile(
     new URL("../mpesa-webhook/index.ts", import.meta.url),
   );
   assert(!/SAFARICOM_IPS/.test(source), "no hard-coded IP set");
-  assert(
-    !/x-(forwarded-for|real-ip)/i.test(
-      source.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, ""),
-    ),
-    "code (outside comments) must not mention client-suppliable IP headers",
-  );
   assert(!/\?\?\s*["'`]0\.0\.0\.0/.test(source), "no fail-open fallback");
+  assert(
+    /NOT authentication/.test(source) && /DEFENCE IN DEPTH ONLY/.test(source),
+    "handler must say the allowlist is not authentication",
+  );
+  assert(!/cf-connecting-ip/i.test(source), "cf-connecting-ip is not read");
 });

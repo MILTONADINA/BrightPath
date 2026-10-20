@@ -66,7 +66,8 @@ Environment variables are managed via `.env` files. Never commit real secrets to
 | `MPESA_PASSKEY` | Daraja STK password passkey | (disabled) |
 | `MPESA_SHORTCODE` | Explicit Daraja merchant shortcode | (disabled) |
 | `MPESA_WEBHOOK_SECRET` | Secret carried by and verified at the callback URL | (disabled) |
-| `MPESA_CALLBACK_ALLOWED_CIDRS` | Edge `mpesa-webhook` source allowlist: comma-separated IPv4 CIDRs; no default, unset/invalid rejects every callback with 503 (INV-SEC-036; see `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`) | (disabled) |
+| `MPESA_CALLBACK_ALLOWED_CIDRS` | Edge `mpesa-webhook` source allowlist (defence in depth, not authentication; read from `x-forwarded-for`): comma-separated IPv4 CIDRs; no default, unset/invalid rejects every callback with 503 (INV-SEC-036; see `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`) | (disabled) |
+| `MPESA_CALLBACK_TRUSTED_HOPS` | Trusted proxy hops in `x-forwarded-for` for the allowlist: integer 1..8; invalid values reject every callback with 503 | `1` |
 | `MPESA_CALLBACK_URL` | HTTPS Supabase `mpesa-webhook` URL containing the same secret | (disabled) |
 | `MPESA_ENVIRONMENT` | Explicit `sandbox` or `production` account mode | (disabled) |
 

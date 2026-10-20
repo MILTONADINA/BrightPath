@@ -12,16 +12,28 @@
  */
 
 /**
- * Header read for the client address. Cloudflare documents that CF-Connecting-IP
- * carries the address of the client connecting to Cloudflare's edge
- * (https://developers.cloudflare.com/fundamentals/reference/http-headers/,
- * read 2026-10-19). UNVERIFIED: no Supabase document found 2026-10-19 states
- * that hosted Edge Functions are fronted by Cloudflare or that this header is
- * present and overwritten. Absent header => every callback is denied (fail
- * closed); a forgeable header would weaken only this layer. The runbook
- * requires a captured real request before this layer is relied on.
+ * Header read for the client address: `x-forwarded-for`, the only pattern
+ * Supabase documents for hosted Edge Functions (the Auth rate-limits guide
+ * forwards it). No Supabase document guarantees that any client-address header
+ * is unforgeable on hosted Edge Functions, so this allowlist is DEFENCE IN
+ * DEPTH ONLY. IT IS NOT AUTHENTICATION: the authentication control is the
+ * server-side Daraja STK Push Query re-query (mpesa-stk-query.ts).
+ *
+ * Parsing rules (INV-SEC-036):
+ *  1. All `x-forwarded-for` values are joined, split on commas, trimmed.
+ *  2. Each proxy hop APPENDS the address of its TCP peer on the right, so
+ *     entries to the LEFT of the trusted hops are client-supplied and are
+ *     never consulted (the first token is attacker-controlled).
+ *  3. With H trusted hops (MPESA_CALLBACK_TRUSTED_HOPS, default 1), the client
+ *     address is the entry at index (length - H). A chain shorter than H, an
+ *     empty token anywhere in the chain, or a non-IPv4 selected entry yields
+ *     "" and the request is denied.
+ *  4. H must be an integer 1..8; anything else is a misconfiguration (503).
  */
-export const TRUSTED_CLIENT_IP_HEADER = "cf-connecting-ip";
+export const CLIENT_IP_HEADER = "x-forwarded-for";
+export const TRUSTED_HOPS_ENV = "MPESA_CALLBACK_TRUSTED_HOPS";
+const DEFAULT_TRUSTED_HOPS = 1;
+const MAX_TRUSTED_HOPS = 8;
 
 export interface Ipv4Cidr {
   readonly base: number;
@@ -46,6 +58,11 @@ export function parseIpv4(text: string): number | null {
     value = value * 256 + octet;
   }
   return value;
+}
+
+/** A prefix length of 0 (`0.0.0.0/0`, `::/0`, `x/00`) covers every address. */
+function isAllowAll(entry: string): boolean {
+  return /\/0+$/.test(entry);
 }
 
 function parseCidr(entry: string): Ipv4Cidr | null {
@@ -82,6 +99,9 @@ export function parseAllowlistConfig(
   }
   const cidrs: Ipv4Cidr[] = [];
   for (const entry of entries) {
+    if (isAllowAll(entry)) {
+      return { ok: false, reason: `allow-all prefix refused: ${entry}` };
+    }
     const cidr = parseCidr(entry);
     if (!cidr) {
       return { ok: false, reason: `invalid CIDR entry: ${entry}` };
@@ -102,13 +122,40 @@ export function isIpAllowed(
   return config.cidrs.some((c) => ((address & c.mask) >>> 0) === c.base);
 }
 
-/**
- * Client IP from the single platform-written header. X-Forwarded-For and
- * X-Real-IP are deliberately never read: a caller can send them, so any value
- * taken from them (first token or last) is attacker-influenced.
- */
-export function trustedClientIp(headers: Headers): string {
-  return headers.get(TRUSTED_CLIENT_IP_HEADER)?.trim() ?? "";
+/** Parse the trusted-hop count; null when unusable. Unset => default. */
+export function parseTrustedHops(
+  raw: string | undefined | null,
+): number | null {
+  if (raw === undefined || raw === null || raw.trim() === "") {
+    return DEFAULT_TRUSTED_HOPS;
+  }
+  if (!/^[1-9]\d?$/.test(raw.trim())) return null;
+  const hops = Number(raw.trim());
+  return hops <= MAX_TRUSTED_HOPS ? hops : null;
+}
+
+/** Client IP per the parsing rules above; "" when it cannot be determined. */
+export function trustedClientIp(
+  headers: Headers,
+  hops: number = DEFAULT_TRUSTED_HOPS,
+): string {
+  const raw = headers.get(CLIENT_IP_HEADER);
+  if (!raw) return "";
+  const chain = raw.split(",").map((token) => token.trim());
+  if (chain.some((token) => token === "")) return "";
+  const selected = chain[chain.length - hops];
+  if (selected === undefined) return "";
+  return parseIpv4(selected) === null ? "" : selected;
+}
+
+/** Bounded, control-free rendering of an untrusted value for logs. */
+export function safeLogValue(value: string, max = 64): string {
+  let clean = "";
+  for (const ch of value.slice(0, max)) {
+    const code = ch.charCodeAt(0);
+    clean += code < 0x20 || code === 0x7f ? "?" : ch;
+  }
+  return value.length > max ? `${clean}...` : clean;
 }
 
 export type SourceIpDecision =
@@ -120,11 +167,29 @@ export type SourceIpDecision =
 export function decideSourceIp(
   headers: Headers,
   rawConfig: string | undefined | null,
+  rawHops?: string | undefined | null,
 ): SourceIpDecision {
   const config = parseAllowlistConfig(rawConfig);
   if (!config.ok) return { kind: "misconfigured", reason: config.reason };
-  const ip = trustedClientIp(headers);
+  const hops = parseTrustedHops(rawHops);
+  if (hops === null) {
+    return { kind: "misconfigured", reason: "invalid trusted hop count" };
+  }
+  const ip = trustedClientIp(headers, hops);
   return isIpAllowed(config, ip)
     ? { kind: "allowed", ip }
     : { kind: "denied", ip };
+}
+
+/** Startup validation of both settings; the handler re-checks per request. */
+export function validateStartupConfig(
+  rawConfig: string | undefined | null,
+  rawHops?: string | undefined | null,
+): { readonly ok: true } | { readonly ok: false; readonly reason: string } {
+  const config = parseAllowlistConfig(rawConfig);
+  if (!config.ok) return config;
+  if (parseTrustedHops(rawHops) === null) {
+    return { ok: false, reason: "invalid trusted hop count" };
+  }
+  return { ok: true };
 }

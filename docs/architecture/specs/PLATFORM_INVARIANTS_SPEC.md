@@ -5624,32 +5624,63 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase.strategy.spec.ts`.
 
 
-### INV-SEC-036 — Provider-callback source networks MUST be config-driven and fail closed
+### INV-SEC-036 — Provider callbacks MUST be authenticated by server-side re-query; source networks are config-driven defence in depth only
 
-**Applies to:** every Edge Function or backend route that authenticates a
-provider callback (in whole or part) by source network address.
+**Applies to:** every Edge Function or backend route that accepts an unsigned
+provider callback (currently `mpesa-webhook`, Daraja STK Push).
 
-**Normative:** The permitted source ranges MUST come from operator
-configuration in CIDR syntax, never from a literal in source, and MUST be
-validated before serving and on every request. Unset, empty or any malformed
-entry MUST reject all requests (no partial list). The client address MUST be
-read only from a header the hosting platform overwrites from the TCP peer;
-client-suppliable headers such as `X-Forwarded-For` and `X-Real-IP` MUST NOT be
-consulted at any position. A source address list does not replace other
-controls (shared secret, claim/idempotency); it is one layer.
+**Normative:**
+
+1. A source-address allowlist is DEFENCE IN DEPTH ONLY. IT IS NOT
+   AUTHENTICATION and MUST NOT be the control that decides whether a callback
+   may change state: no Supabase document guarantees that any client-address
+   header is unforgeable on hosted Edge Functions.
+2. Authenticity is established by re-querying the transaction server-side
+   (Daraja STK Push Query with server-held credentials) BEFORE any state
+   change: reference repair, receipt write, failure flip, credit, or replay
+   re-settlement. Credit only when the provider's answer matches the callback
+   on CheckoutRequestID, MerchantRequestID, ResultCode and, when the provider
+   returns one, amount; the amount is bound to the stored payment by the
+   canonical settlement. A contradicting answer is rejected with no state
+   change (403). An outage, unusable credentials, or an incomplete or
+   still-processing answer is a retryable non-credit (503, `ResultCode` 1),
+   never a silent drop. The URL secret (`MPESA_WEBHOOK_SECRET`), when present,
+   is an additional check compared in constant time.
+3. The permitted source ranges MUST come from operator configuration in CIDR
+   syntax, never from a literal in source, and MUST be validated at startup and
+   on every request. Unset, empty or any malformed entry MUST reject all
+   requests (no partial list). Any prefix covering all addresses (`0.0.0.0/0`,
+   `::/0`, any `/0`) MUST be refused as allow-all.
+4. The client address is read from `x-forwarded-for` (the only pattern
+   Supabase documents) under these rules: join all header values, split on
+   commas, trim; every proxy hop appends its TCP peer on the right, so entries
+   left of the trusted hops are client-supplied and MUST NOT be consulted; with
+   H trusted hops (`MPESA_CALLBACK_TRUSTED_HOPS`, integer 1..8, default 1) the
+   client is the entry at index (length - H); a chain shorter than H, an empty
+   token, or a non-IPv4 selected entry denies. An invalid H is a
+   misconfiguration (503). The raw header MUST be bounded and control-free when
+   logged.
 
 **Falsified by:** a hard-coded address set; a bad entry being skipped while
-others stay active; an empty list allowing or being treated as "no check";
-any token of a forwarded chain granting access; a `/0` range being accepted.
+others stay active; an empty list allowing or being treated as "no check"; the
+first (client-supplied) token of a forwarded chain granting access; a
+`0.0.0.0/0`, `::/0` or other `/0` range being accepted; an unusable allowlist
+or hop count at startup not being reported or not failing closed per request;
+a state change (write or settlement call) before the provider re-query
+confirms; a forged, amount-mismatched or reference-mismatched callback being
+credited; a re-query outage being ACKed as success.
 
 **Why:** Hard-coded provider IPs go stale, forcing an emergency deploy or
-dropping real payments, and `X-Forwarded-For` is attacker-controlled. A range
-of `/0` matches every address and is therefore refused as malformed. Residual
-limit: that the platform header is present and non-forgeable on Supabase hosted
-Edge Functions is a hosting assumption no Supabase document confirms; it needs
-a captured real request before this layer is relied on (operator runbook).
+dropping real payments, and `X-Forwarded-For` is attacker-influenced, so the
+allowlist can narrow noise but cannot prove who sent a request. The provider's
+own answer, fetched with credentials only we hold, can. Daraja's documented
+query response carries no amount; the amount comparison is applied when
+present and otherwise rests on the canonical settlement's stored-amount check.
 
-**Enforced by:** `supabase/functions/_shared/source-ip-allowlist_test.ts`.
+**Enforced by:** `supabase/functions/mpesa-webhook/authenticity_test.ts` and
+`supabase/functions/_shared/source-ip-allowlist_test.ts`, run by
+`scripts/test-edge-functions.sh` (the Edge Function gate in
+`scripts/ci-local-gates.sh`).
 
 
 ## INV-VERIFY — the integrity of the checks themselves

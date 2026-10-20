@@ -49,7 +49,9 @@ retryable failure when durable truth is unavailable.
 - STK Push result (success/failure)
 
 **Security**:
-- Config-driven source IP allowlist (`MPESA_CALLBACK_ALLOWED_CIDRS`, fail closed) plus a path/query shared secret. Daraja callbacks carry no signature, so none is verified.
+- Authentication: before any state change the function re-queries Daraja's STK Push Query with server-held credentials and acts only if the answer matches the callback (CheckoutRequestID, MerchantRequestID, ResultCode, and amount when returned). Contradiction: `403`, no change. Query outage or unusable answer: `503` with `ResultCode` 1 (retryable, nothing credited).
+- Additional check: path/query shared secret (`MPESA_WEBHOOK_SECRET`), constant-time comparison.
+- Defence in depth only, not authentication: config-driven source IP allowlist (`MPESA_CALLBACK_ALLOWED_CIDRS`, read from `x-forwarded-for`, optional `MPESA_CALLBACK_TRUSTED_HOPS`). Unset, empty, malformed or allow-all (`0.0.0.0/0`, `::/0`) values answer `503` with `code: MPESA_ALLOWLIST_NOT_CONFIGURED`. Daraja callbacks carry no signature, so none is verified.
 
 ---
 

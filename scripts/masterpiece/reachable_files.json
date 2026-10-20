@@ -5227,6 +5227,7 @@
 "supabase/functions/_shared/mobile-money-payment-state.ts",
 "supabase/functions/_shared/mobile-money-settlement.ts",
 "supabase/functions/_shared/mpesa-reference-handoff.ts",
+"supabase/functions/_shared/mpesa-stk-query.ts",
 "supabase/functions/_shared/paginated-read.ts",
 "supabase/functions/_shared/payment-precheck.ts",
 "supabase/functions/_shared/pending-schema.ts",

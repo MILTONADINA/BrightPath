@@ -48,7 +48,7 @@ F-016/18/19/20/21/22/23/24/25/26/27/28/032/033/034/036/037/038/039/040/041/042/0
 1. `supabase functions deploy` the 9 touched edge fns (payments/webhooks/network-usage) — fixes don't take effect until deployed.
 2. Set `MPESA_WEBHOOK_SECRET` env + append it to the Safaricom callback URL (mpesa-webhook fails closed otherwise).
 2a. Set `MPESA_CALLBACK_ALLOWED_CIDRS` (Safaricom source ranges, no default; unset => every callback 503) and capture the header evidence in `docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`.
-3. Enable the Supabase project **network IP allowlist** for mpesa-webhook (still recommended; the in-function check relies on an unverified platform header).
+3. Enable the Supabase project **network IP allowlist** for mpesa-webhook (launch gate: the in-function allowlist reads `x-forwarded-for`, which is not proven unforgeable, and is not authentication).
 4. Confirm **Legacy JWT API keys = Disabled** in the Supabase dashboard (the old leaked service_role key; orphan on-disk copies already deleted).
 5. F-043 (envelope) + F-017 (route table) + F-035-auth status codes take effect on backend **restart + portal redeploy**; live list-view verification recommended (the PWA SW may serve stale chunks until it updates).
 

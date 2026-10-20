@@ -333,7 +333,7 @@ describe('finance defensive helper branches C (r124 coverage)', () => {
 
   it('rejects unsafe raw-SQL aliases before interpolation', () => {
     expect(() => sameCurrencySql('invoice; DROP TABLE', 'KES')).toThrow(
-      /refusing to build SQL with an unsafe/,
+      /unsafe currency alias identifier "invoice; DROP TABLE"/,
     );
   });
 

@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import {
   bindsCaller,
+  bindsCallerCanonical,
   canonicalise,
   constTruth,
   dynamicProtectionDdl,
@@ -113,14 +114,14 @@ test('constant predicates are folded, data-dependent ones are not', () => {
 test('RENAME COLUMN tenant_id is tracked in both directions', () => {
   assert.deepEqual(problems(tenantTable('r1', 'ALTER TABLE public.r1 RENAME COLUMN tenant_id TO org_id;')), ['r1:unclassified-no-tenant-id']);
   assert.deepEqual(problems(tenantTable('r2', 'ALTER TABLE public.r2 RENAME tenant_id TO org_id;')), ['r2:unclassified-no-tenant-id']);
-  const back = `CREATE TABLE public.r3 (id int, org_id uuid); ${enable('r3')} CREATE POLICY p ON public.r3 USING (org_id = public.get_user_tenant_id());
+  const back = `CREATE TABLE public.r3 (id int, org_id uuid); ${enable('r3')} CREATE POLICY p ON public.r3 USING (id = auth.uid());
     ALTER TABLE public.r3 RENAME COLUMN org_id TO tenant_id;`;
   assert.deepEqual(problems(back), []);
   assert.deepEqual(problems(tenantTable('r4', 'ALTER TABLE public.r4 RENAME CONSTRAINT a TO b;')), []);
 });
 
 test('only the select list gives a CREATE TABLE AS / SELECT INTO table a tenant_id', () => {
-  const finish = (t) => `${enable(t)} CREATE POLICY p ON public.${t} USING (id = public.get_user_tenant_id());`;
+  const finish = (t) => `${enable(t)} CREATE POLICY p ON public.${t} USING (id = auth.uid());`;
   const ctas = (t, select) => problems(`CREATE TABLE public.${t} AS ${select}; ${finish(t)}`);
   assert.deepEqual(ctas('c1', 'SELECT 1 AS id FROM public.nowhere WHERE tenant_id = 1'), ['c1:unclassified-no-tenant-id']);
   assert.deepEqual(ctas('c2', 'SELECT 1 AS id, 2 AS tenant_id'), []);
@@ -356,6 +357,10 @@ const REJECTED = [
   'tenant_id IN ((SELECT public.get_user_tenant_id()), tenant_id)', 'tenant_id = ANY (ARRAY[(SELECT public.get_user_tenant_id()), tenant_id])',
   'tenant_id IN ((SELECT f()), tenant_id)', 'tenant_id IN ((SELECT public.get_user_tenant_id()), (tenant_id))',
   'tenant_id IN (((SELECT public.get_user_tenant_id())), ((tenant_id)))',
+  // Round 32: the resolver / uid must be compared with the row's tenant_id (or an owner column, uuid/text casts only).
+  'public.get_user_tenant_id() = id', 'flag = public.get_user_tenant_id()',
+  "public.get_user_tenant_id() = '00000000-0000-0000-0000-000000000001'::uuid", 'flag = (select auth.uid())::int',
+  'tenant_id = tenant_id OR tenant_id = public.get_user_tenant_id()',
 ];
 const CALL = /(?:public\.get_user_tenant_id|auth\.uid|auth\.jwt|public\.is_platform_admin)\(\)/g;
 const spellings = (form) => {
@@ -378,11 +383,35 @@ test('canonicalise collapses paren, SELECT-wrapper, whitespace and case spelling
   assert.equal(canonicalise('not (a = b)'), 'not (a = b)');
 });
 
+test('spellings that only canonicalisation resolves: the bare classifier alone gets them wrong', () => {
+  for (const v of ['(((tenant_id))) = ((SELECT public.get_user_tenant_id()))', 'TENANT_ID  =  (SELECT public.get_user_tenant_id())',
+    '(tenant_id) = public.get_user_tenant_id()', '((id)) = (SELECT auth.uid())', 'tenant_id = (SELECT public.get_user_tenant_id())::uuid']) {
+    assert.equal(bindsCallerCanonical(v), false, `uncanonicalised: ${v}`);
+    assert.equal(bindsCallerCanonical(canonicalise(v)), true, `canonicalised: ${v}`);
+    assert.equal(bindsCaller(v), true, `bindsCaller: ${v}`);
+  }
+});
+
+test('round 32: the compared column must be tenant_id, and an owner uid may only be cast to uuid/text', () => {
+  const on = (using) => problems(`CREATE TABLE public.tw (id uuid, tenant_id uuid, flag int); ${enable('tw')} CREATE POLICY p ON public.tw FOR ALL TO authenticated USING (${using});`);
+  for (const bad of ['public.get_user_tenant_id() = id', 'flag = public.get_user_tenant_id()',
+    "public.get_user_tenant_id() = '00000000-0000-0000-0000-000000000001'::uuid", 'flag = (select auth.uid())::int']) {
+    assert.deepEqual(on(bad), ['tw:open-policy'], bad);
+  }
+  for (const good of ['tenant_id = public.get_user_tenant_id()', 'public.get_user_tenant_id() = tenant_id', 'id = auth.uid()',
+    'id = (select auth.uid())::uuid', 'id = auth.uid()::text']) assert.deepEqual(on(good), [], good);
+});
+
 test('every accepted fixture and every generated spelling of it is accepted; every rejected one is rejected', () => {
   for (const [forms, expected] of [[ACCEPTED, []], [REJECTED, ['tv:open-policy']]]) {
     for (const form of forms) {
-      assert.equal(bindsCaller(canonicalise(form)), bindsCaller(form), `canonical agrees: ${form}`);
+      // The expected verdict is the fixture's own (accepted/rejected), never derived from bindsCaller or
+      // canonicalise. The classifier runs on canonicalise(v) only, so it cannot re-canonicalise and mask a
+      // broken canonicalise: replacing it with an identity function fails the paren / SELECT-wrapper variants.
+      const accepted = expected.length === 0;
+      assert.equal(bindsCallerCanonical(canonicalise(form)), accepted, `canonical form: ${form}`);
       for (const v of spellings(form)) {
+        assert.equal(bindsCallerCanonical(canonicalise(v)), accepted, `classified variant of: ${form} -> ${v}`);
         assert.deepEqual(verdict(v), expected, `${expected.length ? 'rejected' : 'accepted'} variant of: ${form} -> ${v}`);
       }
     }

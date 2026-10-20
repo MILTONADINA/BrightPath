@@ -432,6 +432,16 @@ const COMPARES = /=|\bin\s*\(|\bany\s*\(/i;
 /** Negations, inversions and range comparisons turn a bind into its complement. */
 const INVERTED = /\bnot\b|<>|!=|[<>]|\bis\s+(?:not\s+)?(?:false|true|unknown|distinct)\b|=\s*(?:false|null)\b/i;
 const TENANT_COL = /(?<![\w$.])"?tenant_id"?(?![\w$])/i;
+const RESOLVER_CALL = '(?:public\\s*\\.\\s*)?get_user_tenant_id\\s*\\(\\s*\\)(?:\\s*::\\s*uuid)?';
+const TENANT_REF = '(?<![\\w$.])(?:"?[A-Za-z_]\\w*"?\\s*\\.\\s*)?"?tenant_id"?(?:\\s*::\\s*uuid)?(?![\\w$(])';
+/** `tenant_id = resolver`, `resolver = tenant_id`, `tenant_id IN (resolver)`, `tenant_id = ANY (ARRAY[resolver])`; nothing else. */
+const TENANT_EQ_RESOLVER = new RegExp(`^\\s*(?:${TENANT_REF}\\s*(?:=\\s*(?:any\\s*\\(\\s*array\\s*\\[\\s*)?|in\\s*\\(\\s*)${RESOLVER_CALL}\\s*[\\])]*|${RESOLVER_CALL}\\s*=\\s*${TENANT_REF})\\s*$`, 'i');
+const COL_REF = '(?!(?:null|true|false|auth|current_setting)\\b)(?<![\\w$.])(?:"?[A-Za-z_]\\w*"?\\s*\\.\\s*)?"?[A-Za-z_]\\w*"?(?![\\w$(.])';
+const MEMBERSHIP_SUBQUERY = new RegExp(`^\\s*(?:exists\\s*\\(\\s*select\\b|${COL_REF}\\s*(?:=\\s*any\\s*|in\\s*)\\(\\s*select\\b)[\\s\\S]*\\)\\s*$`, 'i');
+const UID_CALL = 'auth\\s*\\.\\s*uid\\s*\\(\\s*\\)(?:\\s*::\\s*(?:uuid|text))?';
+const OWNER_REF = '(?!(?:null|true|false|auth|current_setting)\\b)(?:"?[A-Za-z_]\\w*"?\\s*\\.\\s*)?"?[A-Za-z_]\\w*"?(?!\\s*[\\w$(.])(?:\\s*::\\s*(?:uuid|text))?';
+/** `col = uid`, `uid = col`, `col IN (uid)`, `col = ANY (ARRAY[uid])`; the uid may be cast only to uuid/text. */
+const OWNER_EQ_UID = new RegExp(`^\\s*(?:${OWNER_REF}\\s*(?:=\\s*(?:any\\s*\\(\\s*array\\s*\\[\\s*)?|in\\s*\\(\\s*)${UID_CALL}\\s*[\\])]*|${UID_CALL}\\s*=\\s*${OWNER_REF})\\s*$`, 'i');
 
 /**
  * Positive grammar for subqueries: every outermost `(SELECT ... FROM ...)` must
@@ -573,7 +583,15 @@ export function canonicalise(text) {
  * value (owner scope); or an allow-listed authority function.
  */
 export function bindsCaller(text) {
-  const e = canonicalise(text);
+  return bindsCallerCanonical(canonicalise(text));
+}
+
+/**
+ * Classify an expression that is ALREADY canonical (see `canonicalise`). It never
+ * canonicalises its own input, so a test can compare the verdict on a raw
+ * spelling with the verdict on its canonical form and see canonicalisation work.
+ */
+export function bindsCallerCanonical(e) {
   const ors = splitTopLevel(e, 'or');
   if (ors.length > 1) return ors.every(bindsCaller);
   const ands = splitTopLevel(e, 'and');
@@ -600,10 +618,14 @@ export function bindsCaller(text) {
     if (/#>>?|@>|<@/.test(code)) return false;
   }
   const cmp = COMPARES.test(flat);
-  // A row column compared with the caller's resolved tenant binds it (renamed columns included).
-  if (cmp && TENANT_RESOLVERS.test(code)) return true;
+  // The row's tenant_id column compared directly with the caller's resolved tenant binds it.
+  if (TENANT_EQ_RESOLVER.test(code)) return true;
   if (TENANT_COL.test(code) && cmp && (CALLER_VALUE.test(code) || gucs > 0)) return true;
-  if (/\bauth\s*\.\s*uid\s*\(/i.test(code) && cmp && /\b(?:select\b[\s\S]*\bfrom\b|"?[A-Za-z_]\w*"?\s*=|=\s*"?[A-Za-z_]\w*"?)/i.test(code)) return true;
+  // Owner scope: the caller's uid compared directly with one row column.
+  if (OWNER_EQ_UID.test(code)) return true;
+  // Membership: the whole atom is EXISTS (subquery) or `<column> IN (subquery)`; every FROM-subquery's
+  // WHERE already bound the caller (subqueriesBindCaller above), so nothing else may ride along.
+  if (MEMBERSHIP_SUBQUERY.test(e) && /\bauth\s*\.\s*uid\s*\(/i.test(code)) return true;
   return AUTHORITY_FNS.test(code);
 }
 

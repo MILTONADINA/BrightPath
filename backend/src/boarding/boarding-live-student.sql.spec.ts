@@ -51,10 +51,10 @@ describe('liveStudentSql', () => {
     // Prisma.raw is unparameterised by construction, so the only safe contract
     // is that these are compile-time literals. Assert it rather than trust it.
     expect(() => liveStudentSql('s; DROP TABLE students; --', 'a')).toThrow(
-      /refusing to build SQL with an unsafe/,
+      /unsafe student alias identifier "s; DROP TABLE students; --"/,
     );
     expect(() => liveStudentSql('s', '1)')).toThrow(
-      /refusing to build SQL with an unsafe/,
+      /unsafe allocation alias identifier "1\)"/,
     );
   });
 });

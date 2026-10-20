@@ -1888,7 +1888,8 @@ literal DDL. A `TENANT_CHILD_VIA_PARENT` entry MUST name a replayed `public`
 parent table that carries `tenant_id`. Any policy
 satisfies the policy requirement; the content of its predicate is not judged. Violations that predate the
 gate live in a shrink-only baseline: a new violation, a stale entry or a count
-above the pinned ceiling fails.
+different from the pinned ceiling fails (above it is refused; below it requires
+lowering the ceiling to match).
 
 **Falsified by:** a migration that creates a `public` table and never enables
 RLS on it; a table with RLS enabled and no policy that is not baselined; a

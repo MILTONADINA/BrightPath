@@ -355,7 +355,9 @@ class EnrollmentsApi {
   ///
   /// Parameters:
   /// * [classSectionId]
-  /// * [status]
+  /// * [limit] - Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.
+  /// * [page] - Page number (1-based)
+  /// * [status] - Enrollment status filter
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -367,7 +369,9 @@ class EnrollmentsApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> enrollmentsClassQueriesControllerFindByClass({
     required String classSectionId,
-    required String status,
+    num? limit = 100,
+    num? page = 1,
+    String? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -398,11 +402,20 @@ class EnrollmentsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'status': encodeQueryParameter(
-        _serializers,
-        status,
-        const FullType(String),
-      ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+      if (status != null)
+        r'status': encodeQueryParameter(
+          _serializers,
+          status,
+          const FullType(String),
+        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -422,7 +435,9 @@ class EnrollmentsApi {
   ///
   /// Parameters:
   /// * [classSectionId]
-  /// * [status]
+  /// * [limit] - Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.
+  /// * [page] - Page number (1-based)
+  /// * [status] - Enrollment status filter
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -434,7 +449,9 @@ class EnrollmentsApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> enrollmentsClassQueriesControllerFindByClassDetailed({
     required String classSectionId,
-    required String status,
+    num? limit = 100,
+    num? page = 1,
+    String? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -466,11 +483,20 @@ class EnrollmentsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'status': encodeQueryParameter(
-        _serializers,
-        status,
-        const FullType(String),
-      ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+      if (status != null)
+        r'status': encodeQueryParameter(
+          _serializers,
+          status,
+          const FullType(String),
+        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -658,7 +684,7 @@ class EnrollmentsApi {
   /// * [studentId]
   /// * [classSectionId]
   /// * [academicYearId]
-  /// * [status]
+  /// * [status] - Enrollment status filter
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -672,7 +698,7 @@ class EnrollmentsApi {
     required String studentId,
     required String classSectionId,
     required String academicYearId,
-    required String status,
+    String? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -709,11 +735,12 @@ class EnrollmentsApi {
         academicYearId,
         const FullType(String),
       ),
-      r'status': encodeQueryParameter(
-        _serializers,
-        status,
-        const FullType(String),
-      ),
+      if (status != null)
+        r'status': encodeQueryParameter(
+          _serializers,
+          status,
+          const FullType(String),
+        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -842,6 +869,8 @@ class EnrollmentsApi {
   ///
   /// Parameters:
   /// * [studentId]
+  /// * [limit] - Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.
+  /// * [page] - Page number (1-based)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -853,6 +882,8 @@ class EnrollmentsApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> enrollmentsControllerFindByStudent({
     required String studentId,
+    num? limit = 100,
+    num? page = 1,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -882,9 +913,21 @@ class EnrollmentsApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -898,6 +941,8 @@ class EnrollmentsApi {
   ///
   /// Parameters:
   /// * [studentId]
+  /// * [limit] - Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.
+  /// * [page] - Page number (1-based)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -909,6 +954,8 @@ class EnrollmentsApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> enrollmentsControllerFindByStudentDetailed({
     required String studentId,
+    num? limit = 100,
+    num? page = 1,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -939,9 +986,21 @@ class EnrollmentsApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -954,7 +1013,7 @@ class EnrollmentsApi {
   ///
   ///
   /// Parameters:
-  /// * [academicYearId]
+  /// * [academicYearId] - Academic year
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -965,7 +1024,7 @@ class EnrollmentsApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> enrollmentsControllerGetStats({
-    required String academicYearId,
+    String? academicYearId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -987,11 +1046,12 @@ class EnrollmentsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'academicYearId': encodeQueryParameter(
-        _serializers,
-        academicYearId,
-        const FullType(String),
-      ),
+      if (academicYearId != null)
+        r'academicYearId': encodeQueryParameter(
+          _serializers,
+          academicYearId,
+          const FullType(String),
+        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -1521,8 +1581,10 @@ class EnrollmentsApi {
   ///
   ///
   /// Parameters:
-  /// * [classSectionId]
-  /// * [status]
+  /// * [limit] - Rows per page. A page shorter than `limit` is the last page; a full page means more rows may follow - request page + 1.
+  /// * [page] - Page number (1-based)
+  /// * [classSectionId] - Class section
+  /// * [status] - Enrollment status filter
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1533,6 +1595,8 @@ class EnrollmentsApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> studentEnrollmentsCompatControllerList({
+    num? limit = 100,
+    num? page = 1,
     String? classSectionId,
     String? status,
     CancelToken? cancelToken,
@@ -1556,6 +1620,14 @@ class EnrollmentsApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (classSectionId != null)
         r'class_section_id': encodeQueryParameter(
           _serializers,

@@ -137,8 +137,9 @@ export class StudentsService {
   createCounselingSession(
     data: Omit<Prisma.counseling_sessionsUncheckedCreateInput, 'tenant_id'>,
     userId: string,
+    scope: ActorOrganizationScope,
   ) {
-    return this.profileSvc.createCounselingSession(data, userId);
+    return this.profileSvc.createCounselingSession(data, userId, scope);
   }
 
   getCoursesCount(studentId: string, tenantId: string) {

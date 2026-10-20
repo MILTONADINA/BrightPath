@@ -11,6 +11,7 @@ import { ChildConsentPolicyService } from './child-consent-policy.service';
 import { ChildConsentPolicyController } from './child-consent-policy.controller';
 import { StudentsController } from './students.controller';
 import { StudentsProfileController } from './students-profile.controller';
+import { StudentsBulkImportController } from './students-bulk-import.controller';
 import { StudentsByProfileController } from './students-by-profile.controller';
 import { StudentsTranscriptController } from './students-transcript.controller';
 import { StudentsTranscriptService } from './students-transcript.service';
@@ -52,6 +53,7 @@ import { StudentsImportRowController } from './students-import-row.controller';
     StudentsCreateWithProfileController,
     StudentsController,
     StudentsProfileController,
+    StudentsBulkImportController,
     StudentsByProfileController,
     StudentsTranscriptController,
     StudentsEnrollOpsController,

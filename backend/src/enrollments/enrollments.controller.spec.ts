@@ -199,6 +199,7 @@ describe('EnrollmentsController', () => {
 
       expect(getSvc().checkExisting).toHaveBeenCalledWith(
         'tenant-1',
+        NO_SCOPE,
         's1',
         'cs1',
         'ay1',
@@ -555,6 +556,7 @@ describe('EnrollmentsController', () => {
       await controller.checkExisting(reqNoTenant(), 's1', 'cs1', 'ay1');
       expect(getSvc().checkExisting).toHaveBeenCalledWith(
         '',
+        NO_SCOPE,
         's1',
         'cs1',
         'ay1',
@@ -573,6 +575,7 @@ describe('EnrollmentsController', () => {
       );
       expect(getSvc().checkExisting).toHaveBeenCalledWith(
         '',
+        NO_SCOPE,
         's1',
         'cs1',
         'ay1',
@@ -788,6 +791,7 @@ describe('EnrollmentsController', () => {
       await controller.checkExisting(reqNoUser(), 's1', 'cs1', 'ay1');
       expect(getSvc().checkExisting).toHaveBeenCalledWith(
         '',
+        NO_SCOPE,
         's1',
         'cs1',
         'ay1',

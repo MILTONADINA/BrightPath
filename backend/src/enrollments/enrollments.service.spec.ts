@@ -2594,6 +2594,7 @@ describe('EnrollmentsService', () => {
 
       const result = await service.checkExisting(
         'tenant-1',
+        { tenantWide: true, organizationIds: [] },
         's-1',
         'cs-1',
         'ay-1',
@@ -2607,6 +2608,7 @@ describe('EnrollmentsService', () => {
 
       const result = await service.checkExisting(
         'tenant-1',
+        { tenantWide: true, organizationIds: [] },
         's-1',
         'cs-1',
         'ay-1',

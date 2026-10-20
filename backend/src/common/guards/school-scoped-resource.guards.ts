@@ -25,7 +25,12 @@ import { studentReadRelationshipHolds } from './student-read-relationship';
  * `id + tenant_id + school scope`; a miss is a 404, identical for "does not
  * exist", "another tenant" and "sibling school", so nothing is revealed.
  */
-type ScopedRequest = RoleScopedRequest & { params?: Record<string, string> };
+type ScopedRequest = RoleScopedRequest & {
+  params?: Record<string, string>;
+  query?: Record<string, unknown>;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const NO_SCOPE: ActorOrganizationScope = {
   tenantWide: false,
@@ -59,6 +64,12 @@ abstract class SchoolScopedResourceGuard implements CanActivate {
 
   protected abstract readonly params: readonly string[];
   protected abstract readonly label: string;
+  /**
+   * Query-string names that carry the same resource id on routes with no path
+   * param (e.g. `GET /enrollments/check?studentId=`). A malformed value is left
+   * to the route's own validation (400) rather than reaching the database.
+   */
+  protected readonly queryParams: readonly string[] = [];
   protected abstract exists(
     id: string,
     tenantId: string,
@@ -73,9 +84,16 @@ abstract class SchoolScopedResourceGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<ScopedRequest>();
     if (this.skip(req)) return true;
-    const id = this.params
-      .map((name) => req.params?.[name])
-      .find((value): value is string => typeof value === 'string');
+    const id =
+      this.params
+        .map((name) => req.params?.[name])
+        .find((value): value is string => typeof value === 'string') ??
+      this.queryParams
+        .map((name) => req.query?.[name])
+        .find(
+          (value): value is string =>
+            typeof value === 'string' && UUID.test(value),
+        );
     if (!id) return true;
     const tenantId = req.user?.tenant_id;
     if (!tenantId || !(await this.exists(id, tenantId, req))) {
@@ -96,6 +114,7 @@ abstract class SchoolScopedResourceGuard implements CanActivate {
 @Injectable()
 export class StudentSchoolScopeGuard extends SchoolScopedResourceGuard {
   protected readonly params = ['studentId', 'id'];
+  protected readonly queryParams = ['studentId'];
   protected readonly label = 'Student';
 
   protected skip(req: ScopedRequest): boolean {
@@ -104,7 +123,12 @@ export class StudentSchoolScopeGuard extends SchoolScopedResourceGuard {
 
   protected async exists(id: string, tenantId: string, req: ScopedRequest) {
     const row = await this.prisma.students.findFirst({
-      where: { id, tenant_id: tenantId, ...studentReadScopeWhere(req) },
+      where: {
+        id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...studentReadScopeWhere(req),
+      },
       select: { id: true, organization_id: true },
     });
     if (row === null) return false;

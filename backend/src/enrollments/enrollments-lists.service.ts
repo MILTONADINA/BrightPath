@@ -2,16 +2,9 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import type { EnrollmentFilters } from './enrollment-filters';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { studentRelationScope } from '../common/student-relation-scope.helper';
-
-interface EnrollmentFilters {
-  classSectionId?: string;
-  academicYearId?: string;
-  status?: string;
-  page?: number;
-  limit?: number;
-}
 
 // List-fetch methods extracted from EnrollmentsQueryService for Q-10.
 // These five methods return collections (with includes for the

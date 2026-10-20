@@ -1,6 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  type ActorOrganizationScope,
+  requiredOrganizationRecordScopeWhere,
+} from '../common/organization-scope.helper';
 
 export type SessionRow = Prisma.counseling_sessionsGetPayload<
   Record<string, never>
@@ -83,9 +87,15 @@ export async function assertStudentInTenant(
   prisma: PrismaService,
   tenantId: string,
   studentId: string,
+  scope?: ActorOrganizationScope,
 ): Promise<void> {
   const found = await prisma.students.findFirst({
-    where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+    where: {
+      id: studentId,
+      tenant_id: tenantId,
+      deleted_at: null,
+      ...(scope ? requiredOrganizationRecordScopeWhere(scope) : {}),
+    },
     select: { id: true },
   });
   if (!found) throw new NotFoundException(`Student ${studentId} not found`);

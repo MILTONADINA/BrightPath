@@ -22,6 +22,7 @@ import {
   ClassSectionSchoolScopeGuard,
   EnrollmentSchoolScopeGuard,
 } from '../common/guards/school-scoped-resource.guards';
+import { ApiSchoolScopeResponses } from '../common/decorators/api-student-scope-responses.decorator';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
@@ -43,6 +44,7 @@ export class EnrollmentsClassQueriesController {
     description: 'Class enrollments returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSchoolScopeResponses('Class section')
   async findByClass(
     @Req() req: Request,
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
@@ -64,6 +66,7 @@ export class EnrollmentsClassQueriesController {
     description: 'Detailed class enrollments returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSchoolScopeResponses('Class section')
   async findByClassDetailed(
     @Req() req: Request,
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
@@ -85,6 +88,7 @@ export class EnrollmentsClassQueriesController {
     description: 'Class enrollment statistics returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSchoolScopeResponses('Class section')
   async getClassStats(
     @Req() req: Request,
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
@@ -98,6 +102,7 @@ export class EnrollmentsClassQueriesController {
   @ApiOperation({ summary: 'Get active enrollment count for a class section' })
   @ApiResponse({ status: 200, description: 'Active enrollment count returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSchoolScopeResponses('Class section')
   async getActiveCount(
     @Req() req: Request,
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
@@ -115,6 +120,7 @@ export class EnrollmentsClassQueriesController {
   @ApiOperation({ summary: 'Get a single enrollment by ID' })
   @ApiResponse({ status: 200, description: 'Enrollment returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
   async findOne(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
     const tenantId = req.user?.tenant_id ?? '';

@@ -37,17 +37,43 @@ const B = 'tenant-b';
 const S1 = 'school-1';
 const S2 = 'school-2';
 
+// Query-string ids must be UUID-shaped to reach the database (see the guard).
+const Q = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+const Q_OWN = Q(1);
+const Q_SIBLING = Q(2);
+const Q_FOREIGN = Q(3);
+const Q_TAUGHT = Q(4);
+const Q_UNTAUGHT = Q(5);
+const Q_DELETED = Q(6);
+
 const prisma = {
-  students: table([
-    { id: 'stu-s1', tenant_id: A, organization_id: S1 },
-    { id: 'stu-s2', tenant_id: A, organization_id: S2 },
-    { id: 'stu-b', tenant_id: B, organization_id: 'school-b' },
-    { id: 'stu-taught', tenant_id: A, organization_id: S1 },
-    { id: 'stu-timetable', tenant_id: A, organization_id: S1 },
-    { id: 'stu-untaught', tenant_id: A, organization_id: S1 },
-    { id: 'stu-lastyear', tenant_id: A, organization_id: S1 },
-    { id: 'stu-noenrol', tenant_id: A, organization_id: S1 },
-  ]),
+  students: table(
+    [
+      { id: 'stu-s1', tenant_id: A, organization_id: S1 },
+      { id: 'stu-s2', tenant_id: A, organization_id: S2 },
+      { id: 'stu-b', tenant_id: B, organization_id: 'school-b' },
+      { id: 'stu-taught', tenant_id: A, organization_id: S1 },
+      { id: 'stu-timetable', tenant_id: A, organization_id: S1 },
+      { id: 'stu-untaught', tenant_id: A, organization_id: S1 },
+      { id: 'stu-lastyear', tenant_id: A, organization_id: S1 },
+      { id: 'stu-noenrol', tenant_id: A, organization_id: S1 },
+      { id: Q_OWN, tenant_id: A, organization_id: S1 },
+      { id: Q_SIBLING, tenant_id: A, organization_id: S2 },
+      { id: Q_FOREIGN, tenant_id: B, organization_id: 'school-b' },
+      { id: Q_TAUGHT, tenant_id: A, organization_id: S1 },
+      { id: Q_UNTAUGHT, tenant_id: A, organization_id: S1 },
+    ]
+      .map((row) => ({ ...row, deleted_at: null }))
+      .concat([
+        // Soft-deleted student of the caller's own school.
+        {
+          id: Q_DELETED,
+          tenant_id: A,
+          organization_id: S1,
+          deleted_at: new Date('2026-01-01') as unknown as null,
+        },
+      ]),
+  ),
   staff: table(
     [
       { id: 'staff-1', user_id: 't1', tenant_id: A, organization_id: S1 },
@@ -106,6 +132,8 @@ const prisma = {
       ['stu-timetable', 'sec-timetabled', 'staff-other', true],
       ['stu-untaught', 'sec-other', 'staff-other', true],
       ['stu-lastyear', 'sec-own', 'staff-1', false],
+      [Q_TAUGHT, 'sec-own', 'staff-1', true],
+      [Q_UNTAUGHT, 'sec-other', 'staff-other', true],
     ].map(([student, section, classTeacher, current]) => ({
       id: `enr-${String(student)}`,
       tenant_id: A,
@@ -132,6 +160,7 @@ function request(
   params: Record<string, string>,
   roles: string[] = ['admin'],
   userId = 'u1',
+  query: Record<string, unknown> = {},
 ): Row {
   // RolesGuard publishes one row per (role, school) that authorized the route.
   const schools = scope?.tenantWide ? [null] : (scope?.organizationIds ?? []);
@@ -143,6 +172,7 @@ function request(
       schools.map((organization_id) => ({ role, organization_id })),
     ),
     params,
+    query,
   };
 }
 
@@ -236,6 +266,51 @@ describe('school scoped resource guards (INV-TENANCY-013)', () => {
     await expect(
       guard.canActivate(ctx(request(A, school1, { id: 'enr-mismatch' }))),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  describe('query-only routes (GET /enrollments/check?studentId=)', () => {
+    const guard = new StudentSchoolScopeGuard(prisma);
+    const byQuery = (studentId: unknown, scope = school1, roles = ['admin']) =>
+      ctx(request(A, scope, {}, roles, 'u1', { studentId }));
+
+    it('admits a student of the principal school', async () => {
+      await expect(guard.canActivate(byQuery(Q_OWN))).resolves.toBe(true);
+    });
+
+    it('404s a sibling-school student named only in the query string', async () => {
+      await expect(guard.canActivate(byQuery(Q_SIBLING))).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('404s another tenant student named only in the query string', async () => {
+      await expect(guard.canActivate(byQuery(Q_FOREIGN))).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('applies the teaching relationship to a teacher', async () => {
+      const teacher = ['teacher'];
+      const asT = (id: string) =>
+        ctx(request(A, school1, {}, teacher, 't1', { studentId: id }));
+      await expect(guard.canActivate(asT(Q_TAUGHT))).resolves.toBe(true);
+      await expect(guard.canActivate(asT(Q_UNTAUGHT))).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('404s a soft-deleted student of the principal school', async () => {
+      await expect(guard.canActivate(byQuery(Q_DELETED))).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it.each([['not-a-uuid'], [['a', 'b']], [undefined]])(
+      'leaves a malformed or absent studentId (%p) to the route validation',
+      async (value) => {
+        await expect(guard.canActivate(byQuery(value))).resolves.toBe(true);
+      },
+    );
   });
 
   describe('teacher relationship (ADR-006 relationship grant)', () => {

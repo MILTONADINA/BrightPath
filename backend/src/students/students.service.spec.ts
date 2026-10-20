@@ -1834,6 +1834,7 @@ describe('StudentsService', () => {
     });
   });
 
+  const WIDE = { tenantWide: true, organizationIds: [] as string[] };
   describe('createCounselingSession', () => {
     it('should create a counseling session (FK ids validated in-tenant)', async () => {
       mockPrismaService.profiles = {
@@ -1854,6 +1855,7 @@ describe('StudentsService', () => {
           session_date: '2026-04-27',
         } as any,
         'user-1',
+        WIDE,
       );
       expect(result.id).toBe('cs-1');
       // Explicit allowlist — tenant stamped from the profile, never the client.
@@ -1882,6 +1884,7 @@ describe('StudentsService', () => {
             session_date: '2026-04-27',
           } as any,
           'user-1',
+          WIDE,
         ),
       ).rejects.toThrow('Student foreign-student not found');
       expect(create).not.toHaveBeenCalled();
@@ -1906,6 +1909,7 @@ describe('StudentsService', () => {
             session_date: '2026-04-27',
           } as any,
           'user-1',
+          WIDE,
         ),
       ).rejects.toThrow('Staff member foreign-staff not found');
       expect(create).not.toHaveBeenCalled();
@@ -1916,7 +1920,7 @@ describe('StudentsService', () => {
         findUnique: jest.fn().mockResolvedValue(null),
       };
       await expect(
-        service.createCounselingSession({} as any, 'bad-user'),
+        service.createCounselingSession({} as any, 'bad-user', WIDE),
       ).rejects.toThrow('User tenant not found');
     });
   });

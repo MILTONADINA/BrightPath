@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertStudentInTenant,
@@ -36,8 +37,10 @@ export async function buildCounselingSessionData(
   prisma: PrismaService,
   tenantId: string,
   data: Omit<Prisma.counseling_sessionsUncheckedCreateInput, 'tenant_id'>,
+  scope: ActorOrganizationScope,
 ): Promise<Prisma.counseling_sessionsUncheckedCreateInput> {
-  await assertStudentInTenant(prisma, tenantId, data.student_id);
+  // INV-TENANCY-013: the body's student_id must be in the caller's school.
+  await assertStudentInTenant(prisma, tenantId, data.student_id, scope);
   if (data.counselor_id)
     await assertStaffInTenant(prisma, tenantId, data.counselor_id);
   return {

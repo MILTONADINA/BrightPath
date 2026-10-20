@@ -1,4 +1,11 @@
-import { Controller, Get, Query, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  ParseUUIDPipe,
+  Query,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -32,7 +39,8 @@ export class StudentEnrollmentsCompatController {
   @ApiResponse({ status: 200, description: 'Enrollment rows' })
   list(
     @Req() req: RoleScopedRequest,
-    @Query('class_section_id') classSectionId?: string,
+    @Query('class_section_id', new ParseUUIDPipe({ optional: true }))
+    classSectionId?: string,
     @Query('status') status?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';

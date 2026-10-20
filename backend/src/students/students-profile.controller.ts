@@ -15,9 +15,7 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request as ExpressRequest } from 'express';
 import { StudentCreateCounselingSessionDto } from './dto/create-counseling-session.dto';
-import { BulkImportStudentsDto } from './dto/bulk-import-students.dto';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -26,16 +24,15 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
+import {
+  ApiStudentScopeNotFound,
+  ApiStudentScopeResponses,
+} from '../common/decorators/api-student-scope-responses.decorator';
 import { AuditService } from '../audit/audit.service';
 import {
   COUNSELING_ROLES,
   auditCounseling,
 } from '../counseling/counseling.access';
-import {
-  FeatureEntitlementGuard,
-  RequireEntitlement,
-} from '../entitlements/feature-entitlement.guard';
-import { runBulkStudentImport } from './students-profile-bulk-import.helper';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -55,6 +52,7 @@ export class StudentsProfileController {
     status: 403,
     description: 'Parent/student not linked to this student',
   })
+  @ApiStudentScopeNotFound()
   getCertificates(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
@@ -70,6 +68,7 @@ export class StudentsProfileController {
     status: 403,
     description: 'Parent/student not linked to this student',
   })
+  @ApiStudentScopeNotFound()
   getAchievements(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
@@ -77,19 +76,19 @@ export class StudentsProfileController {
     return this.studentsService.getAchievements(id, req.user?.tenant_id ?? '');
   }
 
-  // Two-segment path: a single-segment literal (e.g. 'counseling-sessions')
-  // collides with StudentsController's GET :id (ParseUUIDPipe) which is
-  // registered first, so the literal was rejected with HTTP 400. Nesting under
-  // 'counseling/sessions' makes it collision-free.
-  // R78: second door onto confidential counseling notes — must carry the SAME
-  // gate as /counseling/* (COUNSELING_ROLES, never blanket TEACHER) + audit row.
+  // Two-segment path avoids StudentsController's GET :id (ParseUUIDPipe).
+  // R78: second door onto counseling notes: SAME gate as /counseling/*
+  // (COUNSELING_ROLES, never blanket TEACHER) + audit row.
   @Get('counseling/sessions')
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'List counseling sessions with optional filters' })
+  @ApiStudentScopeResponses()
   getCounselingSessions(
     @Request() req: RoleScopedRequest,
-    @Query('studentId') studentId?: string,
-    @Query('counselorId') counselorId?: string,
+    @Query('studentId', new ParseUUIDPipe({ optional: true }))
+    studentId?: string,
+    @Query('counselorId', new ParseUUIDPipe({ optional: true }))
+    counselorId?: string,
   ) {
     auditCounseling(this.auditService, req, 'READ', 'students-list', studentId);
     return this.studentsService.getCounselingSessions(
@@ -101,11 +100,8 @@ export class StudentsProfileController {
   }
 
   @Get(':id/courses-count')
-  // R62-05: a STUDENT may read their OWN courses count and a PARENT their
-  // child's — the student dashboard's "My Courses" stat reads this. ParentChildGuard
-  // (reads the :id param as the studentId) verifies student-self / guardian link;
-  // staff (hierarchy < 80) short-circuit. Without STUDENT/PARENT here the stat
-  // 403'd and silently rendered 0 for every student.
+  // R62-05: STUDENT reads their OWN count, PARENT their child's (dashboard
+  // "My Courses" stat); ParentChildGuard verifies self / guardian link.
   @Roles(
     UserRole.ADMIN,
     UserRole.TEACHER,
@@ -115,6 +111,7 @@ export class StudentsProfileController {
   )
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get number of courses a student is enrolled in' })
+  @ApiStudentScopeResponses()
   getCoursesCount(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
@@ -126,27 +123,16 @@ export class StudentsProfileController {
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'Create a counseling session for a student' })
   @ApiResponse({ status: 201, description: 'Counseling session created' })
+  @ApiStudentScopeResponses()
   createCounselingSession(
     @Body() dto: StudentCreateCounselingSessionDto,
-    @Request() req: ExpressRequest,
+    @Request() req: RoleScopedRequest,
   ) {
     auditCounseling(this.auditService, req, 'CREATE', 'create', dto.student_id);
     return this.studentsService.createCounselingSession(
       dto,
       req.user?.sub ?? '',
+      req.organizationScope ?? NO_STUDENT_ORGANIZATION_SCOPE,
     );
-  }
-
-  @Post('bulk-import')
-  @UseGuards(FeatureEntitlementGuard)
-  @RequireEntitlement('bulk_operations')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Bulk import students' })
-  @ApiResponse({ status: 201, description: 'Students imported' })
-  bulkImportStudents(
-    @Body() dto: BulkImportStudentsDto,
-    @Request() req: AuthenticatedRequest,
-  ) {
-    return runBulkStudentImport(this.studentsService, dto, req);
   }
 }

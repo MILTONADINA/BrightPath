@@ -7,11 +7,7 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { AuditService } from '../audit/audit.service';
 import { COUNSELING_ROLES } from '../counseling/counseling.access';
 import { ROLES_KEY } from '../auth/roles.decorator';
-import { GUARDS_METADATA } from '@nestjs/common/constants';
-import {
-  FeatureEntitlementGuard,
-  REQUIRED_ENTITLEMENT_KEY,
-} from '../entitlements/feature-entitlement.guard';
+import { FeatureEntitlementGuard } from '../entitlements/feature-entitlement.guard';
 
 /** No scope on the request: fails closed to an empty school set. */
 const NO_SCOPE = { tenantWide: false, organizationIds: [] };
@@ -284,6 +280,19 @@ describe('StudentsProfileController', () => {
       expect(mockStudentsService.createCounselingSession).toHaveBeenCalledWith(
         data,
         'user-1',
+        NO_SCOPE,
+      );
+    });
+
+    it('passes the school scope of the rows that authorized the route', () => {
+      const scope = { tenantWide: false, organizationIds: ['school-1'] };
+      const data = { student_id: 's1' } as any;
+      const req = { user: { sub: 'user-1' }, organizationScope: scope } as any;
+      controller.createCounselingSession(data, req);
+      expect(mockStudentsService.createCounselingSession).toHaveBeenCalledWith(
+        data,
+        'user-1',
+        scope,
       );
     });
 
@@ -297,58 +306,6 @@ describe('StudentsProfileController', () => {
           { user: { sub: 'u1' } } as any,
         ),
       ).rejects.toThrow('Failed');
-    });
-  });
-
-  // ========== BULK IMPORT ==========
-  describe('bulkImportStudents', () => {
-    it('is backend-gated by the bulk_operations entitlement', () => {
-      const handler = StudentsProfileController.prototype.bulkImportStudents;
-      const guards =
-        (Reflect.getMetadata(GUARDS_METADATA, handler) as
-          Array<{ name?: string }> | undefined) ?? [];
-      expect(guards.map((guard) => guard.name)).toContain(
-        'FeatureEntitlementGuard',
-      );
-      expect(Reflect.getMetadata(REQUIRED_ENTITLEMENT_KEY, handler)).toBe(
-        'bulk_operations',
-      );
-    });
-
-    it('should call service with students array, tenant_id, and user sub', () => {
-      const dto = {
-        students: [{ first_name: 'A' }, { first_name: 'B' }],
-      } as any;
-      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
-      controller.bulkImportStudents(dto, req);
-      expect(mockStudentsService.bulkImport).toHaveBeenCalledWith(
-        dto.students,
-        'tenant-1',
-        'user-1',
-      );
-    });
-
-    it('should default tenant_id to empty string when missing', () => {
-      const dto = { students: [] } as any;
-      const req = { user: { sub: 'user-1' } } as any;
-      controller.bulkImportStudents(dto, req);
-      expect(mockStudentsService.bulkImport).toHaveBeenCalledWith(
-        [],
-        '',
-        'user-1',
-      );
-    });
-
-    it('should propagate errors from bulkImport', async () => {
-      mockStudentsService.bulkImport.mockRejectedValue(
-        new Error('Too many records'),
-      );
-      const dto = { students: [] } as any;
-      await expect(
-        controller.bulkImportStudents(dto, {
-          user: { sub: 'u1', tenant_id: 't1' },
-        } as any),
-      ).rejects.toThrow('Too many records');
     });
   });
 });

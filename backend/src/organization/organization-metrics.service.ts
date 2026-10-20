@@ -6,8 +6,10 @@ import {
 } from './organization-school-basic.helper';
 import {
   type ActorOrganizationScope,
-  resolveActorOrganizationScope,
+  resolveActorRoleRows,
+  scopeFromRoleRows,
 } from '../common/organization-scope.helper';
+import { normalizeRole } from '../auth/app-roles';
 import { TenantOnboardingQueryDto } from './dto/tenant-onboarding-query.dto';
 import {
   loadTenantOnboardingPage,
@@ -113,16 +115,23 @@ export class OrganizationMetricsService {
     return loadSchoolBasic(this.prisma, tenantId, schoolId, scope);
   }
 
-  /** INV-TENANCY-013: scope = the actor's own role rows in this tenant. */
+  /**
+   * INV-TENANCY-013: scope = the actor's own role rows in this tenant. This
+   * route is open to every authenticated role, so a learner/parent row with no
+   * school is NOT tenant-wide authority (only a staff row may be).
+   */
   async getSchoolBasicForActor(
     tenantId: string,
     schoolId: string,
     actorUserId: string,
   ): Promise<SchoolBasic | null> {
-    const scope = await resolveActorOrganizationScope(
-      this.prisma,
-      tenantId,
-      actorUserId,
+    const rows = await resolveActorRoleRows(this.prisma, tenantId, actorUserId);
+    const scope = scopeFromRoleRows(
+      rows.filter((row) => {
+        const role = normalizeRole(row.role);
+        const endUser = role === 'student' || role === 'parent';
+        return !(endUser && (row.organization_id ?? null) === null);
+      }),
     );
     return loadSchoolBasic(this.prisma, tenantId, schoolId, scope);
   }

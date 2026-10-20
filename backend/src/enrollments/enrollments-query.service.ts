@@ -9,6 +9,7 @@ import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { findActiveYearEnrollment } from './enrollment-active-year-guard';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { studentRelationScope } from '../common/student-relation-scope.helper';
+import { existingEnrollmentWhere } from './enrollment-existing-where.helper';
 
 @Injectable()
 export class EnrollmentsQueryService {
@@ -48,38 +49,19 @@ export class EnrollmentsQueryService {
   }
 
   async getClassStats(tenantId: string, classSectionId: string) {
+    const base = {
+      deleted_at: null,
+      class_section_id: classSectionId,
+      tenant_id: tenantId,
+    };
+    const countWhere = (
+      status?: Prisma.student_enrollmentsWhereInput['status'],
+    ) => this.prisma.student_enrollments.count({ where: { ...base, status } });
     const [total, active, pending, withdrawn] = await Promise.all([
-      this.prisma.student_enrollments.count({
-        where: {
-          deleted_at: null,
-          class_section_id: classSectionId,
-          tenant_id: tenantId,
-        },
-      }),
-      this.prisma.student_enrollments.count({
-        where: {
-          deleted_at: null,
-          class_section_id: classSectionId,
-          status: { in: ENROLLED_STATUSES },
-          tenant_id: tenantId,
-        },
-      }),
-      this.prisma.student_enrollments.count({
-        where: {
-          deleted_at: null,
-          class_section_id: classSectionId,
-          status: 'pending',
-          tenant_id: tenantId,
-        },
-      }),
-      this.prisma.student_enrollments.count({
-        where: {
-          deleted_at: null,
-          class_section_id: classSectionId,
-          status: 'withdrawn',
-          tenant_id: tenantId,
-        },
-      }),
+      this.prisma.student_enrollments.count({ where: base }),
+      countWhere({ in: ENROLLED_STATUSES }),
+      countWhere('pending'),
+      countWhere('withdrawn'),
     ]);
     const classSection = await this.prisma.class_sections.findFirst({
       where: { id: classSectionId, tenant_id: tenantId },
@@ -137,16 +119,18 @@ export class EnrollmentsQueryService {
     // guard keyed on 'enrolled' alone would miss them and let a double-enroll
     // slip through (or 500 on the unique constraint).
     status: string | string[] = ENROLLED_STATUSES,
+    // Present on the read route only; the write paths stay tenant-scoped.
+    scope?: ActorOrganizationScope,
   ) {
     return this.prisma.student_enrollments.findFirst({
-      where: {
-        deleted_at: null,
-        student_id: studentId,
-        class_section_id: classSectionId,
-        academic_year_id: academicYearId,
-        status: Array.isArray(status) ? { in: status } : status,
-        tenant_id: tenantId,
-      },
+      where: existingEnrollmentWhere(
+        tenantId,
+        studentId,
+        classSectionId,
+        academicYearId,
+        status,
+        scope,
+      ),
     });
   }
 

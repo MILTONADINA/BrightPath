@@ -30,6 +30,7 @@ import {
   requestSchoolScope,
   StudentSchoolScopeGuard,
 } from '../common/guards/school-scoped-resource.guards';
+import { ApiStudentScopeResponses } from '../common/decorators/api-student-scope-responses.decorator';
 import {
   requiresWardenStudentIdentity,
   STUDENT_LIST_ROLES,
@@ -95,10 +96,7 @@ export class StudentsController {
   @UseGuards(StudentSchoolScopeGuard, ParentChildGuard)
   @ApiOperation({ summary: 'Get a student by ID' })
   @ApiResponse({ status: 200, description: 'Student details returned' })
-  @ApiResponse({
-    status: 403,
-    description: 'Parent not linked to this student',
-  })
+  @ApiResponse({ status: 403, description: 'Parent not linked to student' })
   @ApiResponse({ status: 404, description: 'Student not found' })
   findOne(
     @Param('id', ParseUUIDPipe) id: string,
@@ -110,6 +108,7 @@ export class StudentsController {
   @Patch(':id')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update a student record' })
+  @ApiStudentScopeResponses()
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateStudentDto,
@@ -127,6 +126,7 @@ export class StudentsController {
   @Roles(UserRole.ADMIN)
   @UseGuards(StudentSchoolScopeGuard)
   @ApiOperation({ summary: 'Update a student status' })
+  @ApiStudentScopeResponses()
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateStudentStatusDto,
@@ -139,6 +139,7 @@ export class StudentsController {
   @Roles(UserRole.ADMIN)
   @UseGuards(StudentSchoolScopeGuard)
   @ApiOperation({ summary: 'Delete a student record' })
+  @ApiStudentScopeResponses()
   remove(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: { user: { sub: string } },

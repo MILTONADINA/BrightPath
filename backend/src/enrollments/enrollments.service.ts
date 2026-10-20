@@ -5,15 +5,11 @@ import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
 import { EnrollmentUpdateInput } from './enrollment-update-input';
+import type {
+  EnrollmentCreateInput,
+  EnrollmentFilters,
+} from './enrollment-filters';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-
-interface EnrollmentFilters {
-  classSectionId?: string;
-  academicYearId?: string;
-  status?: string;
-  page?: number;
-  limit?: number;
-}
 
 @Injectable()
 export class EnrollmentsService {
@@ -74,8 +70,10 @@ export class EnrollmentsService {
     return this.querySvc.getStats(tenantId, scope, academicYearId);
   }
 
+  /** Read route: the student's school is part of the query. */
   checkExisting(
     tenantId: string,
+    scope: ActorOrganizationScope,
     studentId: string,
     classSectionId: string,
     academicYearId: string,
@@ -87,6 +85,7 @@ export class EnrollmentsService {
       classSectionId,
       academicYearId,
       status,
+      scope,
     );
   }
 
@@ -94,14 +93,7 @@ export class EnrollmentsService {
   // CRUD
   // ============================================
 
-  create(data: {
-    student_id: string;
-    class_section_id: string;
-    grade_level_id: string;
-    academic_year_id: string;
-    tenant_id: string;
-    enrollment_date?: string;
-  }) {
+  create(data: EnrollmentCreateInput) {
     return this.mutationsSvc.create(data);
   }
 
@@ -143,15 +135,7 @@ export class EnrollmentsService {
   // BULK OPERATIONS
   // ============================================
 
-  bulkEnroll(
-    enrollments: {
-      student_id: string;
-      class_section_id: string;
-      grade_level_id: string;
-      academic_year_id: string;
-      tenant_id: string;
-    }[],
-  ) {
+  bulkEnroll(enrollments: Omit<EnrollmentCreateInput, 'enrollment_date'>[]) {
     return this.bulkSvc.bulkEnroll(enrollments);
   }
 

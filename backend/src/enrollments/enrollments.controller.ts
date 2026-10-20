@@ -65,7 +65,8 @@ export class EnrollmentsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getStats(
     @Req() req: RoleScopedRequest,
-    @Query('academicYearId') academicYearId?: string,
+    @Query('academicYearId', new ParseUUIDPipe({ optional: true }))
+    academicYearId?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.getStats(
@@ -80,8 +81,13 @@ export class EnrollmentsController {
   @ApiOperation({ summary: 'Check if an enrollment already exists' })
   @ApiResponse({ status: 200, description: 'Check result returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiResponse({
+    status: 404,
+    description: 'Student not found in caller scope',
+  })
   async checkExisting(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Query('studentId', ParseUUIDPipe) studentId: string,
     @Query('classSectionId', ParseUUIDPipe) classSectionId: string,
     @Query('academicYearId', ParseUUIDPipe) academicYearId: string,
@@ -90,6 +96,7 @@ export class EnrollmentsController {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.checkExisting(
       tenantId,
+      requestSchoolScope(req),
       studentId,
       classSectionId,
       academicYearId,

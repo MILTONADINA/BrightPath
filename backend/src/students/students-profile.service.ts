@@ -49,6 +49,7 @@ export class StudentsProfileService {
   async createCounselingSession(
     data: Omit<Prisma.counseling_sessionsUncheckedCreateInput, 'tenant_id'>,
     userId: string,
+    scope: ActorOrganizationScope,
   ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -65,6 +66,7 @@ export class StudentsProfileService {
       this.prisma,
       user.tenant_id,
       data,
+      scope,
     );
     return this.prisma.counseling_sessions.create({ data: createData });
   }

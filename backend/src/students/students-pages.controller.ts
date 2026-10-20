@@ -19,6 +19,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
+import { ApiStudentScopeResponses } from '../common/decorators/api-student-scope-responses.decorator';
 
 const READ_ROLES = [
   UserRole.TEACHER,
@@ -44,6 +45,7 @@ export class StudentsPagesController {
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: "A student's aggregated recent activity feed" })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiStudentScopeResponses()
   activities(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
@@ -56,6 +58,7 @@ export class StudentsPagesController {
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: "A student's current class section id" })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiStudentScopeResponses()
   classSection(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,

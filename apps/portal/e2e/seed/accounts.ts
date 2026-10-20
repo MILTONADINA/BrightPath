@@ -1,0 +1,74 @@
+import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/**
+ * Roles covered by the per-role suite. `seeder` is infrastructure only (a
+ * tenant-wide admin for tenant-wide setup data; `seeder2` is an admin of
+ * school 2 used to create school-2 data); neither has a spec.
+ */
+export const TEST_ROLES = [
+  'owner',
+  'admin',
+  'principal',
+  'finance',
+  'teacher',
+  'parent',
+  'student',
+] as const;
+export type TestRole = (typeof TEST_ROLES)[number];
+export type TenantKey = 'A' | 'B';
+export type SchoolKey = 's1' | 's2';
+
+export type Account = {
+  key: string;
+  role: TestRole | 'seeder' | 'seeder2';
+  tenant: TenantKey;
+  school: SchoolKey | null;
+  email: string;
+  password: string;
+  userId: string;
+};
+
+export type SchoolRefs = {
+  orgId: string;
+  schoolId: string;
+  classId: string;
+  studentId: string;
+  admissionNumber: string;
+  gradeLevelId: string;
+};
+
+export type TenantRefs = {
+  id: string;
+  rootOrgId: string;
+  academicYearId: string;
+  schools: Record<SchoolKey, SchoolRefs>;
+};
+
+export type AccountsFile = {
+  generatedAt: string;
+  accounts: Account[];
+  tenants: Record<TenantKey, TenantRefs>;
+};
+
+/** Gitignored: holds generated test passwords for the LOCAL stack only. */
+export const ACCOUNTS_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.accounts.local.json');
+
+export function readAccounts(): AccountsFile {
+  if (!existsSync(ACCOUNTS_PATH)) {
+    throw new Error('e2e/.accounts.local.json is missing; run `pnpm run e2e:roles` (seeds first).');
+  }
+  return JSON.parse(readFileSync(ACCOUNTS_PATH, 'utf8')) as AccountsFile;
+}
+
+export function writeAccounts(file: AccountsFile): void {
+  writeFileSync(ACCOUNTS_PATH, JSON.stringify(file, null, 2));
+  chmodSync(ACCOUNTS_PATH, 0o600);
+}
+
+export function accountFor(file: AccountsFile, tenant: TenantKey, role: TestRole | 'seeder' | 'seeder2'): Account {
+  const found = file.accounts.find((a) => a.tenant === tenant && a.role === role);
+  if (!found) throw new Error(`No seeded ${role} account for tenant ${tenant}.`);
+  return found;
+}

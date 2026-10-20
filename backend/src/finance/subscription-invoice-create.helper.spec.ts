@@ -31,7 +31,7 @@ function makePrisma(prior: unknown[] = []) {
 
 describe('createTenantSubscriptionInvoice calendar-day contract', () => {
   it('normalizes an offset timestamp to the tenant-local due day before both DATE writes', async () => {
-    const { prisma, create } = makePrisma();
+    const { prisma, create, queryRaw, executeRaw } = makePrisma();
 
     await createTenantSubscriptionInvoice(
       prisma,
@@ -40,6 +40,18 @@ describe('createTenantSubscriptionInvoice calendar-day contract', () => {
       Date.parse('2026-08-31T21:30:00.000Z'),
     );
 
+    const sqlOf = (call: unknown[]) =>
+      (call[0] as { strings?: string[] }).strings?.join(' ') ?? '';
+    expect(
+      executeRaw.mock.calls.filter((c) =>
+        sqlOf(c).includes('pg_advisory_xact_lock'),
+      ),
+    ).toHaveLength(1);
+    expect(
+      queryRaw.mock.calls.filter((c) =>
+        sqlOf(c).includes('pg_advisory_xact_lock'),
+      ),
+    ).toHaveLength(0);
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({

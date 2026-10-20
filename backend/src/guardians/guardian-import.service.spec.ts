@@ -159,6 +159,12 @@ describe('GuardianImportService canonical atomic import', () => {
     expect(
       h.querySql.filter((sql) => sql.includes('pg_advisory_xact_lock')),
     ).toHaveLength(2);
+    const lockCalls = (m: jest.Mock) =>
+      m.mock.calls.filter(([sql]) =>
+        sqlText(sql).includes('pg_advisory_xact_lock'),
+      );
+    expect(lockCalls(h.tx.$executeRaw)).toHaveLength(2);
+    expect(lockCalls(h.tx.$queryRaw)).toHaveLength(0);
     expect(
       h.querySql.filter((sql) => sql.includes('deleted_at IS NULL')),
     ).toHaveLength(2);

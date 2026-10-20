@@ -18,6 +18,13 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { ApiIdKeysetPage } from '../common/dto/id-keyset-page-response.dto';
+import { sessionFiltersFromQuery } from './activities-sessions-page.helper';
+import { ApiActivityErrors } from './activities-api-errors.decorator';
+import {
+  ApiActivityIdempotencyKey,
+  requireActivityIdempotencyKey,
+} from './activities-idempotency-key.helper';
 import { Request } from 'express';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -43,14 +50,18 @@ export class ActivitiesSessionsController {
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Create a session for an activity' })
   @ApiParam({ name: 'activityId', format: 'uuid' })
+  @ApiActivityIdempotencyKey()
   @ApiResponse({ status: 201, description: 'Session created' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiActivityErrors({
+    validation: true,
+    notFound: 'Activity not found in the caller school scope',
+  })
   createSession(
     @Param('activityId', ParseUUIDPipe) activityId: string,
     @Body() dto: CreateSessionDto,
     @Req() req: Request,
   ) {
+    requireActivityIdempotencyKey(req.headers);
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.activitiesService.createSession({
@@ -64,20 +75,12 @@ export class ActivitiesSessionsController {
   @Get('sessions/list')
   @Roles(...ACTIVITIES_OPERATOR_ROLES, UserRole.STUDENT)
   @ApiOperation({ summary: 'List activity sessions with optional filters' })
-  @ApiResponse({ status: 200, description: 'List of sessions' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiIdKeysetPage('Keyset page `{ data, meta }` of sessions, ordered by id')
+  @ApiActivityErrors()
   findSessions(@Req() req: Request, @Query() query: SessionsQueryDto) {
-    const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.findSessions(
-      tenantId,
-      {
-        activityId: query.activityId,
-        fromDate: query.fromDate ? new Date(query.fromDate) : undefined,
-        toDate: query.toDate ? new Date(query.toDate) : undefined,
-        upcoming: query.upcoming === 'true',
-        page: query.page ?? 1,
-        limit: query.limit ?? 25,
-      },
+      req.user?.tenant_id ?? '',
+      sessionFiltersFromQuery(query),
       req.user?.sub ?? '',
     );
   }
@@ -87,18 +90,15 @@ export class ActivitiesSessionsController {
   @ApiOperation({ summary: 'Update a session' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Session updated' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Session not found' })
+  @ApiActivityErrors({ validation: true, notFound: 'Session not found' })
   updateSession(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateSessionDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.updateSession(
       id,
-      tenantId,
+      req.user?.tenant_id ?? '',
       dto,
       req.user?.sub ?? '',
     );
@@ -108,19 +108,18 @@ export class ActivitiesSessionsController {
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Cancel a session with reason' })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiActivityIdempotencyKey()
   @ApiResponse({ status: 200, description: 'Session cancelled' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Session not found' })
+  @ApiActivityErrors({ validation: true, notFound: 'Session not found' })
   cancelSession(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CancelSessionDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    requireActivityIdempotencyKey(req.headers);
     return this.activitiesService.cancelSession(
       id,
-      tenantId,
+      req.user?.tenant_id ?? '',
       dto.reason,
       req.user?.sub ?? '',
     );
@@ -130,19 +129,18 @@ export class ActivitiesSessionsController {
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Record attendance for a session' })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiActivityIdempotencyKey()
   @ApiResponse({ status: 201, description: 'Attendance recorded' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Session not found' })
+  @ApiActivityErrors({ validation: true, notFound: 'Session not found' })
   recordSessionAttendance(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RecordSessionAttendanceDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    requireActivityIdempotencyKey(req.headers);
     return this.activitiesService.recordSessionAttendance(
       id,
-      tenantId,
+      req.user?.tenant_id ?? '',
       dto.attendees,
       req.user?.sub ?? '',
     );

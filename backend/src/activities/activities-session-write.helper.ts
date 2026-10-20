@@ -71,7 +71,7 @@ export async function persistSessionAttendance(
   sessionId: string,
   tenantId: string,
   attendees: AttendanceInput[],
-  scopeWhere: Prisma.activity_sessionsWhereInput = {},
+  scopeWhere: Prisma.activity_sessionsWhereInput,
 ) {
   const studentIds = attendees.map(({ studentId }) => studentId);
   if (new Set(studentIds).size !== studentIds.length) {
@@ -142,6 +142,7 @@ export async function persistSessionAttendance(
             where: {
               id: sessionId,
               tenant_id: tenantId,
+              ...scopeWhere,
               status: { not: 'cancelled' },
             },
             data: {
@@ -172,7 +173,7 @@ export async function persistSessionAttendance(
           }
 
           return tx.activity_sessions.findFirstOrThrow({
-            where: { id: sessionId, tenant_id: tenantId },
+            where: { id: sessionId, tenant_id: tenantId, ...scopeWhere },
             include: {
               extra_curricular_activities: true,
               activity_session_attendance: { orderBy: { student_id: 'asc' } },

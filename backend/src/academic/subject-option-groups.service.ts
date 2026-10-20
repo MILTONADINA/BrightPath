@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOptionGroupDto } from './dto/subject-option-group.dto';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { IdKeysetQueryDto } from '../common/dto/id-keyset-query.dto';
 import {
   emptyAcademicPage,
   findAcademicIdPage,
@@ -29,7 +29,7 @@ export class SubjectOptionGroupsService {
     return u?.tenant_id ?? null;
   }
 
-  async list(userId: string, query?: PaginationQueryDto) {
+  async list(userId: string, query?: IdKeysetQueryDto) {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return emptyAcademicPage(query);
     return findAcademicIdPage({

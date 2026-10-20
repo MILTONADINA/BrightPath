@@ -94,3 +94,31 @@ describe('activities mutation routes @Roles metadata', () => {
     }
   });
 });
+
+describe('activities session routes @Roles metadata (exact sets)', () => {
+  const OPERATORS = [
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.SENIOR_MASTER,
+    UserRole.GAMES_MASTER,
+    UserRole.PATRON,
+  ];
+
+  it('the sessions list admits the operators and students, and nobody else', () => {
+    expect(
+      rolesFor(ActivitiesSessionsController.prototype.findSessions),
+    ).toEqual([...OPERATORS, UserRole.STUDENT]);
+  });
+
+  it.each([
+    ['createSession'],
+    ['updateSession'],
+    ['cancelSession'],
+    ['recordSessionAttendance'],
+  ] as const)('%s is exactly the operator set', (name) => {
+    expect(rolesFor(ActivitiesSessionsController.prototype[name])).toEqual(
+      OPERATORS,
+    );
+  });
+});

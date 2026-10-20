@@ -3,6 +3,9 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllRows } from '../pagination';
+import { activityIdempotencyConfig } from './idempotency';
+import { sortSessionsByDate } from './session-order';
 
 // ============================================================================
 // TYPES
@@ -97,15 +100,21 @@ export async function getStudentActivities(studentId: string): Promise<ActivityP
 type CreateSessionInput = Omit<ActivitySession, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>;
 
 export async function createActivitySession(input: CreateSessionInput): Promise<ActivitySession> {
-  const { data } = await backendApi.post<ActivitySession>(`/activities/${input.activity_id}/sessions`, input);
+  const { data } = await backendApi.post<ActivitySession>(`/activities/${input.activity_id}/sessions`, input, activityIdempotencyConfig());
   return data;
 }
 
 export async function fetchActivitySessions(activityId?: string, fromDate?: string, toDate?: string, upcoming?: boolean): Promise<ActivitySession[]> {
   // The list route is /activities/sessions/list ('/activities/sessions' is not
   // a registered GET — it would 404). Matches useActivitySessions' hook path.
-  const { data } = await backendApi.get<ActivitySession[]>('/activities/sessions/list', { params: { activityId, fromDate, toDate, upcoming } });
-  return data;
+  // Keyset-paged by id (LIVE_KEYSET); the calendar order is applied here.
+  const rows = await fetchAllRows<ActivitySession>(
+    (after) => backendApi.get('/activities/sessions/list', {
+      params: { activityId, fromDate, toDate, ...(upcoming ? { upcoming: 'true' } : {}), limit: 100, ...(after ? { after } : {}) },
+    }),
+    { resource: 'Activity sessions', maxRows: 10_000 },
+  );
+  return sortSessionsByDate(rows);
 }
 
 export async function updateActivitySession(id: string, input: Partial<CreateSessionInput>): Promise<ActivitySession> {
@@ -114,12 +123,12 @@ export async function updateActivitySession(id: string, input: Partial<CreateSes
 }
 
 export async function cancelActivitySession(id: string, reason: string): Promise<ActivitySession> {
-  const { data } = await backendApi.post<ActivitySession>(`/activities/sessions/${id}/cancel`, { reason });
+  const { data } = await backendApi.post<ActivitySession>(`/activities/sessions/${id}/cancel`, { reason }, activityIdempotencyConfig());
   return data;
 }
 
 export async function recordSessionAttendance(sessionId: string, attendees: Array<{ studentId: string; present: boolean }>): Promise<void> {
-  await backendApi.post(`/activities/sessions/${sessionId}/attendance`, { attendees });
+  await backendApi.post(`/activities/sessions/${sessionId}/attendance`, { attendees }, activityIdempotencyConfig());
 }
 
 // ============================================================================

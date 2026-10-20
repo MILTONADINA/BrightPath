@@ -20,6 +20,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { ApiActivityErrors } from './activities-api-errors.decorator';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -45,8 +46,7 @@ export class ActivitiesController {
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Create an extracurricular activity' })
   @ApiResponse({ status: 201, description: 'Activity created' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiActivityErrors({ validation: true })
   createActivity(@Body() dto: CreateActivityDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
@@ -61,7 +61,7 @@ export class ActivitiesController {
   @Roles(...ACTIVITIES_READ_ROLES)
   @ApiOperation({ summary: 'List activities with optional filters' })
   @ApiResponse({ status: 200, description: 'Activity list' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiActivityErrors({ validation: true })
   findAllActivities(@Req() req: Request, @Query() query: ActivitiesQueryDto) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.findAllActivities(
@@ -78,8 +78,7 @@ export class ActivitiesController {
   @ApiOperation({ summary: 'Get activity by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Activity details' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Activity not found' })
+  @ApiActivityErrors({ notFound: 'Activity not found' })
   findActivity(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.findActivityById(
@@ -94,9 +93,7 @@ export class ActivitiesController {
   @ApiOperation({ summary: 'Update an activity' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Activity updated' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Activity not found' })
+  @ApiActivityErrors({ validation: true, notFound: 'Activity not found' })
   updateActivity(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateActivityDto,
@@ -116,9 +113,10 @@ export class ActivitiesController {
   @ApiOperation({ summary: 'Delete an activity' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Activity deleted' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden — admin only' })
-  @ApiResponse({ status: 404, description: 'Activity not found' })
+  @ApiActivityErrors({
+    notFound: 'Activity not found',
+    conflict: 'Participation or session records still reference the activity',
+  })
   deleteActivity(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.deleteActivity(

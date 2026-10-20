@@ -137,8 +137,8 @@ export class ActivitiesService {
           fromDate?: Date;
           toDate?: Date;
           upcoming?: boolean;
-          page?: number;
           limit?: number;
+          after?: string;
         }
       | undefined,
     actorUserId: string,

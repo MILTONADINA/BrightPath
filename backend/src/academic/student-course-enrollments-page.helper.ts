@@ -1,5 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { IdKeysetQueryDto } from '../common/dto/id-keyset-query.dto';
 import { findAcademicIdPage } from './academic-id-page.helper';
 
 /** Keyset page of a student's course enrollments, tenant-predicated. */
@@ -7,7 +7,7 @@ export function findStudentCourseEnrollmentPage(
   prisma: PrismaService,
   tenantId: string,
   studentId: string,
-  query?: PaginationQueryDto,
+  query?: IdKeysetQueryDto,
 ) {
   return findAcademicIdPage({
     where: { student_id: studentId, tenant_id: tenantId },

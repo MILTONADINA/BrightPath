@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { IdKeysetQueryDto } from '../common/dto/id-keyset-query.dto';
 import { findAcademicIdPage } from './academic-id-page.helper';
 import { RESEARCH_PROJECT_RELATIONS } from './research-project-read-shape.helper';
 
@@ -8,7 +8,7 @@ import { RESEARCH_PROJECT_RELATIONS } from './research-project-read-shape.helper
 export function findResearchProjectPage(
   prisma: PrismaService,
   where: Prisma.research_projectsWhereInput,
-  query?: PaginationQueryDto,
+  query?: IdKeysetQueryDto,
 ) {
   return findAcademicIdPage({
     where,

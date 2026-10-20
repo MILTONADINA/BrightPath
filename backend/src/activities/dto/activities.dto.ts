@@ -17,6 +17,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
+import { IdKeysetQueryDto } from '../../common/dto/id-keyset-query.dto';
 
 // Upper bound for a single house-points award/deduct. The @Min(1) author
 // clearly intended a paired cap; without it a teacher can award 1e308 points
@@ -336,7 +337,7 @@ export class RecordSessionAttendanceDto {
   attendees!: SessionAttendeeDto[];
 }
 
-export class SessionsQueryDto extends PaginationQueryDto {
+export class SessionsQueryDto extends IdKeysetQueryDto {
   @ApiPropertyOptional({ description: 'Filter by activity', format: 'uuid' })
   @IsOptional()
   @IsUUID()

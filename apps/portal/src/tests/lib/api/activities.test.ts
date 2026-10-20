@@ -6,6 +6,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
+const KEYED = { headers: { 'Idempotency-Key': expect.any(String) } };
 const mockGet = vi.fn();
 const mockPost = vi.fn();
 const mockPatch = vi.fn();
@@ -140,7 +141,7 @@ describe('api/activities', () => {
   it('createActivitySession calls POST /activities/:id/sessions', async () => {
     mockPost.mockResolvedValue({ data: { id: 'ses1' } });
     const result = await createActivitySession({ activity_id: 'a1', session_date: '2026-01-01' } as never);
-    expect(mockPost).toHaveBeenCalledWith('/activities/a1/sessions', expect.any(Object));
+    expect(mockPost).toHaveBeenCalledWith('/activities/a1/sessions', expect.any(Object), KEYED);
     expect(result.id).toBe('ses1');
   });
 
@@ -149,6 +150,28 @@ describe('api/activities', () => {
     const result = await fetchActivitySessions('a1');
     expect(mockGet).toHaveBeenCalledWith('/activities/sessions/list', expect.any(Object));
     expect(result).toHaveLength(1);
+  });
+
+  it('fetchActivitySessions walks the keyset cursor and returns calendar order', async () => {
+    mockGet
+      .mockResolvedValueOnce({ data: { data: [{ id: 'b', session_date: '2026-02-01' }], meta: { hasMore: true, nextCursor: 'b' } } })
+      .mockResolvedValueOnce({ data: { data: [{ id: 'c', session_date: '2026-01-01' }], meta: { hasMore: false, nextCursor: null } } });
+    const result = await fetchActivitySessions('a1', undefined, undefined, true);
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/activities/sessions/list', {
+      params: expect.objectContaining({ activityId: 'a1', upcoming: 'true', limit: 100, after: 'b' }),
+    });
+    expect(mockGet.mock.calls[0][1].params).not.toHaveProperty('after');
+    expect(mockGet.mock.calls[0][1].params).not.toHaveProperty('page');
+    expect(result.map((s) => s.id)).toEqual(['c', 'b']);
+  });
+
+  it('sends a fresh Idempotency-Key per logical session mutation', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'ses1' } });
+    await cancelActivitySession('ses1', 'one');
+    await cancelActivitySession('ses1', 'two');
+    const keys = mockPost.mock.calls.map((call) => call[2].headers['Idempotency-Key']);
+    expect(keys[0]).not.toBe(keys[1]);
+    expect(keys[0]).toMatch(/^[A-Za-z0-9_-]{8,128}$/);
   });
 
   it('updateActivitySession calls PATCH /activities/sessions/:id', async () => {
@@ -161,7 +184,7 @@ describe('api/activities', () => {
   it('cancelActivitySession calls POST /activities/sessions/:id/cancel', async () => {
     mockPost.mockResolvedValue({ data: { id: 'ses1' } });
     await cancelActivitySession('ses1', 'Weather issue');
-    expect(mockPost).toHaveBeenCalledWith('/activities/sessions/ses1/cancel', { reason: 'Weather issue' });
+    expect(mockPost).toHaveBeenCalledWith('/activities/sessions/ses1/cancel', { reason: 'Weather issue' }, KEYED);
   });
 
   it('recordSessionAttendance calls POST /activities/sessions/:id/attendance', async () => {
@@ -169,7 +192,7 @@ describe('api/activities', () => {
     await recordSessionAttendance('ses1', [{ studentId: 's1', present: true }]);
     expect(mockPost).toHaveBeenCalledWith('/activities/sessions/ses1/attendance', {
       attendees: [{ studentId: 's1', present: true }],
-    });
+    }, KEYED);
   });
 
   // ---- Houses ----

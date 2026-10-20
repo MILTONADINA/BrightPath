@@ -19,6 +19,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { ApiActivityErrors } from './activities-api-errors.decorator';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -45,8 +46,10 @@ export class ActivitiesParticipationController {
   @ApiOperation({ summary: 'Enroll a student in an activity' })
   @ApiParam({ name: 'activityId', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Student enrolled' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiActivityErrors({
+    validation: true,
+    notFound: 'Activity or student not found in the caller school scope',
+  })
   enrollStudent(
     @Param('activityId', ParseUUIDPipe) activityId: string,
     @Body() dto: EnrollStudentDto,
@@ -66,8 +69,7 @@ export class ActivitiesParticipationController {
   @ApiOperation({ summary: 'Remove a student from an activity' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Student removed from activity' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Participation record not found' })
+  @ApiActivityErrors({ notFound: 'Participation record not found' })
   unenrollStudent(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.unenrollStudent(
@@ -82,9 +84,10 @@ export class ActivitiesParticipationController {
   @ApiOperation({ summary: 'Update participation details (role, status)' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Participation updated' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Participation record not found' })
+  @ApiActivityErrors({
+    validation: true,
+    notFound: 'Participation record not found',
+  })
   updateParticipation(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateParticipationDto,
@@ -103,7 +106,7 @@ export class ActivitiesParticipationController {
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'List participation records with filters' })
   @ApiResponse({ status: 200, description: 'List of participation records' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiActivityErrors({ validation: true })
   findParticipation(
     @Req() req: Request,
     @Query() query: ParticipationQueryDto,

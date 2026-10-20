@@ -1,5 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { SessionsQueryDto } from './dto/activities.dto';
+import { toIdCursorPage } from '../common/id-cursor-page.helper';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 
 export interface SessionListFilters {
@@ -7,8 +9,26 @@ export interface SessionListFilters {
   fromDate?: Date;
   toDate?: Date;
   upcoming?: boolean;
-  page?: number;
+  /** Page size, clamped to 1..100. */
   limit?: number;
+  /** Keyset cursor: the `meta.nextCursor` of the previous page. */
+  after?: string;
+}
+
+const SESSION_PAGE_MAX = 100;
+
+/** Wire query -> list filters (`upcoming` is the string 'true' on the wire). */
+export function sessionFiltersFromQuery(
+  query: SessionsQueryDto,
+): SessionListFilters {
+  return {
+    activityId: query.activityId,
+    fromDate: query.fromDate ? new Date(query.fromDate) : undefined,
+    toDate: query.toDate ? new Date(query.toDate) : undefined,
+    upcoming: query.upcoming === 'true',
+    limit: query.limit,
+    after: query.after,
+  };
 }
 
 /** Tenant + school scoped predicate for the session list. */
@@ -37,28 +57,33 @@ export async function sessionListWhere(
   return where;
 }
 
+/**
+ * Keyset page over the immutable session `id` (LIVE_KEYSET): `limit + 1` rows
+ * strictly after `after`, built by the shared toIdCursorPage helper. `where`
+ * already carries tenant and school scope and is used unchanged for the total,
+ * so `meta.total` is the whole authorised set. Rows are ordered by id, not by
+ * the mutable `session_date`; callers that display a calendar sort client-side.
+ */
 export async function findActivitySessionPage(
   prisma: PrismaService,
   where: Prisma.activity_sessionsWhereInput,
-  page: number,
-  limit: number,
+  filters?: Pick<SessionListFilters, 'limit' | 'after'>,
 ) {
-  const [data, total] = await Promise.all([
+  const limit = Math.min(Math.max(filters?.limit ?? 25, 1), SESSION_PAGE_MAX);
+  const [rows, total] = await Promise.all([
     prisma.activity_sessions.findMany({
-      where,
+      where: {
+        ...where,
+        ...(filters?.after ? { id: { gt: filters.after } } : {}),
+      },
       include: {
         extra_curricular_activities: true,
         activity_session_attendance: { orderBy: { student_id: 'asc' } },
       },
-      orderBy: [{ session_date: 'asc' }, { id: 'asc' }],
-      skip: (page - 1) * limit,
-      take: limit,
+      orderBy: { id: 'asc' },
+      take: limit + 1,
     }),
     prisma.activity_sessions.count({ where }),
   ]);
-
-  return {
-    data,
-    meta: { total, page, limit, hasMore: page * limit < total },
-  };
+  return toIdCursorPage(rows, limit, total);
 }

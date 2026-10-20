@@ -1052,9 +1052,9 @@ describe('ActivitiesService', () => {
       );
       expect(result.meta).toEqual({
         total: 1,
-        page: 1,
         limit: 25,
         hasMore: false,
+        nextCursor: null,
       });
     });
 
@@ -1093,7 +1093,7 @@ describe('ActivitiesService', () => {
       });
       mockPrismaService.activity_sessions.findMany
         .mockResolvedValueOnce(
-          Array.from({ length: 100 }, (_, index) =>
+          Array.from({ length: 101 }, (_, index) =>
             session(`s${index + 1}`, 1),
           ),
         )
@@ -1102,36 +1102,30 @@ describe('ActivitiesService', () => {
 
       const first = await service.findSessions(
         'tenant-1',
-        {
-          page: 1,
-          limit: 100,
-        },
+        { limit: 100 },
         'user-1',
       );
       const second = await service.findSessions(
         'tenant-1',
-        {
-          page: 2,
-          limit: 100,
-        },
+        { limit: 100, after: first.meta.nextCursor ?? undefined },
         'user-1',
       );
 
       expect(first.data).toHaveLength(100);
       expect(first.meta).toEqual({
         total: 101,
-        page: 1,
         limit: 100,
         hasMore: true,
+        nextCursor: 's100',
       });
       expect(second.data[0].id).toBe('s101');
       expect(
         mockPrismaService.activity_sessions.findMany,
       ).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          orderBy: [{ session_date: 'asc' }, { id: 'asc' }],
-          skip: 100,
-          take: 100,
+          where: expect.objectContaining({ id: { gt: 's100' } }),
+          orderBy: { id: 'asc' },
+          take: 101,
         }),
       );
     });
@@ -2040,7 +2034,7 @@ describe('ActivitiesService', () => {
       );
       expect(result).toEqual({
         data: [],
-        meta: { total: 0, page: 1, limit: 25, hasMore: false },
+        meta: { total: 0, limit: 25, hasMore: false, nextCursor: null },
       });
     });
   });

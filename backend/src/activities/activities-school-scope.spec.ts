@@ -167,6 +167,63 @@ describe('activities school scope (INV-TENANCY-002)', () => {
       expect(prisma.activity_sessions.update).not.toHaveBeenCalled();
     });
 
+    it('updateSession and cancelSession writes carry the school predicate themselves', async () => {
+      teacherAtA();
+      prisma.activity_sessions.findFirst.mockResolvedValue({
+        id: 's-A',
+        session_time: null,
+        duration_minutes: null,
+      });
+      prisma.activity_sessions.update.mockResolvedValue({ id: 's-A' });
+      await sessions.updateSession('s-A', 't1', { location: 'Gym' }, 'u1');
+      await sessions.cancelSession('s-A', 't1', 'rain', 'u1');
+      expect(prisma.activity_sessions.update).toHaveBeenCalledTimes(2);
+      for (const call of prisma.activity_sessions.update.mock.calls) {
+        expect(call[0].where).toEqual({
+          id: 's-A',
+          tenant_id: 't1',
+          ...SESSION_SCOPE,
+        });
+      }
+    });
+
+    it('recordSessionAttendance claims and re-reads the session inside the school', async () => {
+      teacherAtA();
+      const tx = {
+        activity_sessions: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 's-A',
+            activity_id: 'act-A',
+            session_date: new Date('2026-10-19'),
+            status: 'scheduled',
+          }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          findFirstOrThrow: jest.fn().mockResolvedValue({
+            id: 's-A',
+            session_date: new Date('2026-10-19'),
+            activity_session_attendance: [],
+          }),
+        },
+        activity_session_attendance: {
+          deleteMany: jest.fn(),
+          createMany: jest.fn(),
+        },
+      };
+      prisma.$transaction.mockImplementation((cb: (t: typeof tx) => unknown) =>
+        cb(tx),
+      );
+      await sessions.recordSessionAttendance('s-A', 't1', [], 'u1');
+      expect(tx.activity_sessions.updateMany.mock.calls[0][0].where).toEqual({
+        id: 's-A',
+        tenant_id: 't1',
+        ...SESSION_SCOPE,
+        status: { not: 'cancelled' },
+      });
+      expect(
+        tx.activity_sessions.findFirstOrThrow.mock.calls[0][0].where,
+      ).toEqual({ id: 's-A', tenant_id: 't1', ...SESSION_SCOPE });
+    });
+
     it('recordSessionAttendance looks the session up inside the caller school', async () => {
       teacherAtA();
       const tx = { activity_sessions: { findFirst: jest.fn() } };

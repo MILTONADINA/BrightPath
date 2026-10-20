@@ -9,6 +9,7 @@ describe('ProgramEnrollmentsService', () => {
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
     user_roles: { findMany: jest.fn() },
+    organizations: { findMany: jest.fn() },
     student_program_enrollments: {
       findMany: jest.fn(),
       count: jest.fn().mockResolvedValue(1),
@@ -19,6 +20,7 @@ describe('ProgramEnrollmentsService', () => {
     mockPrisma.user_roles.findMany.mockResolvedValue([
       { role: 'admin', organization_id: null },
     ]);
+    mockPrisma.organizations.findMany.mockResolvedValue([{ id: 'school-a' }]);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ProgramEnrollmentsService,
@@ -36,14 +38,8 @@ describe('ProgramEnrollmentsService', () => {
       {
         id: 'enr-1',
         registration_number: 'REG-001',
-        students: {
-          organization_id: 'school-a',
-          profiles: { full_name: 'Ada Lovelace' },
-        },
-        programs: {
-          organization_id: 'school-a',
-          program_name: 'MSc Computer Science',
-        },
+        students: { profiles: { full_name: 'Ada Lovelace' } },
+        programs: { program_name: 'MSc Computer Science' },
       },
     ];
     mockPrisma.student_program_enrollments.findMany.mockResolvedValue(rows);
@@ -68,7 +64,12 @@ describe('ProgramEnrollmentsService', () => {
     expect(arg.where).toEqual({
       tenant_id: 't-1',
       students: { deleted_at: null },
-      programs: {},
+      OR: [
+        {
+          students: { organization_id: 'school-a' },
+          programs: { organization_id: 'school-a' },
+        },
+      ],
     });
     expect(arg).toEqual(
       expect.objectContaining({
@@ -79,15 +80,8 @@ describe('ProgramEnrollmentsService', () => {
     expect(arg.select).toEqual({
       id: true,
       registration_number: true,
-      students: {
-        select: {
-          organization_id: true,
-          profiles: { select: { full_name: true } },
-        },
-      },
-      programs: {
-        select: { organization_id: true, program_name: true },
-      },
+      students: { select: { profiles: { select: { full_name: true } } } },
+      programs: { select: { program_name: true } },
     });
   });
 
@@ -95,8 +89,8 @@ describe('ProgramEnrollmentsService', () => {
     const row = (id: string) => ({
       id,
       registration_number: id,
-      students: { organization_id: 'o', profiles: { full_name: id } },
-      programs: { organization_id: 'o', program_name: 'P' },
+      students: { profiles: { full_name: id } },
+      programs: { program_name: 'P' },
     });
     mockPrisma.student_program_enrollments.findMany.mockResolvedValue([
       row('e2'),
@@ -116,6 +110,67 @@ describe('ProgramEnrollmentsService', () => {
       hasMore: true,
       nextCursor: 'e3',
     });
+  });
+
+  it('requires student and program in the same school inside the page query and the total', async () => {
+    mockPrisma.organizations.findMany.mockResolvedValue([
+      { id: 'school-a' },
+      { id: 'school-b' },
+    ]);
+    mockPrisma.student_program_enrollments.findMany.mockResolvedValue([]);
+    await service.findAll('user-1');
+    const sameSchool = [
+      {
+        students: { organization_id: 'school-a' },
+        programs: { organization_id: 'school-a' },
+      },
+      {
+        students: { organization_id: 'school-b' },
+        programs: { organization_id: 'school-b' },
+      },
+    ];
+    expect(mockPrisma.organizations.findMany).toHaveBeenCalledWith({
+      where: { tenant_id: 't-1' },
+      select: { id: true },
+    });
+    expect(
+      mockPrisma.student_program_enrollments.findMany.mock.calls.at(-1)[0].where
+        .OR,
+    ).toEqual(sameSchool);
+    expect(
+      mockPrisma.student_program_enrollments.count.mock.calls.at(-1)[0].where
+        .OR,
+    ).toEqual(sameSchool);
+  });
+
+  it('restricts a school-scoped caller to its own schools and returns an empty page for none', async () => {
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: 'school-b' },
+    ]);
+    mockPrisma.student_program_enrollments.findMany.mockResolvedValue([]);
+    await service.findAll('user-1');
+    expect(mockPrisma.organizations.findMany).not.toHaveBeenCalled();
+    expect(
+      mockPrisma.student_program_enrollments.findMany.mock.calls.at(-1)[0].where
+        .OR,
+    ).toEqual([
+      {
+        students: { organization_id: 'school-b' },
+        programs: { organization_id: 'school-b' },
+      },
+    ]);
+
+    mockPrisma.student_program_enrollments.findMany.mockClear();
+    mockPrisma.organizations.findMany.mockResolvedValue([]);
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+    const empty = await service.findAll('user-1');
+    expect(empty.data).toEqual([]);
+    expect(empty.meta.hasMore).toBe(false);
+    expect(
+      mockPrisma.student_program_enrollments.findMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('caps an oversized limit at 100 rows', async () => {

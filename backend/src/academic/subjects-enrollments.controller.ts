@@ -17,13 +17,14 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { ApiIdKeysetPage } from '../common/dto/id-keyset-page-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles } from '../auth/roles.decorator';
 import { deleteEnrollmentWithLock } from './enrollment-delete-guard';
 import { PrismaService } from '../prisma/prisma.service';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { IdKeysetQueryDto } from '../common/dto/id-keyset-query.dto';
 import { findStudentCourseEnrollmentPage } from './student-course-enrollments-page.helper';
 import { EnrollStudentCourseDto } from './dto/enroll-student-course.dto';
 import { SubjectsEnrollmentsService } from './subjects-enrollments.service';
@@ -51,11 +52,9 @@ export class SubjectsEnrollmentsController {
   @Roles(...STUDENT_COURSE_ENROLLMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get student course enrollments' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
-  @ApiResponse({
-    status: 200,
-    description:
-      'Keyset page `{ data, meta }` of course enrollments for the student',
-  })
+  @ApiIdKeysetPage(
+    'Keyset page `{ data, meta }` of course enrollments for the student',
+  )
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
     status: 403,
@@ -66,7 +65,7 @@ export class SubjectsEnrollmentsController {
   async getStudentEnrollments(
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Query() query: PaginationQueryDto,
+    @Query() query: IdKeysetQueryDto,
   ) {
     // Tenant-scope the read: the service-role connection bypasses RLS, so the
     // tenant filter is the only barrier against reading a foreign tenant's

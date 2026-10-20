@@ -1,11 +1,7 @@
 import { Controller, Get, UseGuards, Request, Query } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiIdKeysetPage } from '../common/dto/id-keyset-page-response.dto';
+import { IdKeysetQueryDto } from '../common/dto/id-keyset-query.dto';
 import { ProgramEnrollmentsService } from './program-enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -29,13 +25,10 @@ export class ProgramEnrollmentsController {
   @ApiOperation({
     summary: 'List student program enrollments for the current tenant',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Keyset page `{ data, meta }` of program enrollments',
-  })
+  @ApiIdKeysetPage('Keyset page `{ data, meta }` of program enrollments')
   findAll(
     @Request() req: AuthenticatedRequest,
-    @Query() query: PaginationQueryDto,
+    @Query() query: IdKeysetQueryDto,
   ) {
     return this.service.findAll(req.user.sub, query);
   }

@@ -927,8 +927,7 @@ id. Rows NOT stamped with any `academic_year_id` count by their date column when
 it falls inside the year's inclusive `[start_date, end_date]` window: for
 `house_points` that column is `awarded_date`. A row stamped with a different
 year MUST NOT be counted by the date fallback. Without a year parameter the
-aggregate is all-time, and the response MUST NOT present it as a single year's
-figure.
+aggregate is all-time: it applies no year restriction.
 
 **Falsified by:** a leaderboard request with `academicYearId` whose totals equal
 the all-time totals; an unstamped point awarded inside the year that is omitted;
@@ -944,8 +943,11 @@ finding 7d89a9559236).
 **Enforced by:** `backend/src/activities/activities-house-year.helper.spec.ts`
 (stamped rows by id, unstamped rows by inclusive date window, foreign-tenant
 404, no-year all-time) and the DTO and `groupBy` cases in
-`backend/src/activities/activities-revive-leaderboard.spec.ts`. The cases cover the leaderboard only; no static
-scan detects another aggregate that ignores a year parameter.
+`backend/src/activities/activities-revive-leaderboard.spec.ts`.
+
+**Limits:** The cases cover the house leaderboard only. They do not label an
+all-time response as all-time, and no static scan detects another aggregate
+that ignores a year parameter.
 
 ---
 
@@ -2709,7 +2711,7 @@ stale deployed Edge artifacts, so this repair is `FIXED_NOT_LIVE` until exact
 deployment and orphan-removal receipts exist. It makes no claim that catalogue/
 profile activation has been implemented.
 
-### INV-AUTHZ-035 — Every `@Roles` handler MUST have a test that pins its role set and denies a non-listed role
+### INV-AUTHZ-036 — Every `@Roles` handler MUST have a test that pins its role set and denies a non-listed role
 
 **Applies to:** backend (every controller handler decorated with `@Roles`)
 
@@ -2733,8 +2735,11 @@ a mutation route had no failing test (findings 21bb1d501445, 8bf4890c4aaf,
 (every mutation handler of the six activities controllers) and the `@Roles`
 metadata cases in `backend/src/academic/research-projects.controller.spec.ts`
 and `backend/src/academic/academic-enrollment-create.controller.spec.ts`.
-Controllers outside these files are not covered; no scan yet enumerates
-`@Roles` handlers lacking a metadata test.
+
+
+**Limits:** Controllers outside these files are not covered, and no scan
+enumerates `@Roles` handlers lacking a metadata test. The activities sessions
+list (operators and STUDENT) is pinned by exact set in the same spec.
 
 ---
 
@@ -3705,18 +3710,24 @@ case in `backend/src/hod/hod-analytics.service.spec.ts`; and the migration-index
 test `scripts/assessment-soft-delete-migration.test.mjs`, run at gate `[6]` of
 `scripts/ci-local-gates.sh`.
 
-### INV-CONTRACT-037 — A list read MUST be bounded and MUST return the keyset `{ data, meta }` envelope
+### INV-CONTRACT-039 — A list read MUST be bounded and MUST return the keyset `{ data, meta }` envelope
 
 **Applies to:** backend list endpoints and every portal and Dart caller of them
 
-**Normative:** A list endpoint MUST accept `limit` (at most 100) and a keyset
-cursor `after` through the shared `PaginationQueryDto`, MUST return
-`{ data, meta: { total, limit, hasMore, nextCursor } }` built by the shared
-`toIdCursorPage` helper, and MUST apply the tenant and school predicates to both
-the page query and the total. A bare array, or a fixed `take` with no cursor,
-MUST NOT be returned from a list over data that grows with use, because rows
-past the cap vanish silently. Offset (`page`/`limit`) pagination is allowed only
-over a `STATIC_BOUNDED` catalogue declared as such (API_DESIGN_SPEC section 1).
+**Normative:** A list endpoint over data that grows with use MUST accept `limit`
+(at most 100) and a keyset cursor `after` through a query DTO that validates
+both (`IdKeysetQueryDto`: `limit` an integer 1..100, `after` a uuid, so a
+malformed cursor is a 400 and never a database cast error). It MUST advertise
+only the parameters it honours (no `before`, `page` or `sort` that is ignored),
+MUST order by the immutable `id`, MUST return `{ data, meta: { total, limit,
+hasMore, nextCursor } }` built by the shared `toIdCursorPage` helper, and MUST
+apply the tenant and school predicates to the page query and to the total. A
+row filter MUST be part of that predicate, never applied after the page is cut,
+so `meta.total` and `hasMore` describe the rows actually returned. A bare
+array, or a fixed `take` with no cursor, MUST NOT be returned from such a list,
+because rows past the cap vanish silently. Offset (`page`/`limit`) pagination
+is allowed only over a `STATIC_BOUNDED` catalogue declared as such
+(API_DESIGN_SPEC section 1); the sessions list is live data and is keyset.
 When a list changes shape, every portal and Dart caller MUST change in the same
 branch: a caller that needs the complete set MUST walk `meta.nextCursor` to
 exhaustion (`fetchAllRows`), never read the first page as the whole set.
@@ -3731,14 +3742,20 @@ course-enrollment lists were fixed `take`s of 200 to 500 with no cursor, so a
 large tenant lost rows without any error (findings b48f8ef90efa, e8a5fbcb6b0e,
 14b2a08b4116, 4987f98fa552).
 
-**Enforced by:** `backend/src/academic/academic-id-page.helper.spec.ts` (limit
-clamp, cursor predicate, envelope, `limit + 1` probe), the per-endpoint cases in
+**Enforced by:** `backend/src/common/dto/id-keyset-query.dto.spec.ts` (limit
+bound, uuid cursor, rejected `page`/`sort`/`before`),
+`backend/src/academic/academic-id-page.helper.spec.ts` (limit
+clamp, cursor predicate, envelope, `limit + 1` probe),
+`backend/src/activities/activities-sessions-page.helper.spec.ts` (sessions
+keyset, school-scoped total), the per-endpoint cases in
 `backend/src/academic/research-projects.service.spec.ts`,
 `backend/src/academic/program-enrollments.service.spec.ts`,
 `backend/src/academic/subject-option-groups.service.spec.ts` and
 `backend/src/academic/subjects-enrollments.controller.spec.ts`, and the cursor
 walk cases in `apps/portal/src/tests/lib/subjects.test.ts` and
-`apps/portal/src/tests/lib/api/admin.test.ts`. These cases cover the listed endpoints only; no static scan detects
+`apps/portal/src/tests/lib/api/admin.test.ts`. 
+
+**Limits:** These cases cover the listed endpoints only; no static scan detects
 a new unpaged `findMany`.
 
 ---
@@ -9240,18 +9257,6 @@ not compared Prisma attributes is in ADR-008), wired as
 gate [60] of `scripts/ci-local-gates.sh`. Rationale and the hosted-deploy procedure are
 in ADR-008 (migration replay parity), which is documentation, not an enforcing control.
 
-## Enforcement debt
-
-Clauses marked `UNENFORCED` are found by detection agents each round rather than
-by a mechanical check. That is not a failure — some of these shapes are
-genuinely semantic — but the count is tracked and gate `[41]` refuses to let it
-grow. The current count lives in `scripts/.spec-unenforced-baseline`.
-
-The standing goal of the SPECIFY step is to move clauses out of this list: when
-a round finds the same `UNENFORCED` clause violated again, the round's job is
-not only to fix the instance but to ask whether the shape has finally become
-mechanically checkable.
-
 ### INV-DATA-003 — A revive path MUST clear every field that marks a row as ended
 
 **Applies to:** backend (activity participation; any status-bearing row that
@@ -9272,5 +9277,18 @@ the revive `update` lacking `tenant_id`.
 them (finding 1ca976f54f0f).
 
 **Enforced by:** `backend/src/activities/activities-revive-leaderboard.spec.ts`
-(re-enrol and `PATCH status=active` both reset `left_date`). Other end markers are not covered by a scan.
+(re-enrol and `PATCH status=active` both reset `left_date`).
 
+**Limits:** Other end markers are not covered by a scan.
+
+## Enforcement debt
+
+Clauses marked `UNENFORCED` are found by detection agents each round rather than
+by a mechanical check. That is not a failure — some of these shapes are
+genuinely semantic — but the count is tracked and gate `[41]` refuses to let it
+grow. The current count lives in `scripts/.spec-unenforced-baseline`.
+
+The standing goal of the SPECIFY step is to move clauses out of this list: when
+a round finds the same `UNENFORCED` clause violated again, the round's job is
+not only to fix the instance but to ask whether the shape has finally become
+mechanically checkable.

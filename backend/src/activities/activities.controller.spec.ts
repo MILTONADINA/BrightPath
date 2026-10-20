@@ -55,14 +55,18 @@ describe('ActivitiesController', () => {
   };
 
   const tenantWideScope = { tenantWide: true, organizationIds: [] };
+  const KEY = { 'idempotency-key': 'op-key-0001' };
   const mockReq = {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
     organizationScope: tenantWideScope,
+    headers: KEY,
   } as any;
   const mockReqNoTenant = {
     user: { sub: 'user-1', tenant_id: '' },
     organizationScope: tenantWideScope,
+    headers: KEY,
   } as any;
+  const mockReqNoKey = { ...mockReq, headers: {} } as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -350,7 +354,37 @@ describe('ActivitiesController', () => {
     });
   });
 
+  describe('session mutations require an Idempotency-Key', () => {
+    it.each([
+      ['createSession', (c: any) => c.createSession('act-1', {}, mockReqNoKey)],
+      [
+        'cancelSession',
+        (c: any) => c.cancelSession('sess-1', { reason: 'Rain' }, mockReqNoKey),
+      ],
+      [
+        'recordSessionAttendance',
+        (c: any) =>
+          c.recordSessionAttendance('sess-1', { attendees: [] }, mockReqNoKey),
+      ],
+    ])(
+      '%s refuses an unkeyed request before touching the service',
+      (name, call) => {
+        expect(() => call(controller)).toThrow(BadRequestException);
+        expect(mockActivitiesService[name]).not.toHaveBeenCalled();
+      },
+    );
+  });
+
   describe('findSessions', () => {
+    it('passes the keyset limit and cursor through, not page', () => {
+      const after = '3f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b';
+      mockActivitiesService.findSessions.mockResolvedValue({ data: [] });
+      controller.findSessions(mockReq, { limit: 50, after } as any);
+      const filters = mockActivitiesService.findSessions.mock.calls[0][1];
+      expect(filters).toMatchObject({ limit: 50, after });
+      expect(filters).not.toHaveProperty('page');
+    });
+
     it('should call service.findSessions with tenant and parsed query', () => {
       const query = { activityId: 'act-1', upcoming: 'true' } as any;
       mockActivitiesService.findSessions.mockResolvedValue([]);
@@ -717,6 +751,7 @@ describe('ActivitiesController', () => {
       await expect(
         controller.recordSessionAttendance('a1', dto, {
           user: { sub: 'u1', tenant_id: 't1' },
+          headers: KEY,
         } as any),
       ).resolves.toEqual({ recorded: true });
       expect(
@@ -758,10 +793,12 @@ describe('ActivitiesController', () => {
     const reqNoTenant = {
       user: { sub: 'u1' },
       organizationScope: tenantWideScope,
+      headers: KEY,
     } as any;
     const reqNoSub = {
       user: { tenant_id: 't1' },
       organizationScope: tenantWideScope,
+      headers: KEY,
     } as any;
     const _reqEmpty = {
       user: {},
@@ -2216,7 +2253,14 @@ describe('ActivitiesController', () => {
     });
     it('createSession with user but no tenant_id', async () => {
       try {
-        await controller.createSession('aid', {} as any, { user: {} } as any);
+        await controller.createSession(
+          'aid',
+          {} as any,
+          {
+            user: {},
+            headers: KEY,
+          } as any,
+        );
       } catch {}
     });
     it('findSessions with no user', async () => {
@@ -2246,7 +2290,14 @@ describe('ActivitiesController', () => {
     });
     it('cancelSession with user but no tenant_id', async () => {
       try {
-        await controller.cancelSession('id', {} as any, { user: {} } as any);
+        await controller.cancelSession(
+          'id',
+          {} as any,
+          {
+            user: {},
+            headers: KEY,
+          } as any,
+        );
       } catch {}
     });
     it('recordSessionAttendance with no user', async () => {

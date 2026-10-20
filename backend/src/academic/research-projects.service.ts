@@ -4,7 +4,7 @@ import {
   CreateResearchProjectDto,
   UpdateResearchProjectDto,
 } from './dto/research-project.dto';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { IdKeysetQueryDto } from '../common/dto/id-keyset-query.dto';
 import { findResearchProjectPage } from './research-project-page.helper';
 import { assertLiveProgramEnrollment } from './research-project-enrollment-guard';
 import {
@@ -22,7 +22,7 @@ import { shapeResearchProject } from './research-project-read-shape.helper';
 export class ResearchProjectsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(userId: string, query?: PaginationQueryDto) {
+  async findAll(userId: string, query?: IdKeysetQueryDto) {
     const tenantId = await resolveResearchProjectTenant(this.prisma, userId);
     const scope = await resolveResearchProjectScope(
       this.prisma,

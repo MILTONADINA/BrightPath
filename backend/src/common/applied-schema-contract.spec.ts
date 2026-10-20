@@ -252,9 +252,13 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
           .mockRejectedValue(missingTable('activity_session_attendance')),
       } as Any;
 
-      const failure = await persistSessionAttendance(prisma, 's1', 't1', [
-        { studentId: 'stu-1', present: true },
-      ]).catch((e) => e);
+      const failure = await persistSessionAttendance(
+        prisma,
+        's1',
+        't1',
+        [{ studentId: 'stu-1', present: true }],
+        {},
+      ).catch((e) => e);
 
       expect(failure).toBeInstanceOf(PendingMigrationException);
       expect(failure.message).toContain(

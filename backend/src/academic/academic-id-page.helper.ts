@@ -1,12 +1,12 @@
 import { toIdCursorPage } from '../common/id-cursor-page.helper';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { IdKeysetQueryDto } from '../common/dto/id-keyset-query.dto';
 
-/** Hard ceiling shared with PaginationQueryDto (API_DESIGN_SPEC §1). */
+/** Hard ceiling shared with IdKeysetQueryDto (API_DESIGN_SPEC §1). */
 export const ACADEMIC_PAGE_MAX = 100;
 
 interface IdPageSource<Row extends { id: string }, Where extends object> {
   where: Where;
-  query?: Pick<PaginationQueryDto, 'limit' | 'after'>;
+  query?: Pick<IdKeysetQueryDto, 'limit' | 'after'>;
   find: (args: {
     where: Where & { id?: { gt: string } };
     orderBy: { id: 'asc' };
@@ -38,9 +38,7 @@ export async function findAcademicIdPage<
 }
 
 /** Empty envelope for callers with no tenant (no rows, nothing to page). */
-export function emptyAcademicPage<T>(
-  query?: Pick<PaginationQueryDto, 'limit'>,
-) {
+export function emptyAcademicPage<T>(query?: Pick<IdKeysetQueryDto, 'limit'>) {
   return {
     data: [] as T[],
     meta: {

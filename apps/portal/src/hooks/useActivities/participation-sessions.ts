@@ -9,7 +9,9 @@ import { toast } from 'sonner';
 import { prodConsole } from '@/lib/production-logger';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
-import { fetchAllNumberedRows } from '@/lib/api/pagination';
+import { fetchAllRows } from '@/lib/api/pagination';
+import { activityIdempotencyConfig } from '@/lib/api/activities/idempotency';
+import { sortSessionsByDate } from '@/lib/api/activities/session-order';
 import type { SessionData } from './types';
 
 export const useEnrollStudent = () => {
@@ -100,17 +102,17 @@ export const useActivitySessions = (activityId?: string, upcoming?: boolean) => 
             if (!profile?.tenant_id) return [];
 
             try {
-                return fetchAllNumberedRows(
-                    (page) => backendApi.get('/activities/sessions/list', {
+                return sortSessionsByDate(await fetchAllRows<{ session_date: string }>(
+                    (after) => backendApi.get('/activities/sessions/list', {
                         params: {
                             ...(activityId ? { activityId } : {}),
                             ...(upcoming ? { upcoming: 'true' } : {}),
-                            page,
                             limit: 100,
+                            ...(after ? { after } : {}),
                         },
                     }),
                     { resource: 'Activity sessions', maxRows: 10_000 },
-                );
+                ));
             } catch (error) {
                 prodConsole.error('Failed to fetch activity sessions:', error);
                 throw error;
@@ -136,7 +138,7 @@ export const useCreateSession = () => {
 
             await requirePermission(profile.id, "create", "activity_sessions");
 
-            const response = await backendApi.post(`/activities/${activityId}/sessions`, sessionData);
+            const response = await backendApi.post(`/activities/${activityId}/sessions`, sessionData, activityIdempotencyConfig());
 
             await logAuditEvent({
                 userId: profile.id,

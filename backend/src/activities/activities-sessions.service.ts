@@ -107,12 +107,7 @@ export class ActivitiesSessionsService {
     );
 
     const page = await this.appliedOnly(() =>
-      findActivitySessionPage(
-        this.prisma,
-        where,
-        filters?.page ?? 1,
-        filters?.limit ?? 25,
-      ),
+      findActivitySessionPage(this.prisma, where, filters),
     );
     // Emit both the real columns and the portal's wire vocabulary so the list
     // view renders start_time/end_time/notes/status instead of blank cells.
@@ -151,7 +146,7 @@ export class ActivitiesSessionsService {
 
     return this.appliedOnly(() =>
       this.prisma.activity_sessions.update({
-        where: { id, tenant_id: tenantId },
+        where: { ...scoped, id, tenant_id: tenantId },
         data,
       }),
     );
@@ -176,7 +171,7 @@ export class ActivitiesSessionsService {
     if (!session) throw new NotFoundException('Session not found');
     return this.appliedOnly(() =>
       this.prisma.activity_sessions.update({
-        where: { id, tenant_id: tenantId },
+        where: { ...scoped, id, tenant_id: tenantId },
         data: { status: 'cancelled', cancellation_reason: reason },
       }),
     );

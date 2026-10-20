@@ -135,13 +135,13 @@ describe('useExtraCurricular', () => {
       .mockResolvedValueOnce({
         data: {
           data: firstPage,
-          meta: { total: 101, page: 1, limit: 100, hasMore: true },
+          meta: { total: 101, limit: 100, hasMore: true, nextCursor: 'session-100' },
         },
       })
       .mockResolvedValueOnce({
         data: {
           data: [{ ...firstPage[0], id: 'act-101', activity_name: 'Activity 101' }],
-          meta: { total: 101, page: 2, limit: 100, hasMore: false },
+          meta: { total: 101, limit: 100, hasMore: false, nextCursor: null },
         },
       });
 
@@ -245,13 +245,13 @@ describe('useExtraCurricular', () => {
       .mockResolvedValueOnce({
         data: {
           data: firstPage,
-          meta: { total: 101, page: 1, limit: 100, hasMore: true },
+          meta: { total: 101, limit: 100, hasMore: true, nextCursor: 'session-100' },
         },
       })
       .mockResolvedValueOnce({
         data: {
           data: [{ ...firstPage[0], id: 'session-101' }],
-          meta: { total: 101, page: 2, limit: 100, hasMore: false },
+          meta: { total: 101, limit: 100, hasMore: false, nextCursor: null },
         },
       });
 
@@ -263,7 +263,7 @@ describe('useExtraCurricular', () => {
     await waitFor(() => expect(result.current.data).toHaveLength(101));
     expect(result.current.data?.[100]?.id).toBe('session-101');
     expect(backendApi.get).toHaveBeenNthCalledWith(2, '/activities/sessions/list', {
-      params: { upcoming: 'true', page: 2, limit: 100 },
+      params: { upcoming: 'true', limit: 100, after: 'session-100' },
     });
   });
 

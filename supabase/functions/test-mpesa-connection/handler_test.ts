@@ -7,8 +7,9 @@
 //   authz denial   - no header / anon key / bad token -> 401; a non-admin who
 //                    supplies no credentials must never fall back to the
 //                    platform's MPESA_* secrets; role-lookup outage -> 500
-//   validation     - partial or malformed body credentials are not "supplied";
-//                    an unparseable body is treated as empty, not a crash
+//   validation     - a half-supplied credential pair is a 400 for every caller
+//                    (never completed from the platform secret); an
+//                    unparseable body is treated as empty, not a crash
 //   provider errors- Safaricom rejecting is reported without reflecting its
 //                    text; a throwing fetch is a 500
 //   writes         - the function issues no Supabase write, so there is no
@@ -88,6 +89,7 @@ Deno.test("no Authorization header -> 401 and no outbound request", async () => 
     assertEquals(scenario.requests.length, 0);
   } finally {
     scenario.restore();
+    platformCreds(false);
   }
 });
 
@@ -104,6 +106,7 @@ Deno.test("the public anon key is rejected before any Auth call", async () => {
     assertEquals(scenario.requests.length, 0);
   } finally {
     scenario.restore();
+    platformCreds(false);
   }
 });
 
@@ -120,6 +123,7 @@ Deno.test("an invalid token -> 401 and no Safaricom request", async () => {
     assertEquals(scenario.providerRequests().length, 0);
   } finally {
     scenario.restore();
+    platformCreds(false);
   }
 });
 
@@ -140,20 +144,42 @@ Deno.test("a non-admin without body credentials never gets the platform secrets"
   }
 });
 
-Deno.test("partial body credentials do not count as supplied", async () => {
-  platformCreds(true);
-  const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
-  try {
-    const response = await loaded.handler(
-      request(bearer(USER_TOKEN), { consumer_key: "only-a-key" }),
-    );
-    assertEquals((await response.json()).configured, false);
-    assertEquals(scenario.providerRequests().length, 0);
-  } finally {
-    scenario.restore();
-    platformCreds(false);
+for (
+  const [label, partial] of [
+    ["only a key", { consumer_key: "only-a-key" }],
+    ["only a secret", { consumer_secret: "only-a-secret" }],
+  ] as const
+) {
+  for (
+    const [who, setup] of [["non-admin", USER], [
+      "platform_admin",
+      ADMIN,
+    ]] as const
+  ) {
+    Deno.test(`${who} supplying ${label} -> 400 and no Safaricom request`, async () => {
+      platformCreds(true);
+      const scenario = startScenario({ ...setup, provider: SAFARICOM_OK });
+      try {
+        const response = await loaded.handler(
+          request(bearer(USER_TOKEN), partial),
+        );
+        assertEquals(response.status, 400);
+        assertEquals(
+          (await response.json()).error,
+          "consumer_key and consumer_secret must be supplied together",
+        );
+        assertEquals(
+          scenario.providerRequests().length,
+          0,
+          "a mixed key/secret pair must never reach Safaricom",
+        );
+      } finally {
+        scenario.restore();
+        platformCreds(false);
+      }
+    });
   }
-});
+}
 
 Deno.test("an unparseable body is treated as empty, not a crash", async () => {
   platformCreds(true);

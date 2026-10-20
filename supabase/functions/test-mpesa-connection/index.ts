@@ -35,6 +35,23 @@ serve(async (req: Request) => {
     // Safaricom with the platform's own M-Pesa creds. A non-admin caller MUST
     // supply the creds-to-test in the body.
     const hasBodyCreds = !!(body.consumer_key && body.consumer_secret);
+    // A half-supplied pair must never be completed from the platform's own
+    // secret: that would send a mixed key/secret pair to Safaricom.
+    if (!hasBodyCreds && (body.consumer_key || body.consumer_secret)) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "consumer_key and consumer_secret must be supplied together",
+        }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
     let mayUsePlatformCreds = hasBodyCreds;
     if (!hasBodyCreds) {
       mayUsePlatformCreds = await isPlatformAdmin(serviceClient(), auth.userId);

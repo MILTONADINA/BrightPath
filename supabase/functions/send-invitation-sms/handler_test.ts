@@ -110,6 +110,7 @@ function call(
     token?: string | null;
     key?: string | null;
     data?: unknown;
+    raw?: string;
     origin?: string;
     method?: string;
   } = {},
@@ -127,7 +128,7 @@ function call(
       headers,
       body: method === "OPTIONS"
         ? undefined
-        : JSON.stringify({ data: init.data ?? DATA }),
+        : init.raw ?? JSON.stringify({ data: init.data ?? DATA }),
     }),
   );
 }
@@ -167,7 +168,7 @@ for (
       "Messaging relay requires an internal service caller",
     );
     assertEquals(w.client.calls.length + w.invokes.length, 0);
-    });
+  });
 }
 
 stubTest("missing X-Idempotency-Key -> 400, no effects", async () => {
@@ -205,90 +206,119 @@ stubTest("a failed tracking read stops before the billable send", async () => {
   assertEquals(w.invokes.length, 0);
 });
 
-stubTest("a tracking read error is fatal even when a row is also returned", async () => {
-  const w = world({
-    read: { data: { metadata: {} }, error: { message: "partial failure" } },
-  });
-  const response = await call();
-  assertEquals(response.status, 500);
-  await assertSmsFailure(response);
-  assertEquals(w.invokes.length, 0);
-});
+stubTest(
+  "a tracking read error is fatal even when a row is also returned",
+  async () => {
+    const w = world({
+      read: { data: { metadata: {} }, error: { message: "partial failure" } },
+    });
+    const response = await call();
+    assertEquals(response.status, 500);
+    await assertSmsFailure(response);
+    assertEquals(w.invokes.length, 0);
+  },
+);
 
-stubTest("a missing tracking row (cross-tenant id) stops before the send", async () => {
-  const w = world({ read: { data: null } });
-  const response = await call();
-  assertEquals(response.status, 500);
-  await assertSmsFailure(response);
-  assertEquals(w.invokes.length, 0);
-  assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 0);
-});
+stubTest(
+  "a missing tracking row (cross-tenant id) stops before the send",
+  async () => {
+    const w = world({ read: { data: null } });
+    const response = await call();
+    assertEquals(response.status, 500);
+    await assertSmsFailure(response);
+    assertEquals(w.invokes.length, 0);
+    assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 0);
+  },
+);
 
-stubTest("a send-sms invoke error is a 500 and never marks the invitation sent", async () => {
-  const w = world({ sms: { data: null, error: { message: "provider 502" } } });
-  const response = await call();
-  assertEquals(response.status, 500);
-  await assertSmsFailure(response);
-  assertEquals(w.invokes.length, 1);
-  assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 0);
-});
+stubTest(
+  "a send-sms invoke error is a 500 and never marks the invitation sent",
+  async () => {
+    const w = world({
+      sms: { data: null, error: { message: "provider 502" } },
+    });
+    const response = await call();
+    assertEquals(response.status, 500);
+    await assertSmsFailure(response);
+    assertEquals(w.invokes.length, 1);
+    assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 0);
+  },
+);
 
-stubTest("a non-success provider result is a 500 and writes no tracking", async () => {
-  const w = world({ sms: { data: { success: false }, error: null } });
-  const response = await call();
-  assertEquals(response.status, 500);
-  const notSent = await response.json();
-  assertEquals(notSent.success, false);
-  assertEquals(notSent.data.sent, false);
-  assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 0);
-});
-
-stubTest("success relays idempotently and merges tenant-scoped tracking metadata", async () => {
-  const w = world({});
-  const response = await call({ key: "idem-77" });
-  assertEquals(response.status, 200);
-  const body = await response.json();
-  assertEquals(body.success, true);
-  assertEquals(body.data.message_id, "sms-9");
-
-  const [invoke] = w.invokes;
-  assertEquals(invoke.name, "send-sms");
-  const options = invoke.options as {
-    body: Record<string, unknown>;
-    headers: Record<string, string>;
-  };
-  assertEquals(options.body, {
-    phone_number: PHONE,
-    message: "Join BrightPath",
-    tenant_id: TENANT,
-  });
-  assertEquals(options.headers["x-idempotency-key"], "idem-77");
-  assertEquals(
-    options.headers.Authorization,
-    `Bearer ${SERVICE_KEY}`,
-    "the caller's service credential must be forwarded to send-sms",
-  );
-
-  const ops = w.client.calls;
-  assertEquals(ops.map((o) => o.verb), ["select", "update"]);
-  const update = ops[1];
-  const metadata = (update.payload as { metadata: Record<string, unknown> })
-    .metadata;
-  assertEquals(metadata.keep, "me", "existing metadata must be preserved");
-  assertEquals(metadata.sms_sent, true);
-  assertEquals(metadata.sms_message_id, "sms-9");
-  for (const op of ops) {
-    assert(
-      op.filters.some((f) =>
-        f.column === "tenant_id" && f.value === TENANT && f.op === "eq"
-      ),
-      `${op.verb} must be tenant-scoped`,
+stubTest(
+  "a non-success provider result is a 500 and writes no tracking",
+  async () => {
+    const w = world({ sms: { data: { success: false }, error: null } });
+    const response = await call();
+    assertEquals(response.status, 500);
+    const notSent = await response.json();
+    assertEquals(notSent.success, false);
+    assertEquals(notSent.data.sent, false);
+    assertEquals(
+      notSent.message,
+      "SMS invitation not sent",
+      "a failed send must not claim the invitation was sent",
     );
-    assert(
-      op.filters.some((f) => f.column === "id" && f.value === INVITE),
+    assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 0);
+  },
+);
+
+stubTest(
+  "success relays idempotently and merges tenant-scoped tracking metadata",
+  async () => {
+    const w = world({});
+    const response = await call({ key: "idem-77" });
+    assertEquals(response.status, 200);
+    const body = await response.json();
+    assertEquals(body.success, true);
+    assertEquals(body.data.message_id, "sms-9");
+
+    const [invoke] = w.invokes;
+    assertEquals(invoke.name, "send-sms");
+    const options = invoke.options as {
+      body: Record<string, unknown>;
+      headers: Record<string, string>;
+    };
+    assertEquals(options.body, {
+      phone_number: PHONE,
+      message: "Join BrightPath",
+      tenant_id: TENANT,
+    });
+    assertEquals(options.headers["x-idempotency-key"], "idem-77");
+    assertEquals(
+      options.headers.Authorization,
+      `Bearer ${SERVICE_KEY}`,
+      "the caller's service credential must be forwarded to send-sms",
     );
-  }
-});
+
+    const ops = w.client.calls;
+    assertEquals(ops.map((o) => o.verb), ["select", "update"]);
+    const update = ops[1];
+    const metadata = (update.payload as { metadata: Record<string, unknown> })
+      .metadata;
+    assertEquals(metadata.keep, "me", "existing metadata must be preserved");
+    assertEquals(metadata.sms_sent, true);
+    assertEquals(metadata.sms_message_id, "sms-9");
+    assertEquals(typeof metadata.sms_sent_at, "string");
+    assert(
+      Math.abs(Date.parse(metadata.sms_sent_at as string) - Date.now()) <
+        60_000,
+      "sms_sent_at must be a current ISO timestamp",
+    );
+    assertEquals(body.message, "SMS invitation sent");
+    for (const op of ops) {
+      assert(
+        op.filters.some((f) =>
+          f.column === "tenant_id" && f.value === TENANT && f.op === "eq"
+        ),
+        `${op.verb} must be tenant-scoped`,
+      );
+      assert(
+        op.filters.some((f) => f.column === "id" && f.value === INVITE),
+      );
+    }
+  },
+);
 
 stubTest("a failed tracking update is a 500, not a silent 200", async () => {
   const w = world({ update: { error: { message: "write failed" } } });
@@ -307,11 +337,54 @@ stubTest("a tracking update that matched no row is a 500", async () => {
   assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 1);
 });
 
-stubTest("without an invitation_id the SMS is sent and no tracking row is touched", async () => {
-  const w = world({});
-  const response = await call({ data: { ...DATA, invitation_id: undefined } });
-  assertEquals(response.status, 200);
-  await response.body?.cancel();
-  assertEquals(w.invokes.length, 1);
-  assertEquals(w.client.calls.length, 0);
-});
+stubTest(
+  "without an invitation_id the SMS is sent and no tracking row is touched",
+  async () => {
+    const w = world({});
+    const response = await call({
+      data: { ...DATA, invitation_id: undefined },
+    });
+    assertEquals(response.status, 200);
+    await response.body?.cancel();
+    assertEquals(w.invokes.length, 1);
+    assertEquals(w.client.calls.length, 0);
+  },
+);
+
+stubTest(
+  "a simulated send reports simulation and still records tracking",
+  async () => {
+    const w = world({
+      sms: {
+        data: { success: true, simulation: true, message_id: "sim-1" },
+        error: null,
+      },
+    });
+    const response = await call();
+    assertEquals(response.status, 200);
+    const body = await response.json();
+    assertEquals(body.success, true);
+    assertEquals(body.data.simulation, true);
+    assertEquals(
+      body.message,
+      "SMS invitation simulated (no API key configured)",
+    );
+    assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 1);
+  },
+);
+
+for (
+  const [label, raw] of [
+    ["invalid JSON", "{not json"],
+    ["a body without a data key", JSON.stringify({ other: 1 })],
+    ["a non-object data", JSON.stringify({ data: "x" })],
+  ] as const
+) {
+  stubTest(`${label} -> 400 and no effects`, async () => {
+    const w = world({});
+    const response = await call({ raw });
+    assertEquals(response.status, 400);
+    assertEquals((await response.json()).success, false);
+    assertEquals(w.client.calls.length + w.invokes.length, 0);
+  });
+}

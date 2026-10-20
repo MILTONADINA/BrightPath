@@ -50,7 +50,23 @@ serve(async (req) => {
       );
     }
 
-    const { data } = await req.json();
+    const payload = await req.json().catch(() => null);
+    const data = payload?.data;
+    if (!data || typeof data !== "object") {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "Request body must be { data: {...} }",
+        }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
     const { phone, message, tenant_id, invitation_id } = data;
 
     if (!phone || !message || !tenant_id) {
@@ -148,7 +164,9 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: smsResult?.success || false,
-        message: smsResult?.simulation
+        message: !smsResult?.success
+          ? "SMS invitation not sent"
+          : smsResult.simulation
           ? "SMS invitation simulated (no API key configured)"
           : "SMS invitation sent",
         data: {

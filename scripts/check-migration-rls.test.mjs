@@ -493,3 +493,21 @@ test('round 34: the real chain leaves conv_participants_insert bound to an activ
   assert.match(check, /is_active_conversation_participant\(conversation_id\)/);
   assert.match(check, /tenant_id\s*=\s*public\.get_user_tenant_id\(\)/);
 });
+
+test('round 36 (R-A): CREATE FOREIGN TABLE and IMPORT FOREIGN SCHEMA are refused in every spelling', () => {
+  const cases = [
+    'CREATE FOREIGN TABLE public.zz_ft (id uuid, tenant_id uuid) SERVER s;',
+    'create   foreign\n table if not exists zz_ft (id uuid) server s;',
+    'DO $$ BEGIN CREATE FOREIGN TABLE public.zz_ft3 (id uuid) SERVER s; END $$;',
+    "DO $$ BEGIN EXECUTE 'CREATE FOREIGN '||'TABLE public.zz (id uuid) SERVER s'; END $$;",
+    "DO 'BEGIN CREATE FOREIGN TABLE public.zz (id uuid) SERVER s; END';",
+    'CREATE FOREIGN TABLE public.zz_part PARTITION OF public.p FOR VALUES IN (1) SERVER s;',
+    'IMPORT FOREIGN SCHEMA remote FROM SERVER s INTO public;',
+  ];
+  for (const sql of cases) {
+    assert.ok(opaqueDdl(sql).length >= 1, sql);
+    const files = [{ name: '20260101000000_t.sql', sql }];
+    assert.ok(evaluateChain(files, [], []).problems.some((p) => p.includes('FOREIGN')), sql);
+  }
+  assert.equal(opaqueDdl('CREATE SERVER s FOREIGN DATA WRAPPER postgres_fdw;').length, 0);
+});

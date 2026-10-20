@@ -58,9 +58,9 @@ export function splitLines(text) {
   return text.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
 }
 
-// Git treats a marker run followed by a space or the end of the line as a marker.
-const isStart = (line) => line === START.trimEnd() || line.startsWith(START);
-const isEnd = (line) => line === END.trimEnd() || line.startsWith(END);
+// Git treats a marker run followed by whitespace (space or tab) or the end of the line as a marker.
+const isStart = (line) => line === START.trimEnd() || /^<{7}\s/.test(line);
+const isEnd = (line) => line === END.trimEnd() || /^>{7}\s/.test(line);
 const isSeparator = (line) => line.trimEnd() === SEPARATOR;
 
 /**

@@ -64,3 +64,11 @@ test('scanFiles finds a marker in UTF-16 files, which look binary and which git 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a marker run followed by a tab is still a marker', () => {
+  const tab = ['<'.repeat(7) + '\tHEAD', 'ours', MID, 'theirs', '>'.repeat(7) + '\tx', ''].join('\n');
+  assert.notEqual(findConflictTriple(tab), null);
+  assert.notEqual(findConflictMarker(['a', '<'.repeat(7) + '\tHEAD', 'b'].join('\n')), null);
+  assert.notEqual(findConflictMarker(['a', '>'.repeat(7) + '\tx', 'b'].join('\n')), null);
+  assert.equal(findConflictMarker(['<'.repeat(7) + 'x', MID, '>'.repeat(7) + 'x'].join('\n')), null);
+});

@@ -792,6 +792,8 @@ const DO_QUOTED = /^do\s+(?:language\s+\w+\s+)?e?'((?:[^']|'')*)'(?:\s+language\
 const FUNCTION_DDL = /^create\s+(?:or\s+replace\s+)?(?:function|procedure)\b/i;
 const CREATE_SCHEMA = /^create\s+schema\b/i;
 const ANY_CREATE_TABLE = /\bcreate\s+(?:unlogged\s+)?table\b/i;
+// A foreign table cannot carry RLS (CTO ruling R-A): any spelling is refused, never replayed.
+const FOREIGN_TABLE = /\b(?:create\s+foreign\s+table|import\s+foreign\s+schema)\b/i;
 
 /** Body of a `DO` statement ($tag$ or single-quoted), else null. */
 function doBodyOf(statement) {
@@ -876,6 +878,9 @@ function hasNonLiteralExecute(body) {
 export function opaqueDdl(sql) {
   const found = [];
   for (const statement of splitStatements(stripComments(sql))) {
+    if (FOREIGN_TABLE.test(foldConcat(statement))) {
+      found.push('CREATE FOREIGN TABLE or IMPORT FOREIGN SCHEMA (a foreign table cannot carry RLS)');
+    }
     if (FUNCTION_DDL.test(statement) && ANY_CREATE_TABLE.test(statement)) {
       found.push('CREATE TABLE inside a function or procedure body');
     }

@@ -37,6 +37,8 @@ export class AssignmentsController {
     UserRole.PRINCIPAL,
     UserRole.STUDENT,
   )
+  @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiOperation({ summary: 'List all assignments with optional filters' })
   @ApiResponse({
     status: 200,
@@ -71,6 +73,9 @@ export class AssignmentsController {
   @Get('parent/:studentId/children')
   @Roles(UserRole.PARENT)
   @UseGuards(ParentChildGuard)
+  @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiOperation({ summary: "List one linked child's published assignments" })
   @ApiResponse({ status: 200, description: 'Child assignments returned' })
   findForChild(
@@ -89,6 +94,8 @@ export class AssignmentsController {
     UserRole.PRINCIPAL,
     UserRole.STUDENT,
   )
+  @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiOperation({ summary: 'Get a single assignment by ID' })
   @ApiResponse({ status: 200, description: 'Assignment returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })

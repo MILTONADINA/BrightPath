@@ -48991,8 +48991,14 @@
           "200": {
             "description": "Assignments returned successfully"
           },
+          "400": {
+            "description": "Bad request - invalid input"
+          },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -49066,6 +49072,15 @@
           "200": {
             "description": "Child assignments returned"
           },
+          "400": {
+            "description": "Bad request - invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -49098,8 +49113,14 @@
           "200": {
             "description": "Assignment returned successfully"
           },
+          "400": {
+            "description": "Bad request - invalid input"
+          },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
           },
           "404": {
             "description": "Assignment not found"
@@ -49186,6 +49207,9 @@
           "200": {
             "description": "Assignment deleted successfully"
           },
+          "400": {
+            "description": "Bad request - invalid input"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -49227,6 +49251,9 @@
           "200": {
             "description": "Assignment published successfully"
           },
+          "400": {
+            "description": "Bad request - invalid input"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -49267,6 +49294,9 @@
         "responses": {
           "200": {
             "description": "Assignment closed successfully"
+          },
+          "400": {
+            "description": "Bad request - invalid input"
           },
           "401": {
             "description": "Unauthorized"
@@ -49310,6 +49340,15 @@
           "200": {
             "description": "Assignment file deleted"
           },
+          "400": {
+            "description": "Bad request - invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
           "404": {
             "description": "Assignment file not found"
           },
@@ -49346,6 +49385,15 @@
           "200": {
             "description": "Submission file deleted"
           },
+          "400": {
+            "description": "Bad request - invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
           "404": {
             "description": "Submission file not found"
           },
@@ -49381,6 +49429,15 @@
         "responses": {
           "200": {
             "description": "Assignment reminder deleted"
+          },
+          "400": {
+            "description": "Bad request - invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
           },
           "404": {
             "description": "Assignment reminder not found"
@@ -49425,6 +49482,9 @@
         "responses": {
           "200": {
             "description": "Reminder rule updated"
+          },
+          "400": {
+            "description": "Bad request - invalid input"
           },
           "401": {
             "description": "Unauthorized"
@@ -49484,8 +49544,14 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
+          "400": {
+            "description": "Bad request - invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -49536,8 +49602,14 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
+          "400": {
+            "description": "Bad request - invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -49583,6 +49655,9 @@
           },
           "400": {
             "description": "Assignment not open / past due"
+          },
+          "401": {
+            "description": "Unauthorized"
           },
           "403": {
             "description": "Not enrolled in the class"
@@ -49635,6 +49710,9 @@
           "400": {
             "description": "Assignment not open"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "Not enrolled in the class"
           },
@@ -49673,8 +49751,14 @@
           "200": {
             "description": "Submissions returned"
           },
+          "400": {
+            "description": "Bad request - invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
-            "description": "Forbidden - not your assignment"
+            "description": "Forbidden - insufficient role or not your assignment"
           },
           "404": {
             "description": "Assignment not found"
@@ -49688,7 +49772,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "List submissions for an assignment (grading view)",
+        "summary": "List submissions for grading",
         "tags": [
           "Assignments"
         ]
@@ -49721,8 +49805,14 @@
           "201": {
             "description": "Submission graded"
           },
+          "400": {
+            "description": "Bad request - invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
-            "description": "Forbidden - not your assignment"
+            "description": "Forbidden - insufficient role or not your assignment"
           },
           "404": {
             "description": "Submission not found"
@@ -49769,8 +49859,14 @@
           "200": {
             "description": "Submission returned"
           },
+          "400": {
+            "description": "Bad request - invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
-            "description": "Forbidden - not your assignment"
+            "description": "Forbidden - insufficient role or not your assignment"
           },
           "404": {
             "description": "Submission not found"
@@ -49807,6 +49903,15 @@
           "200": {
             "description": "Submission or null"
           },
+          "400": {
+            "description": "Bad request - invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role or not your assignment"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -49840,6 +49945,15 @@
           "200": {
             "description": "Submissions returned"
           },
+          "400": {
+            "description": "Bad request - invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -49872,6 +49986,15 @@
         "responses": {
           "200": {
             "description": "Submission returned"
+          },
+          "400": {
+            "description": "Bad request - invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
           },
           "404": {
             "description": "Submission not found"
@@ -49908,6 +50031,9 @@
         "responses": {
           "200": {
             "description": "Reminder rules"
+          },
+          "400": {
+            "description": "Bad request - invalid input"
           },
           "401": {
             "description": "Unauthorized"
@@ -49958,6 +50084,9 @@
         "responses": {
           "201": {
             "description": "Reminder rules created"
+          },
+          "400": {
+            "description": "Bad request - invalid input"
           },
           "401": {
             "description": "Unauthorized"

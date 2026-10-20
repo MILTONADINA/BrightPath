@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   BadRequestException,
   ConflictException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AssignmentSubmissionsService } from './assignment-submissions.service';
@@ -849,13 +850,10 @@ describe('AssignmentSubmissionsService', () => {
   describe('getStudentSubmission (student own-submission read)', () => {
     const ASG_ID = 'asg-1';
 
-    it('returns null without an authenticated user, without querying', async () => {
-      const result = await service.getStudentSubmission(
-        ASG_ID,
-        TENANT,
-        undefined,
-      );
-      expect(result).toBeNull();
+    it('fails closed (401) without an authenticated user, without querying', async () => {
+      await expect(
+        service.getStudentSubmission(ASG_ID, TENANT, ''),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
       expect(prisma.assignment_submissions.findFirst).not.toHaveBeenCalled();
     });
 

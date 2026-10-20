@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
@@ -315,10 +316,35 @@ describe('AssignmentRemindersService', () => {
         select: { id: true, assignment_id: true },
       });
       expect(prisma.assignment_reminders.update).toHaveBeenCalledWith({
-        where: { id: 'r1', tenant_id: 't1', assignment_id: 'a1' },
+        where: {
+          id: 'r1',
+          tenant_id: 't1',
+          assignment_id: 'a1',
+          deleted_at: null,
+        },
         data: { is_enabled: false },
       });
       expect(result).toEqual({ id: 'r1', is_enabled: false });
+    });
+
+    it('404s (not 500) when the rule is soft-deleted between the lookup and the write', async () => {
+      prisma.assignment_reminders.findFirst.mockResolvedValue({
+        id: 'r1',
+        assignment_id: 'a1',
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
+      prisma.assignment_reminders.update.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('gone', {
+          code: 'P2025',
+          clientVersion: 'test',
+        }),
+      );
+      await expect(
+        service.updateReminder('r1', { is_enabled: false }, 'u1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('throws 404 for a cross-tenant reminder id (no write)', async () => {

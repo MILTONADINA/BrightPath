@@ -26,13 +26,13 @@ const PRIVILEGED_ASSIGNMENT_ROLES = [
  */
 export function assertAssignmentMutator(
   createdBy: string | null,
-  userId?: string,
+  userId: string,
   roles?: string[],
 ): void {
   const privileged = (roles ?? []).some((r) =>
     PRIVILEGED_ASSIGNMENT_ROLES.includes(r),
   );
-  if (userId && !privileged && createdBy !== userId) {
+  if (!privileged && createdBy !== userId) {
     throw new ForbiddenException('You can only modify your own assignments');
   }
 }

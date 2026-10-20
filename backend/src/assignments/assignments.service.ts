@@ -75,12 +75,12 @@ export class AssignmentsService {
 
   async findAll(
     tenantId: string,
-    courseId?: string,
-    classId?: string,
-    termId?: string,
-    status?: string,
-    roles?: string[],
-    userId?: string,
+    courseId: string | undefined,
+    classId: string | undefined,
+    termId: string | undefined,
+    status: string | undefined,
+    roles: string[] | undefined,
+    userId: string,
     page?: AssignmentListPage,
   ) {
     // Filter build + draft-visibility gate + response shaping live in
@@ -101,7 +101,7 @@ export class AssignmentsService {
   async findOne(
     id: string,
     tenantId: string,
-    userId?: string,
+    userId: string,
     roles?: string[],
   ) {
     // Object-level auth on the embedded submissions + the same draft-hide as
@@ -117,7 +117,7 @@ export class AssignmentsService {
     id: string,
     tenantId: string,
     updateAssignmentDto: UpdateAssignmentDto,
-    userId?: string,
+    userId: string,
     roles?: string[],
   ) {
     return updateScopedAssignment(
@@ -133,7 +133,7 @@ export class AssignmentsService {
   async publish(
     id: string,
     tenantId: string,
-    userId?: string,
+    userId: string,
     roles?: string[],
   ) {
     const existing = await verifyAssignmentOwnership(
@@ -152,7 +152,7 @@ export class AssignmentsService {
     );
   }
 
-  async close(id: string, tenantId: string, userId?: string, roles?: string[]) {
+  async close(id: string, tenantId: string, userId: string, roles?: string[]) {
     const existing = await verifyAssignmentOwnership(
       this.prisma,
       id,
@@ -170,12 +170,7 @@ export class AssignmentsService {
     );
   }
 
-  async remove(
-    id: string,
-    tenantId: string,
-    userId?: string,
-    roles?: string[],
-  ) {
+  async remove(id: string, tenantId: string, userId: string, roles?: string[]) {
     return removeScopedAssignment(
       this.prisma,
       this.supabase,

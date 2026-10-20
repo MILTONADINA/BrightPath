@@ -3,6 +3,7 @@ import {
   BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateAssignmentReminderDto,
@@ -145,26 +146,40 @@ export class AssignmentRemindersService {
       userId,
       roles,
     });
-    return this.prisma.assignment_reminders.update({
-      where: {
-        id: reminderId,
-        tenant_id: tenantId,
-        assignment_id: reminder.assignment_id,
-      },
-      data: {
-        ...(updates.reminder_type !== undefined && {
-          reminder_type: updates.reminder_type,
-        }),
-        ...(updates.days_offset !== undefined && {
-          days_offset: updates.days_offset,
-        }),
-        ...(updates.message_template !== undefined && {
-          message_template: updates.message_template,
-        }),
-        ...(updates.is_enabled !== undefined && {
-          is_enabled: updates.is_enabled,
-        }),
-      },
-    });
+    // The write repeats the live-row predicate (deleted_at: null) so a rule
+    // soft-deleted after the lookup above cannot be edited.
+    try {
+      return await this.prisma.assignment_reminders.update({
+        where: {
+          id: reminderId,
+          tenant_id: tenantId,
+          assignment_id: reminder.assignment_id,
+          deleted_at: null,
+        },
+        data: {
+          ...(updates.reminder_type !== undefined && {
+            reminder_type: updates.reminder_type,
+          }),
+          ...(updates.days_offset !== undefined && {
+            days_offset: updates.days_offset,
+          }),
+          ...(updates.message_template !== undefined && {
+            message_template: updates.message_template,
+          }),
+          ...(updates.is_enabled !== undefined && {
+            is_enabled: updates.is_enabled,
+          }),
+        },
+      });
+    } catch (error) {
+      // Soft-deleted between the lookup and the write: same 404 as a missing row.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new NotFoundException('Assignment reminder not found');
+      }
+      throw error;
+    }
   }
 }

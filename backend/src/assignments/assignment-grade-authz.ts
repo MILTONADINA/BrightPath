@@ -54,7 +54,7 @@ export async function assertCanGradeAssignment(
   params: {
     tenantId: string;
     assignment: GradeableAssignment;
-    userId?: string;
+    userId: string;
     roles?: string[];
   },
 ): Promise<void> {
@@ -168,7 +168,7 @@ export async function assertSubmissionGradable(
   params: {
     submissionId: string;
     tenantId: string;
-    userId?: string;
+    userId: string;
     roles?: string[];
   },
 ): Promise<void> {

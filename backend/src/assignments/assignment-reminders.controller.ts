@@ -42,6 +42,7 @@ export class AssignmentRemindersController {
 
   @Get(':id/reminders')
   @Roles(UserRole.TEACHER, UserRole.HOD, UserRole.ADMIN)
+  @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
   @ApiOperation({ summary: 'List reminder rules for an assignment' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Reminder rules' })
@@ -61,6 +62,7 @@ export class AssignmentRemindersController {
 
   @Post(':id/reminders')
   @Roles(UserRole.TEACHER, UserRole.HOD, UserRole.ADMIN)
+  @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
   @ApiOperation({ summary: 'Create reminder rules for an assignment' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Reminder rules created' })
@@ -86,6 +88,7 @@ export class AssignmentRemindersController {
 
   @Patch('reminders/:reminderId')
   @Roles(UserRole.TEACHER, UserRole.HOD, UserRole.ADMIN)
+  @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
   @ApiOperation({ summary: 'Update a reminder rule' })
   @ApiParam({ name: 'reminderId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Reminder rule updated' })

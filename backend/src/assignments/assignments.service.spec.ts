@@ -254,6 +254,38 @@ describe('AssignmentsService', () => {
       expect(mockPrismaService.lms_assignments.create).toHaveBeenCalled();
     });
 
+    it('INV-CONC-001: the dedupe advisory lock key binds tenant, creator and the natural key', async () => {
+      const dto = {
+        course_id: 'course-1',
+        class_section_id: 'class-1',
+        title: 'Homework 1',
+        due_date: '2025-06-01',
+        total_points: 100,
+        assignment_type: 'homework',
+        term_id: 'term-1',
+      };
+      const lockKeys = () =>
+        mockPrismaService.$queryRaw.mock.calls
+          .flatMap(([sql]) => (sql as { values: unknown[] }).values)
+          .filter(
+            (v): v is string =>
+              typeof v === 'string' && v.startsWith('lms-assignment:'),
+          );
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue(null);
+      mockPrismaService.lms_assignments.create.mockResolvedValue({ id: 'a' });
+      mockPrismaService.$queryRaw.mockClear();
+
+      await service.create(dto as any, 'tenant-1', 'user-1');
+      await service.create(dto as any, 'tenant-1', 'user-2');
+      await service.create(dto as any, 'tenant-2', 'user-1');
+
+      expect(lockKeys()).toEqual([
+        'lms-assignment:["tenant-1","user-1","Homework 1","course-1","class-1","term-1","homework","2025-06-01"]',
+        'lms-assignment:["tenant-1","user-2","Homework 1","course-1","class-1","term-1","homework","2025-06-01"]',
+        'lms-assignment:["tenant-2","user-1","Homework 1","course-1","class-1","term-1","homework","2025-06-01"]',
+      ]);
+    });
+
     it('should set created_by to the userId', async () => {
       const dto = {
         course_id: 'course-1',

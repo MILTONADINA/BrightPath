@@ -77,6 +77,7 @@ export class AssignmentsAdminController {
 
   @Patch(':id/publish')
   @Roles(...ASSIGNMENT_MANAGER_ROLES)
+  @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
   @ApiOperation({ summary: 'Publish an assignment' })
   @ApiResponse({
     status: 200,
@@ -100,6 +101,7 @@ export class AssignmentsAdminController {
 
   @Patch(':id/close')
   @Roles(...ASSIGNMENT_MANAGER_ROLES)
+  @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
   @ApiOperation({ summary: 'Close an assignment' })
   @ApiResponse({ status: 200, description: 'Assignment closed successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -120,6 +122,7 @@ export class AssignmentsAdminController {
 
   @Delete(':id')
   @Roles(...ASSIGNMENT_MANAGER_ROLES)
+  @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
   @ApiOperation({ summary: 'Delete an assignment' })
   @ApiResponse({ status: 200, description: 'Assignment deleted successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })

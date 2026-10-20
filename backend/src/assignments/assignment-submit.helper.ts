@@ -110,7 +110,7 @@ async function persistStudentSubmission(
  */
 async function resolveStudentAndAssignment(
   prisma: PrismaService,
-  params: { assignmentId: string; tenantId: string; userId?: string },
+  params: { assignmentId: string; tenantId: string; userId: string },
 ) {
   const { assignmentId, tenantId, userId } = params;
   if (!userId) {
@@ -168,7 +168,7 @@ export async function submitStudentAssignment(
     assignmentId: string;
     tenantId: string;
     dto: CreateSubmissionDto;
-    userId?: string;
+    userId: string;
   },
 ) {
   const { assignmentId, tenantId, dto, userId } = params;
@@ -235,7 +235,7 @@ export async function saveStudentAssignmentDraft(
     assignmentId: string;
     tenantId: string;
     dto: SaveDraftDto;
-    userId?: string;
+    userId: string;
   },
 ) {
   const { assignmentId, tenantId, dto, userId } = params;

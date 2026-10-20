@@ -11,7 +11,7 @@ import {
 const req = (user?: Partial<AuthUser>): AuthenticatedRequest =>
   ({ user }) as AuthenticatedRequest;
 
-describe('assignment request principal (INV-SEC-004)', () => {
+describe('assignment request principal (fail closed)', () => {
   it('returns the JWT tenant and subject', () => {
     expect(
       requireAssignmentPrincipal(req({ sub: 'u1', tenant_id: 't1' })),

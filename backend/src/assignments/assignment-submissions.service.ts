@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -26,7 +27,7 @@ export class AssignmentSubmissionsService {
   private async loadAndAuthorize(
     submissionId: string,
     tenantId: string,
-    userId?: string,
+    userId: string,
     roles?: string[],
   ) {
     const submission = await this.prisma.assignment_submissions.findFirst({
@@ -60,7 +61,7 @@ export class AssignmentSubmissionsService {
     assignmentId: string,
     tenantId: string,
     dto: CreateSubmissionDto,
-    userId?: string,
+    userId: string,
   ) {
     return submitStudentAssignment(this.prisma, {
       assignmentId,
@@ -75,7 +76,7 @@ export class AssignmentSubmissionsService {
     assignmentId: string,
     tenantId: string,
     dto: SaveDraftDto,
-    userId?: string,
+    userId: string,
   ) {
     return saveStudentAssignmentDraft(this.prisma, {
       assignmentId,
@@ -89,7 +90,7 @@ export class AssignmentSubmissionsService {
   async listForAssignment(
     assignmentId: string,
     tenantId: string,
-    userId?: string,
+    userId: string,
     roles?: string[],
   ) {
     const assignment = await this.prisma.lms_assignments.findFirst({
@@ -122,7 +123,7 @@ export class AssignmentSubmissionsService {
     submissionId: string,
     tenantId: string,
     dto: GradeSubmissionDto,
-    userId?: string,
+    userId: string,
     roles?: string[],
   ) {
     const { submission, assignment } = await this.loadAndAuthorize(
@@ -142,7 +143,7 @@ export class AssignmentSubmissionsService {
       score: new Prisma.Decimal(dto.score),
       feedback: dto.feedback ?? null,
       status: dto.return_to_student ? 'returned' : 'graded',
-      graded_by: userId ?? null,
+      graded_by: userId,
       graded_at: new Date(),
       ...(dto.grade !== undefined ? { letter_grade: dto.grade } : {}),
     });
@@ -152,7 +153,7 @@ export class AssignmentSubmissionsService {
     submissionId: string,
     tenantId: string,
     dto: ReturnSubmissionDto,
-    userId?: string,
+    userId: string,
     roles?: string[],
   ) {
     const { submission } = await this.loadAndAuthorize(
@@ -163,7 +164,7 @@ export class AssignmentSubmissionsService {
     );
     return updateGradingState(this.prisma, submission, {
       status: 'returned',
-      graded_by: userId ?? null,
+      graded_by: userId,
       graded_at: new Date(),
       ...(dto.feedback !== undefined ? { feedback: dto.feedback } : {}),
     });
@@ -173,9 +174,11 @@ export class AssignmentSubmissionsService {
   async getStudentSubmission(
     assignmentId: string,
     tenantId: string,
-    userId?: string,
+    userId: string,
   ) {
-    if (!userId) return null;
+    // Fail closed: an empty subject must never reach the profile_id predicate.
+    if (!userId)
+      throw new UnauthorizedException('Authenticated student required');
     return this.prisma.assignment_submissions.findFirst({
       where: {
         assignment_id: assignmentId,

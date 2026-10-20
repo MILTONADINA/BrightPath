@@ -120,7 +120,7 @@ describe('AssignmentsAdminController', () => {
     });
   });
 
-  // ========== FAIL-CLOSED PRINCIPAL (INV-SEC-004) ==========
+  // ========== FAIL-CLOSED PRINCIPAL (clause id pending reservation) ==========
 
   const ID = '00000000-0000-0000-0000-000000000001';
   const noTenant: any = { user: { sub: 'u1', tenant_id: '' } };

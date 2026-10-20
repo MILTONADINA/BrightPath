@@ -18,6 +18,7 @@ import {
   ApiConsumes,
   ApiBearerAuth,
   ApiBody,
+  ApiResponse,
 } from '@nestjs/swagger';
 import {
   AssignmentFileUploadsService,
@@ -55,6 +56,9 @@ export class AssignmentFileUploadsController {
       properties: { file: { type: 'string', format: 'binary' } },
     },
   })
+  @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiOperation({ summary: 'Upload an attachment for an assignment' })
   @ApiParam({ name: 'assignmentId', format: 'uuid' })
   uploadAssignmentFile(
@@ -88,6 +92,9 @@ export class AssignmentFileUploadsController {
       properties: { file: { type: 'string', format: 'binary' } },
     },
   })
+  @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiOperation({ summary: 'Upload an attachment for a submission' })
   @ApiParam({ name: 'submissionId', format: 'uuid' })
   uploadSubmissionFile(

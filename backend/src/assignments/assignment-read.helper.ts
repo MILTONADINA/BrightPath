@@ -40,22 +40,17 @@ export interface AssignmentListPage {
 export async function listAssignments(
   prisma: PrismaService,
   tenantId: string,
-  courseId?: string,
-  classId?: string,
-  termId?: string,
-  status?: string,
-  roles?: string[],
-  userId?: string,
+  courseId: string | undefined,
+  classId: string | undefined,
+  termId: string | undefined,
+  status: string | undefined,
+  roles: string[] | undefined,
+  userId: string,
   page?: AssignmentListPage,
 ) {
   const where: Prisma.lms_assignmentsWhereInput = {
     tenant_id: tenantId,
-    ...(await assignmentListScopeWhere(
-      prisma,
-      tenantId,
-      userId ?? '',
-      roles ?? [],
-    )),
+    ...(await assignmentListScopeWhere(prisma, tenantId, userId, roles ?? [])),
   };
 
   if (courseId) where.course_id = courseId;
@@ -99,7 +94,7 @@ export async function findAssignmentById(
   prisma: PrismaService,
   id: string,
   tenantId: string,
-  userId?: string,
+  userId: string,
   roles?: string[],
 ) {
   let target;
@@ -108,7 +103,7 @@ export async function findAssignmentById(
       prisma,
       tenantId,
       id,
-      userId ?? '',
+      userId,
       roles ?? [],
       ASSIGNMENT_READ_CAPABILITY_ROLES,
     );

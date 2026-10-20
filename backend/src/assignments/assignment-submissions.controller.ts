@@ -25,6 +25,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ASSIGNMENT_GRADER_ROLES } from './assignment-route-roles';
+import { ApiAssignmentErrors } from './assignment-api-errors.decorator';
 import { requireAssignmentPrincipal } from './assignment-request-principal';
 
 /** Submission endpoints on the 'assignments' prefix; ownership in service. */
@@ -37,6 +38,7 @@ export class AssignmentSubmissionsController {
 
   @Post(':id/submit')
   @Roles(UserRole.STUDENT, UserRole.TEACHER, UserRole.ADMIN)
+  @ApiAssignmentErrors(401)
   @ApiOperation({ summary: 'Student submits work for an assignment' })
   @ApiResponse({ status: 201, description: 'Submission created or updated' })
   @ApiResponse({ status: 400, description: 'Assignment not open / past due' })
@@ -53,6 +55,7 @@ export class AssignmentSubmissionsController {
 
   @Patch(':id/draft')
   @Roles(UserRole.STUDENT, UserRole.TEACHER, UserRole.ADMIN)
+  @ApiAssignmentErrors(401)
   @ApiOperation({ summary: 'Student saves an in-progress draft submission' })
   @ApiResponse({ status: 200, description: 'Draft created or updated' })
   @ApiResponse({ status: 400, description: 'Assignment not open' })
@@ -69,11 +72,9 @@ export class AssignmentSubmissionsController {
 
   @Get(':id/submissions')
   @Roles(...ASSIGNMENT_GRADER_ROLES)
-  @ApiOperation({
-    summary: 'List submissions for an assignment (grading view)',
-  })
+  @ApiAssignmentErrors(400, 401, 403)
+  @ApiOperation({ summary: 'List submissions for grading' })
   @ApiResponse({ status: 200, description: 'Submissions returned' })
-  @ApiResponse({ status: 403, description: 'Forbidden - not your assignment' })
   @ApiResponse({ status: 404, description: 'Assignment not found' })
   listForAssignment(
     @Param('id', ParseUUIDPipe) id: string,
@@ -90,9 +91,9 @@ export class AssignmentSubmissionsController {
 
   @Post('submissions/:id/grade')
   @Roles(...ASSIGNMENT_GRADER_ROLES)
+  @ApiAssignmentErrors(400, 401, 403)
   @ApiOperation({ summary: 'Grade an assignment submission' })
   @ApiResponse({ status: 201, description: 'Submission graded' })
-  @ApiResponse({ status: 403, description: 'Forbidden - not your assignment' })
   @ApiResponse({ status: 404, description: 'Submission not found' })
   grade(
     @Param('id', ParseUUIDPipe) id: string,
@@ -111,9 +112,9 @@ export class AssignmentSubmissionsController {
 
   @Patch('submissions/:id/return')
   @Roles(...ASSIGNMENT_GRADER_ROLES)
+  @ApiAssignmentErrors(400, 401, 403)
   @ApiOperation({ summary: 'Return a graded submission to the student' })
   @ApiResponse({ status: 200, description: 'Submission returned' })
-  @ApiResponse({ status: 403, description: 'Forbidden - not your assignment' })
   @ApiResponse({ status: 404, description: 'Submission not found' })
   returnSubmission(
     @Param('id', ParseUUIDPipe) id: string,
@@ -132,6 +133,7 @@ export class AssignmentSubmissionsController {
 
   @Get(':assignmentId/submissions/me')
   @Roles(UserRole.STUDENT)
+  @ApiAssignmentErrors(400, 401, 403)
   @ApiOperation({ summary: 'Get the calling student submission' })
   @ApiResponse({ status: 200, description: 'Submission or null' })
   getStudentSubmission(

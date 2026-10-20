@@ -43,14 +43,14 @@ export async function verifyAssignmentOwnership(
   prisma: PrismaService,
   id: string,
   tenantId: string,
-  userId?: string,
+  userId: string,
   roles?: string[],
 ) {
   const target = await resolveScopedAssignmentTarget(
     prisma,
     tenantId,
     id,
-    userId ?? '',
+    userId,
     roles ?? [],
     ASSIGNMENT_MUTATE_ROLES,
   );
@@ -75,7 +75,7 @@ export async function updateScopedAssignment(
   id: string,
   tenantId: string,
   dto: UpdateAssignmentDto,
-  userId?: string,
+  userId: string,
   roles?: string[],
 ) {
   const existing = await verifyAssignmentOwnership(
@@ -96,7 +96,7 @@ export async function updateScopedAssignment(
       prisma,
       tenantId,
       dto.class_section_id ?? null,
-      userId ?? '',
+      userId,
       roles ?? [],
       ASSIGNMENT_MUTATE_ROLES,
     );
@@ -138,7 +138,7 @@ export async function removeScopedAssignment(
   logger: Logger,
   id: string,
   tenantId: string,
-  userId?: string,
+  userId: string,
   roles?: string[],
 ) {
   const existing = await verifyAssignmentOwnership(

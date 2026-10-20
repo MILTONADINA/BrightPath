@@ -45,6 +45,9 @@ export class AssignmentSubmissionsReadController {
 
   @Get('submissions/student/:studentId')
   @Roles(...READ_ROLES)
+  @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiOperation({
     summary: "List a student's submissions across all assignments",
   })
@@ -63,6 +66,9 @@ export class AssignmentSubmissionsReadController {
 
   @Get('submissions/:id')
   @Roles(...READ_ROLES)
+  @ApiResponse({ status: 400, description: 'Bad request - invalid input' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiOperation({ summary: 'Fetch a single submission with details' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Submission returned' })

@@ -33,10 +33,10 @@ export async function resolveSubmissionsInclude(
   prisma: PrismaService,
   tenantId: string,
   assignmentId: string,
-  userId?: string,
+  userId: string,
   roles?: string[],
 ): Promise<Prisma.assignment_submissionsFindManyArgs | true> {
-  if (userId && isAssignmentStaff(roles)) {
+  if (isAssignmentStaff(roles)) {
     const assignment = await prisma.lms_assignments.findFirst({
       where: { id: assignmentId, tenant_id: tenantId },
       select: { created_by: true, class_id: true, subject_id: true },
@@ -51,11 +51,9 @@ export async function resolveSubmissionsInclude(
       return true;
     }
   }
-  const student = userId
-    ? await prisma.students.findFirst({
-        where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
-        select: { id: true },
-      })
-    : null;
+  const student = await prisma.students.findFirst({
+    where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
+    select: { id: true },
+  });
   return { where: { student_id: student?.id ?? NO_STUDENT } };
 }

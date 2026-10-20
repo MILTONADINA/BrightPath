@@ -18,6 +18,7 @@ import 'package:brightpath_api/src/model/create_course_dto.dart';
 import 'package:brightpath_api/src/model/create_program_dto.dart';
 import 'package:brightpath_api/src/model/create_research_project_dto.dart';
 import 'package:brightpath_api/src/model/create_term_dto.dart';
+import 'package:brightpath_api/src/model/subjects_controller_list_option_groups200_response.dart';
 import 'package:brightpath_api/src/model/update_academic_year_dto.dart';
 import 'package:brightpath_api/src/model/update_course_dto.dart';
 import 'package:brightpath_api/src/model/update_program_dto.dart';
@@ -1908,10 +1909,7 @@ class AcademicApi {
   ///
   /// Parameters:
   /// * [limit] - Number of items per page
-  /// * [after] - Cursor for forward pagination (opaque string from previous response)
-  /// * [before] - Cursor for backward pagination
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
-  /// * [sort] - Sort field and direction (e.g., created_at:desc)
+  /// * [after] - Cursor for forward pagination: the `meta.nextCursor` of the previous page
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1919,14 +1917,12 @@ class AcademicApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SubjectsControllerListOptionGroups200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> programEnrollmentsControllerFindAll({
+  Future<Response<SubjectsControllerListOptionGroups200Response>>
+  programEnrollmentsControllerFindAll({
     num? limit = 25,
     String? after,
-    String? before,
-    num? page,
-    String? sort,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1960,20 +1956,6 @@ class AcademicApi {
           after,
           const FullType(String),
         ),
-      if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
-      if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -1985,7 +1967,38 @@ class AcademicApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SubjectsControllerListOptionGroups200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SubjectsControllerListOptionGroups200Response,
+              ),
+            ) as SubjectsControllerListOptionGroups200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SubjectsControllerListOptionGroups200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List a complete, numbered page of programs
@@ -2136,10 +2149,7 @@ class AcademicApi {
   ///
   /// Parameters:
   /// * [limit] - Number of items per page
-  /// * [after] - Cursor for forward pagination (opaque string from previous response)
-  /// * [before] - Cursor for backward pagination
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
-  /// * [sort] - Sort field and direction (e.g., created_at:desc)
+  /// * [after] - Cursor for forward pagination: the `meta.nextCursor` of the previous page
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -2147,14 +2157,12 @@ class AcademicApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SubjectsControllerListOptionGroups200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> researchProjectsControllerFindAll({
+  Future<Response<SubjectsControllerListOptionGroups200Response>>
+  researchProjectsControllerFindAll({
     num? limit = 25,
     String? after,
-    String? before,
-    num? page,
-    String? sort,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2188,20 +2196,6 @@ class AcademicApi {
           after,
           const FullType(String),
         ),
-      if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
-      if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -2213,7 +2207,38 @@ class AcademicApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SubjectsControllerListOptionGroups200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SubjectsControllerListOptionGroups200Response,
+              ),
+            ) as SubjectsControllerListOptionGroups200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SubjectsControllerListOptionGroups200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Delete a research project

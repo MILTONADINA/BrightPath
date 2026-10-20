@@ -545,6 +545,8 @@ export 'package:brightpath_api/src/model/grades_update_enrollment_dto.dart';
 export 'package:brightpath_api/src/model/grading_system_dto.dart';
 export 'package:brightpath_api/src/model/grant_consent_dto.dart';
 export 'package:brightpath_api/src/model/grant_resource_permission_dto.dart';
+export 'package:brightpath_api/src/model/id_keyset_page_meta_dto.dart';
+export 'package:brightpath_api/src/model/id_keyset_page_response_dto.dart';
 export 'package:brightpath_api/src/model/idempotency_check_dto.dart';
 export 'package:brightpath_api/src/model/idempotency_record_dto.dart';
 export 'package:brightpath_api/src/model/immunization_record.dart';
@@ -867,6 +869,7 @@ export 'package:brightpath_api/src/model/student_statement_payment_response_dto.
 export 'package:brightpath_api/src/model/student_statement_response_dto.dart';
 export 'package:brightpath_api/src/model/student_statement_snapshot_response_dto.dart';
 export 'package:brightpath_api/src/model/student_statement_summary_response_dto.dart';
+export 'package:brightpath_api/src/model/subjects_controller_list_option_groups200_response.dart';
 export 'package:brightpath_api/src/model/submit_assignment_dto.dart';
 export 'package:brightpath_api/src/model/submit_practice_test_result_dto.dart';
 export 'package:brightpath_api/src/model/subscribe_to_plan_dto.dart';

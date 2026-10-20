@@ -1295,6 +1295,7 @@ describe('WorkAndLeaveHelper', () => {
       w.rows('staff_leave_requests').push({
         id: 'lr-1',
         tenant_id: T,
+        organization_id: O1,
         staff_id: S1,
         version: 2,
       });
@@ -1965,6 +1966,7 @@ describe('WorkAndLeaveHelper', () => {
       w.rows('leave_request_versions').push({
         id: snapshot,
         tenant_id: T,
+        organization_id: O1,
         leave_request_id: request,
         version: 1,
       });

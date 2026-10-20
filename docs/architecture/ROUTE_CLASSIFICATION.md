@@ -429,6 +429,7 @@ offline are a later profile. Success bodies and the error contract
 | `POST /staff/leave/requests/{id}/decisions`, `POST .../cancel`, `GET .../requests/{id}/evidence` | MANAGER; requester or decider | designated decider enforced; evidence reads are audited |
 | `POST /staff/leave/policies`, `.../balance/{staffId}/entries`, `.../emergency-records`, `.../emergency-records/{id}/reconcile` | HR | no code defaults; no posting to your own balance |
 | `GET /principal/approvals/leave-requests` | principal roles | same admission and leaf scope; category, never the reason |
+| `GET /principal/approvals/leave-requests/count` | principal roles | same admission and leaf scope; a count only, no request detail |
 
 **Deprecated aliases (expand step).** `POST /staff/leave/requests/{id}/approve`,
 `.../reject` and `.../deny` stay as deprecated aliases of the one decision

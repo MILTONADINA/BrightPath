@@ -165,7 +165,11 @@ export class PerformanceAssessmentHelper {
       // The row named must be the version the caller says it is.
       if (!row || row.version !== source.version) throw this.k.notFound();
       const head = await tx.timesheets.findFirst({
-        where: { id: row.timesheet_id, tenant_id: scope.tenant_id },
+        where: {
+          id: row.timesheet_id,
+          tenant_id: scope.tenant_id,
+          organization_id: scope.organization_id,
+        },
         select: { current_version: true },
       });
       if (!head) throw this.k.notFound();
@@ -178,7 +182,11 @@ export class PerformanceAssessmentHelper {
       });
       if (!row || row.version !== source.version) throw this.k.notFound();
       const head = await tx.staff_leave_requests.findFirst({
-        where: { id: row.leave_request_id, tenant_id: scope.tenant_id },
+        where: {
+          id: row.leave_request_id,
+          tenant_id: scope.tenant_id,
+          organization_id: scope.organization_id,
+        },
         select: { version: true },
       });
       if (!head) throw this.k.notFound();

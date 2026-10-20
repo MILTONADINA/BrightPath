@@ -91,46 +91,20 @@ async function organizationOf(tx: Tx, head: Head): Promise<string> {
 }
 
 /**
- * The caller's authority was checked for ONE school. A request that already
- * sits in another school is refused before anything is read or written; a
- * pre-backfill row with no school yet carries none to contradict it.
- */
-function assertAuthorisedLeaf(
-  head: Head,
-  authorised: string,
-  code: typeof WL_CODES.LEAVE_STALE_VERSION | typeof WL_CODES.LEAVE_TERMINAL,
-): void {
-  if (head.organization_id && head.organization_id !== authorised) {
-    throw new WorkLeaveException(
-      code,
-      409,
-      'The request changed after you opened it.',
-      { current_version: head.version },
-    );
-  }
-}
-
-/**
  * The school the write lands under is the one the caller was authorised for.
  * A request with no school yet resolves to its staff member's current school
  * inside the transaction; if that is not the authorised school (a transfer
- * since authorisation) nothing is written.
+ * since authorisation) nothing is written and the answer is the same 404 as a
+ * missing request.
  */
 async function resolveAuthorisedLeaf(
   tx: Tx,
   head: Head,
   authorised: string,
-  code: typeof WL_CODES.LEAVE_STALE_VERSION | typeof WL_CODES.LEAVE_TERMINAL,
 ): Promise<string> {
   const resolved = await organizationOf(tx, head);
-  if (resolved !== authorised) {
-    throw new WorkLeaveException(
-      code,
-      409,
-      'The request changed after you opened it.',
-      { current_version: head.version },
-    );
-  }
+  if (resolved !== authorised)
+    throw new NotFoundException('Leave request not found');
   return resolved;
 }
 
@@ -204,7 +178,15 @@ export async function decideLeaveRequestTx(
   ledger: LeaveBalanceTxHelper,
   i: DecideInput,
 ) {
-  const where = { id: i.requestId, tenant_id: i.tenantId };
+  // The head is read under the authorised leaf (a pre-backfill row with no
+  // school is resolved against its staff member's school below), so a request
+  // in another school is answered exactly like a missing one, before its
+  // version or status can be named.
+  const where = {
+    id: i.requestId,
+    tenant_id: i.tenantId,
+    OR: [{ organization_id: i.organizationId }, { organization_id: null }],
+  };
   const replay = await tx.leave_decisions.findFirst({
     where: { tenant_id: i.tenantId, intent_id: i.intentId },
   });
@@ -235,12 +217,10 @@ export async function decideLeaveRequestTx(
       { current_version: head.version, status: head.status },
     );
   }
-  assertAuthorisedLeaf(head, i.organizationId, WL_CODES.LEAVE_STALE_VERSION);
   const organizationId = await resolveAuthorisedLeaf(
     tx,
     head,
     i.organizationId,
-    WL_CODES.LEAVE_STALE_VERSION,
   );
   await ledger.lock(
     tx,
@@ -400,7 +380,11 @@ export async function cancelLeaveRequestTx(
   ledger: LeaveBalanceTxHelper,
   i: CancelInput,
 ) {
-  const where = { id: i.requestId, tenant_id: i.tenantId };
+  const where = {
+    id: i.requestId,
+    tenant_id: i.tenantId,
+    OR: [{ organization_id: i.organizationId }, { organization_id: null }],
+  };
   const head = await tx.staff_leave_requests.findFirst({ where });
   if (!head) throw new NotFoundException('Leave request not found');
   // A retry of the same intent returns the committed cancellation, no 2nd refund.
@@ -412,7 +396,6 @@ export async function cancelLeaveRequestTx(
     classifyReplay(replay.request_digest, i.digest);
     return head;
   }
-  assertAuthorisedLeaf(head, i.organizationId, WL_CODES.LEAVE_TERMINAL);
   const plan = planLeaveCancel({
     state: head.status ?? LeaveStatus.PENDING,
     decided_days: head.decided_days?.toFixed(2) ?? null,
@@ -421,7 +404,6 @@ export async function cancelLeaveRequestTx(
     tx,
     head,
     i.organizationId,
-    WL_CODES.LEAVE_TERMINAL,
   );
   if (plan.refund)
     await ledger.lock(

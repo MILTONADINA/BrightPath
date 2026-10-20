@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { isLeaveApproved, leaveReasonText } from '@/pages/hr/leaveRequestDisplay';
+import { isLeaveApproved, leaveReasonText, leaveStatusLabel } from '@/pages/hr/leaveRequestDisplay';
 
 const rows = [
   { id: 'r1', staff_id: 's1', leave_type: 'sick', start_date: '2026-08-18', end_date: '2026-08-19', days_requested: 2, reason_category: 'medical', status: 'partially_approved', created_at: '2026-08-01' },
@@ -23,6 +23,11 @@ describe('leave display rules', () => {
     expect(leaveReasonText({ reason: '', reason_category: 'medical' })).toBe('medical');
     expect(leaveReasonText({ reason: 'flu', reason_category: 'medical' })).toBe('flu');
     expect(leaveReasonText({})).toBe('-');
+  });
+
+  it('shows a status as people read it, never snake_case', () => {
+    expect(leaveStatusLabel('partially_approved')).toBe('partially approved');
+    expect(leaveStatusLabel('pending')).toBe('pending');
   });
 
   it('counts partially_approved with the approved requests only', () => {

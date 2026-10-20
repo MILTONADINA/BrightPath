@@ -1,17 +1,11 @@
-import {
-  Body,
-  Controller,
-  Param,
-  ParseIntPipe,
-  Query,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { WorkAndLeaveHelper } from './work-and-leave.helper';
 import { Id, Op, Wl, type WlActor } from './dto/work-and-leave.dto';
 import * as D from './dto/work-and-leave.dto';
+import { Version } from './dto/positive-version.pipe';
 
 /**
  * Staff work, time and leave operations (feature 43). Every handler is behind
@@ -46,7 +40,7 @@ export class WorkAndLeaveController {
   )
   notice(
     @Id() id: string,
-    @Param('version', ParseIntPipe) version: number,
+    @Version() version: number,
     @Body() dto: D.NoticeAckDto,
     @Wl() a: WlActor,
   ) {

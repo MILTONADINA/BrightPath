@@ -10,6 +10,11 @@ export function leaveReasonText(r: { reason?: string | null; reason_category?: s
   return r.reason || r.reason_category || "-";
 }
 
+/** A status as people read it: `partially_approved` -> `partially approved`. */
+export function leaveStatusLabel(status: string): string {
+  return status.replace(/_/g, " ");
+}
+
 export function isLeaveApproved(status: string): boolean {
   return status === "approved" || status === "partially_approved";
 }

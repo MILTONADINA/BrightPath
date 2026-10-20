@@ -18,7 +18,7 @@ import { useLeaveRequests } from "@/hooks/useLeave";
 
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
-import { isLeaveApproved } from "./leaveRequestDisplay";
+import { isLeaveApproved, leaveStatusLabel } from "./leaveRequestDisplay";
 
 interface LeaveRequest { id: string; leave_type: string; start_date: string; end_date: string; days_requested: number; status: string; reason?: string; }
 
@@ -59,7 +59,7 @@ export default function LeaveManagement() {
               <TableCell>{formatDbDate(req.start_date, "MMM d, yyyy")}</TableCell>
               <TableCell>{formatDbDate(req.end_date, "MMM d, yyyy")}</TableCell>
               <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{req.days_requested}</TableCell>
-              <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[req.status] || "outline"}>{req.status}</Badge></TableCell>
+              <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[req.status] || "outline"}>{leaveStatusLabel(req.status)}</Badge></TableCell>
             </TableRow>
           ))}
         </TableBody>

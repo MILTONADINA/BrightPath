@@ -19,7 +19,7 @@ import { useLeaveRequests, useApproveLeave, useRejectLeave } from "@/hooks/useLe
 
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
-import { isLeaveApproved, leaveReasonText } from "./leaveRequestDisplay";
+import { isLeaveApproved, leaveReasonText, leaveStatusLabel } from "./leaveRequestDisplay";
 
 interface LeaveRequest { id: string; staff_id: string; leave_type: string; start_date: string; end_date: string; days_requested: number | null; reason?: string; reason_category?: string | null; status: string; created_at: string; staff?: { profiles?: { full_name: string } } }
 
@@ -101,7 +101,7 @@ export default function LeaveManagementDashboard() {
                     <TableCell>{formatDbDate(r.start_date, "MMM d")} - {formatDbDate(r.end_date, "MMM d")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{r.days_requested}</TableCell>
                     <TableCell>{leaveReasonText(r).slice(0, 30)}{leaveReasonText(r).length > 30 ? "..." : ""}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[r.status] || "outline"}>{r.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[r.status] || "outline"}>{leaveStatusLabel(r.status)}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       {r.status === "pending" && (
                         <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>

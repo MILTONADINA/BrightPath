@@ -1908,8 +1908,7 @@ describe('r26 the write is bound to the school the caller was authorised for', (
             digest: 'd',
           }),
         ),
-      409,
-      WL_CODES.LEAVE_STALE_VERSION,
+      404,
     );
     await refused(
       () =>
@@ -1925,8 +1924,7 @@ describe('r26 the write is bound to the school the caller was authorised for', (
             digest: 'd',
           }),
         ),
-      409,
-      WL_CODES.LEAVE_TERMINAL,
+      404,
     );
 
     expect(stored(w, head.id)).toMatchObject({ status: 'pending', version: 1 });
@@ -1958,8 +1956,7 @@ describe('r27 a school-less request resolves to the authorised school or nothing
             digest: 'd',
           }),
         ),
-      409,
-      WL_CODES.LEAVE_STALE_VERSION,
+      404,
     );
     await refused(
       () =>
@@ -1975,8 +1972,7 @@ describe('r27 a school-less request resolves to the authorised school or nothing
             digest: 'd',
           }),
         ),
-      409,
-      WL_CODES.LEAVE_TERMINAL,
+      404,
     );
 
     expect(stored(w, head.id)).toMatchObject({ status: 'pending', version: 1 });
@@ -2228,5 +2224,38 @@ describe('committedTwin (round-8)', () => {
     await expect(
       committedTwin(deps, T, O1, 'request-A', 'intent-unknown', digest),
     ).resolves.toBeNull();
+  });
+});
+
+describe('r41 an out-of-scope decide discloses nothing about the request', () => {
+  it('answers the uniform 404 before the stale-version or already-decided 409 can name a version or status', async () => {
+    const w = createWorld();
+    await seed(w);
+    const head = (await file(w)) as Row;
+    stored(w, head.id).organization_id = O2;
+    stored(w, head.id).version = 7;
+    stored(w, head.id).status = 'approved';
+
+    const decide = (expectedVersion: number) => () =>
+      w.prisma.$transaction((tx: never) =>
+        decideLeaveRequestTx(tx, w.ledger, {
+          tenantId: T,
+          organizationId: O1,
+          requestId: String(head.id),
+          deciderUserId: HOD,
+          requesterUserId: U1,
+          decision: 'APPROVED',
+          expectedVersion,
+          halfDaysAllowed: false,
+          intentId: intent(),
+          digest: 'd',
+        }),
+      );
+    for (const expected of [1, 7]) {
+      await expect(decide(expected)()).rejects.toMatchObject({
+        status: 404,
+        message: 'Leave request not found',
+      });
+    }
   });
 });

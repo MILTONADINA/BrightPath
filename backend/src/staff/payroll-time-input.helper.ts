@@ -219,7 +219,11 @@ export class PayrollTimeInputHelper {
       });
       if (!version) throw this.k.notFound();
       const head = await tx.timesheets.findFirst({
-        where: { id: version.timesheet_id, tenant_id: actor.tenantId },
+        where: {
+          id: version.timesheet_id,
+          tenant_id: actor.tenantId,
+          organization_id: scope.organization_id,
+        },
         select: { current_version: true },
       });
       // A version whose head row is missing is an integrity fault, never a
@@ -266,14 +270,26 @@ export class PayrollTimeInputHelper {
   private async leaveDecisionSuperseded(
     tx: Tx,
     tenantId: string,
-    decision: { leave_request_id: string; leave_request_version_id: string },
+    decision: {
+      leave_request_id: string;
+      leave_request_version_id: string;
+      organization_id: string;
+    },
   ): Promise<boolean> {
     const decidedOn = await tx.leave_request_versions.findFirst({
-      where: { tenant_id: tenantId, id: decision.leave_request_version_id },
+      where: {
+        tenant_id: tenantId,
+        organization_id: decision.organization_id,
+        id: decision.leave_request_version_id,
+      },
       select: { version: true },
     });
     const head = await tx.staff_leave_requests.findFirst({
-      where: { id: decision.leave_request_id, tenant_id: tenantId },
+      where: {
+        id: decision.leave_request_id,
+        tenant_id: tenantId,
+        organization_id: decision.organization_id,
+      },
       select: { version: true, status: true },
     });
     if (!decidedOn || !head || head.status === null) return true;

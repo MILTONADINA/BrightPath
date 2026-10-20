@@ -79,6 +79,13 @@ school profile as follows:
   tenant-wide actor has an exact tenant discriminant and named capability, and
   still cannot read or mutate school-confidential data without the operation's
   separately required school/resource relationship.
+  *Staff transfer (feature 43):* this ADR specifies no relationship by which a
+  school that receives a transferred employee may read the sending school's
+  employment terms, schedules, leave ledger or intents, so none is granted.
+  Terms and the leave balance are keyed per leaf (a transfer starts a new
+  sequence at the new leaf) and out-of-scope reads answer the same 404 as a
+  missing record. Making cross-leaf history visible is an ADR/owner decision
+  that is out of scope for feature 43 and remains open.
 - **SCHOOL-SCOPE-AC-004 — Exact group listing:** querying root group A returns
   profiles paired to A's direct leaf children and neither another group's
   schools nor an arbitrary tenant-wide set.

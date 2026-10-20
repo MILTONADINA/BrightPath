@@ -261,8 +261,9 @@ writer that bypasses the API row lock). Every table carries `tenant_id` and the 
 enabled with a deny-all policy for `anon` and `authenticated` (all access is
 through NestJS as `service_role`), and is behind the server-evaluated
 `staff.hr.enabled` flag, which is registered OFF. The database-only guarantees
-are proved on PostgreSQL by `supabase/migrations/tests/bpa_work_and_leave.test.mjs`
-(gate [17]).
+are exercised in-process on PGlite (PostgreSQL compiled to WASM, not a server
+instance) by `supabase/migrations/tests/bpa_work_and_leave.test.mjs` (gate [17]);
+that is not evidence of behaviour on a hosted PostgreSQL.
 
 | Table | Purpose | Key constraints |
 |-------|---------|-----------------|

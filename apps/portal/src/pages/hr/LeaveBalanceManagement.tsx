@@ -29,7 +29,7 @@ import { useLeaveRequests, useApproveLeave, useRejectLeave, type LeaveRequest } 
 
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
-import { isLeaveApproved, leaveReasonText } from "./leaveRequestDisplay";
+import { isLeaveApproved, leaveReasonText, leaveStatusLabel } from "./leaveRequestDisplay";
 
 const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
   pending: "warning",
@@ -176,7 +176,7 @@ export default function LeaveBalanceManagement() {
                     <TableCell>{request.days_requested}</TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{leaveReasonText(request)}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Badge variant={statusColors[request.status] || "outline"}>{request.status}</Badge>
+                      <Badge variant={statusColors[request.status] || "outline"}>{leaveStatusLabel(request.status)}</Badge>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       {request.status === "pending" && (

@@ -7,7 +7,7 @@ describe('AnalyticsRiskService', () => {
   let service: AnalyticsRiskService;
   const prisma = {
     profiles: { findUnique: jest.fn() },
-    risk_alerts: { findMany: jest.fn() },
+    risk_alerts: { findMany: jest.fn(), findFirst: jest.fn() },
     students: { findMany: jest.fn(), findFirst: jest.fn() },
     attendance: { count: jest.fn() },
     grades: { aggregate: jest.fn() },
@@ -26,30 +26,39 @@ describe('AnalyticsRiskService', () => {
   });
 
   describe('listAlerts', () => {
-    it('returns [] with no tenant', async () => {
+    const alert = (id: string, studentId = 's1') => ({
+      id,
+      student_id: studentId,
+      alert_type: 'attendance',
+      severity: 'high',
+      description: null,
+      is_acknowledged: true,
+      is_resolved: false,
+      created_at: new Date('2026-01-01T00:00:00Z'),
+      acknowledged_at: new Date('2026-01-02T00:00:00Z'),
+      resolved_at: null,
+    });
+    const ada = { id: 's1', first_name: 'Ada', last_name: 'Lovelace' };
+    const schoolContext = {
+      tenantId: 't1',
+      organizationScope: { tenantWide: false, organizationIds: ['o1'] },
+    } as unknown as AnalyticsAccessContext;
+    const wideContext = {
+      tenantId: 't1',
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    } as unknown as AnalyticsAccessContext;
+
+    it('returns an empty page with no tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
-      expect(await service.listAlerts('u1')).toEqual([]);
+      const out = await service.listAlerts('u1');
+      expect(out.data).toEqual([]);
+      expect(out.meta).toMatchObject({ hasMore: false, nextCursor: null });
       expect(prisma.risk_alerts.findMany).not.toHaveBeenCalled();
     });
 
     it('scopes by tenant + filters and maps rows with student names', async () => {
-      prisma.risk_alerts.findMany.mockResolvedValue([
-        {
-          id: 'a1',
-          student_id: 's1',
-          alert_type: 'attendance',
-          severity: 'high',
-          description: null,
-          is_acknowledged: true,
-          is_resolved: false,
-          created_at: new Date('2026-01-01T00:00:00Z'),
-          acknowledged_at: new Date('2026-01-02T00:00:00Z'),
-          resolved_at: null,
-        },
-      ]);
-      prisma.students.findMany.mockResolvedValue([
-        { id: 's1', first_name: 'Ada', last_name: 'Lovelace' },
-      ]);
+      prisma.risk_alerts.findMany.mockResolvedValue([alert('a1')]);
+      prisma.students.findMany.mockResolvedValue([ada]);
       const out = await service.listAlerts('u1', 'acknowledged', 'high');
       expect(prisma.risk_alerts.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -59,60 +68,140 @@ describe('AnalyticsRiskService', () => {
             is_resolved: { not: true },
             severity: 'high',
           }),
-          skip: 0,
-          take: 100,
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          take: 27,
         }),
       );
-      expect(out[0]).toMatchObject({
+      expect(out.data[0]).toMatchObject({
         id: 'a1',
         student_name: 'Ada Lovelace',
         description: '',
         status: 'acknowledged',
         acknowledged_at: '2026-01-02T00:00:00.000Z',
       });
-      expect(out[0].resolved_at).toBeUndefined();
+      expect(out.data[0].resolved_at).toBeUndefined();
+      expect(out.meta).toEqual({
+        limit: 25,
+        hasMore: false,
+        nextCursor: null,
+        mode: 'LIVE_KEYSET',
+      });
     });
 
-    it('pages the alert query with a stable order instead of a silent 1000 cap', async () => {
+    it('returns limit rows and a cursor at the first unreturned visible row', async () => {
+      prisma.risk_alerts.findMany.mockResolvedValue([
+        alert('a1'),
+        alert('a2'),
+        alert('a3'),
+      ]);
+      prisma.students.findMany.mockResolvedValue([ada]);
+      const out = await service.listAlerts(
+        'u1',
+        undefined,
+        undefined,
+        undefined,
+        {
+          limit: 1,
+        },
+      );
+      expect(out.data.map((r) => r.id)).toEqual(['a1']);
+      expect(out.meta.hasMore).toBe(true);
+      const cursor = JSON.parse(
+        Buffer.from(String(out.meta.nextCursor), 'base64url').toString(),
+      );
+      expect(cursor).toMatchObject({ id: 'a2', position: 'at' });
+    });
+
+    it('never requests offset paging', async () => {
       prisma.risk_alerts.findMany.mockResolvedValue([]);
-      await service.listAlerts('u1', undefined, undefined, undefined, {
-        page: 3,
-        limit: 10,
-      });
-      expect(prisma.risk_alerts.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-          skip: 20,
-          take: 10,
-        }),
+      await service.listAlerts('u1');
+      expect(prisma.risk_alerts.findMany.mock.calls[0][0]).not.toHaveProperty(
+        'skip',
       );
     });
 
-    it('pushes the school scope into the query so a page is not post-filtered', async () => {
-      prisma.students.findMany.mockResolvedValueOnce([{ id: 's1' }]);
-      prisma.risk_alerts.findMany.mockResolvedValue([]);
-      const context = {
-        tenantId: 't1',
-        organizationScope: { tenantWide: false, organizationIds: ['o1'] },
-      } as unknown as AnalyticsAccessContext;
-      await service.listAlerts('u1', undefined, undefined, context);
-      expect(prisma.risk_alerts.findMany).toHaveBeenCalledWith(
+    it('rejects a cursor outside the tenant/filter scope before paging', async () => {
+      prisma.risk_alerts.findFirst.mockResolvedValue(null);
+      const after = Buffer.from(
+        JSON.stringify({
+          version: 3,
+          id: '11111111-1111-4111-8111-111111111111',
+          position: 'at',
+        }),
+      ).toString('base64url');
+      await expect(
+        service.listAlerts('u1', undefined, undefined, undefined, { after }),
+      ).rejects.toThrow('Invalid pagination cursor');
+      expect(prisma.risk_alerts.findMany).not.toHaveBeenCalled();
+      expect(prisma.risk_alerts.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             tenant_id: 't1',
-            student_id: { in: ['s1'] },
+            id: '11111111-1111-4111-8111-111111111111',
           }),
         }),
       );
     });
 
-    it('omits severity filter when not supplied', async () => {
-      prisma.risk_alerts.findMany.mockResolvedValue([]);
-      await service.listAlerts('u1');
-      const arg = prisma.risk_alerts.findMany.mock.calls[0][0];
-      expect(arg.where.severity).toBeUndefined();
-      // no student lookups when there are no rows
-      expect(prisma.students.findMany).not.toHaveBeenCalled();
+    it('resolves visibility per batch: tenant, not deleted, school-scoped, bounded', async () => {
+      prisma.risk_alerts.findMany.mockResolvedValue([alert('a1')]);
+      prisma.students.findMany.mockResolvedValue([ada]);
+      await service.listAlerts('u1', undefined, undefined, schoolContext);
+      expect(
+        prisma.risk_alerts.findMany.mock.calls[0][0].where,
+      ).not.toHaveProperty('student_id');
+      expect(prisma.students.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: 't1',
+            deleted_at: null,
+            id: { in: ['s1'] },
+            organization_id: { in: ['o1'] },
+          },
+          take: 1,
+        }),
+      );
+    });
+
+    it('tenant-wide actors skip the organization predicate but still hide deleted students', async () => {
+      prisma.risk_alerts.findMany.mockResolvedValue([
+        alert('a1'),
+        alert('a2', 'gone'),
+      ]);
+      prisma.students.findMany.mockResolvedValue([ada]);
+      const out = await service.listAlerts(
+        'u1',
+        undefined,
+        undefined,
+        wideContext,
+      );
+      const where = prisma.students.findMany.mock.calls[0][0].where;
+      expect(where).not.toHaveProperty('organization_id');
+      expect(where.deleted_at).toBeNull();
+      expect(out.data.map((r) => r.id)).toEqual(['a1']);
+    });
+
+    it('keeps filling the page across batches and returns a cursor when the round cap is hit', async () => {
+      const hidden = (n: number) =>
+        Array.from({ length: 3 }, (_, i) => alert(`h${n}-${i}`, 'gone'));
+      prisma.risk_alerts.findMany.mockImplementation(async () => [
+        ...hidden(prisma.risk_alerts.findMany.mock.calls.length),
+        alert('x1', 'gone'),
+      ]);
+      prisma.students.findMany.mockResolvedValue([]);
+      const out = await service.listAlerts(
+        'u1',
+        undefined,
+        undefined,
+        undefined,
+        {
+          limit: 1,
+        },
+      );
+      expect(prisma.risk_alerts.findMany).toHaveBeenCalledTimes(5);
+      expect(out.data).toEqual([]);
+      expect(out.meta.hasMore).toBe(true);
+      expect(out.meta.nextCursor).not.toBeNull();
     });
   });
 

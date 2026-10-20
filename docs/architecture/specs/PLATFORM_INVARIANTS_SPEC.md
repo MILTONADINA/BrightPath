@@ -692,7 +692,11 @@ totals from a page reports a plausible but false population.
 `apps/portal/src/tests/hooks/usePaymentPlans.test.ts`,
 `apps/portal/src/tests/hooks/useInvoicesContinuation.test.ts`,
 `apps/portal/src/tests/hooks/queries/useRefundsContinuation.test.ts`, and
-`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`.
+`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`,
+`backend/src/analytics/analytics-risk.service.spec.ts`,
+`backend/src/analytics/report-templates.service.spec.ts`,
+`backend/src/analytics/analytics-list-query.http.spec.ts`, and
+`apps/portal/src/tests/lib/api/analytics-keyset-walk.test.ts`.
 
 ### INV-TRUTH-023 — Optimistic durable state MUST expose acknowledgement and recovery
 
@@ -870,7 +874,9 @@ nothing stored, and its paired read always answered `null`, so a user's
 onboarding progress was lost while every response looked successful.
 
 **Enforced by:** `backend/src/analytics/analytics-onboarding.controller.spec.ts`
-and `backend/src/analytics/analytics-onboarding-state.service.spec.ts`.
+and `backend/src/analytics/analytics-onboarding-state.service.spec.ts`, which
+run inside the canonical backend verification whose receipt gate `[28]` checks
+fail-closed.
 
 ---
 
@@ -3552,8 +3558,14 @@ Invalid Date that Prisma rejects as a `500`.
 server error instead of a validation error, while sibling analytics endpoints
 clamped the same input.
 
-**Enforced by:** `backend/src/analytics/dto/signups-query.dto.spec.ts` and
-`backend/src/analytics/analytics-signups-query.http.spec.ts`.
+**Enforced by:** `backend/src/analytics/dto/signups-query.dto.spec.ts`,
+`backend/src/analytics/analytics-signups-query.http.spec.ts`,
+`backend/src/analytics/dto/analytics-page-query.dto.spec.ts` and
+`backend/src/analytics/dto/create-onboarding-state.dto.spec.ts`, which run
+inside the canonical backend verification whose receipt gate `[28]` checks
+fail-closed. Overlaps `INV-CONTRACT-038` (app-version numeric inputs, defined in
+the `fx-app-version` change): both require integer, range-bounded DTO inputs;
+neither replaces the other.
 
 ---
 

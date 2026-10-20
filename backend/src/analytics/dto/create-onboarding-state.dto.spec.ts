@@ -54,3 +54,54 @@ describe('CreateOnboardingStateDto', () => {
     expect(errors.filter((e) => e.property === 'metadata')).toHaveLength(0);
   });
 });
+
+describe('CreateOnboardingStateDto bounds', () => {
+  const valid = {
+    persona: 'school_admin',
+    current_step: 1,
+    total_steps: 11,
+    completed_steps: [0],
+    skipped_steps: [],
+    correlation_id: 'c-1',
+    metadata: {},
+  };
+  const errorsFor = async (patch: object) =>
+    (
+      await validate(
+        plainToInstance(CreateOnboardingStateDto, { ...valid, ...patch }),
+      )
+    ).map((e) => e.property);
+  const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+  it('accepts a valid body', async () => {
+    expect(await errorsFor({})).toEqual([]);
+  });
+
+  it.each([
+    ['persona longer than VARCHAR(50)', { persona: 'p'.repeat(51) }, 'persona'],
+    ['empty persona', { persona: '' }, 'persona'],
+    ['fractional current_step', { current_step: 1.5 }, 'current_step'],
+    ['fractional total_steps', { total_steps: 2.5 }, 'total_steps'],
+    ['total_steps beyond the bound', { total_steps: 1001 }, 'total_steps'],
+    [
+      'fractional completed step',
+      { completed_steps: [1.5] },
+      'completed_steps',
+    ],
+    [
+      'oversized completed_steps',
+      { completed_steps: range(201) },
+      'completed_steps',
+    ],
+    ['oversized skipped_steps', { skipped_steps: range(201) }, 'skipped_steps'],
+    ['negative skipped step', { skipped_steps: [-1] }, 'skipped_steps'],
+    ['empty correlation_id', { correlation_id: '' }, 'correlation_id'],
+    [
+      'metadata over 8 KiB',
+      { metadata: { blob: 'x'.repeat(9000) } },
+      'metadata',
+    ],
+  ])('rejects %s', async (_name, patch, property) => {
+    expect(await errorsFor(patch)).toEqual([property]);
+  });
+});

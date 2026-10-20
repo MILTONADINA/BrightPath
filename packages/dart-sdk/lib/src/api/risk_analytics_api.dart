@@ -143,11 +143,13 @@ class RiskAnalyticsApi {
   }
 
   /// List student risk alerts (status/severity filter)
-  ///
+  /// Keyset-paginated: returns &#x60;{data, meta}&#x60;; pass &#x60;meta.nextCursor&#x60; as &#x60;after&#x60;.
   ///
   /// Parameters:
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
   /// * [limit] - Number of items per page
+  /// * [after] - Opaque cursor from the previous response `meta.nextCursor` (forward only)
+  /// * [status] - Lifecycle status filter
+  /// * [severity] - Severity filter
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -158,8 +160,10 @@ class RiskAnalyticsApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> analyticsRiskControllerListAlerts({
-    num? page,
-    num? limit = 100,
+    int? limit = 25,
+    String? after,
+    String? status,
+    String? severity,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -181,13 +185,29 @@ class RiskAnalyticsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+      if (status != null)
+        r'status': encodeQueryParameter(
+          _serializers,
+          status,
+          const FullType(String),
+        ),
+      if (severity != null)
+        r'severity': encodeQueryParameter(
+          _serializers,
+          severity,
+          const FullType(String),
         ),
     };
 

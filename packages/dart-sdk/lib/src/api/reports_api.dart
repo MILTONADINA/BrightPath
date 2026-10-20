@@ -137,12 +137,12 @@ class ReportsApi {
     return _response;
   }
 
-  /// List saved report templates for the tenant
+  /// List saved report templates (keyset {data, meta})
   ///
   ///
   /// Parameters:
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
   /// * [limit] - Number of items per page
+  /// * [after] - Opaque cursor from the previous response `meta.nextCursor` (forward only)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -153,8 +153,8 @@ class ReportsApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> reportTemplatesControllerGetReportTemplates({
-    num? page,
-    num? limit = 100,
+    int? limit = 25,
+    String? after,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -176,13 +176,17 @@ class ReportsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
         ),
     };
 

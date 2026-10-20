@@ -16,6 +16,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { AnalyticsRiskService } from './analytics-risk.service';
 import { BulkRiskScoreDto } from './dto/bulk-risk-score.dto';
@@ -47,7 +48,13 @@ export class AnalyticsRiskController {
   @Roles(...RISK_ROLES)
   @ApiOperation({
     summary: 'List student risk alerts (status/severity filter)',
+    description:
+      'Keyset-paginated: returns `{data, meta}`; pass `meta.nextCursor` as `after`.',
   })
+  @ApiResponse({ status: 200, description: 'Page of risk alerts {data, meta}' })
+  @ApiResponse({ status: 400, description: 'Invalid limit, filter or cursor' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Role not permitted' })
   listAlerts(
     @Query() query: RiskAlertsQueryDto,
     @Req() req: RoleScopedRequest,
@@ -57,7 +64,7 @@ export class AnalyticsRiskController {
       query.status,
       query.severity,
       analyticsAccessContext(req),
-      { page: query.page, limit: query.limit },
+      { limit: query.limit, after: query.after },
     );
   }
 

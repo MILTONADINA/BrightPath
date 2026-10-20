@@ -20,7 +20,7 @@ export function encodeCreatedAtCursor(row: CursorRow): string {
   );
 }
 
-function encodeFirstUnseenCursor(row: CursorRow): string {
+export function encodeFirstUnseenCursor(row: CursorRow): string {
   return Buffer.from(
     JSON.stringify({ version: 3, id: row.id, position: 'at' }),
   ).toString('base64url');

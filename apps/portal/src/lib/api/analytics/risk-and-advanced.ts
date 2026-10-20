@@ -1,4 +1,5 @@
 import { backendApi } from '../backendApi';
+import { fetchKeysetRows } from '../analytics-keyset-walk';
 
 // ============================================================================
 // PREDICTIVE ANALYTICS
@@ -94,10 +95,7 @@ export async function fetchRiskAlerts(filters?: {
   status?: string;
   severity?: string;
 }): Promise<RiskAlert[]> {
-  const { data } = await backendApi.get<RiskAlert[]>('/analytics/risk/alerts', {
-    params: filters,
-  });
-  return data;
+  return fetchKeysetRows<RiskAlert>('/analytics/risk/alerts', { ...filters });
 }
 
 export async function acknowledgeRiskAlert(alertId: string): Promise<void> {

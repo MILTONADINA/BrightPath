@@ -21826,8 +21826,17 @@
           "201": {
             "description": "Created successfully"
           },
+          "400": {
+            "description": "Invalid onboarding state"
+          },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Tenant context required"
+          },
+          "409": {
+            "description": "State owned by another scope"
           }
         },
         "security": [
@@ -21877,7 +21886,7 @@
               "minimum": 1,
               "maximum": 366,
               "default": 30,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -21885,8 +21894,14 @@
           "200": {
             "description": "Success"
           },
+          "400": {
+            "description": "days outside 1-366 or not an integer"
+          },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Role not permitted"
           }
         },
         "security": [
@@ -22385,16 +22400,6 @@
         "operationId": "ReportTemplatesController_getReportTemplates",
         "parameters": [
           {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "type": "number"
-            }
-          },
-          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -22402,14 +22407,30 @@
             "schema": {
               "minimum": 1,
               "maximum": 100,
-              "default": 100,
-              "type": "number"
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous response `meta.nextCursor` (forward only)",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "List of report templates"
+            "description": "Page of report templates"
+          },
+          "400": {
+            "description": "Invalid limit or cursor"
+          },
+          "403": {
+            "description": "Tenant-wide authority required"
           }
         },
         "security": [
@@ -22417,7 +22438,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "List saved report templates for the tenant",
+        "summary": "List saved report templates (keyset {data, meta})",
         "tags": [
           "Reports"
         ]
@@ -23009,18 +23030,9 @@
     },
     "/api/v1/analytics/risk/alerts": {
       "get": {
+        "description": "Keyset-paginated: returns `{data, meta}`; pass `meta.nextCursor` as `after`.",
         "operationId": "AnalyticsRiskController_listAlerts",
         "parameters": [
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "type": "number"
-            }
-          },
           {
             "name": "limit",
             "required": false,
@@ -23029,14 +23041,58 @@
             "schema": {
               "minimum": 1,
               "maximum": 100,
-              "default": 100,
-              "type": "number"
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous response `meta.nextCursor` (forward only)",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Lifecycle status filter",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "acknowledged",
+                "resolved",
+                "dismissed"
+              ]
+            }
+          },
+          {
+            "name": "severity",
+            "required": false,
+            "in": "query",
+            "description": "Severity filter",
+            "schema": {
+              "maxLength": 20,
+              "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Page of risk alerts {data, meta}"
+          },
+          "400": {
+            "description": "Invalid limit, filter or cursor"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Role not permitted"
           }
         },
         "security": [
@@ -74513,20 +74569,24 @@
         "properties": {
           "persona": {
             "type": "string",
-            "description": "User persona (e.g. admin, teacher, parent)"
+            "description": "User persona (e.g. admin, teacher, parent)",
+            "maxLength": 50
           },
           "current_step": {
-            "type": "number",
+            "type": "integer",
             "description": "Current step index",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 1000
           },
           "total_steps": {
-            "type": "number",
+            "type": "integer",
             "description": "Total number of steps",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 1000
           },
           "completed_steps": {
             "description": "Indices of completed steps",
+            "maxItems": 200,
             "type": "array",
             "items": {
               "type": "number"
@@ -74534,6 +74594,7 @@
           },
           "skipped_steps": {
             "description": "Indices of skipped steps",
+            "maxItems": 200,
             "type": "array",
             "items": {
               "type": "number"
@@ -74541,11 +74602,13 @@
           },
           "correlation_id": {
             "type": "string",
-            "description": "Correlation ID for tracking"
+            "description": "Client correlation ID; a repeat of the stored value is an idempotent replay",
+            "maxLength": 255
           },
           "metadata": {
             "type": "object",
-            "description": "Additional metadata"
+            "description": "Additional metadata (at most 8192 bytes as JSON)",
+            "additionalProperties": true
           }
         },
         "required": [

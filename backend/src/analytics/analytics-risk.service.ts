@@ -9,10 +9,12 @@ import {
   type AnalyticsAccessContext,
   assertAnalyticsStudentAccess,
 } from './analytics-access-scope.helper';
+import { listVisibleRiskAlerts } from './analytics-risk-scope.helper';
 import {
-  listScopedRiskAlertRows,
-  scopedRiskStudentNames,
-} from './analytics-risk-scope.helper';
+  keysetPage,
+  keysetWindow,
+  type KeysetPage,
+} from './dto/analytics-page-query.dto';
 
 export interface StudentRiskScore {
   student_id: string;
@@ -60,34 +62,22 @@ export class AnalyticsRiskService {
     status?: string,
     severity?: string,
     context?: AnalyticsAccessContext,
-    paging?: { page?: number; limit?: number },
-  ): Promise<RiskAlertItem[]> {
+    query?: { limit?: number; after?: string },
+  ): Promise<KeysetPage<RiskAlertItem>> {
     const tenantId = context?.tenantId ?? (await this.tenant(userId));
-    if (!tenantId) return [];
-    const rows = await listScopedRiskAlertRows(
+    if (!tenantId) return keysetPage([], keysetWindow(query).limit);
+    const { items, limit, next } = await listVisibleRiskAlerts(
       this.prisma,
       tenantId,
       { status, severity },
       context,
-      paging,
+      query,
     );
-    const names = await scopedRiskStudentNames(
-      this.prisma,
-      tenantId,
-      rows.map((r) => r.student_id),
-      context,
-    );
-    return rows
-      .filter(
-        (row) =>
-          !context ||
-          context.organizationScope.tenantWide ||
-          names.has(row.student_id),
-      )
-      .map((r) => ({
+    return keysetPage(
+      items.map(({ row: r, name }) => ({
         id: r.id,
         student_id: r.student_id,
-        student_name: names.get(r.student_id),
+        student_name: name,
         alert_type: r.alert_type,
         severity: r.severity,
         description: r.description ?? '',
@@ -97,7 +87,10 @@ export class AnalyticsRiskService {
           ? { acknowledged_at: iso(r.acknowledged_at) }
           : {}),
         ...(r.resolved_at ? { resolved_at: iso(r.resolved_at) } : {}),
-      }));
+      })),
+      limit,
+      next,
+    );
   }
 
   private async signals(

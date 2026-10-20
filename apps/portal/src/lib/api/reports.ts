@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchKeysetRows } from './analytics-keyset-walk';
 import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
 import { normalizeExactMoney } from '@/lib/exact-money';
 
@@ -145,12 +146,7 @@ export function exportToCSV(data: Record<string, unknown>[], filename: string): 
 export async function fetchReportTemplates(
   _tenantId?: string
 ): Promise<ReportTemplate[]> {
-  const { data } = await backendApi.get<ReportTemplate[] | { data?: ReportTemplate[] }>(
-    '/reports/templates',
-  );
-  if (Array.isArray(data)) return data;
-  const inner = (data as { data?: ReportTemplate[] })?.data;
-  return Array.isArray(inner) ? inner : [];
+  return fetchKeysetRows<ReportTemplate>('/reports/templates');
 }
 
 export async function createReportTemplate(

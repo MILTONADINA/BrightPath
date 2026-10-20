@@ -86,6 +86,27 @@ describe('AnalyticsOnboardingController', () => {
     });
   });
 
+  describe('caller identity', () => {
+    it('uses sub before userId, the same precedence as SupabaseGuard', async () => {
+      mockStateService.findIncomplete.mockResolvedValue(null);
+      await controller.getIncompleteOnboarding({
+        sub: 'sub-1',
+        userId: 'other-id',
+        tenant_id: 'tenant-1',
+      });
+      expect(mockStateService.findIncomplete).toHaveBeenCalledWith({
+        userId: 'sub-1',
+        tenantId: 'tenant-1',
+      });
+    });
+
+    it('falls back to userId when sub is absent', async () => {
+      mockStateService.findIncomplete.mockResolvedValue(null);
+      await controller.getIncompleteOnboarding(mockUser);
+      expect(mockStateService.findIncomplete).toHaveBeenCalledWith(caller);
+    });
+  });
+
   describe('createOnboardingState', () => {
     it('persists through the service and returns the stored row, not a fabricated one', async () => {
       const data = {

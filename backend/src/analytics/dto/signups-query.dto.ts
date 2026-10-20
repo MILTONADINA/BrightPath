@@ -6,6 +6,7 @@ import { IsInt, IsOptional, Max, Min } from 'class-validator';
 export class SignupsQueryDto {
   @ApiPropertyOptional({
     description: 'Look-back window in days (1-366)',
+    type: 'integer',
     minimum: 1,
     maximum: 366,
     default: 30,

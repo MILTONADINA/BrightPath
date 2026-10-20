@@ -29,12 +29,51 @@ describe('ReportTemplatesService', () => {
     await expect(service.list()).rejects.toThrow(ForbiddenException);
   });
 
-  it('list pages past the first 100 templates via page/limit', async () => {
-    prisma.report_templates.findMany.mockResolvedValue([]);
-    await service.list('t1', { page: 3, limit: 25 });
-    expect(prisma.report_templates.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: 50, take: 25 }),
+  it('list is keyset-paged: limit+1 rows, no offset, cursor at the first unreturned row', async () => {
+    const row = (id: string) => ({
+      id,
+      tenant_id: 't1',
+      name: id,
+      type: 'custom',
+      settings: null,
+      is_active: true,
+      created_by: null,
+      created_at: null,
+      updated_at: null,
+    });
+    prisma.report_templates.findMany.mockResolvedValue([
+      row('r1'),
+      row('r2'),
+      row('r3'),
+    ]);
+    const res = await service.list('t1', { limit: 2 });
+    const arg = prisma.report_templates.findMany.mock.calls[0][0];
+    expect(arg.take).toBe(3);
+    expect(arg).not.toHaveProperty('skip');
+    expect(res.data.map((r) => r.id)).toEqual(['r1', 'r2']);
+    expect(res.meta).toMatchObject({ limit: 2, hasMore: true });
+    expect(
+      JSON.parse(
+        Buffer.from(String(res.meta.nextCursor), 'base64url').toString(),
+      ),
+    ).toMatchObject({ id: 'r3', position: 'at' });
+  });
+
+  it('list rejects a cursor that is not an active template of the tenant', async () => {
+    prisma.report_templates.findFirst.mockResolvedValue(null);
+    const id = '22222222-2222-4222-8222-222222222222';
+    const after = Buffer.from(
+      JSON.stringify({ version: 3, id, position: 'at' }),
+    ).toString('base64url');
+    await expect(service.list('t1', { after })).rejects.toThrow(
+      'Invalid pagination cursor',
     );
+    expect(prisma.report_templates.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: 't1', is_active: true, id },
+      }),
+    );
+    expect(prisma.report_templates.findMany).not.toHaveBeenCalled();
   });
 
   it('create packs portal fields into settings and presents them back', async () => {
@@ -96,22 +135,27 @@ describe('ReportTemplatesService', () => {
     expect(prisma.report_templates.findMany).toHaveBeenCalledWith({
       where: { tenant_id: 't1', is_active: true },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      skip: 0,
-      take: 100,
+      take: 26,
     });
-    expect(res).toHaveLength(2);
-    expect(res[0]).toMatchObject({
+    expect(res.meta).toEqual({
+      limit: 25,
+      hasMore: false,
+      nextCursor: null,
+      mode: 'LIVE_KEYSET',
+    });
+    expect(res.data).toHaveLength(2);
+    expect(res.data[0]).toMatchObject({
       id: 'r1',
       is_public: true,
       description: 'd',
     });
-    expect(res[1]).toMatchObject({
+    expect(res.data[1]).toMatchObject({
       id: 'r2',
       is_public: false,
       description: null,
     });
-    expect(typeof res[1].created_at).toBe('string');
-    expect(typeof res[1].updated_at).toBe('string');
+    expect(typeof res.data[1].created_at).toBe('string');
+    expect(typeof res.data[1].updated_at).toBe('string');
   });
 
   it('update 404s when not in tenant', async () => {

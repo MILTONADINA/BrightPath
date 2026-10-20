@@ -1397,7 +1397,7 @@ class AnalyticsApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> analyticsMetricsControllerGetRecentSignups({
-    num? days = 30,
+    int? days = 30,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1420,7 +1420,7 @@ class AnalyticsApi {
 
     final _queryParameters = <String, dynamic>{
       if (days != null)
-        r'days': encodeQueryParameter(_serializers, days, const FullType(num)),
+        r'days': encodeQueryParameter(_serializers, days, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(

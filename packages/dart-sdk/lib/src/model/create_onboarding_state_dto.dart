@@ -18,8 +18,8 @@ part 'create_onboarding_state_dto.g.dart';
 /// * [totalSteps] - Total number of steps
 /// * [completedSteps] - Indices of completed steps
 /// * [skippedSteps] - Indices of skipped steps
-/// * [correlationId] - Correlation ID for tracking
-/// * [metadata] - Additional metadata
+/// * [correlationId] - Client correlation ID; a repeat of the stored value is an idempotent replay
+/// * [metadata] - Additional metadata (at most 8192 bytes as JSON)
 @BuiltValue()
 abstract class CreateOnboardingStateDto
     implements
@@ -30,11 +30,11 @@ abstract class CreateOnboardingStateDto
 
   /// Current step index
   @BuiltValueField(wireName: r'current_step')
-  num get currentStep;
+  int get currentStep;
 
   /// Total number of steps
   @BuiltValueField(wireName: r'total_steps')
-  num get totalSteps;
+  int get totalSteps;
 
   /// Indices of completed steps
   @BuiltValueField(wireName: r'completed_steps')
@@ -44,13 +44,13 @@ abstract class CreateOnboardingStateDto
   @BuiltValueField(wireName: r'skipped_steps')
   BuiltList<num> get skippedSteps;
 
-  /// Correlation ID for tracking
+  /// Client correlation ID; a repeat of the stored value is an idempotent replay
   @BuiltValueField(wireName: r'correlation_id')
   String get correlationId;
 
-  /// Additional metadata
+  /// Additional metadata (at most 8192 bytes as JSON)
   @BuiltValueField(wireName: r'metadata')
-  JsonObject get metadata;
+  BuiltMap<String, JsonObject?> get metadata;
 
   CreateOnboardingStateDto._();
 
@@ -90,12 +90,12 @@ class _$CreateOnboardingStateDtoSerializer
     yield r'current_step';
     yield serializers.serialize(
       object.currentStep,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'total_steps';
     yield serializers.serialize(
       object.totalSteps,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'completed_steps';
     yield serializers.serialize(
@@ -115,7 +115,10 @@ class _$CreateOnboardingStateDtoSerializer
     yield r'metadata';
     yield serializers.serialize(
       object.metadata,
-      specifiedType: const FullType(JsonObject),
+      specifiedType: const FullType(BuiltMap, [
+        FullType(String),
+        FullType.nullable(JsonObject),
+      ]),
     );
   }
 
@@ -154,15 +157,15 @@ class _$CreateOnboardingStateDtoSerializer
         case r'current_step':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.currentStep = valueDes;
           break;
         case r'total_steps':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.totalSteps = valueDes;
           break;
         case r'completed_steps':
@@ -189,9 +192,12 @@ class _$CreateOnboardingStateDtoSerializer
         case r'metadata':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
-          result.metadata = valueDes;
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType.nullable(JsonObject),
+            ]),
+          ) as BuiltMap<String, JsonObject?>;
+          result.metadata.replace(valueDes);
           break;
         default:
           unhandled.add(key);

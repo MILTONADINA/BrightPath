@@ -52,7 +52,12 @@ export class AnalyticsMetricsController {
   @Get('signups/recent')
   @ApiOperation({ summary: 'Get recent signups' })
   @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({
+    status: 400,
+    description: 'days outside 1-366 or not an integer',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Role not permitted' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   async getRecentSignups(
     @CurrentUser() user: { userId: string },

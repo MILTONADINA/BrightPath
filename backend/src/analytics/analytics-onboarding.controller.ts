@@ -24,7 +24,8 @@ import { CurrentUser } from '../auth/current-user.decorator';
 type OnboardingUser = { userId: string; sub?: string; tenant_id?: string };
 
 const callerOf = (user: OnboardingUser): OnboardingCaller => ({
-  userId: user.userId || user.sub || '',
+  // Same precedence as SupabaseGuard (`sub` first) so identities cannot diverge.
+  userId: user.sub ?? user.userId ?? '',
   tenantId: user.tenant_id,
 });
 
@@ -70,7 +71,10 @@ export class AnalyticsOnboardingController {
   @Post('onboarding/state')
   @ApiOperation({ summary: 'Create onboarding state' })
   @ApiResponse({ status: 201, description: 'Created successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid onboarding state' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Tenant context required' })
+  @ApiResponse({ status: 409, description: 'State owned by another scope' })
   @Roles(
     UserRole.ADMIN,
     UserRole.SCHOOL_ADMIN,

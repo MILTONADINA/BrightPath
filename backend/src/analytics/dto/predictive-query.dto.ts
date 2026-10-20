@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsInt,
@@ -37,13 +38,18 @@ export class PolicyTemplatesQueryDto {
   category?: string;
 }
 
-/** Query for the risk-alert list: status/severity filters plus page/limit. */
+/** Query for the risk-alert list: status/severity filters plus limit/after. */
 export class RiskAlertsQueryDto extends AnalyticsPageQueryDto {
+  @ApiPropertyOptional({
+    description: 'Lifecycle status filter',
+    enum: ['new', 'acknowledged', 'resolved', 'dismissed'],
+  })
   @IsOptional()
   @IsString()
   @MaxLength(20)
   status?: string;
 
+  @ApiPropertyOptional({ description: 'Severity filter', maxLength: 20 })
   @IsOptional()
   @IsString()
   @MaxLength(20)

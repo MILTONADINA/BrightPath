@@ -1,38 +1,92 @@
-import { ApiPropertyOptional, PickType } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
-import { PaginationQueryDto } from '../../common/dto/pagination.dto';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  encodeFirstUnseenCursor,
+  type CreatedAtCursor,
+} from '../../common/keyset-pagination.helper';
 
-/** Page size used when a list caller supplies no `limit` (max is 100). */
-export const ANALYTICS_DEFAULT_PAGE_SIZE = 100;
+/** Page size when a list caller supplies no `limit` (API_DESIGN_SPEC: 25). */
+export const ANALYTICS_DEFAULT_PAGE_SIZE = 25;
 
 /**
- * 1-based `page` + `limit` (max 100) for analytics management lists. Bounds
- * match the shared pagination DTO; the default page size is 100, documented
- * here because the shared DTO advertises 25.
+ * Keyset query for analytics management lists over mutable tenant data:
+ * `limit` (1-100, integer) and an opaque `after` cursor. There is no `page`;
+ * offset paging is reserved for STATIC_BOUNDED catalogues (API_DESIGN_SPEC,
+ * "Exception: Offset Pagination"), which neither risk alerts nor report
+ * templates are.
  */
-export class AnalyticsPageQueryDto extends PickType(PaginationQueryDto, [
-  'page',
-] as const) {
+export class AnalyticsPageQueryDto {
   @ApiPropertyOptional({
     description: 'Number of items per page',
+    type: 'integer',
     default: ANALYTICS_DEFAULT_PAGE_SIZE,
     minimum: 1,
     maximum: 100,
   })
   @IsOptional()
+  @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(100)
-  @Transform(({ value }) => parseInt(String(value), 10))
   limit?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Opaque cursor from the previous response `meta.nextCursor` (forward only)',
+    maxLength: 2048,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  after?: string;
 }
 
-/** Prisma `skip`/`take` window for a validated page query. */
-export function pageWindow(query?: { page?: number; limit?: number }): {
-  skip: number;
-  take: number;
-} {
-  const take = query?.limit ?? ANALYTICS_DEFAULT_PAGE_SIZE;
-  return { skip: ((query?.page ?? 1) - 1) * take, take };
+type KeysetRow = { id: string; created_at: Date | string | null };
+
+export interface KeysetPage<T> {
+  data: T[];
+  meta: {
+    limit: number;
+    hasMore: boolean;
+    nextCursor: string | null;
+    mode: 'LIVE_KEYSET';
+  };
+}
+
+/** Validated limit, decoded cursor and the Prisma `take`/`cursor` window. */
+export function keysetWindow(query?: { limit?: number; after?: string }) {
+  const limit = query?.limit ?? ANALYTICS_DEFAULT_PAGE_SIZE;
+  const cursor: CreatedAtCursor | null = decodeCreatedAtCursor(query?.after);
+  return {
+    limit,
+    cursor,
+    args: { take: limit + 1, ...createdAtCursorArgs(cursor) },
+  };
+}
+
+/** `{data, meta}` page; `next` is the first row NOT returned, if any. */
+export function keysetPage<T>(
+  data: T[],
+  limit: number,
+  next?: KeysetRow,
+): KeysetPage<T> {
+  return {
+    data,
+    meta: {
+      limit,
+      hasMore: next !== undefined,
+      nextCursor: next ? encodeFirstUnseenCursor(next) : null,
+      mode: 'LIVE_KEYSET',
+    },
+  };
 }

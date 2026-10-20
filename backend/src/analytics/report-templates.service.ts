@@ -5,7 +5,8 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { pageWindow } from './dto/analytics-page-query.dto';
+import { keysetPage, keysetWindow } from './dto/analytics-page-query.dto';
+import { assertScopedUuidPaginationAnchor } from '../common/scoped-pagination-anchor.helper';
 
 export interface ReportTemplateInput {
   name?: string;
@@ -81,15 +82,27 @@ export class ReportTemplatesService {
 
   async list(
     authenticatedTenantId?: string,
-    paging?: { page?: number; limit?: number },
+    query?: { limit?: number; after?: string },
   ) {
     const tenantId = this.requireTenant(authenticatedTenantId);
+    const { limit, cursor, args } = keysetWindow(query);
+    const where = { tenant_id: tenantId, is_active: true };
+    await assertScopedUuidPaginationAnchor(cursor, (id) =>
+      this.prisma.report_templates.findFirst({
+        where: { ...where, id },
+        select: { id: true },
+      }),
+    );
     const rows = await this.prisma.report_templates.findMany({
-      where: { tenant_id: tenantId, is_active: true },
+      where,
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      ...pageWindow(paging),
+      ...args,
     });
-    return rows.map((r) => this.present(r));
+    return keysetPage(
+      rows.slice(0, limit).map((r) => this.present(r)),
+      limit,
+      rows[limit],
+    );
   }
 
   async create(

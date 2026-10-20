@@ -779,7 +779,7 @@ describe('Analytics API', () => {
       mockGet.mockResolvedValue({ data: [{ id: 'a1', alert_type: 'attendance' }] } as never);
       const result = await fetchRiskAlerts({ status: 'new', severity: 'high' });
       expect(mockGet).toHaveBeenCalledWith('/analytics/risk/alerts', {
-        params: { status: 'new', severity: 'high' },
+        params: { status: 'new', severity: 'high', limit: 100 },
       });
       expect(result).toHaveLength(1);
     });

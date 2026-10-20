@@ -17,15 +17,7 @@ import {
   ApiBearerAuth,
   ApiResponse,
   ApiParam,
-  ApiPropertyOptional,
 } from '@nestjs/swagger';
-import {
-  IsBoolean,
-  IsObject,
-  IsOptional,
-  IsString,
-  MaxLength,
-} from 'class-validator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -35,47 +27,9 @@ import {
   FeatureEntitlementGuard,
   RequireEntitlement,
 } from '../entitlements/feature-entitlement.guard';
+import { ReportTemplateBodyDto } from './dto/report-template-body.dto';
 import { AnalyticsPageQueryDto } from './dto/analytics-page-query.dto';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
-
-class ReportTemplateBodyDto {
-  @ApiPropertyOptional({ maxLength: 200 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  name?: string;
-
-  @ApiPropertyOptional({ maxLength: 2000 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(2000)
-  description?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  report_type?: string;
-
-  @ApiPropertyOptional({ type: Object })
-  @IsOptional()
-  @IsObject()
-  query_config?: Record<string, unknown>;
-
-  @ApiPropertyOptional({ type: Object })
-  @IsOptional()
-  @IsObject()
-  visualization_config?: Record<string, unknown>;
-
-  @ApiPropertyOptional({ type: Object })
-  @IsOptional()
-  @IsObject()
-  filters?: Record<string, unknown>;
-
-  @ApiPropertyOptional({ type: Boolean })
-  @IsOptional()
-  @IsBoolean()
-  is_public?: boolean;
-}
 
 const TPL_ROLES = [
   UserRole.ADMIN,
@@ -102,16 +56,17 @@ export class ReportTemplatesController {
 
   @Get('templates')
   @Roles(...TPL_ROLES)
-  @ApiOperation({ summary: 'List saved report templates for the tenant' })
-  @ApiResponse({ status: 200, description: 'List of report templates' })
+  @ApiOperation({
+    summary: 'List saved report templates (keyset {data, meta})',
+  })
+  @ApiResponse({ status: 200, description: 'Page of report templates' })
+  @ApiResponse({ status: 400, description: 'Invalid limit or cursor' })
+  @ApiResponse({ status: 403, description: 'Tenant-wide authority required' })
   getReportTemplates(
     @Query() query: AnalyticsPageQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.list(this.tenantWide(req), {
-      page: query.page,
-      limit: query.limit,
-    });
+    return this.service.list(this.tenantWide(req), query);
   }
 
   @Post('templates')

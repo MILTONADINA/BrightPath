@@ -272,7 +272,7 @@ describe('api/reports', () => {
     mockGet.mockResolvedValue({ data: templates });
 
     const result = await fetchReportTemplates();
-    expect(mockGet).toHaveBeenCalledWith('/reports/templates');
+    expect(mockGet).toHaveBeenCalledWith('/reports/templates', { params: { limit: 100 } });
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe('tpl1');
   });

@@ -5243,6 +5243,7 @@
 "supabase/functions/_shared/retired-edge.ts",
 "supabase/functions/_shared/scoped-provisioning-authz.ts",
 "supabase/functions/_shared/send-auth.ts",
+"supabase/functions/_shared/source-ip-allowlist.ts",
 "supabase/functions/_shared/stripe-amount.ts",
 "supabase/functions/_shared/subscription-collection-reservation.ts",
 "supabase/functions/_shared/subscription-payment-roles.ts",

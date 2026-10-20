@@ -102,7 +102,11 @@ export async function handleTestWhatsappConnection(
         .from("user_roles")
         .select("role")
         .eq("user_id", auth.userId)
-        .eq("tenant_id", tenantId);
+        .eq("tenant_id", tenantId)
+        // Tenant-level probe: only a tenant-wide grant qualifies. A school-
+        // scoped row (user_roles.organization_id, renamed from school_id by
+        // migration 20260504000001) never authorises it (INV-SEC-039 stance).
+        .is("organization_id", null);
       if (rolesError || !canProbeTenantWhatsApp(roles)) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 403,

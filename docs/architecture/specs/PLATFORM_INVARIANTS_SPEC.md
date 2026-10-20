@@ -5694,13 +5694,15 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 
 **Normative:** An Edge function that admits a caller as `platform_admin` or
 `super_admin` (the provider connection-test functions' platform-credential
-paths) MUST count only `user_roles` rows whose `tenant_id` AND `school_id` are
-both NULL. A tenant- or school-scoped row carrying a platform-looking label is
-ordinary tenant authority and MUST NOT confer platform authority. A failed or
-null lookup is an outage, never an admission.
+paths) MUST count only `user_roles` rows whose `tenant_id` AND `organization_id`
+(the former `school_id`, renamed by migration 20260504000001) are both NULL. A
+tenant- or school-scoped row carrying a platform-looking label is ordinary
+tenant authority and MUST NOT confer platform authority. A failed or null
+lookup is an outage, never an admission.
 
 **Falsified by:** `isPlatformAdmin` returning true for a user whose only
-`platform_admin`/`super_admin` row has a non-null `tenant_id` or `school_id`.
+`platform_admin`/`super_admin` row has a non-null `tenant_id` or
+`organization_id`, or a query filtering `user_roles` on the nonexistent `school_id` column.
 
 **Why:** A tenant administrator can create roles inside their own tenant; if the
 label alone admitted platform authority, any tenant admin could mint it and use
@@ -5708,7 +5710,9 @@ the platform's Stripe, M-Pesa, SMS, email and WhatsApp credentials. RBAC.md
 requires platform operations to carry an explicit closed scope class and says a
 tenant-scoped grant is never broad authority.
 
-**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts`.
+**Enforced by:** `supabase/functions/_shared/connection-test-guards_test.ts` (its stub rejects filters
+on columns `user_roles` lacks) and
+`supabase/functions/test-whatsapp-connection/tenant-probe_test.ts`.
 
 ### INV-SEC-040 — Connection-test callers MUST hold an active account in an active tenant
 

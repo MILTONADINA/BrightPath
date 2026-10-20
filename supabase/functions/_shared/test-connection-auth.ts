@@ -22,10 +22,12 @@
 // platform authority.
 //
 // INV-SEC-039: platform authority is a `platform_admin`/`super_admin`
-// user_roles row whose tenant_id AND school_id are both NULL. A row carrying
-// any tenant or school scope is ordinary scoped authority, never platform
-// authority (null scope is never broad authority, and a scoped row is never
-// platform authority).
+// user_roles row whose tenant_id AND organization_id are both NULL
+// (`user_roles.school_id` was renamed to `organization_id` by migration
+// 20260504000001; the column `school_id` no longer exists on that table). A
+// row carrying any tenant or school/organization scope is ordinary scoped
+// authority, never platform authority (null scope is never broad authority,
+// and a scoped row is never platform authority).
 //
 // INV-SEC-040: verifyUser also enforces the active-account check: the profile
 // must exist and not be archived, locked, suspended or disabled, and its
@@ -175,7 +177,7 @@ export class PlatformRoleLookupUnavailableError extends Error {
 }
 
 /**
- * @returns true when the caller holds a tenant-less, school-less
+ * @returns true when the caller holds a tenant-less, organization-less
  *          `platform_admin`/`super_admin` grant. The role
  *          lives in the canonical `user_roles` table (the profiles table has
  *          NO `role` column). No matching row -> false (callers refuse 403).
@@ -192,11 +194,11 @@ export async function isPlatformAdmin(
     .from("user_roles")
     .select("*", { count: "exact", head: true })
     .eq("user_id", userId)
-    // INV-SEC-039: the platform class is the tenant-less, school-less grant. A
-    // tenant- or school-scoped row with a platform-looking label is ordinary
+    // INV-SEC-039: the platform class is the tenant-less, organization-less grant. A
+    // tenant- or organization-scoped row with a platform-looking label is ordinary
     // tenant authority (a tenant admin can create it), never platform authority.
     .is("tenant_id", null)
-    .is("school_id", null)
+    .is("organization_id", null)
     .in("role", [...PLATFORM_ADMIN_ROLE_VALUES]);
   // A resolved query error/null count is an authorization outage, not proof
   // that the caller lacks the role. Throw so each handler's error path returns

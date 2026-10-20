@@ -91,6 +91,7 @@ Deno.test("isPlatformAdmin distinguishes a failed count from an honest zero", as
 
 Deno.test("isPlatformAdmin queries every canonical platform-admin alias", async () => {
   let queriedRoles: unknown[] = [];
+  const nullColumns: string[] = [];
   const query = {
     select() {
       return query;
@@ -98,7 +99,9 @@ Deno.test("isPlatformAdmin queries every canonical platform-admin alias", async 
     eq() {
       return query;
     },
-    is() {
+    is(column: string, value: unknown) {
+      assertEquals(value, null);
+      nullColumns.push(column);
       return query;
     },
     in(_column: string, roles: unknown[]) {
@@ -112,6 +115,9 @@ Deno.test("isPlatformAdmin queries every canonical platform-admin alias", async 
     true,
   );
   assertEquals(queriedRoles, ["platform_admin", "super_admin"]);
+  // user_roles has no school_id column (renamed to organization_id by
+  // migration 20260504000001); asking for it errors the whole query.
+  assertEquals(nullColumns, ["tenant_id", "organization_id"]);
 });
 
 Deno.test("verifyUser rejects the anon/publishable key explicitly", async () => {

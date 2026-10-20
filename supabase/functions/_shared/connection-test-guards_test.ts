@@ -1,5 +1,5 @@
 // INV-SEC-039 / INV-SEC-040 / INV-SEC-041: the provider connection-test edge
-// functions admit a platform role only as a tenant-less, school-less grant,
+// functions admit a platform role only as a tenant-less, organization-less grant,
 // reject disabled accounts and inactive tenants, and rate-limit every caller.
 //
 // Run: bash scripts/test-edge-functions.sh \
@@ -35,15 +35,35 @@ interface RoleRow {
   user_id: string;
   role: string;
   tenant_id: string | null;
-  school_id: string | null;
+  organization_id: string | null;
+}
+
+/** Columns of public.user_roles after migration 20260504000001. */
+const USER_ROLES_COLUMNS: string[] = [
+  "user_id",
+  "tenant_id",
+  "organization_id",
+  "role",
+];
+
+class UnknownColumnError extends Error {
+  constructor(column: string) {
+    super(`42703: column user_roles.${column} does not exist`);
+  }
 }
 
 /** Evaluates the eq./is.null/in.() predicates the code under test sent. */
 function matchingRoles(url: string, rows: RoleRow[]): RoleRow[] {
   const params = new URL(url).searchParams;
+  // PostgREST answers a filter on a column the table lacks with 42703.
+  for (const key of params.keys()) {
+    if (key !== "select" && !USER_ROLES_COLUMNS.includes(key)) {
+      throw new UnknownColumnError(key);
+    }
+  }
   return rows.filter((row) => {
     for (
-      const column of ["user_id", "tenant_id", "school_id", "role"] as const
+      const column of ["user_id", "tenant_id", "organization_id", "role"] as const
     ) {
       const predicate = params.get(column);
       if (predicate === null) continue;
@@ -109,14 +129,21 @@ function install(world: World) {
     }
     if (url.includes("/rest/v1/user_roles")) {
       if (world.roleError) return json({ message: "down" }, 500);
+      let matched: number;
+      try {
+        matched = matchingRoles(url, world.roles ?? []).length;
+      } catch (error) {
+        if (error instanceof UnknownColumnError) {
+          return json({ code: "42703", message: error.message }, 400);
+        }
+        throw error;
+      }
       return Promise.resolve(
         new Response(null, {
           status: 200,
           headers: {
             "Content-Type": "application/json",
-            "content-range": `*/${
-              matchingRoles(url, world.roles ?? []).length
-            }`,
+            "content-range": `*/${matched}`,
           },
         }),
       );
@@ -195,16 +222,16 @@ const request = () =>
 const ACTIVE = { tenant_id: "tenant-1", status: "active" };
 const ACTIVE_TENANT = { status: "active", is_active: true };
 
-// ---- INV-SEC-039: platform role is a tenant-less, school-less grant --------
+// ---- INV-SEC-039: platform role is a tenant-less, organization-less grant --------
 
 const grant = (
   role: string,
-  scope: Partial<Pick<RoleRow, "tenant_id" | "school_id">> = {},
+  scope: Partial<Pick<RoleRow, "tenant_id" | "organization_id">> = {},
 ): RoleRow => ({
   user_id: "user-1",
   role,
   tenant_id: null,
-  school_id: null,
+  organization_id: null,
   ...scope,
 });
 
@@ -215,7 +242,7 @@ async function platformVerdict(roles: RoleRow[]): Promise<boolean> {
   );
 }
 
-Deno.test("INV-SEC-039: tenant-less, school-less platform_admin/super_admin rows are platform authority", async () => {
+Deno.test("INV-SEC-039: tenant-less, organization-less platform_admin/super_admin rows are platform authority", async () => {
   assert(await platformVerdict([grant("platform_admin")]));
   assert(await platformVerdict([grant("super_admin")]));
 });
@@ -227,14 +254,14 @@ Deno.test("INV-SEC-039: a tenant- or school-scoped platform-labelled row is neve
       `${role} with tenant_id`,
     );
     assertFalse(
-      await platformVerdict([grant(role, { school_id: "school-1" })]),
-      `${role} with school_id`,
+      await platformVerdict([grant(role, { organization_id: "school-1" })]),
+      `${role} with organization_id`,
     );
     assertFalse(
       await platformVerdict([
-        grant(role, { tenant_id: "tenant-1", school_id: "school-1" }),
+        grant(role, { tenant_id: "tenant-1", organization_id: "school-1" }),
       ]),
-      `${role} with tenant_id and school_id`,
+      `${role} with tenant_id and organization_id`,
     );
   }
 });

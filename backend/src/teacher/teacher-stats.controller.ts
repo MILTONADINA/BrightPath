@@ -13,6 +13,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { TeacherStatsService } from './teacher-stats.service';
 import { GradesTeacherResolverService } from '../grades/grades-teacher-resolver.service';
@@ -21,6 +23,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { AppRole, APP_ROLES } from '../auth/app-roles';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * TeacherStatsController — teacher-scoped assignment statistics.
@@ -35,6 +38,8 @@ import { AppRole, APP_ROLES } from '../auth/app-roles';
  */
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherStatsController {
@@ -97,7 +102,7 @@ export class TeacherStatsController {
     @Param('teacherId', ParseUUIDPipe) teacherId: string,
     @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.tenantId ?? req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.tenantId ?? req.user.tenant_id);
     await this.assertCanViewTeacher(teacherId, tenantId, req);
     return this.teacherStatsService.getAssignmentStats(teacherId, tenantId);
   }

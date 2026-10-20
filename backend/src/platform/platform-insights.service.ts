@@ -86,7 +86,7 @@ export class PlatformInsightsService {
     const changes = (r.changes ?? null) as Record<string, unknown> | null;
     return {
       id: r.id,
-      tenant_id: r.tenant_id ?? '',
+      tenant_id: r.tenant_id,
       user_id: r.user_id,
       action: r.action,
       entity_type: r.resource_type ?? null,

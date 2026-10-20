@@ -18,6 +18,8 @@ import {
   ApiExtraModels,
   ApiOkResponse,
   getSchemaPath,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { OnboardingService } from './onboarding.service';
 import {
@@ -40,6 +42,8 @@ import {
   InvitationLookupErrorResponseDto,
   InvitationPreviewResponseDto,
 } from './dto/invitation-preview-response.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Onboarding')
 @ApiExtraModels(InvitationPreviewResponseDto, InvitationLookupErrorResponseDto)
@@ -54,6 +58,8 @@ export class OnboardingInvitationsController {
 
   @Post('invitations')
   @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @ApiOperation({ summary: 'Create an invitation for a new user' })
   @ApiCreatedResponse({ type: CreateInvitationResponseDto })
   @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
@@ -61,8 +67,8 @@ export class OnboardingInvitationsController {
     @Request() req: AuthenticatedRequest,
     @Body() dto: CreateInvitationDto,
   ) {
-    const tenantId = req.user?.tenant_id || '';
-    const userId = req.user?.userId || req.user?.sub;
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.userId || req.user?.sub);
 
     return this.onboardingService.createInvitation(tenantId, userId, dto);
   }
@@ -91,6 +97,8 @@ export class OnboardingInvitationsController {
   @Post('invitation/accept')
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @ApiOkResponse({ type: AcceptInvitationResponseDto })
   @SkipRoles()
   @ApiOperation({ summary: 'Accept an invitation' })

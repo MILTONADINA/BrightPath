@@ -81,8 +81,10 @@ export class FileResponseDto {
   @ApiProperty({
     description: 'User who uploaded the file',
     example: 'user-uuid-123',
+    nullable: true,
+    type: String,
   })
-  uploadedBy!: string;
+  uploadedBy!: string | null;
 
   @ApiProperty({
     description: 'ISO 8601 timestamp of when the file was created',

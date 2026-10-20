@@ -8,7 +8,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
   Query,
 } from '@nestjs/common';
 import {
@@ -17,6 +16,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
@@ -30,9 +31,13 @@ import {
   ListHousesQueryDto,
 } from './dto/activities.dto';
 import { ACTIVITIES_HOUSE_WRITE_ROLES } from './activities-house-policy.roles';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('activities')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ActivitiesHousesController {
@@ -48,17 +53,17 @@ export class ActivitiesHousesController {
   @ApiResponse({ status: 200, description: 'List of houses' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findHouses(@Req() req: Request, @Query() query: ListHousesQueryDto = {}) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return query.organization_id
       ? this.activitiesService.findHouses(
           tenantId,
           query.organization_id,
-          req.user?.sub ?? '',
+          requireActorId(req.user?.sub),
         )
       : this.activitiesService.findHouses(
           tenantId,
           undefined,
-          req.user?.sub ?? '',
+          requireActorId(req.user?.sub),
         );
   }
 
@@ -69,12 +74,11 @@ export class ActivitiesHousesController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   createHouse(@Body() dto: CreateHouseDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.createHouse({
       ...dto,
       tenant_id: tenantId,
-      actor_user_id: req.user?.sub ?? '',
+      actor_user_id: requireActorId(req.user?.sub),
     });
   }
 
@@ -91,12 +95,12 @@ export class ActivitiesHousesController {
     @Body() dto: UpdateHouseDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.updateHouse(
       id,
       tenantId,
       dto,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
     );
   }
 
@@ -110,11 +114,11 @@ export class ActivitiesHousesController {
     @Body() dto: AssignStudentToHouseDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.activitiesService.assignStudentToHouse({
       ...dto,
       tenantId,
-      actorUserId: req.user?.sub ?? '',
+      actorUserId: requireActorId(req.user?.sub),
     });
   }
 }

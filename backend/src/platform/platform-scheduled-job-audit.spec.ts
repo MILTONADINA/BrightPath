@@ -21,8 +21,11 @@ import { AuditService } from '../audit/audit.service';
  * PlatformService is exercised here.
  */
 describe('PlatformService.updateScheduledJob — audit gating', () => {
-  const build = (result: unknown) => {
-    const system = { updateScheduledJob: jest.fn().mockResolvedValue(result) };
+  const build = (result: unknown, jobTenant: string | null = 'tenant-1') => {
+    const system = {
+      updateScheduledJob: jest.fn().mockResolvedValue(result),
+      getScheduledJobTenantId: jest.fn().mockResolvedValue(jobTenant),
+    };
     const audit = { log: jest.fn() };
     const service = new PlatformService(
       {} as unknown as PlatformStatsService,
@@ -45,7 +48,7 @@ describe('PlatformService.updateScheduledJob — audit gating', () => {
 
     expect(result).toEqual({ success: true });
     expect(audit.log).toHaveBeenCalledWith({
-      tenantId: '',
+      tenantId: 'tenant-1',
       userId: 'admin-1',
       action: 'UPDATE',
       resourceType: 'ScheduledJob',
@@ -81,13 +84,21 @@ describe('PlatformService.updateScheduledJob — audit gating', () => {
     expect(audit.log).not.toHaveBeenCalled();
   });
 
-  it('falls back to an empty userId when the caller is anonymous', async () => {
+  it('records a null userId when the caller is anonymous', async () => {
     const { service, audit } = build({ success: true });
 
     await service.updateScheduledJob('job-1', { schedule: '0 2 * * *' });
 
     expect(audit.log).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: '' }),
+      expect.objectContaining({ userId: null }),
     );
+  });
+
+  it('does NOT audit with an empty tenant when the job has none', async () => {
+    const { service, audit } = build({ success: true }, null);
+
+    await service.updateScheduledJob('job-1', { is_active: true }, 'admin-1');
+
+    expect(audit.log).not.toHaveBeenCalled();
   });
 });

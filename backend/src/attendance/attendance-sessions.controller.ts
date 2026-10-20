@@ -1,3 +1,4 @@
+import { requireActorId } from '../common/require-actor-id';
 import {
   Controller,
   Get,
@@ -14,6 +15,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -32,10 +35,13 @@ import { AttendanceSessionsQueryDto, CreateAttendanceSessionDto } from './dto';
  * per class+date). Backs the AttendanceSessionsList directory, the
  * AttendanceSessionDetail page, the CreateSessionDialog and the
  * AttendanceSummaryCards. Split from AttendanceController to stay under the
- * 150-line controller limit. Every handler derives tenant from req.user.sub.
+ * 150-line controller limit. Every handler derives tenant and
+ * actor from req.user via requestTenantId / requestActorId.
  */
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceSessionsController {
@@ -52,7 +58,7 @@ export class AttendanceSessionsController {
     @Query() query: AttendanceSessionsQueryDto,
   ) {
     return this.attendanceService.listSessions(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       query.limit ?? 20,
       req.authorizedRoles ?? req.userRoles ?? [],
     );
@@ -68,7 +74,7 @@ export class AttendanceSessionsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.attendanceService.getSession(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       id,
       req.authorizedRoles ?? req.userRoles ?? [],
     );
@@ -86,7 +92,7 @@ export class AttendanceSessionsController {
   })
   createSession(@Req() req: Request, @Body() dto: CreateAttendanceSessionDto) {
     return this.attendanceService.createSession(
-      req.user!.sub,
+      requireActorId(req.user?.sub),
       dto.class_section_id,
       dto.date,
       req.userRoles,
@@ -101,7 +107,7 @@ export class AttendanceSessionsController {
   @ApiResponse({ status: 200, description: 'Weekly attendance summary' })
   getWeeklySummary(@Req() req: AuthenticatedRequest) {
     return this.attendanceService.getWeeklySummary(
-      req.user.sub,
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }

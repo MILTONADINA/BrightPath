@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ImmunizationsController } from './immunizations.controller';
 import { ImmunizationsService } from './immunizations.service';
@@ -102,10 +102,13 @@ describe('ImmunizationsController', () => {
       );
     });
 
-    it('audits with empty userId when sub is absent', async () => {
-      await controller.upcoming(req({ user: { tenant_id: 'tenant-1' } }));
-      expect(audit.logAwait).toHaveBeenCalledWith(
-        expect.objectContaining({ userId: '' }),
+    it('rejects with 401 and audits nothing when sub is absent', async () => {
+      await expect(
+        (async () =>
+          controller.upcoming(req({ user: { tenant_id: 'tenant-1' } })))(),
+      ).rejects.toThrow(UnauthorizedException);
+      [service, audit].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
       );
     });
 

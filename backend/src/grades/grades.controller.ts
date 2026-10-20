@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { GradesService } from './grades.service';
 import { GradesOwnershipService } from './grades-ownership.service';
@@ -27,10 +29,13 @@ import { GRADE_UPSERT_ROLES, GRADE_WRITE_ROLES } from './grades-access';
 import { ApiBulkGradesBody } from './grades-bulk-api.decorator';
 import { ApiStudentGradesDetailed } from './grades-detailed-api.decorator';
 import { getDetailedStudentGrades } from './grades-detailed-query.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 import { ApiGradeWriteResponse } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesController {
@@ -47,7 +52,7 @@ export class GradesController {
   ) {
     return getDetailedStudentGrades(this.gradesService, studentId, req);
   }
-
+  // ============ GRADE CRUD ============
   @Post()
   @Roles(...GRADE_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a single grade entry' })
@@ -59,7 +64,6 @@ export class GradesController {
       req.authorizedRoles ?? req.userRoles,
     );
   }
-
   @Post('bulk')
   @Roles(...GRADE_WRITE_ROLES)
   @ApiOperation({ summary: 'Create multiple grade entries at once' })
@@ -75,7 +79,6 @@ export class GradesController {
       req.authorizedRoles ?? req.userRoles,
     );
   }
-
   @Post('upsert')
   @Roles(...GRADE_UPSERT_ROLES)
   @ApiOperation({ summary: 'Create or update a grade entry (upsert)' })
@@ -114,7 +117,7 @@ export class GradesController {
     @Body() updateDto: UpdateGradeDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     await this.ownership.assertCanMutate(
       id,
       tenantId,
@@ -132,7 +135,7 @@ export class GradesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     await this.ownership.assertCanMutate(
       id,
       tenantId,

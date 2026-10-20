@@ -12,12 +12,15 @@ import {
   ApiParam,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AssignmentSubmissionsReadService } from './assignment-submissions-read.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { requireActorId } from '../common/require-actor-id';
 
 const READ_ROLES = [
   UserRole.TEACHER,
@@ -37,6 +40,8 @@ const READ_ROLES = [
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssignmentSubmissionsReadController {
@@ -54,7 +59,7 @@ export class AssignmentSubmissionsReadController {
     @Req() req: AuthenticatedRequest,
   ) {
     return this.service.getForStudent(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       studentId,
       req.authorizedRoles ?? req.userRoles ?? [],
     );
@@ -71,7 +76,7 @@ export class AssignmentSubmissionsReadController {
     @Req() req: AuthenticatedRequest,
   ) {
     return this.service.getOne(
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       id,
       req.authorizedRoles ?? req.userRoles ?? [],
     );

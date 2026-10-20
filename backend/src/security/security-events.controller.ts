@@ -10,7 +10,13 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { Request } from 'express';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -20,6 +26,8 @@ import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { LogSecurityEventDto } from './dto/security.dto';
 import { clamp } from './clamp.util';
 import { SecurityAuditLogPageQueryDto } from './dto/security-audit-log-query.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Security audit events + audit logs. Split out of SecurityController to keep
@@ -29,6 +37,8 @@ import { SecurityAuditLogPageQueryDto } from './dto/security-audit-log-query.dto
  */
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
 export class SecurityEventsController {
@@ -44,7 +54,7 @@ export class SecurityEventsController {
   ) {
     return this.securityService.fetchSecurityEvents(
       userId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       clamp(limit, 50),
     );
   }
@@ -57,8 +67,8 @@ export class SecurityEventsController {
     // self-attributed: tenant/user identity always comes from the signed JWT.
     const caller = req.user as { sub?: string; tenant_id?: string };
     return this.securityService.logSecurityEvent({
-      tenant_id: caller?.tenant_id ?? '',
-      user_id: caller?.sub,
+      tenant_id: requireTenantId(caller?.tenant_id),
+      user_id: requireActorId(caller?.sub),
       event_type: dto.event_type,
       severity: dto.severity ?? 'medium',
       description: dto.description,
@@ -74,7 +84,7 @@ export class SecurityEventsController {
     @Query() query: SecurityAuditLogPageQueryDto = {},
   ) {
     return this.securityService.fetchAuditLogs(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query,
     );
   }

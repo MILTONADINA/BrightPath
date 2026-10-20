@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { isUndefinedTableError } from '../common/pg-error.util';
+import { findScheduledJobTenantId } from './platform-audit-tenant.helper';
 import { listSecurityAuditPage } from './platform-security-audit-pagination.helper';
 
 @Injectable()
@@ -44,6 +45,10 @@ export class PlatformAuditJobsService {
       // rethrow so the operator receives a real error instead of HTTP 200 `[]`.
       throw error;
     }
+  }
+
+  getScheduledJobTenantId(id: string) {
+    return findScheduledJobTenantId(this.prisma, id);
   }
 
   async updateScheduledJob(id: string, data: Record<string, unknown>) {

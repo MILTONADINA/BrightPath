@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /** Broadcast recipient counts surfaced on the principal broadcast page. */
 export interface RecipientCounts {
@@ -53,12 +55,12 @@ export class PrincipalService {
   /** Resolves the caller's tenant: prefer the JWT claim, else profiles lookup. */
   async resolveTenantId(tenantId?: string, userId?: string): Promise<string> {
     if (tenantId) return tenantId;
-    if (!userId) return '';
+    requireActorId(userId);
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
-    return profile?.tenant_id ?? '';
+    return requireTenantId(profile?.tenant_id);
   }
 
   /** Recipient counts for broadcasts: staff, students, parents (by role). */

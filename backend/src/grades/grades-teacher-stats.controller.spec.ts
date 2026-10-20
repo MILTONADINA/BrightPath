@@ -84,7 +84,7 @@ describe('GradesTeacherStatsController', () => {
     expect(result).toBe(stats);
   });
 
-  it('falls back to user.tenant_id, and refuses when no tenant exists', async () => {
+  it('uses user.tenant_id, and refuses with 403 when no tenant exists', async () => {
     mockStats.getAssessmentStats.mockResolvedValue({});
     await controller.getAssessmentStats('teacher-1', makeReq(undefined, 't-2'));
     expect(mockStats.getAssessmentStats).toHaveBeenCalledWith(

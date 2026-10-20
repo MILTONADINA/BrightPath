@@ -1,3 +1,4 @@
+import { GradesQueryDto } from './dto/grades-query.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { GradesReadController } from './grades-read.controller';
 import { GradesService } from './grades.service';
@@ -6,6 +7,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('GradesReadController', () => {
   let controller: GradesReadController;
@@ -145,15 +147,12 @@ describe('GradesReadController', () => {
       );
     });
 
-    it('should default tenant_id to empty string when missing', () => {
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
       const noTenantReq = { user: { sub: 'user-1' } } as any;
-      mockGradesService.findAll.mockReturnValue({ data: [] });
-      controller.findAll({} as any, noTenantReq);
-      expect(mockGradesService.findAll).toHaveBeenCalledWith(
-        '',
-        expect.any(Object),
-        { userId: 'user-1', roles: [] },
-      );
+      await expect(async () =>
+        controller.findAll(new GradesQueryDto(), noTenantReq),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGradesService.findAll).not.toHaveBeenCalled();
     });
   });
 
@@ -174,19 +173,16 @@ describe('GradesReadController', () => {
       );
     });
 
-    it('should fall back to empty tenant_id when missing', () => {
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
       const noTenantReq = { user: { sub: 'u1' } } as any;
-      mockGradesService.findByStudent.mockReturnValue([]);
-      const query = { termId: 't1' } as any;
-      controller.findByStudent('s1', query, noTenantReq);
-      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
-        's1',
-        '',
-        't1',
-        false,
-        query,
-        { userId: 'u1', roles: [] },
-      );
+      await expect(async () =>
+        controller.findByStudent(
+          's1',
+          Object.assign(new GradesQueryDto(), { termId: 't1' }),
+          noTenantReq,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGradesService.findByStudent).not.toHaveBeenCalled();
     });
   });
 
@@ -214,18 +210,12 @@ describe('GradesReadController', () => {
       );
     });
 
-    it('should fall back to empty tenant_id when missing', () => {
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
       const noTenantReq = { user: { sub: 'u1' } } as any;
-      mockGradesService.calculateStudentAverage.mockReturnValue({});
-      controller.calculateAverage('s1', 'sub1', 't1', noTenantReq);
-      expect(mockGradesService.calculateStudentAverage).toHaveBeenCalledWith(
-        's1',
-        'sub1',
-        't1',
-        '',
-        false,
-        { userId: 'u1', roles: [] },
-      );
+      await expect(async () =>
+        controller.calculateAverage('s1', 'sub1', 't1', noTenantReq),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGradesService.calculateStudentAverage).not.toHaveBeenCalled();
     });
   });
 

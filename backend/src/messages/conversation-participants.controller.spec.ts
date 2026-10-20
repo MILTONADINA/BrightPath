@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConversationParticipantsController } from './conversation-participants.controller';
 import { ConversationParticipantsService } from './conversation-participants.service';
@@ -47,15 +48,12 @@ describe('ConversationParticipantsController', () => {
     expect(res).toEqual({ added: 2 });
   });
 
-  it('removeParticipant defaults tenant to empty when JWT omits it', async () => {
-    participants.removeParticipant.mockResolvedValue({ success: true });
+  it('removeParticipant refuses with 403 when JWT omits the tenant', async () => {
     const req = { user: { sub: 'u-2' } };
-    await controller.removeParticipant('c-2', 'target-2', req as never);
-    expect(participants.removeParticipant).toHaveBeenCalledWith(
-      'c-2',
-      'target-2',
-      'u-2',
-      '',
-    );
+    await expect(
+      (async () =>
+        controller.removeParticipant('c-2', 'target-2', req as never))(),
+    ).rejects.toThrow(ForbiddenException);
+    expect(participants.removeParticipant).not.toHaveBeenCalled();
   });
 });

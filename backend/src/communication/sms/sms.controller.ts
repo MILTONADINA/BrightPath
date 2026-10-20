@@ -1,5 +1,11 @@
 import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { SmsService } from './sms.service';
@@ -16,9 +22,12 @@ import {
   RequireEntitlement,
 } from '../../entitlements/feature-entitlement.guard';
 import { createSmsDispatchContext } from './sms-dispatch-governance.helper';
+import { requireTenantId } from '../../common/require-tenant-id';
 
 @ApiTags('SMS')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('sms')
 @UseGuards(SupabaseGuard, RolesGuard, FeatureEntitlementGuard)
 @RequireEntitlement('sms_notifications')
@@ -39,7 +48,7 @@ export class SmsController {
   @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Send an SMS message' })
   async sendSms(@Body() dto: SendSmsDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const context =
       process.env.NODE_ENV === 'production' && tenantId && req.user?.sub
         ? createSmsDispatchContext({
@@ -71,7 +80,7 @@ export class SmsController {
   @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Send bulk SMS messages' })
   async sendBulkSms(@Body() dto: SendBulkSmsDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const context =
       process.env.NODE_ENV === 'production' && tenantId && req.user?.sub
         ? createSmsDispatchContext({

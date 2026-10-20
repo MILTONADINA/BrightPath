@@ -68,16 +68,18 @@ describe('thin controller delegation contracts', () => {
     );
   });
 
-  it('passes an empty tenant through alumni pages for the service to reject', async () => {
+  it('refuses alumni pages with 403 when the request has no tenant', async () => {
     const pages = {
       donations: jest.fn().mockResolvedValue({ data: [], meta: {} }),
       events: jest.fn(),
     };
     const controller = new AlumniCollectionPagesController(pages as never);
 
-    await controller.donations({ user: undefined } as never, { limit: 10 });
+    await expect(
+      controller.donations({ user: undefined } as never, { limit: 10 }),
+    ).rejects.toMatchObject({ status: 403 });
 
-    expect(pages.donations).toHaveBeenCalledWith('', undefined, { limit: 10 });
+    expect(pages.donations).not.toHaveBeenCalled();
   });
 
   it('delegates both owner directory page shapes and preserves envelopes', async () => {

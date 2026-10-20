@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TvetController } from './tvet.controller';
 import { TvetAssessmentsController } from './tvet-assessments.controller';
@@ -198,10 +202,10 @@ describe('TvetController', () => {
       );
     });
 
-    it('should throw BadRequestException when tenant_id is empty', () => {
+    it('should throw ForbiddenException when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
       expect(() => controller.createCompetencyUnit({} as any, req)).toThrow(
-        BadRequestException,
+        ForbiddenException,
       );
     });
   });
@@ -277,10 +281,10 @@ describe('TvetController', () => {
       );
     });
 
-    it('should throw BadRequestException when tenant_id is empty', async () => {
+    it('should throw ForbiddenException when tenant_id is empty', async () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
       await expect(controller.createAssessment({} as any, req)).rejects.toThrow(
-        BadRequestException,
+        ForbiddenException,
       );
     });
 
@@ -385,10 +389,10 @@ describe('TvetController', () => {
       );
     });
 
-    it('should throw BadRequestException when tenant_id is empty', () => {
+    it('should throw ForbiddenException when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
       expect(() => controller.createAttachment({} as any, req)).toThrow(
-        BadRequestException,
+        ForbiddenException,
       );
     });
   });
@@ -507,10 +511,10 @@ describe('TvetController', () => {
       );
     });
 
-    it('should throw BadRequestException when tenant_id is empty', () => {
+    it('should throw ForbiddenException when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
       expect(() => controller.addLogbookEntry('att1', {} as any, req)).toThrow(
-        BadRequestException,
+        ForbiddenException,
       );
     });
   });
@@ -527,10 +531,10 @@ describe('TvetController', () => {
       });
     });
 
-    it('should throw BadRequestException when tenant_id is empty', () => {
+    it('should throw ForbiddenException when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
       expect(() => controller.findLogbookEntries('att1', req)).toThrow(
-        BadRequestException,
+        ForbiddenException,
       );
       expect(mockTvetService.findLogbookEntries).not.toHaveBeenCalled();
     });
@@ -901,83 +905,68 @@ describe('TvetController', () => {
       ({ user: { tenant_id: 't1' } }) as unknown as Request;
     const reqEmpty = () => ({ user: {} }) as unknown as Request;
 
-    // createCompetencyUnit — tenant_id ?? '' → throws BadRequestException
+    // createCompetencyUnit — missing tenant_id is refused → throws ForbiddenException
     it('createCompetencyUnit with missing tenant_id should throw', () => {
       expect(() =>
         controller.createCompetencyUnit({ name: 'U' } as any, reqNoTenant()),
-      ).toThrow(BadRequestException);
+      ).toThrow(ForbiddenException);
     });
 
-    // findAllCompetencyUnits — tenant_id ?? '' → passes ''
-    it('findAllCompetencyUnits with missing tenant_id', () => {
-      controller.findAllCompetencyUnits(reqNoTenant(), {} as any);
-      expect(mockTvetService.findAllCompetencyUnits).toHaveBeenCalledWith(
-        '',
-        {},
-        { actorUserId: 'u1', roles: undefined },
-      );
+    // findAllCompetencyUnits — missing tenant_id is refused → throws ForbiddenException
+    it('findAllCompetencyUnits with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.findAllCompetencyUnits(reqNoTenant(), {}),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTvetService.findAllCompetencyUnits).not.toHaveBeenCalled();
     });
 
-    // findCompetencyUnit — tenant_id ?? ''
-    it('findCompetencyUnit with missing tenant_id', () => {
-      controller.findCompetencyUnit('id1', reqNoTenant());
-      expect(mockTvetService.findCompetencyUnitById).toHaveBeenCalledWith(
-        'id1',
-        '',
-        { actorUserId: 'u1', roles: undefined },
-      );
+    // findCompetencyUnit — missing tenant_id is refused
+    it('findCompetencyUnit with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.findCompetencyUnit('id1', reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTvetService.findCompetencyUnitById).not.toHaveBeenCalled();
     });
 
-    // updateCompetencyUnit — tenant_id ?? ''
-    it('updateCompetencyUnit with missing tenant_id', () => {
-      controller.updateCompetencyUnit('id1', {} as any, reqNoTenant());
-      expect(mockTvetService.updateCompetencyUnit).toHaveBeenCalledWith(
-        'id1',
-        '',
-        expect.anything(),
-        { actorUserId: 'u1', roles: undefined },
-      );
+    // updateCompetencyUnit — missing tenant_id is refused
+    it('updateCompetencyUnit with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.updateCompetencyUnit('id1', {}, reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTvetService.updateCompetencyUnit).not.toHaveBeenCalled();
     });
 
-    // deleteCompetencyUnit — tenant_id ?? ''
-    it('deleteCompetencyUnit with missing tenant_id', () => {
-      controller.deleteCompetencyUnit('id1', reqNoTenant());
-      expect(mockTvetService.deleteCompetencyUnit).toHaveBeenCalledWith(
-        'id1',
-        '',
-        { actorUserId: 'u1', roles: undefined },
-      );
+    // deleteCompetencyUnit — missing tenant_id is refused
+    it('deleteCompetencyUnit with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.deleteCompetencyUnit('id1', reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTvetService.deleteCompetencyUnit).not.toHaveBeenCalled();
     });
 
-    // createAssessment — tenant_id ?? '' → throws BadRequestException
+    // createAssessment — missing tenant_id is refused → throws ForbiddenException
     it('createAssessment with missing tenant_id should throw', async () => {
       await expect(
         controller.createAssessment({} as any, reqNoTenant()),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ForbiddenException);
     });
 
-    // createAssessment — sub ?? '' (has tenant but no sub) still resolves staff.
+    // createAssessment — no sub is refused before staff resolution.
     it('createAssessment with missing sub', async () => {
       mockTvetService.createCompetencyAssessment.mockReturnValue({});
-      await controller.createAssessment({} as any, reqNoSub());
-      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
-        where: { user_id: '', tenant_id: 't1', deleted_at: null },
-        select: { id: true },
-      });
-      expect(mockTvetService.createCompetencyAssessment).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: 't1', assessor_id: 'staff-1' }),
-        { userId: 'staff-1', actorUserId: '', roles: undefined },
-      );
+      await expect(async () =>
+        controller.createAssessment({}, reqNoSub()),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
+      expect(mockTvetService.createCompetencyAssessment).not.toHaveBeenCalled();
     });
 
-    // findAssessments — tenant_id ?? '' + ternaries on fromDate/toDate
+    // findAssessments — missing tenant_id is refused + ternaries on fromDate/toDate
     it('findAssessments with missing tenant_id', async () => {
-      await controller.findAssessments(reqNoTenant(), {} as any);
-      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith(
-        '',
-        expect.objectContaining({ fromDate: undefined, toDate: undefined }),
-        { userId: 'staff-1', actorUserId: 'u1', roles: undefined },
-      );
+      await expect(async () =>
+        controller.findAssessments(reqNoTenant(), {}),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTvetService.findCompetencyAssessments).not.toHaveBeenCalled();
     });
 
     it('findAssessments with fromDate and toDate set', async () => {
@@ -995,42 +984,35 @@ describe('TvetController', () => {
       );
     });
 
-    // updateAssessment — tenant_id ?? '' (staff resolves to the default row)
+    // updateAssessment — missing tenant_id is refused (staff resolves to the default row)
     it('updateAssessment with missing tenant_id', async () => {
-      await controller.updateAssessment('id1', {} as any, reqNoTenant());
-      expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith(
-        'id1',
-        expect.anything(),
-        '',
-        { userId: 'staff-1', actorUserId: 'u1', roles: undefined },
-      );
+      await expect(async () =>
+        controller.updateAssessment('id1', {}, reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTvetService.updateCompetencyAssessment).not.toHaveBeenCalled();
     });
 
-    // deleteAssessment — tenant_id ?? ''
-    it('deleteAssessment with missing tenant_id', () => {
-      controller.deleteAssessment('id1', reqNoTenant());
-      expect(mockTvetService.deleteCompetencyAssessment).toHaveBeenCalledWith(
-        'id1',
-        '',
-        { userId: 'u1', actorUserId: 'u1', roles: undefined },
-      );
+    // deleteAssessment — missing tenant_id is refused
+    it('deleteAssessment with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.deleteAssessment('id1', reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTvetService.deleteCompetencyAssessment).not.toHaveBeenCalled();
     });
 
-    // createAttachment — tenant_id ?? '' → throws
+    // createAttachment — missing tenant_id is refused → throws
     it('createAttachment with missing tenant_id should throw', () => {
       expect(() =>
         controller.createAttachment({} as any, reqNoTenant()),
-      ).toThrow(BadRequestException);
+      ).toThrow(ForbiddenException);
     });
 
-    // findAttachments — tenant_id ?? '' + ternaries on upcoming/ongoing
-    it('findAttachments with missing tenant_id', () => {
-      controller.findAttachments(reqNoTenant(), {} as any);
-      expect(mockTvetService.findAttachments).toHaveBeenCalledWith(
-        '',
-        expect.objectContaining({ upcoming: false, ongoing: false }),
-        emptyOrganizationCaller,
-      );
+    // findAttachments — missing tenant_id is refused + ternaries on upcoming/ongoing
+    it('findAttachments with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.findAttachments(reqNoTenant(), {}),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTvetService.findAttachments).not.toHaveBeenCalled();
     });
 
     it('findAttachments with upcoming=true and ongoing=true', () => {
@@ -1045,241 +1027,240 @@ describe('TvetController', () => {
       );
     });
 
-    // findAttachment — tenant_id ?? ''
-    it('findAttachment with missing tenant_id', () => {
-      controller.findAttachment('id1', reqNoTenant());
-      expect(mockTvetService.findAttachmentById).toHaveBeenCalledWith(
-        'id1',
-        '',
-        emptyOrganizationCaller,
-      );
+    // findAttachment — missing tenant_id is refused
+    it('findAttachment with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.findAttachment('id1', reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTvetService.findAttachmentById).not.toHaveBeenCalled();
     });
 
-    // updateAttachment — tenant_id ?? ''
-    it('updateAttachment with missing tenant_id', () => {
-      controller.updateAttachment('id1', {} as any, reqNoTenant());
-      expect(mockTvetService.updateAttachment).toHaveBeenCalledWith(
-        'id1',
-        '',
-        expect.anything(),
-        emptyOrganizationCaller,
-      );
+    // updateAttachment — missing tenant_id is refused
+    it('updateAttachment with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.updateAttachment('id1', {}, reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTvetService.updateAttachment).not.toHaveBeenCalled();
     });
 
-    // approveAttachment — tenant_id ?? '' AND sub ?? ''
-    it('approveAttachment with missing tenant_id and sub', () => {
-      controller.approveAttachment('id1', reqEmpty());
-      expect(mockTvetService.approveAttachment).toHaveBeenCalledWith(
-        'id1',
-        '',
-        '',
-        emptyOrganizationCaller,
-      );
+    // approveAttachment — missing tenant_id is refused AND missing sub is refused
+    it('approveAttachment with missing tenant_id and sub', async () => {
+      await expect(async () =>
+        controller.approveAttachment('id1', reqEmpty()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTvetService.approveAttachment).not.toHaveBeenCalled();
     });
 
-    // startAttachment — tenant_id ?? ''
-    it('startAttachment with missing tenant_id', () => {
-      controller.startAttachment('id1', reqNoTenant());
-      expect(mockTvetService.startAttachment).toHaveBeenCalledWith(
-        'id1',
-        '',
-        emptyOrganizationCaller,
-      );
+    // startAttachment — missing tenant_id is refused
+    it('startAttachment with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.startAttachment('id1', reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTvetService.startAttachment).not.toHaveBeenCalled();
     });
 
-    // completeAttachment — tenant_id ?? ''
-    it('completeAttachment with missing tenant_id', () => {
-      controller.completeAttachment(
-        'id1',
-        { evaluationScore: 80 } as any,
-        reqNoTenant(),
-      );
-      expect(mockTvetService.completeAttachment).toHaveBeenCalledWith(
-        'id1',
-        '',
-        80,
-        emptyOrganizationCaller,
-      );
+    // completeAttachment — missing tenant_id is refused
+    it('completeAttachment with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.completeAttachment(
+          'id1',
+          { evaluationScore: 80 },
+          reqNoTenant(),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTvetService.completeAttachment).not.toHaveBeenCalled();
     });
 
-    // gradeAttachment — tenant_id ?? ''
-    it('gradeAttachment with missing tenant_id', () => {
+    // gradeAttachment — missing tenant_id is refused
+    it('gradeAttachment with missing tenant_id', async () => {
       const dto = { supervisorScore: 70, assessorScore: 75 } as any;
-      controller.gradeAttachment('id1', dto, reqNoTenant());
-      expect(mockTvetService.gradeAttachment).toHaveBeenCalledWith(
-        'id1',
-        '',
-        dto,
-        emptyOrganizationCaller,
-      );
+      await expect(async () =>
+        controller.gradeAttachment('id1', dto, reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTvetService.gradeAttachment).not.toHaveBeenCalled();
     });
 
-    // addLogbookEntry — tenant_id ?? '' → throws
+    // addLogbookEntry — missing tenant_id is refused → throws
     it('addLogbookEntry with missing tenant_id should throw', () => {
       expect(() =>
         controller.addLogbookEntry('att1', {} as any, reqNoTenant()),
-      ).toThrow(BadRequestException);
+      ).toThrow(ForbiddenException);
     });
 
-    // updateLogbookEntry — tenant_id ?? '' (owner context carries empty tenant)
-    it('updateLogbookEntry with missing tenant_id', () => {
-      controller.updateLogbookEntry('id1', {} as any, reqNoTenant());
-      expect(mockTvetService.updateLogbookEntry).toHaveBeenCalledWith(
-        'id1',
-        expect.anything(),
-        { userId: 'u1', userRoles: [], tenantId: '' },
-      );
+    // updateLogbookEntry — missing tenant_id is refused (owner context carries empty tenant)
+    it('updateLogbookEntry with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.updateLogbookEntry('id1', {}, reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockTvetService.updateLogbookEntry).not.toHaveBeenCalled();
     });
 
-    // approveLogbookEntry — sub ?? '' AND tenant_id ?? ''
-    it('approveLogbookEntry with missing sub and tenant_id', () => {
-      controller.approveLogbookEntry('id1', reqEmpty());
-      expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith(
-        'id1',
-        '',
-        { userId: '', userRoles: [], tenantId: '' },
-      );
+    // approveLogbookEntry — missing sub is refused AND missing tenant_id is refused
+    it('approveLogbookEntry with missing sub and tenant_id', async () => {
+      await expect(async () =>
+        controller.approveLogbookEntry('id1', reqEmpty()),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockTvetService.approveLogbookEntry).not.toHaveBeenCalled();
     });
 
-    // getStudentProgress — tenant_id ?? ''
-    it('getStudentProgress with missing tenant_id', () => {
-      controller.getStudentProgress('s1', 'p1', reqNoTenant());
-      expect(mockTvetService.getStudentCompetencyProgress).toHaveBeenCalledWith(
-        's1',
-        '',
-        'p1',
-        'u1',
-      );
+    // getStudentProgress — missing tenant_id is refused
+    it('getStudentProgress with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.getStudentProgress('s1', 'p1', reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(
+        mockTvetService.getStudentCompetencyProgress,
+      ).not.toHaveBeenCalled();
     });
 
-    // Stats endpoints — tenant_id ?? ''
-    it('getStats with missing tenant_id', () => {
-      controller.getStats(reqNoTenant());
-      expect(mockIndustryFacade.getTvetStats).toHaveBeenCalledWith('', 'u1');
+    // Stats endpoints — missing tenant_id is refused
+    it('getStats with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.getStats(reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.getTvetStats).not.toHaveBeenCalled();
     });
 
-    it('getPrincipalStats with missing tenant_id', () => {
-      controller.getPrincipalStats(reqNoTenant());
-      expect(mockIndustryFacade.getPrincipalStats).toHaveBeenCalledWith(
-        '',
-        'u1',
-      );
+    it('getPrincipalStats with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.getPrincipalStats(reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.getPrincipalStats).not.toHaveBeenCalled();
     });
 
-    it('getLiaisonStats with missing tenant_id', () => {
-      controller.getLiaisonStats(reqNoTenant());
-      expect(mockIndustryFacade.getLiaisonStats).toHaveBeenCalledWith('', 'u1');
+    it('getLiaisonStats with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.getLiaisonStats(reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.getLiaisonStats).not.toHaveBeenCalled();
     });
 
-    it('getHodStats with missing tenant_id', () => {
-      controller.getHodStats(reqNoTenant());
-      expect(mockIndustryFacade.getHodStats).toHaveBeenCalledWith('', 'u1');
+    it('getHodStats with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.getHodStats(reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.getHodStats).not.toHaveBeenCalled();
     });
 
-    it('getWorkshopStats with missing tenant_id', () => {
-      controller.getWorkshopStats(reqNoTenant());
-      expect(mockIndustryFacade.getWorkshopStats).toHaveBeenCalledWith(
-        '',
-        'u1',
-      );
+    it('getWorkshopStats with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.getWorkshopStats(reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.getWorkshopStats).not.toHaveBeenCalled();
     });
 
-    it('getPassRates with missing tenant_id', () => {
-      controller.getPassRates(reqNoTenant());
-      expect(mockIndustryFacade.getCompetencyPassRates).toHaveBeenCalledWith(
-        '',
-        'u1',
-      );
+    it('getPassRates with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.getPassRates(reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.getCompetencyPassRates).not.toHaveBeenCalled();
     });
 
-    // Instructor endpoints — tenant_id ?? '' AND sub ?? ''
-    it('getInstructorUnits with missing tenant_id and sub', () => {
-      controller.getInstructorUnits(reqEmpty());
+    // Instructor endpoints — missing tenant_id is refused AND missing sub is refused
+    it('getInstructorUnits with missing tenant_id and sub', async () => {
+      await expect(async () =>
+        controller.getInstructorUnits(reqEmpty()),
+      ).rejects.toThrow(ForbiddenException);
       expect(
         mockIndustryFacade.getInstructorAssignedUnits,
-      ).toHaveBeenCalledWith('', '');
+      ).not.toHaveBeenCalled();
     });
 
-    it('getPendingAssessmentsCount with missing tenant_id and sub', () => {
-      controller.getPendingAssessmentsCount(reqEmpty());
+    it('getPendingAssessmentsCount with missing tenant_id and sub', async () => {
+      await expect(async () =>
+        controller.getPendingAssessmentsCount(reqEmpty()),
+      ).rejects.toThrow(ForbiddenException);
       expect(
         mockIndustryFacade.getPendingAssessmentsCount,
-      ).toHaveBeenCalledWith('', '');
+      ).not.toHaveBeenCalled();
     });
 
-    it('getInstructorTraineeCount with missing tenant_id and sub', () => {
-      controller.getInstructorTraineeCount(reqEmpty());
-      expect(mockIndustryFacade.getInstructorTraineeCount).toHaveBeenCalledWith(
-        '',
-        '',
-      );
+    it('getInstructorTraineeCount with missing tenant_id and sub', async () => {
+      await expect(async () =>
+        controller.getInstructorTraineeCount(reqEmpty()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(
+        mockIndustryFacade.getInstructorTraineeCount,
+      ).not.toHaveBeenCalled();
     });
 
-    it('getPendingLogbooksCount with missing tenant_id', () => {
-      controller.getPendingLogbooksCount(reqNoTenant());
-      expect(mockIndustryFacade.getPendingLogbooksCount).toHaveBeenCalledWith(
-        '',
-        undefined,
-      );
+    it('getPendingLogbooksCount with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.getPendingLogbooksCount(reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.getPendingLogbooksCount).not.toHaveBeenCalled();
     });
 
-    // Trades — tenant_id ?? ''
-    it('getTrades with missing tenant_id', () => {
-      controller.getTrades(reqNoTenant());
-      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith('', undefined);
+    // Trades — missing tenant_id is refused
+    it('getTrades with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.getTrades(reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.getTrades).not.toHaveBeenCalled();
     });
 
-    it('getTradeById with missing tenant_id', () => {
-      controller.getTradeById('t1', reqNoTenant());
-      expect(mockIndustryFacade.getTradeById).toHaveBeenCalledWith('t1', '');
+    it('getTradeById with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.getTradeById('t1', reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.getTradeById).not.toHaveBeenCalled();
     });
 
-    it('createTrade with missing tenant_id', () => {
-      controller.createTrade(reqNoTenant(), {} as any);
-      expect(mockIndustryFacade.createTrade).toHaveBeenCalledWith('', {});
+    it('createTrade with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.createTrade(reqNoTenant(), {}),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.createTrade).not.toHaveBeenCalled();
     });
 
-    it('updateTrade with missing tenant_id', () => {
-      controller.updateTrade('t1', reqNoTenant(), {} as any);
-      expect(mockIndustryFacade.updateTrade).toHaveBeenCalledWith('t1', '', {});
+    it('updateTrade with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.updateTrade('t1', reqNoTenant(), {}),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.updateTrade).not.toHaveBeenCalled();
     });
 
-    it('deleteTrade with missing tenant_id', () => {
-      controller.deleteTrade('t1', reqNoTenant());
-      expect(mockIndustryFacade.deleteTrade).toHaveBeenCalledWith('t1', '');
+    it('deleteTrade with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.deleteTrade('t1', reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.deleteTrade).not.toHaveBeenCalled();
     });
 
-    // Partners — tenant_id ?? ''
-    it('getPartners with missing tenant_id', () => {
-      controller.getPartners(reqNoTenant());
-      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith(
-        '',
-        undefined,
-      );
+    // Partners — missing tenant_id is refused
+    it('getPartners with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.getPartners(reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.getPartners).not.toHaveBeenCalled();
     });
 
-    it('getPartnerById with missing tenant_id', () => {
-      controller.getPartnerById('p1', reqNoTenant());
-      expect(mockIndustryFacade.getPartnerById).toHaveBeenCalledWith('p1', '');
+    it('getPartnerById with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.getPartnerById('p1', reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.getPartnerById).not.toHaveBeenCalled();
     });
 
-    it('createPartner with missing tenant_id', () => {
-      controller.createPartner(reqNoTenant(), {} as any);
-      expect(mockIndustryFacade.createPartner).toHaveBeenCalledWith('', {});
+    it('createPartner with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.createPartner(reqNoTenant(), {}),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.createPartner).not.toHaveBeenCalled();
     });
 
-    it('updatePartner with missing tenant_id', () => {
-      controller.updatePartner('p1', reqNoTenant(), {} as any);
-      expect(mockIndustryFacade.updatePartner).toHaveBeenCalledWith(
-        'p1',
-        '',
-        {},
-      );
+    it('updatePartner with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.updatePartner('p1', reqNoTenant(), {}),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.updatePartner).not.toHaveBeenCalled();
     });
 
-    it('deletePartner with missing tenant_id', () => {
-      controller.deletePartner('p1', reqNoTenant());
-      expect(mockIndustryFacade.deletePartner).toHaveBeenCalledWith('p1', '');
+    it('deletePartner with missing tenant_id', async () => {
+      await expect(async () =>
+        controller.deletePartner('p1', reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockIndustryFacade.deletePartner).not.toHaveBeenCalled();
     });
   });
 
@@ -1420,14 +1401,11 @@ describe('TvetController', () => {
     });
 
     // ── approveAttachment: sub missing ──
-    it('approveAttachment with missing sub', () => {
-      controller.approveAttachment('a1', reqNoSub());
-      expect(mockTvetService.approveAttachment).toHaveBeenCalledWith(
-        'a1',
-        't1',
-        '',
-        emptyOrganizationCaller,
-      );
+    it('approveAttachment with missing sub', async () => {
+      await expect(async () =>
+        controller.approveAttachment('a1', reqNoSub()),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockTvetService.approveAttachment).not.toHaveBeenCalled();
     });
 
     // ── approveLogbookEntry: sub and tenant present ──
@@ -1441,13 +1419,11 @@ describe('TvetController', () => {
     });
 
     // ── approveLogbookEntry: sub missing ──
-    it('approveLogbookEntry with missing sub', () => {
-      controller.approveLogbookEntry('lb1', reqNoSub());
-      expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith(
-        'lb1',
-        '',
-        { userId: '', userRoles: [], tenantId: 't1' },
-      );
+    it('approveLogbookEntry with missing sub', async () => {
+      await expect(async () =>
+        controller.approveLogbookEntry('lb1', reqNoSub()),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockTvetService.approveLogbookEntry).not.toHaveBeenCalled();
     });
 
     // ── getInstructorUnits: both present ──
@@ -1459,20 +1435,24 @@ describe('TvetController', () => {
     });
 
     // ── getInstructorUnits: tenant missing, sub present ──
-    it('getInstructorUnits with missing tenant', () => {
-      controller.getInstructorUnits(reqNoTenant());
+    it('getInstructorUnits with missing tenant', async () => {
+      await expect(async () =>
+        controller.getInstructorUnits(reqNoTenant()),
+      ).rejects.toThrow(ForbiddenException);
       expect(
         mockIndustryFacade.getInstructorAssignedUnits,
-      ).toHaveBeenCalledWith('', 'u1');
+      ).not.toHaveBeenCalled();
     });
 
     // ── getInstructorUnits: both tenant and sub missing ──
-    it('getInstructorUnits with both missing', () => {
+    it('getInstructorUnits with both missing', async () => {
       const reqEmpty = () => ({ user: {} }) as unknown as Request;
-      controller.getInstructorUnits(reqEmpty());
+      await expect(async () =>
+        controller.getInstructorUnits(reqEmpty()),
+      ).rejects.toThrow(ForbiddenException);
       expect(
         mockIndustryFacade.getInstructorAssignedUnits,
-      ).toHaveBeenCalledWith('', '');
+      ).not.toHaveBeenCalled();
     });
 
     // ── getPendingAssessmentsCount: both present ──
@@ -2621,7 +2601,7 @@ describe('TvetController', () => {
 
   // ========== NULL-USER BRANCH COVERAGE ==========
   // Tests with {} as any hit req.user?.x where user is undefined (?. falsy arm)
-  // Tests with { user: {} } as any hit req.user?.x ?? '' where x is undefined (?? falsy arm)
+  // Tests with an empty user hit requireActorId/requireTenantId with undefined identity (refused)
   describe('null-user branch coverage — ?. and ?? falsy arms', () => {
     it('createCompetencyUnit with no user', async () => {
       try {

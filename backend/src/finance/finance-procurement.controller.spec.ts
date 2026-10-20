@@ -1,3 +1,5 @@
+import { requestFixture } from '../../test/request-fixture';
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceProcurementController } from './finance-procurement.controller';
 import { FinanceProcurementService } from './finance-procurement.service';
@@ -77,11 +79,15 @@ describe('FinanceProcurementController', () => {
     );
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
-    await controller.stats({
-      user: {},
-      organizationScope: scope,
-    } as unknown as RoleScopedRequest);
-    expect(svc.stats).toHaveBeenCalledWith('', scope);
+  it('refuses with 401 when the JWT has no sub', async () => {
+    await expect(async () =>
+      controller.stats(
+        requestFixture({
+          user: {},
+          organizationScope: scope,
+        }),
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.stats).not.toHaveBeenCalled();
   });
 });

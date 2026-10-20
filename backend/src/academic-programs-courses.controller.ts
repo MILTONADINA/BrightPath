@@ -18,9 +18,12 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { ProgramsService } from './academic/programs.service';
+import { requestActorId, requestTenantId } from './common/request-identity';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
@@ -30,11 +33,12 @@ import {
 } from './academic/dto/academic.dto';
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicProgramsCoursesController {
   constructor(private readonly programsService: ProgramsService) {}
-
   @Post('programs')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create a new program' })
@@ -45,11 +49,10 @@ export class AcademicProgramsCoursesController {
     @Body() data: CreateProgramDto,
   ) {
     return this.programsService.create(
-      req.user!.sub,
+      requestActorId(req),
       data as unknown as Prisma.programsUncheckedCreateInput,
     );
   }
-
   @Get('programs')
   @Roles(
     UserRole.ADMIN,
@@ -72,11 +75,10 @@ export class AcademicProgramsCoursesController {
       );
     }
     return this.programsService.findAll(
-      req.user!.sub,
+      requestActorId(req),
       organizationId ?? legacySchoolId,
     );
   }
-
   // Declared before `programs/:id` so ParseUUIDPipe cannot capture this literal.
   // captures it and 400s, silently zeroing the admin enrollment stats.
   @Get('programs/enrollment-counts')
@@ -86,9 +88,8 @@ export class AcademicProgramsCoursesController {
   })
   @ApiResponse({ status: 200, description: 'Map of program id -> count' })
   getProgramEnrollmentCounts(@Request() req: Express.Request) {
-    return this.programsService.getEnrollmentCounts(req.user!.sub);
+    return this.programsService.getEnrollmentCounts(requestActorId(req));
   }
-
   @Get('programs/:id')
   @Roles(
     UserRole.ADMIN,
@@ -108,11 +109,10 @@ export class AcademicProgramsCoursesController {
   ) {
     return this.programsService.findOne(
       id,
-      req.user!.tenant_id || '',
-      req.user!.sub,
+      requestTenantId(req),
+      requestActorId(req),
     );
   }
-
   @Patch('programs/:id')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update a program' })
@@ -126,9 +126,9 @@ export class AcademicProgramsCoursesController {
   ) {
     return this.programsService.update(
       id,
-      req.user!.tenant_id || '',
+      requestTenantId(req),
       data,
-      req.user!.sub,
+      requestActorId(req),
     );
   }
 
@@ -143,8 +143,8 @@ export class AcademicProgramsCoursesController {
   ) {
     return this.programsService.remove(
       id,
-      req.user!.tenant_id || '',
-      req.user!.sub,
+      requestTenantId(req),
+      requestActorId(req),
     );
   }
 }

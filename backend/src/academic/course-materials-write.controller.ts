@@ -14,6 +14,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { CourseMaterialsService } from './course-materials.service';
@@ -22,6 +24,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ACADEMIC_COURSE_MATERIAL_WRITE_ROLES } from './academic-course-material-policy.roles';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * CourseMaterialsWriteController — create/delete course materials.
@@ -30,6 +34,8 @@ import { ACADEMIC_COURSE_MATERIAL_WRITE_ROLES } from './academic-course-material
  */
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('course-materials')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CourseMaterialsWriteController {
@@ -41,8 +47,8 @@ export class CourseMaterialsWriteController {
   @ApiResponse({ status: 201, description: 'Course material created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   create(@Body() dto: AcademicCreateCourseMaterialDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const uploadedBy = req.user?.sub ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const uploadedBy = requireActorId(req.user?.sub);
     return this.service.create(dto, tenantId, uploadedBy);
   }
 
@@ -53,7 +59,12 @@ export class CourseMaterialsWriteController {
   @ApiResponse({ status: 200, description: 'Course material deleted' })
   @ApiResponse({ status: 404, description: 'Course material not found' })
   remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.service.remove(id, tenantId, req.user?.sub, req.userRoles);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.service.remove(
+      id,
+      tenantId,
+      requireActorId(req.user?.sub),
+      req.userRoles,
+    );
   }
 }

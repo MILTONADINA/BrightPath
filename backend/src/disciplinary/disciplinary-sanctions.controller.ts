@@ -9,7 +9,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -17,6 +16,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { DisciplinaryService } from './disciplinary.service';
@@ -33,12 +34,16 @@ import {
   UpdateSanctionDto,
   CompleteSanctionDto,
 } from './dto/disciplinary.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Disciplinary Sanctions Controller (split from DisciplinaryHearingsController)
  */
 @ApiTags('Disciplinary')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('disciplinary')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DisciplinarySanctionsController {
@@ -49,9 +54,8 @@ export class DisciplinarySanctionsController {
   @ApiOperation({ summary: 'Create a sanction' })
   @ApiResponse({ status: 201, description: 'Sanction created' })
   createSanction(@Body() data: CreateSanctionDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const imposedBy = req.user?.sub ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const imposedBy = requireActorId(req.user?.sub);
     return this.disciplinaryService.createSanction({
       ...data,
       tenant_id: tenantId,
@@ -67,7 +71,7 @@ export class DisciplinarySanctionsController {
     @Req() req: Request,
     @Query() query: DisciplinarySanctionsQueryDto = {},
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.disciplinaryService.findSanctions(tenantId, {
       studentId: query.studentId,
       incidentId: query.incidentId,
@@ -89,7 +93,7 @@ export class DisciplinarySanctionsController {
     @Body() data: UpdateSanctionDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.disciplinaryService.updateSanction(id, tenantId, data);
   }
 
@@ -103,7 +107,7 @@ export class DisciplinarySanctionsController {
     @Body() data: CompleteSanctionDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.disciplinaryService.completeSanction(id, tenantId, data.notes);
   }
 }

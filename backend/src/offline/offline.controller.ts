@@ -1,3 +1,4 @@
+import { requireActorId } from '../common/require-actor-id';
 import {
   Controller,
   Get,
@@ -15,6 +16,8 @@ import {
   ApiBearerAuth,
   ApiOperation,
   ApiResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -44,6 +47,8 @@ interface AuthedRequest extends Request {
  */
 @ApiTags('LMS Offline')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OfflineController {
@@ -88,7 +93,7 @@ export class OfflineController {
   ): Promise<{ success: true }> {
     await this.packs.recordDownload(
       this.tenant(req),
-      req.user!.sub,
+      requireActorId(req.user?.sub),
       id,
       dto.device_info,
     );
@@ -105,7 +110,7 @@ export class OfflineController {
   ): Promise<{ success: true }> {
     await this.packs.logInstall(
       this.tenant(req),
-      req.user!.sub,
+      requireActorId(req.user?.sub),
       dto.device_info,
     );
     return { success: true };

@@ -6,7 +6,13 @@ import {
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { ParentsProfileService } from './parents-profile.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -18,6 +24,8 @@ import {
   assertStudentClassInfoAccess,
 } from './parents-access-scope.helper';
 import { RelationshipAuthorizedOrganizationParams } from '../auth/relationship-authorized-organization.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 // R62-04: the parent messaging compose needs the child's class teacher + the
 // school principal to resolve a recipient. The resolution logic already existed
@@ -27,6 +35,8 @@ import { RelationshipAuthorizedOrganizationParams } from '../auth/relationship-a
 // actual guardian/teacher relationship before exposing the lookup.
 @ApiTags('Parents')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('parents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ParentsProfileController {
@@ -44,10 +54,10 @@ export class ParentsProfileController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     await assertStudentClassInfoAccess(
       this.prisma,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       tenantId,
       studentId,
     );
@@ -62,10 +72,10 @@ export class ParentsProfileController {
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     await assertSchoolPrincipalAccess(
       this.prisma,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       tenantId,
       organizationId,
     );

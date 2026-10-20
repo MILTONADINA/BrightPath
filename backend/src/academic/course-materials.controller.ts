@@ -12,6 +12,8 @@ import {
   ApiResponse,
   ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -22,6 +24,8 @@ import {
   ACADEMIC_COURSE_MATERIAL_READ_ROLES,
   ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
 } from './academic-course-material-policy.roles';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,6 +38,8 @@ const UUID_RE =
  */
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic/materials')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CourseMaterialsController {
@@ -49,6 +55,7 @@ export class CourseMaterialsController {
     @Request() req: AuthenticatedRequest,
     @Query('classId') classId?: string,
   ) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const id = (classId ?? '').trim();
     if (id.length === 0) return [];
     if (!UUID_RE.test(id)) {
@@ -59,8 +66,8 @@ export class CourseMaterialsController {
     // learner branch sees only published enrolled material, even when the same
     // caller is staff in another school.
     return this.materialsQuery.listRawForClass({
-      tenantId: req.user?.tenant_id ?? '',
-      userId: req.user?.sub,
+      tenantId,
+      userId: requireActorId(req.user?.sub),
       userRoles: req.userRoles ?? [],
       classId: id,
       staffCapabilityRoles: ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
@@ -80,6 +87,7 @@ export class CourseMaterialsController {
     @Request() req: AuthenticatedRequest,
     @Query('courseIds') courseIds?: string,
   ) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const ids = (courseIds ?? '')
       .split(',')
       .map((id) => id.trim())
@@ -93,8 +101,8 @@ export class CourseMaterialsController {
     // Same enrollment + visibility gate as byClass, constrained to the
     // requested course ids; a non-enrolled student receives [].
     return this.materialsQuery.listRawForCourses({
-      tenantId: req.user?.tenant_id ?? '',
-      userId: req.user?.sub,
+      tenantId,
+      userId: requireActorId(req.user?.sub),
       userRoles: req.userRoles ?? [],
       courseIds: ids,
       staffCapabilityRoles: ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,

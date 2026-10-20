@@ -19,6 +19,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ExamTimetableSlotsService } from './exam-timetable-slots.service';
@@ -36,6 +38,7 @@ import {
   SubmitPracticeTestResultDto,
   UpdateExamSlotDto,
 } from './dto/exam-timetable-slots.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 // Student-facing prep reads: staff + the students/parents who sit the tests.
 const PRACTICE_READ_ROLES = [
@@ -52,6 +55,8 @@ const PRACTICE_READ_ROLES = [
  */
 @ApiTags('Exams')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('exams')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ExamTimetableSlotsController {
@@ -67,7 +72,7 @@ export class ExamTimetableSlotsController {
   @ApiOperation({ summary: 'List term-scoped exam timetable slots' })
   @ApiResponse({ status: 200, description: 'Slots returned' })
   listSlots(@Query() query: ListExamSlotsQueryDto, @Req() req: Request) {
-    return this.slots.list(req.user?.sub ?? '', query);
+    return this.slots.list(requireActorId(req.user?.sub), query);
   }
 
   @Post('timetable/slots')
@@ -77,7 +82,7 @@ export class ExamTimetableSlotsController {
   @ApiResponse({ status: 201, description: 'Slot created' })
   @ApiResponse({ status: 404, description: 'Term or course not found' })
   createSlot(@Body() dto: CreateExamSlotDto, @Req() req: Request) {
-    return this.slots.create(req.user?.sub ?? '', dto);
+    return this.slots.create(requireActorId(req.user?.sub), dto);
   }
 
   @Patch('timetable/slots/:slotId')
@@ -91,7 +96,7 @@ export class ExamTimetableSlotsController {
     @Body() dto: UpdateExamSlotDto,
     @Req() req: Request,
   ) {
-    return this.slots.update(req.user?.sub ?? '', slotId, dto);
+    return this.slots.update(requireActorId(req.user?.sub), slotId, dto);
   }
 
   @Delete('timetable/slots/:slotId')
@@ -104,7 +109,7 @@ export class ExamTimetableSlotsController {
     @Param('slotId', ParseUUIDPipe) slotId: string,
     @Req() req: Request,
   ) {
-    return this.slots.remove(req.user?.sub ?? '', slotId);
+    return this.slots.remove(requireActorId(req.user?.sub), slotId);
   }
 
   // ---- Practice tests: list modules (KCPE/BECE prep) + submit a result ----
@@ -116,7 +121,7 @@ export class ExamTimetableSlotsController {
     @Query() q: ListPracticeTestsQueryDto,
     @Req() req: Request,
   ) {
-    return this.practiceTests.list(req.user?.sub ?? '', q.subject);
+    return this.practiceTests.list(requireActorId(req.user?.sub), q.subject);
   }
 
   @Post('practice-tests/results')
@@ -140,6 +145,6 @@ export class ExamTimetableSlotsController {
     @Body() dto: SubmitPracticeTestResultDto,
     @Req() req: Request,
   ) {
-    return this.practice.submit(req.user?.sub ?? '', dto);
+    return this.practice.submit(requireActorId(req.user?.sub), dto);
   }
 }

@@ -5,6 +5,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SaveRubricScoreDto } from './dto/save-rubric-score.dto';
+import { UnauthorizedException } from '@nestjs/common';
 
 describe('RubricsScoringController', () => {
   let controller: RubricsScoringController;
@@ -85,10 +86,11 @@ describe('RubricsScoringController', () => {
     expect(result).toEqual({ totalScore: 10 });
   });
 
-  it('falls back to an empty subject when absent on the JWT', async () => {
-    mockScoringService.calculate.mockResolvedValue({ totalScore: 0 });
+  it('rejects with 401 and never calls the service when the subject is absent on the JWT', async () => {
     const noSub = { user: {} } as unknown as AuthenticatedRequest;
-    await controller.calculate('s1', noSub);
-    expect(mockScoringService.calculate).toHaveBeenCalledWith('s1', '', []);
+    await expect(async () => controller.calculate('s1', noSub)).rejects.toThrow(
+      UnauthorizedException,
+    );
+    expect(mockScoringService.calculate).not.toHaveBeenCalled();
   });
 });

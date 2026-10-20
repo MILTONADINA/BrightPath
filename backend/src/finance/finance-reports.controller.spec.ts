@@ -47,3 +47,17 @@ describe('FinanceReportsController term report', () => {
     },
   );
 });
+
+describe('FinanceReportsController exportReport missing actor', () => {
+  it('refuses with 401 before reading any profile', async () => {
+    const prisma = { profiles: { findUnique: jest.fn() } };
+    const controller = new FinanceReportsController(
+      prisma as never,
+      {} as never,
+    );
+    await expect(
+      controller.exportReport({ user: {} } as never, {} as never, {}),
+    ).rejects.toThrow('Authenticated actor required');
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+  });
+});

@@ -5,6 +5,7 @@ import {
   DefaultValuePipe,
   ParseIntPipe,
   ParseUUIDPipe,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { Request } from 'express';
@@ -124,9 +125,13 @@ describe('BoardingWardenController', () => {
     expect(service.getStats).toHaveBeenCalledWith('tenant-1', schoolAScope);
   });
 
-  it('getStats falls back to empty tenant when the JWT carries none', async () => {
-    await controller.getStats({ user: {} } as never);
-    expect(service.getStats).toHaveBeenCalledWith('', emptyScope);
+  it('getStats refuses with 403 when the JWT has no tenant_id', async () => {
+    await expect(
+      (async () => controller.getStats({ user: {} } as never))(),
+    ).rejects.toThrow(ForbiddenException);
+    [service, allocations].forEach((m) =>
+      Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
+    );
   });
 
   it('getStats returns the service payload unchanged', async () => {
@@ -198,8 +203,8 @@ describe('BoardingWardenController', () => {
         user: { sub: 'u1' },
         organizationScope: emptyScope,
       } as never);
-    expect(call).toThrow(BadRequestException);
-    expect(call).toThrow('Tenant ID is required');
+    expect(call).toThrow(ForbiddenException);
+    expect(call).toThrow('Tenant context required');
     expect(service.markAttendance).not.toHaveBeenCalled();
   });
 
@@ -237,7 +242,7 @@ describe('BoardingWardenController', () => {
     const dto = { studentId: 's1', boardingHouseId: 'bh1' } as never;
     expect(() =>
       controller.createAllocation(dto, { user: {} } as never),
-    ).toThrow(BadRequestException);
+    ).toThrow(ForbiddenException);
     expect(allocations.create).not.toHaveBeenCalled();
   });
 
@@ -275,7 +280,7 @@ describe('BoardingWardenController', () => {
     const dto = { status: 'rejected' } as never;
     expect(() =>
       controller.transitionAllocation('al1', dto, { user: {} } as never),
-    ).toThrow(BadRequestException);
+    ).toThrow(ForbiddenException);
     expect(allocations.transition).not.toHaveBeenCalled();
   });
 
@@ -294,37 +299,39 @@ describe('BoardingWardenController', () => {
       }) as unknown as Request;
 
     it('listHouses ignores a client-supplied tenant hint', async () => {
-      await controller.listHouses(spoofed());
-      expect(service.listHouses).toHaveBeenCalledWith('', emptyScope);
-      expect(service.listHouses).not.toHaveBeenCalledWith('tenant-victim');
+      await expect(
+        (async () => controller.listHouses(spoofed()))(),
+      ).rejects.toThrow(ForbiddenException);
+      [service, allocations].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
+      );
     });
 
     it('listAttendance ignores a client-supplied tenant hint', async () => {
-      await controller.listAttendance(spoofed(), 20);
-      expect(service.listAttendance).toHaveBeenCalledWith('', 20, emptyScope);
-      expect(service.listAttendance).not.toHaveBeenCalledWith(
-        'tenant-victim',
-        20,
+      await expect(
+        (async () => controller.listAttendance(spoofed(), 20))(),
+      ).rejects.toThrow(ForbiddenException);
+      [service, allocations].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
       );
     });
 
     it('listAllocations ignores a client-supplied tenant hint', async () => {
-      await controller.listAllocations(spoofed(), 10, 'cursor');
-      expect(allocations.listPending).toHaveBeenCalledWith(
-        '',
-        { limit: 10, after: 'cursor' },
-        emptyScope,
-      );
-      expect(allocations.listPending).not.toHaveBeenCalledWith(
-        'tenant-victim',
-        expect.anything(),
+      await expect(
+        (async () => controller.listAllocations(spoofed(), 10, 'cursor'))(),
+      ).rejects.toThrow(ForbiddenException);
+      [service, allocations].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
       );
     });
 
     it('getStats ignores a client-supplied tenant hint', async () => {
-      await controller.getStats(spoofed());
-      expect(service.getStats).toHaveBeenCalledWith('', emptyScope);
-      expect(service.getStats).not.toHaveBeenCalledWith('tenant-victim');
+      await expect(
+        (async () => controller.getStats(spoofed()))(),
+      ).rejects.toThrow(ForbiddenException);
+      [service, allocations].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
+      );
     });
   });
 

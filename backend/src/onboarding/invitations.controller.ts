@@ -17,6 +17,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import type { AuthenticatedRequest } from '../types/express';
 import { InvitationsManagementService } from './invitations-management.service';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Top-level invitation management surface consumed by the portal:
@@ -52,7 +53,7 @@ export class InvitationsController {
     return this.service.resend(
       id,
       req.user?.tenant_id,
-      req.user?.sub ?? req.user?.userId,
+      requireActorId(req.user?.sub ?? req.user?.userId),
     );
   }
 
@@ -67,7 +68,7 @@ export class InvitationsController {
     return this.service.cancelInvitation(
       id,
       req.user?.tenant_id,
-      req.user?.sub ?? req.user?.userId,
+      requireActorId(req.user?.sub ?? req.user?.userId),
     );
   }
 }

@@ -70,7 +70,7 @@ function install(respond: Responder) {
 const adminRoles: Responder = (op) =>
   op.table === "user_roles"
     ? { data: [{ role: "owner", organization_id: null }] }
-    : { count: 3 };
+    : { count: op.table === "students" ? 3 : 5 };
 
 async function call(
   options: {
@@ -262,11 +262,34 @@ Deno.test("authorized development cleanup deletes only caller-tenant test rows",
   assertEquals(response.status, 200);
   const payload = await response.json();
   assertEquals(payload.success, true);
-  assertEquals(payload.deleted, { students: 3, subjects: 3 });
+  assertEquals(payload.deleted, { students: 3, subjects: 5 });
 
   const deletes = client.calls.filter((op) => op.verb === "delete");
   assertEquals(deletes.map((op) => op.table), ["students", "subjects"]);
+  const cutoff = Date.parse(payload.cutoff_date);
+  const expected = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  assert(
+    Math.abs(cutoff - expected) < 60_000,
+    "default cutoff must be 7 days before now",
+  );
+  const prefixColumn = { students: "admission_number", subjects: "code" };
+  const prefix = { students: "TEST%", subjects: "TST%" };
   for (const op of deletes) {
+    const table = op.table as "students" | "subjects";
+    assertEquals(
+      op.filters.filter((f) => f.op === "like").map((f) =>
+        [f.column, f.value]
+      ),
+      [[prefixColumn[table], prefix[table]]],
+      `${table} delete must be limited to the test-row prefix`,
+    );
+    assertEquals(
+      op.filters.filter((f) => f.op === "lt").map((f) =>
+        [f.column, f.value]
+      ),
+      [["created_at", payload.cutoff_date]],
+      `${table} delete must be limited to rows older than the cutoff`,
+    );
     assert(
       op.filters.some((f) =>
         f.op === "eq" && f.column === "tenant_id" && f.value === TENANT

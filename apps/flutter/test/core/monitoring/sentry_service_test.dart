@@ -95,7 +95,7 @@ void main() {
 
     test('setUser is a no-op when uninitialised — does not throw', () {
       expect(
-        () => SentryService.setUser(id: 'u1', email: 'test@school.ke'),
+        () => SentryService.setUser(id: 'u1'),
         returnsNormally,
       );
     });
@@ -104,7 +104,6 @@ void main() {
       expect(
         () => SentryService.setUser(
           id: 'u1',
-          email: 'test@school.ke',
           tenantId: 'tenant-1',
           roles: ['teacher', 'school_admin'],
         ),

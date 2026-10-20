@@ -161,6 +161,17 @@ export function decodeFinanceValue(value: string) {
 }
 """
 
+FLUTTER_TELEMETRY_FIXTURE = """\
+void configure(dynamic options) {
+  options.attachScreenshot = true;
+  options.attachViewHierarchy = true;
+  options.sendDefaultPii = true;
+  options.attachScreenshot = false;
+  options.attachViewHierarchy = false;
+  options.sendDefaultPii = false;
+}
+"""
+
 
 def run_fixture(config: str) -> list[dict]:
     with tempfile.TemporaryDirectory(prefix="brightpath-semgrep-rules-") as directory:
@@ -185,6 +196,7 @@ def run_fixture(config: str) -> list[dict]:
             "apps/portal/src/types/database.types.ts": GENERATED_DATABASE_FIXTURE,
             "supabase/functions/probe/invoice-amounts.ts": MONEY_CONTEXT_FIXTURE,
             "supabase/functions/tax-report/index.ts": FINANCE_CONTEXT_FIXTURE,
+            "apps/flutter/lib/core/monitoring/probe.dart": FLUTTER_TELEMETRY_FIXTURE,
         }
         for relative, source in fixtures.items():
             path = root / relative
@@ -206,6 +218,7 @@ def run_fixture(config: str) -> list[dict]:
                 "backend/src",
                 "apps/portal/src",
                 "supabase/functions",
+                "apps/flutter/lib",
                 "--json",
             ],
             cwd=root,
@@ -290,6 +303,10 @@ def behavior_failures(config: str) -> list[str]:
         "brightpath-no-success-false-200-in-controllers": {
             ("backend/src/probe.service.ts", 3),
         },
+        "brightpath-no-flutter-telemetry-leak-options": {
+            ("apps/flutter/lib/core/monitoring/probe.dart", line)
+            for line in (2, 3, 4)
+        },
     }
     for rule, required in expected.items():
         missing = required - found.get(rule, set())
@@ -328,6 +345,10 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-money-arithmetic-after-display-conversion": {
             ("apps/portal/src/components/forms/MoneyAlias.tsx", 16),
+        },
+        "brightpath-no-flutter-telemetry-leak-options": {
+            ("apps/flutter/lib/core/monitoring/probe.dart", line)
+            for line in (5, 6, 7)
         },
     }
     for rule, rejected in forbidden.items():
@@ -421,6 +442,17 @@ def main() -> int:
             "  - id: brightpath-no-money-storage-after-display-conversion",
             "  - id: brightpath-disabled-money-storage-after-display-conversion",
             1,
+        ),
+        "flutter telemetry leak detector removed": config.replace(
+            "  - id: brightpath-no-flutter-telemetry-leak-options",
+            "  - id: brightpath-disabled-flutter-telemetry-leak-options",
+            1,
+        ),
+        "view hierarchy pattern removed": config.replace(
+            "      - pattern: $O.attachViewHierarchy = true\n", "", 1
+        ),
+        "flutter surface dropped": config.replace(
+            'include: ["apps/flutter/lib"]', 'include: ["apps/flutter/disabled"]', 1
         ),
         "counter token suppresses money conversion": config.replace(
             "      - pattern-not-regex: 'justified:'\n\n"

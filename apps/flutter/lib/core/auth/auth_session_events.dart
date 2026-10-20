@@ -31,7 +31,6 @@ extension AuthSessionEvents on AuthNotifier {
           state.user?.id == session.user.id) {
         SentryService.setUser(
           id: session.user.id,
-          email: session.user.email,
           // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
           tenantId: state.tenantId,
           // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member

@@ -665,3 +665,16 @@ rules:
       include: ["apps/portal/src"]
       exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
     pattern: addDays(new Date(), ...)
+
+  - id: brightpath-no-flutter-telemetry-leak-options
+    languages: [dart]
+    severity: ERROR
+    message: >
+      INV-SEC-038: Flutter telemetry must not attach screenshots or view
+      hierarchies or enable default PII; the app renders student data.
+    paths:
+      include: ["apps/flutter/lib"]
+    pattern-either:
+      - pattern: $O.attachScreenshot = true
+      - pattern: $O.attachViewHierarchy = true
+      - pattern: $O.sendDefaultPii = true

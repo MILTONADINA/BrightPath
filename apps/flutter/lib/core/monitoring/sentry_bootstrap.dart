@@ -1,0 +1,104 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
+
+import 'sentry_privacy.dart';
+
+/// Why Sentry is, or is not, active (INV-SEC-038). Resolved once at start-up
+/// and logged through the injected sink.
+enum SentryInitState {
+  /// No DSN, debug/profile build: expected during development.
+  disabledDebug,
+
+  /// No DSN in a release build: reporting is OFF and this is logged loudly.
+  disabledMissingDsnRelease,
+
+  /// DSN present: reporting is configured.
+  enabled,
+}
+
+/// Maps the DSN and build mode to an explicit [SentryInitState].
+SentryInitState resolveSentryInitState({
+  required String dsn,
+  required bool isReleaseBuild,
+}) {
+  if (dsn.isNotEmpty) return SentryInitState.enabled;
+  return isReleaseBuild
+      ? SentryInitState.disabledMissingDsnRelease
+      : SentryInitState.disabledDebug;
+}
+
+/// Log line for a [state]; the release-without-DSN case is explicit.
+String sentryInitMessage(SentryInitState state) {
+  switch (state) {
+    case SentryInitState.disabledMissingDsnRelease:
+      return '[SentryService] ERROR: release build without SENTRY_DSN — '
+          'crash reporting is DISABLED.';
+    case SentryInitState.disabledDebug:
+      return '[SentryService] No SENTRY_DSN configured — crash reporting '
+          'disabled (debug). Set --dart-define=SENTRY_DSN=... to enable.';
+    case SentryInitState.enabled:
+      return '[SentryService] Sentry enabled.';
+  }
+}
+
+/// Applies every option Sentry runs with. Extracted from the init call so the
+/// wiring (privacy options, scrub hook, debug drop) is unit-testable.
+void configureSentryOptions(
+  SentryFlutterOptions options, {
+  required String dsn,
+  required String environment,
+  required bool dropAll,
+}) {
+  options.dsn = dsn;
+  options.environment = environment;
+  // Sample 20 % of transactions in production, 100 % in dev/staging.
+  options.tracesSampleRate = environment == 'production' ? 0.2 : 1.0;
+  // No screenshots / view tree / default PII (INV-SEC-038).
+  applySentryPrivacyOptions(options);
+  options.enableAutoPerformanceTracing = true;
+  options.enableUserInteractionTracing = true;
+  // Verbose SDK logging only outside production.
+  options.debug = environment != 'production';
+  options.beforeSend =
+      (SentryEvent e, Hint h) => filterSentryEvent(e, dropAll: dropAll);
+}
+
+/// Signature of [SentryFlutter.init], injectable for tests.
+typedef SentryInitializer = Future<void> Function(
+  FlutterOptionsConfiguration optionsConfiguration, {
+  AppRunner? appRunner,
+});
+
+/// Resolves the init state, logs it via [log] and either runs [appRunner]
+/// directly (disabled) or starts Sentry through [initializer] (enabled).
+Future<SentryInitState> startSentry({
+  required String dsn,
+  required String environment,
+  required FutureOr<void> Function() appRunner,
+  required SentryInitializer initializer,
+  bool isReleaseBuild = kReleaseMode,
+  bool dropAll = kDebugMode || kProfileMode,
+  void Function(String message) log = _defaultLog,
+}) async {
+  final state =
+      resolveSentryInitState(dsn: dsn, isReleaseBuild: isReleaseBuild);
+  log(sentryInitMessage(state));
+  if (state != SentryInitState.enabled) {
+    await appRunner();
+    return state;
+  }
+  await initializer(
+    (options) => configureSentryOptions(
+      options,
+      dsn: dsn,
+      environment: environment,
+      dropAll: dropAll,
+    ),
+    appRunner: appRunner,
+  );
+  return state;
+}
+
+void _defaultLog(String message) => debugPrint(message);

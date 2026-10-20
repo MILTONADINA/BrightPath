@@ -5624,7 +5624,7 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase.strategy.spec.ts`.
 
 
-### INV-SEC-035 — Client telemetry MUST NOT carry visual or personal data
+### INV-SEC-038 — Client telemetry MUST NOT carry visual or personal data
 
 **Applies to:** every client-side crash, error or performance telemetry
 channel (currently Flutter Sentry), on any surface that renders student,
@@ -5632,21 +5632,32 @@ guardian or staff data.
 
 **Normative:** Telemetry MUST NOT attach screenshots or view hierarchies and
 MUST NOT enable provider default-PII collection. Every event MUST pass a
-pre-send scrub that reduces the user to an opaque id plus an allow-list of
-non-personal triage dimensions (tenant id, roles); email, username, name, IP
-address, geo and any other user data MUST be removed. A missing telemetry DSN
-MUST resolve to an explicit state: disabled in debug builds, and in release
-builds a distinct state that is logged and test-asserted, never silent.
+pre-send scrub (`scrubSentryEvent`, applied by `beforeSend`) that: reduces the
+user to an opaque id plus an allow-list of non-personal triage dimensions
+(tenant id, roles), removing email, username, name, IP address, segment, geo
+and any other user data; removes the request, server name, event message,
+exception values and breadcrumb messages/data; and reduces the `extras`
+context to a fixed allow-list of non-personal keys. Capture call sites MUST
+NOT put URLs or raw error text in extras. Tags, release, environment,
+transaction names, exception types and stack traces are kept as triage
+dimensions and MUST NOT carry personal data. A missing telemetry DSN MUST
+resolve to an explicit state: disabled in debug builds, and in release builds
+a distinct state (`disabledMissingDsnRelease`) whose message is written to the
+device log through the start-up log sink and asserted by test. That log is
+device-local; fleet-level visibility of a release build without a DSN is a
+release-profile gate, not provided by this clause.
 
 **Falsified by:** `attachScreenshot` or `attachViewHierarchy` being true;
-an event leaving the device with a user email, name, username or IP; a
-release build without a DSN reaching the same state as debug, or logging
-nothing.
+an event leaving the device with a user email, name, username, IP, geo or
+segment, a request URL, or an exception message; a release build without a DSN
+reaching the same state as debug, or logging nothing; or `beforeSend` not being
+installed by the init path.
 
 **Why:** Screens show child records; a screenshot or view tree sent to a third
 party discloses them, and missing configuration must not hide a blind fleet.
 
-**Enforced by:** `apps/flutter/test/core/monitoring/sentry_privacy_test.dart`.
+**Enforced by:** `apps/flutter/test/core/monitoring/sentry_privacy_test.dart`
+and the Semgrep rule `brightpath-no-flutter-telemetry-leak-options`.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

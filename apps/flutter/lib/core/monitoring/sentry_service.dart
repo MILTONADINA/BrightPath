@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
+import 'sentry_bootstrap.dart';
 import 'sentry_privacy.dart';
 
 /// Centralised Sentry integration for BrightPath: wraps [SentryFlutter.init]
@@ -32,39 +32,17 @@ class SentryService {
   static Future<void> init({
     required FutureOr<void> Function() appRunner,
   }) async {
-    final state =
-        resolveSentryInitState(dsn: _dsn, isReleaseBuild: kReleaseMode);
-    lastInitState = state;
-    if (state != SentryInitState.enabled) {
-      debugPrint(sentryInitMessage(state));
-      await appRunner();
-      return;
-    }
-
-    await SentryFlutter.init(
-      (SentryFlutterOptions options) {
-        options.dsn = _dsn;
-        options.environment = _environment;
-
-        // Sample 20 % of transactions in production, 100 % in dev/staging.
-        options.tracesSampleRate = _environment == 'production' ? 0.2 : 1.0;
-
-        // No screenshots / view tree / default PII (INV-SEC-035).
-        applySentryPrivacyOptions(options);
-
-        options.enableAutoPerformanceTracing = true;
-        options.enableUserInteractionTracing = true;
-
-        // Verbose SDK logging only outside production.
-        options.debug = _environment != 'production';
-        options.beforeSend = (SentryEvent e, Hint h) =>
-            filterSentryEvent(e, dropAll: kDebugMode || kProfileMode);
-      },
+    final state = await startSentry(
+      dsn: _dsn,
+      environment: _environment,
       appRunner: appRunner,
+      initializer: SentryFlutter.init,
     );
-
-    _initialised = true;
-    debugPrint('[SentryService] Initialised (env=$_environment)');
+    lastInitState = state;
+    if (state == SentryInitState.enabled) {
+      _initialised = true;
+      debugPrint('[SentryService] Initialised (env=$_environment)');
+    }
   }
 
   /// Last resolved init state (null before [init]); exposed for tests.
@@ -139,44 +117,25 @@ class SentryService {
     );
   }
 
-  /// Builds [SentryUser.data]: tenant id + comma-joined roles (FLT-9 —
-  /// lets crash triage segment by role: teacher vs nurse vs security).
+  /// Builds [SentryUser.data]: tenant id + comma-joined roles (FLT-9).
   @visibleForTesting
   static Map<String, dynamic>? buildUserData({
     String? tenantId,
     List<String>? roles,
-  }) {
-    final data = <String, dynamic>{
-      if (tenantId != null) 'tenant_id': tenantId,
-      if (roles != null && roles.isNotEmpty) 'roles': roles.join(','),
-    };
-    return data.isEmpty ? null : data;
-  }
+  }) =>
+      buildSentryUserData(tenantId: tenantId, roles: roles);
 
   /// Sets the authenticated user context so that Sentry events are
-  /// correlated to a user. Call with `null` on sign-out.
+  /// correlated to a user: opaque [id] plus tenant id and roles only
+  /// (INV-SEC-038). Call with no id on sign-out.
   static void setUser({
     String? id,
-    String? email,
     String? tenantId,
     List<String>? roles,
   }) {
     if (!_initialised) return;
-
-    // `email` is accepted for call-site compatibility but never sent
-    // (INV-SEC-035: opaque id only).
-    Sentry.configureScope((Scope scope) {
-      if (id == null) {
-        scope.setUser(null);
-        return;
-      }
-      scope.setUser(
-        SentryUser(
-          id: id,
-          data: buildUserData(tenantId: tenantId, roles: roles),
-        ),
-      );
-    });
+    final user = buildSentryUser(id: id, tenantId: tenantId, roles: roles);
+    Sentry.configureScope((Scope scope) => scope.setUser(user));
   }
 
   /// Returns a [NavigatorObserver] recording navigation breadcrumbs and

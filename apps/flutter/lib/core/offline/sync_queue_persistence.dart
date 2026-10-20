@@ -86,7 +86,10 @@ class SyncQueuePersistence {
       await _capture(
         StateError('[SyncQueue] corrupt queue blob reset'),
         stackTrace: st,
-        extras: {'reason': 'top_level_unparseable', 'error': e.toString()},
+        extras: {
+          'reason': 'top_level_unparseable',
+          'error_type': e.runtimeType.toString(),
+        },
       );
       final backup = await _recoverBackup();
       if (backup != null) return backup;

@@ -109,7 +109,6 @@ class AuthInterceptor extends Interceptor {
         err,
         stackTrace: err.stackTrace,
         extras: {
-          'url': err.requestOptions.uri.toString(),
           'method': err.requestOptions.method,
           'status': err.response?.statusCode,
         },

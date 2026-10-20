@@ -21,6 +21,11 @@ goes through NestJS. The safe at-rest provider-session representation remains
 a threat-model/ADR decision; the native release profile stays disabled until
 that decision is approved and proved.
 
+Publishing a signed release is gated fail-closed (INV-VERIFY-063) on a valid
+`docs/architecture/native-release-profile-approval.json`, validated by
+`scripts/check-native-release-approval.sh`; a missing, empty or partial file
+blocks `.github/workflows/flutter-release.yml` before signing or upload.
+
 ## Offline and release controls
 
 - Use Drift/SQLite for structured offline data, not SharedPreferences. Queue only generated, allowlisted operation records with durable intent, explicit conflict/indeterminate states and custody-aware quarantine/purge; never arbitrary HTTP mutations.

@@ -878,36 +878,353 @@ elif subprocess.run(
 
 # INV-VERIFY-063: publishing is fail-closed on an approved native release
 # profile, a missing SENTRY_DSN fails, and builds are obfuscated with symbols
-# uploaded. The approval script is executed against fixtures, not grepped.
-guard_job = indented_block(release, "  release-guard:", 2)
-if not guard_job:
-    failures.append("flutter-release.yml: release-guard job is missing")
-else:
-    if "continue-on-error:" in guard_job or re.search(r"^\s+if:", guard_job, re.MULTILINE):
-        failures.append(
-            "flutter-release.yml: release-guard must be unconditional and fail closed"
-        )
-    guard_script = run_script(
-        indented_block(guard_job, "      - name: Require approved native release profile", 6)
+# uploaded. The workflow is parsed structurally (comments and key order do not
+# count) and its run scripts are executed against fakes, not grepped.
+KEY_LINE = re.compile(
+    r"""^(?:'([^']*)'|"([^"]*)"|([^\s'"#\[{\-][^:]*?))\s*:(?:\s+(.*))?$"""
+)
+BLOCK_SCALAR = re.compile(r"[|>][+-]?[0-9]?")
+FLOW_MARKER = "__flow_mapping__"
+
+
+def strip_comment(text: str) -> str:
+    quote = None
+    for index, char in enumerate(text):
+        if quote:
+            if char == quote:
+                quote = None
+        elif char in "'\"":
+            quote = char
+        elif char == "#" and (index == 0 or text[index - 1].isspace()):
+            return text[:index].rstrip()
+    return text.rstrip()
+
+
+def yaml_scalar(value: str):
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+        return value[1:-1]
+    if value.startswith("[") and value.endswith("]"):
+        inner = value[1:-1].strip()
+        return [yaml_scalar(part) for part in inner.split(",")] if inner else []
+    if value.startswith("{"):
+        return {FLOW_MARKER: value}
+    if value in ("true", "false"):
+        return value == "true"
+    return value
+
+
+def mini_yaml(text: str):
+    """Block-style YAML subset used by the workflows; raises ValueError."""
+    raw = text.splitlines()
+
+    def indent_of(line: str) -> int:
+        return len(line) - len(line.lstrip(" "))
+
+    def is_dash(line: str) -> bool:
+        stripped = line.strip()
+        return stripped == "-" or stripped.startswith("- ")
+
+    def skip(i: int) -> int:
+        while i < len(raw) and (not raw[i].strip() or raw[i].lstrip().startswith("#")):
+            i += 1
+        return i
+
+    def node(i: int):
+        i = skip(i)
+        if i >= len(raw):
+            return None, i
+        if is_dash(raw[i]):
+            return sequence(i, indent_of(raw[i]))
+        return mapping(i, indent_of(raw[i]))
+
+    def mapping(i: int, indent: int):
+        result: dict = {}
+        while True:
+            i = skip(i)
+            if i >= len(raw) or indent_of(raw[i]) < indent or (
+                indent_of(raw[i]) == indent and is_dash(raw[i])
+            ):
+                return result, i
+            if indent_of(raw[i]) > indent:
+                raise ValueError(f"unexpected indentation: {raw[i]!r}")
+            match = KEY_LINE.match(strip_comment(raw[i].strip()))
+            if not match:
+                raise ValueError(f"unparseable line: {raw[i]!r}")
+            key = next(g for g in match.groups()[:3] if g is not None)
+            value = (match.group(4) or "").strip()
+            if key in result:
+                raise ValueError(f"duplicate key {key!r}")
+            i += 1
+            if BLOCK_SCALAR.fullmatch(value):
+                body = []
+                while i < len(raw) and (not raw[i].strip() or indent_of(raw[i]) > indent):
+                    body.append(raw[i])
+                    i += 1
+                widths = [indent_of(b) for b in body if b.strip()]
+                base = min(widths) if widths else 0
+                result[key] = "\n".join(b[base:] for b in body)
+            elif value == "":
+                j = skip(i)
+                if j < len(raw) and (
+                    indent_of(raw[j]) > indent
+                    or (indent_of(raw[j]) == indent and is_dash(raw[j]))
+                ):
+                    result[key], i = node(j)
+                else:
+                    result[key] = None
+            else:
+                result[key] = yaml_scalar(value)
+
+    def sequence(i: int, indent: int):
+        items: list = []
+        while True:
+            i = skip(i)
+            if i >= len(raw) or indent_of(raw[i]) != indent or not is_dash(raw[i]):
+                return items, i
+            rest = raw[i].lstrip()[1:]
+            body = rest.lstrip(" ")
+            child_indent = indent + 1 + len(rest) - len(body)
+            if not body or body.startswith("#"):
+                item, i = node(i + 1)
+                items.append(item)
+            elif KEY_LINE.match(strip_comment(body)):
+                raw[i] = " " * child_indent + body
+                item, i = mapping(i, child_indent)
+                items.append(item)
+            else:
+                items.append(yaml_scalar(strip_comment(body)))
+                i += 1
+
+    document, _ = node(0)
+    return document
+
+
+def resolve_secrets(value, secrets: dict) -> str:
+    return re.sub(
+        r"\$\{\{\s*secrets\.(\w+)\s*\}\}",
+        lambda found: secrets.get(found.group(1), ""),
+        str(value),
     )
-    if guard_script.strip() != "bash scripts/check-native-release-approval.sh":
-        failures.append(
-            "flutter-release.yml: release-guard must run scripts/check-native-release-approval.sh exactly"
+
+
+def step_is_unconditional(step: dict) -> bool:
+    return "if" not in step and step.get("continue-on-error", False) is False
+
+
+FAKE_RELEASE_FLUTTER = (
+    "#!/bin/sh\n"
+    "printf '%s\\037' \"$@\" >> \"$FLUTTER_ARGS_LOG\"\n"
+    "printf '\\n' >> \"$FLUTTER_ARGS_LOG\"\n"
+    "exit \"${FAKE_FLUTTER_EXIT:-0}\"\n"
+)
+RELEASE_SECRETS = {
+    "API_BASE_URL": "https://api.invalid",
+    "SUPABASE_URL": "https://supabase.invalid",
+    "SUPABASE_ANON_KEY": "anon-fixture",
+    "SENTRY_DSN": "https://dsn.invalid/1",
+}
+
+
+def preflight_issues(step: dict) -> list[str]:
+    script = step.get("run")
+    if not isinstance(script, str) or not script.strip():
+        return ["preflight step has no run script"]
+    step_env = step.get("env")
+    step_env = step_env if isinstance(step_env, dict) else {}
+    issues = []
+    cases = [("every secret set", None, True)] + [
+        (f"{name} unset", name, False) for name in RELEASE_SECRETS
+    ]
+    with tempfile.TemporaryDirectory(prefix="brightpath-release-preflight-") as temp:
+        for label, unset, should_pass in cases:
+            secrets = {k: ("" if k == unset else v) for k, v in RELEASE_SECRETS.items()}
+            env = {"PATH": os.environ["PATH"]} | {
+                k: resolve_secrets(v, secrets) for k, v in step_env.items()
+            }
+            result = subprocess.run(
+                ["/bin/bash", "-c", script], env=env, cwd=temp,
+                capture_output=True, text=True,
+            )
+            if (result.returncode == 0) != should_pass:
+                issues.append(f"preflight with {label} returned {result.returncode}")
+    return issues
+
+
+def build_issues(step: dict, subcommand: str) -> list[str]:
+    script = step.get("run")
+    if not isinstance(script, str) or not script.strip():
+        return [f"{subcommand} build has no run script"]
+    issues = []
+    resolved = resolve_secrets(script, RELEASE_SECRETS)
+    with tempfile.TemporaryDirectory(prefix="brightpath-release-build-") as temp:
+        fake_bin = Path(temp) / "bin"
+        fake_bin.mkdir()
+        executable(fake_bin / "flutter", FAKE_RELEASE_FLUTTER)
+        log = Path(temp) / "flutter-args"
+        base_env = {"PATH": f"{fake_bin}:{os.environ['PATH']}", "FLUTTER_ARGS_LOG": str(log)}
+        ok = subprocess.run(
+            ["/bin/bash", "-c", resolved], env=base_env, cwd=temp,
+            capture_output=True, text=True,
         )
-jobs_section = release.split("\njobs:\n", 1)[-1]
-job_names = re.findall(r"^  ([A-Za-z0-9_-]+):\s*$", jobs_section, re.MULTILINE)
-if "release-guard" not in job_names:
-    failures.append("flutter-release.yml: release-guard job is missing")
-for job_name in job_names:
-    if job_name == "release-guard":
-        continue
-    job_text = indented_block(release, f"  {job_name}:", 2)
-    needs_line = re.search(r"^    needs:\s*(.*)$", job_text, re.MULTILINE)
-    needed = re.findall(r"[A-Za-z0-9_-]+", needs_line.group(1)) if needs_line else []
-    if "release-guard" not in needed:
-        failures.append(
-            f"flutter-release.yml: job {job_name} must need release-guard so nothing is signed or uploaded unapproved"
+        calls = [
+            [a for a in line.split("\x1f") if a]
+            for line in (log.read_text().splitlines() if log.exists() else [])
+        ]
+        required = {
+            "--release",
+            "--obfuscate",
+            "--split-debug-info=build/debug-info",
+            f"--dart-define=SENTRY_DSN={RELEASE_SECRETS['SENTRY_DSN']}",
+            "--dart-define=SENTRY_ENVIRONMENT=production",
+        }
+        if ok.returncode != 0 or len(calls) != 1:
+            issues.append(f"{subcommand} build did not run flutter exactly once ({ok.returncode})")
+        elif calls[0][:2] != ["build", subcommand] or not required <= set(calls[0]):
+            issues.append(
+                f"{subcommand} build must pass {sorted(required)}; got {calls[0]}"
+            )
+        failing = subprocess.run(
+            ["/bin/bash", "-c", resolved], env=base_env | {"FAKE_FLUTTER_EXIT": "53"},
+            cwd=temp, capture_output=True, text=True,
         )
+        if failing.returncode == 0:
+            issues.append(f"failing {subcommand} build returns success")
+    return issues
+
+
+def release_issues(text: str) -> list[str]:
+    try:
+        document = mini_yaml(text)
+    except ValueError as error:
+        return [f"workflow is not parseable: {error}"]
+    jobs = document.get("jobs") if isinstance(document, dict) else None
+    if not isinstance(jobs, dict) or not jobs:
+        return ["jobs are missing"]
+    issues = []
+    for name, job in jobs.items():
+        if not isinstance(job, dict) or FLOW_MARKER in job:
+            issues.append(f"job {name!r} must be a block mapping")
+            continue
+        if "if" in job or job.get("continue-on-error", False) is not False:
+            issues.append(f"job {name!r} must have no job-level if/continue-on-error")
+        if name == "release-guard":
+            continue
+        needs = job.get("needs")
+        needs = [needs] if isinstance(needs, str) else needs
+        if not isinstance(needs, list) or "release-guard" not in needs:
+            issues.append(f"job {name!r} must need release-guard")
+    guard = jobs.get("release-guard")
+    if not isinstance(guard, dict) or not isinstance(guard.get("steps"), list):
+        return issues + ["release-guard job is missing"]
+    guard_steps = [s for s in guard["steps"] if isinstance(s, dict)]
+    if not all(step_is_unconditional(s) for s in guard_steps):
+        issues.append("release-guard steps must be unconditional and fail closed")
+    approval_steps = [
+        s for s in guard_steps
+        if s.get("name") == "Require approved native release profile"
+    ]
+    if len(approval_steps) != 1 or str(approval_steps[0].get("run", "")).strip() != (
+        "bash scripts/check-native-release-approval.sh"
+    ):
+        issues.append("release-guard must run scripts/check-native-release-approval.sh exactly")
+
+    build = jobs.get("build-android")
+    if not isinstance(build, dict) or not isinstance(build.get("steps"), list):
+        return issues + ["build-android job is missing"]
+    run_defaults = ((build.get("defaults") or {}).get("run") or {})
+    if run_defaults.get("working-directory") != "apps/flutter":
+        issues.append("build-android must run in apps/flutter")
+    steps = [s for s in build["steps"] if isinstance(s, dict)]
+    names = [s.get("name") for s in steps]
+
+    def find(name: str):
+        if names.count(name) != 1:
+            issues.append(f"build-android must have exactly one step {name!r}")
+            return None, -1
+        index = names.index(name)
+        if not step_is_unconditional(steps[index]):
+            issues.append(f"step {name!r} must be unconditional and fail closed")
+        return steps[index], index
+
+    preflight, preflight_at = find("Preflight — required release secrets must exist")
+    aab, aab_at = find("Build AAB (Play Store)")
+    apk, apk_at = find("Build APK (sideloading)")
+    symbols, symbols_at = find("Upload debug symbols artifact")
+    if preflight is not None:
+        issues += preflight_issues(preflight)
+        if -1 in (aab_at, apk_at) or preflight_at > min(aab_at, apk_at):
+            issues.append("preflight must run before the builds")
+    if aab is not None:
+        issues += build_issues(aab, "appbundle")
+    if apk is not None:
+        issues += build_issues(apk, "apk")
+    if symbols is not None:
+        with_ = symbols.get("with") if isinstance(symbols.get("with"), dict) else {}
+        if (
+            not str(symbols.get("uses", "")).startswith("actions/upload-artifact@")
+            or with_.get("path") != "apps/flutter/build/debug-info"
+            or with_.get("if-no-files-found") != "error"
+        ):
+            issues.append("debug symbols must be uploaded with if-no-files-found: error")
+        if -1 in (aab_at, apk_at) or symbols_at < max(aab_at, apk_at):
+            issues.append("debug symbols must be uploaded after the builds")
+    return issues
+
+
+for issue in release_issues(release):
+    failures.append(f"flutter-release.yml: {issue}")
+
+# Each mutation removes exactly one guard; every one must be reported.
+guard_text = "  release-guard:\n    name: Native release profile approval (fail-closed)\n"
+preflight_name = "      - name: Preflight — required release secrets must exist\n"
+symbols_name = "      - name: Upload debug symbols artifact\n"
+obfuscate = "--obfuscate --split-debug-info=build/debug-info \\\n"
+sentry_define = "            --dart-define=SENTRY_DSN=${{ secrets.SENTRY_DSN }} \\\n"
+environment_define = "--dart-define=SENTRY_ENVIRONMENT=production\n"
+release_mutants = [
+    ("needs names another job", "    needs: release-guard\n", "    needs: other # release-guard\n", "first"),
+    ("needs is empty", "    needs: release-guard\n", "    needs: [] # release-guard\n", "first"),
+    ("needs dropped", "    needs: release-guard\n", "", "first"),
+    ("build job if always", "    needs: release-guard\n", "    needs: release-guard\n    if: always()\n", "first"),
+    ("build job continue-on-error", "    needs: release-guard\n", "    needs: release-guard\n    continue-on-error: true\n", "first"),
+    ("guard job continue-on-error", guard_text, guard_text + "    continue-on-error: true\n", "first"),
+    ("guard job if false", guard_text, guard_text + "    if: false\n", "first"),
+    ("guard script swapped", "run: bash scripts/check-native-release-approval.sh", "run: echo approved", "first"),
+    ("guard step continue-on-error", "      - name: Require approved native release profile\n", "      - name: Require approved native release profile\n        continue-on-error: true\n", "first"),
+    ("quoted extra job", "", "\n  'extra':\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo publish\n", "append"),
+    ("dotted extra job", "", "\n  extra.job:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo publish\n", "append"),
+    ("flow mapping extra job", "", "\n  extra: {runs-on: ubuntu-latest, steps: [{run: echo publish}]}\n", "append"),
+    ("preflight continue-on-error", preflight_name, preflight_name + "        continue-on-error: true\n", "first"),
+    ("preflight if false", preflight_name, preflight_name + "        if: false\n", "first"),
+    ("preflight blank SENTRY_DSN env", "          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}\n", "          SENTRY_DSN: ''\n", "first"),
+    ("preflight Sentry only warns", "(SG-5).\"\n            missing=1", "(SG-5).\"\n            missing=0", "first"),
+    ("symbols continue-on-error", symbols_name, symbols_name + "        continue-on-error: true\n", "first"),
+    ("symbols if false", symbols_name, symbols_name + "        if: false\n", "first"),
+    ("symbols other action", "        uses: actions/upload-artifact@v4\n        with:\n          name: brightpath-release-debug-info", "        uses: actions/cache@v4\n        with:\n          name: brightpath-release-debug-info", "first"),
+    ("symbols path commented out", "          path: apps/flutter/build/debug-info\n", "          # path: apps/flutter/build/debug-info\n          path: apps/flutter/build/other\n", "first"),
+    ("symbols missing dir only warns", "          if-no-files-found: error\n", "          if-no-files-found: warn\n", "first"),
+    ("AAB drops obfuscate", obfuscate, "--split-debug-info=build/debug-info \\\n", "first"),
+    ("APK drops obfuscate", obfuscate, "--split-debug-info=build/debug-info \\\n", "last"),
+    ("AAB comment-only obfuscate", obfuscate + "            --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} \\\n", "--split-debug-info=build/debug-info \\\n            --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} # --obfuscate \\\n", "first"),
+    ("AAB other debug-info dir", obfuscate, "--obfuscate --split-debug-info=build/other \\\n", "first"),
+    ("APK other debug-info dir", obfuscate, "--obfuscate --split-debug-info=build/other \\\n", "last"),
+    ("AAB masks failure", environment_define, "--dart-define=SENTRY_ENVIRONMENT=production || true\n", "first"),
+    ("APK masks failure", environment_define, "--dart-define=SENTRY_ENVIRONMENT=production || true\n", "last"),
+    ("AAB drops SENTRY_DSN define", sentry_define, "", "first"),
+    ("APK drops SENTRY_DSN define", sentry_define, "", "last"),
+]
+for label, old, new, where in release_mutants:
+    if where == "append":
+        mutant = release.rstrip("\n") + "\n" + new
+    else:
+        at = release.find(old) if where == "first" else release.rfind(old)
+        if not old or at < 0:
+            failures.append(f"release mutant {label!r}: anchor text not found")
+            continue
+        mutant = release[:at] + new + release[at + len(old):]
+    if not release_issues(mutant):
+        failures.append(f"flutter-release.yml guard accepts mutant: {label}")
 
 approval_script = root / "scripts/check-native-release-approval.sh"
 approved = {
@@ -923,6 +1240,9 @@ cases = [
     ("invalid json", "{", False),
     ("not an object", "[]", False),
     ("pending status", json.dumps(approved | {"status": "pending"}), False),
+    ("uppercase status", json.dumps(approved | {"status": "APPROVED"}), False),
+    ("title-case status", json.dumps(approved | {"status": "Approved"}), False),
+    ("padded status", json.dumps(approved | {"status": " approved"}), False),
     ("blank adr", json.dumps(approved | {"session_custody_adr": " "}), False),
     ("no approver", json.dumps({k: v for k, v in approved.items() if k != "approved_by"}), False),
     ("empty file", "", False),
@@ -930,12 +1250,19 @@ cases = [
     ("legacy four-field approval", json.dumps({k: v for k, v in approved.items() if k not in ("session_custody_adr_status", "approval_date")}), False),
     ("no adr", json.dumps({k: v for k, v in approved.items() if k != "session_custody_adr"}), False),
     ("adr proposed", json.dumps(approved | {"session_custody_adr_status": "proposed"}), False),
+    ("adr uppercase accepted", json.dumps(approved | {"session_custody_adr_status": "ACCEPTED"}), False),
+    ("adr title-case accepted", json.dumps(approved | {"session_custody_adr_status": "Accepted"}), False),
+    ("adr padded accepted", json.dumps(approved | {"session_custody_adr_status": " accepted"}), False),
+    ("adr trailing-padded accepted", json.dumps(approved | {"session_custody_adr_status": "accepted "}), False),
     ("adr status missing", json.dumps({k: v for k, v in approved.items() if k != "session_custody_adr_status"}), False),
     ("no date", json.dumps({k: v for k, v in approved.items() if k != "approval_date"}), False),
     ("blank date", json.dumps(approved | {"approval_date": ""}), False),
     ("non-date text", json.dumps(approved | {"approval_date": "yesterday"}), False),
     ("impossible date", json.dumps(approved | {"approval_date": "2026-02-30"}), False),
     ("compact date", json.dumps(approved | {"approval_date": "20261019"}), False),
+    ("iso week date", json.dumps(approved | {"approval_date": "2026-W01-1"}), False),
+    ("date with trailing newline", json.dumps(approved | {"approval_date": "2026-10-19\n"}), False),
+    ("non-ascii digit date", json.dumps(approved | {"approval_date": "２０２６-10-19"}), False),
     ("numeric date", json.dumps(approved | {"approval_date": 20261019}), False),
     ("no release profile", json.dumps({k: v for k, v in approved.items() if k != "release_profile"}), False),
     ("blank release profile", json.dumps(approved | {"release_profile": "  "}), False),
@@ -964,37 +1291,13 @@ if (root / "docs/architecture/native-release-profile-approval.json").exists():
     if not approved_now:
         failures.append("native-release-profile-approval.json exists but is not a valid approval")
 
-preflight = indented_block(release, "      - name: Preflight — required release secrets must exist", 6)
-preflight_script = run_script(preflight)
-with tempfile.TemporaryDirectory(prefix="brightpath-release-preflight-") as temp:
-    for missing_dsn, should_pass in (("", False), ("https://dsn.invalid/1", True)):
-        result = subprocess.run(
-            ["/bin/bash", "-c", preflight_script],
-            env=os.environ | {
-                "API_BASE_URL": "https://x.invalid",
-                "SUPABASE_URL": "https://x.invalid",
-                "SUPABASE_ANON_KEY": "k",
-                "SENTRY_DSN": missing_dsn,
-            },
-            cwd=temp,
-            capture_output=True,
-            text=True,
+# The guard workflow must run when only the approval script changes.
+guard_workflow = read(".github/workflows/workflow-guard-tests.yml")
+for needle in ("scripts/check-native-release-approval.sh",):
+    if guard_workflow.count(f"- '{needle}'") < 2:
+        failures.append(
+            f"workflow-guard-tests.yml: push and pull_request paths must both list {needle}"
         )
-        if not preflight_script or (result.returncode == 0) != should_pass:
-            failures.append(
-                f"flutter-release.yml: preflight with SENTRY_DSN={missing_dsn!r} returned {result.returncode}"
-            )
-
-for build_name in ("Build AAB (Play Store)", "Build APK (sideloading)"):
-    build_script = run_script(indented_block(release, f"      - name: {build_name}", 6))
-    for flag in ("--obfuscate", "--split-debug-info="):
-        if flag not in build_script:
-            failures.append(f"flutter-release.yml: {build_name} must pass {flag}")
-symbols = indented_block(release, "      - name: Upload debug symbols artifact", 6)
-if "path: apps/flutter/build/debug-info" not in symbols or "if-no-files-found: error" not in symbols:
-    failures.append(
-        "flutter-release.yml: split debug symbols must be uploaded and a missing directory must fail"
-    )
 
 if failures:
     for failure in failures:

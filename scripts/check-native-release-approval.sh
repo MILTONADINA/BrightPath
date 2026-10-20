@@ -16,7 +16,7 @@ if [ ! -f "$APPROVAL" ]; then
 fi
 
 python3 - "$APPROVAL" <<'PY'
-import datetime, json, sys
+import datetime, json, re, sys
 
 try:
     data = json.load(open(sys.argv[1]))
@@ -38,7 +38,9 @@ for key in ("session_custody_adr", "approved_by", "release_profile"):
         problems.append(f"{key} must be a non-empty string")
 approval_date = data.get("approval_date")
 try:
-    if not isinstance(approval_date, str) or len(approval_date) != 10:
+    if not isinstance(approval_date, str) or not re.fullmatch(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}", approval_date
+    ):
         raise ValueError
     datetime.date.fromisoformat(approval_date)
 except ValueError:

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import * as Joi from 'joi';
 import { ConfigModule } from '@nestjs/config';
 import {
@@ -164,6 +166,17 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
       };
       expect(loadBffConfig(env)).toEqual({ ...OFF, cookieAuthKilled: true });
     }
+  });
+
+  it('this module has no path to Bearer validation: it imports only joi and the custody constants', () => {
+    // Bearer behaviour is exercised by the supabase strategy specs; the config
+    // module cannot touch it unless it imports an auth strategy or guard.
+    const source = readFileSync(
+      join(__dirname, 'bff-config.helper.ts'),
+      'utf8',
+    );
+    const imports = [...source.matchAll(/from '([^']+)'/g)].map((m) => m[1]);
+    expect(imports.sort()).toEqual(['./bff-session-crypto.helper', 'joi']);
   });
 
   it('the kill switch is cookie-only: the config surface is a closed set with no Bearer control', () => {
@@ -400,9 +413,17 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
       {},
       { ...full(), BFF_COOKIE_AUTH_DISABLED: 'true' },
     ]) {
-      expect(() =>
-        resolveBffKeyVersions(loadBffConfig(inactive), inactive),
-      ).toThrow(BffConfigError);
+      let inactiveError: unknown;
+      try {
+        resolveBffKeyVersions(loadBffConfig(inactive), inactive);
+      } catch (error) {
+        inactiveError = error;
+      }
+      expect(inactiveError).toBeInstanceOf(BffConfigError);
+      expect((inactiveError as BffConfigError).variables).toEqual([
+        'BFF_ENABLED',
+        'BFF_COOKIE_AUTH_DISABLED',
+      ]);
     }
     delete env.BFF_ENCRYPTION_KEY_V1;
     const thrown = (() => {
@@ -418,6 +439,25 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
       'BFF_HANDLE_KEY_V1',
       'BFF_ENCRYPTION_KEY_V1',
     ]);
+  });
+
+  it('an unlisted active key reports only the list variables, not key refs', () => {
+    const env = {
+      ...without('BFF_HANDLE_KEY_V1'),
+      BFF_ACTIVE_KEY_VERSION: 'v9',
+    };
+    expect(failure(env).variables).toEqual([
+      'BFF_KEY_VERSIONS',
+      'BFF_ACTIVE_KEY_VERSION',
+    ]);
+  });
+
+  it('validateBffEnv returns the very environment it was given', () => {
+    const env = { ...full(), UNRELATED: 'kept' };
+    const result = Joi.any().custom(validateBffEnv).validate(env);
+    expect(result.error).toBeUndefined();
+    expect(result.value).toBe(env);
+    expect(result.value.UNRELATED).toBe('kept');
   });
 
   it('validateBffEnv rethrows non-config errors unchanged', () => {

@@ -221,7 +221,49 @@ describe('ADR-005 BFF credential custody', () => {
     }
   });
 
-  it('authenticates the key ID across two versions', () => {
+  it('authenticates the key ID as associated data, independent of the key', () => {
+    const overlap = new BffSessionCrypto('k1', [first, second]);
+    const seal = (aadKeyId: string) => {
+      const nonce = randomBytes(12);
+      const cipher = createCipheriv(
+        'aes-256-gcm',
+        second.encryptionKey,
+        nonce,
+        { authTagLength: 16 },
+      );
+      cipher.setAAD(
+        Buffer.from(
+          JSON.stringify([
+            'brightpath-bff-credentials-v1',
+            aadKeyId,
+            binding.sessionId,
+            binding.userId,
+            binding.scope,
+            binding.tenantId,
+            binding.generation,
+          ]),
+        ),
+      );
+      const ciphertext = Buffer.concat([
+        cipher.update(JSON.stringify(tokens)),
+        cipher.final(),
+      ]);
+      return [
+        'v1',
+        'k2',
+        nonce.toString('base64url'),
+        cipher.getAuthTag().toString('base64url'),
+        ciphertext.toString('base64url'),
+      ].join('.');
+    };
+    // Positive control: correct key AND correct id in the AAD decrypts.
+    expect(overlap.decrypt(seal('k2'), binding)).toEqual(tokens);
+    // Same key, same envelope id; only the id inside the AAD differs.
+    expect(() => overlap.decrypt(seal('k1'), binding)).toThrow(refused);
+    expect(() => overlap.decrypt(seal('x'), binding)).toThrow(refused);
+  });
+
+  it('refuses an envelope whose id was rewritten to another version', () => {
     const overlap = new BffSessionCrypto('k1', [first, second]);
     const parts = overlap.encrypt(tokens, binding).split('.');
     parts[1] = 'k2';

@@ -5665,6 +5665,14 @@ the loader having run. Validated lifetimes are in seconds
 type, and a later slice MUST convert explicitly and supply its login and
 refresh attempt windows (not configured here).
 
+This clause is partial groundwork for `AUTH-WEB-AC-009` only: no guard consults
+the kill switch yet, and AC-009's metrics, audit and revocation, and
+`AUTH-WEB-AC-002`/`AUTH-WEB-AC-003`, are untouched and belong to later slices.
+The numeric limits above are validation bounds, not the owner's lifetime
+decision; the Bearer-untouched property is a design constraint of this module
+(it imports no strategy or guard, pinned by its spec) and is proven end to end
+only when a guard slice lands.
+
 **Falsified by:** activation with the flag unset; a defaulted lifetime or a
 default written into the environment; startup succeeding with a missing or
 malformed key or lifetime while enabled and not killed; startup refusing with

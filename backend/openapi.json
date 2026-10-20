@@ -60367,7 +60367,7 @@
         "parameters": [
           {
             "name": "platform",
-            "required": false,
+            "required": true,
             "in": "query",
             "description": "Target platform of the calling app",
             "schema": {
@@ -60387,6 +60387,8 @@
             "in": "query",
             "description": "Strict MAJOR.MINOR.PATCH version of the installed app",
             "schema": {
+              "maxLength": 32,
+              "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
               "example": "1.2.3",
               "type": "string"
             }
@@ -60426,7 +60428,14 @@
             }
           },
           "400": {
-            "description": "Invalid platform or version string supplied"
+            "description": "Missing or malformed currentVersion, platform outside the supported enum, or an unknown query parameter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionCheckErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "summary": "Check app version",
@@ -92009,6 +92018,45 @@
           "minimumVersion",
           "updateUrl",
           "isForceUpdate"
+        ]
+      },
+      "VersionCheckErrorDetailDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "VALIDATION.FAILED"
+          },
+          "message": {
+            "type": "string",
+            "example": "Validation failed"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "VersionCheckErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "data": {
+            "type": "object",
+            "nullable": true,
+            "example": null
+          },
+          "error": {
+            "$ref": "#/components/schemas/VersionCheckErrorDetailDto"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "error"
         ]
       },
       "BackupMetadataDto": {

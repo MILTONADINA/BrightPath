@@ -971,6 +971,8 @@ import 'package:brightpath_api/src/model/verify_phone_otp_dto.dart';
 import 'package:brightpath_api/src/model/verify_receipt_dto.dart';
 import 'package:brightpath_api/src/model/verify_receipt_status_dto.dart';
 import 'package:brightpath_api/src/model/verify_verification_dto.dart';
+import 'package:brightpath_api/src/model/version_check_error_detail_dto.dart';
+import 'package:brightpath_api/src/model/version_check_error_response_dto.dart';
 import 'package:brightpath_api/src/model/version_check_response_dto.dart';
 import 'package:brightpath_api/src/model/void_assessment_dto.dart';
 import 'package:brightpath_api/src/model/void_invoice_dto.dart';
@@ -1939,6 +1941,8 @@ part 'serializers.g.dart';
   VerifyReceiptDto,
   VerifyReceiptStatusDto,
   VerifyVerificationDto,
+  VersionCheckErrorDetailDto,
+  VersionCheckErrorResponseDto,
   VersionCheckResponseDto,
   VoidAssessmentDto,
   VoidInvoiceDto,

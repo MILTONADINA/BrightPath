@@ -22,6 +22,8 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import request = require('supertest');
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { AppVersionController } from './app-version.controller';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
@@ -59,6 +61,31 @@ function buildConfigServiceMock(
   };
 }
 
+/**
+ * Reads the three boolean ValidationPipe flags from the production
+ * `new ValidationPipe({...})` literal in app-setup.ts and fails loudly if any
+ * is absent, so this spec cannot silently drift from production.
+ */
+function productionPipeFlags(): {
+  whitelist: boolean;
+  forbidNonWhitelisted: boolean;
+  transform: boolean;
+} {
+  const src = readFileSync(join(__dirname, '..', 'app-setup.ts'), 'utf8');
+  const flag = (name: string): boolean => {
+    const m = new RegExp(
+      `new ValidationPipe\\([\\s\\S]*?\\b${name}: (true|false)`,
+    ).exec(src);
+    if (!m) throw new Error(`app-setup.ts ValidationPipe lacks ${name}`);
+    return m[1] === 'true';
+  };
+  return {
+    whitelist: flag('whitelist'),
+    forbidNonWhitelisted: flag('forbidNonWhitelisted'),
+    transform: flag('transform'),
+  };
+}
+
 // ── Test suite ─────────────────────────────────────────────────────────────
 
 describe('App version check contract integration (GET /api/v1/app/version-check)', () => {
@@ -84,14 +111,7 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
 
     app = module.createNestApplication();
     app.setGlobalPrefix('api/v1');
-    // Same pipe options as app-setup.ts
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
+    app.useGlobalPipes(new ValidationPipe(productionPipeFlags()));
     await app.init();
   });
 
@@ -305,7 +325,7 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
 
   // ── 5. Unknown / invalid platform fallback ────────────────────────────
 
-  describe('unknown or invalid platform fallback', () => {
+  describe('unknown platform fallback and invalid platform rejection', () => {
     it('unknown platform returns 200 with a generic fallback response', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/app/version-check')
@@ -318,16 +338,73 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
       expect(res.body.data).toHaveProperty('updateUrl');
     });
 
-    it('unrecognised platform string is normalised to "unknown" (no 400/500)', async () => {
+    it.each(['fridge', 'blackberry', '', 'x'.repeat(33)])(
+      'platform outside the advertised enum %p is rejected with 400',
+      async (platform) => {
+        await request(app.getHttpServer())
+          .get('/api/v1/app/version-check')
+          .query({ platform, currentVersion: '1.0.0' })
+          .expect(400);
+      },
+    );
+
+    it('omitted platform is rejected with 400, not silently mapped to the unknown fallback minimum', async () => {
+      await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ currentVersion: '1.0.0' })
+        .expect(400);
+    });
+
+    it('repeated platform (array form) is rejected with 400, not a 500 from toLowerCase', async () => {
+      await request(app.getHttpServer())
+        .get(
+          '/api/v1/app/version-check?platform=android&platform=ios&currentVersion=1.0.0',
+        )
+        .expect(400);
+    });
+
+    it('repeated currentVersion (array form) is rejected with 400', async () => {
+      await request(app.getHttpServer())
+        .get(
+          '/api/v1/app/version-check?platform=android&currentVersion=1.0.0&currentVersion=2.0.0',
+        )
+        .expect(400);
+    });
+
+    it('a valid-format currentVersion longer than 32 characters is rejected with 400', async () => {
+      const longVersion = `1.2.${'9'.repeat(30)}`;
+      expect(longVersion.length).toBeGreaterThan(32);
+      await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: longVersion })
+        .expect(400);
+    });
+
+    it('a currentVersion of exactly 32 characters is accepted', async () => {
+      const edge = `1.2.${'9'.repeat(28)}`;
+      expect(edge).toHaveLength(32);
+      await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: edge })
+        .expect(200);
+    });
+
+    it('an unknown query parameter is rejected with 400 (forbidNonWhitelisted)', async () => {
+      await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '1.0.0', extra: 'x' })
+        .expect(400);
+    });
+
+    it('a 400 carries the typed failure envelope documented in OpenAPI', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/app/version-check')
         .query({ platform: 'fridge', currentVersion: '1.0.0' })
-        .expect(200);
+        .expect(400);
 
-      expect(res.body.success).toBe(true);
-      expect(res.body.data.updateUrl).toContain(
-        'marketing-plum-sigma.vercel.app/download',
-      );
+      expect(res.body.success).toBe(false);
+      expect(res.body.data).toBeNull();
+      expect(res.body.error.code).toBe('VALIDATION.FAILED');
     });
 
     it('missing currentVersion query param is rejected with 400, not coerced to 0.0.0', async () => {

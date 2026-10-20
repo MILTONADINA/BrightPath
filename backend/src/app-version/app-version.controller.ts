@@ -40,6 +40,27 @@ export class VersionCheckResponseDto {
   isForceUpdate!: boolean;
 }
 
+/** `error` member of the standard failure envelope (HttpExceptionFilter). */
+export class VersionCheckErrorDetailDto {
+  @ApiProperty({ example: 'VALIDATION.FAILED' })
+  code!: string;
+
+  @ApiProperty({ example: 'Validation failed' })
+  message!: string;
+}
+
+/** Failure envelope returned with HTTP 400 for GET /app/version-check. */
+export class VersionCheckErrorResponseDto {
+  @ApiProperty({ example: false })
+  success!: boolean;
+
+  @ApiProperty({ nullable: true, type: Object, example: null })
+  data!: null;
+
+  @ApiProperty({ type: VersionCheckErrorDetailDto })
+  error!: VersionCheckErrorDetailDto;
+}
+
 // ---------------------------------------------------------------------------
 // Controller
 // ---------------------------------------------------------------------------
@@ -90,7 +111,10 @@ export class AppVersionController {
   })
   @ApiResponse({
     status: 400,
-    description: 'Invalid platform or version string supplied',
+    description:
+      'Missing or malformed currentVersion, platform outside the supported ' +
+      'enum, or an unknown query parameter',
+    type: VersionCheckErrorResponseDto,
   })
   versionCheck(@Query() query: VersionCheckQueryDto): VersionCheckResponseDto {
     const p = normalizePlatform(query.platform);

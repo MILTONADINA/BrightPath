@@ -97,21 +97,44 @@ describe('AppVersionController', () => {
     });
 
     it('handles unknown/garbage platform', () => {
+      // Bypasses the pipe: proves the helper still degrades safely
+      const raw: string = 'blackberry';
       const result = controller.versionCheck({
-        platform: 'blackberry',
+        platform: raw as VersionCheckQueryDto['platform'],
         currentVersion: '1.0.0',
       });
       // unknown → default URL
       expect(result.updateUrl).toContain('vercel.app');
     });
 
-    it('DTO rejects empty/malformed client versions and accepts strict ones', async () => {
-      const errs = async (v: unknown) =>
-        validate(plainToInstance(VersionCheckQueryDto, { currentVersion: v }));
+    it('DTO reports the rule that fired for each bad input and accepts strict ones', async () => {
+      const run = async (input: Record<string, unknown>) =>
+        validate(plainToInstance(VersionCheckQueryDto, input));
+      const rule = async (input: Record<string, unknown>) => {
+        const [e] = await run(input);
+        return e ? [e.property, Object.keys(e.constraints ?? {})] : null;
+      };
       for (const bad of ['', '1.2', '1.2.3-beta', 'v1', undefined]) {
-        expect((await errs(bad)).length).toBeGreaterThan(0);
+        expect(
+          await rule({ platform: 'android', currentVersion: bad }),
+        ).toEqual(['currentVersion', expect.arrayContaining(['matches'])]);
       }
-      expect(await errs('1.2.3')).toHaveLength(0);
+      expect(
+        await rule({
+          platform: 'android',
+          currentVersion: `1.2.${'9'.repeat(30)}`,
+        }),
+      ).toEqual(['currentVersion', ['maxLength']]);
+      expect(await rule({ currentVersion: '1.2.3' })).toEqual([
+        'platform',
+        ['isIn'],
+      ]);
+      expect(
+        await rule({ platform: 'fridge', currentVersion: '1.2.3' }),
+      ).toEqual(['platform', ['isIn']]);
+      expect(
+        await run({ platform: 'ANDROID', currentVersion: '1.2.3' }),
+      ).toHaveLength(0);
     });
 
     it('returns the response DTO shape', () => {

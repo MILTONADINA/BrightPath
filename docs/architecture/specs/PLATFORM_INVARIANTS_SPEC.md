@@ -3510,7 +3510,8 @@ the complete Flutter suite is executed by gate `[40]`.
 
 ### INV-CONTRACT-038 — A client-supplied scalar MUST be validated at the boundary, not inside a helper
 
-**Applies to:** backend
+**Applies to:** backend, `backend/openapi.json`, `packages/dart-sdk` (the
+`GET /app/version-check` parameter contract is projected into both clients)
 
 **Normative:** Every client-supplied query/path/header scalar whose value is
 parsed, compared or branched on MUST be bound through a class-validator DTO
@@ -3518,11 +3519,19 @@ whose rule rejects malformed input with HTTP 400 before the handler runs. A
 helper that parses client input MUST NOT be the first place it is validated: a
 plain `Error` from a helper surfaces as HTTP 500, contradicting a documented
 400. A missing required value MUST be rejected, not coerced to a default that
-changes the decision (e.g. a missing app version treated as `0.0.0`).
+changes the decision (e.g. a missing app version treated as `0.0.0`). A value
+advertised as an enum in OpenAPI MUST be enforced as that enum, and a
+parameter that selects a fail-open default when omitted MUST be required:
+`platform` on `GET /app/version-check` is required (`required: true` in
+`backend/openapi.json` and the generated Dart SDK, unchanged from the prior
+contract) and is one of `android|ios|windows|macos|unknown`
+(case-insensitive); the Flutter client always sends it. Unknown query
+parameters are rejected.
 
 **Falsified by:** `GET /app/version-check?platform=android&currentVersion=1.2`
 returning 500 (or a missing `currentVersion` returning 200 with a forced
-update).
+update), or `?platform=fridge`, an omitted `platform`, or a repeated
+`platform`/`currentVersion` returning anything but 400.
 
 **Why:** the public Flutter launch check read `currentVersion` as a raw
 `@Query` string; `compareSemver` threw a plain `Error` for any non-strict
@@ -3531,8 +3540,12 @@ and a missing value silently forced an update. Specs asserted only `toThrow`,
 cementing the wrong layer.
 
 **Enforced by:** `backend/src/app-version/app-version.integration.spec.ts`
-(malformed and missing `currentVersion` return 400 through the global
-`ValidationPipe`).
+(malformed, missing, over-long and repeated `currentVersion`, and invalid,
+missing and repeated `platform`, and unknown parameters, return 400 through the
+global `ValidationPipe`, whose flags the spec reads from the production
+`app-setup.ts` literal),
+`backend/src/app-version/app-version.controller.spec.ts` (the rule that fires),
+and `scripts/check-endpoint-dto-binding.mjs` (gate `[54]`) for DTO binding.
 
 ---
 

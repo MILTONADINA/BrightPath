@@ -1,4 +1,5 @@
 // Edge handler tests: authz denial, validation, provider errors, write { error } checks (supabase/AGENTS.md).
+// INV-SEC-003 (guard preservation) / INV-SEC-005 (no provider detail in responses).
 // Behavioural tests for send-invitation-sms (the existing
 // _shared/send-invitation-sms-update_test.ts only reads its source text).
 //
@@ -87,6 +88,23 @@ function world(options: {
   return { client, invokes };
 }
 
+// The stub is process-global: clear it even when an assertion throws.
+function stubTest(name: string, fn: () => void | Promise<void>) {
+  Deno.test(name, async () => {
+    try {
+      await fn();
+    } finally {
+      clearCreateClientStub();
+    }
+  });
+}
+
+async function assertSmsFailure(response: Response) {
+  const body = await response.json();
+  assertEquals(body.success, false);
+  assertEquals(body.error, "Failed to send SMS invitation");
+}
+
 function call(
   init: {
     token?: string | null;
@@ -114,7 +132,7 @@ function call(
   );
 }
 
-Deno.test("OPTIONS answers with allowlisted CORS and no effects", async () => {
+stubTest("OPTIONS answers with allowlisted CORS and no effects", async () => {
   const w = world({});
   const response = await call({
     method: "OPTIONS",
@@ -124,15 +142,14 @@ Deno.test("OPTIONS answers with allowlisted CORS and no effects", async () => {
   assertEquals(response.headers.get("Access-Control-Allow-Origin"), CANONICAL);
   await response.body?.cancel();
   assertEquals(w.client.calls.length + w.invokes.length, 0);
-  clearCreateClientStub();
 });
 
-Deno.test("no Authorization header -> 401, no effects", async () => {
+stubTest("no Authorization header -> 401, no effects", async () => {
   const w = world({});
   const response = await call({ token: null });
   assertEquals(response.status, 401);
+  assertEquals((await response.json()).error, "Missing authorization header");
   assertEquals(w.client.calls.length + w.invokes.length, 0);
-  clearCreateClientStub();
 });
 
 for (
@@ -141,82 +158,92 @@ for (
     ["a tenant user JWT", "some-tenant-user-jwt"],
   ] as const
 ) {
-  Deno.test(`${label} -> 403 and no read, invoke or write`, async () => {
+  stubTest(`${label} -> 403 and no read, invoke or write`, async () => {
     const w = world({});
     const response = await call({ token });
     assertEquals(response.status, 403);
+    assertEquals(
+      (await response.json()).error,
+      "Messaging relay requires an internal service caller",
+    );
     assertEquals(w.client.calls.length + w.invokes.length, 0);
-    clearCreateClientStub();
-  });
+    });
 }
 
-Deno.test("missing X-Idempotency-Key -> 400, no effects", async () => {
+stubTest("missing X-Idempotency-Key -> 400, no effects", async () => {
   const w = world({});
   for (const key of [null, "   "]) {
     const response = await call({ key });
     assertEquals(response.status, 400);
-    await response.body?.cancel();
+    assertEquals(
+      (await response.json()).error,
+      "X-Idempotency-Key is required",
+    );
   }
   assertEquals(w.client.calls.length + w.invokes.length, 0);
-  clearCreateClientStub();
 });
 
-Deno.test("missing phone / message / tenant_id -> 400, no effects", async () => {
+stubTest("missing phone / message / tenant_id -> 400, no effects", async () => {
   const w = world({});
   for (const field of ["phone", "message", "tenant_id"]) {
     const response = await call({ data: { ...DATA, [field]: "" } });
     assertEquals(response.status, 400, field);
-    await response.body?.cancel();
+    assertEquals(
+      (await response.json()).error,
+      "Missing required fields: phone, message, tenant_id",
+      field,
+    );
   }
   assertEquals(w.client.calls.length + w.invokes.length, 0);
-  clearCreateClientStub();
 });
 
-Deno.test("a failed tracking read stops before the billable send", async () => {
+stubTest("a failed tracking read stops before the billable send", async () => {
   const w = world({ read: { error: { message: "db down" } } });
   const response = await call();
   assertEquals(response.status, 500);
+  await assertSmsFailure(response);
   assertEquals(w.invokes.length, 0);
-  clearCreateClientStub();
 });
 
-Deno.test("a tracking read error is fatal even when a row is also returned", async () => {
+stubTest("a tracking read error is fatal even when a row is also returned", async () => {
   const w = world({
     read: { data: { metadata: {} }, error: { message: "partial failure" } },
   });
   const response = await call();
   assertEquals(response.status, 500);
+  await assertSmsFailure(response);
   assertEquals(w.invokes.length, 0);
-  clearCreateClientStub();
 });
 
-Deno.test("a missing tracking row (cross-tenant id) stops before the send", async () => {
+stubTest("a missing tracking row (cross-tenant id) stops before the send", async () => {
   const w = world({ read: { data: null } });
   const response = await call();
   assertEquals(response.status, 500);
+  await assertSmsFailure(response);
   assertEquals(w.invokes.length, 0);
   assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 0);
-  clearCreateClientStub();
 });
 
-Deno.test("a send-sms invoke error is a 500 and never marks the invitation sent", async () => {
+stubTest("a send-sms invoke error is a 500 and never marks the invitation sent", async () => {
   const w = world({ sms: { data: null, error: { message: "provider 502" } } });
   const response = await call();
   assertEquals(response.status, 500);
+  await assertSmsFailure(response);
   assertEquals(w.invokes.length, 1);
   assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 0);
-  clearCreateClientStub();
 });
 
-Deno.test("a non-success provider result is a 500 and writes no tracking", async () => {
+stubTest("a non-success provider result is a 500 and writes no tracking", async () => {
   const w = world({ sms: { data: { success: false }, error: null } });
   const response = await call();
   assertEquals(response.status, 500);
+  const notSent = await response.json();
+  assertEquals(notSent.success, false);
+  assertEquals(notSent.data.sent, false);
   assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 0);
-  clearCreateClientStub();
 });
 
-Deno.test("success relays idempotently and merges tenant-scoped tracking metadata", async () => {
+stubTest("success relays idempotently and merges tenant-scoped tracking metadata", async () => {
   const w = world({});
   const response = await call({ key: "idem-77" });
   assertEquals(response.status, 200);
@@ -236,6 +263,11 @@ Deno.test("success relays idempotently and merges tenant-scoped tracking metadat
     tenant_id: TENANT,
   });
   assertEquals(options.headers["x-idempotency-key"], "idem-77");
+  assertEquals(
+    options.headers.Authorization,
+    `Bearer ${SERVICE_KEY}`,
+    "the caller's service credential must be forwarded to send-sms",
+  );
 
   const ops = w.client.calls;
   assertEquals(ops.map((o) => o.verb), ["select", "update"]);
@@ -256,33 +288,30 @@ Deno.test("success relays idempotently and merges tenant-scoped tracking metadat
       op.filters.some((f) => f.column === "id" && f.value === INVITE),
     );
   }
-  clearCreateClientStub();
 });
 
-Deno.test("a failed tracking update is a 500, not a silent 200", async () => {
+stubTest("a failed tracking update is a 500, not a silent 200", async () => {
   const w = world({ update: { error: { message: "write failed" } } });
   const response = await call();
   assertEquals(response.status, 500);
-  assertEquals((await response.json()).success, false);
+  await assertSmsFailure(response);
   // The 500 must come from the checked `{ error }` after the update ran.
   assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 1);
-  clearCreateClientStub();
 });
 
-Deno.test("a tracking update that matched no row is a 500", async () => {
+stubTest("a tracking update that matched no row is a 500", async () => {
   const w = world({ update: { data: null } });
   const response = await call();
   assertEquals(response.status, 500);
+  await assertSmsFailure(response);
   assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 1);
-  clearCreateClientStub();
 });
 
-Deno.test("without an invitation_id the SMS is sent and no tracking row is touched", async () => {
+stubTest("without an invitation_id the SMS is sent and no tracking row is touched", async () => {
   const w = world({});
   const response = await call({ data: { ...DATA, invitation_id: undefined } });
   assertEquals(response.status, 200);
   await response.body?.cancel();
   assertEquals(w.invokes.length, 1);
   assertEquals(w.client.calls.length, 0);
-  clearCreateClientStub();
 });

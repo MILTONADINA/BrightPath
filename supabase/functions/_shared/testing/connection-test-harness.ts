@@ -1,6 +1,7 @@
 // Shared scaffolding for the provider connection-test entrypoint tests
 // (test-email-connection, test-mpesa-connection): loads the REAL entrypoint and
 // drives it against a stubbed network.
+import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { loadEdgeHandler } from "./load-edge-handler.ts";
 import {
   countResponse,
@@ -37,6 +38,24 @@ export interface Scenario {
   roleCount?: number | "error";
   /** Answers every non-Supabase host. */
   provider?: FetchResponder;
+}
+
+/**
+ * Pin the platform-admin lookup: it must target the verified caller and only
+ * the platform roles. Dropping either filter would let any role (or anyone's
+ * role) authorize the platform-credential probe.
+ */
+export function assertPlatformAdminLookup(
+  requests: RecordedRequest[],
+  userId: string,
+): void {
+  const lookups = requests.filter((r) =>
+    r.url.startsWith(`${SUPABASE_URL}/rest/v1/user_roles`)
+  );
+  assertEquals(lookups.length, 1, "exactly one user_roles lookup");
+  const params = new URL(lookups[0].url).searchParams;
+  assertEquals(params.get("user_id"), `eq.${userId}`);
+  assertEquals(params.get("role"), "in.(platform_admin,super_admin)");
 }
 
 export function isSupabase(request: RecordedRequest): boolean {

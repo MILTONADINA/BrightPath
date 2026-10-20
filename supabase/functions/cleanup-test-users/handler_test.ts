@@ -3,7 +3,7 @@
 // The REAL handler out of index.ts is executed (loadEdgeHandler rewrites only
 // import specifiers), so each assertion observes the shipped closure:
 //   - outside ENVIRONMENT=development every request is refused before the
-//     caller is resolved, a client is built or a row is touched;
+//     caller is resolved (a credential-free CORS preflight is answered first), a client is built or a row is touched;
 //   - CORS never answers "*" and falls back to the exact-origin allowlist;
 //   - the tenant-wide admin role check is kept;
 //   - every delete's `{ error }` is checked before success is reported.
@@ -102,11 +102,23 @@ async function call(
   }
 }
 
+// The stub is process-global: clear it even when an assertion throws so a
+// failing case cannot leak a client into the next one.
+function stubTest(name: string, fn: () => void | Promise<void>) {
+  Deno.test(name, async () => {
+    try {
+      await fn();
+    } finally {
+      clearCreateClientStub();
+    }
+  });
+}
+
 function resetCaller() {
   setCallerTenantAnswer({ userId: USER, tenantId: TENANT });
 }
 
-Deno.test("environment guard enables only the exact development flag", () => {
+stubTest("environment guard enables only the exact development flag", () => {
   assertEquals(isCleanupEnvironmentEnabled(() => "development"), true);
   for (
     const value of [
@@ -130,7 +142,7 @@ Deno.test("environment guard enables only the exact development flag", () => {
 });
 
 for (const env of [null, "", "production", "staging"]) {
-  Deno.test(`refuses with 403 and no effects when ENVIRONMENT=${env ?? "(unset)"}`, async () => {
+  stubTest(`refuses with 403 and no effects when ENVIRONMENT=${env ?? "(unset)"}`, async () => {
     const client = install(adminRoles);
     resetCaller();
     const response = await call({ env, origin: CANONICAL });
@@ -142,24 +154,26 @@ for (const env of [null, "", "production", "staging"]) {
     assertEquals(resolveCalls.length, 0, "caller must not be resolved");
     assertEquals(clientsBuilt, 0, "no database client may be built");
     assertEquals(client.calls.length, 0, "no query may be issued");
-    clearCreateClientStub();
   });
 }
 
-Deno.test("preflight is also refused outside development", async () => {
-  install(adminRoles);
+stubTest("a preflight outside development is answered with CORS and no effects", async () => {
+  const client = install(adminRoles);
   resetCaller();
   const response = await call({
     env: "production",
     method: "OPTIONS",
     origin: CANONICAL,
   });
-  assertEquals(response.status, 403);
+  assertEquals(response.status, 200);
+  assertEquals(response.headers.get("Access-Control-Allow-Origin"), CANONICAL);
   await response.body?.cancel();
-  clearCreateClientStub();
+  assertEquals(resolveCalls.length, 0, "caller must not be resolved");
+  assertEquals(clientsBuilt, 0, "no database client may be built");
+  assertEquals(client.calls.length, 0, "no query may be issued");
 });
 
-Deno.test("CORS never answers * and rejects look-alike origins", async () => {
+stubTest("CORS never answers * and rejects look-alike origins", async () => {
   install(adminRoles);
   resetCaller();
   const allowed = await call({
@@ -187,16 +201,15 @@ Deno.test("CORS never answers * and rejects look-alike origins", async () => {
   assertNotEquals(refused.headers.get("Access-Control-Allow-Origin"), "*");
   assertEquals(refused.headers.get("Access-Control-Allow-Origin"), CANONICAL);
   await refused.body?.cancel();
-  clearCreateClientStub();
 });
 
-Deno.test("an unauthenticated caller gets the resolver status and no query", async () => {
+stubTest("an unauthenticated caller gets the resolver status and no query", async () => {
   const client = install(adminRoles);
   setCallerTenantAnswer({ error: "Missing authorization", status: 401 });
   const response = await call({ env: "development" });
   assertEquals(response.status, 401);
+  assertEquals((await response.json()).error, "Missing authorization");
   assertEquals(client.calls.length, 0);
-  clearCreateClientStub();
 });
 
 for (
@@ -206,7 +219,7 @@ for (
     [{ role: "school_admin", organization_id: "school-a" }],
   ]
 ) {
-  Deno.test(`denies 403 and deletes nothing for roles ${JSON.stringify(roles)}`, async () => {
+  stubTest(`denies 403 and deletes nothing for roles ${JSON.stringify(roles)}`, async () => {
     const client = install((op) =>
       op.table === "user_roles" ? { data: roles } : { count: 9 }
     );
@@ -218,41 +231,66 @@ for (
       client.calls.filter((op) => op.verb === "delete").length,
       0,
     );
-    clearCreateClientStub();
   });
 }
 
-Deno.test("a failed role lookup is a 500, not an authorization decision", async () => {
+stubTest("a failed role lookup is a 500, not an authorization decision", async () => {
   const client = install((op) =>
     op.table === "user_roles" ? { error: { message: "down" } } : { count: 1 }
   );
   resetCaller();
   const response = await call({ env: "development" });
   assertEquals(response.status, 500);
+  assertEquals((await response.json()).error, "Cleanup failed");
   assertEquals(client.calls.filter((op) => op.verb === "delete").length, 0);
-  clearCreateClientStub();
 });
 
-Deno.test("requires explicit confirmation and a valid age before deleting", async () => {
+stubTest("requires explicit confirmation and a valid age before deleting", async () => {
+  const confirmation = "Cleanup confirmation required";
+  const invalidAge = "Invalid olderThanDays";
   for (
-    const body of [
-      {},
-      { confirm: "yes" },
-      { confirm: "DELETE_ALL", olderThanDays: -1 },
-      { confirm: "DELETE_ALL", olderThanDays: "abc" },
-    ]
+    const [body, error] of [
+      [{}, confirmation],
+      [{ confirm: "yes" }, confirmation],
+      [{ confirm: "DELETE_ALL", olderThanDays: -1 }, invalidAge],
+      [{ confirm: "DELETE_ALL", olderThanDays: "abc" }, invalidAge],
+    ] as const
   ) {
     const client = install(adminRoles);
     resetCaller();
     const response = await call({ env: "development", body });
     assertEquals(response.status, 400, JSON.stringify(body));
+    assertEquals((await response.json()).error, error, JSON.stringify(body));
     assertEquals(client.calls.filter((op) => op.verb === "delete").length, 0);
-    await response.body?.cancel();
-    clearCreateClientStub();
   }
 });
 
-Deno.test("authorized development cleanup deletes only caller-tenant test rows", async () => {
+for (const [days, label] of [[30, "30"], [0, "0 (boundary)"]] as const) {
+  stubTest(`a custom olderThanDays of ${label} moves the cutoff accordingly`, async () => {
+    const client = install(adminRoles);
+    resetCaller();
+    const response = await call({
+      env: "development",
+      body: { confirm: "DELETE_ALL", olderThanDays: days },
+    });
+    assertEquals(response.status, 200);
+    const payload = await response.json();
+    const expected = Date.now() - days * 24 * 60 * 60 * 1000;
+    assert(
+      Math.abs(Date.parse(payload.cutoff_date) - expected) < 60_000,
+      `cutoff must be ${days} days before now`,
+    );
+    for (const op of client.calls.filter((c) => c.verb === "delete")) {
+      assertEquals(
+        op.filters.filter((f) => f.op === "lt").map((f) => f.value),
+        [payload.cutoff_date],
+        `${op.table} delete must use the requested cutoff`,
+      );
+    }
+  });
+}
+
+stubTest("authorized development cleanup deletes only caller-tenant test rows", async () => {
   const client = install(adminRoles);
   resetCaller();
   const response = await call({
@@ -264,8 +302,24 @@ Deno.test("authorized development cleanup deletes only caller-tenant test rows",
   assertEquals(payload.success, true);
   assertEquals(payload.deleted, { students: 3, subjects: 5 });
 
+  const roleLookups = client.calls.filter((op) => op.table === "user_roles");
+  assertEquals(roleLookups.length, 1);
+  assertEquals(roleLookups[0].columns, "role, organization_id");
+  assertEquals(
+    roleLookups[0].filters.map((f) => [f.op, f.column, f.value]),
+    [["eq", "user_id", USER], ["eq", "tenant_id", TENANT]],
+    "the role lookup must target the verified caller in the verified tenant",
+  );
+
   const deletes = client.calls.filter((op) => op.verb === "delete");
   assertEquals(deletes.map((op) => op.table), ["students", "subjects"]);
+  for (const op of deletes) {
+    assertEquals(
+      op.deleteOptions,
+      { count: "exact" },
+      `${op.table} delete must request an exact count`,
+    );
+  }
   const cutoff = Date.parse(payload.cutoff_date);
   const expected = Date.now() - 7 * 24 * 60 * 60 * 1000;
   assert(
@@ -298,11 +352,10 @@ Deno.test("authorized development cleanup deletes only caller-tenant test rows",
     );
     assert(!op.filters.some((f) => f.value === "other-tenant"));
   }
-  clearCreateClientStub();
 });
 
 for (const failing of ["students", "subjects"]) {
-  Deno.test(`a failed ${failing} delete is a 500 and never reports success`, async () => {
+  stubTest(`a failed ${failing} delete is a 500 and never reports success`, async () => {
     const client = install((op) => {
       if (op.table === "user_roles") {
         return { data: [{ role: "owner", organization_id: null }] };
@@ -327,6 +380,5 @@ for (const failing of ["students", "subjects"]) {
       attempted,
       failing === "students" ? ["students"] : ["students", "subjects"],
     );
-    clearCreateClientStub();
   });
 }

@@ -1,4 +1,5 @@
 // Edge handler tests: authz denial, validation, provider errors, write { error } checks (supabase/AGENTS.md).
+// INV-SEC-003 (guard preservation) / INV-SEC-005 (no provider detail in responses).
 // Behavioural tests for test-mpesa-connection (previously untested).
 //
 // The REAL entrypoint and the REAL _shared/test-connection-auth.ts run against a
@@ -23,6 +24,7 @@ import {
 
 import {
   ANON_KEY,
+  assertPlatformAdminLookup,
   configureSupabaseEnv,
   loadEntrypoint,
   request,
@@ -79,6 +81,10 @@ Deno.test("no Authorization header -> 401 and no outbound request", async () => 
       consumer_secret: "s",
     }));
     assertEquals(response.status, 401);
+    assertEquals(
+      (await response.json()).error,
+      "Missing authorization header",
+    );
     assertEquals(scenario.requests.length, 0);
   } finally {
     scenario.restore();
@@ -94,6 +100,7 @@ Deno.test("the public anon key is rejected before any Auth call", async () => {
       consumer_secret: "s",
     }));
     assertEquals(response.status, 401);
+    assertEquals((await response.json()).error, "Invalid or expired token");
     assertEquals(scenario.requests.length, 0);
   } finally {
     scenario.restore();
@@ -109,6 +116,7 @@ Deno.test("an invalid token -> 401 and no Safaricom request", async () => {
       consumer_secret: "s",
     }));
     assertEquals(response.status, 401);
+    assertEquals((await response.json()).error, "Invalid or expired token");
     assertEquals(scenario.providerRequests().length, 0);
   } finally {
     scenario.restore();
@@ -125,6 +133,7 @@ Deno.test("a non-admin without body credentials never gets the platform secrets"
     assertEquals(body.success, false);
     assertEquals(body.configured, false);
     assertEquals(scenario.providerRequests().length, 0);
+    assertPlatformAdminLookup(scenario.requests, "user-1");
   } finally {
     scenario.restore();
     platformCreds(false);
@@ -172,6 +181,7 @@ Deno.test("a role-lookup outage is a 500 and never reaches Safaricom", async () 
   try {
     const response = await loaded.handler(request(bearer(USER_TOKEN), {}));
     assertEquals(response.status, 500);
+    assertEquals((await response.json()).error, "Connection test failed");
     assertEquals(scenario.providerRequests().length, 0);
   } finally {
     scenario.restore();
@@ -222,6 +232,7 @@ Deno.test("a platform_admin may fall back to the platform credentials", async ()
       probe.headers.get("Authorization"),
       `Basic ${btoa("platform-key:platform-secret")}`,
     );
+    assertPlatformAdminLookup(scenario.requests, "admin-1");
   } finally {
     scenario.restore();
     platformCreds(false);
@@ -283,6 +294,7 @@ Deno.test("a throwing provider fetch is a generic 500", async () => {
     }));
     assertEquals(response.status, 500);
     const text = await response.text();
+    assertEquals(JSON.parse(text).error, "Connection test failed");
     assert(!text.includes("SECRET-DETAIL"));
   } finally {
     scenario.restore();

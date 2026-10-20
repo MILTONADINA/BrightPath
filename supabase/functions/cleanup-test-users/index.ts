@@ -2,17 +2,25 @@
 import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
-import { corsHeaders as allowlistedCorsHeaders } from "../_shared/cors.ts";
+import {
+  corsHeaders as allowlistedCorsHeaders,
+  handleCors,
+} from "../_shared/cors.ts";
 import { hasCleanupAdminRole } from "./authorization.ts";
 import { isCleanupEnvironmentEnabled } from "./environment-guard.ts";
 
 serve(async (req: Request) => {
-  // INV-SEC-037: origins come from the shared exact-match allowlist, never "*".
+  // A preflight carries no credentials and has no effect; answer it first, as
+  // the sibling functions do, so a browser sees a normal CORS response instead
+  // of an opaque failure. INV-SEC-037: origins come from the shared
+  // exact-match allowlist, never "*".
+  const preflight = handleCors(req);
+  if (preflight) return preflight;
   const corsHeaders = allowlistedCorsHeaders(req.headers.get("origin"));
 
-  // INV-SEC-037: fail closed before CORS preflight, authentication, body
-  // parsing or any database effect unless the explicit non-production flag is
-  // set. The default (unset, unreadable or any other value) is refusal.
+  // INV-SEC-037: fail closed before authentication, body parsing or any
+  // database effect unless the explicit non-production flag is set. The
+  // default (unset, unreadable or any other value) is refusal.
   if (!isCleanupEnvironmentEnabled()) {
     return new Response(
       JSON.stringify({ error: "Cleanup is disabled outside development" }),
@@ -21,10 +29,6 @@ serve(async (req: Request) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       },
     );
-  }
-
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
   }
 
   try {

@@ -5,8 +5,13 @@
 // caller's tenant and must never report success after a failed delete.
 //
 // Run:
-//   deno test --no-lock --no-check --allow-read \
+//   bash scripts/test-edge-functions.sh \
 //     supabase/functions/cleanup-test-users/authorization-scope_test.ts
+//
+// INV-SEC-037: the role gate and tenant scope pinned here are the checks the
+// environment flag must never replace. The source-text assertions below are a
+// structural backstop only; handler_test.ts is the behavioural proof of the
+// role-lookup filters, the tenant-scoped deletes and the checked delete errors.
 import { assert } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { hasCleanupAdminRole } from "./authorization.ts";
 

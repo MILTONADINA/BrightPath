@@ -5630,10 +5630,13 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 whose purpose is bulk deletion or reset of tenant data for development or test
 convenience, currently `cleanup-test-users`.
 
-**Normative:** Such an entrypoint MUST refuse every request, including CORS
-preflight, with `403` before resolving the caller, building a database client,
-parsing the body or touching any row, unless the deployment carries the exact
-flag `ENVIRONMENT=development`. An unset, empty, differently-cased or
+**Normative:** Such an entrypoint MUST refuse every request with `403` before
+resolving the caller, building a database client, parsing the body or touching
+any row, unless the deployment carries the exact flag
+`ENVIRONMENT=development`. A credential-free CORS preflight (`OPTIONS`) has no
+effect and MUST be answered first through the shared `handleCors`, so a browser
+sees a normal CORS response rather than an opaque failure; it MUST NOT resolve
+the caller, build a client or touch any row. An unset, empty, differently-cased or
 unreadable flag MUST refuse; the absence of a flag MUST NOT enable the
 function. Its responses MUST take `Access-Control-Allow-Origin` from the shared
 exact-match origin allowlist (`_shared/cors.ts`) and MUST NOT answer `*`. The

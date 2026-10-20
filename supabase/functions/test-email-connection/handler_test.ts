@@ -1,4 +1,5 @@
 // Edge handler tests: authz denial, validation, provider errors, write { error } checks (supabase/AGENTS.md).
+// INV-SEC-003 (guard preservation) / INV-SEC-005 (no provider detail in responses).
 // Behavioural tests for test-email-connection (previously untested).
 //
 // The REAL entrypoint and the REAL _shared/test-connection-auth.ts run against a
@@ -22,6 +23,7 @@ import {
 
 import {
   ANON_KEY,
+  assertPlatformAdminLookup,
   configureSupabaseEnv,
   loadEntrypoint,
   request,
@@ -49,6 +51,24 @@ function withKeys(keys: { resend?: string; sendgrid?: string }) {
   }
 }
 
+// withKeys mutates process-global env; restore it so a case cannot leak a
+// platform key into the next one (or into another test file's process).
+function keyedTest(name: string, fn: () => void | Promise<void>) {
+  Deno.test(name, async () => {
+    const saved = ["RESEND_API_KEY", "SENDGRID_API_KEY"].map((
+      n,
+    ) => [n, Deno.env.get(n)] as const);
+    try {
+      await fn();
+    } finally {
+      for (const [n, v] of saved) {
+        if (v === undefined) Deno.env.delete(n);
+        else Deno.env.set(n, v);
+      }
+    }
+  });
+}
+
 Deno.test("OPTIONS answers with allowlisted CORS and touches nothing", async () => {
   const scenario = startScenario({});
   try {
@@ -67,43 +87,49 @@ Deno.test("OPTIONS answers with allowlisted CORS and touches nothing", async () 
   }
 });
 
-Deno.test("no Authorization header -> 401 and no outbound request", async () => {
+keyedTest("no Authorization header -> 401 and no outbound request", async () => {
   withKeys({ resend: "re_platform" });
   const scenario = startScenario({});
   try {
     const response = await loaded.handler(request({}));
     assertEquals(response.status, 401);
+    assertEquals(
+      (await response.json()).error,
+      "Missing authorization header",
+    );
     assertEquals(scenario.requests.length, 0);
   } finally {
     scenario.restore();
   }
 });
 
-Deno.test("the public anon key is rejected before any Auth call", async () => {
+keyedTest("the public anon key is rejected before any Auth call", async () => {
   withKeys({ resend: "re_platform" });
   const scenario = startScenario({ user: { id: "anon" }, roleCount: 1 });
   try {
     const response = await loaded.handler(request(bearer(ANON_KEY)));
     assertEquals(response.status, 401);
+    assertEquals((await response.json()).error, "Invalid or expired token");
     assertEquals(scenario.requests.length, 0);
   } finally {
     scenario.restore();
   }
 });
 
-Deno.test("an invalid token -> 401 and no provider probe", async () => {
+keyedTest("an invalid token -> 401 and no provider probe", async () => {
   withKeys({ resend: "re_platform" });
   const scenario = startScenario({ user: null });
   try {
     const response = await loaded.handler(request(bearer("garbage")));
     assertEquals(response.status, 401);
+    assertEquals((await response.json()).error, "Invalid or expired token");
     assertEquals(scenario.providerRequests().length, 0);
   } finally {
     scenario.restore();
   }
 });
 
-Deno.test("an authenticated non-admin -> 403 and the platform key is never used", async () => {
+keyedTest("an authenticated non-admin -> 403 and the platform key is never used", async () => {
   withKeys({ resend: "re_platform", sendgrid: "sg_platform" });
   const scenario = startScenario({ user: { id: "student-1" }, roleCount: 0 });
   try {
@@ -111,12 +137,13 @@ Deno.test("an authenticated non-admin -> 403 and the platform key is never used"
     assertEquals(response.status, 403);
     assertEquals((await response.json()).error, "Forbidden");
     assertEquals(scenario.providerRequests().length, 0);
+    assertPlatformAdminLookup(scenario.requests, "student-1");
   } finally {
     scenario.restore();
   }
 });
 
-Deno.test("a role-lookup outage is a 500, not a 403 or a probe", async () => {
+keyedTest("a role-lookup outage is a 500, not a 403 or a probe", async () => {
   withKeys({ resend: "re_platform" });
   const scenario = startScenario({
     user: { id: "admin-1" },
@@ -125,13 +152,14 @@ Deno.test("a role-lookup outage is a 500, not a 403 or a probe", async () => {
   try {
     const response = await loaded.handler(request(bearer(USER_TOKEN)));
     assertEquals(response.status, 500);
+    assertEquals((await response.json()).error, "Connection test failed");
     assertEquals(scenario.providerRequests().length, 0);
   } finally {
     scenario.restore();
   }
 });
 
-Deno.test("admin with no provider configured -> configured:false, no probe", async () => {
+keyedTest("admin with no provider configured -> configured:false, no probe", async () => {
   withKeys({});
   const scenario = startScenario(ADMIN);
   try {
@@ -146,7 +174,7 @@ Deno.test("admin with no provider configured -> configured:false, no probe", asy
   }
 });
 
-Deno.test("admin with Resend up -> provider resend, bearer is the platform key", async () => {
+keyedTest("admin with Resend up -> provider resend, bearer is the platform key", async () => {
   withKeys({ resend: "re_platform" });
   const scenario = startScenario({
     ...ADMIN,
@@ -161,12 +189,13 @@ Deno.test("admin with Resend up -> provider resend, bearer is the platform key",
     const [probe] = scenario.providerRequests();
     assertEquals(probe.url, "https://api.resend.com/domains");
     assertEquals(probe.headers.get("Authorization"), "Bearer re_platform");
+    assertPlatformAdminLookup(scenario.requests, "admin-1");
   } finally {
     scenario.restore();
   }
 });
 
-Deno.test("Resend rejecting falls back to SendGrid", async () => {
+keyedTest("Resend rejecting falls back to SendGrid", async () => {
   withKeys({ resend: "re_platform", sendgrid: "sg_platform" });
   const scenario = startScenario({
     ...ADMIN,
@@ -178,13 +207,18 @@ Deno.test("Resend rejecting falls back to SendGrid", async () => {
     const body = await response.json();
     assertEquals(response.status, 200);
     assertEquals(body.provider, "sendgrid");
+    const [resend, sendgrid] = scenario.providerRequests();
+    assertEquals(resend.url, "https://api.resend.com/domains");
+    assertEquals(resend.headers.get("Authorization"), "Bearer re_platform");
+    assertEquals(sendgrid.url, "https://api.sendgrid.com/v3/scopes");
+    assertEquals(sendgrid.headers.get("Authorization"), "Bearer sg_platform");
     assertEquals(scenario.providerRequests().length, 2);
   } finally {
     scenario.restore();
   }
 });
 
-Deno.test("every provider failing is a reported failure that leaks no provider text", async () => {
+keyedTest("every provider failing is a reported failure that leaks no provider text", async () => {
   withKeys({ resend: "re_platform", sendgrid: "sg_platform" });
   const scenario = startScenario({
     ...ADMIN,
@@ -209,7 +243,7 @@ Deno.test("every provider failing is a reported failure that leaks no provider t
   }
 });
 
-Deno.test("no Supabase write is ever issued", async () => {
+keyedTest("no Supabase write is ever issued", async () => {
   withKeys({ resend: "re_platform" });
   const scenario = startScenario({ ...ADMIN, provider: () => json({}) });
   try {

@@ -2522,6 +2522,7 @@
 "backend/src/admin/admin.module.ts",
 "backend/src/admin/data-import-log.controller.ts",
 "backend/src/admin/dto/admin-cost-metrics-response.dto.ts",
+"backend/src/admin/dto/import-history-query.dto.ts",
 "backend/src/admin/dto/import-log.dto.ts",
 "backend/src/ai/ai-client.ts",
 "backend/src/ai/ai-homework.helper.ts",

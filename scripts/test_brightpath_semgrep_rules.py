@@ -165,14 +165,24 @@ VOID_LOCK_FIXTURE = """\
 export async function probe(tx: any, key: string, ms: number) {
   await tx.$queryRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
   await tx.$queryRaw(Prisma.sql`SELECT pg_advisory_xact_lock_shared(1)`);
+  await tx.$queryRaw`SELECT pg_advisory_lock(1)`;
   await tx.$queryRaw`SELECT pg_advisory_lock_shared(1)`;
   await tx.$queryRaw`SELECT pg_advisory_unlock_all()`;
   await tx.$queryRaw`SELECT pg_catalog.pg_advisory_xact_lock(1)`;
+  await tx.$queryRaw`SELECT public.pg_advisory_xact_lock(1)`;
   await tx.$queryRawUnsafe('SELECT pg_notify($1, $2)', 'c', 'm');
+  await tx.$queryRaw`SELECT pg_sleep(1)`;
   await tx.$queryRaw`SELECT pg_sleep_for('1 second')`;
+  await tx.$queryRaw`SELECT pg_sleep_until('tomorrow')`;
+  await tx.$queryRaw<void>`SELECT pg_advisory_xact_lock(1)`;
+  await tx.$queryRaw`SELECT "pg_advisory_xact_lock"(1)`;
+  await tx.$queryRaw`SELECT "pg_catalog"."pg_advisory_xact_lock"(1)`;
+  await tx.$queryRaw`/* c */ SELECT pg_advisory_xact_lock(1)`;
   await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
   await tx.$queryRaw`WITH x AS MATERIALIZED (SELECT pg_advisory_xact_lock(1)) SELECT 1 AS ok FROM (SELECT 1) t CROSS JOIN x`;
   await tx.$queryRaw`SELECT pg_try_advisory_xact_lock(1) AS locked`;
+  await tx.$queryRaw`-- c
+    SELECT pg_advisory_xact_lock(1)`;
 }
 """
 
@@ -308,7 +318,7 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-queryraw-void-function": {
             ("backend/src/probe-lock.service.ts", line)
-            for line in (2, 3, 4, 5, 6, 7, 8)
+            for line in tuple(range(2, 17)) + (20,)
         },
     }
     for rule, required in expected.items():
@@ -351,7 +361,7 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-queryraw-void-function": {
             ("backend/src/probe-lock.service.ts", line)
-            for line in (9, 10, 11)
+            for line in (17, 18, 19)
         },
     }
     for rule, rejected in forbidden.items():
@@ -464,7 +474,39 @@ def main() -> int:
             "(?:_shared)?", "", 1
         ),
         "pg_catalog qualifier dropped": config.replace(
-            "(?:(?:public|pg_catalog)\\.)?", "(?:public\\.)?", 1
+            "(?:public|pg_catalog)", "(?:public)", 1
+        ),
+        "public qualifier dropped": config.replace(
+            "(?:public|pg_catalog)", "(?:pg_catalog)", 1
+        ),
+        "plain pg_advisory_lock dropped": config.replace(
+            "advisory_(?:xact_)?lock(?:_shared)?",
+            "advisory_xact_lock(?:_shared)?",
+            1,
+        ),
+        "pg_notify dropped": config.replace("|notify|", "|", 1),
+        "plain pg_sleep dropped": config.replace(
+            "sleep(?:_for|_until)?", "sleep(?:_for|_until)", 1
+        ),
+        "pg_sleep_until dropped": config.replace(
+            "sleep(?:_for|_until)?", "sleep(?:_for)?", 1
+        ),
+        "queryRaw generic <void> dropped": config.replace(
+            "(?:<[^(`]*>)?", "", 1
+        ),
+        "quoted function identifier dropped": config.replace(
+            '\\.)?"?pg_', "\\.)?pg_", 1
+        ),
+        "quoted schema identifier dropped": config.replace(
+            '(?:"?(?:public|pg_catalog)"?\\.)?',
+            "(?:(?:public|pg_catalog)\\.)?",
+            1,
+        ),
+        "leading block comment dropped": config.replace(
+            r"(?:\s|/\*[\s\S]*?\*/|--[^\n]*(?:\n|$))*SELECT", r"\s*SELECT", 1
+        ),
+        "line comment dropped": config.replace(
+            r"|--[^\n]*(?:\n|$)", "", 2
         ),
     }
     for name, mutated in mutations.items():

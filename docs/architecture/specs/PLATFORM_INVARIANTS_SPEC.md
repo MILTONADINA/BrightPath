@@ -4596,8 +4596,11 @@ MAY use `$queryRaw`. The lock key expression MUST NOT change when a call is
 moved between the two APIs.
 
 **Falsified by:** a `$queryRaw`/`$queryRawUnsafe` whose statement is a top-level
-`SELECT pg_advisory_xact_lock(...)`, `pg_advisory_lock`, `pg_notify` or
-`pg_sleep`.
+`SELECT` of `pg_advisory_xact_lock`, `pg_advisory_lock` (or their `_shared`
+forms), `pg_advisory_unlock_all`, `pg_notify` or `pg_sleep`/`pg_sleep_for`/
+`pg_sleep_until`, optionally `public.`/`pg_catalog.` qualified, with the
+function or schema identifier optionally double-quoted and optional leading
+whitespace or SQL comments.
 
 **Why:** Unit tests mock Prisma, so nine call sites (including the shared
 `withNaturalKeyLock`, used by about 26 files) shipped broken: a real-Postgres run
@@ -4610,7 +4613,8 @@ mutation cases) in `scripts/test_brightpath_semgrep_rules.py`. The rule matches
 a literal top-level `SELECT` of `pg_advisory_xact_lock`, `pg_advisory_lock`,
 their `_shared` forms, `pg_advisory_unlock_all`, `pg_notify` and
 `pg_sleep`/`pg_sleep_for`/`pg_sleep_until` (optionally `public.` or
-`pg_catalog.` qualified) passed directly to `$queryRaw`/`$queryRawUnsafe`; that
+`pg_catalog.` qualified, optionally double-quoted, after optional whitespace or
+SQL comments) passed directly to `$queryRaw`/`$queryRawUnsafe`; that
 closed list is the mechanically enforced scope of "any other void-returning
 function". The real PostgreSQL proof in
 `backend/src/common/natural-key-lock.postgres.integration.spec.ts` is executed

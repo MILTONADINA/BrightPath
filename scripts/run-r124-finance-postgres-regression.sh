@@ -229,6 +229,18 @@ selftest() {
     echo "FAIL: the Jest floor admitted missing summary evidence"
     return 1
   fi
+  require_jest_floor selftest 0 "$NATURAL_KEY_LOCK_JEST_TEST_FLOOR" \
+      "$NATURAL_KEY_LOCK_JEST_TEST_FLOOR" \
+      "$NATURAL_KEY_LOCK_JEST_TEST_FLOOR" >/dev/null || {
+    echo "FAIL: the natural-key lock Jest floor rejected a complete suite"
+    return 1
+  }
+  if require_jest_floor selftest 0 "$NATURAL_KEY_LOCK_JEST_TEST_FLOOR" \
+      "$((NATURAL_KEY_LOCK_JEST_TEST_FLOOR - 1))" \
+      "$((NATURAL_KEY_LOCK_JEST_TEST_FLOOR - 1))" >/dev/null; then
+    echo "FAIL: the natural-key lock Jest floor admitted a shrunken suite"
+    return 1
+  fi
   require_plain_balance_contract "NEVER:null:null" || {
     echo "FAIL: the balance-contract check rejected the canonical plain column"
     return 1
@@ -237,7 +249,7 @@ selftest() {
     echo "FAIL: the balance-contract check admitted a generated column"
     return 1
   fi
-  echo "PASS: PostgreSQL regression runner selftest (17 mutation cases)"
+  echo "PASS: PostgreSQL regression runner selftest (19 mutation cases)"
 }
 
 if [ "${1:-}" = "--selftest" ]; then

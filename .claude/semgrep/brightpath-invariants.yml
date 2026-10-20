@@ -676,4 +676,4 @@ rules:
     paths:
       include: ["backend/src"]
       exclude: ["**/*.spec.ts", "**/*.test.ts"]
-    pattern-regex: '(?i)\$queryRaw(?:Unsafe)?\s*(?:<[^(`]*>)?\s*\(?\s*(?:Prisma\.sql\s*)?[`''"]\s*SELECT\s+(?:(?:public|pg_catalog)\.)?pg_(?:advisory_(?:xact_)?lock(?:_shared)?|advisory_unlock_all|notify|sleep(?:_for|_until)?)\b'
+    pattern-regex: '(?i)\$queryRaw(?:Unsafe)?\s*(?:<[^(`]*>)?\s*\(?\s*(?:Prisma\.sql\s*)?[`''"](?:\s|/\*[\s\S]*?\*/|--[^\n]*(?:\n|$))*SELECT(?:\s|/\*[\s\S]*?\*/|--[^\n]*(?:\n|$))+(?:"?(?:public|pg_catalog)"?\.)?"?pg_(?:advisory_(?:xact_)?lock(?:_shared)?|advisory_unlock_all|notify|sleep(?:_for|_until)?)(?:"|\b)'

@@ -5239,6 +5239,7 @@
 "supabase/functions/_shared/paginated-read.ts",
 "supabase/functions/_shared/payment-precheck.ts",
 "supabase/functions/_shared/pending-schema.ts",
+"supabase/functions/_shared/platform-role-outage.ts",
 "supabase/functions/_shared/profile-access.ts",
 "supabase/functions/_shared/provider-whole-unit-amount.ts",
 "supabase/functions/_shared/provisioning-attempt.ts",

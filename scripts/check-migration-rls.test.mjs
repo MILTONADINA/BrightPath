@@ -12,6 +12,7 @@ import {
   isOpenPolicy,
   opaqueDdl,
   replayChain,
+  effectiveStatement,
   selftest,
 } from './check-migration-rls.mjs';
 
@@ -291,7 +292,7 @@ test('a policy on a tenant table must name a tenant or the caller, not just be n
     assert.deepEqual(on('psg', good), [], good);
   }
   for (const good of ["tenant_id = (current_setting('request.jwt.claims', true)::jsonb ->> 'tenant_id')::uuid",
-    "tenant_id = current_setting('request.jwt.claim.sub', true)::uuid", 'tenant_id = ANY (ARRAY[public.get_user_tenant_id()])']) {
+    "tenant_id = current_setting('request.jwt.claim.tenant_id', true)::uuid", 'tenant_id = ANY (ARRAY[public.get_user_tenant_id()])']) {
     assert.deepEqual(on('pj', good), [], good);
   }
   for (const wrapped of ['tenant_id = coalesce(public.get_user_tenant_id(), tenant_id)',
@@ -324,7 +325,8 @@ const ACCEPTED = [
   'tenant_id IN (SELECT tenant_id FROM public.profiles WHERE id IN (SELECT id FROM public.p2 WHERE p2.user_id = auth.uid()))',
   'tenant_id IN (SELECT tenant_id FROM public.profiles p WHERE p.id = auth.uid() UNION ALL SELECT tenant_id FROM public.memberships m WHERE m.user_id = auth.uid())',
   "tenant_id = (current_setting('request.jwt.claims', true)::jsonb ->> 'tenant_id')::uuid",
-  "tenant_id = current_setting('request.jwt.claim.sub', true)::uuid",
+  "tenant_id = current_setting('request.jwt.claim.tenant_id', true)::uuid",
+  "user_id = (auth.jwt() ->> 'sub')::uuid", "(current_setting('request.jwt.claims', true)::jsonb ->> 'sub')::uuid = user_id",
   'tenant_id = ANY (ARRAY[public.get_user_tenant_id()])',
   'tenant_id IN (public.get_user_tenant_id())',
   "tenant_id IN ((auth.jwt() ->> 'tenant_id')::uuid)", "(auth.jwt() ->> 'tenant_id')::uuid = tenant_id",
@@ -366,6 +368,12 @@ const REJECTED = [
   '(tenant_id = tenant_id) = (auth.uid() = auth.uid())', 'tenant_id = tenant_id = (auth.jwt() = auth.jwt())',
   'tenant_id = auth.uid()', "tenant_id = tenant_id AND (auth.jwt() ->> 'tenant_id') = (auth.jwt() ->> 'tenant_id') OR flag = 1",
   "(tenant_id = tenant_id) = (auth.jwt() ->> 'tenant_id' = auth.jwt() ->> 'tenant_id')",
+  // Round 34: the `sub` claim is a user id, never a tenant; the tenant_id claim is never an owner id.
+  "tenant_id = (auth.jwt() ->> 'sub')::uuid", "tenant_id = (auth.jwt() ->> 'sub')", "(auth.jwt() ->> 'sub')::uuid = tenant_id",
+  "tenant_id = current_setting('request.jwt.claim.sub', true)::uuid",
+  "tenant_id = (current_setting('request.jwt.claims', true)::jsonb ->> 'sub')::uuid",
+  "tenant_id IN ((auth.jwt() ->> 'sub')::uuid)", "tenant_id = ANY (ARRAY[(auth.jwt() ->> 'sub')::uuid])",
+  "id = (auth.jwt() ->> 'tenant_id')::uuid", "user_id = current_setting('request.jwt.claim.tenant_id', true)::uuid",
 ];
 const CALL = /(?:public\.get_user_tenant_id|auth\.uid|auth\.jwt|public\.is_platform_admin)\(\)/g;
 const spellings = (form) => {
@@ -421,4 +429,67 @@ test('every accepted fixture and every generated spelling of it is accepted; eve
       }
     }
   }
+});
+
+
+const chain = (sql) => replayChain([{ name: '20260101000000_t.sql', sql }]);
+const names = (sql) => [...chain(sql).keys()];
+
+test('round 34: a non-ASCII dollar-quote tag does not hide a DO block', () => {
+  for (const tag of ['$x$', '$é$', '$日本$', '$_é9$', '$Ünï$']) {
+    const create = `DO ${tag} BEGIN CREATE TABLE public.fx7 (id uuid, tenant_id uuid); END ${tag};`;
+    assert.deepEqual(problems(create), ['fx7:no-rls'], tag);
+    const exec = `DO ${tag} BEGIN EXECUTE format('CREATE TABLE public.%I (tenant_id uuid)', 'dyn'); END ${tag};`;
+    assert.equal(opaqueDdl(exec).length, 1, `opaque ${tag}`);
+    const protect = `${tenantTable('pz')} DO ${tag} BEGIN DROP POLICY p ON public.pz; END ${tag};`;
+    assert.deepEqual(problems(protect), ['pz:no-policy'], `drop policy ${tag}`);
+    const off = `${tenantTable('oz')} DO ${tag} BEGIN ALTER TABLE public.oz DISABLE ROW LEVEL SECURITY; END ${tag};`;
+    assert.deepEqual(problems(off), ['oz:no-rls'], `disable rls ${tag}`);
+    const dyn = `DO ${tag} BEGIN EXECUTE format('DROP POLICY p ON public.%I', 't'); END ${tag};`;
+    assert.deepEqual(dynamicProtectionDdl(dyn), ['dynamic DROP POLICY'], `dynamic ${tag}`);
+  }
+  // A semicolon inside a non-ASCII-tagged body must not split the statement either.
+  assert.deepEqual(problems("SELECT $é$ ; CREATE TABLE public.hid (tenant_id uuid); $é$; CREATE TABLE public.seen (tenant_id uuid);"), ['seen:no-rls']);
+});
+
+test('round 34: EXPLAIN [ANALYZE] CREATE TABLE AS and WITH ... SELECT INTO create a table', () => {
+  for (const [sql, table] of [
+    ['EXPLAIN ANALYZE CREATE TABLE public.e1 AS SELECT 1 AS tenant_id', 'e1'],
+    ['explain analyse create table public.e2 as select 1 as tenant_id', 'e2'],
+    ['EXPLAIN (ANALYZE, VERBOSE) CREATE TABLE public.e3 AS SELECT 1 AS tenant_id', 'e3'],
+    ['EXPLAIN ANALYZE VERBOSE CREATE TABLE IF NOT EXISTS public.e4 AS SELECT 1 AS tenant_id', 'e4'],
+    ['EXPLAIN ANALYZE SELECT 1 AS tenant_id INTO public.e5', 'e5'],
+    ['WITH a AS (SELECT 1) SELECT 1 AS tenant_id INTO public.w1 FROM a', 'w1'],
+    ['WITH RECURSIVE a AS (SELECT 1) SELECT 1 AS tenant_id INTO public.w2 FROM a', 'w2'],
+    ['EXPLAIN ANALYZE WITH a AS (SELECT 1) SELECT 1 AS tenant_id INTO public.w3 FROM a', 'w3'],
+    ['WITH a AS (SELECT 1 AS n) SELECT n INTO public.w4 FROM a', 'w4'],
+  ]) {
+    assert.ok(problems(sql).includes(`${table}:no-rls`), sql);
+  }
+  assert.deepEqual(problems(`EXPLAIN ANALYZE CREATE TABLE public.e6 AS SELECT 1 AS tenant_id; ${enable('e6')} CREATE POLICY p ON public.e6 USING (tenant_id = public.get_user_tenant_id());`), []);
+  // A data-modifying WITH and a temp target are not new public tables.
+  assert.deepEqual(names('WITH a AS (SELECT 1) INSERT INTO public.nope SELECT * FROM a'), []);
+  assert.deepEqual(names('WITH a AS (SELECT 1) SELECT 1 INTO TEMP t FROM a'), []);
+  assert.equal(effectiveStatement('EXPLAIN (ANALYZE) CREATE TABLE x AS SELECT 1'), 'CREATE TABLE x AS SELECT 1');
+});
+
+test('round 34: ALTER TABLE x * RENAME follows the table', () => {
+  const sql = 'CREATE TABLE public.old_t (tenant_id uuid); ALTER TABLE public.old_t * RENAME TO new_t;';
+  assert.deepEqual(names(sql), ['new_t']);
+  assert.deepEqual(problems(sql), ['new_t:no-rls']);
+  assert.deepEqual(names('CREATE TABLE public.o2 (tenant_id uuid); ALTER TABLE ONLY public.o2 * RENAME TO n2;'), ['n2']);
+  assert.deepEqual(problems(`${tenantTable('s1')} ALTER TABLE public.s1 * DISABLE ROW LEVEL SECURITY;`), ['s1:no-rls']);
+  // A renamed unprotected table cannot hide behind a new protected table of the same name.
+  const swap = `CREATE TABLE public.dup (tenant_id uuid); ALTER TABLE public.dup * RENAME TO dup_old; ${tenantTable('dup')}`;
+  assert.deepEqual(problems(swap), ['dup_old:no-rls']);
+});
+
+test('round 34: the real chain leaves conv_participants_insert bound to an active participant of the conversation', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const dir = new URL('../supabase/migrations/', import.meta.url);
+  const files = readdirSync(dir).filter((f) => /^\d{14}_.+\.sql$/.test(f))
+    .map((name) => ({ name, sql: readFileSync(new URL(name, dir), 'utf8') }));
+  const check = replayChain(files).get('conversation_participants').defs.get('conv_participants_insert').check;
+  assert.match(check, /is_active_conversation_participant\(conversation_id\)/);
+  assert.match(check, /tenant_id\s*=\s*public\.get_user_tenant_id\(\)/);
 });

@@ -38,6 +38,21 @@ export function isBinary(buffer) {
   return buffer.subarray(0, 8000).includes(0);
 }
 
+/**
+ * Every reading of a file a marker could hide in. UTF-16 text (BOM or not) holds
+ * a NUL per ASCII character, so it looks binary and a latin1 read sees
+ * `<\0<\0...`: decode it as UTF-16LE, and as UTF-16BE via a one-byte shift.
+ */
+export function decodings(buffer, binary) {
+  if (!binary) return [buffer.toString("utf8")];
+  const out = [buffer.toString("latin1")];
+  for (const from of [0, 1]) {
+    const even = Buffer.from(buffer.subarray(from, buffer.length - ((buffer.length - from) % 2)));
+    out.push(even.toString("utf16le"), even.swap16().toString("utf16le"));
+  }
+  return out;
+}
+
 /** Lines of `text`, splitting on LF, CRLF and bare CR, with a leading BOM removed. */
 export function splitLines(text) {
   return text.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
@@ -101,7 +116,7 @@ export function scanFiles(root, files, allowlist = ALLOWLIST) {
     // latin1, so no byte sequence is lost) but do not count toward the floor.
     const binary = isBinary(buffer);
     if (!binary) textFiles += 1;
-    const triple = findConflictMarker(buffer.toString(binary ? "latin1" : "utf8"));
+    const triple = decodings(buffer, binary).map(findConflictMarker).find(Boolean);
     if (!triple) continue;
     if (allowed.has(rel)) matchedAllow.add(rel);
     else hits.push({ file: rel, ...triple });
@@ -225,6 +240,13 @@ export function selftest() {
     writeFileSync(join(dir, "fixture.txt"), triple());
     writeFileSync(join(dir, "bin.dat"), Buffer.concat([Buffer.from([0, 1, 2]), Buffer.from(triple())]));
     writeFileSync(join(dir, "plain.bin"), Buffer.from([0, 1, 2, 255, 10, 13, 60, 61, 62, 10]));
+    const le = Buffer.from(triple(), "utf16le");
+    writeFileSync(join(dir, "u16le-bom.txt"), Buffer.concat([Buffer.from([0xff, 0xfe]), le]));
+    writeFileSync(join(dir, "u16be-bom.txt"), Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(le).swap16()]));
+    writeFileSync(join(dir, "u16le.txt"), le);
+    writeFileSync(join(dir, "u16-clean.txt"), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("nothing here\n", "utf16le")]));
+    const u16 = scanFiles(dir, ["u16le-bom.txt", "u16be-bom.txt", "u16le.txt", "u16-clean.txt"], []);
+    check("scan finds a marker triple in UTF-16LE (BOM and BOM-less) and UTF-16BE files", u16.hits.map((h) => h.file).sort().join() === "u16be-bom.txt,u16le-bom.txt,u16le.txt");
     const files = ["bad.txt", "sub/ok.txt", "fixture.txt", "bin.dat", "plain.bin", "gone.txt"];
     let r = scanFiles(dir, files, []);
     check("scan flags the text and NUL-bearing files with a triple", r.hits.map((h) => h.file).sort().join() === "bad.txt,bin.dat,fixture.txt");

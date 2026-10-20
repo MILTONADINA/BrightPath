@@ -63,6 +63,14 @@ const CLASSES = Object.freeze([
 // ---------------------------------------------------------------- SQL lexing
 
 /**
+ * Postgres dollar-quote tag body: an identifier without `$`, where every code
+ * point >= U+0080 is a letter (`$é$`, `$日本$`). An ASCII-only tag grammar hid
+ * whole DO blocks from the replay.
+ */
+const TAG_BODY = '(?:[A-Za-z_\\u0080-\\uFFFF][A-Za-z0-9_\\u0080-\\uFFFF]*)?';
+const TAG_AT = new RegExp(`^\\$${TAG_BODY}\\$`);
+
+/**
  * End index (exclusive) of the quoted run opening at `at`. An `E'...'` string
  * also treats backslash as an escape, so `E'a\'; '` does not end at the `\'`.
  */
@@ -103,7 +111,7 @@ export function stripComments(sql) {
       i = quotedEnd(sql, i);
       out += sql.slice(start, i);
     } else if (c === '$') {
-      const tag = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(i));
+      const tag = TAG_AT.exec(sql.slice(i));
       if (tag) {
         const end = sql.indexOf(tag[0], i + tag[0].length);
         const stop = end === -1 ? n : end + tag[0].length;
@@ -135,7 +143,7 @@ export function splitStatements(sql) {
       i = quotedEnd(sql, i);
       buf += sql.slice(start, i);
     } else if (c === '$') {
-      const tag = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(i));
+      const tag = TAG_AT.exec(sql.slice(i));
       if (tag) {
         const end = sql.indexOf(tag[0], i + tag[0].length);
         const stop = end === -1 ? n : end + tag[0].length;
@@ -432,17 +440,28 @@ const RESOLVER_CALL = '(?:public\\s*\\.\\s*)?get_user_tenant_id\\s*\\(\\s*\\)(?:
 const TENANT_REF = '(?<![\\w$.])(?:"?[A-Za-z_]\\w*"?\\s*\\.\\s*)?"?tenant_id"?(?:\\s*::\\s*uuid)?(?![\\w$(])';
 /** `tenant_id = resolver`, `resolver = tenant_id`, `tenant_id IN (resolver)`, `tenant_id = ANY (ARRAY[resolver])`; nothing else. */
 const TENANT_EQ_RESOLVER = new RegExp(`^\\s*(?:${TENANT_REF}\\s*(?:=\\s*(?:any\\s*\\(\\s*array\\s*\\[\\s*)?|in\\s*\\(\\s*)${RESOLVER_CALL}\\s*[\\])]*|${RESOLVER_CALL}\\s*=\\s*${TENANT_REF})\\s*$`, 'i');
-const GUC_ARGS = '\\(\\s*\'request\\.jwt\\.claim(?:s|\\.(?:tenant_id|sub))\'\\s*(?:,\\s*(?:true|false)\\s*)?\\)';
-const CLAIM_CORE = `(?:auth\\s*\\.\\s*jwt\\s*\\(\\s*\\)\\s*->>\\s*'(?:tenant_id|sub)'|current_setting\\s*${GUC_ARGS}(?:\\s*::\\s*jsonb?\\s*->>\\s*'(?:tenant_id|sub)')?)`;
-const CLAIM_VALUE = `(?:\\(\\s*${CLAIM_CORE}\\s*\\)|${CLAIM_CORE})(?:\\s*::\\s*(?:uuid|text))?`;
-/** `tenant_id = claim`, `claim = tenant_id`, `tenant_id IN (claim)`, `tenant_id = ANY (ARRAY[claim])`; the claim must be tenant_id/sub. */
-const TENANT_EQ_CLAIM = new RegExp(`^\\s*(?:${TENANT_REF}\\s*(?:=\\s*${CLAIM_VALUE}|=\\s*any\\s*\\(\\s*array\\s*\\[\\s*${CLAIM_VALUE}\\s*\\]\\s*\\)|in\\s*\\(\\s*${CLAIM_VALUE}\\s*\\))|${CLAIM_VALUE}\\s*=\\s*${TENANT_REF})\\s*$`, 'i');
+/**
+ * A JWT claim read, spelled exactly. `key` is the one claim the comparison may
+ * use: `tenant_id` names a tenant and `sub` names a user, so each pairs only
+ * with its own kind of column (a user id is never a tenant).
+ */
+const claimValue = (key) => {
+  const guc = `\\(\\s*'request\\.jwt\\.claim(?:s|\\.${key})'\\s*(?:,\\s*(?:true|false)\\s*)?\\)`;
+  const core = `(?:auth\\s*\\.\\s*jwt\\s*\\(\\s*\\)\\s*->>\\s*'${key}'|current_setting\\s*${guc}(?:\\s*::\\s*jsonb?\\s*->>\\s*'${key}')?)`;
+  return `(?:\\(\\s*${core}\\s*\\)|${core})(?:\\s*::\\s*(?:uuid|text))?`;
+};
+const CLAIM_TENANT = claimValue('tenant_id');
+const CLAIM_SUB = claimValue('sub');
+/** `tenant_id = claim`, `claim = tenant_id`, `tenant_id IN (claim)`, `tenant_id = ANY (ARRAY[claim])`; the claim must be tenant_id. */
+const TENANT_EQ_CLAIM = new RegExp(`^\\s*(?:${TENANT_REF}\\s*(?:=\\s*${CLAIM_TENANT}|=\\s*any\\s*\\(\\s*array\\s*\\[\\s*${CLAIM_TENANT}\\s*\\]\\s*\\)|in\\s*\\(\\s*${CLAIM_TENANT}\\s*\\))|${CLAIM_TENANT}\\s*=\\s*${TENANT_REF})\\s*$`, 'i');
 const COL_REF = '(?!(?:null|true|false|auth|current_setting)\\b)(?<![\\w$.])(?:"?[A-Za-z_]\\w*"?\\s*\\.\\s*)?"?[A-Za-z_]\\w*"?(?![\\w$(.])';
 const MEMBERSHIP_SUBQUERY = new RegExp(`^\\s*(?:exists\\s*\\(\\s*select\\b|${COL_REF}\\s*(?:=\\s*any\\s*|in\\s*)\\(\\s*select\\b)[\\s\\S]*\\)\\s*$`, 'i');
 const UID_CALL = 'auth\\s*\\.\\s*uid\\s*\\(\\s*\\)(?:\\s*::\\s*(?:uuid|text))?';
 const OWNER_REF = '(?!(?:null|true|false|auth|current_setting)\\b)(?:"?[A-Za-z_]\\w*"?\\s*\\.\\s*)?(?!"?tenant_id"?(?![\\w$]))"?[A-Za-z_]\\w*"?(?!\\s*[\\w$(.])(?:\\s*::\\s*(?:uuid|text))?';
 /** `col = uid`, `uid = col`, `col IN (uid)`, `col = ANY (ARRAY[uid])`; the uid may be cast only to uuid/text. */
 const OWNER_EQ_UID = new RegExp(`^\\s*(?:${OWNER_REF}\\s*(?:=\\s*(?:any\\s*\\(\\s*array\\s*\\[\\s*)?|in\\s*\\(\\s*)${UID_CALL}\\s*[\\])]*|${UID_CALL}\\s*=\\s*${OWNER_REF})\\s*$`, 'i');
+/** `col = sub claim`, `sub claim = col`, `col IN (sub claim)`, `col = ANY (ARRAY[sub claim])`; never the tenant_id column. */
+const OWNER_EQ_SUB = new RegExp(`^\\s*(?:${OWNER_REF}\\s*(?:=\\s*${CLAIM_SUB}|=\\s*any\\s*\\(\\s*array\\s*\\[\\s*${CLAIM_SUB}\\s*\\]\\s*\\)|in\\s*\\(\\s*${CLAIM_SUB}\\s*\\))|${CLAIM_SUB}\\s*=\\s*${OWNER_REF})\\s*$`, 'i');
 
 /**
  * Positive grammar for subqueries: every outermost `(SELECT ... FROM ...)` must
@@ -620,10 +639,11 @@ export function bindsCallerCanonical(e) {
   }
   // The row's tenant_id column compared directly with the caller's resolved tenant binds it.
   if (TENANT_EQ_RESOLVER.test(code)) return true;
-  // ... or with the caller's tenant claim, spelled exactly (never an atom that merely mentions both).
+  // ... or with the caller's tenant_id claim, spelled exactly (never an atom that merely mentions both).
   if (TENANT_EQ_CLAIM.test(e)) return true;
-  // Owner scope: the caller's uid compared directly with one row column.
+  // Owner scope: the caller's uid (or `sub` claim) compared directly with one row column.
   if (OWNER_EQ_UID.test(code)) return true;
+  if (OWNER_EQ_SUB.test(e)) return true;
   // Membership: the whole atom is EXISTS (subquery) or `<column> IN (subquery)`; every FROM-subquery's
   // WHERE already bound the caller (subqueriesBindCaller above), so nothing else may ride along.
   if (MEMBERSHIP_SUBQUERY.test(e) && /\bauth\s*\.\s*uid\s*\(/i.test(code)) return true;
@@ -665,13 +685,13 @@ const CREATE_TEMP = /^create\s+(?:global\s+|local\s+)?(?:temp|temporary)\s+table
 const SELECT_INTO = new RegExp(
   `^select\\b[\\s\\S]*?\\binto\\s+(?:(temp|temporary)\\s+)?(?:unlogged\\s+)?(?:table\\s+)?(${QNAME})(?![\\w$.])`, 'i');
 const ALTER_TABLE = new RegExp(
-  `^alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:only\\s+)?(${QNAME})\\s+([\\s\\S]*)$`, 'i');
+  `^alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:only\\s+)?(${QNAME})(?:\\s*\\*)?\\s+([\\s\\S]*)$`, 'i');
 const CREATE_POLICY = new RegExp(`^create\\s+policy\\s+(${IDENT})\\s+on\\s+(?:only\\s+)?(${QNAME})`, 'i');
 const DROP_POLICY = new RegExp(`^drop\\s+policy\\s+(?:if\\s+exists\\s+)?(${IDENT})\\s+on\\s+(?:only\\s+)?(${QNAME})`, 'i');
 const ALTER_POLICY = new RegExp(
   `^alter\\s+policy\\s+(${IDENT})\\s+on\\s+(${QNAME})\\s+([\\s\\S]*)$`, 'i');
 const DROP_TABLE = /^drop\s+table\s+(?:if\s+exists\s+)?([\s\S]*?)(?:\s+(?:cascade|restrict))?$/i;
-const DO_BLOCK = /^do\s+(?:language\s+\w+\s+)?(\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$)([\s\S]*)$/i;
+const DO_BLOCK = new RegExp(`^do\\s+(?:language\\s+\\w+\\s+)?(\\$${TAG_BODY}\\$)([\\s\\S]*)$`, 'i');
 const DDL_START = /\b(?:create\s+(?:unlogged\s+|(?:global\s+|local\s+)?temp(?:orary)?\s+)?(?:table|policy)|alter\s+(?:table|policy)|drop\s+(?:table|policy))\b/i;
 const DEAD_CONDITION = /^\(*\s*(?:false|not\s+true|null|1\s*=\s*0|0\s*=\s*1)\s*\)*(?:\s+and\b[\s\S]*)?$/i;
 const ALWAYS = Symbol('always');
@@ -925,6 +945,30 @@ export function isOpenPolicy(statement) {
 
 const blankStrings = (text) => text.replace(/'(?:[^']|'')*'/g, "''");
 
+/**
+ * The statement that actually runs, with the wrappers that do not change what
+ * it creates removed: `EXPLAIN [ANALYZE] [(options)] <stmt>` executes <stmt>
+ * (CREATE TABLE AS, SELECT INTO), and `WITH ... SELECT ... INTO t` is a
+ * SELECT INTO behind its CTE list. Fail closed: EXPLAIN without ANALYZE is
+ * replayed as if it ran, which can only add a check, never hide one.
+ */
+export function effectiveStatement(statement) {
+  let e = statement.trim();
+  for (;;) {
+    const explain = /^explain\b\s*/i.exec(e);
+    if (!explain) break;
+    e = e.slice(explain[0].length);
+    if (e.startsWith('(')) e = e.slice(balancedBody(e, 0).length + 2).trim();
+    else e = e.replace(/^(?:(?:analyze|analyse|verbose)\b\s*)+/i, '');
+  }
+  if (/^with\b/i.test(e)) {
+    const at = topLevelIndex(maskQuoted(e), 'select');
+    const other = topLevelIndex(maskQuoted(e), 'insert|update|delete|merge');
+    if (at !== -1 && (other === -1 || at < other)) e = e.slice(at);
+  }
+  return e;
+}
+
 /** Replay migrations -> Map<publicTableName, state>. `files` is [{name, sql}]. */
 export function replayChain(files) {
   const all = new Map(); // `${schema}.${name}` -> state, every schema, so SET SCHEMA can move it
@@ -941,7 +985,8 @@ export function replayChain(files) {
     all.set(keyOf(q), { createdIn: file, tenant, rls: false, defs: new Map(), path: path.map((c) => c.id) });
   };
   for (const { name: file, sql } of [...files].sort((a, b) => a.name.localeCompare(b.name))) {
-    for (const { text: statement, conds } of statementsOf(sql)) {
+    for (const { text: raw, conds } of statementsOf(sql)) {
+      const statement = effectiveStatement(raw);
       const conditional = conds.length > 0;
       if (CREATE_TEMP.test(statement)) continue;
       let m = CREATE_TABLE.exec(statement);

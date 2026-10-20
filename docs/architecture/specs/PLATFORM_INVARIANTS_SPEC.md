@@ -1884,9 +1884,21 @@ dollar-quote tag, or a single-quoted body) are replayed, while DDL under a
 literally false `IF` branch proves nothing. DDL the replay cannot see fails
 closed: an `EXECUTE ... CREATE TABLE` inside a `DO` block and any `CREATE TABLE`
 inside a function or procedure body are refused, so such a table is written as
-literal DDL. A `TENANT_CHILD_VIA_PARENT` entry MUST name a replayed `public`
-parent table that carries `tenant_id`. Any policy
-satisfies the policy requirement; the content of its predicate is not judged. Violations that predate the
+literal DDL; a dynamic or function-body `DROP POLICY`, `DISABLE ROW LEVEL
+SECURITY`, `ALTER POLICY`, rename, `SET SCHEMA` or open `CREATE POLICY` is refused
+the same way, except in the frozen `DYNAMIC_DDL_LEGACY` migration files (a stale
+legacy entry fails). Dollar-quote tags may be any identifier, including
+non-ASCII (`$é$`); `EXPLAIN [ANALYZE] CREATE TABLE ... AS`, `WITH ... SELECT ...
+INTO` and `ALTER TABLE x * ...` are replayed as the statements they run. A
+`TENANT_CHILD_VIA_PARENT` entry MUST name a replayed `public` parent table that
+carries `tenant_id`. A policy satisfies the policy requirement only if its
+predicate is not constant-open and, on a tenant table, binds the row to the
+caller through a positive grammar: `tenant_id` compared with the caller's tenant
+(resolver or `tenant_id` claim, never the `sub` claim or `auth.uid()`), the
+caller's uid or `sub` claim compared with an owner column, a membership
+subquery whose own WHERE binds the caller, or an allow-listed authority
+function. This lint is defence in depth; the backend's explicit predicates are
+the authoritative tenant boundary. Violations that predate the
 gate live in a shrink-only baseline: a new violation, a stale entry or a count
 different from the pinned ceiling fails (above it is refused; below it requires
 lowering the ceiling to match).
@@ -3648,8 +3660,10 @@ are matched regardless of order. Additions (paths, operations, optional fields,
 optional parameters, response fields, response codes) are allowed. A snapshot
 refresh is a deliberate release act, never a side effect of a feature change.
 An intentional break MUST be listed in `scripts/openapi-breaking-exceptions.json`
-with the exact finding key, a descriptive reason and a clause id; an exception
-that no longer matches a break is stale and MUST fail.
+with the exact finding key, a descriptive reason, a clause id, a named approver
+and an `expires` date (YYYY-MM-DD) that is not past and at most 180 days away; an
+exception missing any of these, expired, or no longer matching a break is stale
+and MUST fail.
 
 **Falsified by:** deleting a released operation or response field and exporting
 the new `backend/openapi.json` without a reviewed exception; making an optional

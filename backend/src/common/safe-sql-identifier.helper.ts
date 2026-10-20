@@ -126,10 +126,26 @@ function hasReservedPart(name: string): boolean {
   return name.split('.').some((part) => RESERVED_WORDS.has(part.toLowerCase()));
 }
 
-/** A spliced allow-list entry is lower-snake (optionally qualified) or an upper-case keyword phrase. */
-const ALLOW_LIST_ENTRY = new RegExp(
-  `^(?:${LOWER_PART}(?:\\.${LOWER_PART})?|[A-Z]+(?: [A-Z]+)*)$`,
-);
+/**
+ * The only SQL keyword phrases an allow-list may carry (row lock modes). A
+ * closed set, not a shape: `[A-Z]+( [A-Z]+)*` also admits `DROP TABLE`.
+ */
+const KEYWORD_PHRASES: ReadonlySet<string> = new Set([
+  'UPDATE',
+  'NO KEY UPDATE',
+  'SHARE',
+  'KEY SHARE',
+]);
+
+const LOWER_ENTRY = new RegExp(`^${LOWER_PART}(?:\\.${LOWER_PART})?$`);
+
+/** A spliced allow-list entry is lower-snake (optionally qualified) or a listed keyword phrase. */
+function isAllowListEntry(entry: unknown): boolean {
+  return (
+    typeof entry === 'string' &&
+    (LOWER_ENTRY.test(entry) || KEYWORD_PHRASES.has(entry))
+  );
+}
 
 /**
  * The allow-list is spliced unquoted, so each entry must itself be a plain
@@ -144,7 +160,7 @@ function assertAllowListEntries(
   prefix: string,
 ): void {
   for (const entry of allowed) {
-    if (typeof entry !== 'string' || !ALLOW_LIST_ENTRY.test(entry)) {
+    if (!isAllowListEntry(entry)) {
       throw new Error(
         `${prefix}refusing an unsafe ${what} allow-list entry ` +
           JSON.stringify(entry),

@@ -132,6 +132,8 @@ describe('assertSafeIdentifier', () => {
     ['quoted', '"terms"'],
     ['semicolon', 'terms; DROP TABLE x'],
     ['whitespace', 'two words'],
+    ['upper-case SQL phrase', 'DROP TABLE'],
+    ['upper-case statement keyword', 'SELECT'],
     ['empty', ''],
   ])(
     'refuses an allow-list holding a %s entry, even for a member',
@@ -144,6 +146,13 @@ describe('assertSafeIdentifier', () => {
       ).toThrow(/unsafe table allow-list entry/);
     },
   );
+
+  it('admits the row lock mode phrases in an allow-list', () => {
+    const modes = ['UPDATE', 'NO KEY UPDATE', 'SHARE', 'KEY SHARE'] as const;
+    for (const mode of modes) {
+      expect(assertSafeIdentifier(mode, 'lock', { allowed: modes })).toBe(mode);
+    }
+  });
 
   it('keeps an allow-list authoritative over the shape options', () => {
     expect(() =>

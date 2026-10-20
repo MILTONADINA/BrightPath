@@ -49,3 +49,18 @@ test('scanFiles flags a file holding a triple and passes a clean one', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('scanFiles finds a marker in UTF-16 files, which look binary and which git diff --check skips', () => {
+  const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'conflict-u16-'));
+  try {
+    const le = Buffer.from(triple, 'utf16le');
+    writeFileSync(join(dir, 'le-bom.txt'), Buffer.concat([Buffer.from([0xff, 0xfe]), le]));
+    writeFileSync(join(dir, 'be-bom.txt'), Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(le).swap16()]));
+    writeFileSync(join(dir, 'le.txt'), le);
+    writeFileSync(join(dir, 'clean.txt'), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('nothing here\n', 'utf16le')]));
+    const result = scanFiles(dir, ['le-bom.txt', 'be-bom.txt', 'le.txt', 'clean.txt'], []);
+    assert.deepEqual(result.hits.map((h) => h.file).sort(), ['be-bom.txt', 'le-bom.txt', 'le.txt']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

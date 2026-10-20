@@ -42,6 +42,8 @@ describe('liveStudentSql', () => {
   });
 
   it('interpolates the aliases it is given', () => {
+    // The aliases are the members of the closed STUDENT_ALIASES / ALLOCATION_ALIASES
+    // sets in liveStudentSql; any other alias (such as `stu`) is refused by design.
     const sql = text('s', 'a');
     expect(sql).toContain('s.deleted_at IS NULL');
     expect(sql).toContain('s.tenant_id = a.tenant_id');

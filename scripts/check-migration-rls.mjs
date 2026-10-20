@@ -406,7 +406,11 @@ function lacksTenantPredicate(def) {
   // Scoped = constant deny, a tenant mention, the caller's own identity compared
   // to a row (owner scope), or a project function (role/tenant resolver).
   // `auth.uid() IS NOT NULL` and friends fold to open before this is reached.
-  const scoped = (text) => text === undefined || constTruth(text) === false || bindsCaller(text);
+  const scoped = (raw) => {
+    if (raw === undefined) return true;
+    const text = canonicalise(raw);
+    return constTruth(text) === false || bindsCaller(text);
+  };
   return !(scoped(def.using) && scoped(def.check));
 }
 
@@ -486,12 +490,79 @@ function listsBindCaller(text) {
   const masked = maskQuoted(text);
   for (const open of masked.matchAll(/\b(?:in|any)\s*\(/gi)) {
     const body = balancedBody(text, open.index + open[0].length - 1).trim();
-    // Skip only a body that is entirely one select, never a list whose first member is `(SELECT ...)`.
-    if (/^select\b/i.test(stripOuter(body))) continue;
+    // A body that is one select is a single member (its WHERE is checked by subqueriesBindCaller).
     const array = /^array\s*\[([\s\S]*)\]$/i.exec(stripCasts(body));
-    for (const item of topLevelItems(array ? array[1] : body)) if (!listItemIsCaller(item)) return false;
+    const items = !array && /^select\b/i.test(body) ? [body] : topLevelItems(array ? array[1] : body);
+    for (const item of items) if (!listItemIsCaller(item)) return false;
   }
   return true;
+}
+
+// ------------------------------------------------------ canonical predicate form
+
+/** Keywords after which `(` is a plain grouping paren, not a call/IN/ANY/EXISTS paren. */
+const GROUPING_KEYWORDS = new Set(['and', 'or', 'not', 'where', 'when', 'then', 'else', 'on', 'select']);
+/** Names whose `(SELECT name())` wrapper is a scalar unwrap target: bare allow-listed calls, never set operators. */
+const SCALAR_CALL = /^(?:[a-z_]\w*\s*\.\s*)?([a-z_]\w*)\s*\([^()]*\)(?:\s*->>?\s*'_*')*$/i;
+const SET_CALLS = new Set(['in', 'any', 'select', 'exists']);
+/** One operand with nested groups emptied: identifier path, literal, optional empty call, casts. */
+const ATOMIC_OPERAND = /^(?:'_*'|[\w.$"]+)(?:\s*\(\))?(?:\s*::\s*[a-z_]\w*(?:\s*\(\))?(?:\[\])?)*$/i;
+
+/** Lower-case outside string literals, collapse whitespace, trim padding inside parens. */
+function normaliseSpace(text) {
+  return text.trim().split(/('(?:[^']|'')*')/).map((part, i) => (i % 2 === 1 ? part
+    : part.toLowerCase().replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/\s+,/g, ','))).join('').trim();
+}
+
+function emptyGroups(text) {
+  let e = text;
+  for (;;) {
+    const next = e.replace(/\([^()]*\)/g, '()');
+    if (next === e) return e;
+    e = next;
+  }
+}
+
+/** One structural rewrite of `e`, or null when `e` is already canonical. */
+function rewriteOnce(e) {
+  const masked = maskQuoted(e);
+  for (let idx = masked.indexOf('('); idx !== -1; idx = masked.indexOf('(', idx + 1)) {
+    const body = balancedBody(masked, idx);
+    const close = idx + body.length + 1;
+    const prev = masked.slice(0, idx).trimEnd();
+    const word = /([a-z_][\w$]*)$/i.exec(prev)?.[1]?.toLowerCase();
+    const callParen = /[\w$"\]]$/.test(prev) && !GROUPING_KEYWORDS.has(word);
+    const content = body.trim();
+    const scalar = /^select\s+([\s\S]*)$/i.exec(content);
+    if (scalar && topLevelIndex(scalar[1], 'from') === -1) {
+      const call = SCALAR_CALL.exec(scalar[1].trim());
+      if (call && !SET_CALLS.has(call[1].toLowerCase())) {
+        return `${e.slice(0, idx + 1)} ${e.slice(close - scalar[1].length, close)} ${e.slice(close)}`;
+      }
+    }
+    const single = content.startsWith('(') && balancedBody(content, 0).length === content.length - 2;
+    if (single) return `${e.slice(0, idx + 1)}${e.slice(idx + 1, close).trim().slice(1, -1)}${e.slice(close)}`;
+    if (!callParen && ATOMIC_OPERAND.test(emptyGroups(content))) {
+      return `${e.slice(0, idx)} ${e.slice(idx + 1, close).trim()} ${e.slice(close + 1)}`;
+    }
+  }
+  return null;
+}
+
+/**
+ * One canonical form for every spelling of a predicate: lower-cased, single
+ * spaced, redundant parentheses removed and scalar `(SELECT <bare call>)`
+ * unwrapped to the bare call. Classification runs on this form only, so
+ * syntactic variants of an accepted or rejected form share one decision.
+ */
+export function canonicalise(text) {
+  let e = normaliseSpace(text);
+  for (let guard = 0; guard < 500; guard += 1) {
+    const next = rewriteOnce(e);
+    if (next === null) return stripOuter(e);
+    e = normaliseSpace(next);
+  }
+  return stripOuter(e);
 }
 
 /**
@@ -501,9 +572,8 @@ function listsBindCaller(text) {
  * subquery over the caller's membership; the caller's uid compared with a row
  * value (owner scope); or an allow-listed authority function.
  */
-function bindsCaller(text) {
-  const e = stripOuter(text);
-  if (e !== text.trim()) return bindsCaller(e);
+export function bindsCaller(text) {
+  const e = canonicalise(text);
   const ors = splitTopLevel(e, 'or');
   if (ors.length > 1) return ors.every(bindsCaller);
   const ands = splitTopLevel(e, 'and');

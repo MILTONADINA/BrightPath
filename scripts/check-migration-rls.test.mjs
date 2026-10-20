@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  bindsCaller,
+  canonicalise,
   constTruth,
   dynamicProtectionDdl,
   evaluateChain,
@@ -307,4 +309,82 @@ test('a policy on a tenant table must name a tenant or the caller, not just be n
   const insertCheck = (check) => problems(`CREATE TABLE public.ic (tenant_id uuid); ${enable('ic')} CREATE POLICY p ON public.ic FOR INSERT TO authenticated WITH CHECK (${check});`);
   assert.deepEqual(insertCheck('((SELECT auth.uid()) IS NOT NULL) AND (tenant_id IS NOT NULL)'), ['ic:open-policy']);
   assert.deepEqual(insertCheck('tenant_id = public.get_user_tenant_id()'), []);
+});
+
+// CTO ruling 2026-10-19: one canonical form, one decision. Every bypass fixture
+// from rounds 13-30 (plus r30's) and every generated paren / SELECT-wrapper /
+// whitespace / case variant must get the verdict of its canonical form.
+const ACCEPTED = [
+  'tenant_id = public.get_user_tenant_id()',
+  "tenant_id = (auth.jwt() ->> 'tenant_id')::uuid",
+  'tenant_id = tenant_id AND tenant_id = public.get_user_tenant_id()',
+  'tenant_id IN (SELECT m.tenant_id FROM public.memberships m WHERE m.user_id = (select auth.uid()))',
+  'tenant_id IN (SELECT tenant_id FROM public.profiles WHERE id = auth.uid())',
+  'tenant_id IN (SELECT tenant_id FROM public.profiles WHERE id IN (SELECT id FROM public.p2 WHERE p2.user_id = auth.uid()))',
+  'tenant_id IN (SELECT tenant_id FROM public.profiles p WHERE p.id = auth.uid() UNION ALL SELECT tenant_id FROM public.memberships m WHERE m.user_id = auth.uid())',
+  "tenant_id = (current_setting('request.jwt.claims', true)::jsonb ->> 'tenant_id')::uuid",
+  "tenant_id = current_setting('request.jwt.claim.sub', true)::uuid",
+  'tenant_id = ANY (ARRAY[public.get_user_tenant_id()])',
+  'tenant_id IN (public.get_user_tenant_id())',
+  'id = auth.uid()',
+  'false',
+  'public.is_platform_admin()',
+];
+const REJECTED = [
+  'flag > 0', 'tenant_id IS NOT NULL', 'EXISTS (SELECT 1)', 'auth.role() IS NOT NULL', 'auth.uid() IS NOT NULL AND flag > 0',
+  'length(tenant_id::text) > 0', "coalesce(tenant_id, '') <> ''", 'public.is_anything()', 'tenant_id = tenant_id AND flag = 1',
+  'tenant_id IS NOT NULL AND public.get_user_tenant_id() IS NOT NULL', 'public.is_platform_admin() OR flag > 0',
+  'tenant_id <> public.get_user_tenant_id()', 'NOT (tenant_id = public.get_user_tenant_id())',
+  'tenant_id != public.get_user_tenant_id()', 'tenant_id = public.get_user_tenant_id() IS FALSE',
+  'tenant_id > public.get_user_tenant_id()', "tenant_id = current_setting('x')::uuid",
+  "tenant_id = current_setting('app.tenant', true)::uuid", 'auth.uid() <> id', 'id != (select auth.uid())',
+  'NOT public.is_platform_admin()',
+  'tenant_id NOT IN (SELECT m.tenant_id FROM public.memberships m WHERE m.user_id = (select auth.uid()))',
+  'tenant_id IN (SELECT tenant_id FROM public.profiles WHERE auth.uid() = auth.uid())',
+  'tenant_id IN (SELECT tenant_id FROM public.profiles WHERE auth.uid() = id OR true)',
+  'tenant_id IN (SELECT tenant_id FROM public.profiles)',
+  'tenant_id IN (SELECT tenant_id FROM public.profiles WHERE id IN (SELECT id FROM public.p2 WHERE auth.uid() = auth.uid()))',
+  'tenant_id IN (SELECT tenant_id FROM public.profiles p WHERE p.id = auth.uid() UNION SELECT tenant_id FROM public.profiles)',
+  'tenant_id IN (SELECT tenant_id FROM public.profiles p WHERE p.id = auth.uid() UNION ALL TABLE public.profiles)',
+  'tenant_id IN (SELECT tenant_id FROM public.profiles p WHERE p.id = auth.uid() UNION VALUES (tenant_id))',
+  'tenant_id IN (SELECT tenant_id UNION SELECT tenant_id FROM public.profiles p WHERE p.id = auth.uid())',
+  'tenant_id = coalesce(public.get_user_tenant_id(), tenant_id)', 'tenant_id = nullif(public.get_user_tenant_id(), tenant_id)',
+  'tenant_id = greatest(public.get_user_tenant_id(), tenant_id)',
+  'tenant_id = CASE WHEN public.get_user_tenant_id() IS NULL THEN tenant_id ELSE public.get_user_tenant_id() END',
+  "tenant_id = current_setting('request.jwt.claims')::json->>'x'", "tenant_id = (auth.jwt() ->> 'x')::uuid",
+  'tenant_id IN (public.get_user_tenant_id(), tenant_id)', 'tenant_id = ANY (ARRAY[public.get_user_tenant_id(), tenant_id])',
+  'tenant_id IN ((SELECT public.get_user_tenant_id()), tenant_id)', 'tenant_id = ANY (ARRAY[(SELECT public.get_user_tenant_id()), tenant_id])',
+  'tenant_id IN ((SELECT f()), tenant_id)', 'tenant_id IN ((SELECT public.get_user_tenant_id()), (tenant_id))',
+  'tenant_id IN (((SELECT public.get_user_tenant_id())), ((tenant_id)))',
+];
+const CALL = /(?:public\.get_user_tenant_id|auth\.uid|auth\.jwt|public\.is_platform_admin)\(\)/g;
+const spellings = (form) => {
+  const out = new Set([form, `(${form})`, `((${form}))`, `( ${form} )`, form.toUpperCase().replace(/'[^']*'/g, (q) => q.toLowerCase()),
+    form.replace(/ /g, ' \n\t '), form.replace(CALL, (c) => `(${c})`), form.replace(CALL, (c) => `(SELECT ${c})`),
+    form.replace(CALL, (c) => `((SELECT ${c}))`), form.replace(CALL, (c) => `( select  ${c} )`),
+    form.replace(/\btenant_id\b(?!')/g, '(tenant_id)'), form.replace(/\btenant_id\b(?!')/g, '((tenant_id))'),
+    form.replace(/\(/g, '( ').replace(/\)/g, ' )')]);
+  out.delete('');
+  return [...out];
+};
+const verdict = (using) => problems(`CREATE TABLE public.tv (id int, tenant_id uuid, flag int); ${enable('tv')} CREATE POLICY p ON public.tv FOR ALL TO authenticated USING (${using});`);
+
+test('canonicalise collapses paren, SELECT-wrapper, whitespace and case spellings to one form', () => {
+  const canon = 'tenant_id = public.get_user_tenant_id()';
+  for (const v of ['(tenant_id) = ((public.get_user_tenant_id()))', 'TENANT_ID  =  (SELECT public.get_user_tenant_id())',
+    '((tenant_id = (select  public.get_user_tenant_id())))']) assert.equal(canonicalise(v), canon, v);
+  assert.equal(canonicalise('tenant_id IN ((SELECT f()), tenant_id)'), 'tenant_id in (f(), tenant_id)');
+  assert.equal(canonicalise("x = 'A  B'"), "x = 'A  B'");
+  assert.equal(canonicalise('not (a = b)'), 'not (a = b)');
+});
+
+test('every accepted fixture and every generated spelling of it is accepted; every rejected one is rejected', () => {
+  for (const [forms, expected] of [[ACCEPTED, []], [REJECTED, ['tv:open-policy']]]) {
+    for (const form of forms) {
+      assert.equal(bindsCaller(canonicalise(form)), bindsCaller(form), `canonical agrees: ${form}`);
+      for (const v of spellings(form)) {
+        assert.deepEqual(verdict(v), expected, `${expected.length ? 'rejected' : 'accepted'} variant of: ${form} -> ${v}`);
+      }
+    }
+  }
 });

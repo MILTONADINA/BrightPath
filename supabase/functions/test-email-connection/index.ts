@@ -29,7 +29,8 @@ serve(async (req: Request) => {
     }
 
     // Probing the providers uses the PLATFORM env credentials — gate that
-    // behind platform_admin. A non-admin caller must not silently trigger an
+    // behind a platform role (platform_admin or super_admin). A non-admin
+    // caller must not silently trigger an
     // outbound probe with the platform's keys.
     if (!(await isPlatformAdmin(serviceClient(), auth.userId))) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {

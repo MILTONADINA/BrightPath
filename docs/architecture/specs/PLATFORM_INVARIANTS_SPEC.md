@@ -5648,14 +5648,16 @@ that describes the body contract), and every delete's `{ error }` MUST be
 inspected before success is reported.
 
 `olderThanDays` MUST default to 7 only when absent or `null`; it MUST accept
-only a finite number, or a string of plain decimal digits (optionally with a
-fraction), in the closed range 0 to 36500. `""`, `false`, `[]` (which
+only a finite number, or a string that after trimming surrounding whitespace is
+plain decimal digits optionally followed by a fraction (so `" 30 "` and `"1.5"`
+are honoured), in the closed range 0 to 36500. `""`, `false`, `[]` (which
 `Number()` turns into 0, an immediate cutoff), `"0x10"`, `"1e3"` and any value
 above 36500 (which would make `toISOString()` throw into a `500`) are refused
 with `400`. A request body that is not a JSON object is treated as empty and
 refused with `400`, never `500`.
 
-**Falsified by:** the function deleting, resolving a caller or building a client
+**Falsified by:** an `olderThanDays` of `" 30 "` or `"1.5"` refused, or of
+`"0x10"`/`"1e3"` accepted; the function deleting, resolving a caller or building a client
 with `ENVIRONMENT` unset, empty, `production` or a case/whitespace variant of
 `development`; a refusal or preflight carrying `Access-Control-Allow-Origin: *`,
 a look-alike origin, or the canonical origin in place of an allowlisted request
@@ -5712,8 +5714,13 @@ variable among the names pinned by INV-VERIFY-057.
    probes the sandbox host. The probe MUST be a `GET` of
    `/oauth/v1/generate?grant_type=client_credentials`. `consumer_key` and
    `consumer_secret`, when present and not `null`, MUST be strings (anything
-   else is a `400` before any role lookup or provider request); an empty string
-   is treated as not supplied.
+   else is a `400` before any role lookup or provider request); an empty
+   or whitespace-only string is treated as not supplied, and a supplied string
+   is used trimmed. `null` is equivalent to absent, so `null` for one member
+   is a half pair (`400`) and `null` for both is no credentials. A caller with
+   no credentials of their own who holds no platform role receives `200` with
+   `configured: false` and `environment: "simulation"`, with no provider
+   request. `MPESA_ENVIRONMENT` is not read and MUST NOT influence the host.
 3. Provider failure text MUST NOT be reflected to the caller.
 4. `send-invitation-sms` MUST admit only the internal service-role caller. It
    MUST answer `400` when `X-Idempotency-Key` is missing/blank, when the body
@@ -5724,13 +5731,16 @@ variable among the names pinned by INV-VERIFY-057.
    the response MUST report `data.tracked: false`. For tracked and untracked
    sends alike, the function MUST answer `500` (never `200`) when the downstream
    send is unsuccessful: an invoke `{ error }` yields the generic
-   `Failed to send SMS invitation`; `data: null`, `success` not true, or
+   `Failed to send SMS invitation`; `data: null`, `success` not exactly boolean `true` (a truthy `"false"` or `1` included), or
    `simulation: true` with `success: false` yields the message
    `SMS invitation not sent`. When `invitation_id` is supplied the function MUST
    resolve the `user_invitations` tracking row (by id and `tenant_id`) before the
-   billable send, MUST inspect the `{ error }` and matched row of the tracking
+   billable send, MUST use `phone`, `tenant_id` and `invitation_id` trimmed (the
+   same form validated), MUST inspect the `{ error }` and matched row of the tracking
    update before reporting success, and MUST record `sms_simulated` alongside
    `sms_sent` so a simulated send is distinguishable from a delivered one.
+   The caller gate (`_shared/send-auth.ts`) may answer `401`, `403` or `503`
+   to a wrong or unconfigured caller before any read, invoke or write.
 5. Every response of these functions MUST take `Access-Control-Allow-Origin`
    from the shared exact-match allowlist (echoing an allowlisted request
    origin, otherwise the canonical origin) and MUST NOT answer `*`.
@@ -5748,7 +5758,11 @@ body-dependent response) answered before the `401`; an M-Pesa probe that is
 not the `GET` token request; `is_sandbox` overriding an explicit `environment`; a role-lookup
 outage answered `403`, `200` or skipped instead of `500`; `send-invitation-sms`
 proceeding without an `X-Idempotency-Key`, or admitting the anon key or a tenant
-user JWT; a non-string `consumer_key`/`consumer_secret` reaching Safaricom;
+user JWT; a non-string `consumer_key`/`consumer_secret` reaching Safaricom; a
+whitespace-only credential counted as supplied; `MPESA_ENVIRONMENT` selecting
+the host; a truthy non-boolean `success` (`"false"`, `1`) recorded as `sms_sent`
+or answered `200`; a padded `tenant_id`/`invitation_id` used untrimmed in a
+query; a null role count answered other than `500`;
 `test-email-connection` answering a non-platform caller other than `403`; a
 wildcard, look-alike or non-echoed allowlisted CORS origin.
 
@@ -9109,7 +9123,7 @@ start with an empty environment, expose only the named test variables
 (exactly `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
 `RESEND_API_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_SECRET_KEY`, `CRON_SECRET`,
 `BACKEND_URL`, `ENCRYPTION_KEY`, `TMPDIR`, `ENVIRONMENT`, `MPESA_CONSUMER_KEY`,
-`MPESA_CONSUMER_SECRET` and `SENDGRID_API_KEY`, pinned by
+`MPESA_CONSUMER_SECRET`, `SENDGRID_API_KEY` and `MPESA_ENVIRONMENT`, pinned by
 `scripts/test-edge-functions.test.mjs`; adding a name requires amending this
 clause) and
 read-only repository roots proven necessary, deny permission prompts, accept

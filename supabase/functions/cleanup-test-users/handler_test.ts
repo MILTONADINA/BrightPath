@@ -647,3 +647,23 @@ stubTest(
     }
   },
 );
+
+for (
+  const [days, label] of [
+    [" 30 ", "padded string"],
+    ["1.5", "decimal string"],
+  ] as const
+) {
+  stubTest(`olderThanDays ${label} ${JSON.stringify(days)} is honoured`, async () => {
+    install(adminRoles);
+    resetCaller();
+    const response = await call({
+      env: "development",
+      body: { confirm: "DELETE_ALL", olderThanDays: days },
+    });
+    assertEquals(response.status, 200);
+    const payload = await response.json();
+    const expected = Date.now() - Number(days.trim()) * 24 * 60 * 60 * 1000;
+    assert(Math.abs(Date.parse(payload.cutoff_date) - expected) < 60_000);
+  });
+}

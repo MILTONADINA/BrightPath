@@ -37,7 +37,8 @@ serve(async (req: Request) => {
         : {};
 
     // Prefer credentials from body (for testing new inputs). The fallback to the
-    // PLATFORM env credentials is privileged: only a platform_admin may probe
+    // PLATFORM env credentials is privileged: only a platform role
+    // (platform_admin or super_admin) may probe
     // Safaricom with the platform's own M-Pesa creds. A non-admin caller MUST
     // supply the creds-to-test in the body.
     // A credential is a string. A present, non-null value of any other type
@@ -63,8 +64,14 @@ serve(async (req: Request) => {
         },
       );
     }
-    const bodyKey = rawKey === "" ? null : rawKey;
-    const bodySecret = rawSecret === "" ? null : rawSecret;
+    // Blank (empty or whitespace-only) means not supplied; a supplied value is
+    // used trimmed, so a padded paste cannot corrupt the Basic credentials.
+    const bodyKey = rawKey === null || rawKey.trim() === ""
+      ? null
+      : rawKey.trim();
+    const bodySecret = rawSecret === null || rawSecret.trim() === ""
+      ? null
+      : rawSecret.trim();
     const hasBodyCreds = bodyKey !== null && bodySecret !== null;
     // A half-supplied pair must never be completed from the platform's own
     // secret: that would send a mixed key/secret pair to Safaricom.

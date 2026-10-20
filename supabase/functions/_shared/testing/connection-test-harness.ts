@@ -34,8 +34,11 @@ export function loadEntrypoint(index: URL) {
 export interface Scenario {
   /** Auth user returned for USER_TOKEN; null answers 401. */
   user?: { id: string } | null;
-  /** user_roles count; "error" answers a PostgREST failure. */
-  roleCount?: number | "error";
+  /**
+   * user_roles count; "error" answers a PostgREST failure and "null" a 200
+   * with no content-range (supabase-js reports count === null).
+   */
+  roleCount?: number | "error" | "null";
   /** Answers every non-Supabase host. */
   provider?: FetchResponder;
 }
@@ -70,6 +73,9 @@ export function startScenario(scenario: Scenario) {
         : json({ message: "invalid JWT" }, 401);
     }
     if (request.url.startsWith(`${SUPABASE_URL}/rest/v1/user_roles`)) {
+      if (scenario.roleCount === "null") {
+        return new Response(null, { status: 200 });
+      }
       return scenario.roleCount === "error"
         ? json({ message: "db down" }, 500)
         : countResponse(scenario.roleCount ?? 0);

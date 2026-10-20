@@ -316,7 +316,9 @@ stubTest(
         `${op.verb} must be tenant-scoped`,
       );
       assert(
-        op.filters.some((f) => f.column === "id" && f.value === INVITE),
+        op.filters.some((f) =>
+          f.column === "id" && f.value === INVITE && f.op === "eq"
+        ),
       );
     }
   },
@@ -583,3 +585,59 @@ for (
     },
   );
 }
+
+// Round-10: only a literal boolean true is a delivered send. A truthy
+// non-boolean must not be recorded as sms_sent nor answered with 200.
+for (const truthy of ["false", "true", 1, "yes", {}, []]) {
+  for (const tracked of [true, false]) {
+    stubTest(
+      `downstream success ${JSON.stringify(truthy)} (${
+        tracked ? "tracked" : "untracked"
+      }) -> 500, nothing recorded`,
+      async () => {
+        const w = world({
+          sms: { data: { success: truthy, message_id: "m" }, error: null },
+        });
+        const response = await call({
+          data: tracked ? DATA : { ...DATA, invitation_id: undefined },
+        });
+        assertEquals(response.status, 500);
+        const body = await response.json();
+        assertEquals(body.success, false);
+        assertEquals(body.message, "SMS invitation not sent");
+        assertEquals(body.data.sent, false);
+        assertEquals(w.client.calls.filter((o) => o.verb === "update").length, 0);
+      },
+    );
+  }
+}
+
+stubTest("padded tenant_id / invitation_id / phone are trimmed before use", async () => {
+  const w = world({});
+  const response = await call({
+    data: {
+      ...DATA,
+      tenant_id: `  ${TENANT} `,
+      invitation_id: ` ${INVITE}\n`,
+      phone: ` ${PHONE} `,
+    },
+  });
+  assertEquals(response.status, 200);
+  for (const op of w.client.calls) {
+    assert(
+      op.filters.some((f) =>
+        f.column === "tenant_id" && f.value === TENANT && f.op === "eq"
+      ),
+      `${op.verb} must filter on the trimmed tenant_id`,
+    );
+    assert(
+      op.filters.some((f) =>
+        f.column === "id" && f.value === INVITE && f.op === "eq"
+      ),
+      `${op.verb} must filter on the trimmed invitation_id`,
+    );
+  }
+  const sent = w.invokes[0].options as { body: Record<string, unknown> };
+  assertEquals(sent.body.tenant_id, TENANT);
+  assertEquals(sent.body.phone_number, PHONE);
+});

@@ -107,6 +107,15 @@ serve(async (req) => {
       );
     }
     const tracked = invitation_id != null;
+    // Validation trims, so the values used in queries and the send must be the
+    // trimmed ones too: a padded id would otherwise match no row.
+    const tenantId = tenant_id.trim();
+    const invitationId: string | null = tracked ? invitation_id.trim() : null;
+    const phoneNumber = phone.trim();
+    // Only a literal boolean true is a delivered send: a truthy "false" or 1
+    // must not be recorded as sms_sent or answered with 200.
+    const sent = (r: { success?: unknown } | null | undefined) =>
+      r?.success === true;
 
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -123,8 +132,8 @@ serve(async (req) => {
       const { data: inviteRow, error: readError } = await supabase
         .from("user_invitations")
         .select("metadata")
-        .eq("id", invitation_id)
-        .eq("tenant_id", tenant_id)
+        .eq("id", invitationId)
+        .eq("tenant_id", tenantId)
         .maybeSingle();
       if (readError || !inviteRow) {
         throw new Error("Invitation tracking row could not be resolved");
@@ -139,9 +148,9 @@ serve(async (req) => {
         "send-sms",
         {
           body: {
-            phone_number: phone,
+            phone_number: phoneNumber,
             message: message,
-            tenant_id: tenant_id,
+            tenant_id: tenantId,
           },
           headers: {
             Authorization: authHeader,
@@ -160,7 +169,7 @@ serve(async (req) => {
     // (above) and the update are filtered by invitation id AND the body's
     // tenant_id; the caller is service-role only (see the authorization note),
     // and a row that does not match both is an error, never a silent skip.
-    if (tracked && smsResult?.success) {
+    if (tracked && sent(smsResult)) {
       const metadata = {
         ...(invitationMetadata ?? {}),
         sms_sent: true,
@@ -172,8 +181,8 @@ serve(async (req) => {
       const { data: updatedInvite, error: updateError } = await supabase
         .from("user_invitations")
         .update({ metadata })
-        .eq("id", invitation_id)
-        .eq("tenant_id", tenant_id)
+        .eq("id", invitationId)
+        .eq("tenant_id", tenantId)
         .select("id")
         .maybeSingle();
       if (updateError || !updatedInvite) {
@@ -183,22 +192,22 @@ serve(async (req) => {
 
     return new Response(
       JSON.stringify({
-        success: smsResult?.success || false,
-        message: !smsResult?.success
+        success: sent(smsResult),
+        message: !sent(smsResult)
           ? "SMS invitation not sent"
           : smsResult.simulation
           ? "SMS invitation simulated (no API key configured)"
           : "SMS invitation sent",
         data: {
-          phone: phone,
-          sent: smsResult?.success || false,
+          phone: phoneNumber,
+          sent: sent(smsResult),
           message_id: smsResult?.message_id,
           simulation: smsResult?.simulation || false,
           tracked,
         },
       }),
       {
-        status: smsResult?.success ? 200 : 500,
+        status: sent(smsResult) ? 200 : 500,
         headers: {
           ...corsHeaders(req.headers.get("origin")),
           "Content-Type": "application/json",

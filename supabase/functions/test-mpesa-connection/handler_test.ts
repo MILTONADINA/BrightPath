@@ -761,3 +761,196 @@ Deno.test("empty-string credentials are treated as not supplied", async () => {
     platformCreds(false);
   }
 });
+
+// Round-10: an invalid environment/is_sandbox is a 400 for EVERY caller, with
+// or without body credentials, before any role lookup or provider request.
+for (
+  const [label, extra] of [
+    ["environment staging", { environment: "staging" }],
+    ["environment number", { environment: 5 }],
+    ["string is_sandbox", { is_sandbox: "false" }],
+    ["numeric is_sandbox", { is_sandbox: 1 }],
+  ] as const
+) {
+  for (
+    const [who, setup] of [["non-admin", USER], ["platform_admin", ADMIN]] as const
+  ) {
+    Deno.test(`${who} with ${label} and no credentials -> 400, no role lookup`, async () => {
+      platformCreds(true);
+      const scenario = startScenario({ ...setup, provider: SAFARICOM_OK });
+      try {
+        const response = await loaded.handler(
+          request(bearer(USER_TOKEN), extra),
+        );
+        assertEquals(response.status, 400);
+        assertEquals((await response.json()).error, BAD_ENV_ERROR);
+        assertEquals(rolesLookups(scenario.requests), 0);
+        assertEquals(scenario.providerRequests().length, 0);
+      } finally {
+        scenario.restore();
+        platformCreds(false);
+      }
+    });
+  }
+}
+
+// MPESA_ENVIRONMENT was removed from the function: it must be ignored, so a
+// platform env value of "production" can never move a bare request off sandbox.
+Deno.test("MPESA_ENVIRONMENT is ignored: a bare admin request probes the sandbox", async () => {
+  platformCreds(true);
+  Deno.env.set("MPESA_ENVIRONMENT", "production");
+  const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN), {}));
+    assertEquals(response.status, 200);
+    assertEquals((await response.json()).environment, "sandbox");
+    const [probe] = scenario.providerRequests();
+    assert(probe.url.startsWith("https://sandbox.safaricom.co.ke/"));
+    assertEquals(probe.method, "GET");
+    assertPlatformAdminLookup(scenario.requests, "admin-1");
+  } finally {
+    scenario.restore();
+    Deno.env.delete("MPESA_ENVIRONMENT");
+    platformCreds(false);
+  }
+});
+
+Deno.test("a null role count (lookup outage) is a 500 through the handler, not a 403 or a probe", async () => {
+  platformCreds(true);
+  const scenario = startScenario({
+    user: { id: "admin-1" },
+    roleCount: "null",
+    provider: SAFARICOM_OK,
+  });
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN), {}));
+    assertEquals(response.status, 500);
+    assertEquals((await response.json()).error, "Connection test failed");
+    assertEquals(scenario.providerRequests().length, 0);
+  } finally {
+    scenario.restore();
+    platformCreds(false);
+  }
+});
+
+for (
+  const [label, extra] of [
+    ["key with empty secret", { consumer_key: "k", consumer_secret: "" }],
+    ["empty key with secret", { consumer_key: "", consumer_secret: "s" }],
+    ["key with blank secret", { consumer_key: "k", consumer_secret: "   " }],
+    ["key with null secret", { consumer_key: "k", consumer_secret: null }],
+    ["null key with secret", { consumer_key: null, consumer_secret: "s" }],
+  ] as const
+) {
+  Deno.test(`half-pair (${label}) -> 400 for admin too, never completed from the platform secret`, async () => {
+    platformCreds(true);
+    const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
+    try {
+      const response = await loaded.handler(request(bearer(USER_TOKEN), extra));
+      assertEquals(response.status, 400);
+      assertEquals(
+        (await response.json()).error,
+        "consumer_key and consumer_secret must be supplied together",
+      );
+      assertEquals(rolesLookups(scenario.requests), 0);
+      assertEquals(scenario.providerRequests().length, 0);
+    } finally {
+      scenario.restore();
+      platformCreds(false);
+    }
+  });
+}
+
+Deno.test("whitespace-only credentials are not supplied; a non-admin gets configured:false", async () => {
+  platformCreds(true);
+  const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN), {
+      consumer_key: " ",
+      consumer_secret: "\t ",
+    }));
+    assertEquals(response.status, 200);
+    const body = await response.json();
+    assertEquals(body.configured, false);
+    assertEquals(body.environment, "simulation");
+    assertEquals(scenario.providerRequests().length, 0);
+    assertEquals(rolesLookups(scenario.requests), 1);
+  } finally {
+    scenario.restore();
+    platformCreds(false);
+  }
+});
+
+Deno.test("padded credentials are probed trimmed", async () => {
+  const scenario = startScenario({ ...USER, provider: SAFARICOM_OK });
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN), {
+      consumer_key: "  k1 ",
+      consumer_secret: " s1\n",
+    }));
+    assertEquals(response.status, 200);
+    const [probe] = scenario.providerRequests();
+    assertEquals(probe.headers.get("Authorization"), `Basic ${btoa("k1:s1")}`);
+  } finally {
+    scenario.restore();
+  }
+});
+
+Deno.test("null credentials behave like absent ones: admin falls back to platform creds", async () => {
+  platformCreds(true);
+  const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN), {
+      consumer_key: null,
+      consumer_secret: null,
+    }));
+    assertEquals(response.status, 200);
+    const [probe] = scenario.providerRequests();
+    assertEquals(
+      probe.headers.get("Authorization"),
+      `Basic ${btoa("platform-key:platform-secret")}`,
+    );
+  } finally {
+    scenario.restore();
+    platformCreds(false);
+  }
+});
+
+Deno.test("an admin with an empty body probes the sandbox with platform credentials", async () => {
+  platformCreds(true);
+  const scenario = startScenario({ ...ADMIN, provider: SAFARICOM_OK });
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN), {}));
+    assertEquals(response.status, 200);
+    assertEquals((await response.json()).environment, "sandbox");
+    const [probe] = scenario.providerRequests();
+    assert(probe.url.startsWith("https://sandbox.safaricom.co.ke/"));
+  } finally {
+    scenario.restore();
+    platformCreds(false);
+  }
+});
+
+for (const status of [401, 500, 503]) {
+  Deno.test(`Safaricom answering ${status} is a generic failure without provider text`, async () => {
+    const scenario = startScenario({
+      ...USER,
+      provider: () => new Response("SECRET-DETAIL", { status }),
+    });
+    try {
+      const response = await loaded.handler(request(bearer(USER_TOKEN), {
+        consumer_key: "k",
+        consumer_secret: "s",
+      }));
+      assertEquals(response.status, 200);
+      const text = await response.text();
+      const body = JSON.parse(text);
+      assertEquals(body.success, false);
+      assertEquals(body.message, "M-Pesa connection failed");
+      assertEquals(body.error, "Connection test failed");
+      assert(!text.includes("SECRET-DETAIL"));
+    } finally {
+      scenario.restore();
+    }
+  });
+}

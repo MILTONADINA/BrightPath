@@ -594,3 +594,16 @@ keyedTest(
     }
   },
 );
+
+keyedTest("a null role count is a 500 through the handler, not a 403 or a probe", async () => {
+  withKeys({ resend: "re_platform" });
+  const scenario = startScenario({ user: { id: "admin-1" }, roleCount: "null" });
+  try {
+    const response = await loaded.handler(request(bearer(USER_TOKEN)));
+    assertEquals(response.status, 500);
+    assertEquals((await response.json()).error, "Connection test failed");
+    assertEquals(scenario.providerRequests().length, 0);
+  } finally {
+    scenario.restore();
+  }
+});

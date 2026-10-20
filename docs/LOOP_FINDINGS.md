@@ -227,7 +227,7 @@ All 72 controllers use SupabaseGuard + RolesGuard. Public endpoints explicitly d
 
 #### A08 — Software & Data Integrity: PASS
 - Stripe: HMAC signature validation via SDK
-- M-Pesa: IP allowlist validation (Safaricom IPs)
+- M-Pesa: historical audit text — the hard-coded IP allowlist was NOT authentication (see F-012 and INV-SEC-036); replaced on a branch (undeployed) by a Daraja status re-query + stored-payment binding
 - Airtel/MTN: pre-shared token validation
 - All lock files committed
 
@@ -545,7 +545,7 @@ Complete audit of all payment flows: M-Pesa, Stripe, Airtel, MTN, fee structures
 ### PASS findings:
 - Transaction-wrapped payment creation with overpayment guard
 - Soft deletes on all financial models (payments, invoices, credit_notes, refunds)
-- M-Pesa webhook: IP allowlist + idempotency guard
+- M-Pesa webhook: idempotency guard (the IP allowlist is defence in depth only, not authentication; see INV-SEC-036)
 - Stripe webhook: constructEventAsync() HMAC validation
 - Credit notes for overpayments with balance tracking
 - Payment plans with installment scheduling
@@ -970,7 +970,7 @@ Trace 4 critical user journeys end-to-end through actual code: School Admin Sign
 | 10 | Rate limit bypass on financial endpoints | **VULNERABLE → FIXED** |
 | 11 | Payment amount manipulation | DEFENDED — DTO validation Min(1)/Max(10M) + tenant scope |
 | 12 | Double-spend race condition | DEFENDED — Prisma $transaction + idempotency keys |
-| 13 | Fake M-Pesa callback | DEFENDED — IP whitelist (12 Safaricom IPs) |
+| 13 | Fake M-Pesa callback | NOT DEFENDED by the historical IP whitelist (spoofable header; see F-012). Branch work (undeployed) adds a Daraja status re-query + stored-payment binding, INV-SEC-036 |
 | 14 | Session fixation/hijacking | DEFENDED — Supabase managed storage, JWT per-request |
 | 15 | Impersonation abuse | **VULNERABLE → FIXED** |
 

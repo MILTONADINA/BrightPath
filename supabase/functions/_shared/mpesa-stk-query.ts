@@ -8,16 +8,20 @@
  * provider-status.ts) and only proceeds when the provider's own answer agrees
  * with the callback.
  *
- * Match rules: CheckoutRequestID equal; MerchantRequestID equal when returned;
- * the queried ResultCode equals the callback ResultCode; and, because the
- * documented query response carries no amount, an `Amount` field is compared
- * to the callback amount only if the provider returned one. Binding the amount
- * to the locally stored payment stays with the canonical settlement RPC.
+ * What this module proves: the provider knows this CheckoutRequestID (and
+ * MerchantRequestID when returned) and reports the same ResultCode. The
+ * documented query response carries NO amount, receipt, phone or account, so
+ * this module cannot bind those. That binding is done against the STORED local
+ * payment by mpesa-local-binding.ts before anything is credited; an `Amount`
+ * field is compared here only if a provider ever returns one.
  *
- * Outcomes: "confirmed" (proceed), "mismatch" (forged or contradictory: no
- * state change, 403), or a thrown MpesaStatusUnavailableError (outage, bad
- * config, malformed or still-processing answer: no state change, retryable
- * 503). An outage is never confused with a silent drop.
+ * Outcomes: "confirmed" (proceed to local binding), "mismatch" (forged,
+ * contradictory or definitively rejected: no state change, 403), or a thrown
+ * MpesaStatusUnavailableError (outage, malformed answer, or Daraja's
+ * documented "still under processing" code 4999: no state change, retryable
+ * 503). MpesaQueryConfigError (a subclass) marks 401/403 and incomplete
+ * credentials: still a retryable non-credit, but an operator problem rather
+ * than a provider outage, so it is reported separately.
  */
 import { canonicalAuthenticatedProviderAmount } from "./mobile-money-payment-state.ts";
 
@@ -48,9 +52,63 @@ export class MpesaStatusUnavailableError extends Error {
   }
 }
 
+/** Credentials missing or refused (401/403): fix configuration, not Daraja. */
+export class MpesaQueryConfigError extends MpesaStatusUnavailableError {
+  constructor(message: string) {
+    super(message);
+    this.name = "MpesaQueryConfigError";
+  }
+}
+
+/** Daraja definitively refused the query (4xx other than auth/throttle). */
+class MpesaQueryRejectedError extends Error {}
+
 export type Fetcher = typeof fetch;
 
-const TIMEOUT_MS = 15_000;
+/** Daraja's documented "request is still under processing" ResultCode. */
+export const STILL_PROCESSING_RESULT_CODE = 4999;
+
+const BASE_URL_PRODUCTION = "https://api.safaricom.co.ke";
+const BASE_URL_SANDBOX = "https://sandbox.safaricom.co.ke";
+const PER_CALL_TIMEOUT_MS = 10_000;
+/** Token fetch and query together may never exceed this budget. */
+export const TOTAL_BUDGET_MS = 15_000;
+const TOKEN_EXPIRY_MARGIN_MS = 60_000;
+
+export interface TokenCache {
+  get(key: string): string | null;
+  set(key: string, token: string, ttlMs: number): void;
+  delete(key: string): void;
+}
+
+export function createTokenCache(now: () => number = Date.now): TokenCache {
+  const entries = new Map<string, { token: string; expiresAt: number }>();
+  return {
+    get(key) {
+      const entry = entries.get(key);
+      if (!entry) return null;
+      if (entry.expiresAt <= now()) {
+        entries.delete(key);
+        return null;
+      }
+      return entry.token;
+    },
+    set(key, token, ttlMs) {
+      entries.set(key, { token, expiresAt: now() + ttlMs });
+    },
+    delete(key) {
+      entries.delete(key);
+    },
+  };
+}
+
+const defaultTokenCache = createTokenCache();
+
+export interface QueryOptions {
+  readonly now?: () => number;
+  readonly totalBudgetMs?: number;
+  readonly tokenCache?: TokenCache;
+}
 
 /** Daraja wants Nairobi time (UTC+3) as yyyyMMddHHmmss. */
 export function darajaTimestamp(now: Date = new Date()): string {
@@ -71,50 +129,82 @@ async function readJson(res: Response, what: string): Promise<unknown> {
   }
 }
 
+function isAuthRefusal(status: number): boolean {
+  return status === 401 || status === 403;
+}
+
 /** Raw Daraja STK Push Query with server-held credentials. */
 export async function queryDarajaStkStatus(
   checkoutRequestId: string,
   env: MpesaQueryEnv,
   fetcher: Fetcher = fetch,
+  options: QueryOptions = {},
 ): Promise<unknown> {
   const key = env.MPESA_CONSUMER_KEY?.trim();
   const secret = env.MPESA_CONSUMER_SECRET?.trim();
   const passkey = env.MPESA_PASSKEY?.trim();
   const shortcode = env.MPESA_SHORTCODE?.trim();
   if (!key || !secret || !passkey || !shortcode) {
-    throw new MpesaStatusUnavailableError(
-      "M-Pesa query credentials incomplete",
-    );
+    throw new MpesaQueryConfigError("M-Pesa query credentials incomplete");
   }
+  const now = options.now ?? Date.now;
+  const cache = options.tokenCache ?? defaultTokenCache;
+  const deadline = now() + (options.totalBudgetMs ?? TOTAL_BUDGET_MS);
+  // Each outbound call gets the smaller of its own cap and what is left of the
+  // total budget, so two slow calls can never add up to twice the budget.
+  const signal = (): AbortSignal => {
+    const remaining = deadline - now();
+    if (remaining <= 0) {
+      throw new MpesaStatusUnavailableError("M-Pesa query budget exhausted");
+    }
+    return AbortSignal.timeout(Math.min(PER_CALL_TIMEOUT_MS, remaining));
+  };
+
   const baseUrl = env.MPESA_ENVIRONMENT === "production"
-    ? "https://api.safaricom.co.ke"
-    : "https://sandbox.safaricom.co.ke";
-  let tokenRes: Response;
-  try {
-    tokenRes = await fetcher(
-      `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
-      {
-        method: "GET",
-        headers: { Authorization: `Basic ${btoa(`${key}:${secret}`)}` },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      },
-    );
-  } catch {
-    throw new MpesaStatusUnavailableError("M-Pesa token request unavailable");
-  }
-  if (!tokenRes.ok) {
-    throw new MpesaStatusUnavailableError("M-Pesa token request rejected");
-  }
-  const token = await readJson(tokenRes, "M-Pesa token") as
-    | { access_token?: unknown }
-    | null;
-  const accessToken = typeof token?.access_token === "string"
-    ? token.access_token.trim()
-    : "";
+    ? BASE_URL_PRODUCTION
+    : BASE_URL_SANDBOX;
+  const cacheKey = `${baseUrl}|${key}`;
+
+  let accessToken = cache.get(cacheKey);
   if (!accessToken) {
-    throw new MpesaStatusUnavailableError("M-Pesa token response invalid");
+    let tokenRes: Response;
+    try {
+      tokenRes = await fetcher(
+        `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
+        {
+          method: "GET",
+          headers: { Authorization: `Basic ${btoa(`${key}:${secret}`)}` },
+          signal: signal(),
+        },
+      );
+    } catch (error) {
+      if (error instanceof MpesaStatusUnavailableError) throw error;
+      throw new MpesaStatusUnavailableError(
+        "M-Pesa token request unavailable",
+      );
+    }
+    if (isAuthRefusal(tokenRes.status)) {
+      throw new MpesaQueryConfigError("M-Pesa token request refused");
+    }
+    if (!tokenRes.ok) {
+      throw new MpesaStatusUnavailableError("M-Pesa token request rejected");
+    }
+    const token = await readJson(tokenRes, "M-Pesa token") as
+      | { access_token?: unknown; expires_in?: unknown }
+      | null;
+    accessToken = typeof token?.access_token === "string"
+      ? token.access_token.trim()
+      : "";
+    if (!accessToken) {
+      throw new MpesaStatusUnavailableError("M-Pesa token response invalid");
+    }
+    const lifetimeMs = Number(token?.expires_in) * 1000;
+    if (Number.isFinite(lifetimeMs) && lifetimeMs > TOKEN_EXPIRY_MARGIN_MS) {
+      cache.set(cacheKey, accessToken, lifetimeMs - TOKEN_EXPIRY_MARGIN_MS);
+    }
   }
-  const timestamp = darajaTimestamp();
+
+  const timestamp = darajaTimestamp(new Date(now()));
   let res: Response;
   try {
     res = await fetcher(`${baseUrl}/mpesa/stkpushquery/v1/query`, {
@@ -129,15 +219,25 @@ export async function queryDarajaStkStatus(
         Timestamp: timestamp,
         CheckoutRequestID: checkoutRequestId,
       }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: signal(),
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof MpesaStatusUnavailableError) throw error;
     throw new MpesaStatusUnavailableError("M-Pesa status query unavailable");
   }
-  // Daraja answers 4xx/5xx while a transaction is still being processed or
-  // unknown; neither is proof, so both are retryable non-credits.
+  if (isAuthRefusal(res.status)) {
+    cache.delete(cacheKey); // a stale cached token must not be reused
+    throw new MpesaQueryConfigError("M-Pesa status query refused");
+  }
+  // Daraja answers 5xx (e.g. 500.001.1001 "being processed"), 408 and 429
+  // while a transaction is in flight or it is throttling: not proof, so a
+  // retryable non-credit. Any other 4xx (unknown CheckoutRequestID, bad
+  // request) is a definitive non-confirmation, not an outage.
   if (!res.ok) {
-    throw new MpesaStatusUnavailableError("M-Pesa status query rejected");
+    const definitive = res.status >= 400 && res.status < 500 &&
+      res.status !== 408 && res.status !== 429;
+    if (definitive) throw new MpesaQueryRejectedError(`HTTP ${res.status}`);
+    throw new MpesaStatusUnavailableError("M-Pesa status query unavailable");
   }
   return await readJson(res, "M-Pesa status");
 }
@@ -162,6 +262,12 @@ export function matchQueryToCallback(
   if (row.CheckoutRequestID !== facts.checkoutRequestId) {
     return { kind: "mismatch", reason: "checkout reference differs" };
   }
+  // Still being processed is not a verdict either way: retry, never a 403.
+  if (code === STILL_PROCESSING_RESULT_CODE) {
+    throw new MpesaStatusUnavailableError(
+      "M-Pesa transaction still processing",
+    );
+  }
   if (
     row.MerchantRequestID !== undefined &&
     row.MerchantRequestID !== facts.merchantRequestId
@@ -185,9 +291,24 @@ export async function verifyMpesaCallback(
   facts: CallbackFacts,
   env: MpesaQueryEnv,
   fetcher: Fetcher = fetch,
+  options: QueryOptions = {},
 ): Promise<MpesaVerification> {
-  return matchQueryToCallback(
-    await queryDarajaStkStatus(facts.checkoutRequestId, env, fetcher),
-    facts,
-  );
+  let answer: unknown;
+  try {
+    answer = await queryDarajaStkStatus(
+      facts.checkoutRequestId,
+      env,
+      fetcher,
+      options,
+    );
+  } catch (error) {
+    if (error instanceof MpesaQueryRejectedError) {
+      return {
+        kind: "mismatch",
+        reason: `provider refused the status query (${error.message})`,
+      };
+    }
+    throw error;
+  }
+  return matchQueryToCallback(answer, facts);
 }

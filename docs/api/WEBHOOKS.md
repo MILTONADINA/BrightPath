@@ -48,10 +48,29 @@ retryable failure when durable truth is unavailable.
 **Events**:
 - STK Push result (success/failure)
 
-**Security**:
-- Authentication: before any state change the function re-queries Daraja's STK Push Query with server-held credentials and acts only if the answer matches the callback (CheckoutRequestID, MerchantRequestID, ResultCode, and amount when returned). Contradiction: `403`, no change. Query outage or unusable answer: `503` with `ResultCode` 1 (retryable, nothing credited).
-- Additional check: path/query shared secret (`MPESA_WEBHOOK_SECRET`), constant-time comparison.
-- Defence in depth only, not authentication: config-driven source IP allowlist (`MPESA_CALLBACK_ALLOWED_CIDRS`, read from `x-forwarded-for`, optional `MPESA_CALLBACK_TRUSTED_HOPS`). Unset, empty, malformed or allow-all (`0.0.0.0/0`, `::/0`) values answer `503` with `code: MPESA_ALLOWLIST_NOT_CONFIGURED`. Daraja callbacks carry no signature, so none is verified.
+**Security** (INV-SEC-036):
+- Mandatory path/query shared secret (`MPESA_WEBHOOK_SECRET`), compared in constant time, checked first.
+- Authentication: before any state change the function re-queries Daraja's STK Push Query with server-held credentials and acts only if the answer matches the callback (CheckoutRequestID, MerchantRequestID when returned, ResultCode). The query response carries no amount, so the callback is then bound to the stored payment (tenant, currency KES, and for a success callback the exact stored amount).
+- Defence in depth only, not authentication: config-driven source IP allowlist (`MPESA_CALLBACK_ALLOWED_CIDRS`, read from `x-forwarded-for`, optional `MPESA_CALLBACK_TRUSTED_HOPS`). Daraja callbacks carry no signature, so none is verified.
+
+**Responses**, in the order the gates run:
+
+| Status | Body | Meaning |
+|---|---|---|
+| 503 | `{"error":"Webhook secret not configured"}` | `MPESA_WEBHOOK_SECRET` unset |
+| 403 | `{"error":"Forbidden"}` | secret missing or wrong |
+| 503 | `{"error":"Source allowlist not configured","code":"MPESA_ALLOWLIST_NOT_CONFIGURED"}` | allowlist or hop count unusable (unset, empty, malformed, allow-all) |
+| 403 | `{"error":"Forbidden"}` | source IP not in the allowlist |
+| 405 | `{"error":"Method Not Allowed"}` | not POST |
+| 503 | `{"ResultCode":1,"ResultDesc":"Server not configured"}` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` or `BACKEND_URL` missing |
+| 400 | `{"error":"Bad Request"}` | invalid JSON or payload shape |
+| 503 | `{"ResultCode":1,"ResultDesc":"Payment status could not be verified; retry"}` | Daraja re-query outage, credential refusal (401/403), unusable answer or "still processing" (4999); nothing credited |
+| 403 | `{"error":"Callback not confirmed by provider"}` | Daraja contradicted the callback or definitively refused the query (4xx); no state change |
+| 403 | `{"error":"Callback does not match the stored payment"}` | amount, currency or tenant differs from the stored payment; no state change |
+| 500 | `{"ResultCode":1,"ResultDesc":"Retry settlement"}` or `"Server error"` | settlement or recovery write failed; retryable, nothing is ACKed |
+| 200 | `{"ResultCode":0,...}` | processed, already processed, or accepted with a durable recovery record |
+
+The 503 re-query body and the 500 settlement-retry body both carry `ResultCode` 1 ("retry me"); they differ by HTTP status and `ResultDesc`.
 
 ---
 
@@ -79,7 +98,7 @@ if (existing) {
 | Provider | Retry Strategy |
 |----------|---------------|
 | Stripe | Exponential backoff, up to 3 days |
-| M-Pesa | 3 retries, 60 second intervals |
+| M-Pesa | Safaricom's redelivery schedule is not documented in this repository; do not rely on it. A callback answered non-2xx may be lost, so reconcile by Daraja status query (`docs/ops/RUNBOOKS/MPESA_ALLOWLIST_ROTATION.md`). |
 
 ### Logging
 

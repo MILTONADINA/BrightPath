@@ -225,8 +225,8 @@ export async function persistMpesaReferenceHandoff(options: {
 
 /**
  * Repair a failed initiator handoff before webhook idempotency/settlement.
- * A provider-carried URL hint covers the callback racing the alias insert;
- * the durable alias covers providers that omit callback query parameters.
+ * The durable alias written at initiation is the only authority; a
+ * provider-carried URL hint must agree with it and is never trusted alone.
  */
 export async function repairMpesaReferenceForCallback(options: {
   checkoutRequestId: string;
@@ -293,6 +293,17 @@ export async function repairMpesaReferenceForCallback(options: {
   if (mapped.data?.length) {
     throw new MpesaReferenceHandoffError(
       "M-Pesa provider reference belongs to a different reservation",
+    );
+  }
+
+  // The callback URL is attacker-influenced input. A hint may only be
+  // confirmed by server-side state (the exact mapped row above, or the alias
+  // written at initiation); it never authorizes a repair write by itself. A
+  // hint with neither is the callback racing the alias write, or a forged
+  // hint: fail retryably so the provider redelivers once the alias exists.
+  if (!storedIdentity) {
+    throw new MpesaReferenceHandoffError(
+      "M-Pesa callback hint has no durable alias to authorize a repair",
     );
   }
 

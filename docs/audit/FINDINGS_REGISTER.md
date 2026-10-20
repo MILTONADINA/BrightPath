@@ -26,7 +26,7 @@ _236 checks run across 9 areas · 69 checks NOT verified (see end) · 129 prior 
 | F-009 | HIGH | frontend-wiring | L2 crawl regression: Student Details Academics tab calls GET /grades/student/:id/detailed  |  |
 | F-010 | HIGH | frontend-wiring | 24 dead-end navigation targets resolve to the 404 catch-all — staff View/Edit, fee invoice |  |
 | F-011 | HIGH | payments-integrity | Live edge payment-initiation functions still fabricate success/payment rows in 'simulation | 🔒 |
-| F-012 | HIGH | payments-integrity | M-Pesa webhook authenticates by source-IP allowlist only — no cryptographic signature/shar | 🔒 |
+| F-012 | HIGH | payments-integrity | M-Pesa webhook (finding: IP allowlist only; branch work adds Daraja re-query, undeployed) | 🔒 |
 | F-013 | HIGH | sast-quality | Role fetch rewired to relative '/api/v1/auth/roles' raw fetch — resolves against the porta | 🔒 |
 | F-014 | HIGH | tenant-isolation | Cross-tenant aggregate leak: analytics enrollment/onboarding/engagement stats gated @Roles |  |
 | F-015 | HIGH | tenant-isolation | Unauthenticated-equivalent platform data leak: edge function get-network-usage checks only |  |
@@ -321,7 +321,7 @@ const SAFARICOM_IPS = new Set([...]); const clientIP = rawForwardedFor ? rawForw
 - **Proposed fix (NOT applied):** Do NOT apply. Daraja has no signature, so defense-in-depth: (1) enforce the Supabase project network IP allowlist for the function (dashboard/network_restrictions) and document it as a launch gate; (2) keep the code-level IP check but additionally require an out-of-band shared secret in the callback URL path/query that only Safaricom config knows (e.g. /mpesa-webhook/<random-32B>); (3) confirm the platform proxy strips client-supplied x-forwarded-for before this code reads it. Treat the IP check as insufficient alone.
 - **Verify-by:** `Confirm Supabase project IP allowlist is enabled for mpesa-webhook (dashboard / management API) AND a path/query shared-secret guard exists: grep -n 'WEBHOOK_PATH_SECRET|verify' supabase/functions/mpesa-webhook/index.ts returns the secret check before processCallback`
 - **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
-- **Update 2026-10-19 (uncommitted branch work, not closure):** the hard-coded set is replaced by a config-driven allowlist read from `x-forwarded-for` (rightmost-trusted-hop) as defence in depth only, and callbacks are now authenticated by a server-side Daraja STK Push Query re-query before any state change (INV-SEC-036). Still open: no header is proven unforgeable on hosted Edge Functions and the project network restriction remains a launch gate.
+- **Update 2026-10-19 (branch work, committed on `fix/edge-mpesa-allowlist` but not merged or deployed; not closure):** the hard-coded set is replaced by a config-driven allowlist read from `x-forwarded-for` (rightmost-trusted-hop) as defence in depth only. Callbacks are authenticated by a server-side Daraja STK Push Query re-query before any state change and then bound to the stored payment (amount, currency, tenant), with a mandatory constant-time path secret (INV-SEC-036). Still open: nothing is deployed, no header is proven unforgeable on hosted Edge Functions, the callback receipt remains provider-supplied data, and the project network restriction remains a launch gate.
 
 ### F-013  Role fetch rewired to relative '/api/v1/auth/roles' raw fetch — resolves against the portal origin, not the backend, on the deployed SPA
 - **Area:** sast-quality

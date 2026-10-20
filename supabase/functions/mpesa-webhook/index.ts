@@ -5,14 +5,19 @@ import {
   CLIENT_IP_HEADER,
   decideSourceIp,
   safeLogValue,
+  startupReport,
   TRUSTED_HOPS_ENV,
-  validateStartupConfig,
 } from "../_shared/source-ip-allowlist.ts";
 import {
+  MpesaQueryConfigError,
   MpesaStatusUnavailableError,
   type MpesaVerification,
   verifyMpesaCallback,
 } from "../_shared/mpesa-stk-query.ts";
+import {
+  bindCallbackToLocalPayment,
+  MpesaLocalLookupError,
+} from "../_shared/mpesa-local-binding.ts";
 import {
   canonicalAuthenticatedProviderAmount,
 } from "../_shared/mobile-money-payment-state.ts";
@@ -42,8 +47,12 @@ import {
  * - AUTHENTICATION is the server-side Daraja STK Push Query re-query of the
  *   CheckoutRequestID with server-held credentials, run before ANY state
  *   change; a callback the provider does not confirm is never credited
- * - MPESA_WEBHOOK_SECRET (URL secret), compared in constant time, is an
- *   additional check
+ * - MPESA_WEBHOOK_SECRET (URL secret) is a MANDATORY additional check: unset
+ *   answers 503, a wrong or missing value answers 403, compared in constant
+ *   time, and it runs before the allowlist and everything else
+ * - After the provider confirms, the callback is bound to the STORED local
+ *   payment (amount, currency, tenant; mpesa-local-binding.ts) before any
+ *   write: the query response carries no amount or receipt of its own
  * - The config-driven CIDR allowlist (MPESA_CALLBACK_ALLOWED_CIDRS) on
  *   x-forwarded-for is DEFENCE IN DEPTH ONLY and is NOT authentication: no
  *   Supabase document guarantees that header is unforgeable
@@ -538,10 +547,49 @@ export function isValidMpesaCallback(value: unknown): value is MpesaCallback {
 export type EnvReader = (name: string) => string | undefined;
 const defaultEnv: EnvReader = (name) => Deno.env.get(name);
 
+/** The rows this handler reads; every column is validated where it is used. */
+export interface WebhookDbRow {
+  id: string;
+  tenant_id: string;
+  status: string;
+  amount: DecimalMoneyString | null;
+  currency: string | null;
+  invoice_id: string | null;
+  payment_reference: string;
+  metadata: Record<string, unknown> | null;
+  provider?: string;
+  event_id?: string | null;
+  payload?: unknown;
+}
+interface WebhookDbError {
+  message?: string;
+}
+type WebhookDbResult<T> = PromiseLike<{
+  data: T | null;
+  error: WebhookDbError | null;
+}>;
+/** Narrow fluent surface of the Supabase client used by this handler. */
+export interface WebhookDbQuery extends WebhookDbResult<WebhookDbRow[]> {
+  select(columns: string): WebhookDbQuery;
+  eq(column: string, value: unknown): WebhookDbQuery;
+  neq(column: string, value: unknown): WebhookDbQuery;
+  limit(count: number): WebhookDbQuery;
+  maybeSingle(): WebhookDbResult<WebhookDbRow>;
+}
+export interface WebhookDb {
+  from(table: string): {
+    select(columns: string): WebhookDbQuery;
+    update(values: Record<string, unknown>): WebhookDbQuery;
+    insert(row: Record<string, unknown>): WebhookDbResult<null>;
+  };
+}
+
 /** Test seams; serve() never passes these, so production uses the defaults. */
 export interface MpesaWebhookDependencies {
-  supabase?: any;
+  supabase?: WebhookDb;
   settlementClient?: MobileMoneySettlementClient;
+  /** Constant-time secret comparison; tests inject a spy. */
+  secretEquals?: (presented: string, expected: string) => boolean;
   verify?: (
     facts: Parameters<typeof verifyMpesaCallback>[0],
   ) => Promise<MpesaVerification>;
@@ -590,11 +638,16 @@ export const handleMpesaWebhook = async (
   const url = new URL(req.url);
   // Accept the secret either as a query param (?s= / ?secret=) or as the last
   // path segment, so Safaricom can be configured with whichever URL shape.
+  // An empty `?s=` must not shadow a later source, so take the first
+  // NON-EMPTY candidate rather than the first present one.
   const pathSegments = url.pathname.split("/").filter(Boolean);
-  const presentedSecret = url.searchParams.get("s") ??
-    url.searchParams.get("secret") ??
-    (pathSegments.length > 1 ? pathSegments[pathSegments.length - 1] : "");
-  if (!timingSafeEqual(presentedSecret, webhookSecret)) {
+  const presentedSecret = [
+    url.searchParams.get("s"),
+    url.searchParams.get("secret"),
+    pathSegments.length > 1 ? pathSegments[pathSegments.length - 1] : null,
+  ].find((candidate) => candidate) ?? "";
+  const secretEquals = dependencies.secretEquals ?? timingSafeEqual;
+  if (!secretEquals(presentedSecret, webhookSecret)) {
     console.warn(
       "[M-Pesa Webhook] REJECTED — missing/invalid webhook path secret",
     );
@@ -658,14 +711,28 @@ export const handleMpesaWebhook = async (
 
   // Hoisted above the try so the top-level catch can still persist a durable
   // webhook_logs record even when processing fails mid-way.
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  // Fail closed on missing platform configuration: no `!` assertions and no
+  // empty-string fallbacks that would build a client against nothing.
+  const supabaseUrl = readEnv("SUPABASE_URL");
+  const supabaseKey = readEnv("SUPABASE_SERVICE_ROLE_KEY");
+  const backendUrl = readEnv("BACKEND_URL");
+  const needsPlatformConfig = !dependencies.supabase ||
+    !dependencies.settlementClient;
+  if (needsPlatformConfig && (!supabaseUrl || !supabaseKey || !backendUrl)) {
+    console.error(
+      "[M-Pesa Webhook] SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY / BACKEND_URL not configured — rejecting request",
+    );
+    return new Response(
+      JSON.stringify({ ResultCode: 1, ResultDesc: "Server not configured" }),
+      { status: 503, headers: JSON_HEADERS },
+    );
+  }
   const supabase = dependencies.supabase ??
-    createClient(supabaseUrl, supabaseKey);
+    createClient(supabaseUrl as string, supabaseKey as string);
   const settlementClient = dependencies.settlementClient ??
     createCanonicalMobileMoneySettlementClient({
-      backendUrl: Deno.env.get("BACKEND_URL") ?? "",
-      serviceRoleKey: supabaseKey ?? "",
+      backendUrl: backendUrl as string,
+      serviceRoleKey: supabaseKey as string,
     });
 
   // Capture the raw body up-front so it is available for error logging even
@@ -733,10 +800,20 @@ export const handleMpesaWebhook = async (
     } catch (error) {
       if (!(error instanceof MpesaStatusUnavailableError)) throw error;
       console.error(
-        "[M-Pesa Webhook] Authoritative status query unavailable:",
+        error instanceof MpesaQueryConfigError
+          ? "[M-Pesa Webhook] Authoritative status query NOT CONFIGURED/REFUSED (operator action):"
+          : "[M-Pesa Webhook] Authoritative status query unavailable:",
         error.message,
       );
-      await logError(supabase, rawBody, clientIP, error);
+      // Nothing is authenticated yet: log with a null tenant and no raw body.
+      await logUnverifiedCallback(
+        supabase,
+        facts,
+        clientIP,
+        "verification_unavailable",
+        error.message,
+        null,
+      );
       return new Response(
         JSON.stringify({
           ResultCode: 1,
@@ -748,6 +825,15 @@ export const handleMpesaWebhook = async (
     if (verification.kind !== "confirmed") {
       console.warn(
         `[M-Pesa Webhook] REJECTED — provider did not confirm callback (${verification.reason})`,
+      );
+      // 4xx tells Safaricom to stop, so keep a durable (tenant-less) record.
+      await logUnverifiedCallback(
+        supabase,
+        facts,
+        clientIP,
+        "verification_rejected",
+        verification.reason,
+        null,
       );
       return new Response(
         JSON.stringify({ error: "Callback not confirmed by provider" }),
@@ -812,6 +898,37 @@ export const handleMpesaWebhook = async (
         `M-Pesa reference handoff repair failed for ${CheckoutRequestID}: ${
           errorText(error)
         }`,
+      );
+    }
+
+    // --- Local binding: callback vs the STORED payment --------------------
+    // The provider re-query carries no amount/account/receipt, so the
+    // callback's own amount is compared with the stored payment before any
+    // write below (receipt, failure flip, replay re-settle, credit). A
+    // mismatch is rejected with no state change and a durable record scoped
+    // to the stored row's tenant.
+    const binding = await bindCallbackToLocalPayment(supabase, facts)
+      .catch((error: unknown) => {
+        if (error instanceof MpesaLocalLookupError) {
+          throw new RetryableMpesaSettlementError(error.message);
+        }
+        throw error;
+      });
+    if (binding.kind === "mismatch") {
+      console.warn(
+        `[M-Pesa Webhook] REJECTED — callback does not match the stored payment (${binding.reason})`,
+      );
+      await logUnverifiedCallback(
+        supabase,
+        facts,
+        clientIP,
+        "local_binding_mismatch",
+        binding.reason,
+        binding.tenantId,
+      );
+      return new Response(
+        JSON.stringify({ error: "Callback does not match the stored payment" }),
+        { status: 403, headers: JSON_HEADERS },
       );
     }
 
@@ -977,19 +1094,16 @@ export const handleMpesaWebhook = async (
 // settleFeePayment or logError in tests must not bind 0.0.0.0:8000: sibling
 // test imports otherwise collide on that port, and restricted sandboxes reject it.
 if (import.meta.main) {
-  // Startup validation: report an unusable allowlist loudly, but keep serving.
-  // A boot crash cannot answer callers; the per-request gate above already
-  // rejects every request with 503 while the value is unusable, and a crash
-  // loop would only hide the cause from operators.
-  const startup = validateStartupConfig(
+  // Startup validation is REPORT-ONLY by design (INV-SEC-036): an unusable
+  // allowlist is logged loudly, then the function keeps serving. A boot crash
+  // cannot answer callers and a crash loop would hide the cause; the
+  // per-request gate in handleMpesaWebhook answers 503 while the value is
+  // unusable, so it can never fail open.
+  const startupProblem = startupReport(
     Deno.env.get(ALLOWLIST_ENV),
     Deno.env.get(TRUSTED_HOPS_ENV),
   );
-  if (!startup.ok) {
-    console.error(
-      `[M-Pesa Webhook] ${ALLOWLIST_ENV} invalid at startup: ${startup.reason} — all requests will be rejected with 503`,
-    );
-  }
+  if (startupProblem) console.error(startupProblem);
   serve((req) => handleMpesaWebhook(req));
 }
 
@@ -1432,6 +1546,57 @@ export async function logError(
       "[M-Pesa Webhook] FAILED to persist error webhook_log:",
       logErr,
     );
+    return false;
+  }
+}
+
+// Durable record for a callback the provider did not (or could not) confirm,
+// or that does not match the stored payment. Nothing here is authenticated, so
+// the raw body is NEVER stored; only the structural facts (references and
+// result code) that identify the event for reconciliation. `tenantId` is null
+// unless it comes from the STORED payment row of a confirmed CheckoutRequestID
+// (never from an unscoped lookup keyed on attacker-supplied input). Best
+// effort: the caller's response does not depend on whether this lands.
+export async function logUnverifiedCallback(
+  supabase: Pick<WebhookDb, "from">,
+  facts: {
+    checkoutRequestId: string;
+    merchantRequestId: string;
+    resultCode: number;
+  },
+  sourceIP: string,
+  outcome: string,
+  detail: string,
+  tenantId: string | null,
+): Promise<boolean> {
+  try {
+    const { error } = await supabase.from("webhook_logs").insert({
+      tenant_id: tenantId,
+      provider: "mpesa",
+      event_type: "stk_callback",
+      event_id: null,
+      payload: {
+        facts: {
+          checkoutRequestId: facts.checkoutRequestId,
+          merchantRequestId: facts.merchantRequestId,
+          resultCode: facts.resultCode,
+        },
+        _meta: { sourceIP, outcome },
+      },
+      status: "error",
+      error_message: `${outcome}: ${detail}`,
+      processed_at: new Date().toISOString(),
+    });
+    if (error) {
+      console.error(
+        "[M-Pesa Webhook] FAILED to persist unverified log:",
+        error,
+      );
+      return false;
+    }
+    return true;
+  } catch (logErr) {
+    console.error("[M-Pesa Webhook] FAILED to persist unverified log:", logErr);
     return false;
   }
 }

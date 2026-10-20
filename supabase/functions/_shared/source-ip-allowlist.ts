@@ -60,9 +60,28 @@ export function parseIpv4(text: string): number | null {
   return value;
 }
 
-/** A prefix length of 0 (`0.0.0.0/0`, `::/0`, `x/00`) covers every address. */
+const PREFIX = /^(0|[1-9]\d?)$/;
+const ALL_IPV4 = 0x100000000;
+
+/** A `/0` prefix (`0.0.0.0/0`, `::/0`, `x/00`) covers every address. */
 function isAllowAll(entry: string): boolean {
   return /\/0+$/.test(entry);
+}
+
+/**
+ * True when the union of the ranges covers every IPv4 address, e.g. the split
+ * pair `0.0.0.0/1,128.0.0.0/1`. Such a list is allow-all in disguise.
+ */
+function coversAllIpv4(cidrs: readonly Ipv4Cidr[]): boolean {
+  const ranges = cidrs
+    .map((c) => [c.base, c.base + (~c.mask >>> 0)] as const)
+    .sort((a, b) => a[0] - b[0]);
+  let next = 0;
+  for (const [start, end] of ranges) {
+    if (start > next) return false;
+    next = Math.max(next, end + 1);
+  }
+  return next >= ALL_IPV4;
 }
 
 function parseCidr(entry: string): Ipv4Cidr | null {
@@ -73,11 +92,11 @@ function parseCidr(entry: string): Ipv4Cidr | null {
   let prefix = 32;
   if (slash !== -1) {
     const prefixText = entry.slice(slash + 1);
-    if (!/^\d{1,2}$/.test(prefixText)) return null;
+    // Canonical decimal only: `/08` and `/01` are operator typos, not ranges.
+    if (!PREFIX.test(prefixText)) return null;
     prefix = Number(prefixText);
     if (prefix > 32) return null;
-    // /0 matches every address, i.e. no check at all: refuse it (fail closed).
-    if (prefix === 0) return null;
+    // A /0 never reaches here: parseAllowlistConfig refuses it as allow-all.
   }
   const mask = (0xffffffff << (32 - prefix)) >>> 0;
   // Host bits set in a network address are an operator typo; refuse rather
@@ -107,6 +126,12 @@ export function parseAllowlistConfig(
       return { ok: false, reason: `invalid CIDR entry: ${entry}` };
     }
     cidrs.push(cidr);
+  }
+  if (coversAllIpv4(cidrs)) {
+    return {
+      ok: false,
+      reason: "allow-all: ranges together cover every IPv4 address",
+    };
   }
   return { ok: true, cidrs };
 }
@@ -148,12 +173,16 @@ export function trustedClientIp(
   return parseIpv4(selected) === null ? "" : selected;
 }
 
+// C0/C1 controls, line/paragraph separators, zero-width and bidi controls,
+// and the BOM: none may reach a log line from an untrusted header.
+const UNSAFE_LOG_CHAR =
+  /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/u;
+
 /** Bounded, control-free rendering of an untrusted value for logs. */
 export function safeLogValue(value: string, max = 64): string {
   let clean = "";
   for (const ch of value.slice(0, max)) {
-    const code = ch.charCodeAt(0);
-    clean += code < 0x20 || code === 0x7f ? "?" : ch;
+    clean += UNSAFE_LOG_CHAR.test(ch) ? "?" : ch;
   }
   return value.length > max ? `${clean}...` : clean;
 }
@@ -192,4 +221,20 @@ export function validateStartupConfig(
     return { ok: false, reason: "invalid trusted hop count" };
   }
   return { ok: true };
+}
+
+/**
+ * Startup report (REPORT-ONLY by design): the log line for an unusable
+ * allowlist/hop configuration, or null when both are valid. The function keeps
+ * serving after reporting because a boot crash cannot answer Safaricom and
+ * would hide the cause; the per-request gate answers 503 instead (INV-SEC-036).
+ */
+export function startupReport(
+  rawConfig: string | undefined | null,
+  rawHops?: string | undefined | null,
+): string | null {
+  const startup = validateStartupConfig(rawConfig, rawHops);
+  return startup.ok
+    ? null
+    : `[M-Pesa Webhook] MPESA_CALLBACK_ALLOWED_CIDRS invalid at startup: ${startup.reason} — all requests will be rejected with 503`;
 }

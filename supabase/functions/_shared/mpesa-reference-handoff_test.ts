@@ -264,10 +264,11 @@ Deno.test("an unrelated M-Pesa callback performs no subscription repair", async 
   assertEquals(writes, 0);
 });
 
-Deno.test("a provider-carried hint repairs the exact local row before settlement", async () => {
+Deno.test("a provider-carried hint confirmed by its durable alias repairs the exact local row before settlement", async () => {
   const operations: string[] = [];
   const result = await repairMpesaReferenceForCallback(
     callbackOptions({
+      readAlias: () => Promise.resolve({ data: [aliasRow()], error: null }),
       readMappedReservation: () => {
         operations.push("read:mapped");
         return Promise.resolve({ data: [], error: null });
@@ -316,6 +317,45 @@ Deno.test("a durable alias repairs the row when the callback URL has no hint", a
   assertEquals(writes, 1);
 });
 
+Deno.test("a URL hint with no durable alias and no mapped row never authorizes a repair write", async () => {
+  let localReads = 0;
+  let writes = 0;
+  await assertRejects(
+    () =>
+      repairMpesaReferenceForCallback(
+        callbackOptions({
+          readAlias: () => Promise.resolve({ data: [], error: null }),
+          readMappedReservation: () =>
+            Promise.resolve({ data: [], error: null }),
+          readLocalReservation: () => {
+            localReads += 1;
+            return Promise.resolve({ data: [localRow()], error: null });
+          },
+          updateLocalReservation: () => {
+            writes += 1;
+            return Promise.resolve({
+              data: [{ id: IDENTITY.reservationId }],
+              error: null,
+            });
+          },
+        }),
+      ),
+    MpesaReferenceHandoffError,
+    "no durable alias",
+  );
+  assertEquals(localReads, 0);
+  assertEquals(writes, 0);
+});
+
+Deno.test("a URL hint is accepted without an alias only when the stored mapped row matches it exactly", async () => {
+  const result = await repairMpesaReferenceForCallback(
+    callbackOptions({
+      readAlias: () => Promise.resolve({ data: [], error: null }),
+    }),
+  );
+  assertEquals(result, "already-mapped");
+});
+
 Deno.test("a callback leaves an already mapped exact reservation unchanged", async () => {
   let localReads = 0;
   let writes = 0;
@@ -341,6 +381,7 @@ Deno.test("a lost callback-repair response is recovered from the exact mapped ro
   let mappedReads = 0;
   const result = await repairMpesaReferenceForCallback(
     callbackOptions({
+      readAlias: () => Promise.resolve({ data: [aliasRow()], error: null }),
       readMappedReservation: () => {
         mappedReads += 1;
         return Promise.resolve({
@@ -382,6 +423,7 @@ Deno.test("callback repair rejects conflicting identities and non-exact local ro
     () =>
       repairMpesaReferenceForCallback(
         callbackOptions({
+          readAlias: () => Promise.resolve({ data: [aliasRow()], error: null }),
           readMappedReservation: () =>
             Promise.resolve({ data: [], error: null }),
           readLocalReservation: () =>

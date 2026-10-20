@@ -5624,7 +5624,7 @@ without explicit binding risks algorithm confusion or attacker-driven fetches.
 `backend/src/auth/supabase.strategy.spec.ts`.
 
 
-### INV-SEC-036 — Provider callbacks MUST be authenticated by server-side re-query; source networks are config-driven defence in depth only
+### INV-SEC-036 — Provider callbacks MUST be authenticated by server-side re-query bound to the stored payment; source networks are config-driven defence in depth only
 
 **Applies to:** every Edge Function or backend route that accepts an unsigned
 provider callback (currently `mpesa-webhook`, Daraja STK Push).
@@ -5635,52 +5635,100 @@ provider callback (currently `mpesa-webhook`, Daraja STK Push).
    AUTHENTICATION and MUST NOT be the control that decides whether a callback
    may change state: no Supabase document guarantees that any client-address
    header is unforgeable on hosted Edge Functions.
-2. Authenticity is established by re-querying the transaction server-side
-   (Daraja STK Push Query with server-held credentials) BEFORE any state
-   change: reference repair, receipt write, failure flip, credit, or replay
-   re-settlement. Credit only when the provider's answer matches the callback
-   on CheckoutRequestID, MerchantRequestID, ResultCode and, when the provider
-   returns one, amount; the amount is bound to the stored payment by the
-   canonical settlement. A contradicting answer is rejected with no state
-   change (403). An outage, unusable credentials, or an incomplete or
-   still-processing answer is a retryable non-credit (503, `ResultCode` 1),
-   never a silent drop. The URL secret (`MPESA_WEBHOOK_SECRET`), when present,
-   is an additional check compared in constant time.
-3. The permitted source ranges MUST come from operator configuration in CIDR
-   syntax, never from a literal in source, and MUST be validated at startup and
-   on every request. Unset, empty or any malformed entry MUST reject all
-   requests (no partial list). Any prefix covering all addresses (`0.0.0.0/0`,
-   `::/0`, any `/0`) MUST be refused as allow-all.
-4. The client address is read from `x-forwarded-for` (the only pattern
+2. Authenticity is established in two steps, both BEFORE any state change
+   (reference repair, receipt write, failure flip, credit, or replay
+   re-settlement):
+   a. Re-query the transaction server-side (Daraja STK Push Query with
+      server-held credentials). The provider's answer must agree on
+      CheckoutRequestID, MerchantRequestID (when returned) and ResultCode.
+      Daraja's documented answer carries no amount, account or receipt, so
+      this step cannot bind them.
+   b. Bind the callback to the STORED local payment found by the confirmed
+      CheckoutRequestID (`_shared/mpesa-local-binding.ts`): exactly one row,
+      a tenant, currency KES when stored, and, for a success callback, an
+      amount exactly equal to the stored amount. A mismatch is rejected (403)
+      with no state change and is never quarantined from the webhook; the
+      reservation hint in the callback URL is accepted only when it agrees
+      with the durable alias or the exact mapped row written at initiation.
+   The callback `receipt_number` is not part of either step and remains
+   unauthenticated provider-supplied data (it is written only after both
+   steps succeed).
+3. Outcomes: a contradicting or definitively refused (non-408/429 4xx) answer,
+   or a stored-payment mismatch: 403, no state change. An outage, a missing or
+   refused credential (401/403, reported separately as a configuration
+   error), a malformed answer, or Daraja's "still under processing"
+   ResultCode 4999: 503 with `ResultCode` 1, never a credit and never a silent
+   drop. The two Daraja calls share one total time budget and the OAuth token
+   is cached until shortly before it expires. Rejections and outages are
+   logged with a null tenant and without the callback body; only a
+   stored-payment mismatch is logged with the stored row's tenant.
+4. `MPESA_WEBHOOK_SECRET` is MANDATORY: unset answers 503 and a missing or
+   wrong value answers 403, before the allowlist and before any other work.
+   It is compared with the shared constant-time helper, never with an
+   equality operator, and the first NON-EMPTY of `?s=`, `?secret=` and the
+   trailing path segment is the presented value.
+5. The permitted source ranges MUST come from operator configuration in CIDR
+   syntax (`MPESA_CALLBACK_ALLOWED_CIDRS`), never from a literal in source.
+   Validation is REPORT-ONLY at startup (the function logs the reason and
+   keeps serving, because a boot crash cannot answer callers) and is
+   re-enforced on every request, where an unusable value answers 503. Unset,
+   empty or any malformed entry (including a non-canonical prefix such as
+   `/08`) MUST reject all requests (no partial list). Any list whose ranges
+   together cover all addresses (`0.0.0.0/0`, `::/0`, any `/0`, or split
+   ranges such as `0.0.0.0/1,128.0.0.0/1`) MUST be refused as allow-all.
+6. The client address is read from `x-forwarded-for` (the only pattern
    Supabase documents) under these rules: join all header values, split on
    commas, trim; every proxy hop appends its TCP peer on the right, so entries
    left of the trusted hops are client-supplied and MUST NOT be consulted; with
    H trusted hops (`MPESA_CALLBACK_TRUSTED_HOPS`, integer 1..8, default 1) the
    client is the entry at index (length - H); a chain shorter than H, an empty
    token, or a non-IPv4 selected entry denies. An invalid H is a
-   misconfiguration (503). The raw header MUST be bounded and control-free when
+   misconfiguration (503). The raw header MUST be bounded and free of C0/C1
+   controls, line and paragraph separators, bidi and zero-width controls when
    logged.
+7. Missing platform configuration (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+   `BACKEND_URL`) answers a retryable 503 rather than building a client on an
+   empty value.
 
 **Falsified by:** a hard-coded address set; a bad entry being skipped while
 others stay active; an empty list allowing or being treated as "no check"; the
-first (client-supplied) token of a forwarded chain granting access; a
-`0.0.0.0/0`, `::/0` or other `/0` range being accepted; an unusable allowlist
-or hop count at startup not being reported or not failing closed per request;
-a state change (write or settlement call) before the provider re-query
-confirms; a forged, amount-mismatched or reference-mismatched callback being
-credited; a re-query outage being ACKed as success.
+first (client-supplied) token of a forwarded chain granting access; an IPv6 or
+other non-IPv4 selected entry granting access; a `0.0.0.0/0`, `::/0`, other
+`/0` range or a split list covering every address being accepted; a
+non-canonical prefix being accepted; an invalid hop count being defaulted or
+accepted; an unusable allowlist or hop count at startup not being reported or
+not failing closed per request; unbounded or control-bearing header text in a
+log line; a state change (write or settlement call) before the provider
+re-query confirms; a forged, amount-mismatched, currency-mismatched or
+reference-mismatched callback being credited, or its callback receipt being
+written, before it matches the stored payment; a URL hint with no durable alias
+authorizing a reference repair; a re-query outage, credential refusal or
+"still processing" answer being ACKed as success or turned into a permanent
+403; a definitive Daraja 4xx being retried as an outage; a rejection or outage
+record carrying the callback body or a tenant derived from unauthenticated
+input; a non-constant-time secret comparison, or the secret treated as
+optional.
 
 **Why:** Hard-coded provider IPs go stale, forcing an emergency deploy or
 dropping real payments, and `X-Forwarded-For` is attacker-influenced, so the
 allowlist can narrow noise but cannot prove who sent a request. The provider's
-own answer, fetched with credentials only we hold, can. Daraja's documented
-query response carries no amount; the amount comparison is applied when
-present and otherwise rests on the canonical settlement's stored-amount check.
+own answer, fetched with credentials only we hold, proves the transaction
+exists and its result; the stored payment, written by this system at
+initiation, is the only authority for amount, currency and tenant. The Daraja
+STK Push Query response carries no amount, so binding the callback amount to
+the stored payment is done locally, not by the provider.
 
-**Enforced by:** `supabase/functions/mpesa-webhook/authenticity_test.ts` and
-`supabase/functions/_shared/source-ip-allowlist_test.ts`, run by
-`scripts/test-edge-functions.sh` (the Edge Function gate in
-`scripts/ci-local-gates.sh`).
+**Enforced by:** `supabase/functions/mpesa-webhook/authenticity_test.ts`,
+`supabase/functions/_shared/mpesa-stk-query_test.ts`,
+`supabase/functions/_shared/mpesa-local-binding_test.ts`,
+`supabase/functions/_shared/mpesa-reference-handoff_test.ts`,
+`supabase/functions/_shared/source-ip-allowlist_test.ts` and the mutation proof
+`supabase/functions/_shared/mpesa-mutation-proof_test.ts` (each mutant of a
+control must fail an oracle), all run by `scripts/test-edge-functions.sh` (the
+Edge Function gate in `scripts/ci-local-gates.sh`). Constant-time comparison is
+proven structurally by `authenticity_test.ts` (the handler must use the shared
+`timingSafeEqual` and no equality operator on the secret), because timing
+cannot be observed from a pure test.
 
 
 ## INV-VERIFY — the integrity of the checks themselves

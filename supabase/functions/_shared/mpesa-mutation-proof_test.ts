@@ -1,0 +1,503 @@
+// Mutation proof for INV-SEC-036. Each mutant copies the shared Edge modules
+// and the handler into a temp dir, applies ONE textual defect, imports the
+// mutated code, and runs an oracle (the security checks the real suites make).
+// The unmutated copy must pass every oracle and every mutant must FAIL at
+// least one, so a test suite that stopped guarding a control is detected here.
+import {
+  assert,
+  assertEquals,
+} from "https://deno.land/std@0.220.0/assert/mod.ts";
+import {
+  createFakeDb,
+  createFakeSettlement,
+  type Row,
+  scriptedDaraja,
+  secretComparisonProblems,
+} from "../mpesa-webhook/test-support.ts";
+import { createTokenCache, verifyMpesaCallback } from "./mpesa-stk-query.ts";
+
+const FUNCTIONS = new URL("../", import.meta.url);
+
+async function copyDir(from: URL, to: string): Promise<void> {
+  await Deno.mkdir(to, { recursive: true });
+  for await (const entry of Deno.readDir(from)) {
+    const source = new URL(entry.name + (entry.isDirectory ? "/" : ""), from);
+    const target = `${to}/${entry.name}`;
+    if (entry.isDirectory) await copyDir(source, target);
+    else await Deno.copyFile(source, target);
+  }
+}
+
+interface Mutant {
+  readonly id: string;
+  readonly file: string; // relative to supabase/functions
+  readonly from: string;
+  readonly to: string;
+}
+
+type AllowlistModule = typeof import("./source-ip-allowlist.ts");
+type QueryModule = typeof import("./mpesa-stk-query.ts");
+type BindingModule = typeof import("./mpesa-local-binding.ts");
+type HandlerModule = typeof import("../mpesa-webhook/index.ts");
+
+async function load<T>(mutant: Mutant | null, file: string): Promise<T> {
+  const dir = await Deno.makeTempDir({ prefix: "mpesa-mutant-" });
+  await copyDir(new URL("_shared/", FUNCTIONS), `${dir}/_shared`);
+  await copyDir(new URL("mpesa-webhook/", FUNCTIONS), `${dir}/mpesa-webhook`);
+  if (mutant) {
+    const path = `${dir}/${mutant.file}`;
+    const source = await Deno.readTextFile(path);
+    assertEquals(
+      source.split(mutant.from).length - 1,
+      1,
+      `${mutant.id}: the mutated text must occur exactly once`,
+    );
+    await Deno.writeTextFile(path, source.replace(mutant.from, mutant.to));
+  }
+  return await import(`file://${dir}/${file}`);
+}
+
+// --- oracles: return the names of the controls that no longer hold --------
+
+const CONFIG = "196.201.214.200, 196.201.212.0/24";
+const xff = (value: string) => new Headers({ "x-forwarded-for": value });
+
+function allowlistOracle(mod: AllowlistModule): string[] {
+  const failed: string[] = [];
+  const check = (name: string, ok: () => boolean) => {
+    try {
+      if (!ok()) failed.push(name);
+    } catch {
+      failed.push(name);
+    }
+  };
+  check(
+    "spoofed leading XFF token denied",
+    () =>
+      mod.decideSourceIp(xff("196.201.214.200, 203.0.113.9"), CONFIG).kind ===
+        "denied",
+  );
+  check(
+    "genuine rightmost peer allowed",
+    () =>
+      mod.decideSourceIp(xff("203.0.113.9, 196.201.214.200"), CONFIG).kind ===
+        "allowed",
+  );
+  check(
+    "IPv6 selected entry denied",
+    () =>
+      mod.decideSourceIp(xff("196.201.214.200, ::1"), CONFIG).kind === "denied",
+  );
+  check(
+    "non-IPv4 selected entry yields no client address",
+    () => mod.trustedClientIp(xff("196.201.214.200, ::1")) === "",
+  );
+  check("0.0.0.0/0 refused", () => !mod.parseAllowlistConfig("0.0.0.0/0").ok);
+  check(
+    "split CIDRs covering IPv4 refused",
+    () => !mod.parseAllowlistConfig("0.0.0.0/1, 128.0.0.0/1").ok,
+  );
+  check(
+    "non-canonical prefix refused",
+    () => !mod.parseAllowlistConfig("10.0.0.0/08").ok,
+  );
+  check(
+    "hop count above the maximum refused",
+    () => mod.parseTrustedHops("9") === null,
+  );
+  check(
+    "C1 control stripped from logs",
+    () => mod.safeLogValue("a\u0085b") === "a?b",
+  );
+  return failed;
+}
+
+function stkOracle(mod: QueryModule): string[] {
+  const failed: string[] = [];
+  const answer = (over: Record<string, unknown>) => ({
+    MerchantRequestID: "m-1",
+    CheckoutRequestID: "ws_CO_1",
+    ResultCode: 0,
+    ...over,
+  });
+  const facts = {
+    checkoutRequestId: "ws_CO_1",
+    merchantRequestId: "m-1",
+    resultCode: 0,
+    amount: "150.50",
+  };
+  const verdict = (over: Record<string, unknown>) => {
+    try {
+      return mod.matchQueryToCallback(answer(over), facts).kind;
+    } catch {
+      return "threw";
+    }
+  };
+  if (verdict({ CheckoutRequestID: "other" }) !== "mismatch") {
+    failed.push("different checkout reference rejected");
+  }
+  if (verdict({ ResultCode: 1032 }) !== "mismatch") {
+    failed.push("different result code rejected");
+  }
+  if (verdict({ ResultCode: 4999 }) !== "threw") {
+    failed.push("still-processing 4999 is retryable");
+  }
+  return failed;
+}
+
+async function stkHttpOracle(mod: QueryModule): Promise<string[]> {
+  const failed: string[] = [];
+  const env = {
+    MPESA_CONSUMER_KEY: "k",
+    MPESA_CONSUMER_SECRET: "s",
+    MPESA_PASSKEY: "p",
+    MPESA_SHORTCODE: "174379",
+  };
+  const facts = {
+    checkoutRequestId: "ws_CO_1",
+    merchantRequestId: "m-1",
+    resultCode: 0,
+    amount: "150.50",
+  };
+  const daraja = scriptedDaraja(() => new Response("{}", { status: 400 }));
+  try {
+    const result = await mod.verifyMpesaCallback(facts, env, daraja.fetcher, {
+      tokenCache: mod.createTokenCache(),
+    });
+    if (result.kind !== "mismatch") failed.push("query 4xx is a rejection");
+  } catch {
+    failed.push("query 4xx is a rejection");
+  }
+  return failed;
+}
+
+function bindingOracle(mod: BindingModule): Promise<string[]> {
+  const fee = (over: Row) =>
+    createFakeDb({
+      payments: [{
+        tenant_id: "tenant-a",
+        payment_reference: "ws_CO_1",
+        payment_method: "mpesa",
+        amount: "150.50",
+        currency: "KES",
+        ...over,
+      }],
+    }).client;
+  const facts = {
+    checkoutRequestId: "ws_CO_1",
+    resultCode: 0,
+    amount: "999.00",
+  };
+  return (async () => {
+    const failed: string[] = [];
+    if (
+      (await mod.bindCallbackToLocalPayment(fee({}), facts)).kind !== "mismatch"
+    ) {
+      failed.push("amount differing from the stored payment rejected");
+    }
+    const usd = await mod.bindCallbackToLocalPayment(fee({ currency: "USD" }), {
+      ...facts,
+      amount: "150.50",
+    });
+    if (usd.kind !== "mismatch") failed.push("non-KES payment rejected");
+    const twice = createFakeDb({
+      payments: [
+        {
+          payment_reference: "ws_CO_1",
+          payment_method: "mpesa",
+          tenant_id: "t",
+        },
+        {
+          payment_reference: "ws_CO_1",
+          payment_method: "mpesa",
+          tenant_id: "t",
+        },
+      ],
+    }).client;
+    let ambiguous = false;
+    try {
+      await mod.bindCallbackToLocalPayment(twice, facts);
+    } catch {
+      ambiguous = true;
+    }
+    if (!ambiguous) failed.push("ambiguous lookup is an error");
+    return failed;
+  })();
+}
+
+async function handlerOracle(mod: HandlerModule): Promise<string[]> {
+  const failed: string[] = [];
+  const checkout = "ws_CO_1";
+  const vars: Record<string, string> = {
+    MPESA_WEBHOOK_SECRET: "sec",
+    MPESA_CALLBACK_ALLOWED_CIDRS: "196.201.214.200",
+    MPESA_CONSUMER_KEY: "k",
+    MPESA_CONSUMER_SECRET: "s",
+    MPESA_PASSKEY: "p",
+    MPESA_SHORTCODE: "174379",
+  };
+  const callback = (amount: number) => ({
+    Body: {
+      stkCallback: {
+        MerchantRequestID: "m-1",
+        CheckoutRequestID: checkout,
+        ResultCode: 0,
+        ResultDesc: "x",
+        CallbackMetadata: {
+          Item: [
+            { Name: "Amount", Value: amount },
+            { Name: "MpesaReceiptNumber", Value: "TGP7ABC123" },
+            { Name: "TransactionDate", Value: 20260726120000 },
+            { Name: "PhoneNumber", Value: 254700000001 },
+          ],
+        },
+      },
+    },
+  });
+  async function run(amount: number, providerCode: number) {
+    const db = createFakeDb({
+      payments: [{
+        id: "pay-1",
+        tenant_id: "tenant-a",
+        invoice_id: "inv-1",
+        payment_reference: checkout,
+        payment_method: "mpesa",
+        status: "pending",
+        amount: "150.50",
+        currency: "KES",
+        metadata: {},
+      }],
+    });
+    const settlement = createFakeSettlement();
+    const daraja = scriptedDaraja(() =>
+      Response.json({
+        MerchantRequestID: "m-1",
+        CheckoutRequestID: checkout,
+        ResultCode: providerCode,
+      })
+    );
+    const res = await mod.handleMpesaWebhook(
+      new Request("https://x.test/mpesa-webhook?s=sec", {
+        method: "POST",
+        headers: { "x-forwarded-for": "196.201.214.200" },
+        body: JSON.stringify(callback(amount)),
+      }),
+      (name: string) => vars[name],
+      {
+        supabase: db.client,
+        settlementClient: settlement.client,
+        verify: (facts: Parameters<typeof verifyMpesaCallback>[0]) =>
+          verifyMpesaCallback(facts, vars, daraja.fetcher, {
+            tokenCache: createTokenCache(),
+          }),
+      },
+    );
+    return { res, db, settlement };
+  }
+  const forged = await run(150.5, 1032);
+  if (
+    forged.res.status !== 403 || forged.settlement.requests.length !== 0 ||
+    forged.db.writesTo("payments").length !== 0
+  ) failed.push("callback the provider contradicts is not credited");
+  const wrongAmount = await run(999, 0);
+  if (
+    wrongAmount.res.status !== 403 ||
+    wrongAmount.settlement.requests.length !== 0 ||
+    wrongAmount.db.writesTo("payments").length !== 0
+  ) {
+    failed.push(
+      "callback amount differing from the stored payment is not credited",
+    );
+  }
+  const genuine = await run(150.5, 0);
+  if (genuine.res.status !== 200 || genuine.settlement.requests.length !== 1) {
+    failed.push("genuine callback is credited");
+  }
+  return failed;
+}
+
+const MUTANTS: readonly (Mutant & {
+  readonly oracle:
+    | "allowlist"
+    | "stk"
+    | "stk-http"
+    | "binding"
+    | "handler"
+    | "secret";
+})[] = [
+  {
+    id: "XFF-FIRST-TOKEN (trust the client-supplied first entry)",
+    file: "_shared/source-ip-allowlist.ts",
+    from: "chain[chain.length - hops]",
+    to: "chain[0]",
+    oracle: "allowlist",
+  },
+  {
+    id: "SPLIT-CIDR (coverage check disabled)",
+    file: "_shared/source-ip-allowlist.ts",
+    from: "if (coversAllIpv4(cidrs)) {",
+    to: "if (false) {",
+    oracle: "allowlist",
+  },
+  {
+    id: "PREFIX-LOOSE (non-canonical prefixes accepted)",
+    file: "_shared/source-ip-allowlist.ts",
+    from: "const PREFIX = /^(0|[1-9]\\d?)$/;",
+    to: "const PREFIX = /^\\d{1,2}$/;",
+    oracle: "allowlist",
+  },
+  {
+    id: "XFF-NON-IPV4 (selected entry not validated)",
+    file: "_shared/source-ip-allowlist.ts",
+    from: 'return parseIpv4(selected) === null ? "" : selected;',
+    to: "return selected;",
+    oracle: "allowlist",
+  },
+  {
+    id: "HOPS-UNBOUNDED (hop maximum removed)",
+    file: "_shared/source-ip-allowlist.ts",
+    from: "return hops <= MAX_TRUSTED_HOPS ? hops : null;",
+    to: "return hops;",
+    oracle: "allowlist",
+  },
+  {
+    id: "LOG-C1 (C1 controls reach logs)",
+    file: "_shared/source-ip-allowlist.ts",
+    from: "\\u007f-\\u009f",
+    to: "\\u007f",
+    oracle: "allowlist",
+  },
+  {
+    id: "REQUERY-CHECKOUT (checkout reference not compared)",
+    file: "_shared/mpesa-stk-query.ts",
+    from: "if (row.CheckoutRequestID !== facts.checkoutRequestId) {",
+    to: "if (false) {",
+    oracle: "stk",
+  },
+  {
+    id: "REQUERY-RESULTCODE (result code not compared)",
+    file: "_shared/mpesa-stk-query.ts",
+    from: "if (code !== facts.resultCode) {",
+    to: "if (false) {",
+    oracle: "stk",
+  },
+  {
+    id: "REQUERY-4999 (still-processing becomes a permanent verdict)",
+    file: "_shared/mpesa-stk-query.ts",
+    from: "if (code === STILL_PROCESSING_RESULT_CODE) {",
+    to: "if (false) {",
+    oracle: "stk",
+  },
+  {
+    id: "REQUERY-4XX (definitive rejection treated as outage)",
+    file: "_shared/mpesa-stk-query.ts",
+    from: "if (definitive) throw",
+    to: "if (false) throw",
+    oracle: "stk-http",
+  },
+  {
+    id: "BIND-AMOUNT (stored amount not compared)",
+    file: "_shared/mpesa-local-binding.ts",
+    from:
+      'if (authenticatedAmountVerdict(row.amount, facts.amount) !== "match") {',
+    to: "if (false) {",
+    oracle: "binding",
+  },
+  {
+    id: "BIND-CURRENCY (stored currency not compared)",
+    file: "_shared/mpesa-local-binding.ts",
+    from: 'if (row.currency !== "KES") {',
+    to: "if (false) {",
+    oracle: "binding",
+  },
+  {
+    id: "BIND-AMBIGUOUS (duplicate rows tolerated)",
+    file: "_shared/mpesa-local-binding.ts",
+    from: "if ((data?.length ?? 0) > 1) {",
+    to: "if (false) {",
+    oracle: "binding",
+  },
+  {
+    id: "HANDLER-NO-VERIFY (provider verdict ignored)",
+    file: "mpesa-webhook/index.ts",
+    from: 'if (verification.kind !== "confirmed") {',
+    to: "if (false) {",
+    oracle: "handler",
+  },
+  {
+    id: "HANDLER-NO-BINDING (stored-payment mismatch ignored)",
+    file: "mpesa-webhook/index.ts",
+    from: 'if (binding.kind === "mismatch") {',
+    to: "if (false) {",
+    oracle: "handler",
+  },
+  {
+    id: "HANDLER-STRICT-EQUALITY (secret compared with ===)",
+    file: "mpesa-webhook/index.ts",
+    from: "dependencies.secretEquals ?? timingSafeEqual",
+    to: "dependencies.secretEquals ?? ((a, b) => a === b)",
+    oracle: "secret",
+  },
+];
+
+async function oracleFor(
+  kind: (typeof MUTANTS)[number]["oracle"],
+  mutant: Mutant | null,
+): Promise<string[]> {
+  switch (kind) {
+    case "allowlist":
+      return allowlistOracle(
+        await load<AllowlistModule>(mutant, "_shared/source-ip-allowlist.ts"),
+      );
+    case "stk":
+      return stkOracle(
+        await load<QueryModule>(mutant, "_shared/mpesa-stk-query.ts"),
+      );
+    case "stk-http":
+      return await stkHttpOracle(
+        await load<QueryModule>(mutant, "_shared/mpesa-stk-query.ts"),
+      );
+    case "binding":
+      return await bindingOracle(
+        await load<BindingModule>(mutant, "_shared/mpesa-local-binding.ts"),
+      );
+    case "handler":
+      return await handlerOracle(
+        await load<HandlerModule>(mutant, "mpesa-webhook/index.ts"),
+      );
+    case "secret": {
+      const original = await Deno.readTextFile(
+        new URL("mpesa-webhook/index.ts", FUNCTIONS),
+      );
+      const source = mutant
+        ? original.replace(mutant.from, mutant.to)
+        : original;
+      return secretComparisonProblems(source);
+    }
+  }
+}
+
+Deno.test("mutation proof: unmutated code passes every oracle", async () => {
+  for (
+    const kind of [
+      "allowlist",
+      "stk",
+      "stk-http",
+      "binding",
+      "handler",
+      "secret",
+    ] as const
+  ) {
+    assertEquals(await oracleFor(kind, null), [], `control ${kind}`);
+  }
+});
+
+for (const mutant of MUTANTS) {
+  Deno.test(`mutation proof: ${mutant.id} is detected`, async () => {
+    const failed = await oracleFor(mutant.oracle, mutant);
+    assert(
+      failed.length > 0,
+      `mutant ${mutant.id} survived: no oracle check failed`,
+    );
+  });
+}

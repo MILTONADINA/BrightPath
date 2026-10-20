@@ -1,0 +1,141 @@
+/**
+ * Bind a provider-confirmed M-Pesa callback to the STORED local payment
+ * (INV-SEC-036).
+ *
+ * The Daraja re-query (mpesa-stk-query.ts) proves the provider knows the
+ * CheckoutRequestID and its result code, but its documented answer carries no
+ * amount, account or receipt. Everything else in the callback is therefore
+ * unauthenticated, so before ANY write the callback is compared with what this
+ * system stored when the payment was initiated:
+ *
+ *  - the row is found by the confirmed CheckoutRequestID (the reference) and
+ *    must belong to exactly one tenant;
+ *  - its currency must be KES when one is stored;
+ *  - for a success callback, the callback amount must equal the stored amount
+ *    exactly. A mismatch is rejected, never "quarantined" from here, so a
+ *    forged amount cannot push a pending payment out of `pending`.
+ *
+ * No row is a valid outcome ("none"): the existing settlement path keeps its
+ * own handling (retryable for success, logged for failures).
+ */
+import { authenticatedAmountVerdict } from "./mobile-money-payment-state.ts";
+
+export interface BindingFacts {
+  readonly checkoutRequestId: string;
+  readonly resultCode: number;
+  /** Canonical callback amount; null when the callback carried none. */
+  readonly amount: string | null;
+}
+
+interface PaymentRow {
+  readonly tenant_id?: unknown;
+  readonly amount?: unknown;
+  readonly currency?: unknown;
+}
+
+interface LookupQuery extends
+  PromiseLike<{
+    data: PaymentRow[] | null;
+    error: { message?: string } | null;
+  }> {
+  eq(column: string, value: unknown): LookupQuery;
+  limit(count: number): LookupQuery;
+}
+
+export interface BindingClient {
+  from(table: string): { select(columns: string): LookupQuery };
+}
+
+export type LocalBinding =
+  | {
+    readonly kind: "bound";
+    readonly flow: "fee" | "subscription" | "none";
+    readonly tenantId: string | null;
+  }
+  | {
+    readonly kind: "mismatch";
+    readonly reason: string;
+    readonly tenantId: string | null;
+  };
+
+/** The lookup itself failed or was ambiguous: retryable, never a verdict. */
+export class MpesaLocalLookupError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "MpesaLocalLookupError";
+  }
+}
+
+async function findRow(
+  db: BindingClient,
+  table: "payments" | "subscription_payments",
+  checkoutRequestId: string,
+): Promise<PaymentRow | null> {
+  const { data, error } = await db
+    .from(table)
+    .select("tenant_id, amount, currency")
+    .eq("payment_reference", checkoutRequestId)
+    .eq("payment_method", "mpesa")
+    .limit(2);
+  if (error) {
+    throw new MpesaLocalLookupError(
+      `${table} binding lookup failed: ${error.message ?? "unknown"}`,
+    );
+  }
+  if ((data?.length ?? 0) > 1) {
+    throw new MpesaLocalLookupError(
+      `${table} binding lookup matched more than one payment`,
+    );
+  }
+  return data?.[0] ?? null;
+}
+
+function compare(
+  row: PaymentRow,
+  facts: BindingFacts,
+): { readonly reason: string } | null {
+  if (row.currency !== undefined && row.currency !== null) {
+    if (row.currency !== "KES") {
+      return { reason: "local payment currency is not KES" };
+    }
+  }
+  // A success callback without a usable amount never reaches settlement
+  // (processCallback records the anomaly and retries), so only a PRESENT
+  // amount can disagree here.
+  if (facts.resultCode === 0 && facts.amount !== null) {
+    if (authenticatedAmountVerdict(row.amount, facts.amount) !== "match") {
+      return { reason: "callback amount differs from the local payment" };
+    }
+  }
+  return null;
+}
+
+export async function bindCallbackToLocalPayment(
+  db: BindingClient,
+  facts: BindingFacts,
+): Promise<LocalBinding> {
+  for (
+    const [table, flow] of [
+      ["payments", "fee"],
+      ["subscription_payments", "subscription"],
+    ] as const
+  ) {
+    const row = await findRow(db, table, facts.checkoutRequestId);
+    if (!row) continue;
+    const tenantId = typeof row.tenant_id === "string" && row.tenant_id
+      ? row.tenant_id
+      : null;
+    if (!tenantId) {
+      return {
+        kind: "mismatch",
+        reason: "local payment has no tenant",
+        tenantId: null,
+      };
+    }
+    const problem = compare(row, facts);
+    return problem
+      ? { kind: "mismatch", reason: problem.reason, tenantId }
+      : { kind: "bound", flow, tenantId };
+  }
+  return { kind: "bound", flow: "none", tenantId: null };
+}

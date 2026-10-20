@@ -6,6 +6,7 @@ import {
   parseAllowlistConfig,
   parseTrustedHops,
   safeLogValue,
+  startupReport,
   trustedClientIp,
   validateStartupConfig,
 } from "./source-ip-allowlist.ts";
@@ -267,4 +268,105 @@ Deno.test("mpesa-webhook source: no hard-coded IPs, no fail-open, allowlist labe
     "handler must say the allowlist is not authentication",
   );
   assert(!/cf-connecting-ip/i.test(source), "cf-connecting-ip is not read");
+});
+
+Deno.test("allow-all in disguise: split or overlapping ranges covering IPv4 are refused", () => {
+  for (
+    const raw of [
+      "0.0.0.0/1, 128.0.0.0/1",
+      "0.0.0.0/2, 64.0.0.0/2, 128.0.0.0/1",
+      "0.0.0.0/1, 128.0.0.0/2, 192.0.0.0/2",
+      "0.0.0.0/8, 0.0.0.0/1, 128.0.0.0/1", // overlap does not hide it
+    ]
+  ) {
+    const parsed = parseAllowlistConfig(raw);
+    assert(!parsed.ok, `${raw} must be refused`);
+    assert(
+      !parsed.ok && parsed.reason.startsWith("allow-all"),
+      `${raw} refused as allow-all, got ${JSON.stringify(parsed)}`,
+    );
+    assert(!validateStartupConfig(raw).ok, `${raw} must fail startup`);
+    assert(
+      decideSourceIp(xff("196.201.214.200"), raw).kind === "misconfigured",
+      `${raw} must be misconfigured per request`,
+    );
+  }
+  // A large but incomplete union is still a valid allowlist.
+  assert(
+    parseAllowlistConfig("0.0.0.0/1, 128.0.0.0/2, 192.0.0.0/3").ok,
+    "incomplete coverage stays valid",
+  );
+});
+
+Deno.test("non-canonical prefix lengths are malformed like non-canonical octets", () => {
+  for (
+    const raw of ["10.0.0.0/08", "0.0.0.0/01", "10.0.0.0/008", "10.0.0.0/+8"]
+  ) {
+    assert(!parseAllowlistConfig(raw).ok, `${raw} must fail`);
+  }
+  assert(parseAllowlistConfig("10.0.0.0/8, 192.168.1.1/32").ok, "canonical ok");
+});
+
+Deno.test("a selected non-IPv4 XFF entry denies, however the chain is shaped", () => {
+  for (
+    const chain of [
+      "196.201.214.200, ::1",
+      "196.201.214.200, 2001:db8::1",
+      "196.201.214.200, ::ffff:196.201.214.200",
+      "196.201.214.200, unknown",
+    ]
+  ) {
+    assert(
+      decideSourceIp(xff(chain), CONFIG).kind === "denied",
+      `${chain} must be denied`,
+    );
+  }
+});
+
+Deno.test("an invalid hop count is a misconfiguration, never a default", () => {
+  for (const hops of ["0", "9", "-1", "1.5", "abc", "01", " x "]) {
+    assert(parseTrustedHops(hops) === null, `${hops} unusable`);
+    assert(
+      decideSourceIp(xff("196.201.214.200"), CONFIG, hops).kind ===
+        "misconfigured",
+      `${hops} must be misconfigured`,
+    );
+  }
+  assert(
+    parseTrustedHops("8") === 8 && parseTrustedHops(" 2 ") === 2,
+    "bounds",
+  );
+});
+
+Deno.test("log values drop C1, line/paragraph separators, bidi and zero-width controls", () => {
+  const hostile =
+    "a\u0085b\u2028c\u2029d\u202ee\u2066f\u200bg\u200fh\ufeffi\u007fj";
+  const out = safeLogValue(hostile);
+  assert(
+    out === "a?b?c?d?e?f?g?h?i?j",
+    `unexpected rendering ${JSON.stringify(out)}`,
+  );
+  assert(
+    safeLogValue("196.201.214.200, 10.0.0.1") === "196.201.214.200, 10.0.0.1",
+    "plain text kept",
+  );
+  assert(safeLogValue("x".repeat(100)).endsWith("..."), "bounded");
+});
+
+Deno.test("startup report: silent when valid, names the reason when not (report-only)", () => {
+  assert(startupReport(CONFIG) === null, "valid => no report");
+  assert(startupReport(CONFIG, "2") === null, "valid hops => no report");
+  for (
+    const [raw, hops] of [[undefined, undefined], ["bogus", undefined], [
+      "0.0.0.0/0",
+      undefined,
+    ], [CONFIG, "0"]] as const
+  ) {
+    const report = startupReport(raw, hops);
+    assert(
+      typeof report === "string" && report.includes("invalid at startup") &&
+        report.includes("503"),
+      `${String(raw)}/${String(hops)} must be reported`,
+    );
+  }
 });

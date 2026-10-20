@@ -4,16 +4,22 @@ Clause: INV-SEC-036. Function: `supabase/functions/mpesa-webhook`.
 
 ## What is configured
 
-- `MPESA_CALLBACK_ALLOWED_CIDRS`: comma or whitespace separated IPv4 CIDRs
-  (a bare address means /32). Example: `196.201.214.200, 196.201.212.0/24`.
+- `MPESA_CALLBACK_ALLOWED_CIDRS`: IPv4 CIDRs separated by commas and/or
+  whitespace (a bare address means /32). Example:
+  `196.201.214.200, 196.201.212.0/24`.
 - `MPESA_CALLBACK_TRUSTED_HOPS`: optional integer 1..8 (default 1); invalid
   values also answer 503.
-- `MPESA_WEBHOOK_SECRET`: separate path/query secret, unchanged.
+- `MPESA_WEBHOOK_SECRET`: separate MANDATORY path/query secret. It is checked
+  first: unset answers 503 `Webhook secret not configured`, a wrong or missing
+  value answers 403, and only then is the allowlist evaluated.
 - No default exists in source. Unset, empty, any malformed entry, IPv6 entries,
-  `/0` ranges (`0.0.0.0/0`, `::/0`, refused as allow-all), or a network address with host bits set (`1.2.3.4/24`) make every
-  request answer 503 with body code `MPESA_ALLOWLIST_NOT_CONFIGURED`. At startup
-  the function logs the reason and keeps serving (so it can answer 503); it
-  never fails open.
+  `/0` ranges (`0.0.0.0/0`, `::/0`, refused as allow-all), lists whose ranges
+  together cover every IPv4 address (e.g. `0.0.0.0/1,128.0.0.0/1`), a
+  non-canonical prefix (`/08`), or a network address with host bits set
+  (`1.2.3.4/24`) make every request that PASSED THE SECRET GATE answer 503
+  with body code `MPESA_ALLOWLIST_NOT_CONFIGURED`. (A request with a wrong
+  secret gets 403 first.) Startup validation is report-only: the function logs
+  the reason and keeps serving so it can answer 503; it never fails open.
 - This 503 differs from the containment 503 `EDGE_RELEASE_AUTHORITY_UNAVAILABLE`
   (see `docs/runbooks/mpesa-failures.md`): check the body `code`.
 
@@ -23,9 +29,13 @@ The allowlist is defence in depth only. It is NOT authentication. The control
 that decides whether a callback may change state is the server-side Daraja STK
 Push Query re-query (needs `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`,
 `MPESA_PASSKEY`, `MPESA_SHORTCODE`, `MPESA_ENVIRONMENT` on the function). If
-the re-query cannot be completed the function answers 503 with `ResultCode` 1
-(retryable, nothing credited); if Daraja contradicts the callback it answers
-403 (nothing changed).
+the re-query cannot be completed (outage, refused credentials, "still under
+processing" 4999) the function answers 503 with `ResultCode` 1 (retryable,
+nothing credited); if Daraja contradicts the callback or definitively refuses
+the query, or the callback's amount/currency/tenant differs from the stored
+payment, it answers 403 (nothing changed). A 401/403 from Daraja means the
+`MPESA_CONSUMER_*` credentials are wrong: fix them, do not touch the
+allowlist. The full response table is in `docs/api/WEBHOOKS.md`.
 
 ## Which IP is checked
 

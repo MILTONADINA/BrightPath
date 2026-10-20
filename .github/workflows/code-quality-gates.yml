@@ -32,6 +32,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Gate [61] (INV-DATA-002) needs origin/dev and its merge base with HEAD.
+          fetch-depth: 0
       - name: Fetch exact PR base for graph proof selection
         env:
           GRAPH_PROOF_BASE_SHA: ${{ github.event.pull_request.base.sha }}

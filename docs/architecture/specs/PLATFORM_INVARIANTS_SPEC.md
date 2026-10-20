@@ -9157,12 +9157,17 @@ present at the merge base with the base branch MUST remain present under the sam
 version: a suffix-only rename is allowed, deleting or re-versioning it is a violation
 (environments that already applied that version would re-run it). Every migration file
 added relative to that merge base MUST have a version greater than the newest migration
-version present there. The check compares versions only, not file content or the suffix
+version present there, and MUST be a real UTC timestamp no later than one day from the
+check (a version like `99999999999999` would block every later migration). Every entry
+MUST be a regular file. The check compares versions only, not file content or the suffix
 text. An unresolvable base, no merge base, a missing migrations directory, or an empty
 one MUST fail the check, never pass it.
 
 **Falsified by:** Two migration files sharing a version prefix; a migration added by a
-pull request whose version is equal to or older than the base's newest; a base migration
+pull request whose version is older than the base's newest (an equal version is a
+duplicate, or a suffix-only rename of a base migration, which is allowed); an added
+version that is not a real timestamp or lies more than a day ahead; a symlink at a
+migration name; a base migration
 deleted or re-versioned; a malformed migration name; or the check passing in any of those
 states or with an unresolvable base.
 

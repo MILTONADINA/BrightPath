@@ -6,7 +6,9 @@
  * Rules (all violations are printed with the file name; any violation exits 1):
  *   1. every file in supabase/migrations/ is named YYYYMMDDHHMMSS_snake.sql
  *      (only README.md and sub-directories such as tests/ are exempt; a
- *      X.SQL or x.sql.bak is flagged, not skipped);
+ *      X.SQL or x.sql.bak is flagged, not skipped), and is a regular file: a
+ *      symlink is flagged on the working-tree side and counted as present on
+ *      the base side, never silently ignored on one side only;
  *   2. every 14-digit version prefix is unique;
  *   3. every migration present at the merge base of --base and HEAD keeps its
  *      version (a suffix-only rename is allowed; deleting or re-versioning it
@@ -15,7 +17,10 @@
  *      greater than the newest version there. Equal is unreachable by rules 2
  *      and 3 (a duplicate or a kept-version rename), so only older is tested.
  *      A rename that keeps an existing version is not an addition. The gate
- *      compares versions only, not file content or the suffix.
+ *      compares versions only, not file content or the suffix. An added
+ *      version must also be a real UTC timestamp no later than one day from
+ *      now: a version such as 99999999999999 would become the newest and block
+ *      every later migration.
  *
  * Usage:
  *   node scripts/check-migration-order.mjs [--base <rev>]
@@ -32,6 +37,19 @@ const NAME = /^(\d{14})_[a-z0-9]+(?:_[a-z0-9]+)*\.sql$/;
 
 function git(args) {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** True when the 14-digit version is a real UTC timestamp not later than now + 1 day. */
+function plausibleVersion(version, now) {
+  const [y, mo, d, h, mi, s] = [0, 4, 6, 8, 10, 12].map((o, i) => Number(version.slice(o, o + (i === 0 ? 4 : 2))));
+  const t = Date.UTC(y, mo - 1, d, h, mi, s);
+  const back = new Date(t);
+  const real =
+    back.getUTCFullYear() === y && back.getUTCMonth() === mo - 1 && back.getUTCDate() === d &&
+    back.getUTCHours() === h && back.getUTCMinutes() === mi && back.getUTCSeconds() === s;
+  return real && t <= now + DAY_MS;
 }
 
 function resolveBase(requested) {
@@ -51,8 +69,9 @@ function migrationFiles(names) {
   return names.filter((n) => n !== 'README.md');
 }
 
-export function checkMigrationOrder({ current, baseNames }) {
+export function checkMigrationOrder({ current, baseNames, nonRegular = [], now = Date.now() }) {
   const violations = [];
+  for (const name of nonRegular) violations.push(`${name}: not a regular file (symlink or special entry)`);
   const byVersion = new Map();
   for (const name of current) {
     const m = NAME.exec(name);
@@ -75,7 +94,6 @@ export function checkMigrationOrder({ current, baseNames }) {
     if (v) baseByVersion.set(v, [...(baseByVersion.get(v) ?? []), n]);
   }
   const newest = [...baseByVersion.keys()].sort().at(-1) ?? null;
-  const baseSet = new Set(baseNames);
   const currentVersions = new Set(byVersion.keys());
   for (const [version, names] of baseByVersion) {
     if (!currentVersions.has(version)) {
@@ -84,17 +102,23 @@ export function checkMigrationOrder({ current, baseNames }) {
       );
     }
   }
+  let added = 0;
   for (const name of current) {
     const m = NAME.exec(name);
-    if (!m || baseSet.has(name)) continue;
-    if (baseByVersion.has(m[1])) continue; // suffix-only rename of an existing migration
+    if (!m) continue;
+    if (baseByVersion.has(m[1])) continue; // same version as a base migration: kept or renamed, not added
+    added += 1;
+    if (!plausibleVersion(m[1], now)) {
+      violations.push(`${name}: added version ${m[1]} is not a real timestamp within one day of now`);
+      continue;
+    }
     if (newest !== null && m[1] < newest) {
       violations.push(
         `${name}: added version ${m[1]} does not sort after the base's newest ${newest}`,
       );
     }
   }
-  return { violations, newest };
+  return { violations, newest, added };
 }
 
 function main(argv) {
@@ -120,7 +144,12 @@ function main(argv) {
     console.error(`check-migration-order: ${DIR} missing`);
     return 2;
   }
-  const current = migrationFiles(readdirSync(DIR, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name));
+  const entries = readdirSync(DIR, { withFileTypes: true }).filter((e) => !e.isDirectory());
+  const current = migrationFiles(entries.map((e) => e.name));
+  const nonRegular = migrationFiles(entries.filter((e) => !e.isFile()).map((e) => e.name));
+  // git quotes only names with non-ASCII or control bytes in plain ls-tree output. Such a name
+  // fails NAME whether quoted or not, and the Supabase CLI never applies a malformed name, so
+  // rule 3 (which tracks applied versions) has nothing to lose by not seeing it.
   const baseNames = migrationFiles(
     git(['ls-tree', mergeBase, `${DIR}/`])
       .split('\n')
@@ -131,13 +160,12 @@ function main(argv) {
     console.error('check-migration-order: scanned 0 migrations; refusing to pass');
     return 2;
   }
-  const { violations, newest } = checkMigrationOrder({ current, baseNames });
+  const { violations, newest, added } = checkMigrationOrder({ current, baseNames, nonRegular });
   for (const v of violations) console.error(`VIOLATION ${join(DIR, v)}`);
   if (violations.length > 0) {
     console.error(`check-migration-order: FAIL (${violations.length} violation(s))`);
     return 1;
   }
-  const added = current.filter((n) => !baseNames.includes(n)).length;
   console.log(
     `check-migration-order: PASS (${current.length} migrations, ${added} added vs merge base, base newest ${newest})`,
   );

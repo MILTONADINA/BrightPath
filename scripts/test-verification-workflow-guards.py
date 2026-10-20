@@ -228,7 +228,7 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     # INV-VERIFY-057: exact Deno 2.9.0 in both jobs, locked least-privilege
     # wrapper for all Edge executions, and the wrapper's hostile proof suite.
     # The full-suite exit/ignored/test-floor checks remain unchanged.
-    "Local gates (mirror of scripts/ci-local-gates.sh)": "c8700090fe6b451f537997b5c9847a1513e17b26978d1c229c4ae043b5995693",
+    "Local gates (mirror of scripts/ci-local-gates.sh)": "5af0f39fd5b5c4ec809090f057a009a4942f08facafc6a549ca8a06b9d577816",
     "Edge functions (Deno)": "6e52df4ab197d3f200f4066e027c4647c644f6b1ea6094e0378a1be055ef1865",
     "OpenAPI spec freshness": "ba2179639ca4b9f09bee14226a27df59ddd2bbbfe4814b5102c003041d2c7a0e",
     "God-file line limits": "d29606c5c8ae3078cd79df6a88efb450ce031ac51fc4ec97371335f6586d9dfe",
@@ -236,7 +236,7 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     "sast-semgrep": "a4b26451ff74bd64a2c73053cea4f4df2b494d4b63092137f0e8fcc38d4b0c55",
     "Secret & Credential Scanning": "59ac17e90f2a947872aa92358caca34de29ea595984b3fedfc419853fdbfb487",
     "Scan for secrets": "7edcb950695e2ea1645f4bbfc3c1291db31877b5a918483ba863aeec1edf6f63",
-    "Enforcement machinery": "ea115e5cb0a36bfcfb9083cd19ef69eb723b70954473c35533fa3f7e92a44d42",
+    "Enforcement machinery": "d992a2c1fe17ace25cc210585026d5cfde54ba47d647af9a1eafc55ca774d837",
     "PR specification contract": "a140fda55e826bfd858fe381bf1fbdd8f51d9a26ffa9290996918b2b34839b13",
 }
 TRUSTED_PR_WORKFLOW_DIGEST = (

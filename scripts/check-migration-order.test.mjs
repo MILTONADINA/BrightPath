@@ -2,10 +2,11 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { checkMigrationOrder } from './check-migration-order.mjs';
 
 const GATE = resolve(dirname(fileURLToPath(import.meta.url)), 'check-migration-order.mjs');
 const ROOT = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'mig-order-'));
@@ -50,6 +51,7 @@ test('a correct addition passes', () => {
   add(dir, '20261019000000_later.sql');
   const r = run(dir);
   assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /PASS \(3 migrations, 1 added vs merge base, base newest 20261018020000\)/);
 });
 
 test('a duplicate version fails and names the files', () => {
@@ -58,7 +60,9 @@ test('a duplicate version fails and names the files', () => {
   const r = run(dir);
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /20261001000000_copy\.sql/);
-  assert.match(r.out, /duplicate version 20261001000000/);
+  assert.match(r.out, /duplicate version 20261001000000 \(also 20261001000000_first\.sql\)/);
+  assert.match(r.out, /20261001000000_first\.sql: duplicate version 20261001000000 \(also 20261001000000_copy\.sql\)/);
+  assert.match(r.out, /FAIL \(2 violation\(s\)\)/);
 });
 
 test('an added migration older than the base newest fails', () => {
@@ -85,6 +89,7 @@ test('a suffix-only rename of an existing file passes', () => {
   renameSync(join(m, '20261001000000_first.sql'), join(m, '20261001000000_first_renamed.sql'));
   const r = run(dir);
   assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /PASS \(2 migrations, 0 added vs merge base/);
 });
 
 test('a rename that moves an existing file to an older new version fails', () => {
@@ -115,6 +120,13 @@ test('a malformed name fails', () => {
     '20261019000000_backup.sql.bak',
     '20261019000000_notes.txt',
     'zz_not_a_migration.sql',
+    '202610190000000_fifteen_digits.sql',
+    '2026101900000_thirteen_digits.sql',
+    'x20261019000000_prefix.sql',
+    '20261019000000_a__b.sql',
+    '20261019000000_a_.sql',
+    '20261019000000__a.sql',
+    '20261019000000_a.sql\u200b',
   ]) {
     const dir = fixture(BASE);
     add(dir, bad);
@@ -130,6 +142,56 @@ test('an unresolvable base fails closed', () => {
   const r = spawnSync(process.execPath, [GATE, '--base', 'no-such-rev'], { cwd: dir, encoding: 'utf8' });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /cannot resolve base no-such-rev/);
+});
+
+test('an unresolvable explicit --base does not fall back to dev', () => {
+  const dir = fixture(BASE, 'dev');
+  const r = spawnSync(process.execPath, [GATE, '--base', 'no-such-rev'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
+  assert.match(r.stderr, /cannot resolve base no-such-rev/);
+});
+
+test('an added version that is not a real timestamp, or is far in the future, fails', () => {
+  for (const bad of ['99999999999999', '20261345000000', '20260230000000', '20261019246000']) {
+    const dir = fixture(BASE);
+    add(dir, `${bad}_bogus.sql`);
+    const r = run(dir);
+    assert.equal(r.code, 1, `${bad}: ${r.out}`);
+    assert.match(r.out, new RegExp(`${bad}_bogus\\.sql: added version ${bad} is not a real timestamp`));
+  }
+});
+
+test('the future bound is one day from the injected now, and base versions are exempt', () => {
+  const now = Date.UTC(2026, 9, 19, 12, 0, 0);
+  const base = ['20261018020000_newest.sql'];
+  const ok = checkMigrationOrder({ current: [...base, '20261020120000_edge.sql'], baseNames: base, now });
+  assert.deepEqual(ok.violations, []);
+  const late = checkMigrationOrder({ current: [...base, '20261020120001_late.sql'], baseNames: base, now });
+  assert.equal(late.violations.length, 1);
+  assert.match(late.violations[0], /not a real timestamp/);
+  const inBase = checkMigrationOrder({ current: ['99999999999999_x.sql'], baseNames: ['99999999999999_x.sql'], now });
+  assert.deepEqual(inBase.violations, []);
+});
+
+test('a symlink at a migration name is flagged on the working-tree side', () => {
+  const dir = fixture(BASE);
+  symlinkSync('20261001000000_first.sql', join(dir, 'supabase/migrations/20261019000000_link.sql'));
+  const r = run(dir);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /20261019000000_link\.sql: not a regular file/);
+});
+
+test('a symlink present at the base counts as present: deleting it is a violation', () => {
+  const dir = fixture(BASE);
+  git(dir, 'switch', '-q', 'main');
+  symlinkSync('20261001000000_first.sql', join(dir, 'supabase/migrations/20261019000000_link.sql'));
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'base symlink');
+  git(dir, 'switch', '-q', '-c', 'feature/y');
+  rmSync(join(dir, 'supabase/migrations/20261019000000_link.sql'));
+  const r = run(dir);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /20261019000000_link\.sql: base migration version 20261019000000 was deleted or re-versioned/);
 });
 
 test('the gate still runs, and fails closed, when its own path contains a space', () => {
@@ -251,7 +313,7 @@ function defaultBaseFixture() {
   const dir = fixture(BASE, 'dev');
   const old = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).trim();
   git(dir, 'switch', '-q', 'dev');
-  writeFileSync(join(dir, 'supabase/migrations/20261025000000_dev_tip.sql'), 'select 1;\n');
+  writeFileSync(join(dir, 'supabase/migrations/20261019120000_dev_tip.sql'), 'select 1;\n');
   git(dir, 'add', '-A');
   git(dir, 'commit', '-q', '-m', 'dev tip');
   git(dir, 'switch', '-q', 'feature/x');
@@ -268,7 +330,7 @@ test('the default base falls back to dev when origin/dev does not exist', () => 
   const { dir } = defaultBaseFixture();
   const r = runDefault(dir);
   assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /base newest 20261025000000/);
+  assert.match(r.out, /base newest 20261019120000/);
 });
 
 test('the default base prefers origin/dev over dev', () => {

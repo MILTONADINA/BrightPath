@@ -20,7 +20,9 @@ import {
  * Version values are read from environment variables so they can be changed
  * via a deploy / config update without a code change.
  *
- * Version format: MAJOR.MINOR.PATCH (no build metadata)
+ * Version format: MAJOR.MINOR.PATCH (no build metadata). Query input is
+ * validated by VersionCheckQueryDto: `currentVersion` and `platform` are both
+ * required, and missing, malformed or unknown query input returns 400.
  *
  * Environment variables (per platform):
  *   APP_VERSION_ANDROID_CURRENT   (default: "1.0.0")

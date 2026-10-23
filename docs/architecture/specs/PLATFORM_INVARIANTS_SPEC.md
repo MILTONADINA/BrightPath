@@ -3536,8 +3536,11 @@ update), or `?platform=fridge`, an omitted `platform`, or a repeated
 **Behaviour change (recorded):** before this clause the handler normalised
 `platform` with `normalizePlatform`, so `linux`, `web` and an omitted `platform`
 returned 200 with the fallback minimum version; they now return 400. The
-OpenAPI declaration was already `required: true`, so the wire declaration is
-unchanged while the runtime behaviour is stricter. A caller that relied on the
+OpenAPI declaration was already `required: true`; only that `required: true` is
+unchanged. The regenerated spec and SDKs also add `maxLength: 32`, a
+`currentVersion` `pattern`, the typed 400 schema `VersionCheckErrorResponseDto`
+and the lowercase-normalisation description, and the runtime behaviour is
+stricter. A caller that relied on the
 fallback must send `platform=unknown` explicitly.
 
 **Why:** the public Flutter launch check read `currentVersion` as a raw

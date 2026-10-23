@@ -11190,6 +11190,9 @@
           "404": {
             "description": "Enrollment not found"
           },
+          "409": {
+            "description": "Enrollment carries a grade or credits; withdraw instead"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -38469,6 +38472,9 @@
           },
           "404": {
             "description": "Session not found"
+          },
+          "409": {
+            "description": "A cancelled session cannot change status"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -86888,7 +86894,11 @@
           },
           "status": {
             "type": "string",
-            "description": "Updated status"
+            "description": "Updated status",
+            "enum": [
+              "active",
+              "inactive"
+            ]
           }
         }
       },

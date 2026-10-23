@@ -4,7 +4,9 @@ import { Prisma } from '@prisma/client';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import {
   assertActivityHasCapacity,
+  reenrollParticipation,
   reviveParticipation,
+  writeParticipationUpdate,
 } from './activities-participation.helpers';
 import * as access from './activities-access';
 import {
@@ -69,20 +71,11 @@ export class ActivitiesParticipationService {
           activity.max_members,
         );
         if (existing) {
-          return tx.activity_participation.update({
-            where: {
-              id: existing.id,
-              tenant_id: data.tenantId,
-              activity_id: data.activityId,
-            },
-            data: {
-              status: 'active',
-              role: data.role || 'member',
-              joined_date: joinedDate,
-              // A stale left_date (< new joined_date) would exclude the student
-              // from every session roster (attendance roster check).
-              left_date: null,
-            },
+          return reenrollParticipation(tx, existing.id, {
+            tenantId: data.tenantId,
+            activityId: data.activityId,
+            role: data.role,
+            joinedDate,
           });
         }
         return tx.activity_participation.create({
@@ -145,14 +138,13 @@ export class ActivitiesParticipationService {
         participation.activity_id,
         data,
       );
-    return this.prisma.activity_participation.update({
-      where: {
-        id,
-        tenant_id: tenantId,
-        activity_id: participation.activity_id,
-      },
-      data: { ...data, updated_at: new Date() },
-    });
+    return writeParticipationUpdate(
+      this.prisma,
+      id,
+      tenantId,
+      participation,
+      data,
+    );
   }
   async findParticipation(
     tenantId: string,

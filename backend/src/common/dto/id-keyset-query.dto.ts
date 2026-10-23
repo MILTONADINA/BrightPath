@@ -21,7 +21,10 @@ export class IdKeysetQueryDto {
   @IsInt()
   @Min(1)
   @Max(100)
-  @Transform(({ value }) => parseInt(String(value), 10))
+  // Strict: `10abc` stays a string so @IsInt rejects it (parseInt would read 10).
+  @Transform(({ value }: { value: unknown }): unknown =>
+    typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value,
+  )
   limit?: number = 25;
 
   @ApiPropertyOptional({

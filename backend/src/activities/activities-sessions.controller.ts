@@ -22,10 +22,7 @@ import { SessionRowDto } from './dto/activities-page-rows.dto';
 import { ApiIdKeysetPage } from '../common/dto/id-keyset-page-response.dto';
 import { sessionFiltersFromQuery } from './activities-sessions-page.helper';
 import { ApiActivityErrors } from './activities-api-errors.decorator';
-import {
-  ApiActivityIdempotencyKey,
-  requireActivityIdempotencyKey,
-} from './activities-idempotency-key.helper';
+import { ApiActivityIdempotencyKey } from './activities-idempotency-key.helper';
 import { Request } from 'express';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -66,7 +63,6 @@ export class ActivitiesSessionsController {
     @Body() dto: CreateSessionDto,
     @Req() req: Request,
   ) {
-    requireActivityIdempotencyKey(req.headers);
     const tenantId = req.user?.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.activitiesService.createSession({
@@ -96,7 +92,11 @@ export class ActivitiesSessionsController {
   @ApiOperation({ summary: 'Update a session' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Session updated' })
-  @ApiActivityErrors({ validation: true, notFound: 'Session not found' })
+  @ApiActivityErrors({
+    validation: true,
+    notFound: 'Session not found',
+    conflict: 'A cancelled session cannot change status',
+  })
   updateSession(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateSessionDto,
@@ -118,7 +118,6 @@ export class ActivitiesSessionsController {
     @Body() dto: CancelSessionDto,
     @Req() req: Request,
   ) {
-    requireActivityIdempotencyKey(req.headers);
     const { tenantId, userId } = requireIdentity(req.user);
     const { reason } = dto;
     return this.activitiesService.cancelSession(id, tenantId, reason, userId);
@@ -136,7 +135,6 @@ export class ActivitiesSessionsController {
     @Body() dto: RecordSessionAttendanceDto,
     @Req() req: Request,
   ) {
-    requireActivityIdempotencyKey(req.headers);
     const { tenantId, userId } = requireIdentity(req.user);
     const { attendees } = dto;
     return this.activitiesService.recordSessionAttendance(

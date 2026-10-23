@@ -87,7 +87,7 @@ export interface Participant {
     role: string;
     status: 'active' | 'inactive';
     joined_date: string;
-    left_date?: string;
+    left_date?: string | null;
     tenant_id: string;
     academic_year_id?: string;
     students?: {

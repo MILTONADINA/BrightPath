@@ -187,10 +187,13 @@ export class UpdateParticipationDto {
   @IsString()
   role?: string;
 
-  @ApiPropertyOptional({ description: 'Updated status' })
+  @ApiPropertyOptional({
+    description: 'Updated status',
+    enum: ['active', 'inactive'],
+  })
   @IsOptional()
-  @IsString()
-  status?: string;
+  @IsEnum(['active', 'inactive'])
+  status?: 'active' | 'inactive';
 }
 
 export class ParticipationQueryDto extends IdKeysetQueryDto {

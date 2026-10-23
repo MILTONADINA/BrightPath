@@ -94,6 +94,8 @@ export class ResearchProjectsService {
       select: {
         id: true,
         student_program_enrollment_id: true,
+        supervisor_id: true,
+        co_supervisor_id: true,
         student_program_enrollments: {
           select: { programs: { select: { organization_id: true } } },
         },
@@ -107,6 +109,12 @@ export class ResearchProjectsService {
     const currentOrganizationId =
       existing.student_program_enrollments.programs.organization_id;
     let organizationId = currentOrganizationId;
+    // Stored supervisors belong to the CURRENT school; a re-anchor that omits
+    // them must still prove they sit in the target school.
+    let supervisorIds: Array<string | null | undefined> = [
+      dto.supervisor_id,
+      dto.co_supervisor_id,
+    ];
     assertResearchProjectOrganization(scope, organizationId);
     // Same tenant-scope guard as create: validate any client-supplied staff FK
     // before it reaches the DB (both are optional on update).
@@ -126,12 +134,18 @@ export class ResearchProjectsService {
       );
       organizationId = enrollment.organizationId;
       assertResearchProjectOrganization(scope, organizationId);
+      if (organizationId !== currentOrganizationId) {
+        supervisorIds = [
+          dto.supervisor_id ?? existing.supervisor_id,
+          dto.co_supervisor_id ?? existing.co_supervisor_id,
+        ];
+      }
     }
     await assertResearchSupervisorsInOrganization(
       this.prisma,
       tenantId,
       organizationId,
-      [dto.supervisor_id, dto.co_supervisor_id],
+      supervisorIds,
     );
     return this.prisma.research_projects.update({
       where: {

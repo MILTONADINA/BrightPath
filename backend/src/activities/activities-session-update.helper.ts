@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 import {
   SessionUpdateInput,
   toSessionDate,
@@ -35,4 +36,33 @@ export function buildSessionUpdate(
     data.status = input.status;
   }
   return data;
+}
+
+/**
+ * Writes a session PATCH. When the PATCH changes `status`, the write itself
+ * carries `status: { not: 'cancelled' }` (like cancel), so a cancel landing
+ * between the caller's read and this write is never overwritten: the write
+ * misses and the caller gets the same 409 as the stale-read check.
+ */
+export async function updateScopedSession(
+  prisma: PrismaService,
+  where: Prisma.activity_sessionsWhereUniqueInput,
+  data: Prisma.activity_sessionsUncheckedUpdateInput,
+) {
+  if (data.status === undefined)
+    return prisma.activity_sessions.update({ where, data });
+  try {
+    return await prisma.activity_sessions.update({
+      where: { ...where, status: { not: 'cancelled' } },
+      data,
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2025'
+    ) {
+      throw new ConflictException('A cancelled session cannot change status');
+    }
+    throw error;
+  }
 }

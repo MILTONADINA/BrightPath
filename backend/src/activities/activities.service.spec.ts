@@ -1237,7 +1237,12 @@ describe('ActivitiesService', () => {
       );
 
       expect(mockPrismaService.activity_sessions.update).toHaveBeenCalledWith({
-        where: { id: 's1', tenant_id: 'tenant-1' },
+        // A status change is written first-cancel-wins: never over a cancel.
+        where: {
+          id: 's1',
+          tenant_id: 'tenant-1',
+          status: { not: 'cancelled' },
+        },
         data: {
           updated_at: expect.any(Date),
           session_time: new Date('1970-01-01T09:00:00Z'),

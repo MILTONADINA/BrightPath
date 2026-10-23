@@ -25,6 +25,8 @@ describe('IdKeysetQueryDto', () => {
     ['an oversized cursor', { after: 'a'.repeat(5000) }],
     ['a limit above 100', { limit: '101' }],
     ['a zero limit', { limit: '0' }],
+    ['a limit with trailing text', { limit: '10abc' }],
+    ['a fractional limit', { limit: '10.5' }],
   ])('rejects %s', async (_name, raw) => {
     await expect(pipe.transform(raw, meta)).rejects.toMatchObject({
       status: 400,

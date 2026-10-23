@@ -115,6 +115,10 @@ export class SubjectsEnrollmentsController {
     description: 'Forbidden — admin or teacher only',
   })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  @ApiResponse({
+    status: 409,
+    description: 'Enrollment carries a grade or credits; withdraw instead',
+  })
   @Roles(...STUDENT_COURSE_ENROLLMENT_WRITE_ROLES)
   async withdrawStudent(
     @Request() req: AuthenticatedRequest,

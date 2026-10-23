@@ -6,6 +6,7 @@ import { ActivitiesSessionsController } from './activities-sessions.controller';
 import { ActivitiesHousesController } from './activities-houses.controller';
 import { ActivitiesHousePointsController } from './activities-house-points.controller';
 import { ActivitiesSportsController } from './activities-sports.controller';
+import { ActivityIdempotencyKeyGuard } from './activities-idempotency-key.helper';
 import { ActivitiesService } from './activities.service';
 import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -66,7 +67,6 @@ describe('ActivitiesController', () => {
     organizationScope: tenantWideScope,
     headers: KEY,
   } as any;
-  const mockReqNoKey = { ...mockReq, headers: {} } as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -352,21 +352,24 @@ describe('ActivitiesController', () => {
   });
 
   describe('session mutations require an Idempotency-Key', () => {
-    it.each([
-      ['createSession', (c: any) => c.createSession('act-1', {}, mockReqNoKey)],
-      [
-        'cancelSession',
-        (c: any) => c.cancelSession('sess-1', { reason: 'Rain' }, mockReqNoKey),
-      ],
-      [
-        'recordSessionAttendance',
-        (c: any) =>
-          c.recordSessionAttendance('sess-1', { attendees: [] }, mockReqNoKey),
-      ],
-    ])(
-      '%s refuses an unkeyed request before touching the service',
-      (name, call) => {
-        expect(() => call(controller)).toThrow(BadRequestException);
+    // The key is enforced once, by ActivityIdempotencyKeyGuard, which runs
+    // before the global IdempotencyInterceptor; handlers do not re-check it.
+    const ctx = (headers: Record<string, string>) =>
+      ({
+        switchToHttp: () => ({ getRequest: () => ({ headers }) }),
+      }) as any;
+
+    it.each(['createSession', 'cancelSession', 'recordSessionAttendance'])(
+      '%s is guarded by ActivityIdempotencyKeyGuard, which refuses an unkeyed request',
+      (name) => {
+        const handler = (ActivitiesSessionsController.prototype as any)[name];
+        const guards: any[] = Reflect.getMetadata('__guards__', handler) ?? [];
+        expect(guards).toContain(ActivityIdempotencyKeyGuard);
+        const guard = new ActivityIdempotencyKeyGuard();
+        expect(() => guard.canActivate(ctx({}))).toThrow(BadRequestException);
+        expect(
+          guard.canActivate(ctx({ 'idempotency-key': 'op-12345678' })),
+        ).toBe(true);
         expect(mockActivitiesService[name]).not.toHaveBeenCalled();
       },
     );

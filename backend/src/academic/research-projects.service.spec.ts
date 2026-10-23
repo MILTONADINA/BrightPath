@@ -453,6 +453,8 @@ describe('ResearchProjectsService', () => {
         select: {
           id: true,
           student_program_enrollment_id: true,
+          supervisor_id: true,
+          co_supervisor_id: true,
           student_program_enrollments: {
             select: {
               programs: { select: { organization_id: true } },
@@ -527,6 +529,60 @@ describe('ResearchProjectsService', () => {
         select: enrollmentSelect,
       });
       expect(mockPrisma.research_projects.update).not.toHaveBeenCalled();
+    });
+
+    describe('re-anchor to another school with supervisors omitted', () => {
+      const moveTo = (orgId: string) => {
+        mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+        mockPrisma.research_projects.findFirst.mockResolvedValue({
+          ...projectRow(),
+          supervisor_id: 'sup-old',
+          co_supervisor_id: 'co-old',
+        });
+        mockPrisma.student_program_enrollments.findFirst.mockResolvedValue({
+          ...enrollmentRow('enr-2'),
+          students: { organization_id: orgId },
+          programs: { organization_id: orgId },
+        });
+        mockPrisma.research_projects.update.mockResolvedValue({ id: 'rp-9' });
+      };
+
+      it('checks the stored supervisors against the target school', async () => {
+        moveTo('org-2');
+        await service.update('rp-9', 'user-1', {
+          student_program_enrollment_id: 'enr-2',
+        } as never);
+        for (const id of ['sup-old', 'co-old']) {
+          expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith(
+            expect.objectContaining({
+              where: expect.objectContaining({
+                id,
+                tenant_id: 't-1',
+                organization_id: 'org-2',
+              }),
+            }),
+          );
+        }
+      });
+
+      it('404s without writing when a stored supervisor is not in the target school', async () => {
+        moveTo('org-2');
+        mockPrisma.staff.findFirst.mockResolvedValue(null);
+        await expect(
+          service.update('rp-9', 'user-1', {
+            student_program_enrollment_id: 'enr-2',
+          } as never),
+        ).rejects.toThrow(NotFoundException);
+        expect(mockPrisma.research_projects.update).not.toHaveBeenCalled();
+      });
+
+      it('does not re-check stored supervisors when the school is unchanged', async () => {
+        moveTo('org-1');
+        await service.update('rp-9', 'user-1', {
+          student_program_enrollment_id: 'enr-2',
+        } as never);
+        expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
+      });
     });
 
     it('skips the enrollment lookup when the FK is not supplied', async () => {

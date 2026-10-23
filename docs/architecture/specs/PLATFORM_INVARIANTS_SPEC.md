@@ -678,6 +678,8 @@ database independently of the loaded page and filters MUST execute server-side.
 
 **Falsified by:** an unbounded `SELECT ... ORDER BY`, a browser fetch that walks
 all cursors merely to render a table, or a KPI derived from `loadedRows.length`.
+A completeness consumer (selector, export, reconciliation) that walks
+`meta.nextCursor` to exhaustion under INV-CONTRACT-039 is not that shape.
 
 **Why:** Support tickets, payment plans, refunds, invoices, reminders, and
 similar histories grow for the lifetime of a tenant. Unbounded reads eventually
@@ -2736,10 +2738,10 @@ a mutation route had no failing test (findings 21bb1d501445, 8bf4890c4aaf,
 metadata cases in `backend/src/academic/research-projects.controller.spec.ts`
 and `backend/src/academic/academic-enrollment-create.controller.spec.ts`.
 
-
 **Limits:** Controllers outside these files are not covered, and no scan
 enumerates `@Roles` handlers lacking a metadata test. The activities sessions
-list (operators and STUDENT) is pinned by exact set in the same spec.
+list is operator-only (RBAC.md grants no student a session-listing capability)
+and is pinned by exact set (`toEqual(OPERATORS)`, no STUDENT) in the same spec.
 
 ---
 
@@ -3716,8 +3718,9 @@ test `scripts/assessment-soft-delete-migration.test.mjs`, run at gate `[6]` of
 
 **Normative:** A list endpoint over data that grows with use MUST accept `limit`
 (at most 100) and a keyset cursor `after` through a query DTO that validates
-both (`IdKeysetQueryDto`: `limit` an integer 1..100, `after` a uuid, so a
-malformed cursor is a 400 and never a database cast error). It MUST advertise
+both (`IdKeysetQueryDto`: `limit` a strict integer 1..100 so `10abc` or `10.5`
+is a 400 rather than read as 10, `after` a uuid, so a malformed cursor is a 400
+and never a database cast error). It MUST advertise
 only the parameters it honours (no `before`, `page` or `sort` that is ignored),
 MUST order by the immutable `id`, MUST return `{ data, meta: { total, limit,
 hasMore, nextCursor } }` built by the shared `toIdCursorPage` helper, and MUST
@@ -3729,8 +3732,12 @@ because rows past the cap vanish silently. Offset (`page`/`limit`) pagination
 is allowed only over a `STATIC_BOUNDED` catalogue declared as such
 (API_DESIGN_SPEC section 1); the sessions list is live data and is keyset.
 When a list changes shape, every portal and Dart caller MUST change in the same
-branch: a caller that needs the complete set MUST walk `meta.nextCursor` to
-exhaustion (`fetchAllRows`), never read the first page as the whole set.
+branch: a caller that needs the complete set (a selector, an export, a
+reconciliation) MUST walk `meta.nextCursor` to exhaustion (`fetchAllRows`),
+never read the first page as the whole set. That walk is for completeness
+consumers only; INV-TRUTH-022 still forbids an interactive browser table from
+walking every cursor merely to render, and such a table requests one bounded
+page at a time.
 
 **Falsified by:** a list handler returning an array; a `take` with no `after`
 support over a growing table; `limit` above 100 accepted; a caller that treats
@@ -3743,17 +3750,22 @@ large tenant lost rows without any error (findings b48f8ef90efa, e8a5fbcb6b0e,
 14b2a08b4116, 4987f98fa552).
 
 **Enforced by:** `backend/src/common/dto/id-keyset-query.dto.spec.ts` (limit
-bound, uuid cursor, rejected `page`/`sort`/`before`),
+bound, strict integer, uuid cursor, rejected `page`/`sort`/`before`),
 `backend/src/academic/academic-id-page.helper.spec.ts` (limit
 clamp, cursor predicate, envelope, `limit + 1` probe),
 `backend/src/activities/activities-sessions-page.helper.spec.ts` (sessions
-keyset, school-scoped total), the per-endpoint cases in
+keyset, school-scoped total),
+`backend/src/activities/activities-participation-page.helper.spec.ts`,
+`backend/src/academic/research-project-page.helper.spec.ts` and
+`backend/src/academic/student-course-enrollments-page.helper.spec.ts` (limit
+clamp to 1..100, default 25, cursor on the page query only, tenant and school
+predicate; each fails when the limit is removed), the per-endpoint cases in
 `backend/src/academic/research-projects.service.spec.ts`,
 `backend/src/academic/program-enrollments.service.spec.ts`,
 `backend/src/academic/subject-option-groups.service.spec.ts` and
 `backend/src/academic/subjects-enrollments.controller.spec.ts`, and the cursor
 walk cases in `apps/portal/src/tests/lib/subjects.test.ts` and
-`apps/portal/src/tests/lib/api/admin.test.ts`. 
+`apps/portal/src/tests/lib/api/admin.test.ts`.
 
 **Limits:** These cases cover the listed endpoints only; no static scan detects
 a new unpaged `findMany`.
@@ -9269,17 +9281,60 @@ tenant predicate on that write. Downstream readers (attendance, rosters) treat
 a non-null end marker as authoritative, so a revived row that keeps it is
 rejected as having left.
 
+The inverse holds too: a path that ends a row (unenrol, or a status update to
+`inactive`) MUST set the end marker in the same write, otherwise the row stays on
+every later roster. A status field that selects among a closed set MUST be
+validated as that set (`@IsEnum`), not as a bare string. The re-enrolment write
+lives in `reenrollParticipation` and the plain status write in
+`writeParticipationUpdate`.
+
 **Falsified by:** re-enrolling a student whose participation was inactive and
 reading back a non-null `left_date`; attendance rejecting the revived student;
-the revive `update` lacking `tenant_id`.
+the revive `update` lacking `tenant_id`; a `PATCH status=inactive` that leaves
+`left_date` null; a participation status DTO accepting an arbitrary string.
 
 **Why:** Re-enrolled students kept the old `left_date` and attendance rejected
 them (finding 1ca976f54f0f).
 
 **Enforced by:** `backend/src/activities/activities-revive-leaderboard.spec.ts`
-(re-enrol and `PATCH status=active` both reset `left_date`).
+(re-enrol and `PATCH status=active` both reset `left_date`),
+`backend/src/activities/activities-participation.helpers.spec.ts` (re-enrol
+predicate and cleared marker, `PATCH status=inactive` closes the window) and
+`backend/src/activities/dto/update-participation.dto.spec.ts` (status enum).
 
 **Limits:** Other end markers are not covered by a scan.
+
+### INV-DATA-004 — A write MUST re-assert the state its decision read, and a re-anchor MUST revalidate stored references
+
+**Applies to:** backend (activity sessions, research projects; any write that
+follows a read it depends on)
+
+**Normative:** A write whose permission rests on an earlier read of mutable
+state MUST carry that state in its own predicate, so a concurrent change misses
+the write instead of being overwritten: a session PATCH that changes `status`
+carries `status: { not: 'cancelled' }` and answers 409 on a miss (as the cancel
+route does). When a write moves a row under a different parent (a research
+project re-anchored to another school's enrolment), every stored reference the
+request did not resend (supervisor and co-supervisor) MUST be revalidated
+against the new parent, not only the references the request supplied. A write
+miss on a stale read surfaces as the mapped 404 or 409, never a 500
+(`prisma-error.mapper.ts` maps P2025 to 404).
+
+**Falsified by:** a session PATCH to `completed` overwriting a cancel that landed
+between its read and its write; a project re-anchored to school B that keeps a
+school-A supervisor because the PATCH omitted `supervisor_id`.
+
+**Why:** The cancelled-session guard was a stale-read check only, and the
+supervisor check covered only fields present in the PATCH (round-6 review
+findings 3 and 4).
+
+**Enforced by:** `backend/src/activities/activities-session-update.helper.spec.ts`
+(predicate on a status change, 409 on a miss) and the re-anchor cases in
+`backend/src/academic/research-projects.service.spec.ts` (stored supervisors
+checked against the target school, no write on a miss).
+
+**Limits:** Covers the activities session PATCH and the research-project
+update; no scan detects another read-then-write without a state predicate.
 
 ## Enforcement debt
 

@@ -10,7 +10,10 @@ import {
   toSessionListResponse,
   toSessionResponse,
 } from './activities-sessions.helpers';
-import { buildSessionUpdate } from './activities-session-update.helper';
+import {
+  buildSessionUpdate,
+  updateScopedSession,
+} from './activities-session-update.helper';
 import {
   cancelScopedSession,
   persistSessionAttendance,
@@ -132,10 +135,11 @@ export class ActivitiesSessionsService {
     const data = buildSessionUpdate(session, input);
 
     return this.appliedOnly(() =>
-      this.prisma.activity_sessions.update({
-        where: { ...scoped, id, tenant_id: tenantId },
+      updateScopedSession(
+        this.prisma,
+        { ...scoped, id, tenant_id: tenantId },
         data,
-      }),
+      ),
     );
   }
 

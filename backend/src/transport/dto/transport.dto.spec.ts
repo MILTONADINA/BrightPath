@@ -6,6 +6,7 @@ import {
   CreateVehicleDto,
   CreateDriverDto,
   CreateRouteDto,
+  CreateRouteStopDto,
   ReorderStopsDto,
   StopOrderItemDto,
   UpdateVehicleDto,
@@ -205,7 +206,7 @@ describe('ReorderStopsDto', () => {
   // write statements.
   const makeStops = (n: number) =>
     Array.from({ length: n }, (_unused, i) => ({
-      stopId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+      stopId: `a1b2c3d4-e5f6-7890-abcd-${String(i).padStart(12, '0')}`,
       order: i + 1,
     }));
 
@@ -225,6 +226,65 @@ describe('ReorderStopsDto', () => {
     const dto = plainToInstance(ReorderStopsDto, { stops: makeStops(100) });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'stops')).toBe(false);
+  });
+});
+
+describe('ReorderStopsDto duplicates and free-text caps', () => {
+  const A = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+  const B = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+  const invalid = async (stops: unknown[]) =>
+    (await validate(plainToInstance(ReorderStopsDto, { stops }))).length > 0;
+
+  it('rejects a repeated stopId', async () => {
+    expect(
+      await invalid([
+        { stopId: A, order: 1 },
+        { stopId: A, order: 2 },
+      ]),
+    ).toBe(true);
+  });
+
+  it('rejects a repeated order', async () => {
+    expect(
+      await invalid([
+        { stopId: A, order: 1 },
+        { stopId: B, order: 1 },
+      ]),
+    ).toBe(true);
+  });
+
+  it('accepts distinct stops with distinct orders', async () => {
+    expect(
+      await invalid([
+        { stopId: A, order: 1 },
+        { stopId: B, order: 2 },
+      ]),
+    ).toBe(false);
+  });
+
+  it('caps notes, description and location_description', async () => {
+    const base = {
+      vehicle_registration: 'KAA 123B',
+      vehicle_type: 'bus',
+      capacity: 30,
+      organization_id: A,
+    };
+    const long = (n: number) => 'x'.repeat(n);
+    const bad = async (cls: new () => object, body: object) =>
+      (await validate(plainToInstance(cls, body))).map((e) => e.property);
+    expect(await bad(CreateVehicleDto, { ...base, notes: long(2001) })).toEqual(
+      ['notes'],
+    );
+    expect(await bad(CreateVehicleDto, { ...base, notes: long(2000) })).toEqual(
+      [],
+    );
+    expect(
+      await bad(CreateRouteStopDto, {
+        stop_name: 's',
+        stop_order: 1,
+        location_description: long(501),
+      }),
+    ).toContain('location_description');
   });
 });
 

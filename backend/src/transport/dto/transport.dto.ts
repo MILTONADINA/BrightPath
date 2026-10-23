@@ -16,9 +16,11 @@ import {
   MinLength,
   Min,
   Max,
+  Validate,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { DistinctStopOrdersConstraint } from './transport-distinct-stop-orders.validator';
 
 // HH:mm or HH:mm:ss — @db.Time(6) columns reject anything else at runtime.
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
@@ -150,9 +152,10 @@ export class CreateVehicleDto {
   @MaxLength(50)
   condition?: string;
 
-  @ApiPropertyOptional({ description: 'Notes' })
+  @ApiPropertyOptional({ description: 'Notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 
   @ApiPropertyOptional(EVIDENCE_PROPERTY_DOC)
@@ -232,9 +235,10 @@ export class UpdateVehicleDto {
   @MaxLength(50)
   condition?: string;
 
-  @ApiPropertyOptional({ description: 'Notes' })
+  @ApiPropertyOptional({ description: 'Notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 
   @ApiPropertyOptional(EVIDENCE_PROPERTY_DOC)
@@ -304,9 +308,10 @@ export class CreateDriverDto {
   @MaxLength(50)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Notes' })
+  @ApiPropertyOptional({ description: 'Notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
@@ -346,9 +351,10 @@ export class UpdateDriverDto {
   @MaxLength(50)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Notes' })
+  @ApiPropertyOptional({ description: 'Notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
@@ -392,9 +398,10 @@ export class CreateRouteDto {
   @IsBoolean()
   is_active?: boolean;
 
-  @ApiPropertyOptional({ description: 'Route description' })
+  @ApiPropertyOptional({ description: 'Route description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Route code' })
@@ -456,9 +463,10 @@ export class UpdateRouteDto {
   @IsBoolean()
   is_active?: boolean;
 
-  @ApiPropertyOptional({ description: 'Route description' })
+  @ApiPropertyOptional({ description: 'Route description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Route code' })
@@ -530,9 +538,10 @@ export class CreateRouteStopDto {
   @Matches(TIME_REGEX, { message: 'dropoff_time must be HH:mm or HH:mm:ss' })
   dropoff_time?: string;
 
-  @ApiPropertyOptional({ description: 'Location description' })
+  @ApiPropertyOptional({ description: 'Location description', maxLength: 500 })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   location_description?: string;
 }
 
@@ -562,9 +571,10 @@ export class UpdateRouteStopDto {
   @Matches(TIME_REGEX, { message: 'dropoff_time must be HH:mm or HH:mm:ss' })
   dropoff_time?: string;
 
-  @ApiPropertyOptional({ description: 'Location description' })
+  @ApiPropertyOptional({ description: 'Location description', maxLength: 500 })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   location_description?: string;
 }
 
@@ -595,6 +605,7 @@ export class ReorderStopsDto {
   @ArrayMaxSize(100, { message: 'stops cannot exceed 100 items' })
   @ValidateNested({ each: true })
   @Type(() => StopOrderItemDto)
+  @Validate(DistinctStopOrdersConstraint)
   stops!: StopOrderItemDto[];
 }
 

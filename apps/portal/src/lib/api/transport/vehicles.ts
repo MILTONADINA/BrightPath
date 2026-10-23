@@ -83,7 +83,7 @@ export async function updateTripStatus(tripId: string, status: TransportTrip['st
 // ============================================
 
 export async function fetchFuelLogs(_tenantId?: string, limit: number = 15): Promise<FuelLog[]> { const { data } = await backendApi.get<FuelLog[]>('/transport/fuel-logs', { params: { limit: String(limit) } }); return data; }
-export async function createFuelLog(_tenantId: string, input: Omit<FuelLog, 'id' | 'tenant_id' | 'created_at' | 'vehicle'>): Promise<FuelLog> { const { data } = await backendApi.post<FuelLog>('/transport/fuel-logs', input); return data; }
+export async function createFuelLog(_tenantId: string, input: Omit<FuelLog, 'id' | 'tenant_id' | 'created_at' | 'vehicle' | 'recorded_by'>): Promise<FuelLog> { const { data } = await backendApi.post<FuelLog>('/transport/fuel-logs', input); return data; }
 
 // ============================================
 // Transport Officer Dashboard Stats

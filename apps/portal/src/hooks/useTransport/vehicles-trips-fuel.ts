@@ -207,7 +207,7 @@ export function useCreateFuelLog() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: Omit<transportApi.FuelLog, 'id' | 'tenant_id' | 'created_at' | 'vehicle'>) => {
+    mutationFn: async (input: Omit<transportApi.FuelLog, 'id' | 'tenant_id' | 'created_at' | 'vehicle' | 'recorded_by'>) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       const result = await transportApi.createFuelLog(profile.tenant_id, input);

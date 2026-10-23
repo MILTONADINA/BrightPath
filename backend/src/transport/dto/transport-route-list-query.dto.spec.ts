@@ -34,4 +34,16 @@ describe('TransportRouteListQueryDto keyset paging', () => {
   it('keeps limit within 1..100', async () => {
     expect(await refused({ limit: '101' })).toContain('limit');
   });
+
+  it.each(['5abc', '1e1', '0x10', '', ' 5'])(
+    'refuses the lenient limit %p instead of parsing its prefix',
+    async (limit) => {
+      expect(await refused({ limit })).toContain('limit');
+    },
+  );
+
+  it('caps the opaque after cursor at 300 characters', async () => {
+    expect(await refused({ after: 'a'.repeat(300) })).toEqual([]);
+    expect(await refused({ after: 'a'.repeat(301) })).toContain('after');
+  });
 });

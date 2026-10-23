@@ -35088,6 +35088,7 @@
             "in": "query",
             "description": "Cursor for forward pagination (opaque string from previous response)",
             "schema": {
+              "maxLength": 300,
               "type": "string"
             }
           },
@@ -36433,6 +36434,9 @@
           },
           "404": {
             "description": "Route not found in the authorized scope"
+          },
+          "409": {
+            "description": "stop_order is already used by another stop on this route (unique per route)"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -94104,7 +94108,8 @@
           },
           "notes": {
             "type": "string",
-            "description": "Notes"
+            "description": "Notes",
+            "maxLength": 2000
           },
           "evidence": {
             "description": "Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.",
@@ -94314,7 +94319,8 @@
           },
           "description": {
             "type": "string",
-            "description": "Route description"
+            "description": "Route description",
+            "maxLength": 2000
           },
           "route_code": {
             "type": "string",
@@ -94689,7 +94695,8 @@
           },
           "notes": {
             "type": "string",
-            "description": "Notes"
+            "description": "Notes",
+            "maxLength": 2000
           },
           "evidence": {
             "description": "Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.",
@@ -94804,7 +94811,8 @@
           },
           "notes": {
             "type": "string",
-            "description": "Notes"
+            "description": "Notes",
+            "maxLength": 2000
           }
         },
         "required": [
@@ -95270,7 +95278,8 @@
           },
           "notes": {
             "type": "string",
-            "description": "Notes"
+            "description": "Notes",
+            "maxLength": 2000
           }
         }
       },
@@ -95710,7 +95719,8 @@
           },
           "description": {
             "type": "string",
-            "description": "Route description"
+            "description": "Route description",
+            "maxLength": 2000
           },
           "route_code": {
             "type": "string",
@@ -95761,7 +95771,8 @@
           },
           "location_description": {
             "type": "string",
-            "description": "Location description"
+            "description": "Location description",
+            "maxLength": 500
           }
         },
         "required": [
@@ -95790,7 +95801,8 @@
           },
           "location_description": {
             "type": "string",
-            "description": "Location description"
+            "description": "Location description",
+            "maxLength": 500
           }
         }
       },

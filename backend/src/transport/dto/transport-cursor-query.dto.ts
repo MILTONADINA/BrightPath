@@ -1,6 +1,13 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 /**
  * Keyset-only paging for the transport route lists. These reads honour just
@@ -19,14 +26,18 @@ export class TransportCursorQueryDto {
   @IsInt()
   @Min(1)
   @Max(100)
-  @Transform(({ value }) => parseInt(String(value), 10))
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value,
+  )
   limit?: number = 25;
 
   @ApiPropertyOptional({
     description:
       'Cursor for forward pagination (opaque string from previous response)',
+    maxLength: 300,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(300)
   after?: string;
 }

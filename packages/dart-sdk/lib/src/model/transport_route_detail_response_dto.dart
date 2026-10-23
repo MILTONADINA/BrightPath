@@ -30,7 +30,7 @@ part 'transport_route_detail_response_dto.g.dart';
 /// * [createdAt]
 /// * [updatedAt]
 /// * [routeStops]
-/// * [transportAssignments] - Present only for staff and only once a version is published
+/// * [transportAssignments] - Present only for staff and only once a version is published. At most the first 100 rows, oldest first; GET /transport/assignments pages the whole roster.
 /// * [publication]
 @BuiltValue()
 abstract class TransportRouteDetailResponseDto
@@ -85,7 +85,7 @@ abstract class TransportRouteDetailResponseDto
   @BuiltValueField(wireName: r'route_stops')
   BuiltList<TransportRouteStopRowDto> get routeStops;
 
-  /// Present only for staff and only once a version is published
+  /// Present only for staff and only once a version is published. At most the first 100 rows, oldest first; GET /transport/assignments pages the whole roster.
   @BuiltValueField(wireName: r'transport_assignments')
   BuiltList<TransportRosterAssignmentDto>? get transportAssignments;
 

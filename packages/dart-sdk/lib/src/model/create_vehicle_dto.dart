@@ -26,6 +26,7 @@ part 'create_vehicle_dto.g.dart';
 /// * [fuelType] - Fuel type
 /// * [condition] - Vehicle condition
 /// * [notes] - Notes
+/// * [intentId] - Client-minted id of this write. Required when evidence is sent: a replay of an intent that was already applied changes nothing, even after newer evidence replaced it.
 /// * [evidence] - Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.
 @BuiltValue()
 abstract class CreateVehicleDto
@@ -81,6 +82,10 @@ abstract class CreateVehicleDto
   /// Notes
   @BuiltValueField(wireName: r'notes')
   String? get notes;
+
+  /// Client-minted id of this write. Required when evidence is sent: a replay of an intent that was already applied changes nothing, even after newer evidence replaced it.
+  @BuiltValueField(wireName: r'intent_id')
+  String? get intentId;
 
   /// Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.
   @BuiltValueField(wireName: r'evidence')
@@ -192,6 +197,13 @@ class _$CreateVehicleDtoSerializer
       yield r'notes';
       yield serializers.serialize(
         object.notes,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.intentId != null) {
+      yield r'intent_id';
+      yield serializers.serialize(
+        object.intentId,
         specifiedType: const FullType(String),
       );
     }
@@ -321,6 +333,13 @@ class _$CreateVehicleDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.notes = valueDes;
+          break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
           break;
         case r'evidence':
           final valueDes = serializers.deserialize(

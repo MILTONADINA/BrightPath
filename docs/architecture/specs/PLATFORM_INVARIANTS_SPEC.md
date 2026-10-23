@@ -5672,8 +5672,8 @@ loader accepts is also accepted by custody but not the reverse, and a change to
 either pattern is a separate edit. The custody helper's constructor itself MUST
 refuse any key material reused across slots or versions, so the guarantee does
 not depend on the loader having run. The variables named by the owner-decision
-record are `BFF_WEB_SESSION_ENABLED` (enable flag and
-kill switch), `BFF_SESSION_KEYS` and `BFF_SESSION_ACTIVE_KEY_ID`. Decided (CTO
+record are `BFF_WEB_SESSION_ENABLED` (enable flag),
+`BFF_SESSION_KEYS` and `BFF_SESSION_ACTIVE_KEY_ID`. Decided (CTO
 ruling R-B, 2026-10-20 03:05, on the PR #328 review; this clause is its only
 record in the repository): `BFF_SESSION_KEYS` is a comma-separated list of non-secret key
 IDS, and the key material lives in per-id Sensitive variables

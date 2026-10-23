@@ -17,7 +17,7 @@ part 'create_session_dto.g.dart';
 /// * [endTime] - End time (HH:mm) → folded into duration_minutes
 /// * [location] - Location/venue
 /// * [notes] - Session notes → description column
-/// * [status] - Status → outcome column
+/// * [status] - Initial status; a session is cancelled only through its cancel route
 @BuiltValue()
 abstract class CreateSessionDto
     implements Built<CreateSessionDto, CreateSessionDtoBuilder> {
@@ -41,10 +41,10 @@ abstract class CreateSessionDto
   @BuiltValueField(wireName: r'notes')
   String? get notes;
 
-  /// Status → outcome column
+  /// Initial status; a session is cancelled only through its cancel route
   @BuiltValueField(wireName: r'status')
   CreateSessionDtoStatusEnum? get status;
-  // enum statusEnum {  scheduled,  completed,  cancelled,  };
+  // enum statusEnum {  scheduled,  completed,  };
 
   CreateSessionDto._();
 
@@ -211,20 +211,15 @@ class _$CreateSessionDtoSerializer
 }
 
 class CreateSessionDtoStatusEnum extends EnumClass {
-  /// Status → outcome column
+  /// Initial status; a session is cancelled only through its cancel route
   @BuiltValueEnumConst(wireName: r'scheduled')
   static const CreateSessionDtoStatusEnum scheduled =
       _$createSessionDtoStatusEnum_scheduled;
 
-  /// Status → outcome column
+  /// Initial status; a session is cancelled only through its cancel route
   @BuiltValueEnumConst(wireName: r'completed')
   static const CreateSessionDtoStatusEnum completed =
       _$createSessionDtoStatusEnum_completed;
-
-  /// Status → outcome column
-  @BuiltValueEnumConst(wireName: r'cancelled')
-  static const CreateSessionDtoStatusEnum cancelled =
-      _$createSessionDtoStatusEnum_cancelled;
 
   static Serializer<CreateSessionDtoStatusEnum> get serializer =>
       _$createSessionDtoStatusEnumSerializer;

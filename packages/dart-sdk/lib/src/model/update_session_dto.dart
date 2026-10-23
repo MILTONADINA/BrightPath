@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -16,7 +17,7 @@ part 'update_session_dto.g.dart';
 /// * [endTime] - End time (HH:mm) → duration_minutes
 /// * [location] - Location/venue
 /// * [notes] - Notes → description column
-/// * [status] - Status → outcome column
+/// * [status] - New status; cancelling needs a reason and uses the cancel route
 @BuiltValue()
 abstract class UpdateSessionDto
     implements Built<UpdateSessionDto, UpdateSessionDtoBuilder> {
@@ -40,9 +41,10 @@ abstract class UpdateSessionDto
   @BuiltValueField(wireName: r'notes')
   String? get notes;
 
-  /// Status → outcome column
+  /// New status; cancelling needs a reason and uses the cancel route
   @BuiltValueField(wireName: r'status')
-  String? get status;
+  UpdateSessionDtoStatusEnum? get status;
+  // enum statusEnum {  scheduled,  completed,  };
 
   UpdateSessionDto._();
 
@@ -109,7 +111,7 @@ class _$UpdateSessionDtoSerializer
       yield r'status';
       yield serializers.serialize(
         object.status,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(UpdateSessionDtoStatusEnum),
       );
     }
   }
@@ -177,8 +179,8 @@ class _$UpdateSessionDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(UpdateSessionDtoStatusEnum),
+          ) as UpdateSessionDtoStatusEnum;
           result.status = valueDes;
           break;
         default:
@@ -208,4 +210,26 @@ class _$UpdateSessionDtoSerializer
     );
     return result.build();
   }
+}
+
+class UpdateSessionDtoStatusEnum extends EnumClass {
+  /// New status; cancelling needs a reason and uses the cancel route
+  @BuiltValueEnumConst(wireName: r'scheduled')
+  static const UpdateSessionDtoStatusEnum scheduled =
+      _$updateSessionDtoStatusEnum_scheduled;
+
+  /// New status; cancelling needs a reason and uses the cancel route
+  @BuiltValueEnumConst(wireName: r'completed')
+  static const UpdateSessionDtoStatusEnum completed =
+      _$updateSessionDtoStatusEnum_completed;
+
+  static Serializer<UpdateSessionDtoStatusEnum> get serializer =>
+      _$updateSessionDtoStatusEnumSerializer;
+
+  const UpdateSessionDtoStatusEnum._(String name) : super(name);
+
+  static BuiltSet<UpdateSessionDtoStatusEnum> get values =>
+      _$updateSessionDtoStatusEnumValues;
+  static UpdateSessionDtoStatusEnum valueOf(String name) =>
+      _$updateSessionDtoStatusEnumValueOf(name);
 }

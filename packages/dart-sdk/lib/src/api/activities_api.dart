@@ -9,6 +9,9 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/activities_controller_find_all_activities200_response.dart';
+import 'package:brightpath_api/src/model/activities_participation_controller_find_participation200_response.dart';
+import 'package:brightpath_api/src/model/activities_sessions_controller_find_sessions200_response.dart';
 import 'package:brightpath_api/src/model/assign_student_to_house_dto.dart';
 import 'package:brightpath_api/src/model/award_house_points_dto.dart';
 import 'package:brightpath_api/src/model/cancel_session_dto.dart';
@@ -19,7 +22,6 @@ import 'package:brightpath_api/src/model/create_sports_event_dto.dart';
 import 'package:brightpath_api/src/model/create_sports_team_dto.dart';
 import 'package:brightpath_api/src/model/enroll_student_dto.dart';
 import 'package:brightpath_api/src/model/record_session_attendance_dto.dart';
-import 'package:brightpath_api/src/model/subjects_controller_list_option_groups200_response.dart';
 import 'package:brightpath_api/src/model/update_activity_dto.dart';
 import 'package:brightpath_api/src/model/update_house_dto.dart';
 import 'package:brightpath_api/src/model/update_participation_dto.dart';
@@ -208,10 +210,7 @@ class ActivitiesApi {
   ///
   /// Parameters:
   /// * [limit] - Number of items per page
-  /// * [after] - Cursor for forward pagination (opaque string from previous response)
-  /// * [before] - Cursor for backward pagination
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
-  /// * [sort] - Sort field and direction (e.g., created_at:desc)
+  /// * [after] - Cursor for forward pagination: the `meta.nextCursor` of the previous page
   /// * [category] - Filter by category
   /// * [status] - Filter by status
   /// * [search] - Search by name
@@ -222,14 +221,12 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ActivitiesControllerFindAllActivities200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> activitiesControllerFindAllActivities({
+  Future<Response<ActivitiesControllerFindAllActivities200Response>>
+  activitiesControllerFindAllActivities({
     num? limit = 25,
     String? after,
-    String? before,
-    num? page,
-    String? sort,
     String? category,
     String? status,
     String? search,
@@ -266,20 +263,6 @@ class ActivitiesApi {
           after,
           const FullType(String),
         ),
-      if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
-      if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
       if (category != null)
         r'category': encodeQueryParameter(
           _serializers,
@@ -309,7 +292,38 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ActivitiesControllerFindAllActivities200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ActivitiesControllerFindAllActivities200Response,
+              ),
+            ) as ActivitiesControllerFindAllActivities200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ActivitiesControllerFindAllActivities200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Update an activity
@@ -991,10 +1005,7 @@ class ActivitiesApi {
   ///
   /// Parameters:
   /// * [limit] - Number of items per page
-  /// * [after] - Cursor for forward pagination (opaque string from previous response)
-  /// * [before] - Cursor for backward pagination
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
-  /// * [sort] - Sort field and direction (e.g., created_at:desc)
+  /// * [after] - Cursor for forward pagination: the `meta.nextCursor` of the previous page
   /// * [activityId] - Filter by activity
   /// * [studentId] - Filter by student
   /// * [status] - Filter by status
@@ -1006,14 +1017,14 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ActivitiesParticipationControllerFindParticipation200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> activitiesParticipationControllerFindParticipation({
+  Future<
+    Response<ActivitiesParticipationControllerFindParticipation200Response>
+  >
+  activitiesParticipationControllerFindParticipation({
     num? limit = 25,
     String? after,
-    String? before,
-    num? page,
-    String? sort,
     String? activityId,
     String? studentId,
     String? status,
@@ -1051,20 +1062,6 @@ class ActivitiesApi {
           after,
           const FullType(String),
         ),
-      if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
-      if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
       if (activityId != null)
         r'activityId': encodeQueryParameter(
           _serializers,
@@ -1100,7 +1097,41 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ActivitiesParticipationControllerFindParticipation200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ActivitiesParticipationControllerFindParticipation200Response,
+              ),
+            ) as ActivitiesParticipationControllerFindParticipation200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      ActivitiesParticipationControllerFindParticipation200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Remove a student from an activity
@@ -1405,9 +1436,9 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [SubjectsControllerListOptionGroups200Response] as data
+  /// Returns a [Future] containing a [Response] with a [ActivitiesSessionsControllerFindSessions200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SubjectsControllerListOptionGroups200Response>>
+  Future<Response<ActivitiesSessionsControllerFindSessions200Response>>
   activitiesSessionsControllerFindSessions({
     num? limit = 25,
     String? after,
@@ -1483,7 +1514,7 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    SubjectsControllerListOptionGroups200Response? _responseData;
+    ActivitiesSessionsControllerFindSessions200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1492,9 +1523,9 @@ class ActivitiesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SubjectsControllerListOptionGroups200Response,
+                ActivitiesSessionsControllerFindSessions200Response,
               ),
-            ) as SubjectsControllerListOptionGroups200Response;
+            ) as ActivitiesSessionsControllerFindSessions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1505,7 +1536,7 @@ class ActivitiesApi {
       );
     }
 
-    return Response<SubjectsControllerListOptionGroups200Response>(
+    return Response<ActivitiesSessionsControllerFindSessions200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

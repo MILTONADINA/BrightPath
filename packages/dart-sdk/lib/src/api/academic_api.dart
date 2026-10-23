@@ -18,7 +18,8 @@ import 'package:brightpath_api/src/model/create_course_dto.dart';
 import 'package:brightpath_api/src/model/create_program_dto.dart';
 import 'package:brightpath_api/src/model/create_research_project_dto.dart';
 import 'package:brightpath_api/src/model/create_term_dto.dart';
-import 'package:brightpath_api/src/model/subjects_controller_list_option_groups200_response.dart';
+import 'package:brightpath_api/src/model/program_enrollments_controller_find_all200_response.dart';
+import 'package:brightpath_api/src/model/research_projects_controller_find_all200_response.dart';
 import 'package:brightpath_api/src/model/update_academic_year_dto.dart';
 import 'package:brightpath_api/src/model/update_course_dto.dart';
 import 'package:brightpath_api/src/model/update_program_dto.dart';
@@ -1917,9 +1918,9 @@ class AcademicApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [SubjectsControllerListOptionGroups200Response] as data
+  /// Returns a [Future] containing a [Response] with a [ProgramEnrollmentsControllerFindAll200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SubjectsControllerListOptionGroups200Response>>
+  Future<Response<ProgramEnrollmentsControllerFindAll200Response>>
   programEnrollmentsControllerFindAll({
     num? limit = 25,
     String? after,
@@ -1967,7 +1968,7 @@ class AcademicApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    SubjectsControllerListOptionGroups200Response? _responseData;
+    ProgramEnrollmentsControllerFindAll200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1976,9 +1977,9 @@ class AcademicApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SubjectsControllerListOptionGroups200Response,
+                ProgramEnrollmentsControllerFindAll200Response,
               ),
-            ) as SubjectsControllerListOptionGroups200Response;
+            ) as ProgramEnrollmentsControllerFindAll200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1989,7 +1990,7 @@ class AcademicApi {
       );
     }
 
-    return Response<SubjectsControllerListOptionGroups200Response>(
+    return Response<ProgramEnrollmentsControllerFindAll200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -2157,9 +2158,9 @@ class AcademicApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [SubjectsControllerListOptionGroups200Response] as data
+  /// Returns a [Future] containing a [Response] with a [ResearchProjectsControllerFindAll200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SubjectsControllerListOptionGroups200Response>>
+  Future<Response<ResearchProjectsControllerFindAll200Response>>
   researchProjectsControllerFindAll({
     num? limit = 25,
     String? after,
@@ -2207,7 +2208,7 @@ class AcademicApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    SubjectsControllerListOptionGroups200Response? _responseData;
+    ResearchProjectsControllerFindAll200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -2216,9 +2217,9 @@ class AcademicApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SubjectsControllerListOptionGroups200Response,
+                ResearchProjectsControllerFindAll200Response,
               ),
-            ) as SubjectsControllerListOptionGroups200Response;
+            ) as ResearchProjectsControllerFindAll200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2229,7 +2230,7 @@ class AcademicApi {
       );
     }
 
-    return Response<SubjectsControllerListOptionGroups200Response>(
+    return Response<ResearchProjectsControllerFindAll200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

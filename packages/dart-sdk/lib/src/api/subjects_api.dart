@@ -13,6 +13,7 @@ import 'package:brightpath_api/src/model/create_option_group_dto.dart';
 import 'package:brightpath_api/src/model/create_subject_dto.dart';
 import 'package:brightpath_api/src/model/enroll_student_course_dto.dart';
 import 'package:brightpath_api/src/model/subjects_controller_list_option_groups200_response.dart';
+import 'package:brightpath_api/src/model/subjects_enrollments_controller_get_student_enrollments200_response.dart';
 import 'package:brightpath_api/src/model/update_subject_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_course_enrollment_dto.dart';
 
@@ -594,9 +595,11 @@ class SubjectsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [SubjectsControllerListOptionGroups200Response] as data
+  /// Returns a [Future] containing a [Response] with a [SubjectsEnrollmentsControllerGetStudentEnrollments200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<SubjectsControllerListOptionGroups200Response>>
+  Future<
+    Response<SubjectsEnrollmentsControllerGetStudentEnrollments200Response>
+  >
   subjectsEnrollmentsControllerGetStudentEnrollments({
     required String studentId,
     num? limit = 25,
@@ -655,7 +658,8 @@ class SubjectsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    SubjectsControllerListOptionGroups200Response? _responseData;
+    SubjectsEnrollmentsControllerGetStudentEnrollments200Response?
+    _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -664,9 +668,9 @@ class SubjectsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SubjectsControllerListOptionGroups200Response,
+                SubjectsEnrollmentsControllerGetStudentEnrollments200Response,
               ),
-            ) as SubjectsControllerListOptionGroups200Response;
+            ) as SubjectsEnrollmentsControllerGetStudentEnrollments200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -677,7 +681,9 @@ class SubjectsApi {
       );
     }
 
-    return Response<SubjectsControllerListOptionGroups200Response>(
+    return Response<
+      SubjectsEnrollmentsControllerGetStudentEnrollments200Response
+    >(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

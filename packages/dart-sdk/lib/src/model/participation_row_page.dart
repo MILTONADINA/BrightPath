@@ -5,61 +5,60 @@
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/id_keyset_page_meta_dto.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
+import 'package:brightpath_api/src/model/participation_row_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'id_keyset_page_response_dto.g.dart';
+part 'participation_row_page.g.dart';
 
-/// IdKeysetPageResponseDto
+/// ParticipationRowPage
 ///
 /// Properties:
 /// * [data] - Rows ordered by id ascending
 /// * [meta]
 @BuiltValue()
-abstract class IdKeysetPageResponseDto
-    implements Built<IdKeysetPageResponseDto, IdKeysetPageResponseDtoBuilder> {
+abstract class ParticipationRowPage
+    implements Built<ParticipationRowPage, ParticipationRowPageBuilder> {
   /// Rows ordered by id ascending
   @BuiltValueField(wireName: r'data')
-  BuiltList<JsonObject> get data;
+  BuiltList<ParticipationRowDto> get data;
 
   @BuiltValueField(wireName: r'meta')
   IdKeysetPageMetaDto get meta;
 
-  IdKeysetPageResponseDto._();
+  ParticipationRowPage._();
 
-  factory IdKeysetPageResponseDto([
-    void updates(IdKeysetPageResponseDtoBuilder b),
-  ]) = _$IdKeysetPageResponseDto;
+  factory ParticipationRowPage([void updates(ParticipationRowPageBuilder b)]) =
+      _$ParticipationRowPage;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(IdKeysetPageResponseDtoBuilder b) => b;
+  static void _defaults(ParticipationRowPageBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<IdKeysetPageResponseDto> get serializer =>
-      _$IdKeysetPageResponseDtoSerializer();
+  static Serializer<ParticipationRowPage> get serializer =>
+      _$ParticipationRowPageSerializer();
 }
 
-class _$IdKeysetPageResponseDtoSerializer
-    implements PrimitiveSerializer<IdKeysetPageResponseDto> {
+class _$ParticipationRowPageSerializer
+    implements PrimitiveSerializer<ParticipationRowPage> {
   @override
   final Iterable<Type> types = const [
-    IdKeysetPageResponseDto,
-    _$IdKeysetPageResponseDto,
+    ParticipationRowPage,
+    _$ParticipationRowPage,
   ];
 
   @override
-  final String wireName = r'IdKeysetPageResponseDto';
+  final String wireName = r'ParticipationRowPage';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    IdKeysetPageResponseDto object, {
+    ParticipationRowPage object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+      specifiedType: const FullType(BuiltList, [FullType(ParticipationRowDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -71,7 +70,7 @@ class _$IdKeysetPageResponseDtoSerializer
   @override
   Object serialize(
     Serializers serializers,
-    IdKeysetPageResponseDto object, {
+    ParticipationRowPage object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -86,7 +85,7 @@ class _$IdKeysetPageResponseDtoSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required IdKeysetPageResponseDtoBuilder result,
+    required ParticipationRowPageBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -96,8 +95,10 @@ class _$IdKeysetPageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
-          ) as BuiltList<JsonObject>;
+            specifiedType: const FullType(BuiltList, [
+              FullType(ParticipationRowDto),
+            ]),
+          ) as BuiltList<ParticipationRowDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
@@ -116,12 +117,12 @@ class _$IdKeysetPageResponseDtoSerializer
   }
 
   @override
-  IdKeysetPageResponseDto deserialize(
+  ParticipationRowPage deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = IdKeysetPageResponseDtoBuilder();
+    final result = ParticipationRowPageBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(
